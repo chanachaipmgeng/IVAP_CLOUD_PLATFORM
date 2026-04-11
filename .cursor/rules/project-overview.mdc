@@ -15,13 +15,27 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics.
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
 - **Cache/Queue**: Redis 7 (Pub/Sub for video streaming, task queue for workers)
 
+## UI Theme
+
+Cyber Dark (SOC-style) -- dark background (#0a0e17), cyan/purple/green accent colors, glow effects, scanline grid background, animated status indicators. Both layouts (superadmin and tenant) share the same dark theme with different accent colors (purple for superadmin, cyan for tenant).
+
+## Frontend Libraries
+
+- ECharts (ngx-echarts) for dashboard charts
+- HLS.js for HLS video streaming (dual-mode with WebSocket)
+- ngx-webcam for face enrollment camera capture
+- ngx-toastr for toast notifications
+- ngx-translate for i18n (Thai/English, files in `assets/i18n/`)
+- xlsx for Excel export, jsPDF for PDF reports
+
 ## Project Layout
 
-- `frontend/src/app/core/` -- Models, services, guards, interceptors shared across the app
-- `frontend/src/app/layouts/` -- Superadmin (dark) and Tenant (light) layout shells
-- `frontend/src/app/features/` -- Lazy-loaded feature pages (login, dashboard, cameras, etc.)
+- `frontend/src/app/core/` -- Models, services (12), guards, interceptors
+- `frontend/src/app/layouts/` -- Superadmin and Tenant layout shells (dark theme)
+- `frontend/src/app/features/` -- Lazy-loaded feature pages (11 feature modules)
+- `frontend/src/assets/i18n/` -- Translation files (en.json, th.json)
 - `backend/app/` -- FastAPI API server (endpoints, services, models, schemas)
-- `backend/worker/` -- AI Worker (RTSP capture, YOLO/InsightFace inference, frame publishing)
+- `backend/worker/` -- AI Worker (RTSP capture, YOLO/InsightFace inference)
 - `backend/alembic/` -- Database migrations
 - `backend/scripts/` -- Utility scripts (`seed.py` for superadmin bootstrap)
 - `backend/tests/` -- Pytest test suite
@@ -38,13 +52,12 @@ Every table uses `company_id` as a tenant discriminator. All queries MUST filter
 
 ## Data Flow
 
-Frontend (Angular) sends HTTP requests to Backend (FastAPI). Backend enqueues pipeline tasks to Redis. Worker dequeues tasks, opens RTSP streams, runs AI inference on GPU, publishes annotated frames to Redis Pub/Sub. Frontend WebSocket subscribes and displays live video.
+Frontend sends HTTP requests to Backend. Backend enqueues pipeline tasks to Redis. Worker dequeues tasks, opens RTSP, runs AI inference on GPU, publishes frames to Redis Pub/Sub. Frontend WebSocket or HLS subscribes and displays live video.
 
 ## Key Conventions
 
 - UUID primary keys on all tables
-- JSONB for flexible AI configuration storage
+- JSONB for flexible AI configuration
 - pgvector `Vector(512)` for face embeddings
-- Backend: async everywhere (asyncpg + SQLAlchemy async)
-- Backend: business logic in `app/services/`, endpoints are thin wrappers
-- Frontend: standalone components, lazy-loaded routes, typed API services
+- Backend: async everywhere, business logic in `app/services/`
+- Frontend: standalone components, lazy-loaded, Cyber Dark theme, CSS variables for colors

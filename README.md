@@ -31,6 +31,13 @@
 | Layer       | Technology                                     |
 |-------------|------------------------------------------------|
 | Frontend    | Angular 19 + Angular Material + TailwindCSS    |
+| UI Theme    | Cyber Dark (SOC-style) with cyan/purple accents|
+| Charts      | ECharts (ngx-echarts)                          |
+| Video       | HLS.js + WebSocket binary stream               |
+| Export      | xlsx (Excel) + jsPDF (PDF reports)             |
+| Webcam      | ngx-webcam (face enrollment capture)           |
+| i18n        | ngx-translate (Thai / English)                 |
+| Toast       | ngx-toastr (notifications)                     |
 | Backend     | FastAPI (Python 3.12, fully async)              |
 | Database    | PostgreSQL 16 + pgvector                       |
 | Cache/Queue | Redis 7 (Pub/Sub + Task Queue)                 |
@@ -48,26 +55,27 @@ IVAP_CLOUD_PLATFORM/
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
 │   │   │   ├── models/               #   TypeScript interfaces (5 model files)
-│   │   │   ├── services/             #   API services (11 services)
+│   │   │   ├── services/             #   API services (12: API + export + websocket)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
-│   │   ├── layouts/                  # Page layouts
-│   │   │   ├── superadmin-layout/    #   Dark theme for platform admin
-│   │   │   └── tenant-layout/        #   Light theme for company users
+│   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
+│   │   │   ├── superadmin-layout/    #   SOC-style dark with purple accents
+│   │   │   └── tenant-layout/        #   Dark with cyan accents
 │   │   ├── features/                 # Feature modules (lazy-loaded)
 │   │   │   ├── login/                #   Login page
-│   │   │   ├── dashboard/            #   Company dashboard
+│   │   │   ├── dashboard/            #   Command center with ECharts
 │   │   │   ├── superadmin/           #   Company management, AI models, logs
 │   │   │   ├── locations/            #   Location management
 │   │   │   ├── cameras/              #   Camera management
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop
-│   │   │   ├── events/               #   Event history with filters
-│   │   │   ├── users/                #   User management + face enrollment
+│   │   │   ├── events/               #   Event history + Excel/PDF export
+│   │   │   ├── users/                #   User management + webcam face enrollment
 │   │   │   ├── settings/             #   Notification + AI config
-│   │   │   └── live-stream/          #   WebSocket video stream viewer
+│   │   │   └── live-stream/          #   HLS + WebSocket dual-mode stream viewer
 │   │   ├── app.routes.ts             #   Routing with lazy loading + guards
-│   │   └── app.config.ts             #   Providers (HttpClient, interceptors)
-│   └── src/environments/             # API URL configuration
+│   │   └── app.config.ts             #   Providers (HTTP, ECharts, Toastr, i18n)
+│   ├── src/environments/             # API URL configuration
+│   └── src/assets/i18n/              # Translation files (en.json, th.json)
 │
 ├── backend/
 │   ├── app/                          # FastAPI application
@@ -239,11 +247,15 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Dynamic AI Pipeline** -- Pair any camera + AI model with custom JSONB configuration
 - **Face Recognition** -- pgvector `Vector(512)` for InsightFace face embeddings
 - **RBAC** -- Superadmin > Company Admin > User role hierarchy with JWT enforcement
-- **Real-time Streaming** -- WebSocket + Redis Pub/Sub for live video frames
+- **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub
 - **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N`
 - **Notification System** -- Company-level LINE Notify and webhook configuration
-- **Event History** -- Queryable event log with filtering by type, pipeline, and date range
-- **Modern UI** -- Angular Material + TailwindCSS with dual-layout (superadmin dark / tenant light)
+- **Event History** -- Queryable event log with Excel/PDF export
+- **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators
+- **Internationalization** -- Thai and English via ngx-translate
+- **Webcam Capture** -- Face enrollment via webcam or file upload
+- **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events and users
+- **Dashboard Charts** -- ECharts bar/pie charts with real-time data from API
 
 ## Database Schema
 

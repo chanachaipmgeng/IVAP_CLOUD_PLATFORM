@@ -8,64 +8,63 @@ alwaysApply: false
 
 ## Framework
 
-Angular 19 with standalone components (no NgModules). TailwindCSS for utility styling, Angular Material for complex UI components.
+Angular 19 with standalone components. TailwindCSS + Angular Material + Cyber Dark theme. All pages use dark background with cyan/purple/green accents.
 
 ## File Organization
 
-- `core/models/` -- TypeScript interfaces matching backend Pydantic schemas exactly
-- `core/services/` -- One service per backend API module (1:1 mapping)
-- `core/guards/` -- Route guards: `authGuard`, `superadminGuard`, `tenantGuard`
-- `core/interceptors/` -- `authInterceptor` adds Bearer token to all requests
-- `layouts/` -- Two layouts: `superadmin-layout` (dark), `tenant-layout` (light)
+- `core/models/` -- TypeScript interfaces matching backend Pydantic schemas (5 files + index barrel)
+- `core/services/` -- 12 services: 9 API + token + websocket + export
+- `core/guards/` -- `authGuard`, `superadminGuard`, `tenantGuard`
+- `core/interceptors/` -- `authInterceptor` (Bearer token + 401 redirect)
+- `layouts/` -- `superadmin-layout` (purple accent), `tenant-layout` (cyan accent)
 - `features/` -- One folder per feature, lazy-loaded via `app.routes.ts`
+- `assets/i18n/` -- Translation files `en.json`, `th.json`
 
-## Service Pattern
+## Service Map (12 services)
 
-All services use `inject()` for DI and typed `HttpClient` generics:
-
-```typescript
-@Injectable({ providedIn: 'root' })
-export class CameraService {
-  private http = inject(HttpClient);
-  private baseUrl = `${environment.apiUrl}/cameras`;
-
-  list(companyId?: string): Observable<CameraResponse[]> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
-    return this.http.get<CameraResponse[]>(this.baseUrl, { params });
-  }
-}
-```
-
-## Service Map (11 services)
-
-- `auth.service` -- login, register, getMe
-- `token.service` -- JWT localStorage management, decode, role/company extraction
-- `user.service` -- CRUD + face upload (multipart)
+- `auth.service` -- login, register, getMe + ngx-toastr for notifications
+- `token.service` -- JWT localStorage, decode, role/company extraction
+- `user.service` -- CRUD + face upload (multipart FormData)
 - `company.service` -- superadmin company CRUD
 - `ai-model.service` -- superadmin AI model management
-- `location.service`, `camera.service`, `pipeline.service` -- CRUD
-- `event.service` -- filtered event queries
+- `location.service`, `camera.service`, `pipeline.service` -- CRUD + start/stop
+- `event.service` -- filtered queries with date range
 - `setting.service` -- notification + AI config
-- `websocket.service` -- binary stream + JSON events via native WebSocket
+- `websocket.service` -- binary stream (Blob) + JSON events via native WebSocket
+- `export.service` -- Excel (xlsx) + PDF (jsPDF + autoTable) export
 
-## Component Pattern
+## Theme (Cyber Dark)
 
-Use standalone components with Material imports directly in component:
+Use CSS variables from `styles.scss` for all colors. Never hardcode colors directly.
 
 ```typescript
-@Component({
-  selector: 'app-example',
-  standalone: true,
-  imports: [MatTableModule, MatButtonModule],
-  templateUrl: './example.component.html',
-})
+// Use in templates via style binding:
+style="background: var(--bg-card); color: var(--text-primary);"
+style="color: var(--accent-cyan);"
 ```
+
+Key variables: `--bg-primary`, `--bg-card`, `--border-color`, `--accent-cyan`, `--accent-green`, `--accent-purple`, `--glow-cyan`.
+
+Utility classes: `cyber-border` (hover glow), `cyber-glow`, `status-live`, `status-offline`, `grid-scanline`, `animate-pulse-glow`.
+
+## Notifications
+
+Use `ToastrService` (not MatSnackBar) for all user feedback:
+
+```typescript
+private toastr = inject(ToastrService);
+this.toastr.success('Saved', 'Settings');
+this.toastr.error(err.error?.detail || 'Failed', 'Error');
+```
+
+## Charts (ECharts)
+
+Use `NgxEchartsDirective` with dark-themed options. Set tooltip/axis colors to match theme variables (`#141b2d` background, `#64748b` labels, `#1e293b` grid lines).
+
+## i18n
+
+Translation keys in `assets/i18n/{lang}.json`. Use `TranslateService` to switch language. Saved in `localStorage` key `lang`.
 
 ## Routing
 
-All routes in `app.routes.ts` use `loadComponent` for lazy loading. Guards are applied at layout level. Superadmin routes under `/superadmin/`, tenant routes under `/app/`.
-
-## Styling
-
-Use TailwindCSS utilities for layout and spacing. Use Angular Material components for tables, dialogs, forms, and navigation. Avoid custom CSS when Tailwind classes suffice.
+All routes use `loadComponent` for lazy loading. Guards at layout level. Superadmin under `/superadmin/`, tenant under `/app/`.
