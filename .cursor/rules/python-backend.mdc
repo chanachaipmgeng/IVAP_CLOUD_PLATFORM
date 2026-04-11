@@ -14,7 +14,7 @@ All database and Redis operations MUST use async/await.
 
 Endpoints delegate to service functions. No business logic in routers.
 
-## Service Files Map (11 services)
+## Service Files Map (12 services)
 
 - `user_service.py` -- User CRUD, auth, face image upload with vector extraction
 - `camera_service.py` -- Camera + AI Model CRUD (stream_url + protocol fields)
@@ -27,6 +27,11 @@ Endpoints delegate to service functions. No business logic in routers.
 - `embedding_service.py` -- InsightFace face vector extraction (512-dim)
 - `notification_service.py` -- LINE Notify + Webhook dispatch
 - `event_consumer.py` -- Background task: subscribes Redis events, persists to DB, triggers notifications
+- `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
+
+## Algorithm Storehouse
+
+`AlgorithmDefinition` model stores 103 built-in algorithms across 12 categories. Endpoints: `GET /algorithms` (list with category/search), `GET /algorithms/categories`, `GET /algorithms/{code}`, `POST/PUT` for superadmin. Seed via `python -m scripts.seed_algorithms`.
 
 ## Camera Model
 

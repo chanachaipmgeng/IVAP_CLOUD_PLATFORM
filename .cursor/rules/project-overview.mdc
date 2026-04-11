@@ -48,10 +48,14 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 2. `company_admin` -- Manages within their company
 3. `user` -- Read-only within their company
 
+## Algorithm Storehouse
+
+103 built-in algorithms in 12 categories: safety_ppe, fire_hazard, intrusion_security, behavior_analysis, crowd_counting, vehicle_traffic, environmental, industrial_equipment, face_recognition, object_detection, maritime, custom. Stored in `algorithm_definitions` table. Seed via `python -m scripts.seed_algorithms`. Worker supports multi-model cascading via `ai_config.models[]` array with conditional execution and interval-based skipping.
+
 ## Key Conventions
 
 - UUID primary keys, JSONB config, pgvector Vector(512) for face embeddings
 - Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181)
 - Event model tracks `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
-- Backend: 11 services, async everywhere, resource check before pipeline start
-- Frontend: standalone components, CRUD dialogs, alarm wall, popup/sound alerts, screenshot capture
+- Backend: 12 services (incl. algorithm_service), async everywhere, resource check before pipeline start
+- Frontend: standalone components, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page

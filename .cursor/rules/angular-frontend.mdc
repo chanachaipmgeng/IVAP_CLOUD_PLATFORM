@@ -12,8 +12,8 @@ Angular 19 standalone components + TailwindCSS + Angular Material + Cyber Dark t
 
 ## File Organization
 
-- `core/models/` -- TypeScript interfaces (5 files + index barrel)
-- `core/services/` -- 12 services: 9 API + token + websocket + export
+- `core/models/` -- TypeScript interfaces (6 files + index barrel, incl. algorithm.model)
+- `core/services/` -- 13 services: 10 API + token + websocket + export (incl. algorithm.service)
 - `core/guards/` -- `authGuard`, `superadminGuard`, `tenantGuard`
 - `core/interceptors/` -- `authInterceptor`
 - `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + popup alerts + alarm badge)
@@ -69,6 +69,10 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs: CompanyDi
 
 Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` badges. Gradient buttons. Icon circles. Font-mono ID chips. See `styles.scss` for all variables.
 
+## Algorithm Store Page
+
+`/app/algorithms` -- Marketplace grid with category chip filters, search bar, algorithm cards (icon, name, type, description, status). `AlgorithmDetailDialogComponent` shows supported events, default config JSON. `AlgorithmService` provides list, getByCode, getCategories. Nav item "AI Algorithms" with psychology icon in tenant sidebar.
+
 ## Routing
 
-Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`.
+Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes `/app/algorithms` for AI Store.

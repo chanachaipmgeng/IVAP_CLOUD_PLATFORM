@@ -40,6 +40,16 @@ The `event_consumer.py` in FastAPI then persists this to DB and sends notificati
 All wrappers implement: `load()`, `predict(frame) -> list[dict]`, `unload()`.
 Detection format: `{"bbox": [x1,y1,x2,y2], "confidence": float, "label": str}`.
 
+## Multi-Model Cascading
+
+Worker supports multiple models per pipeline via `ai_config.models[]` array:
+- `_load_models()` loads N models keyed by `algorithm_code`
+- `_run_cascading_inference()` runs models with conditions:
+  - `condition: "run_only_if_person_detected"` -- skip if no person in detections
+  - `interval_frames: 30` -- run every N frames (e.g., fire check 1/sec)
+- Each detection tagged with `algorithm_code` for event attribution
+- Backward compatible: single-model tasks still work
+
 ## Multi-Protocol Support
 
 Worker reads `camera_stream_url` from task. OpenCV `VideoCapture` natively supports RTSP, RTMP, and HTTP. GB28181 requires separate SIP integration.

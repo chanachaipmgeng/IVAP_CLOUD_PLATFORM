@@ -260,6 +260,8 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Batch Camera Import** -- CSV upload to create multiple cameras at once via `POST /cameras/batch`
 - **Video Clip Recording** -- Worker saves MP4 clips on detection events, playable in event detail dialog
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
+- **Algorithm Storehouse** -- 103 built-in AI algorithms in 12 categories with marketplace UI, search, and detail dialogs
+- **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
 - **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators
 - **Internationalization** -- Thai and English via ngx-translate
 - **Webcam Capture** -- Face enrollment via webcam or file upload with InsightFace vector extraction
