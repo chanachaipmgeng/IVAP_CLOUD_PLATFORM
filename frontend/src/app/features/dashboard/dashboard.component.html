@@ -11,7 +11,18 @@
     </div>
   </div>
 
-  <!-- Stat Cards -->
+  @if (loading()) {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <app-skeleton-loader [count]="1" height="120px"></app-skeleton-loader>
+      <app-skeleton-loader [count]="1" height="120px"></app-skeleton-loader>
+      <app-skeleton-loader [count]="1" height="120px"></app-skeleton-loader>
+      <app-skeleton-loader [count]="1" height="120px"></app-skeleton-loader>
+    </div>
+    <div class="mt-6">
+      <app-skeleton-loader [count]="1" height="300px"></app-skeleton-loader>
+    </div>
+  } @else {
+    <!-- Stat Cards -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
     <!-- Cameras -->
     <div class="rounded-xl p-5 cyber-border cursor-pointer" style="background: var(--bg-card);">
@@ -21,7 +32,7 @@
         </div>
         <mat-icon class="!text-base" style="color: var(--text-muted);">trending_up</mat-icon>
       </div>
-      <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ cameraCount }}</p>
+      <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ cameraCount() }}</p>
       <p class="text-xs mt-1" style="color: var(--text-muted);">Connected Cameras</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
         <div class="h-full rounded-full" style="width: 75%; background: var(--accent-cyan);"></div>
@@ -39,7 +50,7 @@
           <span class="text-[10px] uppercase" style="color: var(--accent-green);">Live</span>
         </div>
       </div>
-      <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ activePipelines }}</p>
+      <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ activePipelines() }}</p>
       <p class="text-xs mt-1" style="color: var(--text-muted);">Active Pipelines</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
         <div class="h-full rounded-full" style="width: 60%; background: var(--accent-green);"></div>
@@ -54,7 +65,7 @@
         </div>
         <mat-icon class="!text-base" style="color: var(--text-muted);">arrow_upward</mat-icon>
       </div>
-      <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ eventsToday }}</p>
+      <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ eventsToday() }}</p>
       <p class="text-xs mt-1" style="color: var(--text-muted);">Total Events Detected</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
         <div class="h-full rounded-full" style="width: 45%; background: var(--accent-orange);"></div>
@@ -69,7 +80,7 @@
         </div>
         <mat-icon class="!text-base" style="color: var(--text-muted);">person_add</mat-icon>
       </div>
-      <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ userCount }}</p>
+      <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ userCount() }}</p>
       <p class="text-xs mt-1" style="color: var(--text-muted);">Registered Users</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
         <div class="h-full rounded-full" style="width: 30%; background: var(--accent-purple);"></div>
@@ -78,7 +89,7 @@
   </div>
 
   <!-- Alarm Picture Wall -->
-  @if (latestAlarms.length > 0) {
+  @if (latestAlarms().length > 0) {
     <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
       <div class="flex items-center justify-between mb-4">
         <div>
@@ -87,11 +98,11 @@
         </div>
         <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px]" style="background: rgba(245, 158, 11, 0.1); color: var(--accent-orange);">
           <mat-icon class="!text-xs !w-3 !h-3">warning</mat-icon>
-          {{ latestAlarms.length }} Recent
+          {{ latestAlarms().length }} Recent
         </div>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-        @for (alarm of latestAlarms; track alarm.id) {
+        @for (alarm of latestAlarms(); track alarm.id) {
           <div class="rounded-lg overflow-hidden cyber-border cursor-pointer group" style="background: var(--bg-input);">
             <div class="aspect-video flex items-center justify-center relative" style="background: #000;">
               @if (alarm.snapshot_url) {
@@ -124,7 +135,7 @@
   }
 
   <!-- Camera Status -->
-  @if (cameras.length > 0) {
+  @if (cameras().length > 0) {
     <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
       <div class="flex items-center justify-between mb-4">
         <div>
@@ -133,7 +144,7 @@
         </div>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-        @for (cam of cameras; track cam.id) {
+        @for (cam of cameras(); track cam.id) {
           <div class="rounded-lg p-3 flex items-center gap-3" style="background: var(--bg-input); border: 1px solid var(--border-color);">
             <div class="w-2 h-2 rounded-full flex-shrink-0" [class]="cam.is_active ? 'animate-pulse-glow' : ''"
                  [style.background]="cam.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></div>
@@ -163,7 +174,7 @@
           This Week
         </div>
       </div>
-      <div echarts [options]="eventChartOptions" class="w-full h-64"></div>
+      <div echarts [options]="eventChartOptions()" class="w-full h-64"></div>
     </div>
 
     <!-- Pipeline Status -->
@@ -178,7 +189,8 @@
           Real-time
         </div>
       </div>
-      <div echarts [options]="pipelineChartOptions" class="w-full h-64"></div>
+      <div echarts [options]="pipelineChartOptions()" class="w-full h-64"></div>
     </div>
   </div>
+  }
 </div>

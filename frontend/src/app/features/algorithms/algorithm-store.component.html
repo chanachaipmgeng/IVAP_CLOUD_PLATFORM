@@ -7,7 +7,7 @@
     </div>
     <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--accent-purple);">
       <mat-icon class="!text-sm !w-4 !h-4">psychology</mat-icon>
-      {{ algorithms.length }} Algorithms Available
+      {{ algorithms().length }} Algorithms Available
     </div>
   </div>
 
@@ -15,7 +15,7 @@
   <div class="flex gap-4 items-center">
     <mat-form-field appearance="outline" class="flex-1">
       <mat-icon matPrefix style="color: var(--accent-cyan);">search</mat-icon>
-      <input matInput [(ngModel)]="searchQuery" (keyup.enter)="onSearch()" placeholder="Search algorithms...">
+      <input matInput [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" (keyup.enter)="onSearch()" placeholder="Search algorithms...">
     </mat-form-field>
   </div>
 
@@ -23,17 +23,17 @@
   <div class="flex flex-wrap gap-2">
     <button (click)="selectCategory('')"
             class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
-            [style.background]="!selectedCategory ? 'rgba(6, 182, 212, 0.2)' : 'var(--bg-input)'"
-            [style.color]="!selectedCategory ? 'var(--accent-cyan)' : 'var(--text-muted)'"
-            [style.border]="'1px solid ' + (!selectedCategory ? 'rgba(6, 182, 212, 0.3)' : 'var(--border-color)')">
+            [style.background]="!selectedCategory() ? 'rgba(6, 182, 212, 0.2)' : 'var(--bg-input)'"
+            [style.color]="!selectedCategory() ? 'var(--accent-cyan)' : 'var(--text-muted)'"
+            [style.border]="'1px solid ' + (!selectedCategory() ? 'rgba(6, 182, 212, 0.3)' : 'var(--border-color)')">
       All
     </button>
-    @for (cat of categories; track cat.category) {
+    @for (cat of categories(); track cat.category) {
       <button (click)="selectCategory(cat.category)"
               class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
-              [style.background]="selectedCategory === cat.category ? 'rgba(139, 92, 246, 0.2)' : 'var(--bg-input)'"
-              [style.color]="selectedCategory === cat.category ? 'var(--accent-purple)' : 'var(--text-muted)'"
-              [style.border]="'1px solid ' + (selectedCategory === cat.category ? 'rgba(139, 92, 246, 0.3)' : 'var(--border-color)')">
+              [style.background]="selectedCategory() === cat.category ? 'rgba(139, 92, 246, 0.2)' : 'var(--bg-input)'"
+              [style.color]="selectedCategory() === cat.category ? 'var(--accent-purple)' : 'var(--text-muted)'"
+              [style.border]="'1px solid ' + (selectedCategory() === cat.category ? 'rgba(139, 92, 246, 0.3)' : 'var(--border-color)')">
         {{ getCategoryLabel(cat.category) }} ({{ cat.count }})
       </button>
     }
@@ -41,7 +41,7 @@
 
   <!-- Algorithm Grid -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-    @for (algo of filteredAlgorithms; track algo.id) {
+    @for (algo of filteredAlgorithms(); track algo.id) {
       <div class="rounded-xl p-4 cyber-border cursor-pointer group" style="background: var(--bg-card);"
            (click)="openDetail(algo)">
         <div class="flex items-start gap-3 mb-3">
@@ -73,7 +73,7 @@
     }
   </div>
 
-  @if (filteredAlgorithms.length === 0) {
+  @if (filteredAlgorithms().length === 0) {
     <div class="rounded-xl p-12 flex flex-col items-center gap-4 cyber-border" style="background: var(--bg-card);">
       <mat-icon style="color: var(--text-muted); font-size: 48px; width: 48px; height: 48px;">search_off</mat-icon>
       <p style="color: var(--text-muted);">No algorithms found</p>

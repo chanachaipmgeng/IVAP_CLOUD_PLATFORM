@@ -24,16 +24,23 @@ class FaceRecognizer:
 
         logger.info("Loading InsightFace model on %s", self._device)
 
+        use_cuda = self._device.lower().startswith("cuda")
+        providers = (
+            ["CUDAExecutionProvider", "CPUExecutionProvider"]
+            if use_cuda
+            else ["CPUExecutionProvider"]
+        )
         gpu_id = 0
-        if ":" in self._device:
+        if use_cuda and ":" in self._device:
             gpu_id = int(self._device.split(":")[1])
+        ctx_id = gpu_id if use_cuda else -1
 
         self._app = FaceAnalysis(
             name=self._model_path or "buffalo_l",
-            providers=["CUDAExecutionProvider"],
+            providers=providers,
             allowed_modules=["detection", "recognition"],
         )
-        self._app.prepare(ctx_id=gpu_id, det_size=self._det_size)
+        self._app.prepare(ctx_id=ctx_id, det_size=self._det_size)
         logger.info("InsightFace model loaded successfully")
 
     def predict(self, frame: np.ndarray) -> list[dict[str, Any]]:

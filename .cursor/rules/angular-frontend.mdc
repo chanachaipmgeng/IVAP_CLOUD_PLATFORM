@@ -1,5 +1,5 @@
 ---
-description: Angular 19 frontend coding standards and conventions
+description: Angular 21 frontend coding standards and conventions
 globs: frontend/src/**/*.ts
 alwaysApply: false
 ---
@@ -8,70 +8,103 @@ alwaysApply: false
 
 ## Framework
 
-Angular 19 standalone components + TailwindCSS + Angular Material + Cyber Dark theme.
+Angular 21 standalone components + Zoneless Change Detection + Signals + TailwindCSS v4 + Angular Material + Cyber Dark theme.
+
+## Zoneless + Signals (Critical)
+
+- **No zone.js** -- `provideZonelessChangeDetection()` is configured in `app.config.ts`
+- **All mutable state MUST use `signal()`** -- otherwise change detection won't trigger after async operations
+- **Derived state uses `computed()`** -- e.g. `activeCount = computed(() => this.companies().filter(c => c.is_active).length)`
+- **Subscribe handlers use `.set()` / `.update()`** -- never assign directly to class properties
+- **Templates read signals with `()`** -- `{{ count() }}`, `@if (items().length)`, `[dataSource]="items()"`
+- **FormGroup/FormBuilder are NOT signals** -- keep as regular properties
+- **MAT_DIALOG_DATA injection is NOT a signal** -- keep as regular property
+
+### Signal Pattern Example
+
+```typescript
+// Component
+companies = signal<CompanyResponse[]>([]);
+activeCount = computed(() => this.companies().filter(c => c.is_active).length);
+
+loadData(): void {
+  this.service.list().subscribe({
+    next: (data) => this.companies.set(data),
+    error: (err) => this.toastr.error(err.error?.detail || 'Failed', 'Error'),
+  });
+}
+```
+
+```html
+<!-- Template -->
+<p>{{ companies().length }}</p>
+<p>{{ activeCount() }}</p>
+@if (companies().length > 0) {
+  @for (item of companies(); track item.id) { ... }
+}
+```
+
+## TailwindCSS v4 Setup (Critical)
+
+- **Config**: `.postcssrc.json` at project root with `@tailwindcss/postcss` plugin
+- **Import**: `@import "tailwindcss"` in `src/tailwind.css` (separate CSS file, NOT in `.scss`)
+- **Styles array**: `angular.json` lists `["src/tailwind.css", "src/styles.scss"]` — Tailwind BEFORE SCSS
+- **No `postcss.config.js`** — use `.postcssrc.json` format for Angular compatibility
+- **No `tailwind.config.js`** — TailwindCSS v4 uses CSS-based configuration
 
 ## File Organization
 
 - `core/models/` -- TypeScript interfaces (6 files + index barrel, incl. algorithm.model)
 - `core/services/` -- 13 services: 10 API + token + websocket + export (incl. algorithm.service)
 - `core/guards/` -- `authGuard`, `superadminGuard`, `tenantGuard`
-- `core/interceptors/` -- `authInterceptor`
-- `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + popup alerts + alarm badge)
-- `features/` -- Lazy-loaded features with CRUD dialogs
+- `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
+- `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
+- `features/` -- Lazy-loaded features with CRUD dialogs (all use Signals)
 - `assets/i18n/` -- en.json, th.json
 - `assets/sounds/` -- alert.mp3 for detection alerts
 
-## Service Map (12 services)
+## Environment Handling
+
+- `environment.ts` -- Dev: `apiUrl: 'http://localhost:8000/api/v1'`
+- `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'` (relative, proxied by Nginx)
+- `angular.json` production config has `fileReplacements` to swap environments
+- `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
+
+## Service Map (13 services)
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount()
 - `camera.service` -- CRUD with stream_url + protocol fields
 - `websocket.service` -- binary stream + JSON events
 - `export.service` -- Excel + PDF export
+- `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
 - Others: auth, token, user, company, ai-model, location, pipeline, setting
 
 ## Real-time Alerts (Tenant Layout)
 
-`TenantLayoutComponent` subscribes to `WebSocketService.connectEvents()` and:
-1. Shows `ToastrService.warning()` popup for each detection
-2. Plays `assets/sounds/alert.mp3` audio
-3. Increments `pendingAlarmCount` displayed as `matBadge` on Events nav item
+`TenantLayoutComponent` uses Signals + `takeUntilDestroyed(destroyRef)`:
+1. `currentUser = signal<UserResponse | null>(null)` — loaded via `authService.getMe()`
+2. `pendingAlarmCount = signal(0)` — incremented via `.update(c => c + 1)` on WebSocket events
+3. Shows `ToastrService.warning()` popup + plays `alert.mp3` audio
+4. Badge displayed via `[matBadge]="pendingAlarmCount()"`
 
-## Dashboard Alarm Picture Wall
+## Control Flow Syntax
 
-Grid of latest event snapshots loaded from `EventService.list({limit: 12})`. Shows snapshot image, event type badge, confidence bar, status indicator.
-
-## Camera Features
-
-- Table/grid toggle via `MatButtonToggleGroup`
-- Protocol dropdown in dialog (rtsp/rtmp/http/gb28181)
-- Batch import via CSV upload (`POST /cameras/batch`)
-- Card view with protocol badge + stream_url
-
-## Event Features
-
-- Status column with pending/handled/dismissed badges
-- Handle/dismiss buttons via `PUT /events/{id}/handle`
-- Snapshot image viewer in `EventSnapshotDialogComponent`
-- Video clip player when `clip_url` exists
-
-## Live Stream Features
-
-- WebSocket/HLS dual-mode toggle
-- Screenshot capture button (canvas.drawImage -> PNG download)
-- Corner brackets, REC badge, timestamp overlay
-- Detection metadata panel (count + alerts + stream info)
+All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
+- `@if (condition) { ... } @else { ... }`
+- `@for (item of items(); track item.id) { ... } @empty { ... }`
+- `@switch (value()) { @case ('x') { ... } @default { ... } }`
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs: CompanyDialog, LocationDialog, CameraDialog (location + protocol dropdowns), PipelineDialog (camera + model dropdowns), UserDialog.
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog, PipelineDialog, UserDialog.
 
 ## Design System
 
-Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` badges. Gradient buttons. Icon circles. Font-mono ID chips. See `styles.scss` for all variables.
+Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` badges. `nav-active` for active sidebar item. Gradient buttons. Icon circles. Font-mono ID chips. See `styles.scss` for all variables.
 
 ## Algorithm Store Page
 
-`/app/algorithms` -- Marketplace grid with category chip filters, search bar, algorithm cards (icon, name, type, description, status). `AlgorithmDetailDialogComponent` shows supported events, default config JSON. `AlgorithmService` provides list, getByCode, getCategories. Nav item "AI Algorithms" with psychology icon in tenant sidebar.
+`/app/algorithms` -- Marketplace grid with category chip filters, search bar, 119 algorithm cards. `AlgorithmDetailDialogComponent` shows supported events, default config JSON. Nav item "AI Algorithms" with psychology icon.
 
 ## Routing
 

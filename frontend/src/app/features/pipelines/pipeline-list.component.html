@@ -11,7 +11,7 @@
   </div>
 
   <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
-    <table mat-table [dataSource]="pipelines" class="w-full">
+    <table mat-table [dataSource]="pipelines()" class="w-full">
       <ng-container matColumnDef="camera_id">
         <th mat-header-cell *matHeaderCellDef>Camera</th>
         <td mat-cell *matCellDef="let row">

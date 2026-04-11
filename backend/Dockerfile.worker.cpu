@@ -1,0 +1,36 @@
+# Worker แบบ CPU เท่านั้น (ไม่ต้องมี NVIDIA Container Toolkit)
+FROM python:3.12-slim AS base
+
+WORKDIR /app
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        gcc g++ libpq-dev \
+        libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY requirements.worker.docker.txt .
+RUN pip install --no-cache-dir -r requirements.worker.docker.txt
+
+FROM python:3.12-slim AS production
+
+WORKDIR /app
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libpq5 libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/* && \
+    addgroup --system appgroup && \
+    adduser --system --ingroup appgroup appuser
+
+COPY --from=base /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=base /usr/local/bin /usr/local/bin
+
+COPY . .
+
+USER appuser
+
+CMD ["python", "-m", "worker.main"]

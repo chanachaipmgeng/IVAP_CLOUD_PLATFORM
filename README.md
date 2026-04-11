@@ -10,9 +10,9 @@
 
 ```
 ┌─────────────────┐     ┌──────────────────────────────┐
-│  Angular 19      │────▶│  FastAPI Backend              │
-│  Frontend        │◀────│  (API Gateway + WebSocket)    │
-│  Material + TW   │     └──────┬──────────┬────────────┘
+│  Angular 21      │────▶│  FastAPI Backend              │
+│  Signals+Zoneless│◀────│  (API Gateway + WebSocket)    │
+│  Material + TW4  │     └──────┬──────────┬────────────┘
 └─────────────────┘            │          │
                     ┌──────────▼──┐  ┌────▼────────────┐
                     │ PostgreSQL   │  │ Redis            │
@@ -30,7 +30,8 @@
 
 | Layer       | Technology                                     |
 |-------------|------------------------------------------------|
-| Frontend    | Angular 19 + Angular Material + TailwindCSS    |
+| Frontend    | Angular 21 + Angular Material + TailwindCSS v4 |
+| Reactivity  | Angular Signals + Zoneless Change Detection (no zone.js) |
 | UI Theme    | Cyber Dark (SOC-style) with cyan/purple accents|
 | Charts      | ECharts (ngx-echarts)                          |
 | Video       | HLS.js + WebSocket binary stream               |
@@ -41,17 +42,18 @@
 | Backend     | FastAPI (Python 3.12, fully async)              |
 | Database    | PostgreSQL 16 + pgvector                       |
 | Cache/Queue | Redis 7 (Pub/Sub + Task Queue)                 |
-| AI Runtime  | PyTorch, OpenCV, Ultralytics YOLO, InsightFace |
+| AI Runtime  | PyTorch nightly (CUDA 12.8), OpenCV, Ultralytics YOLO, InsightFace |
+| GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
 | Auth        | JWT (python-jose) + bcrypt                     |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
 | Migration   | Alembic (Async)                                |
-| Deploy      | Docker Compose + NVIDIA Container Toolkit      |
+| Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 
 ## Project Structure
 
 ```
 IVAP_CLOUD_PLATFORM/
-├── frontend/                         # Angular 19 application
+├── frontend/                         # Angular 21 application (Zoneless + Signals)
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
 │   │   │   ├── models/               #   TypeScript interfaces (6 model files)
@@ -60,8 +62,8 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
 │   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
 │   │   │   ├── superadmin-layout/    #   SOC-style dark with purple accents
-│   │   │   └── tenant-layout/        #   Dark with cyan accents
-│   │   ├── features/                 # Feature modules (lazy-loaded)
+│   │   │   └── tenant-layout/        #   Dark with cyan accents + signal-based alerts
+│   │   ├── features/                 # Feature modules (lazy-loaded, all use Signals)
 │   │   │   ├── login/                #   Login page
 │   │   │   ├── dashboard/            #   Command center with ECharts
 │   │   │   ├── superadmin/           #   Company management, AI models, logs
@@ -70,14 +72,16 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop
 │   │   │   ├── events/               #   Event history + Excel/PDF export
 │   │   │   ├── users/                #   User management + webcam face enrollment
-│   │   │   ├── algorithms/            #   AI Algorithm Store (marketplace)
+│   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notification + AI config
 │   │   │   └── live-stream/          #   HLS + WebSocket dual-mode stream viewer
+│   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4
 │   ├── Dockerfile                    # Angular build + Nginx serve
 │   └── nginx.conf                    # SPA routing + API/WS proxy
 │   │   ├── app.routes.ts             #   Routing with lazy loading + guards
-│   │   └── app.config.ts             #   Providers (HTTP, ECharts, Toastr, i18n)
-│   ├── src/environments/             # API URL configuration
+│   │   └── app.config.ts             #   Providers (Zoneless, HTTP, ECharts, Toastr, i18n)
+│   ├── src/tailwind.css              # TailwindCSS v4 import (separate from SCSS)
+│   ├── src/environments/             # API URL config (fileReplacements for prod)
 │   └── src/assets/i18n/              # Translation files (en.json, th.json)
 │
 ├── backend/
@@ -105,11 +109,15 @@ IVAP_CLOUD_PLATFORM/
 │   │   └── seed_algorithms.py        #   103 algorithm definitions
 │   ├── tests/                        # Pytest test suite (8 test files)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
-│   ├── Dockerfile.worker             # Worker image (nvidia/cuda)
+│   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
+│   ├── Dockerfile.worker.cpu         # Worker CPU image (python:3.12-slim, no CUDA)
 │   ├── requirements.txt              # API dependencies
-│   └── requirements.worker.txt       # Worker dependencies (torch, ultralytics)
+│   ├── requirements.worker.txt       # Worker local dependencies (torch, ultralytics, GPU)
+│   ├── requirements.worker.gpu.txt   # Worker Docker GPU deps (torch installed separately)
+│   └── requirements.worker.docker.txt # Worker Docker CPU deps (onnxruntime CPU)
 │
-├── docker-compose.yml                # Full-stack: frontend + api + worker + postgres + redis
+├── docker-compose.yml                # Full-stack with GPU worker (requires NVIDIA driver)
+├── docker-compose.worker-cpu.yml     # Override: worker CPU mode (no GPU needed)
 ```
 
 ## Quick Start (Docker - Recommended)
@@ -117,18 +125,38 @@ IVAP_CLOUD_PLATFORM/
 ### Prerequisites
 
 - Docker & Docker Compose
+- **GPU mode (default):** NVIDIA Driver >= 570 + [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
+- **CPU mode:** No GPU required
 
-### 1. Start Everything
+### 1. Start Everything (GPU)
 
 ```bash
+# Build all images (worker builds CUDA 12.8 + PyTorch nightly — first build ~15 min)
+docker compose build
+
 # Start PostgreSQL + Redis first
 docker compose up -d postgres redis
 
 # Run migrations + seed mockup data (one-time)
 docker compose --profile init run --rm db-init
 
-# Start all services (frontend + api + worker)
+# Start all services (frontend + api + worker with GPU)
 docker compose up -d
+```
+
+### 1b. Start Everything (CPU — no GPU)
+
+```bash
+docker compose build
+docker compose up -d postgres redis
+docker compose --profile init run --rm db-init
+docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d
+```
+
+### Verify GPU in Worker
+
+```bash
+docker compose exec worker nvidia-smi
 ```
 
 ### 2. Access
@@ -275,8 +303,10 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Batch Camera Import** -- CSV upload to create multiple cameras at once via `POST /cameras/batch`
 - **Video Clip Recording** -- Worker saves MP4 clips on detection events, playable in event detail dialog
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
-- **Algorithm Storehouse** -- 103 built-in AI algorithms in 12 categories with marketplace UI, search, and detail dialogs
+- **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with marketplace UI, search, and detail dialogs
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
+- **Zoneless + Signals** -- Angular 21 zoneless change detection with reactive Signals throughout all 23 components
+- **TailwindCSS v4** -- PostCSS-based with `.postcssrc.json`, separate CSS import for Angular compatibility
 - **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators
 - **Internationalization** -- Thai and English via ngx-translate
 - **Webcam Capture** -- Face enrollment via webcam or file upload with InsightFace vector extraction
@@ -336,6 +366,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `CORS_ORIGINS`                 | Allowed CORS origins (JSON)     | `["http://localhost:4200"]`|
 | `DEBUG`                        | Enable debug mode               | `false`                    |
 | `WORKER_CONCURRENCY`           | Max concurrent pipelines        | `4`                        |
+| `WORKER_DEVICE`                | Inference device                | `cuda:0` (Docker GPU), `cpu` |
 | `DEFAULT_CONFIDENCE_THRESHOLD` | AI detection threshold          | `0.5`                      |
 
 ## License

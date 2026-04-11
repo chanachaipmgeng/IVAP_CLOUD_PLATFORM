@@ -58,7 +58,7 @@
     </header>
 
     <!-- Content Area -->
-    <div class="flex-1 overflow-auto p-6 grid-scanline">
+    <div class="flex-1 overflow-auto p-6 grid-scanline" [@routeAnimation]="getRouteAnimationData()">
       <router-outlet />
     </div>
   </main>

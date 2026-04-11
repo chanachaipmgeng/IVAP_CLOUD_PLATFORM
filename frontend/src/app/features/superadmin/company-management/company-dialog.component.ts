@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -34,9 +34,9 @@ import { CompanyResponse } from '../../../core/models';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving" class="!rounded-xl"
+      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
               style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;">
-        {{ saving ? 'Saving...' : 'Save' }}
+        {{ saving() ? 'Saving...' : 'Save' }}
       </button>
     </mat-dialog-actions>
   `,
@@ -47,7 +47,7 @@ export class CompanyDialogComponent {
   private companyService = inject(CompanyService);
   private toastr = inject(ToastrService);
   data: CompanyResponse | null = inject(MAT_DIALOG_DATA);
-  saving = false;
+  saving = signal(false);
 
   form = this.fb.nonNullable.group({
     name: [this.data?.name ?? '', Validators.required],
@@ -58,7 +58,7 @@ export class CompanyDialogComponent {
 
   save(): void {
     if (this.form.invalid) return;
-    this.saving = true;
+    this.saving.set(true);
     const raw = this.form.getRawValue();
 
     const obs = this.data
@@ -67,7 +67,7 @@ export class CompanyDialogComponent {
 
     obs.subscribe({
       next: (result) => { this.toastr.success('Company saved', 'Success'); this.dialogRef.close(result); },
-      error: (err) => { this.saving = false; this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
     });
   }
 }

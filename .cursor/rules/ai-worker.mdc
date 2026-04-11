@@ -8,16 +8,22 @@ alwaysApply: false
 
 ## Architecture
 
-Standalone process (`python -m worker.main`) consuming tasks from Redis queue, running AI inference on GPU.
+Standalone process (`python -m worker.main`) consuming tasks from Redis queue, running AI inference on GPU (CUDA 12.8 + PyTorch nightly).
+
+## Docker Image
+
+- **GPU (default):** `Dockerfile.worker` based on `nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04`. Installs PyTorch nightly via `pip install --pre torch torchvision --index-url https://download.pytorch.org/whl/nightly/cu128`, then `requirements.worker.gpu.txt` (ultralytics, insightface, onnxruntime-gpu, opencv).
+- **CPU (override):** `Dockerfile.worker.cpu` based on `python:3.12-slim`. Uses `requirements.worker.docker.txt` (onnxruntime CPU).
+- Device controlled by `WORKER_DEVICE` env var (`cuda:0` or `cpu`). Docker Compose sets `cuda:0` by default.
 
 ## File Map
 
 - `main.py` -- Entry point, Redis BLPOP consumer, manages active pipeline tasks
 - `pipeline_runner.py` -- Multi-protocol capture loop + inference + snapshot/clip saving + frame publishing
-- `config.py` -- `WorkerSettings` via pydantic-settings
+- `config.py` -- `WorkerSettings` via pydantic-settings (`extra="ignore"` to tolerate shared `.env`)
 - `utils.py` -- Frame encoding, bounding box drawing (OpenCV), FPS limiter
-- `models/yolo_detector.py` -- YOLO wrapper (ultralytics)
-- `models/face_recognizer.py` -- InsightFace wrapper
+- `models/yolo_detector.py` -- YOLO wrapper (ultralytics), accepts `device` param
+- `models/face_recognizer.py` -- InsightFace wrapper, auto-selects CUDAExecutionProvider or CPUExecutionProvider based on `device`
 
 ## Task Flow
 
@@ -53,3 +59,7 @@ Worker supports multiple models per pipeline via `ai_config.models[]` array:
 ## Multi-Protocol Support
 
 Worker reads `camera_stream_url` from task. OpenCV `VideoCapture` natively supports RTSP, RTMP, and HTTP. GB28181 requires separate SIP integration.
+
+## Device Selection
+
+`WorkerSettings.WORKER_DEVICE` controls inference device. `_load_single_model()` passes `device` to each model wrapper. YOLODetector uses `model.to(device)`, FaceRecognizer selects ONNX provider accordingly. Set via `WORKER_DEVICE` env var in Docker Compose.

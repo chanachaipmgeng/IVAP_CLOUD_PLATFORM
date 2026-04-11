@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,8 +25,8 @@ export class EventListComponent implements OnInit {
   private exportService = inject(ExportService);
   private dialog = inject(MatDialog);
 
-  events: EventResponse[] = [];
-  total = 0;
+  events = signal<EventResponse[]>([]);
+  total = signal(0);
   pageSize = 20;
   displayedColumns = ['event_type', 'confidence', 'pipeline_id', 'created_at', 'actions'];
 
@@ -34,7 +34,7 @@ export class EventListComponent implements OnInit {
 
   loadEvents(skip: number): void {
     this.eventService.list({ skip, limit: this.pageSize }).subscribe({
-      next: (data) => { this.events = data.items; this.total = data.total; },
+      next: (data) => { this.events.set(data.items); this.total.set(data.total); },
     });
   }
 
@@ -47,7 +47,7 @@ export class EventListComponent implements OnInit {
   }
 
   exportExcel(): void {
-    const data = this.events.map((e) => ({
+    const data = this.events().map((e) => ({
       Type: e.event_type, Confidence: e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
       Pipeline: e.pipeline_id, Time: e.created_at,
     }));
@@ -56,7 +56,7 @@ export class EventListComponent implements OnInit {
 
   exportPDF(): void {
     const columns = ['Type', 'Confidence', 'Pipeline', 'Time'];
-    const rows = this.events.map((e) => [
+    const rows = this.events().map((e) => [
       e.event_type, e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
       e.pipeline_id.slice(0, 8) + '...', new Date(e.created_at).toLocaleString(),
     ]);

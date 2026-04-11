@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,13 +17,13 @@ import { LocationDialogComponent } from './location-dialog.component';
 export class LocationListComponent implements OnInit {
   private locationService = inject(LocationService);
   private dialog = inject(MatDialog);
-  locations: LocationResponse[] = [];
+  locations = signal<LocationResponse[]>([]);
   displayedColumns = ['name', 'address', 'is_active', 'actions'];
 
   ngOnInit(): void { this.loadLocations(); }
 
   loadLocations(): void {
-    this.locationService.list().subscribe({ next: (data) => (this.locations = data) });
+    this.locationService.list().subscribe({ next: (data) => this.locations.set(data) });
   }
 
   openDialog(location?: LocationResponse): void {

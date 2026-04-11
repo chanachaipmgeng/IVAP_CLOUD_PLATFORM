@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
@@ -19,13 +19,13 @@ import { PipelineDialogComponent } from './pipeline-dialog.component';
 export class PipelineListComponent implements OnInit {
   private pipelineService = inject(PipelineService);
   private dialog = inject(MatDialog);
-  pipelines: PipelineResponse[] = [];
+  pipelines = signal<PipelineResponse[]>([]);
   displayedColumns = ['camera_id', 'model_id', 'status', 'actions'];
 
   ngOnInit(): void { this.loadPipelines(); }
 
   loadPipelines(): void {
-    this.pipelineService.list().subscribe({ next: (data) => (this.pipelines = data) });
+    this.pipelineService.list().subscribe({ next: (data) => this.pipelines.set(data) });
   }
 
   openDialog(pipeline?: PipelineResponse): void {

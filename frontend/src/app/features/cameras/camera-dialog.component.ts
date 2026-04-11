@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -40,7 +40,7 @@ import { CameraResponse, LocationResponse } from '../../core/models';
         <mat-form-field appearance="outline">
           <mat-select formControlName="location_id" placeholder="Select location">
             <mat-option [value]="null">-- None --</mat-option>
-            @for (loc of locations; track loc.id) {
+            @for (loc of locations(); track loc.id) {
               <mat-option [value]="loc.id">{{ loc.name }}</mat-option>
             }
           </mat-select>
@@ -52,9 +52,9 @@ import { CameraResponse, LocationResponse } from '../../core/models';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving" class="!rounded-xl"
+      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        {{ saving ? 'Saving...' : 'Save' }}
+        {{ saving() ? 'Saving...' : 'Save' }}
       </button>
     </mat-dialog-actions>
   `,
@@ -67,8 +67,8 @@ export class CameraDialogComponent implements OnInit {
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
   data: CameraResponse | null = inject(MAT_DIALOG_DATA);
-  saving = false;
-  locations: LocationResponse[] = [];
+  saving = signal(false);
+  locations = signal<LocationResponse[]>([]);
 
   form = this.fb.nonNullable.group({
     name: [this.data?.name ?? '', Validators.required],
@@ -79,12 +79,12 @@ export class CameraDialogComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.locationService.list().subscribe({ next: (locs) => (this.locations = locs) });
+    this.locationService.list().subscribe({ next: (locs) => this.locations.set(locs) });
   }
 
   save(): void {
     if (this.form.invalid) return;
-    this.saving = true;
+    this.saving.set(true);
     const raw = this.form.getRawValue();
     const companyId = this.data?.company_id ?? this.tokenService.getCompanyId() ?? '';
 
@@ -100,7 +100,7 @@ export class CameraDialogComponent implements OnInit {
 
     obs.subscribe({
       next: (result) => { this.toastr.success('Camera saved', 'Success'); this.dialogRef.close(result); },
-      error: (err) => { this.saving = false; this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
     });
   }
 }

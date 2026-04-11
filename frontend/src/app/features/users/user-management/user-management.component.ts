@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,8 +23,8 @@ export class UserManagementComponent implements OnInit {
   private tokenService = inject(TokenService);
   private exportService = inject(ExportService);
   private dialog = inject(MatDialog);
-  users: UserResponse[] = [];
-  total = 0;
+  users = signal<UserResponse[]>([]);
+  total = signal(0);
   displayedColumns = ['full_name', 'email', 'role', 'is_active', 'actions'];
 
   ngOnInit(): void { this.loadUsers(); }
@@ -32,7 +32,7 @@ export class UserManagementComponent implements OnInit {
   loadUsers(): void {
     const companyId = this.tokenService.getCompanyId() ?? undefined;
     this.userService.list({ company_id: companyId }).subscribe({
-      next: (data) => { this.users = data.items; this.total = data.total; },
+      next: (data) => { this.users.set(data.items); this.total.set(data.total); },
     });
   }
 
@@ -42,13 +42,13 @@ export class UserManagementComponent implements OnInit {
   }
 
   exportExcel(): void {
-    const data = this.users.map((u) => ({ Name: u.full_name, Email: u.email, Role: u.role, Status: u.is_active ? 'Active' : 'Inactive' }));
+    const data = this.users().map((u) => ({ Name: u.full_name, Email: u.email, Role: u.role, Status: u.is_active ? 'Active' : 'Inactive' }));
     this.exportService.exportToExcel(data, 'users', 'Users');
   }
 
   exportPDF(): void {
     const columns = ['Name', 'Email', 'Role', 'Status'];
-    const rows = this.users.map((u) => [u.full_name, u.email, u.role, u.is_active ? 'Active' : 'Inactive']);
+    const rows = this.users().map((u) => [u.full_name, u.email, u.role, u.is_active ? 'Active' : 'Inactive']);
     this.exportService.exportToPDF(columns, rows, 'users', 'User Report');
   }
 }

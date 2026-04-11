@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,11 +10,13 @@ import { PipelineService } from '../../core/services/pipeline.service';
 import { EventService } from '../../core/services/event.service';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { forkJoin, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [SlicePipe, MatCardModule, MatIconModule, NgxEchartsDirective],
+  imports: [SlicePipe, MatCardModule, MatIconModule, NgxEchartsDirective, SkeletonLoaderComponent],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
@@ -24,47 +26,48 @@ export class DashboardComponent implements OnInit {
   private userService = inject(UserService);
   private tokenService = inject(TokenService);
 
-  cameraCount = 0;
-  cameras: CameraResponse[] = [];
-  latestAlarms: EventResponse[] = [];
-  activePipelines = 0;
-  eventsToday = 0;
-  userCount = 0;
+  loading = signal(true);
+  cameraCount = signal(0);
+  cameras = signal<CameraResponse[]>([]);
+  latestAlarms = signal<EventResponse[]>([]);
+  activePipelines = signal(0);
+  eventsToday = signal(0);
+  userCount = signal(0);
 
-  eventChartOptions: EChartsOption = {};
-  pipelineChartOptions: EChartsOption = {};
+  eventChartOptions = signal<EChartsOption>({});
+  pipelineChartOptions = signal<EChartsOption>({});
 
   ngOnInit(): void {
     const companyId = this.tokenService.getCompanyId() ?? undefined;
 
-    this.cameraService.list(companyId).subscribe({
-      next: (cameras) => { this.cameras = cameras; this.cameraCount = cameras.length; },
-    });
+    forkJoin({
+      cameras: this.cameraService.list(companyId),
+      pipelines: this.pipelineService.list(companyId),
+      eventsCount: this.eventService.list({ skip: 0, limit: 1 }),
+      alarms: this.eventService.list({ skip: 0, limit: 12 }),
+      users: this.userService.list({ company_id: companyId, limit: 1 })
+    }).pipe(
+      finalize(() => this.loading.set(false))
+    ).subscribe({
+      next: (res) => {
+        this.cameras.set(res.cameras);
+        this.cameraCount.set(res.cameras.length);
 
-    this.pipelineService.list(companyId).subscribe({
-      next: (pipelines) => {
-        this.activePipelines = pipelines.filter((p) => p.status === 'running').length;
-        this.buildPipelineChart(pipelines.length, this.activePipelines);
-      },
-    });
+        const active = res.pipelines.filter((p) => p.status === 'running').length;
+        this.activePipelines.set(active);
+        this.buildPipelineChart(res.pipelines.length, active);
 
-    this.eventService.list({ skip: 0, limit: 1 }).subscribe({
-      next: (res) => (this.eventsToday = res.total),
-    });
-
-    this.eventService.list({ skip: 0, limit: 12 }).subscribe({
-      next: (res) => (this.latestAlarms = res.items),
-    });
-
-    this.userService.list({ company_id: companyId, limit: 1 }).subscribe({
-      next: (res) => (this.userCount = res.total),
+        this.eventsToday.set(res.eventsCount.total);
+        this.latestAlarms.set(res.alarms.items);
+        this.userCount.set(res.users.total);
+      }
     });
 
     this.buildEventChart();
   }
 
   private buildEventChart(): void {
-    this.eventChartOptions = {
+    this.eventChartOptions.set({
       tooltip: { trigger: 'axis', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
       xAxis: {
         type: 'category',
@@ -94,11 +97,11 @@ export class DashboardComponent implements OnInit {
         },
       ],
       grid: { left: '10%', right: '5%', bottom: '15%', top: '15%' },
-    };
+    });
   }
 
   private buildPipelineChart(total: number, active: number): void {
-    this.pipelineChartOptions = {
+    this.pipelineChartOptions.set({
       tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
       series: [
         {
@@ -112,6 +115,6 @@ export class DashboardComponent implements OnInit {
           emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
         },
       ],
-    };
+    });
   }
 }

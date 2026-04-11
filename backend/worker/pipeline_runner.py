@@ -22,17 +22,26 @@ STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 EVENT_CHANNEL = "ai_vision:events"
 
 
-def _load_single_model(model_type: str, model_path: str | None, confidence: float = 0.5, nms: float = 0.4):
+def _load_single_model(
+    model_type: str,
+    model_path: str | None,
+    confidence: float = 0.5,
+    nms: float = 0.4,
+    device: str | None = None,
+):
+    settings = get_worker_settings()
+    dev = device or settings.WORKER_DEVICE
     if model_type in ("yolov8", "yolo", "object_detection", "yolov8_pose"):
         detector = YOLODetector(
             model_path=model_path,
             confidence=confidence,
             nms_threshold=nms,
+            device=dev,
         )
         detector.load()
         return detector
     elif model_type in ("insightface", "face_recognition", "face"):
-        recognizer = FaceRecognizer(model_path=model_path)
+        recognizer = FaceRecognizer(model_path=model_path, device=dev)
         recognizer.load()
         return recognizer
     elif model_type == "custom_logic":
@@ -47,6 +56,7 @@ def _load_models(task: dict[str, Any]) -> dict[str, Any]:
     settings = get_worker_settings()
     ai_config = task.get("ai_config") or {}
     models_config = ai_config.get("models")
+    dev = settings.WORKER_DEVICE
 
     if models_config and isinstance(models_config, list):
         loaded = {}
@@ -56,14 +66,14 @@ def _load_models(task: dict[str, Any]) -> dict[str, Any]:
             mpath = mcfg.get("model_path", task.get("model_path"))
             conf = mcfg.get("confidence", settings.DEFAULT_CONFIDENCE_THRESHOLD)
             nms = mcfg.get("nms_threshold", settings.DEFAULT_NMS_THRESHOLD)
-            model = _load_single_model(mtype, mpath, conf, nms)
+            model = _load_single_model(mtype, mpath, conf, nms, device=dev)
             loaded[code] = {"model": model, "config": mcfg}
         return loaded
 
     model_type = task.get("model_type", "yolov8")
     confidence = ai_config.get("confidence_threshold", settings.DEFAULT_CONFIDENCE_THRESHOLD)
     nms = ai_config.get("nms_threshold", settings.DEFAULT_NMS_THRESHOLD)
-    model = _load_single_model(model_type, task.get("model_path"), confidence, nms)
+    model = _load_single_model(model_type, task.get("model_path"), confidence, nms, device=dev)
     return {"primary": {"model": model, "config": ai_config}}
 
 

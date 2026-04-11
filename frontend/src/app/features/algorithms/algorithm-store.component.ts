@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -36,33 +36,33 @@ export class AlgorithmStoreComponent implements OnInit {
   private algorithmService = inject(AlgorithmService);
   private dialog = inject(MatDialog);
 
-  algorithms: AlgorithmDefinition[] = [];
-  filteredAlgorithms: AlgorithmDefinition[] = [];
-  categories: AlgorithmCategory[] = [];
-  selectedCategory = '';
-  searchQuery = '';
+  algorithms = signal<AlgorithmDefinition[]>([]);
+  filteredAlgorithms = signal<AlgorithmDefinition[]>([]);
+  categories = signal<AlgorithmCategory[]>([]);
+  selectedCategory = signal('');
+  searchQuery = signal('');
 
   ngOnInit(): void {
     this.algorithmService.getCategories().subscribe({
-      next: (cats) => (this.categories = cats),
+      next: (cats) => this.categories.set(cats),
     });
     this.loadAlgorithms();
   }
 
   loadAlgorithms(): void {
     this.algorithmService.list({
-      category: this.selectedCategory || undefined,
-      search: this.searchQuery || undefined,
+      category: this.selectedCategory() || undefined,
+      search: this.searchQuery() || undefined,
     }).subscribe({
       next: (data) => {
-        this.algorithms = data;
-        this.filteredAlgorithms = data;
+        this.algorithms.set(data);
+        this.filteredAlgorithms.set(data);
       },
     });
   }
 
   selectCategory(category: string): void {
-    this.selectedCategory = this.selectedCategory === category ? '' : category;
+    this.selectedCategory.set(this.selectedCategory() === category ? '' : category);
     this.loadAlgorithms();
   }
 

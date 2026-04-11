@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -24,7 +24,7 @@ import { PipelineResponse, CameraResponse, AIModelResponse } from '../../core/mo
           <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Camera</label>
           <mat-form-field appearance="outline">
             <mat-select formControlName="camera_id" placeholder="Select camera">
-              @for (cam of cameras; track cam.id) {
+              @for (cam of cameras(); track cam.id) {
                 <mat-option [value]="cam.id">{{ cam.name }} ({{ cam.stream_url }})</mat-option>
               }
             </mat-select>
@@ -33,7 +33,7 @@ import { PipelineResponse, CameraResponse, AIModelResponse } from '../../core/mo
           <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">AI Model</label>
           <mat-form-field appearance="outline">
             <mat-select formControlName="model_id" placeholder="Select AI model">
-              @for (m of models; track m.id) {
+              @for (m of models(); track m.id) {
                 <mat-option [value]="m.id">{{ m.name }} ({{ m.model_type }})</mat-option>
               }
             </mat-select>
@@ -54,9 +54,9 @@ import { PipelineResponse, CameraResponse, AIModelResponse } from '../../core/mo
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving" class="!rounded-xl"
+      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        {{ saving ? 'Saving...' : 'Save' }}
+        {{ saving() ? 'Saving...' : 'Save' }}
       </button>
     </mat-dialog-actions>
   `,
@@ -69,9 +69,9 @@ export class PipelineDialogComponent implements OnInit {
   private aiModelService = inject(AIModelService);
   private toastr = inject(ToastrService);
   data: PipelineResponse | null = inject(MAT_DIALOG_DATA);
-  saving = false;
-  cameras: CameraResponse[] = [];
-  models: AIModelResponse[] = [];
+  saving = signal(false);
+  cameras = signal<CameraResponse[]>([]);
+  models = signal<AIModelResponse[]>([]);
 
   form = this.fb.nonNullable.group({
     camera_id: [this.data?.camera_id ?? '', Validators.required],
@@ -81,13 +81,13 @@ export class PipelineDialogComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.cameraService.list().subscribe({ next: (c) => (this.cameras = c) });
-    this.aiModelService.list().subscribe({ next: (m) => (this.models = m) });
+    this.cameraService.list().subscribe({ next: (c) => this.cameras.set(c) });
+    this.aiModelService.list().subscribe({ next: (m) => this.models.set(m) });
   }
 
   save(): void {
     if (this.form.invalid) return;
-    this.saving = true;
+    this.saving.set(true);
     const raw = this.form.getRawValue();
     const aiConfig = { confidence_threshold: raw.confidence_threshold, target_fps: raw.target_fps };
 
@@ -97,7 +97,7 @@ export class PipelineDialogComponent implements OnInit {
 
     obs.subscribe({
       next: (result) => { this.toastr.success('Pipeline saved', 'Success'); this.dialogRef.close(result); },
-      error: (err) => { this.saving = false; this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
     });
   }
 }

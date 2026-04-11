@@ -9,8 +9,8 @@
         </div>
         <div>
           <h1 class="text-sm font-bold tracking-wider" style="color: var(--text-primary);">IVAP VISION</h1>
-          @if (currentUser) {
-            <span class="text-[10px] uppercase tracking-widest" style="color: var(--accent-cyan);">{{ currentUser.role }}</span>
+          @if (currentUser()) {
+            <span class="text-[10px] uppercase tracking-widest" style="color: var(--accent-cyan);">{{ currentUser()!.role }}</span>
           }
         </div>
       </div>
@@ -25,7 +25,7 @@
            style="color: var(--text-secondary);"
            [class]="'hover:bg-[#1a2338]'">
           <mat-icon class="!text-lg group-hover:!text-cyan-400" style="color: var(--text-muted);"
-                   [matBadge]="item.badge && pendingAlarmCount > 0 ? pendingAlarmCount : null"
+                   [matBadge]="item.badge && pendingAlarmCount() > 0 ? pendingAlarmCount() : null"
                    matBadgeColor="warn" matBadgeSize="small">{{ item.icon }}</mat-icon>
           <span class="group-hover:text-white">{{ item.label }}</span>
         </a>
@@ -34,14 +34,14 @@
 
     <!-- User Info Footer -->
     <div class="p-4 border-t" style="border-color: var(--border-color);">
-      @if (currentUser) {
+      @if (currentUser(); as user) {
         <div class="flex items-center gap-3 mb-3">
           <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: white;">
-            {{ currentUser.full_name.charAt(0) }}
+            {{ user.full_name.charAt(0) }}
           </div>
           <div class="flex-1 min-w-0">
-            <p class="text-xs font-medium truncate" style="color: var(--text-primary);">{{ currentUser.full_name }}</p>
-            <p class="text-[10px] truncate" style="color: var(--text-muted);">{{ currentUser.email }}</p>
+            <p class="text-xs font-medium truncate" style="color: var(--text-primary);">{{ user.full_name }}</p>
+            <p class="text-[10px] truncate" style="color: var(--text-muted);">{{ user.email }}</p>
           </div>
         </div>
       }
@@ -69,7 +69,7 @@
     </header>
 
     <!-- Content Area -->
-    <div class="flex-1 overflow-auto p-6 grid-scanline">
+    <div class="flex-1 overflow-auto p-6 grid-scanline" [@routeAnimation]="getRouteAnimationData()">
       <router-outlet />
     </div>
   </main>

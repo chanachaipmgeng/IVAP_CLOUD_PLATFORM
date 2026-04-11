@@ -14,11 +14,14 @@ class WorkerSettings(BaseSettings):
     DEFAULT_NMS_THRESHOLD: float = 0.4
 
     MODELS_DIR: str = "/app/models_store"
+    # Inference device: "cpu" or "cuda:0" (Docker Compose defaults to cpu).
+    WORKER_DEVICE: str = "cuda:0"
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        extra="ignore",
     )
 
 

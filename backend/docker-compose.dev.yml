@@ -1,9 +1,4 @@
-# Development override: removes GPU requirement from worker
-# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
-services:
-  worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    deploy: {}
-    command: ["python", "-m", "worker.main"]
+# Override สำหรับ worker แบบ CPU — รันจากรากโปรเจกต์:
+#   docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d
+#
+# ไฟล์นี้คงไว้เพื่อชื่อเดิม; ใช้ docker-compose.worker-cpu.yml ที่รากโปรเจกต์แทน

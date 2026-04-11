@@ -31,7 +31,11 @@ Endpoints delegate to service functions. No business logic in routers.
 
 ## Algorithm Storehouse
 
-`AlgorithmDefinition` model stores 103 built-in algorithms across 12 categories. Endpoints: `GET /algorithms` (list with category/search), `GET /algorithms/categories`, `GET /algorithms/{code}`, `POST/PUT` for superadmin. Seed via `python -m scripts.seed_algorithms`.
+`AlgorithmDefinition` model stores 119 built-in algorithms across 12 categories. Endpoints: `GET /algorithms` (list with category/search), `GET /algorithms/categories`, `GET /algorithms/{code}`, `POST/PUT` for superadmin. Seed via `python -m scripts.seed_algorithms`.
+
+## Dependencies
+
+`passlib[bcrypt]==1.7.4` requires `bcrypt>=4.0.1,<4.1.0` (bcrypt 4.1+ and 5.x removed `__about__` attribute). Pinned in `requirements.txt`.
 
 ## Camera Model
 

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -39,9 +39,9 @@ import { UserResponse } from '../../core/models';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving" class="!rounded-xl"
+      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        {{ saving ? 'Saving...' : 'Save' }}
+        {{ saving() ? 'Saving...' : 'Save' }}
       </button>
     </mat-dialog-actions>
   `,
@@ -54,7 +54,7 @@ export class UserDialogComponent {
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
   data: UserResponse | null = inject(MAT_DIALOG_DATA);
-  saving = false;
+  saving = signal(false);
 
   form = this.fb.nonNullable.group({
     email: [this.data?.email ?? '', [Validators.required, Validators.email]],
@@ -65,19 +65,19 @@ export class UserDialogComponent {
 
   save(): void {
     if (this.form.invalid) return;
-    this.saving = true;
+    this.saving.set(true);
     const raw = this.form.getRawValue();
 
     if (this.data) {
       this.userService.update(this.data.id, { full_name: raw.full_name, role: raw.role as 'company_admin' | 'user' }).subscribe({
         next: (r) => { this.toastr.success('User updated', 'Success'); this.dialogRef.close(r); },
-        error: (e) => { this.saving = false; this.toastr.error(e.error?.detail || 'Failed', 'Error'); },
+        error: (e) => { this.saving.set(false); this.toastr.error(e.error?.detail || 'Failed', 'Error'); },
       });
     } else {
       const companyId = this.tokenService.getCompanyId() ?? undefined;
       this.authService.register({ email: raw.email, password: raw.password, full_name: raw.full_name, role: raw.role as 'company_admin' | 'user', company_id: companyId }).subscribe({
         next: (r) => { this.toastr.success('User created', 'Success'); this.dialogRef.close(r); },
-        error: (e) => { this.saving = false; this.toastr.error(e.error?.detail || 'Failed', 'Error'); },
+        error: (e) => { this.saving.set(false); this.toastr.error(e.error?.detail || 'Failed', 'Error'); },
       });
     }
   }

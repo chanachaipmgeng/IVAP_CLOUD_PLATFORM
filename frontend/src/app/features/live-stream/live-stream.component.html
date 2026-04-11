@@ -5,13 +5,13 @@
 
     <!-- Status Badge -->
     <span class="px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase"
-          [class]="connected ? 'status-live animate-pulse-glow' : 'status-offline'">
-      {{ connected ? 'LIVE' : 'OFFLINE' }}
+          [class]="connected() ? 'status-live animate-pulse-glow' : 'status-offline'">
+      {{ connected() ? 'LIVE' : 'OFFLINE' }}
     </span>
 
     <!-- Mode Toggle -->
     <div class="ml-auto">
-      <mat-button-toggle-group [value]="mode" (change)="switchMode($event.value)"
+      <mat-button-toggle-group [value]="mode()" (change)="switchMode($event.value)"
                                class="!rounded-xl !overflow-hidden"
                                style="border: 1px solid var(--border-color);">
         <mat-button-toggle value="websocket" class="!text-xs" style="background: var(--bg-card); color: var(--text-secondary);">
@@ -37,7 +37,7 @@
     <div class="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 rounded-br z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
 
     <!-- REC indicator -->
-    @if (connected) {
+    @if (connected()) {
       <div class="absolute top-4 right-4 z-10 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239,68,68,0.8);">
         <div class="w-2 h-2 rounded-full bg-white animate-pulse-glow"></div>
         <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
@@ -46,17 +46,17 @@
 
     <!-- Timestamp overlay -->
     <div class="absolute bottom-4 left-4 z-10 px-2 py-1 rounded text-[10px] font-mono" style="background: rgba(0,0,0,0.7); color: var(--accent-cyan);">
-      PIPELINE: {{ pipelineId | slice:0:8 }}
+      PIPELINE: {{ pipelineId() | slice:0:8 }}
     </div>
 
     <div class="aspect-video flex items-center justify-center">
-      @if (mode === 'websocket') {
+      @if (mode() === 'websocket') {
         <img #streamImage alt="Live Stream" class="w-full h-full object-contain" />
       } @else {
         <video #hlsVideo autoplay muted playsinline class="w-full h-full object-contain"></video>
       }
 
-      @if (!connected) {
+      @if (!connected()) {
         <div class="absolute inset-0 flex flex-col items-center justify-center" style="background: rgba(10,14,23,0.9);">
           <mat-icon class="!text-6xl !w-16 !h-16 mb-4" style="color: var(--text-muted);">videocam_off</mat-icon>
           <p class="text-sm" style="color: var(--text-muted);">Waiting for stream...</p>
@@ -73,27 +73,27 @@
     <!-- Stats -->
     <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
       <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Total Detections</p>
-      <p class="text-3xl font-bold" style="color: var(--accent-cyan);">{{ totalDetections }}</p>
+      <p class="text-3xl font-bold" style="color: var(--accent-cyan);">{{ totalDetections() }}</p>
     </div>
 
     <!-- Stream Info -->
     <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
       <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Stream Info</p>
       <div class="space-y-1 text-xs">
-        <div class="flex justify-between"><span style="color: var(--text-muted);">Mode</span><span style="color: var(--accent-cyan);">{{ mode | uppercase }}</span></div>
-        <div class="flex justify-between"><span style="color: var(--text-muted);">Pipeline</span><span class="font-mono" style="color: var(--text-secondary);">{{ pipelineId | slice:0:12 }}...</span></div>
-        <div class="flex justify-between"><span style="color: var(--text-muted);">Status</span><span [style.color]="connected ? 'var(--accent-green)' : 'var(--accent-red)'">{{ connected ? 'Connected' : 'Disconnected' }}</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Mode</span><span style="color: var(--accent-cyan);">{{ mode() | uppercase }}</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Pipeline</span><span class="font-mono" style="color: var(--text-secondary);">{{ pipelineId() | slice:0:12 }}...</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Status</span><span [style.color]="connected() ? 'var(--accent-green)' : 'var(--accent-red)'">{{ connected() ? 'Connected' : 'Disconnected' }}</span></div>
       </div>
     </div>
 
     <!-- Latest Events -->
     <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
       <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Latest Alerts</p>
-      @if (detectionEvents.length === 0) {
+      @if (detectionEvents().length === 0) {
         <p class="text-xs" style="color: var(--text-muted);">No detections yet</p>
       }
       <div class="space-y-1.5 max-h-32 overflow-auto">
-        @for (evt of detectionEvents; track evt.timestamp) {
+        @for (evt of detectionEvents(); track evt.timestamp) {
           <div class="flex items-center gap-2 text-xs">
             <div class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background: var(--accent-orange);"></div>
             <span class="truncate" style="color: var(--text-primary);">{{ evt.event_type }}</span>

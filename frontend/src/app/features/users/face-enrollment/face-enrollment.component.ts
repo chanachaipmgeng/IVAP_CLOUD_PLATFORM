@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,9 +21,9 @@ export class FaceEnrollmentComponent {
   private toastr = inject(ToastrService);
 
   userId = this.route.snapshot.paramMap.get('id')!;
-  selectedFile: File | null = null;
-  uploading = false;
-  webcamImage: WebcamImage | null = null;
+  selectedFile = signal<File | null>(null);
+  uploading = signal(false);
+  webcamImage = signal<WebcamImage | null>(null);
 
   private trigger = new Subject<void>();
   triggerObservable: Observable<void> = this.trigger.asObservable();
@@ -31,8 +31,8 @@ export class FaceEnrollmentComponent {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files?.length) {
-      this.selectedFile = input.files[0];
-      this.webcamImage = null;
+      this.selectedFile.set(input.files[0]);
+      this.webcamImage.set(null);
     }
   }
 
@@ -41,26 +41,27 @@ export class FaceEnrollmentComponent {
   }
 
   onImageCaptured(image: WebcamImage): void {
-    this.webcamImage = image;
-    this.selectedFile = null;
+    this.webcamImage.set(image);
+    this.selectedFile.set(null);
 
     const blob = this.dataURItoBlob(image.imageAsDataUrl);
-    this.selectedFile = new File([blob], 'face-capture.jpg', { type: 'image/jpeg' });
+    this.selectedFile.set(new File([blob], 'face-capture.jpg', { type: 'image/jpeg' }));
   }
 
   upload(): void {
-    if (!this.selectedFile) return;
-    this.uploading = true;
-    this.userService.uploadFace(this.userId, this.selectedFile).subscribe({
+    const file = this.selectedFile();
+    if (!file) return;
+    this.uploading.set(true);
+    this.userService.uploadFace(this.userId, file).subscribe({
       next: () => {
         this.toastr.success('Face image uploaded successfully', 'Face Enrollment');
-        this.uploading = false;
-        this.selectedFile = null;
-        this.webcamImage = null;
+        this.uploading.set(false);
+        this.selectedFile.set(null);
+        this.webcamImage.set(null);
       },
       error: (err) => {
         this.toastr.error(err.error?.detail || 'Upload failed', 'Error');
-        this.uploading = false;
+        this.uploading.set(false);
       },
     });
   }

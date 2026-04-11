@@ -9,7 +9,7 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 
 ## Architecture
 
-- **Frontend**: Angular 19 + Angular Material + TailwindCSS at `frontend/`
+- **Frontend**: Angular 21 + Angular Material + TailwindCSS v4 at `frontend/`
 - **Backend API**: FastAPI (Python 3.12, fully async) at `backend/app/`
 - **AI Worker**: Separate GPU process at `backend/worker/` consuming Redis task queue
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
@@ -27,20 +27,34 @@ Dark background (#0a0e17), cyan/purple/green accents. Alarm picture wall on dash
 
 ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 
+## Frontend Architecture (Angular 21 Modern)
+
+- **Zoneless**: `provideZonelessChangeDetection()` — no zone.js dependency
+- **Signals**: All component state uses `signal()`, `computed()`, `.set()`, `.update()`
+- **Control Flow**: `@if`, `@for`, `@switch` (built-in template syntax)
+- **TailwindCSS v4**: Configured via `.postcssrc.json` with `@tailwindcss/postcss`, import in separate `src/tailwind.css` (not in SCSS)
+- **Standalone components**: All 23 components are standalone with lazy-loaded routes
+- **Environment**: `fileReplacements` in `angular.json` swaps `environment.prod.ts` (relative `/api/v1`) for Docker
+
 ## Docker (Full-Stack)
 
-Root `docker-compose.yml` runs 6 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (dev mode), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`). Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes for snapshots/clips.
+Root `docker-compose.yml` runs 6 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (NVIDIA GPU CUDA 12.8 + PyTorch nightly cu128), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d`. Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes for snapshots/clips.
 
-Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, 4 models, 6 pipelines, 20 events), `seed_algorithms.py` (103 algorithms).
+Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, 4 models, 6 pipelines, 20 events), `seed_algorithms.py` (119 algorithms).
 
 ## Project Layout
 
-- `docker-compose.yml` -- Full-stack Docker Compose (root level)
-- `frontend/` -- Angular 19 + Dockerfile + nginx.conf
+- `docker-compose.yml` -- Full-stack Docker Compose with GPU worker (root level)
+- `docker-compose.worker-cpu.yml` -- Override for CPU-only worker (no NVIDIA needed)
+- `frontend/` -- Angular 21 + Dockerfile + nginx.conf + `.postcssrc.json`
+- `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
 - `frontend/src/app/core/` -- Models (6), services (13), guards, interceptors
-- `frontend/src/app/features/` -- 12 lazy-loaded feature modules with CRUD dialogs
+- `frontend/src/app/features/` -- 12 lazy-loaded feature modules with CRUD dialogs (all Signals)
 - `backend/app/` -- FastAPI server (10 endpoints, 12 services, 9 models)
 - `backend/worker/` -- AI Worker (multi-model cascading, snapshot/clip saving)
+- `backend/Dockerfile` -- API image (python:3.12-slim)
+- `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128)
+- `backend/Dockerfile.worker.cpu` -- Worker CPU image (python:3.12-slim)
 - `backend/scripts/` -- seed.py, seed_mockup.py, seed_algorithms.py
 - `backend/tests/` -- Pytest test suite (8 test files)
 
@@ -56,7 +70,7 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 
 ## Algorithm Storehouse
 
-103 built-in algorithms in 12 categories: safety_ppe, fire_hazard, intrusion_security, behavior_analysis, crowd_counting, vehicle_traffic, environmental, industrial_equipment, face_recognition, object_detection, maritime, custom. Stored in `algorithm_definitions` table. Seed via `python -m scripts.seed_algorithms`. Worker supports multi-model cascading via `ai_config.models[]` array with conditional execution and interval-based skipping.
+119 built-in algorithms in 12 categories: safety_ppe, fire_hazard, intrusion_security, behavior_analysis, crowd_counting, vehicle_traffic, environmental, industrial_equipment, face_recognition, object_detection, maritime, custom. Stored in `algorithm_definitions` table. Seed via `python -m scripts.seed_algorithms`. Worker supports multi-model cascading via `ai_config.models[]` array with conditional execution and interval-based skipping.
 
 ## Key Conventions
 
@@ -64,4 +78,4 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 - Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181)
 - Event model tracks `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
 - Backend: 12 services (incl. algorithm_service), async everywhere, resource check before pipeline start
-- Frontend: standalone components, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page
+- Frontend: standalone components with Signals, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page

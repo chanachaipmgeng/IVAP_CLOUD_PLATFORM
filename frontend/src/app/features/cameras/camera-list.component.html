@@ -5,7 +5,7 @@
       <p class="text-sm mt-1" style="color: var(--text-muted);">RTSP camera sources connected to the platform</p>
     </div>
     <div class="flex items-center gap-2">
-      <mat-button-toggle-group [value]="viewMode" (change)="viewMode = $event.value" class="!rounded-xl !overflow-hidden" style="border: 1px solid var(--border-color);">
+      <mat-button-toggle-group [value]="viewMode()" (change)="viewMode.set($event.value)" class="!rounded-xl !overflow-hidden" style="border: 1px solid var(--border-color);">
         <mat-button-toggle value="table" style="background: var(--bg-card); color: var(--text-secondary);"><mat-icon>view_list</mat-icon></mat-button-toggle>
         <mat-button-toggle value="grid" style="background: var(--bg-card); color: var(--text-secondary);"><mat-icon>grid_view</mat-icon></mat-button-toggle>
       </mat-button-toggle-group>
@@ -17,9 +17,9 @@
   </div>
 
   <!-- Card Grid View -->
-  @if (viewMode === 'grid') {
+  @if (viewMode() === 'grid') {
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      @for (cam of cameras; track cam.id) {
+      @for (cam of cameras(); track cam.id) {
         <div class="rounded-xl p-5 cyber-border cursor-pointer" style="background: var(--bg-card);" (click)="openDialog(cam)">
           <div class="flex items-start justify-between mb-4">
             <div class="flex items-center gap-3">
@@ -64,9 +64,9 @@
   }
 
   <!-- Table View -->
-  @if (viewMode === 'table') {
+  @if (viewMode() === 'table') {
     <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
-      <table mat-table [dataSource]="cameras" class="w-full">
+      <table mat-table [dataSource]="cameras()" class="w-full">
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>Camera</th>
           <td mat-cell *matCellDef="let row">

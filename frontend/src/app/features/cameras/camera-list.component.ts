@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,14 +18,14 @@ import { CameraDialogComponent } from './camera-dialog.component';
 export class CameraListComponent implements OnInit {
   private cameraService = inject(CameraService);
   private dialog = inject(MatDialog);
-  cameras: CameraResponse[] = [];
-  viewMode: 'table' | 'grid' = 'grid';
+  cameras = signal<CameraResponse[]>([]);
+  viewMode = signal<'table' | 'grid'>('grid');
   displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
 
   ngOnInit(): void { this.loadCameras(); }
 
   loadCameras(): void {
-    this.cameraService.list().subscribe({ next: (data) => (this.cameras = data) });
+    this.cameraService.list().subscribe({ next: (data) => this.cameras.set(data) });
   }
 
   openDialog(camera?: CameraResponse): void {

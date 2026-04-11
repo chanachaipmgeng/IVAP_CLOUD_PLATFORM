@@ -1,6 +1,7 @@
 # IVAP Cloud Platform - Full Stack Docker Compose
-# Usage: docker compose up -d
-# Dev (no GPU): docker compose --profile dev up -d
+# Usage: docker compose up -d --build
+# Worker ใช้ NVIDIA GPU โดยค่าเริ่มต้น — โฮสต์ต้องมี Driver + NVIDIA Container Toolkit
+# เครื่องไม่มี GPU: docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d --build
 
 services:
   # ── Frontend (Angular + Nginx) ──
@@ -36,14 +37,25 @@ services:
       - clips:/app/clips
     restart: unless-stopped
 
-  # ── AI Worker (GPU or Dev mode) ──
+  # ── AI Worker (NVIDIA GPU + CUDA 12.8 / PyTorch nightly) ──
   worker:
     build:
       context: ./backend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.worker
     command: ["python", "-m", "worker.main"]
     env_file:
       - ./backend/.env
+    environment:
+      WORKER_DEVICE: cuda:0
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { SlicePipe, UpperCasePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -26,17 +26,17 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private wsService = inject(WebSocketService);
   private subscription: Subscription | null = null;
   private hls: Hls | null = null;
-
-  pipelineId = '';
-  connected = false;
-  mode: StreamMode = 'websocket';
-  hlsUrl = '';
-  detectionEvents: { event_type: string; confidence: number; timestamp: Date }[] = [];
-  totalDetections = 0;
   private eventSubscription: Subscription | null = null;
 
+  pipelineId = signal('');
+  connected = signal(false);
+  mode = signal<StreamMode>('websocket');
+  hlsUrl = signal('');
+  detectionEvents = signal<{ event_type: string; confidence: number; timestamp: Date }[]>([]);
+  totalDetections = signal(0);
+
   ngOnInit(): void {
-    this.pipelineId = this.route.snapshot.paramMap.get('pipelineId')!;
+    this.pipelineId.set(this.route.snapshot.paramMap.get('pipelineId')!);
     this.connectWebSocket();
     this.subscribeEvents();
   }
@@ -44,14 +44,16 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private subscribeEvents(): void {
     this.eventSubscription = this.wsService.connectEvents().subscribe({
       next: (event: Record<string, unknown>) => {
-        if (event['pipeline_id'] === this.pipelineId) {
-          this.totalDetections++;
-          this.detectionEvents.unshift({
-            event_type: event['event_type'] as string,
-            confidence: event['confidence'] as number,
-            timestamp: new Date(),
+        if (event['pipeline_id'] === this.pipelineId()) {
+          this.totalDetections.update((v) => v + 1);
+          this.detectionEvents.update((events) => {
+            const updated = [{
+              event_type: event['event_type'] as string,
+              confidence: event['confidence'] as number,
+              timestamp: new Date(),
+            }, ...events];
+            return updated.length > 10 ? updated.slice(0, 10) : updated;
           });
-          if (this.detectionEvents.length > 10) this.detectionEvents.pop();
         }
       },
     });
@@ -59,7 +61,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   switchMode(newMode: StreamMode): void {
     this.disconnect();
-    this.mode = newMode;
+    this.mode.set(newMode);
     if (newMode === 'websocket') {
       this.connectWebSocket();
     } else {
@@ -68,7 +70,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   }
 
   private connectWebSocket(): void {
-    this.subscription = this.wsService.connectStream(this.pipelineId).subscribe({
+    this.subscription = this.wsService.connectStream(this.pipelineId()).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         if (this.streamImage?.nativeElement) {
@@ -76,36 +78,36 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
           this.streamImage.nativeElement.src = url;
           if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
         }
-        this.connected = true;
+        this.connected.set(true);
       },
-      error: () => (this.connected = false),
-      complete: () => (this.connected = false),
+      error: () => this.connected.set(false),
+      complete: () => this.connected.set(false),
     });
   }
 
   private connectHls(): void {
-    if (!this.hlsUrl) return;
+    if (!this.hlsUrl()) return;
 
     if (Hls.isSupported()) {
       this.hls = new Hls({ liveDurationInfinity: true });
-      this.hls.loadSource(this.hlsUrl);
+      this.hls.loadSource(this.hlsUrl());
       this.hls.attachMedia(this.hlsVideo.nativeElement);
       this.hls.on(Hls.Events.MANIFEST_PARSED, () => {
         this.hlsVideo.nativeElement.play();
-        this.connected = true;
+        this.connected.set(true);
       });
       this.hls.on(Hls.Events.ERROR, () => {
-        this.connected = false;
+        this.connected.set(false);
       });
     } else if (this.hlsVideo.nativeElement.canPlayType('application/vnd.apple.mpegurl')) {
-      this.hlsVideo.nativeElement.src = this.hlsUrl;
+      this.hlsVideo.nativeElement.src = this.hlsUrl();
       this.hlsVideo.nativeElement.play();
-      this.connected = true;
+      this.connected.set(true);
     }
   }
 
   private disconnect(): void {
-    this.connected = false;
+    this.connected.set(false);
     this.subscription?.unsubscribe();
     this.subscription = null;
     if (this.hls) {
@@ -129,7 +131,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
     const link = document.createElement('a');
     link.href = dataUrl;
-    link.download = `screenshot_${this.pipelineId.slice(0, 8)}_${Date.now()}.png`;
+    link.download = `screenshot_${this.pipelineId().slice(0, 8)}_${Date.now()}.png`;
     link.click();
   }
 

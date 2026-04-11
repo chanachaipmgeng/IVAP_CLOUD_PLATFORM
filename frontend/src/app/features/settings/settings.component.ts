@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -24,7 +24,7 @@ export class SettingsComponent implements OnInit {
   private settingService = inject(SettingService);
   private toastr = inject(ToastrService);
 
-  settings: CompanySettingResponse | null = null;
+  settings = signal<CompanySettingResponse | null>(null);
 
   notificationForm = this.fb.group({
     line_notify_token: [''],
@@ -40,7 +40,7 @@ export class SettingsComponent implements OnInit {
   ngOnInit(): void {
     this.settingService.get().subscribe({
       next: (data) => {
-        this.settings = data;
+        this.settings.set(data);
         this.notificationForm.patchValue({
           line_notify_token: data.line_notify_token ?? '',
           webhook_url: data.webhook_url ?? '',

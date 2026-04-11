@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -27,9 +27,9 @@ export class LoginComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private toastr = inject(ToastrService);
 
-  hidePassword = true;
-  loading = false;
-  currentTime = '';
+  hidePassword = signal(true);
+  loading = signal(false);
+  currentTime = signal('');
   private timeInterval: ReturnType<typeof setInterval> | null = null;
 
   form = this.fb.nonNullable.group({
@@ -49,12 +49,12 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   private updateTime(): void {
     const now = new Date();
-    this.currentTime = now.toLocaleTimeString('en-US', { hour12: false });
+    this.currentTime.set(now.toLocaleTimeString('en-US', { hour12: false }));
   }
 
   onSubmit(): void {
     if (this.form.invalid) return;
-    this.loading = true;
+    this.loading.set(true);
     const { email, password } = this.form.getRawValue();
     this.authService.login({ email, password }).subscribe({
       next: () => {
@@ -67,7 +67,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         }
       },
       error: (err) => {
-        this.loading = false;
+        this.loading.set(false);
         this.toastr.error(err.error?.detail || 'Authentication failed', 'Access Denied');
       },
     });

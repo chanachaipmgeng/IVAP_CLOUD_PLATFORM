@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,12 +14,12 @@ import { AIModelResponse } from '../../../core/models';
 })
 export class GlobalModelsComponent implements OnInit {
   private aiModelService = inject(AIModelService);
-  models: AIModelResponse[] = [];
+  models = signal<AIModelResponse[]>([]);
   displayedColumns = ['name', 'model_type', 'version', 'is_active', 'actions'];
 
   ngOnInit(): void {
     this.aiModelService.list().subscribe({
-      next: (data) => (this.models = data),
+      next: (data) => this.models.set(data),
     });
   }
 }

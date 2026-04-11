@@ -65,7 +65,7 @@
           <div class="status-dot"></div>
           <span class="text-xs font-medium" style="color: #10b981;">SYSTEM ONLINE</span>
         </div>
-        <span class="text-xs font-mono" style="color: #64748b;">{{ currentTime }}</span>
+        <span class="text-xs font-mono" style="color: #64748b;">{{ currentTime() }}</span>
       </div>
 
       <!-- Logo -->
@@ -100,9 +100,9 @@
           </label>
           <mat-form-field appearance="outline">
             <mat-icon matPrefix style="color: #06b6d4;">lock_outline</mat-icon>
-            <input matInput formControlName="password" [type]="hidePassword ? 'password' : 'text'" placeholder="Enter your password" autocomplete="current-password">
-            <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword" tabindex="-1">
-              <mat-icon style="color: #64748b; font-size: 18px;">{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            <input matInput formControlName="password" [type]="hidePassword() ? 'password' : 'text'" placeholder="Enter your password" autocomplete="current-password">
+            <button mat-icon-button matSuffix type="button" (click)="hidePassword.set(!hidePassword())" tabindex="-1">
+              <mat-icon style="color: #64748b; font-size: 18px;">{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
             </button>
             @if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
               <mat-error>Minimum 8 characters required</mat-error>
@@ -118,8 +118,8 @@
         </div>
 
         <!-- Submit -->
-        <button mat-flat-button type="submit" [disabled]="loading || form.invalid" class="submit-btn">
-          @if (loading) {
+        <button mat-flat-button type="submit" [disabled]="loading() || form.invalid" class="submit-btn">
+          @if (loading()) {
             <div class="flex items-center justify-center gap-3">
               <div class="spinner"></div>
               <span>AUTHENTICATING</span>
