@@ -1,0 +1,34 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+import { Router } from '@angular/router';
+import { environment } from '../../../environments/environment';
+import { Token, UserCreate, UserLogin, UserResponse } from '../models';
+import { TokenService } from './token.service';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private http = inject(HttpClient);
+  private tokenService = inject(TokenService);
+  private router = inject(Router);
+  private baseUrl = `${environment.apiUrl}/auth`;
+
+  login(data: UserLogin): Observable<Token> {
+    return this.http.post<Token>(`${this.baseUrl}/login`, data).pipe(
+      tap((res) => this.tokenService.saveToken(res.access_token))
+    );
+  }
+
+  register(data: UserCreate): Observable<UserResponse> {
+    return this.http.post<UserResponse>(`${this.baseUrl}/register`, data);
+  }
+
+  getMe(): Observable<UserResponse> {
+    return this.http.get<UserResponse>(`${this.baseUrl}/me`);
+  }
+
+  logout(): void {
+    this.tokenService.removeToken();
+    this.router.navigate(['/login']);
+  }
+}

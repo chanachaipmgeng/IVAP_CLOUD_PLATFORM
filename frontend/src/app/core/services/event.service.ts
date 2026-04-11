@@ -1,0 +1,29 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { EventFilter, EventListResponse, EventResponse } from '../models';
+
+@Injectable({ providedIn: 'root' })
+export class EventService {
+  private http = inject(HttpClient);
+  private baseUrl = `${environment.apiUrl}/events`;
+
+  list(filters: EventFilter = {}): Observable<EventListResponse> {
+    let params = new HttpParams();
+    if (filters.company_id) params = params.set('company_id', filters.company_id);
+    if (filters.pipeline_id) params = params.set('pipeline_id', filters.pipeline_id);
+    if (filters.event_type) params = params.set('event_type', filters.event_type);
+    if (filters.start_date) params = params.set('start_date', filters.start_date);
+    if (filters.end_date) params = params.set('end_date', filters.end_date);
+    if (filters.skip != null) params = params.set('skip', filters.skip);
+    if (filters.limit != null) params = params.set('limit', filters.limit);
+    return this.http.get<EventListResponse>(this.baseUrl, { params });
+  }
+
+  getById(id: string, companyId?: string): Observable<EventResponse> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<EventResponse>(`${this.baseUrl}/${id}`, { params });
+  }
+}

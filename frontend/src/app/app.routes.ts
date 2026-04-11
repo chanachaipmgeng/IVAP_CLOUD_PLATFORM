@@ -1,0 +1,123 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { superadminGuard } from './core/guards/superadmin.guard';
+import { tenantGuard } from './core/guards/tenant.guard';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/login/login.component').then((m) => m.LoginComponent),
+  },
+
+  {
+    path: 'superadmin',
+    loadComponent: () =>
+      import('./layouts/superadmin-layout/superadmin-layout.component').then(
+        (m) => m.SuperadminLayoutComponent
+      ),
+    canActivate: [authGuard, superadminGuard],
+    children: [
+      { path: '', redirectTo: 'companies', pathMatch: 'full' },
+      {
+        path: 'companies',
+        loadComponent: () =>
+          import('./features/superadmin/company-management/company-management.component').then(
+            (m) => m.CompanyManagementComponent
+          ),
+      },
+      {
+        path: 'models',
+        loadComponent: () =>
+          import('./features/superadmin/global-models/global-models.component').then(
+            (m) => m.GlobalModelsComponent
+          ),
+      },
+      {
+        path: 'logs',
+        loadComponent: () =>
+          import('./features/superadmin/system-logs/system-logs.component').then(
+            (m) => m.SystemLogsComponent
+          ),
+      },
+    ],
+  },
+
+  {
+    path: 'app',
+    loadComponent: () =>
+      import('./layouts/tenant-layout/tenant-layout.component').then(
+        (m) => m.TenantLayoutComponent
+      ),
+    canActivate: [authGuard, tenantGuard],
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then(
+            (m) => m.DashboardComponent
+          ),
+      },
+      {
+        path: 'locations',
+        loadComponent: () =>
+          import('./features/locations/location-list.component').then(
+            (m) => m.LocationListComponent
+          ),
+      },
+      {
+        path: 'cameras',
+        loadComponent: () =>
+          import('./features/cameras/camera-list.component').then(
+            (m) => m.CameraListComponent
+          ),
+      },
+      {
+        path: 'pipelines',
+        loadComponent: () =>
+          import('./features/pipelines/pipeline-list.component').then(
+            (m) => m.PipelineListComponent
+          ),
+      },
+      {
+        path: 'events',
+        loadComponent: () =>
+          import('./features/events/event-list.component').then(
+            (m) => m.EventListComponent
+          ),
+      },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/users/user-management/user-management.component').then(
+            (m) => m.UserManagementComponent
+          ),
+      },
+      {
+        path: 'users/:id/face',
+        loadComponent: () =>
+          import('./features/users/face-enrollment/face-enrollment.component').then(
+            (m) => m.FaceEnrollmentComponent
+          ),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/settings/settings.component').then(
+            (m) => m.SettingsComponent
+          ),
+      },
+      {
+        path: 'live/:pipelineId',
+        loadComponent: () =>
+          import('./features/live-stream/live-stream.component').then(
+            (m) => m.LiveStreamComponent
+          ),
+      },
+    ],
+  },
+
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
+  { path: '**', redirectTo: 'login' },
+];

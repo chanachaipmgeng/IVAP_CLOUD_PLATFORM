@@ -9,17 +9,20 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics.
 
 ## Architecture
 
+- **Frontend**: Angular 19 + Angular Material + TailwindCSS at `frontend/`
 - **Backend API**: FastAPI (Python 3.12, fully async) at `backend/app/`
 - **AI Worker**: Separate GPU process at `backend/worker/` consuming Redis task queue
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
 - **Cache/Queue**: Redis 7 (Pub/Sub for video streaming, task queue for workers)
-- **Frontend**: Angular (planned)
 
 ## Project Layout
 
+- `frontend/src/app/core/` -- Models, services, guards, interceptors shared across the app
+- `frontend/src/app/layouts/` -- Superadmin (dark) and Tenant (light) layout shells
+- `frontend/src/app/features/` -- Lazy-loaded feature pages (login, dashboard, cameras, etc.)
 - `backend/app/` -- FastAPI API server (endpoints, services, models, schemas)
 - `backend/worker/` -- AI Worker (RTSP capture, YOLO/InsightFace inference, frame publishing)
-- `backend/alembic/` -- Database migrations (initial schema in `versions/001_initial_schema.py`)
+- `backend/alembic/` -- Database migrations
 - `backend/scripts/` -- Utility scripts (`seed.py` for superadmin bootstrap)
 - `backend/tests/` -- Pytest test suite
 
@@ -35,13 +38,13 @@ Every table uses `company_id` as a tenant discriminator. All queries MUST filter
 
 ## Data Flow
 
-API receives pipeline start request -> enqueues task to Redis -> Worker dequeues and starts RTSP capture + AI inference -> publishes annotated frames to Redis Pub/Sub -> WebSocket endpoint subscribes and forwards to Angular frontend.
+Frontend (Angular) sends HTTP requests to Backend (FastAPI). Backend enqueues pipeline tasks to Redis. Worker dequeues tasks, opens RTSP streams, runs AI inference on GPU, publishes annotated frames to Redis Pub/Sub. Frontend WebSocket subscribes and displays live video.
 
 ## Key Conventions
 
 - UUID primary keys on all tables
 - JSONB for flexible AI configuration storage
 - pgvector `Vector(512)` for face embeddings
-- All database operations async (asyncpg + SQLAlchemy async)
-- Business logic in `app/services/`, endpoints are thin wrappers
-- Custom exceptions in `app/core/exceptions.py` for error handling
+- Backend: async everywhere (asyncpg + SQLAlchemy async)
+- Backend: business logic in `app/services/`, endpoints are thin wrappers
+- Frontend: standalone components, lazy-loaded routes, typed API services

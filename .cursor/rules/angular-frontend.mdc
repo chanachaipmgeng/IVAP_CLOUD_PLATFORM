@@ -1,0 +1,71 @@
+---
+description: Angular 19 frontend coding standards and conventions
+globs: frontend/src/**/*.ts
+alwaysApply: false
+---
+
+# Angular Frontend Standards
+
+## Framework
+
+Angular 19 with standalone components (no NgModules). TailwindCSS for utility styling, Angular Material for complex UI components.
+
+## File Organization
+
+- `core/models/` -- TypeScript interfaces matching backend Pydantic schemas exactly
+- `core/services/` -- One service per backend API module (1:1 mapping)
+- `core/guards/` -- Route guards: `authGuard`, `superadminGuard`, `tenantGuard`
+- `core/interceptors/` -- `authInterceptor` adds Bearer token to all requests
+- `layouts/` -- Two layouts: `superadmin-layout` (dark), `tenant-layout` (light)
+- `features/` -- One folder per feature, lazy-loaded via `app.routes.ts`
+
+## Service Pattern
+
+All services use `inject()` for DI and typed `HttpClient` generics:
+
+```typescript
+@Injectable({ providedIn: 'root' })
+export class CameraService {
+  private http = inject(HttpClient);
+  private baseUrl = `${environment.apiUrl}/cameras`;
+
+  list(companyId?: string): Observable<CameraResponse[]> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<CameraResponse[]>(this.baseUrl, { params });
+  }
+}
+```
+
+## Service Map (11 services)
+
+- `auth.service` -- login, register, getMe
+- `token.service` -- JWT localStorage management, decode, role/company extraction
+- `user.service` -- CRUD + face upload (multipart)
+- `company.service` -- superadmin company CRUD
+- `ai-model.service` -- superadmin AI model management
+- `location.service`, `camera.service`, `pipeline.service` -- CRUD
+- `event.service` -- filtered event queries
+- `setting.service` -- notification + AI config
+- `websocket.service` -- binary stream + JSON events via native WebSocket
+
+## Component Pattern
+
+Use standalone components with Material imports directly in component:
+
+```typescript
+@Component({
+  selector: 'app-example',
+  standalone: true,
+  imports: [MatTableModule, MatButtonModule],
+  templateUrl: './example.component.html',
+})
+```
+
+## Routing
+
+All routes in `app.routes.ts` use `loadComponent` for lazy loading. Guards are applied at layout level. Superadmin routes under `/superadmin/`, tenant routes under `/app/`.
+
+## Styling
+
+Use TailwindCSS utilities for layout and spacing. Use Angular Material components for tables, dialogs, forms, and navigation. Avoid custom CSS when Tailwind classes suffice.

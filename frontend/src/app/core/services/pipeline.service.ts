@@ -1,0 +1,45 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { PipelineCreate, PipelineResponse, PipelineUpdate } from '../models';
+
+@Injectable({ providedIn: 'root' })
+export class PipelineService {
+  private http = inject(HttpClient);
+  private baseUrl = `${environment.apiUrl}/pipelines`;
+
+  list(companyId?: string): Observable<PipelineResponse[]> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<PipelineResponse[]>(this.baseUrl, { params });
+  }
+
+  create(data: PipelineCreate): Observable<PipelineResponse> {
+    return this.http.post<PipelineResponse>(this.baseUrl, data);
+  }
+
+  getById(id: string, companyId?: string): Observable<PipelineResponse> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<PipelineResponse>(`${this.baseUrl}/${id}`, { params });
+  }
+
+  update(id: string, data: PipelineUpdate, companyId?: string): Observable<PipelineResponse> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.put<PipelineResponse>(`${this.baseUrl}/${id}`, data, { params });
+  }
+
+  start(id: string, companyId?: string): Observable<PipelineResponse> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.post<PipelineResponse>(`${this.baseUrl}/${id}/start`, null, { params });
+  }
+
+  stop(id: string, companyId?: string): Observable<PipelineResponse> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.post<PipelineResponse>(`${this.baseUrl}/${id}/stop`, null, { params });
+  }
+}

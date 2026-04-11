@@ -10,10 +10,10 @@
 
 ```
 ┌─────────────────┐     ┌──────────────────────────────┐
-│  Angular         │────▶│  FastAPI Backend              │
+│  Angular 19      │────▶│  FastAPI Backend              │
 │  Frontend        │◀────│  (API Gateway + WebSocket)    │
-└─────────────────┘     └──────┬──────────┬────────────┘
-                               │          │
+│  Material + TW   │     └──────┬──────────┬────────────┘
+└─────────────────┘            │          │
                     ┌──────────▼──┐  ┌────▼────────────┐
                     │ PostgreSQL   │  │ Redis            │
                     │ + pgvector   │  │ Pub/Sub + Queue  │
@@ -28,45 +28,56 @@
 
 ## Tech Stack
 
-| Layer       | Technology                                |
-|-------------|-------------------------------------------|
-| Frontend    | Angular (planned)                         |
-| Backend     | FastAPI (Python 3.12, fully async)         |
-| Database    | PostgreSQL 16 + pgvector                  |
-| Cache/Queue | Redis 7 (Pub/Sub + Task Queue)            |
+| Layer       | Technology                                     |
+|-------------|------------------------------------------------|
+| Frontend    | Angular 19 + Angular Material + TailwindCSS    |
+| Backend     | FastAPI (Python 3.12, fully async)              |
+| Database    | PostgreSQL 16 + pgvector                       |
+| Cache/Queue | Redis 7 (Pub/Sub + Task Queue)                 |
 | AI Runtime  | PyTorch, OpenCV, Ultralytics YOLO, InsightFace |
-| Auth        | JWT (python-jose) + bcrypt                |
-| ORM         | SQLAlchemy 2.0 (Async + asyncpg)          |
-| Migration   | Alembic (Async)                           |
-| Deploy      | Docker Compose + NVIDIA Container Toolkit |
+| Auth        | JWT (python-jose) + bcrypt                     |
+| ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
+| Migration   | Alembic (Async)                                |
+| Deploy      | Docker Compose + NVIDIA Container Toolkit      |
 
 ## Project Structure
 
 ```
 IVAP_CLOUD_PLATFORM/
+├── frontend/                         # Angular 19 application
+│   ├── src/app/
+│   │   ├── core/                     # Shared core module
+│   │   │   ├── models/               #   TypeScript interfaces (5 model files)
+│   │   │   ├── services/             #   API services (11 services)
+│   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant)
+│   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
+│   │   ├── layouts/                  # Page layouts
+│   │   │   ├── superadmin-layout/    #   Dark theme for platform admin
+│   │   │   └── tenant-layout/        #   Light theme for company users
+│   │   ├── features/                 # Feature modules (lazy-loaded)
+│   │   │   ├── login/                #   Login page
+│   │   │   ├── dashboard/            #   Company dashboard
+│   │   │   ├── superadmin/           #   Company management, AI models, logs
+│   │   │   ├── locations/            #   Location management
+│   │   │   ├── cameras/              #   Camera management
+│   │   │   ├── pipelines/            #   Pipeline management + start/stop
+│   │   │   ├── events/               #   Event history with filters
+│   │   │   ├── users/                #   User management + face enrollment
+│   │   │   ├── settings/             #   Notification + AI config
+│   │   │   └── live-stream/          #   WebSocket video stream viewer
+│   │   ├── app.routes.ts             #   Routing with lazy loading + guards
+│   │   └── app.config.ts             #   Providers (HttpClient, interceptors)
+│   └── src/environments/             # API URL configuration
+│
 ├── backend/
 │   ├── app/                          # FastAPI application
 │   │   ├── main.py                   # App entry point + lifespan
 │   │   ├── core/                     # Config, security, dependencies, exceptions
 │   │   ├── db/                       # SQLAlchemy engine & base classes
 │   │   ├── models/                   # ORM models (8 tables)
-│   │   │   ├── tenant.py            #   Company, Location
-│   │   │   ├── user.py              #   User (with pgvector face_embedding)
-│   │   │   ├── vision.py            #   Camera, AIModel, Pipeline
-│   │   │   ├── event.py             #   Event
-│   │   │   └── setting.py           #   CompanySetting
 │   │   ├── schemas/                  # Pydantic v2 request/response schemas
 │   │   ├── services/                 # Business logic layer (8 services)
 │   │   ├── api/v1/endpoints/         # REST & WebSocket endpoints (9 routers)
-│   │   │   ├── auth.py              #   Login, register, /me
-│   │   │   ├── superadmin.py        #   Company & global AI model management
-│   │   │   ├── users.py             #   User CRUD + face upload
-│   │   │   ├── locations.py         #   Location CRUD
-│   │   │   ├── cameras.py           #   Camera CRUD
-│   │   │   ├── pipelines.py         #   Pipeline CRUD + start/stop
-│   │   │   ├── events.py            #   Event history queries
-│   │   │   ├── settings.py          #   Company notification settings
-│   │   │   └── websockets.py        #   Live stream + event notifications
 │   │   └── utils/                    # Image processing helpers
 │   ├── worker/                       # AI Worker (GPU inference)
 │   │   ├── main.py                   # Queue consumer + pipeline manager
@@ -77,23 +88,20 @@ IVAP_CLOUD_PLATFORM/
 │   │       ├── yolo_detector.py      #   YOLO (ultralytics)
 │   │       └── face_recognizer.py    #   InsightFace
 │   ├── alembic/                      # Database migrations
-│   │   └── versions/                 # Migration scripts
-│   │       └── 001_initial_schema.py # Initial tables + extensions
-│   ├── scripts/                      # Utility scripts
-│   │   └── seed.py                   # Create first superadmin user
+│   ├── scripts/                      # Utility scripts (seed.py)
 │   ├── tests/                        # Pytest test suite
 │   ├── docker-compose.yml            # API + Worker + PostgreSQL + Redis
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker image (nvidia/cuda)
 │   ├── requirements.txt              # API dependencies
 │   └── requirements.worker.txt       # Worker dependencies (torch, ultralytics)
-└── frontend/                         # Angular app (planned)
 ```
 
 ## Quick Start
 
 ### Prerequisites
 
+- Node.js 20+ and npm
 - Python 3.12+
 - Docker & Docker Compose
 - NVIDIA GPU + NVIDIA Container Toolkit (for AI Workers)
@@ -139,40 +147,48 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 API docs: http://localhost:8000/docs
 
-### 6. Start AI Worker (requires GPU)
+### 6. Setup Frontend
 
 ```bash
+cd frontend
+npm install
+ng serve
+```
+
+Frontend: http://localhost:4200
+
+### 7. Start AI Worker (requires GPU)
+
+```bash
+cd backend
 pip install -r requirements.worker.txt
 python -m worker.main
 ```
 
-### 7. Run Tests
-
-```bash
-pytest -v
-```
-
-## Docker Deployment (Full Stack)
+### 8. Run Tests
 
 ```bash
 cd backend
-docker compose up -d
+pytest -v
 ```
 
-Scale AI workers:
+## Frontend Routes
 
-```bash
-docker compose up -d --scale worker=3
-```
-
-Services:
-
-| Service    | Port   | Description                          |
-|------------|--------|--------------------------------------|
-| api        | 8000   | FastAPI (REST + WebSocket)           |
-| worker     | --     | AI Worker (GPU inference, scalable)  |
-| postgres   | 5432   | PostgreSQL 16 + pgvector             |
-| redis      | 6379   | Redis 7 (Pub/Sub + Task Queue)       |
+| Path                          | Guard              | Component                |
+|-------------------------------|---------------------|--------------------------|
+| `/login`                      | None               | Login page               |
+| `/superadmin/companies`       | auth + superadmin  | Company management       |
+| `/superadmin/models`          | auth + superadmin  | Global AI models         |
+| `/superadmin/logs`            | auth + superadmin  | System logs              |
+| `/app/dashboard`              | auth + tenant      | Dashboard                |
+| `/app/locations`              | auth + tenant      | Location list            |
+| `/app/cameras`                | auth + tenant      | Camera list              |
+| `/app/pipelines`              | auth + tenant      | Pipeline list            |
+| `/app/events`                 | auth + tenant      | Event history            |
+| `/app/users`                  | auth + tenant      | User management          |
+| `/app/users/:id/face`         | auth + tenant      | Face enrollment          |
+| `/app/settings`               | auth + tenant      | Company settings         |
+| `/app/live/:pipelineId`       | auth + tenant      | Live video stream        |
 
 ## API Endpoints
 
@@ -206,51 +222,9 @@ Services:
 | DELETE | `/api/v1/users/{id}`        | Admin+        | Soft delete          |
 | POST   | `/api/v1/users/{id}/face`   | Admin+        | Upload face image    |
 
-### Locations
+### Locations, Cameras, Pipelines, Events, Settings
 
-| Method | Endpoint                      | Access        | Description          |
-|--------|-------------------------------|---------------|----------------------|
-| GET    | `/api/v1/locations`           | Any auth      | List locations       |
-| POST   | `/api/v1/locations`           | Admin+        | Create location      |
-| GET    | `/api/v1/locations/{id}`      | Any auth      | Location detail      |
-| PUT    | `/api/v1/locations/{id}`      | Admin+        | Update location      |
-| DELETE | `/api/v1/locations/{id}`      | Admin+        | Delete location      |
-
-### Cameras
-
-| Method | Endpoint                    | Access        | Description          |
-|--------|-----------------------------|---------------|----------------------|
-| GET    | `/api/v1/cameras`           | Any auth      | List cameras         |
-| POST   | `/api/v1/cameras`           | Admin+        | Create camera        |
-| GET    | `/api/v1/cameras/{id}`      | Any auth      | Camera detail        |
-| PUT    | `/api/v1/cameras/{id}`      | Admin+        | Update camera        |
-| DELETE | `/api/v1/cameras/{id}`      | Admin+        | Delete camera        |
-
-### Pipelines (Camera + AI Model pairing)
-
-| Method | Endpoint                          | Access    | Description        |
-|--------|-----------------------------------|-----------|--------------------|
-| GET    | `/api/v1/pipelines`               | Any auth  | List pipelines     |
-| POST   | `/api/v1/pipelines`               | Admin+    | Create pipeline    |
-| GET    | `/api/v1/pipelines/{id}`          | Any auth  | Pipeline detail    |
-| PUT    | `/api/v1/pipelines/{id}`          | Admin+    | Update pipeline    |
-| POST   | `/api/v1/pipelines/{id}/start`    | Admin+    | Start pipeline     |
-| POST   | `/api/v1/pipelines/{id}/stop`     | Admin+    | Stop pipeline      |
-
-### Events
-
-| Method | Endpoint                    | Access    | Description                          |
-|--------|-----------------------------|-----------|--------------------------------------|
-| GET    | `/api/v1/events`            | Any auth  | List events (filter by date/type)    |
-| GET    | `/api/v1/events/{id}`       | Any auth  | Event detail                         |
-
-### Settings (Company Configuration)
-
-| Method | Endpoint                          | Access       | Description                |
-|--------|-----------------------------------|--------------|----------------------------|
-| GET    | `/api/v1/settings`                | Company Admin| Get company settings       |
-| PUT    | `/api/v1/settings/notifications`  | Company Admin| Update LINE/webhook config |
-| PUT    | `/api/v1/settings/ai-config`      | Company Admin| Update default AI config   |
+Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs.
 
 ### WebSocket
 
@@ -259,18 +233,17 @@ Services:
 | WS       | `/api/v1/ws/stream/{pipeline_id}`    | Live video stream (frames)    |
 | WS       | `/api/v1/ws/events`                  | Real-time event notifications |
 
-WebSocket authentication: pass JWT via `?token=<jwt>` query parameter.
-
 ## Core Features
 
 - **Multi-Tenant Architecture** -- Data isolation via `company_id` + Row-Level filtering
 - **Dynamic AI Pipeline** -- Pair any camera + AI model with custom JSONB configuration
-- **Face Recognition** -- pgvector `Vector(512)` for InsightFace face embeddings with cosine similarity search
+- **Face Recognition** -- pgvector `Vector(512)` for InsightFace face embeddings
 - **RBAC** -- Superadmin > Company Admin > User role hierarchy with JWT enforcement
-- **Real-time Streaming** -- WebSocket + Redis Pub/Sub for live video frames and event notifications
-- **Scalable GPU Workers** -- Scale AI workers independently via `docker compose up --scale worker=N`
+- **Real-time Streaming** -- WebSocket + Redis Pub/Sub for live video frames
+- **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N`
 - **Notification System** -- Company-level LINE Notify and webhook configuration
 - **Event History** -- Queryable event log with filtering by type, pipeline, and date range
+- **Modern UI** -- Angular Material + TailwindCSS with dual-layout (superadmin dark / tenant light)
 
 ## Database Schema
 
@@ -280,7 +253,7 @@ WebSocket authentication: pass JWT via `?token=<jwt>` query parameter.
 |--------------------|------------------------------------------------|
 | `companies`        | Tenant organizations                           |
 | `locations`        | Physical sites per company                     |
-| `users`            | Users with role and optional face embedding     |
+| `users`            | Users with role and optional face embedding    |
 | `cameras`          | RTSP camera sources per location               |
 | `ai_models`        | AI model registry (YOLO, InsightFace, etc.)    |
 | `pipelines`        | Camera + AI Model pairings with JSONB config   |

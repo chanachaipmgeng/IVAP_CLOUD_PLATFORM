@@ -1,0 +1,16 @@
+<div class="space-y-4">
+  <div class="flex items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800">Live Stream</h1>
+    <span class="text-xs px-2 py-1 rounded-full" [class]="connected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'">
+      {{ connected ? 'LIVE' : 'DISCONNECTED' }}
+    </span>
+  </div>
+
+  <mat-card class="!p-0 overflow-hidden">
+    <div class="bg-black aspect-video flex items-center justify-center">
+      <img #streamImage alt="Live Stream" class="w-full h-full object-contain" />
+    </div>
+  </mat-card>
+
+  <p class="text-sm text-gray-500">Pipeline: {{ pipelineId }}</p>
+</div>

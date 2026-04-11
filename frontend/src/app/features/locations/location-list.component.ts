@@ -1,0 +1,35 @@
+import { Component, inject, OnInit } from '@angular/core';
+import { MatTableModule } from '@angular/material/table';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatChipsModule } from '@angular/material/chips';
+import { LocationService } from '../../core/services/location.service';
+import { LocationResponse } from '../../core/models';
+
+@Component({
+  selector: 'app-location-list',
+  standalone: true,
+  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule],
+  templateUrl: './location-list.component.html',
+})
+export class LocationListComponent implements OnInit {
+  private locationService = inject(LocationService);
+  locations: LocationResponse[] = [];
+  displayedColumns = ['name', 'address', 'is_active', 'actions'];
+
+  ngOnInit(): void {
+    this.loadLocations();
+  }
+
+  loadLocations(): void {
+    this.locationService.list().subscribe({
+      next: (data) => (this.locations = data),
+    });
+  }
+
+  deleteLocation(id: string): void {
+    this.locationService.delete(id).subscribe({
+      next: () => this.loadLocations(),
+    });
+  }
+}

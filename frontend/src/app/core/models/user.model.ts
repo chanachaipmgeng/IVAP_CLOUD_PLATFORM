@@ -1,0 +1,46 @@
+export interface Token {
+  access_token: string;
+  token_type: string;
+}
+
+export interface TokenPayload {
+  sub: string;
+  company_id: string | null;
+  role: string;
+  exp: number;
+}
+
+export interface UserLogin {
+  email: string;
+  password: string;
+}
+
+export interface UserCreate {
+  email: string;
+  password: string;
+  full_name: string;
+  role: 'superadmin' | 'company_admin' | 'user';
+  company_id?: string;
+}
+
+export interface UserUpdate {
+  full_name?: string;
+  role?: 'superadmin' | 'company_admin' | 'user';
+  is_active?: boolean;
+}
+
+export interface UserResponse {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  company_id: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserListResponse {
+  items: UserResponse[];
+  total: number;
+}

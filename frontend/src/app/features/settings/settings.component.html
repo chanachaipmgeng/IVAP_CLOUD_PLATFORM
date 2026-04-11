@@ -1,0 +1,43 @@
+<div class="max-w-2xl space-y-4">
+  <h1 class="text-2xl font-bold text-gray-800">Settings</h1>
+
+  <mat-tab-group>
+    <mat-tab label="Notifications">
+      <div class="p-6">
+        <form [formGroup]="notificationForm" (ngSubmit)="saveNotifications()" class="flex flex-col gap-4">
+          <mat-slide-toggle formControlName="notification_enabled">Enable Notifications</mat-slide-toggle>
+
+          <mat-form-field appearance="outline">
+            <mat-label>LINE Notify Token</mat-label>
+            <input matInput formControlName="line_notify_token" placeholder="Enter LINE token">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Webhook URL</mat-label>
+            <input matInput formControlName="webhook_url" placeholder="https://...">
+          </mat-form-field>
+
+          <button mat-flat-button color="primary" type="submit">Save Notifications</button>
+        </form>
+      </div>
+    </mat-tab>
+
+    <mat-tab label="AI Thresholds">
+      <div class="p-6">
+        <form [formGroup]="aiConfigForm" (ngSubmit)="saveAIConfig()" class="flex flex-col gap-4">
+          <mat-form-field appearance="outline">
+            <mat-label>Confidence Threshold</mat-label>
+            <input matInput type="number" formControlName="confidence_threshold" min="0" max="1" step="0.05">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>NMS Threshold</mat-label>
+            <input matInput type="number" formControlName="nms_threshold" min="0" max="1" step="0.05">
+          </mat-form-field>
+
+          <button mat-flat-button color="primary" type="submit">Save AI Config</button>
+        </form>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>
