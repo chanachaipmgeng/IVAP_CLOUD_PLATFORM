@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
 from app.models.user import User, UserRole
-from app.schemas.event_schema import EventListResponse, EventResponse
+from app.schemas.event_schema import EventHandleRequest, EventListResponse, EventResponse
 from app.services import event_service
 
 router = APIRouter(prefix="/events", tags=["Events"])
@@ -24,6 +24,7 @@ async def list_events(
     company_id: UUID | None = Query(default=None),
     pipeline_id: UUID | None = Query(default=None),
     event_type: str | None = Query(default=None),
+    status: str | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
     end_date: datetime | None = Query(default=None),
     skip: int = Query(default=0, ge=0),
@@ -31,24 +32,37 @@ async def list_events(
 ):
     resolved = _resolve(current_user, company_id)
     events, total = await event_service.list_events(
-        db,
-        company_id=resolved,
-        pipeline_id=pipeline_id,
-        event_type=event_type,
-        start_date=start_date,
-        end_date=end_date,
-        skip=skip,
-        limit=limit,
+        db, company_id=resolved, pipeline_id=pipeline_id,
+        event_type=event_type, status=status,
+        start_date=start_date, end_date=end_date,
+        skip=skip, limit=limit,
     )
     return EventListResponse(items=events, total=total)
 
 
+@router.get("/pending-count")
+async def get_pending_count(db: DBSession, current_user: CurrentUser):
+    resolved = _resolve(current_user)
+    count = await event_service.count_pending_events(db, resolved)
+    return {"count": count}
+
+
 @router.get("/{event_id}", response_model=EventResponse)
 async def get_event(
-    event_id: UUID,
-    db: DBSession,
-    current_user: CurrentUser,
+    event_id: UUID, db: DBSession, current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
     return await event_service.get_event(db, event_id, resolved)
+
+
+@router.put("/{event_id}/handle", response_model=EventResponse)
+async def handle_event(
+    event_id: UUID, data: EventHandleRequest, db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    resolved = _resolve(current_user, company_id)
+    return await event_service.handle_event(
+        db, event_id, resolved, data.status, current_user,
+    )

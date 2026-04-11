@@ -24,9 +24,12 @@ export interface LocationResponse {
 
 // ── Camera ──
 
+export type CameraProtocol = 'rtsp' | 'rtmp' | 'http' | 'gb28181';
+
 export interface CameraCreate {
   name: string;
-  rtsp_url: string;
+  stream_url: string;
+  protocol?: CameraProtocol;
   description?: string;
   company_id: string;
   location_id?: string;
@@ -34,7 +37,8 @@ export interface CameraCreate {
 
 export interface CameraUpdate {
   name?: string;
-  rtsp_url?: string;
+  stream_url?: string;
+  protocol?: CameraProtocol;
   description?: string;
   location_id?: string;
   is_active?: boolean;
@@ -45,7 +49,8 @@ export interface CameraResponse {
   company_id: string;
   location_id: string | null;
   name: string;
-  rtsp_url: string;
+  stream_url: string;
+  protocol: string;
   description: string | null;
   is_active: boolean;
   created_at: string;

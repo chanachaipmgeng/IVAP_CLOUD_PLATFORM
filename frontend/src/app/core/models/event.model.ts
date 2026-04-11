@@ -5,7 +5,11 @@ export interface EventResponse {
   event_type: string;
   payload: Record<string, unknown> | null;
   snapshot_url: string | null;
+  clip_url: string | null;
   confidence: number | null;
+  status: string;
+  handled_by: string | null;
+  handled_at: string | null;
   created_at: string;
 }
 
@@ -17,9 +21,14 @@ export interface EventListResponse {
 export interface EventFilter {
   pipeline_id?: string;
   event_type?: string;
+  status?: string;
   start_date?: string;
   end_date?: string;
   company_id?: string;
   skip?: number;
   limit?: number;
+}
+
+export interface EventHandleRequest {
+  status: 'handled' | 'dismissed';
 }

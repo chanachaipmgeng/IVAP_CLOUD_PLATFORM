@@ -114,6 +114,25 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     }
   }
 
+  captureScreenshot(): void {
+    const imgEl = this.streamImage?.nativeElement;
+    if (!imgEl || !imgEl.src) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = imgEl.naturalWidth || imgEl.width;
+    canvas.height = imgEl.naturalHeight || imgEl.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.drawImage(imgEl, 0, 0);
+    const dataUrl = canvas.toDataURL('image/png');
+
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = `screenshot_${this.pipelineId.slice(0, 8)}_${Date.now()}.png`;
+    link.click();
+  }
+
   ngOnDestroy(): void {
     this.disconnect();
     this.eventSubscription?.unsubscribe();

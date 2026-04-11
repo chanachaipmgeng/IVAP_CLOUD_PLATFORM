@@ -24,7 +24,9 @@
            class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all duration-200 group"
            style="color: var(--text-secondary);"
            [class]="'hover:bg-[#1a2338]'">
-          <mat-icon class="!text-lg group-hover:!text-cyan-400" style="color: var(--text-muted);">{{ item.icon }}</mat-icon>
+          <mat-icon class="!text-lg group-hover:!text-cyan-400" style="color: var(--text-muted);"
+                   [matBadge]="item.badge && pendingAlarmCount > 0 ? pendingAlarmCount : null"
+                   matBadgeColor="warn" matBadgeSize="small">{{ item.icon }}</mat-icon>
           <span class="group-hover:text-white">{{ item.label }}</span>
         </a>
       }

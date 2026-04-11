@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException
 from app.models.event import Event
+from app.models.user import User
 from app.schemas.event_schema import EventCreate
 
 
@@ -16,6 +17,7 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
         event_type=data.event_type,
         payload=data.payload,
         snapshot_url=data.snapshot_url,
+        clip_url=data.clip_url,
         confidence=data.confidence,
     )
     db.add(event)
@@ -34,11 +36,28 @@ async def get_event(db: AsyncSession, event_id: UUID, company_id: UUID) -> Event
     return event
 
 
+async def handle_event(
+    db: AsyncSession,
+    event_id: UUID,
+    company_id: UUID,
+    status: str,
+    user: User,
+) -> Event:
+    event = await get_event(db, event_id, company_id)
+    event.status = status
+    event.handled_by = user.id
+    event.handled_at = datetime.now(timezone.utc)
+    await db.flush()
+    await db.refresh(event)
+    return event
+
+
 async def list_events(
     db: AsyncSession,
     company_id: UUID,
     pipeline_id: UUID | None = None,
     event_type: str | None = None,
+    status: str | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     skip: int = 0,
@@ -52,15 +71,15 @@ async def list_events(
     if pipeline_id:
         query = query.where(Event.pipeline_id == pipeline_id)
         count_query = count_query.where(Event.pipeline_id == pipeline_id)
-
     if event_type:
         query = query.where(Event.event_type == event_type)
         count_query = count_query.where(Event.event_type == event_type)
-
+    if status:
+        query = query.where(Event.status == status)
+        count_query = count_query.where(Event.status == status)
     if start_date:
         query = query.where(Event.created_at >= start_date)
         count_query = count_query.where(Event.created_at >= start_date)
-
     if end_date:
         query = query.where(Event.created_at <= end_date)
         count_query = count_query.where(Event.created_at <= end_date)
@@ -73,3 +92,13 @@ async def list_events(
     )
     events = list(result.scalars().all())
     return events, total
+
+
+async def count_pending_events(db: AsyncSession, company_id: UUID) -> int:
+    result = await db.execute(
+        select(func.count()).select_from(Event).where(
+            Event.company_id == company_id,
+            Event.status == "pending",
+        )
+    )
+    return result.scalar_one()

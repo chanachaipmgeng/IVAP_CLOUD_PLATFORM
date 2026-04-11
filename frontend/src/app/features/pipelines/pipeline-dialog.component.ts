@@ -25,7 +25,7 @@ import { PipelineResponse, CameraResponse, AIModelResponse } from '../../core/mo
           <mat-form-field appearance="outline">
             <mat-select formControlName="camera_id" placeholder="Select camera">
               @for (cam of cameras; track cam.id) {
-                <mat-option [value]="cam.id">{{ cam.name }} ({{ cam.rtsp_url }})</mat-option>
+                <mat-option [value]="cam.id">{{ cam.name }} ({{ cam.stream_url }})</mat-option>
               }
             </mat-select>
           </mat-form-field>

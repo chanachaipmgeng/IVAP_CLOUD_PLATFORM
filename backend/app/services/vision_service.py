@@ -105,10 +105,20 @@ async def start_pipeline(
     if pipeline.status == "running":
         raise BadRequestException(detail="Pipeline is already running")
 
+    active_count = await redis_service.get_pipeline_status("active_pipeline_count")
+    max_concurrent = 10
+    if active_count and int(active_count) >= max_concurrent:
+        raise BadRequestException(
+            detail=f"Resource limit reached: {active_count}/{max_concurrent} pipelines running. "
+            "Stop an existing pipeline or scale workers."
+        )
+
     task_payload = {
         "action": "start",
         "pipeline_id": str(pipeline.id),
-        "camera_rtsp_url": pipeline.camera.rtsp_url,
+        "company_id": str(pipeline.camera.company_id),
+        "camera_stream_url": pipeline.camera.stream_url,
+        "camera_protocol": pipeline.camera.protocol,
         "model_type": pipeline.ai_model.model_type,
         "model_path": pipeline.ai_model.file_path,
         "ai_config": pipeline.ai_config,

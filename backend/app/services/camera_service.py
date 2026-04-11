@@ -46,7 +46,8 @@ async def create_camera(db: AsyncSession, data: CameraCreate, user: User) -> Cam
         company_id=company_id,
         location_id=data.location_id,
         name=data.name,
-        rtsp_url=data.rtsp_url,
+        stream_url=data.stream_url,
+        protocol=data.protocol,
         description=data.description,
     )
     db.add(camera)

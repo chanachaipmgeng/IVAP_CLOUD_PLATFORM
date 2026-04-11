@@ -23,8 +23,18 @@ import { CameraResponse, LocationResponse } from '../../core/models';
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Camera Name</label>
         <mat-form-field appearance="outline"><input matInput formControlName="name" placeholder="Front Gate Cam"></mat-form-field>
 
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">RTSP URL</label>
-        <mat-form-field appearance="outline"><input matInput formControlName="rtsp_url" placeholder="rtsp://192.168.1.100:554/stream1"></mat-form-field>
+        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Protocol</label>
+        <mat-form-field appearance="outline">
+          <mat-select formControlName="protocol">
+            <mat-option value="rtsp">RTSP</mat-option>
+            <mat-option value="rtmp">RTMP</mat-option>
+            <mat-option value="http">HTTP / HLS</mat-option>
+            <mat-option value="gb28181">GB28181</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Stream URL</label>
+        <mat-form-field appearance="outline"><input matInput formControlName="stream_url" placeholder="rtsp://192.168.1.100:554/stream1"></mat-form-field>
 
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Location</label>
         <mat-form-field appearance="outline">
@@ -62,7 +72,8 @@ export class CameraDialogComponent implements OnInit {
 
   form = this.fb.nonNullable.group({
     name: [this.data?.name ?? '', Validators.required],
-    rtsp_url: [this.data?.rtsp_url ?? '', Validators.required],
+    stream_url: [this.data?.stream_url ?? '', Validators.required],
+    protocol: [this.data?.protocol ?? 'rtsp'],
     location_id: [this.data?.location_id ?? null],
     description: [this.data?.description ?? ''],
   });
@@ -78,8 +89,14 @@ export class CameraDialogComponent implements OnInit {
     const companyId = this.data?.company_id ?? this.tokenService.getCompanyId() ?? '';
 
     const obs = this.data
-      ? this.cameraService.update(this.data.id, { name: raw.name, rtsp_url: raw.rtsp_url, location_id: raw.location_id ?? undefined, description: raw.description })
-      : this.cameraService.create({ name: raw.name, rtsp_url: raw.rtsp_url, company_id: companyId, location_id: raw.location_id ?? undefined, description: raw.description });
+      ? this.cameraService.update(this.data.id, {
+          name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
+          location_id: raw.location_id ?? undefined, description: raw.description,
+        })
+      : this.cameraService.create({
+          name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
+          company_id: companyId, location_id: raw.location_id ?? undefined, description: raw.description,
+        });
 
     obs.subscribe({
       next: (result) => { this.toastr.success('Camera saved', 'Success'); this.dialogRef.close(result); },

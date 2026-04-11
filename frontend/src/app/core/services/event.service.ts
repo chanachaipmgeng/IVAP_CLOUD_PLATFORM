@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EventFilter, EventListResponse, EventResponse } from '../models';
+import { EventFilter, EventHandleRequest, EventListResponse, EventResponse } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -14,6 +14,7 @@ export class EventService {
     if (filters.company_id) params = params.set('company_id', filters.company_id);
     if (filters.pipeline_id) params = params.set('pipeline_id', filters.pipeline_id);
     if (filters.event_type) params = params.set('event_type', filters.event_type);
+    if (filters.status) params = params.set('status', filters.status);
     if (filters.start_date) params = params.set('start_date', filters.start_date);
     if (filters.end_date) params = params.set('end_date', filters.end_date);
     if (filters.skip != null) params = params.set('skip', filters.skip);
@@ -25,5 +26,13 @@ export class EventService {
     let params = new HttpParams();
     if (companyId) params = params.set('company_id', companyId);
     return this.http.get<EventResponse>(`${this.baseUrl}/${id}`, { params });
+  }
+
+  handle(id: string, data: EventHandleRequest): Observable<EventResponse> {
+    return this.http.put<EventResponse>(`${this.baseUrl}/${id}/handle`, data);
+  }
+
+  getPendingCount(): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>(`${this.baseUrl}/pending-count`);
   }
 }

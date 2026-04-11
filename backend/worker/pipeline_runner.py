@@ -1,8 +1,11 @@
 import asyncio
 import json
 import logging
+import os
 import time
+from datetime import datetime, timezone
 from typing import Any
+from uuid import uuid4
 
 import cv2
 import numpy as np
@@ -50,7 +53,7 @@ async def run_pipeline(
     stop_event: asyncio.Event,
 ) -> None:
     pipeline_id = task["pipeline_id"]
-    rtsp_url = task["camera_rtsp_url"]
+    rtsp_url = task.get("camera_stream_url") or task.get("camera_rtsp_url", "")
     model_type = task.get("model_type", "yolov8")
     model_path = task.get("model_path")
     ai_config = task.get("ai_config") or {}
@@ -99,6 +102,30 @@ async def run_pipeline(
             frame_count += 1
 
             if should_trigger_event(detections, ai_config):
+                snapshot_url = None
+                clip_url = None
+
+                snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
+                os.makedirs(snapshots_dir, exist_ok=True)
+                snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
+                snap_path = os.path.join(snapshots_dir, snap_filename)
+                cv2.imwrite(snap_path, annotated)
+                snapshot_url = f"/snapshots/{snap_filename}"
+
+                clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+                os.makedirs(clips_dir, exist_ok=True)
+                clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
+                clip_path = os.path.join(clips_dir, clip_filename)
+                try:
+                    h, w = frame.shape[:2]
+                    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+                    writer = cv2.VideoWriter(clip_path, fourcc, 10.0, (w, h))
+                    writer.write(annotated)
+                    writer.release()
+                    clip_url = f"/clips/{clip_filename}"
+                except Exception:
+                    logger.warning("Failed to write video clip for pipeline %s", pipeline_id)
+
                 event_payload = {
                     "pipeline_id": pipeline_id,
                     "company_id": task.get("company_id"),
@@ -110,6 +137,9 @@ async def run_pipeline(
                     "confidence": max(
                         (d.get("confidence", 0) for d in detections), default=0
                     ),
+                    "snapshot_url": snapshot_url,
+                    "clip_url": clip_url,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
                 }
                 await redis_client.publish(EVENT_CHANNEL, json.dumps(event_payload))
 

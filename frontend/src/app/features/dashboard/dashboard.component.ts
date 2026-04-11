@@ -1,10 +1,11 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { SlicePipe } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { EChartsOption } from 'echarts';
 import { CameraService } from '../../core/services/camera.service';
-import { CameraResponse } from '../../core/models';
+import { CameraResponse, EventResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { EventService } from '../../core/services/event.service';
 import { UserService } from '../../core/services/user.service';
@@ -13,7 +14,7 @@ import { TokenService } from '../../core/services/token.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [MatCardModule, MatIconModule, NgxEchartsDirective],
+  imports: [SlicePipe, MatCardModule, MatIconModule, NgxEchartsDirective],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
@@ -25,6 +26,7 @@ export class DashboardComponent implements OnInit {
 
   cameraCount = 0;
   cameras: CameraResponse[] = [];
+  latestAlarms: EventResponse[] = [];
   activePipelines = 0;
   eventsToday = 0;
   userCount = 0;
@@ -48,6 +50,10 @@ export class DashboardComponent implements OnInit {
 
     this.eventService.list({ skip: 0, limit: 1 }).subscribe({
       next: (res) => (this.eventsToday = res.total),
+    });
+
+    this.eventService.list({ skip: 0, limit: 12 }).subscribe({
+      next: (res) => (this.latestAlarms = res.items),
     });
 
     this.userService.list({ company_id: companyId, limit: 1 }).subscribe({

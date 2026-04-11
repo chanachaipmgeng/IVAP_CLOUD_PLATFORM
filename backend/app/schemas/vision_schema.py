@@ -61,7 +61,8 @@ class LocationResponse(BaseModel):
 
 class CameraCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    rtsp_url: str = Field(min_length=1)
+    stream_url: str = Field(min_length=1)
+    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181)$")
     description: str | None = None
     company_id: UUID
     location_id: UUID | None = None
@@ -69,7 +70,8 @@ class CameraCreate(BaseModel):
 
 class CameraUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
-    rtsp_url: str | None = None
+    stream_url: str | None = None
+    protocol: str | None = Field(default=None, pattern=r"^(rtsp|rtmp|http|gb28181)$")
     description: str | None = None
     location_id: UUID | None = None
     is_active: bool | None = None
@@ -80,7 +82,8 @@ class CameraResponse(BaseModel):
     company_id: UUID
     location_id: UUID | None
     name: str
-    rtsp_url: str
+    stream_url: str
+    protocol: str
     description: str | None
     is_active: bool
     created_at: datetime

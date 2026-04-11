@@ -23,7 +23,10 @@ class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    rtsp_url: Mapped[str] = mapped_column(Text, nullable=False)
+    stream_url: Mapped[str] = mapped_column(Text, nullable=False)
+    protocol: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="rtsp", server_default="rtsp"
+    )
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 

@@ -43,8 +43,11 @@
             <mat-icon style="color: var(--text-muted); font-size: 32px; width: 32px; height: 32px;">linked_camera</mat-icon>
           </div>
 
+          <div class="flex items-center gap-1 mb-1">
+            <span class="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold" style="background: rgba(139,92,246,0.15); color: var(--accent-purple);">{{ cam.protocol }}</span>
+          </div>
           <div class="px-2 py-1 rounded text-xs font-mono truncate" style="background: var(--bg-input); color: var(--accent-purple);">
-            {{ cam.rtsp_url }}
+            {{ cam.stream_url }}
           </div>
 
           <div class="flex justify-end mt-3 gap-1">
@@ -79,9 +82,12 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="rtsp_url">
-          <th mat-header-cell *matHeaderCellDef>RTSP Stream</th>
+          <th mat-header-cell *matHeaderCellDef>Stream</th>
           <td mat-cell *matCellDef="let row">
-            <span class="px-2 py-1 rounded text-xs font-mono truncate max-w-[200px] inline-block" style="background: var(--bg-input); color: var(--accent-purple);">{{ row.rtsp_url }}</span>
+            <div class="flex items-center gap-2">
+              <span class="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold" style="background: rgba(139,92,246,0.15); color: var(--accent-purple);">{{ row.protocol }}</span>
+              <span class="px-2 py-1 rounded text-xs font-mono truncate max-w-[200px] inline-block" style="background: var(--bg-input); color: var(--accent-purple);">{{ row.stream_url }}</span>
+            </div>
           </td>
         </ng-container>
         <ng-container matColumnDef="is_active">

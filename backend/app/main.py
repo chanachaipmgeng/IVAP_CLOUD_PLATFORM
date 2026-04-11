@@ -1,13 +1,19 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
 import redis.asyncio as aioredis
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.api import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
+from app.services.event_consumer import start_event_consumer
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -18,12 +24,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     try:
         await app.state.redis.ping()
+        logger.info("Redis connected")
     except Exception:
-        pass
+        logger.warning("Redis not available at startup")
+
+    consumer_task = await start_event_consumer()
+    logger.info("Event consumer background task started")
 
     yield
 
+    consumer_task.cancel()
+    try:
+        await consumer_task
+    except asyncio.CancelledError:
+        pass
     await app.state.redis.aclose()
+    logger.info("Shutdown complete")
 
 
 def create_app() -> FastAPI:
