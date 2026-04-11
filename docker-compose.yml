@@ -1,0 +1,122 @@
+# IVAP Cloud Platform - Full Stack Docker Compose
+# Usage: docker compose up -d
+# Dev (no GPU): docker compose --profile dev up -d
+
+services:
+  # ── Frontend (Angular + Nginx) ──
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # ── Backend API (FastAPI) ──
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/alembic:/app/alembic
+      - ./backend/scripts:/app/scripts
+      - snapshots:/app/snapshots
+      - clips:/app/clips
+    restart: unless-stopped
+
+  # ── AI Worker (GPU or Dev mode) ──
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["python", "-m", "worker.main"]
+    env_file:
+      - ./backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend/worker:/app/worker
+      - ./backend/app:/app/app
+      - ai_models:/app/models_store
+      - snapshots:/app/snapshots
+      - clips:/app/clips
+    restart: unless-stopped
+
+  # ── Database (PostgreSQL + pgvector) ──
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ai_vision_user
+      POSTGRES_PASSWORD: ai_vision_pass
+      POSTGRES_DB: ai_vision_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_vision_user -d ai_vision_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Cache / Message Broker (Redis) ──
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Database Init (run once) ──
+  db-init:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - ./backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "
+        echo '=== Running Alembic migrations ===' &&
+        alembic upgrade head &&
+        echo '=== Seeding mockup data ===' &&
+        python -m scripts.seed_mockup &&
+        echo '=== Seeding algorithms ===' &&
+        python -m scripts.seed_algorithms &&
+        echo '=== Database initialization complete! ==='
+      "
+    profiles:
+      - init
+
+volumes:
+  pgdata:
+  redisdata:
+  ai_models:
+  snapshots:
+  clips:

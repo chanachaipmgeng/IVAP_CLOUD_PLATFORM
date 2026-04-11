@@ -64,6 +64,14 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(api_router)
 
+    import os
+    snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
+    clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+    os.makedirs(snapshots_dir, exist_ok=True)
+    os.makedirs(clips_dir, exist_ok=True)
+    app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
+    app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
+
     @app.get("/health", tags=["Health"])
     async def health_check():
         return {"status": "ok", "service": settings.APP_NAME}
