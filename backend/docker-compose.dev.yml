@@ -1,0 +1,9 @@
+# Development override: removes GPU requirement from worker
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    deploy: {}
+    command: ["python", "-m", "worker.main"]

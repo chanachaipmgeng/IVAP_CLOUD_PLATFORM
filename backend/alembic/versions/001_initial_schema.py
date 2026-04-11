@@ -64,7 +64,8 @@ def upgrade() -> None:
         sa.Column("company_id", UUID(as_uuid=True), sa.ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True),
         sa.Column("location_id", UUID(as_uuid=True), sa.ForeignKey("locations.id", ondelete="SET NULL"), nullable=True, index=True),
         sa.Column("name", sa.String(255), nullable=False),
-        sa.Column("rtsp_url", sa.Text(), nullable=False),
+        sa.Column("stream_url", sa.Text(), nullable=False),
+        sa.Column("protocol", sa.String(20), nullable=False, server_default="rtsp"),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.text("true")),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
@@ -105,7 +106,11 @@ def upgrade() -> None:
         sa.Column("event_type", sa.String(50), nullable=False, index=True),
         sa.Column("payload", JSONB(), nullable=True),
         sa.Column("snapshot_url", sa.Text(), nullable=True),
+        sa.Column("clip_url", sa.Text(), nullable=True),
         sa.Column("confidence", sa.Float(), nullable=True),
+        sa.Column("status", sa.String(20), nullable=False, server_default="pending", index=True),
+        sa.Column("handled_by", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column("handled_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
@@ -123,8 +128,27 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
 
+    op.create_table(
+        "algorithm_definitions",
+        sa.Column("id", UUID(as_uuid=True), primary_key=True, server_default=sa.text("uuid_generate_v4()")),
+        sa.Column("code", sa.String(100), nullable=False, unique=True, index=True),
+        sa.Column("name", sa.String(255), nullable=False),
+        sa.Column("category", sa.String(50), nullable=False, index=True),
+        sa.Column("description", sa.Text(), nullable=False, server_default=""),
+        sa.Column("model_type", sa.String(50), nullable=False),
+        sa.Column("default_weights", sa.Text(), nullable=True),
+        sa.Column("default_config", JSONB(), nullable=True),
+        sa.Column("supported_events", JSONB(), nullable=True),
+        sa.Column("icon", sa.String(50), nullable=True),
+        sa.Column("is_builtin", sa.Boolean(), nullable=False, server_default=sa.text("true")),
+        sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.text("true")),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+    )
+
 
 def downgrade() -> None:
+    op.drop_table("algorithm_definitions")
     op.drop_table("company_settings")
     op.drop_table("events")
     op.drop_table("pipelines")
