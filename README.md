@@ -257,6 +257,26 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events and users
 - **Dashboard Charts** -- ECharts bar/pie charts with real-time data from API
 
+## UI Design System (Cyber Dark SOC)
+
+The frontend uses a unified dark theme inspired by Security Operation Centers:
+
+| Element             | Pattern                                                    |
+|---------------------|------------------------------------------------------------|
+| Page headers        | Title (text-primary) + subtitle (text-muted)               |
+| Tables              | `cyber-border` wrapper, `hover:!bg-white/[0.02]` rows     |
+| Status badges       | `status-live` (green glow pulse) / `status-offline` (red)  |
+| Action buttons      | Gradient `cyan->blue` or `purple->blue`, `!rounded-xl`     |
+| Icon circles        | `rgba(accent, 0.1)` background in `rounded-lg`            |
+| ID/code values      | `font-mono` in dark `bg-input` badge                       |
+| Confidence bars     | Progress bar colored by level (green/orange/red)           |
+| Form labels         | `text-xs font-semibold uppercase tracking-wider`           |
+| Cards               | `var(--bg-card)` + `cyber-border` (glow on hover)         |
+| Login               | Split-screen: animated orbs left + form right              |
+| Live stream         | Corner brackets, REC badge, timestamp overlay              |
+
+Color accents by context: cyan (general), purple (admin/AI), green (active/success), orange (warnings), red (errors/stop).
+
 ## Database Schema
 
 8 tables with UUID primary keys and `company_id` tenant isolation:

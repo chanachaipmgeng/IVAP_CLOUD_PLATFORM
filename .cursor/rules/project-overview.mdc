@@ -15,9 +15,9 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics.
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
 - **Cache/Queue**: Redis 7 (Pub/Sub for video streaming, task queue for workers)
 
-## UI Theme
+## UI Theme (Cyber Dark SOC)
 
-Cyber Dark (SOC-style) -- dark background (#0a0e17), cyan/purple/green accent colors, glow effects, scanline grid background, animated status indicators. Both layouts (superadmin and tenant) share the same dark theme with different accent colors (purple for superadmin, cyan for tenant).
+Dark background (#0a0e17), cyan/purple/green accent colors, glow effects, scanline grid background, animated status indicators. Both layouts share the same dark theme: purple accents for superadmin, cyan for tenant. Login page uses split-screen with animated orbs and scan-line. All pages follow a unified design system with `cyber-border` cards, gradient buttons, `status-live/offline` badges, icon circles, and font-mono ID chips. See `angular-frontend.mdc` for code patterns.
 
 ## Frontend Libraries
 

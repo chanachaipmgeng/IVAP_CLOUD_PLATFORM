@@ -22,7 +22,7 @@ Angular 19 with standalone components. TailwindCSS + Angular Material + Cyber Da
 
 ## Service Map (12 services)
 
-- `auth.service` -- login, register, getMe + ngx-toastr for notifications
+- `auth.service` -- login, register, getMe + ngx-toastr
 - `token.service` -- JWT localStorage, decode, role/company extraction
 - `user.service` -- CRUD + face upload (multipart FormData)
 - `company.service` -- superadmin company CRUD
@@ -33,37 +33,82 @@ Angular 19 with standalone components. TailwindCSS + Angular Material + Cyber Da
 - `websocket.service` -- binary stream (Blob) + JSON events via native WebSocket
 - `export.service` -- Excel (xlsx) + PDF (jsPDF + autoTable) export
 
-## Theme (Cyber Dark)
+## Design System (Cyber Dark SOC)
 
-Use CSS variables from `styles.scss` for all colors. Never hardcode colors directly.
+All pages MUST follow these patterns consistently:
 
-```typescript
-// Use in templates via style binding:
-style="background: var(--bg-card); color: var(--text-primary);"
-style="color: var(--accent-cyan);"
+### Page Layout
+
+```html
+<div class="space-y-6">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Title</h1>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">Subtitle</p>
+    </div>
+    <button mat-flat-button class="!rounded-xl !px-5 !h-10"
+      style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <mat-icon>add</mat-icon> Action
+    </button>
+  </div>
+  <!-- content -->
+</div>
 ```
 
-Key variables: `--bg-primary`, `--bg-card`, `--border-color`, `--accent-cyan`, `--accent-green`, `--accent-purple`, `--glow-cyan`.
+### Tables
 
-Utility classes: `cyber-border` (hover glow), `cyber-glow`, `status-live`, `status-offline`, `grid-scanline`, `animate-pulse-glow`.
+Wrap in `cyber-border` rounded container. Rows use `hover:!bg-white/[0.02] transition-colors`.
+
+### Status Badges
+
+```html
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+      [class]="item.is_active ? 'status-live' : 'status-offline'">
+  <span class="w-1.5 h-1.5 rounded-full" [class]="item.is_active ? 'animate-pulse-glow' : ''"
+        [style.background]="item.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
+  {{ item.is_active ? 'Active' : 'Inactive' }}
+</span>
+```
+
+### Icon Circles
+
+```html
+<div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(6, 182, 212, 0.1);">
+  <mat-icon style="color: var(--accent-cyan); font-size: 18px;">icon_name</mat-icon>
+</div>
+```
+
+### ID/Code Badges
+
+```html
+<span class="px-2 py-1 rounded text-xs font-mono" style="background: var(--bg-input); color: var(--accent-cyan);">
+  {{ id | slice:0:8 }}...
+</span>
+```
+
+### Color Accents by Context
+
+- Cyan: general actions, camera/location icons
+- Purple: admin features, AI models, roles
+- Green: active status, success, start
+- Orange: warnings, events
+- Red: errors, stop, delete
+
+### Form Labels
+
+```html
+<label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+  Field Label
+</label>
+```
 
 ## Notifications
 
-Use `ToastrService` (not MatSnackBar) for all user feedback:
-
-```typescript
-private toastr = inject(ToastrService);
-this.toastr.success('Saved', 'Settings');
-this.toastr.error(err.error?.detail || 'Failed', 'Error');
-```
+Use `ToastrService` for all user feedback. Never use MatSnackBar.
 
 ## Charts (ECharts)
 
-Use `NgxEchartsDirective` with dark-themed options. Set tooltip/axis colors to match theme variables (`#141b2d` background, `#64748b` labels, `#1e293b` grid lines).
-
-## i18n
-
-Translation keys in `assets/i18n/{lang}.json`. Use `TranslateService` to switch language. Saved in `localStorage` key `lang`.
+Dark-themed: tooltip bg `#141b2d`, axis labels `#64748b`, grid lines `#1e293b` dashed. Bar charts use gradient cyan->purple. Pie charts use green glow for active slices.
 
 ## Routing
 
