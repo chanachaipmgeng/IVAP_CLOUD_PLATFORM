@@ -20,7 +20,11 @@ passlib[bcrypt]==1.7.4
 bcrypt>=4.0.1,<4.1.0
 
 # Redis
-redis[hiredis]==5.2.1
+redis[hiredis]>=4.2.0
+
+# Rate Limiting & Caching
+slowapi==0.1.9
+fastapi-cache2[redis]>=0.2.2
 
 # Image Processing
 numpy==2.2.1

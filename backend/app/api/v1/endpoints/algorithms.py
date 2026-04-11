@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Query
+from fastapi_cache.decorator import cache
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
 from app.models.user import User
@@ -13,6 +14,7 @@ router = APIRouter(prefix="/algorithms", tags=["Algorithms"])
 
 
 @router.get("", response_model=list[AlgorithmResponse])
+@cache(expire=3600)
 async def list_algorithms(
     db: DBSession,
     current_user: CurrentUser,
@@ -24,6 +26,7 @@ async def list_algorithms(
 
 
 @router.get("/categories")
+@cache(expire=3600)
 async def list_categories(db: DBSession, current_user: CurrentUser):
     return await algorithm_service.list_categories(db)
 

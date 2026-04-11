@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
+from app.core.limiter import limiter
 from app.models.user import User
 from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse
 from app.services import user_service
@@ -9,7 +10,8 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post("/login", response_model=Token)
-async def login(data: UserLogin, db: DBSession):
+@limiter.limit("5/minute")
+async def login(request: Request, data: UserLogin, db: DBSession):
     return await user_service.authenticate_user(db, data.email, data.password)
 
 

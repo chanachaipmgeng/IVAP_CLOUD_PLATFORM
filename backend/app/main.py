@@ -8,13 +8,22 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+
 from app.api.v1.api import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
+from app.core.limiter import limiter
 from app.services.event_consumer import start_event_consumer
+from app.services.data_cleanup import start_data_cleanup_task
 
 logger = logging.getLogger(__name__)
 
+
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -25,17 +34,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         await app.state.redis.ping()
         logger.info("Redis connected")
+        FastAPICache.init(RedisBackend(app.state.redis), prefix="fastapi-cache")
     except Exception:
         logger.warning("Redis not available at startup")
 
     consumer_task = await start_event_consumer()
     logger.info("Event consumer background task started")
 
+    cleanup_task = await start_data_cleanup_task()
+    logger.info("Data cleanup background task started")
+
     yield
 
     consumer_task.cancel()
+    cleanup_task.cancel()
     try:
-        await consumer_task
+        await asyncio.gather(consumer_task, cleanup_task, return_exceptions=True)
     except asyncio.CancelledError:
         pass
     await app.state.redis.aclose()
@@ -52,6 +66,10 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
         lifespan=lifespan,
     )
+
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_middleware(SlowAPIMiddleware)
 
     app.add_middleware(
         CORSMiddleware,
