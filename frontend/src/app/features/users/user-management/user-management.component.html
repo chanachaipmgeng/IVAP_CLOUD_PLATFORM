@@ -1,47 +1,71 @@
-<div class="space-y-4">
-  <div class="flex justify-between items-center">
-    <h1 class="text-2xl font-bold text-gray-800">Users</h1>
-
-    <button mat-stroked-button [matMenuTriggerFor]="exportMenu">
-      <mat-icon>download</mat-icon> Export
-    </button>
-    <mat-menu #exportMenu="matMenu">
-      <button mat-menu-item (click)="exportExcel()">
-        <mat-icon>table_chart</mat-icon> Export Excel
+<div class="space-y-6">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">User Management</h1>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">Manage team members and access permissions</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button mat-stroked-button [matMenuTriggerFor]="exportMenu" class="!rounded-xl !border-gray-700 !text-gray-400">
+        <mat-icon class="mr-1 !text-lg">download</mat-icon> Export
       </button>
-      <button mat-menu-item (click)="exportPDF()">
-        <mat-icon>picture_as_pdf</mat-icon> Export PDF
-      </button>
-    </mat-menu>
+      <mat-menu #exportMenu="matMenu">
+        <button mat-menu-item (click)="exportExcel()"><mat-icon style="color: var(--accent-green);">table_chart</mat-icon> Export Excel</button>
+        <button mat-menu-item (click)="exportPDF()"><mat-icon style="color: var(--accent-red);">picture_as_pdf</mat-icon> Export PDF</button>
+      </mat-menu>
+    </div>
   </div>
 
-  <table mat-table [dataSource]="users" class="w-full mat-elevation-z1">
-    <ng-container matColumnDef="full_name">
-      <th mat-header-cell *matHeaderCellDef>Name</th>
-      <td mat-cell *matCellDef="let row">{{ row.full_name }}</td>
-    </ng-container>
-    <ng-container matColumnDef="email">
-      <th mat-header-cell *matHeaderCellDef>Email</th>
-      <td mat-cell *matCellDef="let row">{{ row.email }}</td>
-    </ng-container>
-    <ng-container matColumnDef="role">
-      <th mat-header-cell *matHeaderCellDef>Role</th>
-      <td mat-cell *matCellDef="let row">
-        <mat-chip>{{ row.role }}</mat-chip>
-      </td>
-    </ng-container>
-    <ng-container matColumnDef="is_active">
-      <th mat-header-cell *matHeaderCellDef>Status</th>
-      <td mat-cell *matCellDef="let row">{{ row.is_active ? 'Active' : 'Inactive' }}</td>
-    </ng-container>
-    <ng-container matColumnDef="actions">
-      <th mat-header-cell *matHeaderCellDef>Actions</th>
-      <td mat-cell *matCellDef="let row">
-        <button mat-icon-button><mat-icon>edit</mat-icon></button>
-        <a mat-icon-button [routerLink]="['/app/users', row.id, 'face']"><mat-icon>face</mat-icon></a>
-      </td>
-    </ng-container>
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-  </table>
+  <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
+    <table mat-table [dataSource]="users" class="w-full">
+      <ng-container matColumnDef="full_name">
+        <th mat-header-cell *matHeaderCellDef>User</th>
+        <td mat-cell *matCellDef="let row">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold"
+                 style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: white;">
+              {{ row.full_name.charAt(0) }}
+            </div>
+            <span class="font-medium" style="color: var(--text-primary);">{{ row.full_name }}</span>
+          </div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let row" style="color: var(--text-secondary);">{{ row.email }}</td>
+      </ng-container>
+      <ng-container matColumnDef="role">
+        <th mat-header-cell *matHeaderCellDef>Role</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="px-2.5 py-1 rounded-full text-xs font-medium"
+                [style.background]="row.role === 'company_admin' ? 'rgba(139,92,246,0.1)' : 'rgba(100,116,139,0.1)'"
+                [style.color]="row.role === 'company_admin' ? 'var(--accent-purple)' : 'var(--text-muted)'"
+                [style.border]="'1px solid ' + (row.role === 'company_admin' ? 'rgba(139,92,246,0.2)' : 'rgba(100,116,139,0.2)')">
+            {{ row.role }}
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="is_active">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                [class]="row.is_active ? 'status-live' : 'status-offline'">
+            <span class="w-1.5 h-1.5 rounded-full" [class]="row.is_active ? 'animate-pulse-glow' : ''"
+                  [style.background]="row.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
+            {{ row.is_active ? 'Active' : 'Disabled' }}
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let row">
+          <button mat-icon-button class="hover:!bg-white/5"><mat-icon style="color: var(--accent-cyan);">edit</mat-icon></button>
+          <a mat-icon-button [routerLink]="['/app/users', row.id, 'face']" class="hover:!bg-white/5">
+            <mat-icon style="color: var(--accent-purple);">face</mat-icon>
+          </a>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
+    </table>
+  </div>
 </div>

@@ -18,6 +18,10 @@ export class CompanyManagementComponent implements OnInit {
   companies: CompanyResponse[] = [];
   displayedColumns = ['name', 'slug', 'is_active', 'created_at', 'actions'];
 
+  get activeCount(): number {
+    return this.companies.filter(c => c.is_active).length;
+  }
+
   ngOnInit(): void {
     this.loadCompanies();
   }

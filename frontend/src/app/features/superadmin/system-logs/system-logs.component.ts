@@ -1,20 +1,23 @@
 import { Component } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-system-logs',
   standalone: true,
-  imports: [MatCardModule, MatIconModule],
+  imports: [MatIconModule],
   template: `
-    <div class="space-y-4">
-      <h1 class="text-2xl font-bold text-white">System Logs</h1>
-      <mat-card class="!bg-gray-800 !text-gray-300">
-        <mat-card-content class="flex items-center gap-3 p-8">
-          <mat-icon class="!text-gray-500 !text-5xl !w-12 !h-12">receipt_long</mat-icon>
-          <p class="text-gray-400">System log viewer will be implemented here.</p>
-        </mat-card-content>
-      </mat-card>
+    <div class="space-y-6">
+      <div>
+        <h1 class="text-2xl font-bold" style="color: var(--text-primary);">System Logs</h1>
+        <p class="text-sm mt-1" style="color: var(--text-muted);">Monitor platform activity and system events</p>
+      </div>
+      <div class="rounded-xl p-12 cyber-border flex flex-col items-center gap-4" style="background: var(--bg-card);">
+        <div class="w-16 h-16 rounded-2xl flex items-center justify-center" style="background: rgba(100, 116, 139, 0.1);">
+          <mat-icon style="color: var(--text-muted); font-size: 32px; width: 32px; height: 32px;">receipt_long</mat-icon>
+        </div>
+        <p class="text-sm" style="color: var(--text-muted);">System log viewer will be available in a future update.</p>
+        <span class="text-xs px-3 py-1 rounded-full" style="background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border-color);">Coming Soon</span>
+      </div>
     </div>
   `,
 })

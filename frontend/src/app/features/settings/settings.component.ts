@@ -4,6 +4,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { SettingService } from '../../core/services/setting.service';
@@ -14,7 +15,7 @@ import { CompanySettingResponse } from '../../core/models';
   standalone: true,
   imports: [
     ReactiveFormsModule, MatTabsModule, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatSlideToggleModule,
+    MatInputModule, MatButtonModule, MatIconModule, MatSlideToggleModule,
   ],
   templateUrl: './settings.component.html',
 })
