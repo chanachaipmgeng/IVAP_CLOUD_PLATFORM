@@ -1,72 +1,155 @@
-<div class="min-h-screen flex items-center justify-center relative overflow-hidden" style="background: var(--bg-primary);">
-  <!-- Animated grid background -->
-  <div class="absolute inset-0 grid-scanline"></div>
+<div class="login-wrapper">
+  <!-- ═══ Left Panel: Visual / Branding ═══ -->
+  <div class="visual-panel">
+    <div class="visual-bg"></div>
+    <div class="grid-overlay"></div>
+    <div class="scan-line"></div>
 
-  <!-- Floating particles effect -->
-  <div class="absolute inset-0 overflow-hidden pointer-events-none">
-    <div class="absolute w-96 h-96 rounded-full opacity-10 blur-3xl animate-pulse" style="background: var(--accent-cyan); top: -10%; left: -5%;"></div>
-    <div class="absolute w-80 h-80 rounded-full opacity-10 blur-3xl animate-pulse" style="background: var(--accent-purple); bottom: -10%; right: -5%; animation-delay: 1s;"></div>
-    <div class="absolute w-64 h-64 rounded-full opacity-5 blur-2xl animate-pulse" style="background: var(--accent-green); top: 50%; left: 60%; animation-delay: 2s;"></div>
-  </div>
+    <!-- Floating orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
 
-  <!-- Scan line effect -->
-  <div class="absolute inset-0 pointer-events-none overflow-hidden">
-    <div class="w-full h-px opacity-20" style="background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent); animation: scan-line 4s linear infinite;"></div>
-  </div>
+    <!-- Corner brackets -->
+    <div class="corner-bracket tl"></div>
+    <div class="corner-bracket tr"></div>
+    <div class="corner-bracket bl"></div>
+    <div class="corner-bracket br"></div>
 
-  <!-- Login Card -->
-  <div class="relative z-10 w-full max-w-md p-8">
-    <div class="rounded-2xl p-8 cyber-border" style="background: var(--bg-card); backdrop-filter: blur(20px);">
+    <!-- Content -->
+    <div class="visual-content">
+      <div class="eye-icon-ring">
+        <mat-icon style="font-size: 48px; width: 48px; height: 48px; color: #06b6d4;">visibility</mat-icon>
+      </div>
 
-      <!-- Logo / Header -->
-      <div class="text-center mb-8">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 cyber-glow" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));">
-          <mat-icon class="!text-4xl !w-10 !h-10 !text-white">visibility</mat-icon>
+      <h2 class="text-3xl font-bold tracking-wider mb-2" style="color: #e2e8f0;">
+        AI-Powered
+        <span class="block" style="background: linear-gradient(135deg, #06b6d4, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          Video Analytics
+        </span>
+      </h2>
+      <p class="text-sm" style="color: #64748b;">Real-time intelligent surveillance platform</p>
+
+      <div class="feature-list">
+        <div class="feature-item">
+          <mat-icon style="color: #06b6d4; font-size: 20px; width: 20px; height: 20px;">smart_display</mat-icon>
+          <div>
+            <p class="text-sm font-medium" style="color: #e2e8f0;">Live RTSP Streaming</p>
+            <p class="text-xs" style="color: #64748b;">Multi-camera real-time monitoring</p>
+          </div>
         </div>
-        <h1 class="text-2xl font-bold tracking-wide" style="color: var(--text-primary);">IVAP VISION</h1>
-        <p class="text-sm mt-1" style="color: var(--text-muted);">Intelligent Video Analytics Platform</p>
+        <div class="feature-item">
+          <mat-icon style="color: #8b5cf6; font-size: 20px; width: 20px; height: 20px;">psychology</mat-icon>
+          <div>
+            <p class="text-sm font-medium" style="color: #e2e8f0;">AI Detection Engine</p>
+            <p class="text-xs" style="color: #64748b;">YOLO + InsightFace on GPU</p>
+          </div>
+        </div>
+        <div class="feature-item">
+          <mat-icon style="color: #10b981; font-size: 20px; width: 20px; height: 20px;">face</mat-icon>
+          <div>
+            <p class="text-sm font-medium" style="color: #e2e8f0;">Face Recognition</p>
+            <p class="text-xs" style="color: #64748b;">512-dim vector embeddings</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Right Panel: Login Form ═══ -->
+  <div class="form-panel">
+    <div class="form-container">
+      <!-- System status bar -->
+      <div class="status-bar">
+        <div class="flex items-center gap-2">
+          <div class="status-dot"></div>
+          <span class="text-xs font-medium" style="color: #10b981;">SYSTEM ONLINE</span>
+        </div>
+        <span class="text-xs font-mono" style="color: #64748b;">{{ currentTime }}</span>
+      </div>
+
+      <!-- Logo -->
+      <div class="logo-section">
+        <div class="logo-mark">
+          <mat-icon style="color: white; font-size: 28px; width: 28px; height: 28px;">visibility</mat-icon>
+        </div>
+        <h1 class="text-xl font-bold tracking-widest" style="color: #e2e8f0;">IVAP VISION</h1>
+        <p class="text-xs mt-1 tracking-wide" style="color: #64748b;">INTELLIGENT VIDEO ANALYTICS PLATFORM</p>
       </div>
 
       <!-- Login Form -->
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Email</mat-label>
-          <mat-icon matPrefix style="color: var(--accent-cyan);">mail_outline</mat-icon>
-          <input matInput formControlName="email" type="email" placeholder="operator@company.com">
-        </mat-form-field>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
+        <!-- Email -->
+        <div class="field-wrapper">
+          <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: #94a3b8;">
+            Operator Email
+          </label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix style="color: #06b6d4;">person_outline</mat-icon>
+            <input matInput formControlName="email" type="email" placeholder="operator@company.com" autocomplete="email">
+            @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+              <mat-error>Invalid email format</mat-error>
+            }
+          </mat-form-field>
+        </div>
 
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Password</mat-label>
-          <mat-icon matPrefix style="color: var(--accent-cyan);">lock_outline</mat-icon>
-          <input matInput formControlName="password" [type]="hidePassword ? 'password' : 'text'">
-          <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword">
-            <mat-icon style="color: var(--text-muted);">{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
-          </button>
-        </mat-form-field>
+        <!-- Password -->
+        <div class="field-wrapper">
+          <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: #94a3b8;">
+            Access Code
+          </label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix style="color: #06b6d4;">lock_outline</mat-icon>
+            <input matInput formControlName="password" [type]="hidePassword ? 'password' : 'text'" placeholder="Enter your password" autocomplete="current-password">
+            <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword" tabindex="-1">
+              <mat-icon style="color: #64748b; font-size: 18px;">{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            @if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
+              <mat-error>Minimum 8 characters required</mat-error>
+            }
+          </mat-form-field>
+        </div>
 
-        <button mat-flat-button type="submit" [disabled]="loading || form.invalid"
-                class="!h-12 !text-base !rounded-xl !font-semibold !tracking-wide"
-                style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+        <!-- Remember -->
+        <div class="flex items-center justify-between">
+          <mat-checkbox formControlName="remember" class="!text-xs" style="color: #94a3b8;">
+            <span class="text-xs" style="color: #94a3b8;">Remember session</span>
+          </mat-checkbox>
+        </div>
+
+        <!-- Submit -->
+        <button mat-flat-button type="submit" [disabled]="loading || form.invalid" class="submit-btn">
           @if (loading) {
-            <div class="flex items-center gap-2">
-              <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-              Authenticating...
+            <div class="flex items-center justify-center gap-3">
+              <div class="spinner"></div>
+              <span>AUTHENTICATING</span>
             </div>
           } @else {
-            <div class="flex items-center gap-2">
-              <mat-icon>login</mat-icon>
-              Access System
+            <div class="flex items-center justify-center gap-2">
+              <mat-icon style="font-size: 18px; width: 18px; height: 18px;">login</mat-icon>
+              <span>ACCESS SYSTEM</span>
             </div>
           }
         </button>
       </form>
 
       <!-- Footer -->
-      <div class="mt-6 pt-4 text-center" style="border-top: 1px solid var(--border-color);">
-        <p class="text-xs" style="color: var(--text-muted);">Secured with JWT Authentication</p>
-        <div class="flex items-center justify-center gap-1 mt-1">
-          <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
-          <span class="text-xs" style="color: var(--accent-green);">System Online</span>
+      <div class="login-footer">
+        <p class="text-xs" style="color: #64748b;">Secured connection with end-to-end encryption</p>
+
+        <div class="security-badges">
+          <div class="badge">
+            <mat-icon style="color: #06b6d4; font-size: 14px; width: 14px; height: 14px;">verified_user</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: #94a3b8;">JWT Auth</span>
+          </div>
+          <div class="badge">
+            <mat-icon style="color: #8b5cf6; font-size: 14px; width: 14px; height: 14px;">enhanced_encryption</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: #94a3b8;">Encrypted</span>
+          </div>
+          <div class="badge">
+            <mat-icon style="color: #10b981; font-size: 14px; width: 14px; height: 14px;">shield</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: #94a3b8;">RBAC</span>
+          </div>
         </div>
       </div>
     </div>

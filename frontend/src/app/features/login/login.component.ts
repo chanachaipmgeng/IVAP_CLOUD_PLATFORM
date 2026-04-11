@@ -1,11 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ToastrService } from 'ngx-toastr';
 import { AuthService } from '../../core/services/auth.service';
 import { TokenService } from '../../core/services/token.service';
@@ -14,12 +14,13 @@ import { TokenService } from '../../core/services/token.service';
   selector: 'app-login',
   standalone: true,
   imports: [
-    ReactiveFormsModule, MatCardModule, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatIconModule,
+    ReactiveFormsModule, MatFormFieldModule, MatInputModule,
+    MatButtonModule, MatIconModule, MatCheckboxModule,
   ],
   templateUrl: './login.component.html',
+  styleUrl: './login.component.scss',
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private tokenService = inject(TokenService);
@@ -28,19 +29,36 @@ export class LoginComponent {
 
   hidePassword = true;
   loading = false;
+  currentTime = '';
+  private timeInterval: ReturnType<typeof setInterval> | null = null;
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
+    remember: [false],
   });
+
+  ngOnInit(): void {
+    this.updateTime();
+    this.timeInterval = setInterval(() => this.updateTime(), 1000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.timeInterval) clearInterval(this.timeInterval);
+  }
+
+  private updateTime(): void {
+    const now = new Date();
+    this.currentTime = now.toLocaleTimeString('en-US', { hour12: false });
+  }
 
   onSubmit(): void {
     if (this.form.invalid) return;
-
     this.loading = true;
-    this.authService.login(this.form.getRawValue()).subscribe({
+    const { email, password } = this.form.getRawValue();
+    this.authService.login({ email, password }).subscribe({
       next: () => {
-        this.toastr.success('Login successful', 'Welcome');
+        this.toastr.success('Authentication successful', 'Access Granted');
         const role = this.tokenService.getRole();
         if (role === 'superadmin') {
           this.router.navigate(['/superadmin/companies']);
@@ -50,7 +68,7 @@ export class LoginComponent {
       },
       error: (err) => {
         this.loading = false;
-        this.toastr.error(err.error?.detail || 'Login failed', 'Error');
+        this.toastr.error(err.error?.detail || 'Authentication failed', 'Access Denied');
       },
     });
   }
