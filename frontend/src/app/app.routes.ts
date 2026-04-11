@@ -81,6 +81,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'algorithms',
+        loadComponent: () =>
+          import('./features/algorithms/algorithm-store.component').then(
+            (m) => m.AlgorithmStoreComponent
+          ),
+      },
+      {
         path: 'events',
         loadComponent: () =>
           import('./features/events/event-list.component').then(

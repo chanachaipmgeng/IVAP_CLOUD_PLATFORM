@@ -22,16 +22,8 @@ STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 EVENT_CHANNEL = "ai_vision:events"
 
 
-def _load_model(model_type: str, model_path: str | None, ai_config: dict | None):
-    settings = get_worker_settings()
-    confidence = settings.DEFAULT_CONFIDENCE_THRESHOLD
-    nms = settings.DEFAULT_NMS_THRESHOLD
-
-    if ai_config:
-        confidence = ai_config.get("confidence_threshold", confidence)
-        nms = ai_config.get("nms_threshold", nms)
-
-    if model_type in ("yolov8", "yolo", "object_detection"):
+def _load_single_model(model_type: str, model_path: str | None, confidence: float = 0.5, nms: float = 0.4):
+    if model_type in ("yolov8", "yolo", "object_detection", "yolov8_pose"):
         detector = YOLODetector(
             model_path=model_path,
             confidence=confidence,
@@ -43,8 +35,71 @@ def _load_model(model_type: str, model_path: str | None, ai_config: dict | None)
         recognizer = FaceRecognizer(model_path=model_path)
         recognizer.load()
         return recognizer
+    elif model_type == "custom_logic":
+        return None
     else:
-        raise ValueError(f"Unknown model type: {model_type}")
+        logger.warning("Unknown model type: %s, skipping", model_type)
+        return None
+
+
+def _load_models(task: dict[str, Any]) -> dict[str, Any]:
+    """Load single or multiple models based on ai_config.models[] array."""
+    settings = get_worker_settings()
+    ai_config = task.get("ai_config") or {}
+    models_config = ai_config.get("models")
+
+    if models_config and isinstance(models_config, list):
+        loaded = {}
+        for mcfg in models_config:
+            code = mcfg.get("algorithm_code", mcfg.get("model_type", "unknown"))
+            mtype = mcfg.get("model_type", task.get("model_type", "yolov8"))
+            mpath = mcfg.get("model_path", task.get("model_path"))
+            conf = mcfg.get("confidence", settings.DEFAULT_CONFIDENCE_THRESHOLD)
+            nms = mcfg.get("nms_threshold", settings.DEFAULT_NMS_THRESHOLD)
+            model = _load_single_model(mtype, mpath, conf, nms)
+            loaded[code] = {"model": model, "config": mcfg}
+        return loaded
+
+    model_type = task.get("model_type", "yolov8")
+    confidence = ai_config.get("confidence_threshold", settings.DEFAULT_CONFIDENCE_THRESHOLD)
+    nms = ai_config.get("nms_threshold", settings.DEFAULT_NMS_THRESHOLD)
+    model = _load_single_model(model_type, task.get("model_path"), confidence, nms)
+    return {"primary": {"model": model, "config": ai_config}}
+
+
+def _run_cascading_inference(
+    loaded_models: dict[str, Any],
+    frame,
+    frame_count: int,
+) -> list[dict[str, Any]]:
+    """Run multi-model cascading inference on a single frame."""
+    all_detections: list[dict[str, Any]] = []
+
+    for code, entry in loaded_models.items():
+        model = entry["model"]
+        mcfg = entry["config"]
+
+        if model is None:
+            continue
+
+        condition = mcfg.get("condition")
+        if condition == "run_only_if_person_detected":
+            if not any(d.get("label") == "person" for d in all_detections):
+                continue
+
+        interval = mcfg.get("interval_frames")
+        if interval and frame_count % interval != 0:
+            continue
+
+        try:
+            detections = model.predict(frame)
+            for d in detections:
+                d["algorithm_code"] = code
+            all_detections.extend(detections)
+        except Exception:
+            logger.exception("Inference error for algorithm %s", code)
+
+    return all_detections
 
 
 async def run_pipeline(
@@ -60,7 +115,7 @@ async def run_pipeline(
 
     logger.info("Starting pipeline %s — camera: %s, model: %s", pipeline_id, rtsp_url, model_type)
 
-    model = _load_model(model_type, model_path, ai_config)
+    loaded_models = _load_models(task)
 
     cap = cv2.VideoCapture(rtsp_url)
     if not cap.isOpened():
@@ -89,11 +144,7 @@ async def run_pipeline(
             if not fps_limiter.should_process():
                 continue
 
-            try:
-                detections = model.predict(frame)
-            except Exception:
-                logger.exception("Inference error on pipeline %s", pipeline_id)
-                continue
+            detections = _run_cascading_inference(loaded_models, frame, frame_count)
 
             annotated = draw_bounding_boxes(frame, detections)
             frame_bytes = frame_to_bytes(annotated)
@@ -149,6 +200,8 @@ async def run_pipeline(
         logger.info("Pipeline %s cancelled", pipeline_id)
     finally:
         cap.release()
-        if hasattr(model, "unload"):
-            model.unload()
+        for entry in loaded_models.values():
+            m = entry.get("model")
+            if m and hasattr(m, "unload"):
+                m.unload()
         logger.info("Pipeline %s stopped after %d frames", pipeline_id, frame_count)

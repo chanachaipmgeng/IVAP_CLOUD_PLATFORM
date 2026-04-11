@@ -38,6 +38,7 @@ export class TenantLayoutComponent implements OnInit, OnDestroy {
     { path: '/app/locations', icon: 'location_on', label: 'Locations' },
     { path: '/app/cameras', icon: 'videocam', label: 'Cameras' },
     { path: '/app/pipelines', icon: 'account_tree', label: 'Pipelines' },
+    { path: '/app/algorithms', icon: 'psychology', label: 'AI Algorithms' },
     { path: '/app/events', icon: 'notifications', label: 'Events', badge: true },
     { path: '/app/users', icon: 'people', label: 'Users' },
     { path: '/app/settings', icon: 'settings', label: 'Settings' },

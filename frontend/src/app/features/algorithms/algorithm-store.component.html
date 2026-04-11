@@ -1,0 +1,82 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">AI Algorithm Store</h1>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">Browse and configure AI detection algorithms</p>
+    </div>
+    <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--accent-purple);">
+      <mat-icon class="!text-sm !w-4 !h-4">psychology</mat-icon>
+      {{ algorithms.length }} Algorithms Available
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="flex gap-4 items-center">
+    <mat-form-field appearance="outline" class="flex-1">
+      <mat-icon matPrefix style="color: var(--accent-cyan);">search</mat-icon>
+      <input matInput [(ngModel)]="searchQuery" (keyup.enter)="onSearch()" placeholder="Search algorithms...">
+    </mat-form-field>
+  </div>
+
+  <!-- Category Chips -->
+  <div class="flex flex-wrap gap-2">
+    <button (click)="selectCategory('')"
+            class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+            [style.background]="!selectedCategory ? 'rgba(6, 182, 212, 0.2)' : 'var(--bg-input)'"
+            [style.color]="!selectedCategory ? 'var(--accent-cyan)' : 'var(--text-muted)'"
+            [style.border]="'1px solid ' + (!selectedCategory ? 'rgba(6, 182, 212, 0.3)' : 'var(--border-color)')">
+      All
+    </button>
+    @for (cat of categories; track cat.category) {
+      <button (click)="selectCategory(cat.category)"
+              class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+              [style.background]="selectedCategory === cat.category ? 'rgba(139, 92, 246, 0.2)' : 'var(--bg-input)'"
+              [style.color]="selectedCategory === cat.category ? 'var(--accent-purple)' : 'var(--text-muted)'"
+              [style.border]="'1px solid ' + (selectedCategory === cat.category ? 'rgba(139, 92, 246, 0.3)' : 'var(--border-color)')">
+        {{ getCategoryLabel(cat.category) }} ({{ cat.count }})
+      </button>
+    }
+  </div>
+
+  <!-- Algorithm Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+    @for (algo of filteredAlgorithms; track algo.id) {
+      <div class="rounded-xl p-4 cyber-border cursor-pointer group" style="background: var(--bg-card);"
+           (click)="openDetail(algo)">
+        <div class="flex items-start gap-3 mb-3">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+               style="background: rgba(139, 92, 246, 0.1);">
+            <mat-icon style="color: var(--accent-purple);">{{ algo.icon || 'psychology' }}</mat-icon>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-medium truncate" style="color: var(--text-primary);">{{ algo.name }}</p>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">{{ algo.model_type }}</span>
+          </div>
+        </div>
+
+        <p class="text-xs line-clamp-2 mb-3" style="color: var(--text-muted);">{{ algo.description }}</p>
+
+        <div class="flex items-center justify-between">
+          <span class="px-2 py-0.5 rounded-full text-[10px]"
+                style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.2);">
+            {{ getCategoryLabel(algo.category) }}
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px]"
+                [class]="algo.is_active ? 'status-live' : 'status-offline'">
+            <span class="w-1 h-1 rounded-full" [class]="algo.is_active ? 'animate-pulse-glow' : ''"
+                  [style.background]="algo.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
+            {{ algo.is_active ? 'Active' : 'Disabled' }}
+          </span>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (filteredAlgorithms.length === 0) {
+    <div class="rounded-xl p-12 flex flex-col items-center gap-4 cyber-border" style="background: var(--bg-card);">
+      <mat-icon style="color: var(--text-muted); font-size: 48px; width: 48px; height: 48px;">search_off</mat-icon>
+      <p style="color: var(--text-muted);">No algorithms found</p>
+    </div>
+  }
+</div>

@@ -1,0 +1,94 @@
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import ConflictException, NotFoundException
+from app.models.algorithm import AlgorithmDefinition
+from app.schemas.algorithm_schema import AlgorithmCreate, AlgorithmUpdate
+
+
+async def list_algorithms(
+    db: AsyncSession,
+    category: str | None = None,
+    is_active: bool | None = None,
+    search: str | None = None,
+) -> list[AlgorithmDefinition]:
+    query = select(AlgorithmDefinition)
+
+    if category:
+        query = query.where(AlgorithmDefinition.category == category)
+    if is_active is not None:
+        query = query.where(AlgorithmDefinition.is_active == is_active)
+    if search:
+        query = query.where(
+            AlgorithmDefinition.name.ilike(f"%{search}%")
+            | AlgorithmDefinition.code.ilike(f"%{search}%")
+            | AlgorithmDefinition.description.ilike(f"%{search}%")
+        )
+
+    query = query.order_by(AlgorithmDefinition.category, AlgorithmDefinition.name)
+    result = await db.execute(query)
+    return list(result.scalars().all())
+
+
+async def get_algorithm(db: AsyncSession, code: str) -> AlgorithmDefinition:
+    result = await db.execute(
+        select(AlgorithmDefinition).where(AlgorithmDefinition.code == code)
+    )
+    algo = result.scalar_one_or_none()
+    if algo is None:
+        raise NotFoundException(detail=f"Algorithm '{code}' not found")
+    return algo
+
+
+async def list_categories(db: AsyncSession) -> list[dict]:
+    result = await db.execute(
+        select(
+            AlgorithmDefinition.category,
+            func.count(AlgorithmDefinition.id),
+        )
+        .where(AlgorithmDefinition.is_active == True)
+        .group_by(AlgorithmDefinition.category)
+        .order_by(AlgorithmDefinition.category)
+    )
+    return [{"category": row[0], "count": row[1]} for row in result.fetchall()]
+
+
+async def create_algorithm(
+    db: AsyncSession, data: AlgorithmCreate
+) -> AlgorithmDefinition:
+    existing = await db.execute(
+        select(AlgorithmDefinition).where(AlgorithmDefinition.code == data.code)
+    )
+    if existing.scalar_one_or_none():
+        raise ConflictException(detail=f"Algorithm code '{data.code}' already exists")
+
+    algo = AlgorithmDefinition(
+        code=data.code,
+        name=data.name,
+        category=data.category,
+        description=data.description,
+        model_type=data.model_type,
+        default_weights=data.default_weights,
+        default_config=data.default_config,
+        supported_events=data.supported_events,
+        icon=data.icon,
+        is_builtin=data.is_builtin,
+    )
+    db.add(algo)
+    await db.flush()
+    await db.refresh(algo)
+    return algo
+
+
+async def update_algorithm(
+    db: AsyncSession, code: str, data: AlgorithmUpdate
+) -> AlgorithmDefinition:
+    algo = await get_algorithm(db, code)
+    update_data = data.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(algo, field, value)
+    await db.flush()
+    await db.refresh(algo)
+    return algo

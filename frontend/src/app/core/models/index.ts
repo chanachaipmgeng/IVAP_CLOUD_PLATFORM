@@ -3,3 +3,4 @@ export * from './company.model';
 export * from './vision.model';
 export * from './event.model';
 export * from './setting.model';
+export * from './algorithm.model';

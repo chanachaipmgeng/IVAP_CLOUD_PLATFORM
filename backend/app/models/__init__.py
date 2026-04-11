@@ -3,6 +3,7 @@ from app.models.user import User
 from app.models.vision import Camera, AIModel, Pipeline
 from app.models.event import Event
 from app.models.setting import CompanySetting
+from app.models.algorithm import AlgorithmDefinition
 
 __all__ = [
     "Company",
@@ -13,4 +14,5 @@ __all__ = [
     "Pipeline",
     "Event",
     "CompanySetting",
+    "AlgorithmDefinition",
 ]
