@@ -53,8 +53,15 @@ export interface TrainingJobResponse {
   created_at: string;
 }
 
+export interface PlaygroundDetection {
+  label?: string;
+  confidence?: number;
+  bbox?: number[];
+  [key: string]: unknown;
+}
+
 export interface PlaygroundResult {
-  detections: Record<string, unknown>[];
+  detections: PlaygroundDetection[];
   annotated_image_url: string | null;
   processing_time_ms: number;
 }

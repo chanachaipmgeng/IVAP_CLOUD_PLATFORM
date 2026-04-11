@@ -5,7 +5,6 @@ import uuid as uuid_mod
 from datetime import datetime, timezone
 from uuid import UUID
 
-import cv2
 import numpy as np
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +22,8 @@ async def run_playground_inference(
 ) -> dict:
     """Run single-image inference synchronously (lightweight, no queue)."""
     start = time.monotonic()
+
+    import cv2
 
     nparr = np.frombuffer(image_bytes, np.uint8)
     frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
