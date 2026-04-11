@@ -1,4 +1,5 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { SlicePipe, UpperCasePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,7 +14,7 @@ type StreamMode = 'websocket' | 'hls';
 @Component({
   selector: 'app-live-stream',
   standalone: true,
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule],
+  imports: [SlicePipe, UpperCasePipe, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule],
   templateUrl: './live-stream.component.html',
 })
 export class LiveStreamComponent implements OnInit, OnDestroy {

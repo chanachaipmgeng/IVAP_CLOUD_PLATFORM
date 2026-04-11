@@ -1,28 +1,41 @@
-<div class="flex h-screen bg-gray-900">
+<div class="flex h-screen" style="background: var(--bg-primary);">
   <!-- Sidebar -->
-  <aside class="w-64 bg-gray-800 text-white flex flex-col">
-    <div class="p-4 border-b border-gray-700">
-      <h1 class="text-lg font-bold tracking-wide">IVAP Platform</h1>
-      <span class="text-xs text-gray-400">Superadmin Panel</span>
+  <aside class="w-64 flex flex-col border-r" style="background: var(--bg-sidebar); border-color: var(--border-color);">
+    <!-- Logo -->
+    <div class="p-5 border-b" style="border-color: var(--border-color);">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));">
+          <mat-icon class="!text-white !text-xl">shield</mat-icon>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-wider" style="color: var(--text-primary);">IVAP VISION</h1>
+          <span class="text-[10px] uppercase tracking-widest" style="color: var(--accent-purple);">Superadmin</span>
+        </div>
+      </div>
     </div>
 
-    <nav class="flex-1 py-4">
-      <mat-nav-list>
-        @for (item of navItems; track item.path) {
-          <a mat-list-item
-             [routerLink]="item.path"
-             routerLinkActive="!bg-gray-700"
-             class="!text-gray-300 hover:!bg-gray-700">
-            <mat-icon matListItemIcon class="!text-gray-400">{{ item.icon }}</mat-icon>
-            <span>{{ item.label }}</span>
-          </a>
-        }
-      </mat-nav-list>
+    <!-- Navigation -->
+    <nav class="flex-1 py-4 px-3 space-y-1">
+      @for (item of navItems; track item.path) {
+        <a [routerLink]="item.path"
+           routerLinkActive="nav-active"
+           class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all duration-200 group"
+           style="color: var(--text-secondary);"
+           [class]="'hover:bg-[#1a2338]'">
+          <mat-icon class="!text-lg group-hover:!text-purple-400" style="color: var(--text-muted);">{{ item.icon }}</mat-icon>
+          <span class="group-hover:text-white">{{ item.label }}</span>
+        </a>
+      }
     </nav>
 
-    <div class="p-4 border-t border-gray-700">
-      <button mat-stroked-button class="w-full !text-gray-300 !border-gray-600" (click)="logout()">
-        <mat-icon class="mr-2">logout</mat-icon>
+    <!-- Status Footer -->
+    <div class="p-4 border-t" style="border-color: var(--border-color);">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-2 h-2 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
+        <span class="text-xs" style="color: var(--text-muted);">All systems operational</span>
+      </div>
+      <button mat-stroked-button class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400" (click)="logout()">
+        <mat-icon class="mr-1 !text-base">logout</mat-icon>
         Logout
       </button>
     </div>
@@ -30,11 +43,22 @@
 
   <!-- Main Content -->
   <main class="flex-1 flex flex-col overflow-hidden">
-    <mat-toolbar class="!bg-gray-800 !text-white border-b border-gray-700">
-      <span class="text-sm font-medium">Platform Administration</span>
-    </mat-toolbar>
+    <!-- Top Bar -->
+    <header class="h-14 flex items-center px-6 border-b" style="background: var(--bg-secondary); border-color: var(--border-color);">
+      <div class="flex items-center gap-2">
+        <mat-icon class="!text-base" style="color: var(--accent-purple);">admin_panel_settings</mat-icon>
+        <span class="text-sm font-medium" style="color: var(--text-secondary);">Platform Administration</span>
+      </div>
+      <div class="ml-auto flex items-center gap-3">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: var(--bg-card); border: 1px solid var(--border-color);">
+          <div class="w-1.5 h-1.5 rounded-full" style="background: var(--accent-green);"></div>
+          <span class="text-xs" style="color: var(--text-muted);">Online</span>
+        </div>
+      </div>
+    </header>
 
-    <div class="flex-1 overflow-auto p-6 bg-gray-900">
+    <!-- Content Area -->
+    <div class="flex-1 overflow-auto p-6 grid-scanline">
       <router-outlet />
     </div>
   </main>

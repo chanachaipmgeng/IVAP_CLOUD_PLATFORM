@@ -1,27 +1,78 @@
 <div class="space-y-4">
+  <!-- Header -->
   <div class="flex items-center gap-3 flex-wrap">
-    <h1 class="text-2xl font-bold text-gray-800">Live Stream</h1>
-    <span class="text-xs px-2 py-1 rounded-full" [class]="connected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'">
-      {{ connected ? 'LIVE' : 'DISCONNECTED' }}
+    <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Live Stream</h1>
+
+    <!-- Status Badge -->
+    <span class="px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase"
+          [class]="connected ? 'status-live animate-pulse-glow' : 'status-offline'">
+      {{ connected ? 'LIVE' : 'OFFLINE' }}
     </span>
 
+    <!-- Mode Toggle -->
     <div class="ml-auto">
-      <mat-button-toggle-group [value]="mode" (change)="switchMode($event.value)">
-        <mat-button-toggle value="websocket">WebSocket</mat-button-toggle>
-        <mat-button-toggle value="hls">HLS</mat-button-toggle>
+      <mat-button-toggle-group [value]="mode" (change)="switchMode($event.value)"
+                               class="!rounded-xl !overflow-hidden"
+                               style="border: 1px solid var(--border-color);">
+        <mat-button-toggle value="websocket" class="!text-xs" style="background: var(--bg-card); color: var(--text-secondary);">
+          <mat-icon class="!text-base !mr-1">wifi</mat-icon> WebSocket
+        </mat-button-toggle>
+        <mat-button-toggle value="hls" class="!text-xs" style="background: var(--bg-card); color: var(--text-secondary);">
+          <mat-icon class="!text-base !mr-1">live_tv</mat-icon> HLS
+        </mat-button-toggle>
       </mat-button-toggle-group>
     </div>
   </div>
 
-  <mat-card class="!p-0 overflow-hidden">
-    <div class="bg-black aspect-video flex items-center justify-center">
+  <!-- Video Frame -->
+  <div class="rounded-xl overflow-hidden cyber-border relative" style="background: #000;">
+    <!-- Corner Brackets -->
+    <div class="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2 rounded-tl z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
+    <div class="absolute top-2 right-2 w-6 h-6 border-t-2 border-r-2 rounded-tr z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
+    <div class="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2 rounded-bl z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
+    <div class="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 rounded-br z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
+
+    <!-- REC indicator -->
+    @if (connected) {
+      <div class="absolute top-4 right-4 z-10 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239,68,68,0.8);">
+        <div class="w-2 h-2 rounded-full bg-white animate-pulse-glow"></div>
+        <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
+      </div>
+    }
+
+    <!-- Timestamp overlay -->
+    <div class="absolute bottom-4 left-4 z-10 px-2 py-1 rounded text-[10px] font-mono" style="background: rgba(0,0,0,0.7); color: var(--accent-cyan);">
+      PIPELINE: {{ pipelineId | slice:0:8 }}
+    </div>
+
+    <div class="aspect-video flex items-center justify-center">
       @if (mode === 'websocket') {
         <img #streamImage alt="Live Stream" class="w-full h-full object-contain" />
       } @else {
         <video #hlsVideo autoplay muted playsinline class="w-full h-full object-contain"></video>
       }
-    </div>
-  </mat-card>
 
-  <p class="text-sm text-gray-500">Pipeline: {{ pipelineId }}</p>
+      @if (!connected) {
+        <div class="absolute inset-0 flex flex-col items-center justify-center" style="background: rgba(10,14,23,0.9);">
+          <mat-icon class="!text-6xl !w-16 !h-16 mb-4" style="color: var(--text-muted);">videocam_off</mat-icon>
+          <p class="text-sm" style="color: var(--text-muted);">Waiting for stream...</p>
+          <div class="mt-3 w-32 h-0.5 rounded-full overflow-hidden" style="background: var(--bg-input);">
+            <div class="h-full rounded-full animate-pulse" style="width: 60%; background: var(--accent-cyan);"></div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Stream Info Bar -->
+  <div class="flex items-center gap-4 text-xs" style="color: var(--text-muted);">
+    <div class="flex items-center gap-1">
+      <mat-icon class="!text-sm !w-4 !h-4">router</mat-icon>
+      Mode: <span style="color: var(--accent-cyan);">{{ mode | uppercase }}</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <mat-icon class="!text-sm !w-4 !h-4">fingerprint</mat-icon>
+      Pipeline: <span class="font-mono" style="color: var(--text-secondary);">{{ pipelineId }}</span>
+    </div>
+  </div>
 </div>

@@ -57,18 +57,31 @@ export class DashboardComponent implements OnInit {
 
   private buildEventChart(): void {
     this.eventChartOptions = {
-      tooltip: { trigger: 'axis' },
+      tooltip: { trigger: 'axis', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
       xAxis: {
         type: 'category',
         data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        axisLine: { lineStyle: { color: '#1e293b' } },
+        axisLabel: { color: '#64748b' },
       },
-      yAxis: { type: 'value', name: 'Events' },
+      yAxis: {
+        type: 'value', name: 'Events',
+        axisLine: { lineStyle: { color: '#1e293b' } },
+        axisLabel: { color: '#64748b' },
+        splitLine: { lineStyle: { color: '#1e293b', type: 'dashed' } },
+        nameTextStyle: { color: '#64748b' },
+      },
       series: [
         {
           name: 'Detections',
           type: 'bar',
           data: [0, 0, 0, 0, 0, 0, 0],
-          itemStyle: { color: '#6366f1' },
+          itemStyle: {
+            color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
+              { offset: 0, color: '#06b6d4' }, { offset: 1, color: '#8b5cf6' },
+            ]},
+            borderRadius: [4, 4, 0, 0],
+          },
           barWidth: '50%',
         },
       ],
@@ -78,16 +91,17 @@ export class DashboardComponent implements OnInit {
 
   private buildPipelineChart(total: number, active: number): void {
     this.pipelineChartOptions = {
-      tooltip: { trigger: 'item' },
+      tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
       series: [
         {
           type: 'pie',
-          radius: ['50%', '70%'],
+          radius: ['55%', '75%'],
           data: [
-            { value: active, name: 'Running', itemStyle: { color: '#22c55e' } },
-            { value: total - active, name: 'Stopped', itemStyle: { color: '#94a3b8' } },
+            { value: active, name: 'Running', itemStyle: { color: '#10b981', shadowColor: 'rgba(16,185,129,0.4)', shadowBlur: 10 } },
+            { value: total - active, name: 'Stopped', itemStyle: { color: '#334155' } },
           ],
-          label: { show: true, formatter: '{b}: {c}' },
+          label: { show: true, formatter: '{b}: {c}', color: '#94a3b8', fontSize: 11 },
+          emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
         },
       ],
     };

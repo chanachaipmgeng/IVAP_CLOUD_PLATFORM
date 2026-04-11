@@ -1,31 +1,74 @@
-<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-600 to-purple-700 p-4">
-  <mat-card class="w-full max-w-md">
-    <mat-card-header class="!justify-center !mb-6">
-      <mat-card-title class="!text-2xl !font-bold text-center">IVAP Vision Platform</mat-card-title>
-      <mat-card-subtitle class="text-center">Sign in to your account</mat-card-subtitle>
-    </mat-card-header>
+<div class="min-h-screen flex items-center justify-center relative overflow-hidden" style="background: var(--bg-primary);">
+  <!-- Animated grid background -->
+  <div class="absolute inset-0 grid-scanline"></div>
 
-    <mat-card-content>
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
-        <mat-form-field appearance="outline">
+  <!-- Floating particles effect -->
+  <div class="absolute inset-0 overflow-hidden pointer-events-none">
+    <div class="absolute w-96 h-96 rounded-full opacity-10 blur-3xl animate-pulse" style="background: var(--accent-cyan); top: -10%; left: -5%;"></div>
+    <div class="absolute w-80 h-80 rounded-full opacity-10 blur-3xl animate-pulse" style="background: var(--accent-purple); bottom: -10%; right: -5%; animation-delay: 1s;"></div>
+    <div class="absolute w-64 h-64 rounded-full opacity-5 blur-2xl animate-pulse" style="background: var(--accent-green); top: 50%; left: 60%; animation-delay: 2s;"></div>
+  </div>
+
+  <!-- Scan line effect -->
+  <div class="absolute inset-0 pointer-events-none overflow-hidden">
+    <div class="w-full h-px opacity-20" style="background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent); animation: scan-line 4s linear infinite;"></div>
+  </div>
+
+  <!-- Login Card -->
+  <div class="relative z-10 w-full max-w-md p-8">
+    <div class="rounded-2xl p-8 cyber-border" style="background: var(--bg-card); backdrop-filter: blur(20px);">
+
+      <!-- Logo / Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 cyber-glow" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));">
+          <mat-icon class="!text-4xl !w-10 !h-10 !text-white">visibility</mat-icon>
+        </div>
+        <h1 class="text-2xl font-bold tracking-wide" style="color: var(--text-primary);">IVAP VISION</h1>
+        <p class="text-sm mt-1" style="color: var(--text-muted);">Intelligent Video Analytics Platform</p>
+      </div>
+
+      <!-- Login Form -->
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
+        <mat-form-field appearance="outline" class="w-full">
           <mat-label>Email</mat-label>
-          <input matInput formControlName="email" type="email" placeholder="you@company.com">
-          <mat-icon matPrefix>email</mat-icon>
+          <mat-icon matPrefix style="color: var(--accent-cyan);">mail_outline</mat-icon>
+          <input matInput formControlName="email" type="email" placeholder="operator@company.com">
         </mat-form-field>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" class="w-full">
           <mat-label>Password</mat-label>
+          <mat-icon matPrefix style="color: var(--accent-cyan);">lock_outline</mat-icon>
           <input matInput formControlName="password" [type]="hidePassword ? 'password' : 'text'">
-          <mat-icon matPrefix>lock</mat-icon>
           <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword">
-            <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            <mat-icon style="color: var(--text-muted);">{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>
         </mat-form-field>
 
-        <button mat-flat-button color="primary" type="submit" class="!h-12 !text-base" [disabled]="loading || form.invalid">
-          {{ loading ? 'Signing in...' : 'Sign In' }}
+        <button mat-flat-button type="submit" [disabled]="loading || form.invalid"
+                class="!h-12 !text-base !rounded-xl !font-semibold !tracking-wide"
+                style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+          @if (loading) {
+            <div class="flex items-center gap-2">
+              <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+              Authenticating...
+            </div>
+          } @else {
+            <div class="flex items-center gap-2">
+              <mat-icon>login</mat-icon>
+              Access System
+            </div>
+          }
         </button>
       </form>
-    </mat-card-content>
-  </mat-card>
+
+      <!-- Footer -->
+      <div class="mt-6 pt-4 text-center" style="border-top: 1px solid var(--border-color);">
+        <p class="text-xs" style="color: var(--text-muted);">Secured with JWT Authentication</p>
+        <div class="flex items-center justify-center gap-1 mt-1">
+          <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
+          <span class="text-xs" style="color: var(--accent-green);">System Online</span>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
