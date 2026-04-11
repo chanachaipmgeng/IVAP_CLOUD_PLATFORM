@@ -54,8 +54,8 @@ IVAP_CLOUD_PLATFORM/
 ├── frontend/                         # Angular 19 application
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
-│   │   │   ├── models/               #   TypeScript interfaces (5 model files)
-│   │   │   ├── services/             #   API services (12: API + export + websocket)
+│   │   │   ├── models/               #   TypeScript interfaces (6 model files)
+│   │   │   ├── services/             #   API services (13: API + export + websocket + algorithm)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
 │   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
@@ -70,8 +70,11 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop
 │   │   │   ├── events/               #   Event history + Excel/PDF export
 │   │   │   ├── users/                #   User management + webcam face enrollment
+│   │   │   ├── algorithms/            #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notification + AI config
 │   │   │   └── live-stream/          #   HLS + WebSocket dual-mode stream viewer
+│   ├── Dockerfile                    # Angular build + Nginx serve
+│   └── nginx.conf                    # SPA routing + API/WS proxy
 │   │   ├── app.routes.ts             #   Routing with lazy loading + guards
 │   │   └── app.config.ts             #   Providers (HTTP, ECharts, Toastr, i18n)
 │   ├── src/environments/             # API URL configuration
@@ -82,10 +85,10 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── main.py                   # App entry point + lifespan
 │   │   ├── core/                     # Config, security, dependencies, exceptions
 │   │   ├── db/                       # SQLAlchemy engine & base classes
-│   │   ├── models/                   # ORM models (8 tables)
+│   │   ├── models/                   # ORM models (9 tables incl. algorithm_definitions)
 │   │   ├── schemas/                  # Pydantic v2 request/response schemas
-│   │   ├── services/                 # Business logic layer (8 services)
-│   │   ├── api/v1/endpoints/         # REST & WebSocket endpoints (9 routers)
+│   │   ├── services/                 # Business logic layer (12 services)
+│   │   ├── api/v1/endpoints/         # REST & WebSocket endpoints (10 routers)
 │   │   └── utils/                    # Image processing helpers
 │   ├── worker/                       # AI Worker (GPU inference)
 │   │   ├── main.py                   # Queue consumer + pipeline manager
@@ -96,28 +99,65 @@ IVAP_CLOUD_PLATFORM/
 │   │       ├── yolo_detector.py      #   YOLO (ultralytics)
 │   │       └── face_recognizer.py    #   InsightFace
 │   ├── alembic/                      # Database migrations
-│   ├── scripts/                      # Utility scripts (seed.py)
-│   ├── tests/                        # Pytest test suite
-│   ├── docker-compose.yml            # API + Worker + PostgreSQL + Redis
+│   ├── scripts/                      # Utility scripts
+│   │   ├── seed.py                   #   Interactive superadmin creation
+│   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
+│   │   └── seed_algorithms.py        #   103 algorithm definitions
+│   ├── tests/                        # Pytest test suite (8 test files)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker image (nvidia/cuda)
 │   ├── requirements.txt              # API dependencies
 │   └── requirements.worker.txt       # Worker dependencies (torch, ultralytics)
+│
+├── docker-compose.yml                # Full-stack: frontend + api + worker + postgres + redis
 ```
 
-## Quick Start
+## Quick Start (Docker - Recommended)
+
+### Prerequisites
+
+- Docker & Docker Compose
+
+### 1. Start Everything
+
+```bash
+# Start PostgreSQL + Redis first
+docker compose up -d postgres redis
+
+# Run migrations + seed mockup data (one-time)
+docker compose --profile init run --rm db-init
+
+# Start all services (frontend + api + worker)
+docker compose up -d
+```
+
+### 2. Access
+
+| Service | URL |
+|---------|-----|
+| Frontend | http://localhost:4200 |
+| API Docs | http://localhost:8000/docs |
+
+### 3. Login Credentials (Mockup Data)
+
+| Role | Email | Password |
+|------|-------|----------|
+| Superadmin | admin@ivap.io | password123 |
+| Company Admin | admin@acmemfg.com | password123 |
+| Company Admin | admin@visionsec.com | password123 |
+| User | user1@acmemfg.com | password123 |
+
+## Quick Start (Manual Development)
 
 ### Prerequisites
 
 - Node.js 20+ and npm
 - Python 3.12+
-- Docker & Docker Compose
-- NVIDIA GPU + NVIDIA Container Toolkit (for AI Workers)
+- Docker (for PostgreSQL + Redis only)
 
-### 1. Start Infrastructure
+### 1. Start Database + Redis
 
 ```bash
-cd backend
 docker compose up -d postgres redis
 ```
 
@@ -126,36 +166,20 @@ docker compose up -d postgres redis
 ```bash
 cd backend
 python -m venv .venv
-# Linux/Mac:
-source .venv/bin/activate
-# Windows:
-.venv\Scripts\activate
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate  # Linux/Mac
 
 pip install -r requirements.txt
-cp .env.example .env    # Edit with your settings
-```
+cp .env.example .env
+# Edit .env: change postgres/redis hostnames to localhost
 
-### 3. Run Migrations
-
-```bash
 alembic upgrade head
-```
-
-### 4. Create Superadmin
-
-```bash
-python -m scripts.seed
-```
-
-### 5. Start API Server
-
-```bash
+python -m scripts.seed_mockup
+python -m scripts.seed_algorithms
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-API docs: http://localhost:8000/docs
-
-### 6. Setup Frontend
+### 3. Setup Frontend
 
 ```bash
 cd frontend
@@ -163,17 +187,7 @@ npm install
 ng serve
 ```
 
-Frontend: http://localhost:4200
-
-### 7. Start AI Worker (requires GPU)
-
-```bash
-cd backend
-pip install -r requirements.worker.txt
-python -m worker.main
-```
-
-### 8. Run Tests
+### 4. Run Tests
 
 ```bash
 cd backend
@@ -192,6 +206,7 @@ pytest -v
 | `/app/locations`              | auth + tenant      | Location list            |
 | `/app/cameras`                | auth + tenant      | Camera list              |
 | `/app/pipelines`              | auth + tenant      | Pipeline list            |
+| `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
 | `/app/events`                 | auth + tenant      | Event history            |
 | `/app/users`                  | auth + tenant      | User management          |
 | `/app/users/:id/face`         | auth + tenant      | Face enrollment          |
@@ -295,7 +310,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 
 ## Database Schema
 
-8 tables with UUID primary keys and `company_id` tenant isolation:
+9 tables with UUID primary keys and `company_id` tenant isolation:
 
 | Table              | Description                                    |
 |--------------------|------------------------------------------------|
@@ -307,6 +322,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `pipelines`        | Camera + AI Model pairings with JSONB config   |
 | `events`           | Detection events with payload and snapshots    |
 | `company_settings` | Notification and AI default configurations     |
+| `algorithm_definitions` | 103 built-in AI algorithms in 12 categories |
 
 ## Environment Variables
 

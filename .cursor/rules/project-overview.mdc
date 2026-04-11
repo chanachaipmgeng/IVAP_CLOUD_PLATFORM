@@ -27,15 +27,21 @@ Dark background (#0a0e17), cyan/purple/green accents. Alarm picture wall on dash
 
 ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 
+## Docker (Full-Stack)
+
+Root `docker-compose.yml` runs 6 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (dev mode), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`). Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes for snapshots/clips.
+
+Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, 4 models, 6 pipelines, 20 events), `seed_algorithms.py` (103 algorithms).
+
 ## Project Layout
 
-- `frontend/src/app/core/` -- Models, services (12), guards, interceptors
-- `frontend/src/app/layouts/` -- Superadmin (purple) and Tenant (cyan + alarm popups + badge)
-- `frontend/src/app/features/` -- Lazy-loaded feature pages with CRUD dialogs
-- `backend/app/` -- FastAPI server (endpoints, 11 services, models, schemas)
-- `backend/app/services/event_consumer.py` -- Background task: Redis events -> DB + notifications
-- `backend/worker/` -- AI Worker (multi-protocol capture, inference, snapshot/clip saving)
-- `backend/alembic/` -- Database migrations
+- `docker-compose.yml` -- Full-stack Docker Compose (root level)
+- `frontend/` -- Angular 19 + Dockerfile + nginx.conf
+- `frontend/src/app/core/` -- Models (6), services (13), guards, interceptors
+- `frontend/src/app/features/` -- 12 lazy-loaded feature modules with CRUD dialogs
+- `backend/app/` -- FastAPI server (10 endpoints, 12 services, 9 models)
+- `backend/worker/` -- AI Worker (multi-model cascading, snapshot/clip saving)
+- `backend/scripts/` -- seed.py, seed_mockup.py, seed_algorithms.py
 - `backend/tests/` -- Pytest test suite (8 test files)
 
 ## Multi-Tenant Design
