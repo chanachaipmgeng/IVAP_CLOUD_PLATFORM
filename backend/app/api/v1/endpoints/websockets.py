@@ -1,12 +1,17 @@
 import json
+import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.core.dependencies import get_db, get_redis
 from app.core.security import decode_access_token
+from app.models.vision import Camera, Pipeline
 from app.services.redis_service import RedisService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/ws", tags=["WebSocket"])
 
@@ -18,6 +23,26 @@ async def _authenticate_ws(websocket: WebSocket) -> dict | None:
     return decode_access_token(token)
 
 
+async def _verify_pipeline_access(
+    pipeline_id: UUID, company_id: str | None
+) -> bool:
+    if company_id is None:
+        return True
+
+    async for db in get_db():
+        result = await db.execute(
+            select(Pipeline)
+            .options(selectinload(Pipeline.camera))
+            .where(Pipeline.id == pipeline_id)
+        )
+        pipeline = result.scalar_one_or_none()
+        if pipeline is None:
+            return False
+        return str(pipeline.camera.company_id) == company_id
+
+    return False
+
+
 @router.websocket("/stream/{pipeline_id}")
 async def stream_pipeline(
     websocket: WebSocket,
@@ -26,6 +51,12 @@ async def stream_pipeline(
     payload = await _authenticate_ws(websocket)
     if payload is None:
         await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    has_access = await _verify_pipeline_access(pipeline_id, company_id)
+    if not has_access:
+        await websocket.close(code=4003, reason="Access denied to this pipeline")
         return
 
     await websocket.accept()

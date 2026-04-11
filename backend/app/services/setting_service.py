@@ -1,0 +1,49 @@
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import NotFoundException
+from app.models.setting import CompanySetting
+from app.schemas.setting_schema import AIDefaultConfigUpdate, NotificationSettingsUpdate
+
+
+async def get_settings(db: AsyncSession, company_id: UUID) -> CompanySetting:
+    result = await db.execute(
+        select(CompanySetting).where(CompanySetting.company_id == company_id)
+    )
+    settings = result.scalar_one_or_none()
+    if settings is None:
+        settings = CompanySetting(company_id=company_id)
+        db.add(settings)
+        await db.flush()
+        await db.refresh(settings)
+    return settings
+
+
+async def update_notification_settings(
+    db: AsyncSession,
+    company_id: UUID,
+    data: NotificationSettingsUpdate,
+) -> CompanySetting:
+    settings = await get_settings(db, company_id)
+
+    update_data = data.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(settings, field, value)
+
+    await db.flush()
+    await db.refresh(settings)
+    return settings
+
+
+async def update_ai_default_config(
+    db: AsyncSession,
+    company_id: UUID,
+    data: AIDefaultConfigUpdate,
+) -> CompanySetting:
+    settings = await get_settings(db, company_id)
+    settings.ai_default_config = data.ai_default_config
+    await db.flush()
+    await db.refresh(settings)
+    return settings

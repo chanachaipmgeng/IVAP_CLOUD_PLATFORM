@@ -1,6 +1,6 @@
 ---
 description: Python/FastAPI backend coding standards
-globs: backend/**/*.py
+globs: backend/app/**/*.py
 alwaysApply: false
 ---
 
@@ -14,7 +14,7 @@ All database and Redis operations MUST use async/await. Never use synchronous DB
 # GOOD
 result = await db.execute(select(User).where(User.id == user_id))
 
-# BAD — blocks the event loop
+# BAD -- blocks the event loop
 result = db.execute(select(User).where(User.id == user_id))
 ```
 
@@ -23,33 +23,36 @@ result = db.execute(select(User).where(User.id == user_id))
 Endpoints must NOT contain business logic. Call service functions instead.
 
 ```python
-# GOOD — endpoint delegates to service
+# GOOD -- endpoint delegates to service
 @router.post("/cameras", response_model=CameraResponse)
 async def create_camera(data: CameraCreate, db: DBSession, current_user: CurrentUser):
     return await camera_service.create_camera(db, data, current_user)
-
-# BAD — logic in endpoint
-@router.post("/cameras")
-async def create_camera(data: CameraCreate, db: DBSession):
-    camera = Camera(**data.model_dump())
-    db.add(camera)
-    await db.commit()
-    return camera
 ```
+
+## Service Files Map
+
+- `user_service.py` -- User CRUD, auth, face embedding upload
+- `camera_service.py` -- Camera + AI Model CRUD
+- `vision_service.py` -- Pipeline CRUD + start/stop (Redis task queue)
+- `location_service.py` -- Location CRUD
+- `event_service.py` -- Event history queries with filtering
+- `setting_service.py` -- Company notification/AI config settings
+- `superadmin_service.py` -- Company management + global AI models
+- `redis_service.py` -- Pub/Sub, task queue, pipeline status cache
 
 ## Multi-Tenant Enforcement
 
-Every query MUST include `company_id` filter. Use `_resolve_company_id()` helper for superadmin flexibility.
+Every query MUST include `company_id` filter. Use `_resolve_company_id()` or `_resolve()` helper for superadmin flexibility.
 
 ## Error Handling
 
-Use custom exceptions from `app.core.exceptions`. Never return raw HTTP responses for errors.
+Use custom exceptions from `app.core.exceptions`. Never return raw HTTP responses.
 
 ```python
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import NotFoundException, ForbiddenException, ConflictException
 raise NotFoundException(detail="Camera not found")
 ```
 
 ## Type Annotations
 
-All function signatures must have type annotations. Use `Annotated` types from `app.core.dependencies` for dependency injection.
+All function signatures must have type annotations. Use `Annotated` types: `DBSession`, `CurrentUser`, `RedisClient` from `app.core.dependencies`.

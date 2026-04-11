@@ -15,24 +15,33 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "my_models"
 ```
 
+## Current Models (8 tables)
+
+- `Company`, `Location` in `tenant.py`
+- `User` in `user.py` (with `face_embedding = Vector(512)` from pgvector)
+- `Camera`, `AIModel`, `Pipeline` in `vision.py`
+- `Event` in `event.py`
+- `CompanySetting` in `setting.py`
+
 ## Foreign Keys
 
-- Always include `ondelete` clause: `CASCADE` for owned relations, `SET NULL` for optional refs
-- Always add `index=True` on foreign key columns
+- Always include `ondelete` clause: `CASCADE` for owned, `SET NULL` for optional
+- Always add `index=True` on FK columns
 - Use `UUID(as_uuid=True)` for all UUID foreign keys
 
 ## Relationships
 
-- Define relationships on both sides with `back_populates`
-- Use `cascade="all, delete-orphan"` on the parent side
+- Define both sides with `back_populates`
+- Use `cascade="all, delete-orphan"` on parent side
 - Use `selectinload()` for eager loading in service queries
+- Use `uselist=False` for one-to-one (e.g., Company -> CompanySetting)
 
 ## Naming
 
-- Table names: plural snake_case (`users`, `ai_models`, `pipelines`)
-- Column names: snake_case (`company_id`, `rtsp_url`)
-- Model classes: PascalCase singular (`User`, `AIModel`, `Pipeline`)
+- Tables: plural snake_case (`users`, `ai_models`, `company_settings`)
+- Columns: snake_case (`company_id`, `rtsp_url`, `ai_config`)
+- Classes: PascalCase singular (`User`, `AIModel`, `CompanySetting`)
 
 ## Migrations
 
-Run `alembic revision --autogenerate -m "description"` after model changes. Always review generated migrations before applying.
+Initial migration at `alembic/versions/001_initial_schema.py`. Run `alembic revision --autogenerate -m "description"` after model changes. Always review before applying.

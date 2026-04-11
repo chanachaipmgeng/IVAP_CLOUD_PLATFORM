@@ -32,6 +32,9 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     events: Mapped[list["Event"]] = relationship(  # noqa: F821
         back_populates="company", cascade="all, delete-orphan"
     )
+    settings: Mapped["CompanySetting | None"] = relationship(  # noqa: F821
+        back_populates="company", cascade="all, delete-orphan", uselist=False
+    )
 
 
 class Location(UUIDPrimaryKeyMixin, TimestampMixin, Base):

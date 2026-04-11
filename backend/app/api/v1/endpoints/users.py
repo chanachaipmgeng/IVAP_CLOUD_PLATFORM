@@ -1,14 +1,16 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, UploadFile
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
-from app.core.exceptions import ForbiddenException
+from app.core.exceptions import BadRequestException, ForbiddenException
 from app.models.user import User, UserRole
 from app.schemas.user_schema import UserListResponse, UserResponse, UserUpdate
 from app.services import user_service
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
 @router.get("", response_model=UserListResponse)
@@ -65,3 +67,24 @@ async def deactivate_user(
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
     return await user_service.soft_delete_user(db, user_id, current_user)
+
+
+@router.post("/{user_id}/face", response_model=UserResponse)
+async def upload_face(
+    user_id: UUID,
+    file: UploadFile,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+):
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise BadRequestException(
+            detail=f"Invalid file type '{file.content_type}'. Allowed: JPEG, PNG, WebP"
+        )
+
+    image_data = await file.read()
+    if len(image_data) > 10 * 1024 * 1024:
+        raise BadRequestException(detail="File size exceeds 10MB limit")
+
+    return await user_service.upload_face_embedding(
+        db, user_id, image_data, current_user
+    )

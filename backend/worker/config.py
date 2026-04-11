@@ -1,0 +1,26 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class WorkerSettings(BaseSettings):
+    DATABASE_URL: str
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    WORKER_CONCURRENCY: int = 4
+    FRAME_INTERVAL_MS: int = 33
+    MAX_RETRY_ATTEMPTS: int = 5
+    RETRY_DELAY_SECONDS: int = 3
+
+    DEFAULT_CONFIDENCE_THRESHOLD: float = 0.5
+    DEFAULT_NMS_THRESHOLD: float = 0.4
+
+    MODELS_DIR: str = "/app/models_store"
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+    )
+
+
+def get_worker_settings() -> WorkerSettings:
+    return WorkerSettings()

@@ -8,25 +8,34 @@ alwaysApply: false
 
 ## URL Structure
 
-All endpoints are versioned under `/api/v1/`. Use plural nouns for resources.
+All endpoints versioned under `/api/v1/`. Use plural nouns for resources.
 
 ```
-POST   /api/v1/cameras          — Create
-GET    /api/v1/cameras          — List
-GET    /api/v1/cameras/{id}     — Detail
-PUT    /api/v1/cameras/{id}     — Update
-DELETE /api/v1/cameras/{id}     — Delete
+POST   /api/v1/cameras          -- Create
+GET    /api/v1/cameras          -- List
+GET    /api/v1/cameras/{id}     -- Detail
+PUT    /api/v1/cameras/{id}     -- Update
+DELETE /api/v1/cameras/{id}     -- Delete
 ```
+
+## Router Files (9 total)
+
+- `auth.py` -- Login, register, /me
+- `superadmin.py` -- `/superadmin/companies`, `/superadmin/models` (superadmin only)
+- `users.py` -- `/users` CRUD + `POST /users/{id}/face`
+- `locations.py` -- `/locations` CRUD
+- `cameras.py` -- `/cameras` CRUD
+- `pipelines.py` -- `/pipelines` CRUD + `/pipelines/{id}/start|stop`
+- `events.py` -- `/events` read-only with date/type/pipeline filters
+- `settings.py` -- `/settings` + `/settings/notifications` + `/settings/ai-config`
+- `websockets.py` -- `/ws/stream/{pipeline_id}`, `/ws/events`
 
 ## Authentication
 
-Use dependency injection for auth. Use `CurrentUser` for read endpoints, `require_role()` for write endpoints.
+Use dependency injection. `CurrentUser` for reads, `require_role()` for writes.
 
 ```python
-# Read — any authenticated user
 async def list_cameras(current_user: CurrentUser): ...
-
-# Write — specific roles only
 async def create_camera(
     current_user: User = Depends(require_role("superadmin", "company_admin"))
 ): ...
@@ -34,12 +43,8 @@ async def create_camera(
 
 ## Response Models
 
-Always specify `response_model` on endpoints. Use `status_code=201` for creation endpoints, `status_code=204` for deletes that return no body.
-
-## Query Parameters
-
-Use `Query()` with validation for list endpoints: `skip`, `limit`, `company_id`.
+Always specify `response_model`. Use `status_code=201` for creation, `204` for deletes with no body.
 
 ## WebSocket
 
-WebSocket endpoints authenticate via `?token=` query parameter. Always handle `WebSocketDisconnect` gracefully.
+Authenticate via `?token=` query parameter. Validate pipeline tenant ownership before subscribing. Handle `WebSocketDisconnect` gracefully.

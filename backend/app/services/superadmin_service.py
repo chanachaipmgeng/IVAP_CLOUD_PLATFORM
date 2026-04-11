@@ -1,0 +1,125 @@
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import ConflictException, NotFoundException
+from app.models.setting import CompanySetting
+from app.models.tenant import Company
+from app.models.vision import AIModel
+from app.schemas.vision_schema import AIModelCreate, AIModelUpdate, CompanyCreate, CompanyUpdate
+
+
+async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
+    existing = await db.execute(
+        select(Company).where(Company.slug == data.slug)
+    )
+    if existing.scalar_one_or_none():
+        raise ConflictException(detail=f"Company with slug '{data.slug}' already exists")
+
+    company = Company(
+        name=data.name,
+        slug=data.slug,
+        description=data.description,
+    )
+    db.add(company)
+    await db.flush()
+
+    settings = CompanySetting(company_id=company.id)
+    db.add(settings)
+    await db.flush()
+
+    await db.refresh(company)
+    return company
+
+
+async def get_company(db: AsyncSession, company_id: UUID) -> Company:
+    result = await db.execute(
+        select(Company).where(Company.id == company_id)
+    )
+    company = result.scalar_one_or_none()
+    if company is None:
+        raise NotFoundException(detail="Company not found")
+    return company
+
+
+async def list_companies(
+    db: AsyncSession,
+    skip: int = 0,
+    limit: int = 50,
+    is_active: bool | None = None,
+) -> tuple[list[Company], int]:
+    query = select(Company)
+    count_query = select(func.count()).select_from(Company)
+
+    if is_active is not None:
+        query = query.where(Company.is_active == is_active)
+        count_query = count_query.where(Company.is_active == is_active)
+
+    count_result = await db.execute(count_query)
+    total = count_result.scalar_one()
+
+    result = await db.execute(
+        query.order_by(Company.created_at.desc()).offset(skip).limit(limit)
+    )
+    companies = list(result.scalars().all())
+    return companies, total
+
+
+async def update_company(
+    db: AsyncSession, company_id: UUID, data: CompanyUpdate
+) -> Company:
+    company = await get_company(db, company_id)
+    update_data = data.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(company, field, value)
+    await db.flush()
+    await db.refresh(company)
+    return company
+
+
+async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> AIModel:
+    model = AIModel(
+        company_id=data.company_id,
+        name=data.name,
+        model_type=data.model_type,
+        file_path=data.file_path,
+        version=data.version,
+        config=data.config,
+    )
+    db.add(model)
+    await db.flush()
+    await db.refresh(model)
+    return model
+
+
+async def list_all_ai_models(
+    db: AsyncSession,
+    skip: int = 0,
+    limit: int = 50,
+) -> list[AIModel]:
+    result = await db.execute(
+        select(AIModel)
+        .order_by(AIModel.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def update_global_ai_model(
+    db: AsyncSession, model_id: UUID, data: AIModelUpdate
+) -> AIModel:
+    result = await db.execute(
+        select(AIModel).where(AIModel.id == model_id)
+    )
+    model = result.scalar_one_or_none()
+    if model is None:
+        raise NotFoundException(detail="AI Model not found")
+
+    update_data = data.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(model, field, value)
+    await db.flush()
+    await db.refresh(model)
+    return model

@@ -144,3 +144,20 @@ async def soft_delete_user(
     await db.flush()
     await db.refresh(user)
     return user
+
+
+async def upload_face_embedding(
+    db: AsyncSession,
+    user_id: UUID,
+    embedding_data: bytes,
+    current_user: User,
+) -> User:
+    user = await get_user_by_id(db, user_id)
+
+    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
+        raise ForbiddenException(detail="Cannot update users from another company")
+
+    user.face_embedding = embedding_data
+    await db.flush()
+    await db.refresh(user)
+    return user

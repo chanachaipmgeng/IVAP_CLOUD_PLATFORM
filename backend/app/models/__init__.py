@@ -2,6 +2,7 @@ from app.models.tenant import Company, Location
 from app.models.user import User
 from app.models.vision import Camera, AIModel, Pipeline
 from app.models.event import Event
+from app.models.setting import CompanySetting
 
 __all__ = [
     "Company",
@@ -11,4 +12,5 @@ __all__ = [
     "AIModel",
     "Pipeline",
     "Event",
+    "CompanySetting",
 ]

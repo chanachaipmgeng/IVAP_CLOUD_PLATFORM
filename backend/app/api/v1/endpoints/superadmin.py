@@ -1,0 +1,90 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+
+from app.core.dependencies import DBSession, require_role
+from app.models.user import User
+from app.schemas.vision_schema import (
+    AIModelCreate,
+    AIModelResponse,
+    AIModelUpdate,
+    CompanyCreate,
+    CompanyResponse,
+    CompanyUpdate,
+)
+from app.services import superadmin_service
+
+router = APIRouter(prefix="/superadmin", tags=["Superadmin"])
+
+
+# ── Company Management ──
+
+@router.get("/companies", response_model=list[CompanyResponse])
+async def list_companies(
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+    is_active: bool | None = Query(default=None),
+):
+    companies, _ = await superadmin_service.list_companies(db, skip, limit, is_active)
+    return companies
+
+
+@router.post("/companies", response_model=CompanyResponse, status_code=201)
+async def create_company(
+    data: CompanyCreate,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    return await superadmin_service.create_company(db, data)
+
+
+@router.get("/companies/{company_id}", response_model=CompanyResponse)
+async def get_company(
+    company_id: UUID,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    return await superadmin_service.get_company(db, company_id)
+
+
+@router.put("/companies/{company_id}", response_model=CompanyResponse)
+async def update_company(
+    company_id: UUID,
+    data: CompanyUpdate,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    return await superadmin_service.update_company(db, company_id, data)
+
+
+# ── Global AI Model Management ──
+
+@router.post("/models", response_model=AIModelResponse, status_code=201)
+async def create_global_ai_model(
+    data: AIModelCreate,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    return await superadmin_service.create_global_ai_model(db, data)
+
+
+@router.get("/models", response_model=list[AIModelResponse])
+async def list_all_ai_models(
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    return await superadmin_service.list_all_ai_models(db, skip, limit)
+
+
+@router.put("/models/{model_id}", response_model=AIModelResponse)
+async def update_global_ai_model(
+    model_id: UUID,
+    data: AIModelUpdate,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    return await superadmin_service.update_global_ai_model(db, model_id, data)

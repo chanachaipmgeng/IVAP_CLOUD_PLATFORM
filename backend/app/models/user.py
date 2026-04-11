@@ -1,6 +1,7 @@
 import uuid
 from enum import Enum as PyEnum
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -30,8 +31,8 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(20), nullable=False, default=UserRole.USER.value
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    face_embedding: Mapped[bytes | None] = mapped_column(
-        nullable=True
+    face_embedding = mapped_column(
+        Vector(512), nullable=True
     )
 
     company: Mapped["Company"] = relationship(back_populates="users")  # noqa: F821

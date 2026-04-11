@@ -8,17 +8,17 @@ alwaysApply: false
 
 ## Framework
 
-Use `pytest` with `pytest-asyncio`. All test functions must be `async` and decorated with `@pytest.mark.asyncio`.
+Use `pytest` with `pytest-asyncio` (mode=auto in `pytest.ini`). All test functions must be async.
 
 ## Test Database
 
-Tests use SQLite (aiosqlite) via dependency override in `conftest.py`. Never connect to the production database in tests.
+Tests use SQLite (aiosqlite) via dependency override in `conftest.py`. Never connect to production DB.
 
 ## Fixtures
 
-Use fixtures from `conftest.py`: `client`, `db_session`, `test_company`, `superadmin_user`, `company_admin_user`, `normal_user`.
+From `conftest.py`: `client`, `db_session`, `test_company`, `superadmin_user`, `company_admin_user`, `normal_user`.
 
-Use `get_auth_headers(user)` to generate JWT auth headers for requests.
+Use `get_auth_headers(user)` to generate JWT auth headers.
 
 ## Test Structure
 
@@ -28,8 +28,6 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
     headers = get_auth_headers(superadmin_user)
     response = await client.post("/api/v1/cameras", headers=headers, json={...})
     assert response.status_code == 201
-    data = response.json()
-    assert data["name"] == "expected"
 ```
 
 ## What to Test
@@ -39,3 +37,5 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - Authorization (403 for wrong role)
 - Validation (422 for bad input)
 - Multi-tenant isolation (cannot access other company's data)
+- Superadmin company management
+- Face upload with valid/invalid file types

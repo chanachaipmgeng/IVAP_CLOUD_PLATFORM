@@ -1,0 +1,43 @@
+---
+description: AI Worker coding standards and patterns
+globs: backend/worker/**/*.py
+alwaysApply: false
+---
+
+# AI Worker Standards
+
+## Architecture
+
+The worker is a standalone process (`python -m worker.main`) that consumes tasks from Redis queue and runs AI inference on GPU.
+
+## File Map
+
+- `main.py` -- Entry point, Redis queue consumer, manages active pipeline tasks
+- `pipeline_runner.py` -- RTSP capture loop + inference + frame publishing
+- `config.py` -- `WorkerSettings` via pydantic-settings
+- `utils.py` -- Frame encoding, bounding box drawing (OpenCV), FPS limiter
+- `models/yolo_detector.py` -- YOLO wrapper using ultralytics
+- `models/face_recognizer.py` -- InsightFace wrapper with embedding extraction
+
+## Task Flow
+
+1. `main.py` calls `BLPOP` on `ai_vision:task_queue`
+2. JSON task contains: `action`, `pipeline_id`, `camera_rtsp_url`, `model_type`, `model_path`, `ai_config`
+3. On `start`: spawns `asyncio.Task` running `pipeline_runner.run_pipeline()`
+4. On `stop`: sets `asyncio.Event` to signal the pipeline loop to exit
+
+## Model Wrapper Pattern
+
+All AI model wrappers must implement: `load()`, `predict(frame) -> list[dict]`, `unload()`.
+
+Detection dict format: `{"bbox": [x1,y1,x2,y2], "confidence": float, "label": str}`.
+
+## Frame Publishing
+
+Use OpenCV `imencode` for JPEG encoding. Publish to Redis channel `ai_vision:stream:{pipeline_id}`. Events go to `ai_vision:events` channel as JSON.
+
+## Error Handling
+
+- Retry RTSP connection on read failures (max 30 consecutive errors)
+- Log exceptions but don't crash the worker process
+- Use `asyncio.Event` for graceful shutdown on SIGINT/SIGTERM

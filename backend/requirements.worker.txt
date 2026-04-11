@@ -1,0 +1,22 @@
+# AI / ML
+ultralytics==8.3.57
+insightface==0.7.3
+onnxruntime-gpu==1.20.1
+torch==2.5.1
+torchvision==0.20.1
+
+# Image Processing
+opencv-python-headless==4.10.0.84
+numpy==2.2.1
+pillow==11.1.0
+
+# Redis
+redis[hiredis]==5.2.1
+
+# Database (for event logging)
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+pgvector==0.3.6
+
+# Config
+pydantic-settings==2.7.1
