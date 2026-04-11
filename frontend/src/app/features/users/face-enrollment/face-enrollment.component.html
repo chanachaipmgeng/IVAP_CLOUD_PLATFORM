@@ -1,25 +1,57 @@
-<div class="max-w-lg mx-auto space-y-4">
+<div class="max-w-2xl mx-auto space-y-4">
   <h1 class="text-2xl font-bold text-gray-800">Face Enrollment</h1>
 
   <mat-card>
-    <mat-card-content class="flex flex-col items-center gap-6 p-8">
-      <mat-icon class="!text-8xl !w-24 !h-24 text-gray-300">face</mat-icon>
+    <mat-card-content>
+      <mat-tab-group>
+        <!-- Tab 1: Upload File -->
+        <mat-tab label="Upload Photo">
+          <div class="flex flex-col items-center gap-6 p-8">
+            <mat-icon class="!text-8xl !w-24 !h-24 text-gray-300">face</mat-icon>
 
-      <div class="text-center">
-        <p class="text-gray-600 mb-4">Upload a clear photo of the employee's face for InsightFace recognition.</p>
+            <p class="text-gray-600">Upload a clear photo of the employee's face.</p>
 
-        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFileSelected($event)"
-               class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFileSelected($event)"
+                   class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+
+            @if (selectedFile && !webcamImage) {
+              <p class="text-sm text-gray-500">Selected: {{ selectedFile.name }}</p>
+            }
+          </div>
+        </mat-tab>
+
+        <!-- Tab 2: Webcam Capture -->
+        <mat-tab label="Capture from Camera">
+          <div class="flex flex-col items-center gap-4 p-8">
+            <div class="w-80 h-60 bg-black rounded-lg overflow-hidden">
+              <webcam
+                [trigger]="triggerObservable"
+                (imageCapture)="onImageCaptured($event)"
+                [width]="320"
+                [height]="240">
+              </webcam>
+            </div>
+
+            <button mat-flat-button color="accent" (click)="captureImage()">
+              <mat-icon>camera_alt</mat-icon> Capture
+            </button>
+
+            @if (webcamImage) {
+              <div class="mt-2">
+                <p class="text-sm text-green-600 mb-2">Photo captured!</p>
+                <img [src]="webcamImage.imageAsDataUrl" alt="Captured" class="w-40 h-40 object-cover rounded-lg border" />
+              </div>
+            }
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+
+      <div class="flex justify-center p-4">
+        <button mat-flat-button color="primary" (click)="upload()" [disabled]="!selectedFile || uploading" class="!px-8">
+          <mat-icon>upload</mat-icon>
+          {{ uploading ? 'Uploading...' : 'Upload Face Image' }}
+        </button>
       </div>
-
-      @if (selectedFile) {
-        <p class="text-sm text-gray-500">Selected: {{ selectedFile.name }}</p>
-      }
-
-      <button mat-flat-button color="primary" (click)="upload()" [disabled]="!selectedFile || uploading">
-        <mat-icon>upload</mat-icon>
-        {{ uploading ? 'Uploading...' : 'Upload Face Image' }}
-      </button>
     </mat-card-content>
   </mat-card>
 </div>

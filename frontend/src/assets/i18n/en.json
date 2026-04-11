@@ -1,0 +1,110 @@
+{
+  "NAV": {
+    "DASHBOARD": "Dashboard",
+    "LOCATIONS": "Locations",
+    "CAMERAS": "Cameras",
+    "PIPELINES": "Pipelines",
+    "EVENTS": "Events",
+    "USERS": "Users",
+    "SETTINGS": "Settings",
+    "COMPANIES": "Companies",
+    "AI_MODELS": "AI Models",
+    "SYSTEM_LOGS": "System Logs",
+    "LOGOUT": "Logout"
+  },
+  "AUTH": {
+    "LOGIN": "Sign In",
+    "EMAIL": "Email",
+    "PASSWORD": "Password",
+    "SIGNING_IN": "Signing in...",
+    "LOGIN_SUCCESS": "Login successful",
+    "LOGIN_FAILED": "Login failed",
+    "WELCOME": "Welcome"
+  },
+  "COMMON": {
+    "ADD": "Add",
+    "EDIT": "Edit",
+    "DELETE": "Delete",
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "EXPORT": "Export",
+    "EXPORT_EXCEL": "Export Excel",
+    "EXPORT_PDF": "Export PDF",
+    "ACTIVE": "Active",
+    "INACTIVE": "Inactive",
+    "STATUS": "Status",
+    "ACTIONS": "Actions",
+    "NAME": "Name",
+    "SEARCH": "Search",
+    "CONFIRM": "Confirm",
+    "LOADING": "Loading..."
+  },
+  "DASHBOARD": {
+    "TITLE": "Dashboard",
+    "CAMERAS": "Cameras",
+    "ACTIVE_PIPELINES": "Active Pipelines",
+    "TOTAL_EVENTS": "Total Events",
+    "USERS": "Users",
+    "EVENT_ACTIVITY": "Event Activity (Weekly)",
+    "PIPELINE_STATUS": "Pipeline Status"
+  },
+  "CAMERAS": {
+    "TITLE": "Cameras",
+    "ADD": "Add Camera",
+    "RTSP_URL": "RTSP URL"
+  },
+  "PIPELINES": {
+    "TITLE": "Pipelines",
+    "ADD": "New Pipeline",
+    "START": "Start",
+    "STOP": "Stop",
+    "RUNNING": "Running",
+    "STOPPED": "Stopped"
+  },
+  "EVENTS": {
+    "TITLE": "Events",
+    "TYPE": "Type",
+    "CONFIDENCE": "Confidence",
+    "PIPELINE": "Pipeline",
+    "TIME": "Time"
+  },
+  "USERS": {
+    "TITLE": "Users",
+    "FULL_NAME": "Full Name",
+    "EMAIL": "Email",
+    "ROLE": "Role",
+    "FACE_ENROLLMENT": "Face Enrollment",
+    "UPLOAD_FACE": "Upload Face Image",
+    "CAPTURE": "Capture"
+  },
+  "SETTINGS": {
+    "TITLE": "Settings",
+    "NOTIFICATIONS": "Notifications",
+    "AI_THRESHOLDS": "AI Thresholds",
+    "LINE_TOKEN": "LINE Notify Token",
+    "WEBHOOK_URL": "Webhook URL",
+    "ENABLE_NOTIFICATIONS": "Enable Notifications",
+    "CONFIDENCE_THRESHOLD": "Confidence Threshold",
+    "NMS_THRESHOLD": "NMS Threshold",
+    "SAVE_NOTIFICATIONS": "Save Notifications",
+    "SAVE_AI_CONFIG": "Save AI Config"
+  },
+  "LOCATIONS": {
+    "TITLE": "Locations",
+    "ADD": "Add Location",
+    "ADDRESS": "Address"
+  },
+  "LIVE": {
+    "TITLE": "Live Stream",
+    "CONNECTED": "LIVE",
+    "DISCONNECTED": "DISCONNECTED"
+  },
+  "SUPERADMIN": {
+    "PANEL": "Superadmin Panel",
+    "PLATFORM_ADMIN": "Platform Administration",
+    "COMPANY_MANAGEMENT": "Company Management",
+    "NEW_COMPANY": "New Company",
+    "GLOBAL_MODELS": "Global AI Models",
+    "UPLOAD_MODEL": "Upload Model"
+  }
+}

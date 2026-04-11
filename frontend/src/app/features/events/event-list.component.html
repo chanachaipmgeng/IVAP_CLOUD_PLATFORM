@@ -1,5 +1,19 @@
 <div class="space-y-4">
-  <h1 class="text-2xl font-bold text-gray-800">Events</h1>
+  <div class="flex justify-between items-center">
+    <h1 class="text-2xl font-bold text-gray-800">Events</h1>
+
+    <button mat-stroked-button [matMenuTriggerFor]="exportMenu">
+      <mat-icon>download</mat-icon> Export
+    </button>
+    <mat-menu #exportMenu="matMenu">
+      <button mat-menu-item (click)="exportExcel()">
+        <mat-icon>table_chart</mat-icon> Export Excel
+      </button>
+      <button mat-menu-item (click)="exportPDF()">
+        <mat-icon>picture_as_pdf</mat-icon> Export PDF
+      </button>
+    </mat-menu>
+  </div>
 
   <table mat-table [dataSource]="events" class="w-full mat-elevation-z1">
     <ng-container matColumnDef="event_type">

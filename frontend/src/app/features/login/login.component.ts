@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { ToastrService } from 'ngx-toastr';
 import { AuthService } from '../../core/services/auth.service';
 import { TokenService } from '../../core/services/token.service';
 
@@ -15,7 +15,7 @@ import { TokenService } from '../../core/services/token.service';
   standalone: true,
   imports: [
     ReactiveFormsModule, MatCardModule, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatIconModule, MatSnackBarModule,
+    MatInputModule, MatButtonModule, MatIconModule,
   ],
   templateUrl: './login.component.html',
 })
@@ -24,7 +24,7 @@ export class LoginComponent {
   private authService = inject(AuthService);
   private tokenService = inject(TokenService);
   private router = inject(Router);
-  private snackBar = inject(MatSnackBar);
+  private toastr = inject(ToastrService);
 
   hidePassword = true;
   loading = false;
@@ -40,6 +40,7 @@ export class LoginComponent {
     this.loading = true;
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
+        this.toastr.success('Login successful', 'Welcome');
         const role = this.tokenService.getRole();
         if (role === 'superadmin') {
           this.router.navigate(['/superadmin/companies']);
@@ -49,11 +50,7 @@ export class LoginComponent {
       },
       error: (err) => {
         this.loading = false;
-        this.snackBar.open(
-          err.error?.detail || 'Login failed',
-          'Close',
-          { duration: 4000 }
-        );
+        this.toastr.error(err.error?.detail || 'Login failed', 'Error');
       },
     });
   }

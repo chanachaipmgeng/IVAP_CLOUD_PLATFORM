@@ -4,19 +4,26 @@ import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatMenuModule } from '@angular/material/menu';
 import { UserService } from '../../../core/services/user.service';
+import { ExportService } from '../../../core/services/export.service';
 import { UserResponse } from '../../../core/models';
 import { TokenService } from '../../../core/services/token.service';
 
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [RouterLink, MatTableModule, MatButtonModule, MatIconModule, MatChipsModule],
+  imports: [
+    RouterLink, MatTableModule, MatButtonModule,
+    MatIconModule, MatChipsModule, MatMenuModule,
+  ],
   templateUrl: './user-management.component.html',
 })
 export class UserManagementComponent implements OnInit {
   private userService = inject(UserService);
   private tokenService = inject(TokenService);
+  private exportService = inject(ExportService);
+
   users: UserResponse[] = [];
   total = 0;
   displayedColumns = ['full_name', 'email', 'role', 'is_active', 'actions'];
@@ -29,5 +36,26 @@ export class UserManagementComponent implements OnInit {
         this.total = data.total;
       },
     });
+  }
+
+  exportExcel(): void {
+    const data = this.users.map((u) => ({
+      Name: u.full_name,
+      Email: u.email,
+      Role: u.role,
+      Status: u.is_active ? 'Active' : 'Inactive',
+    }));
+    this.exportService.exportToExcel(data, 'users', 'Users');
+  }
+
+  exportPDF(): void {
+    const columns = ['Name', 'Email', 'Role', 'Status'];
+    const rows = this.users.map((u) => [
+      u.full_name,
+      u.email,
+      u.role,
+      u.is_active ? 'Active' : 'Inactive',
+    ]);
+    this.exportService.exportToPDF(columns, rows, 'users', 'User Report');
   }
 }

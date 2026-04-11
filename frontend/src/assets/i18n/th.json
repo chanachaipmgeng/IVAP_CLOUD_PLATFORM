@@ -1,0 +1,110 @@
+{
+  "NAV": {
+    "DASHBOARD": "แดชบอร์ด",
+    "LOCATIONS": "พื้นที่",
+    "CAMERAS": "กล้อง",
+    "PIPELINES": "ไปป์ไลน์",
+    "EVENTS": "เหตุการณ์",
+    "USERS": "ผู้ใช้งาน",
+    "SETTINGS": "ตั้งค่า",
+    "COMPANIES": "บริษัท",
+    "AI_MODELS": "โมเดล AI",
+    "SYSTEM_LOGS": "บันทึกระบบ",
+    "LOGOUT": "ออกจากระบบ"
+  },
+  "AUTH": {
+    "LOGIN": "เข้าสู่ระบบ",
+    "EMAIL": "อีเมล",
+    "PASSWORD": "รหัสผ่าน",
+    "SIGNING_IN": "กำลังเข้าสู่ระบบ...",
+    "LOGIN_SUCCESS": "เข้าสู่ระบบสำเร็จ",
+    "LOGIN_FAILED": "เข้าสู่ระบบไม่สำเร็จ",
+    "WELCOME": "ยินดีต้อนรับ"
+  },
+  "COMMON": {
+    "ADD": "เพิ่ม",
+    "EDIT": "แก้ไข",
+    "DELETE": "ลบ",
+    "SAVE": "บันทึก",
+    "CANCEL": "ยกเลิก",
+    "EXPORT": "ส่งออก",
+    "EXPORT_EXCEL": "ส่งออก Excel",
+    "EXPORT_PDF": "ส่งออก PDF",
+    "ACTIVE": "ใช้งาน",
+    "INACTIVE": "ปิดใช้งาน",
+    "STATUS": "สถานะ",
+    "ACTIONS": "การดำเนินการ",
+    "NAME": "ชื่อ",
+    "SEARCH": "ค้นหา",
+    "CONFIRM": "ยืนยัน",
+    "LOADING": "กำลังโหลด..."
+  },
+  "DASHBOARD": {
+    "TITLE": "แดชบอร์ด",
+    "CAMERAS": "กล้อง",
+    "ACTIVE_PIPELINES": "ไปป์ไลน์ที่ทำงาน",
+    "TOTAL_EVENTS": "เหตุการณ์ทั้งหมด",
+    "USERS": "ผู้ใช้งาน",
+    "EVENT_ACTIVITY": "กิจกรรมเหตุการณ์ (รายสัปดาห์)",
+    "PIPELINE_STATUS": "สถานะไปป์ไลน์"
+  },
+  "CAMERAS": {
+    "TITLE": "กล้อง",
+    "ADD": "เพิ่มกล้อง",
+    "RTSP_URL": "URL สตรีม RTSP"
+  },
+  "PIPELINES": {
+    "TITLE": "ไปป์ไลน์",
+    "ADD": "สร้างไปป์ไลน์ใหม่",
+    "START": "เริ่ม",
+    "STOP": "หยุด",
+    "RUNNING": "กำลังทำงาน",
+    "STOPPED": "หยุดแล้ว"
+  },
+  "EVENTS": {
+    "TITLE": "เหตุการณ์",
+    "TYPE": "ประเภท",
+    "CONFIDENCE": "ความมั่นใจ",
+    "PIPELINE": "ไปป์ไลน์",
+    "TIME": "เวลา"
+  },
+  "USERS": {
+    "TITLE": "ผู้ใช้งาน",
+    "FULL_NAME": "ชื่อ-นามสกุล",
+    "EMAIL": "อีเมล",
+    "ROLE": "บทบาท",
+    "FACE_ENROLLMENT": "ลงทะเบียนใบหน้า",
+    "UPLOAD_FACE": "อัปโหลดรูปใบหน้า",
+    "CAPTURE": "ถ่ายภาพ"
+  },
+  "SETTINGS": {
+    "TITLE": "ตั้งค่า",
+    "NOTIFICATIONS": "การแจ้งเตือน",
+    "AI_THRESHOLDS": "ค่าความแม่นยำ AI",
+    "LINE_TOKEN": "LINE Notify Token",
+    "WEBHOOK_URL": "URL Webhook",
+    "ENABLE_NOTIFICATIONS": "เปิดการแจ้งเตือน",
+    "CONFIDENCE_THRESHOLD": "เกณฑ์ความมั่นใจ",
+    "NMS_THRESHOLD": "เกณฑ์ NMS",
+    "SAVE_NOTIFICATIONS": "บันทึกการแจ้งเตือน",
+    "SAVE_AI_CONFIG": "บันทึกค่า AI"
+  },
+  "LOCATIONS": {
+    "TITLE": "พื้นที่",
+    "ADD": "เพิ่มพื้นที่",
+    "ADDRESS": "ที่อยู่"
+  },
+  "LIVE": {
+    "TITLE": "ดูภาพสด",
+    "CONNECTED": "ออนไลน์",
+    "DISCONNECTED": "ไม่เชื่อมต่อ"
+  },
+  "SUPERADMIN": {
+    "PANEL": "แผงควบคุมผู้ดูแลระบบ",
+    "PLATFORM_ADMIN": "จัดการแพลตฟอร์ม",
+    "COMPANY_MANAGEMENT": "จัดการบริษัท",
+    "NEW_COMPANY": "บริษัทใหม่",
+    "GLOBAL_MODELS": "โมเดล AI ส่วนกลาง",
+    "UPLOAD_MODEL": "อัปโหลดโมเดล"
+  }
+}

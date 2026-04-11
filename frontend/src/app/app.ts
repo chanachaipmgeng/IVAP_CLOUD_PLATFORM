@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-root',
@@ -7,4 +8,14 @@ import { RouterOutlet } from '@angular/router';
   imports: [RouterOutlet],
   template: '<router-outlet />',
 })
-export class App {}
+export class App implements OnInit {
+  private translate = inject(TranslateService);
+
+  ngOnInit(): void {
+    this.translate.addLangs(['en', 'th']);
+    this.translate.setDefaultLang('en');
+
+    const savedLang = localStorage.getItem('lang');
+    this.translate.use(savedLang || 'en');
+  }
+}

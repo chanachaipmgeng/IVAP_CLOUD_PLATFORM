@@ -3,31 +3,49 @@ import { ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { Subscription } from 'rxjs';
+import Hls from 'hls.js';
 import { WebSocketService } from '../../core/services/websocket.service';
+
+type StreamMode = 'websocket' | 'hls';
 
 @Component({
   selector: 'app-live-stream',
   standalone: true,
-  imports: [MatCardModule, MatButtonModule, MatIconModule],
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule],
   templateUrl: './live-stream.component.html',
 })
 export class LiveStreamComponent implements OnInit, OnDestroy {
   @ViewChild('streamImage') streamImage!: ElementRef<HTMLImageElement>;
+  @ViewChild('hlsVideo') hlsVideo!: ElementRef<HTMLVideoElement>;
 
   private route = inject(ActivatedRoute);
   private wsService = inject(WebSocketService);
   private subscription: Subscription | null = null;
+  private hls: Hls | null = null;
 
   pipelineId = '';
   connected = false;
+  mode: StreamMode = 'websocket';
+  hlsUrl = '';
 
   ngOnInit(): void {
     this.pipelineId = this.route.snapshot.paramMap.get('pipelineId')!;
-    this.connect();
+    this.connectWebSocket();
   }
 
-  connect(): void {
+  switchMode(newMode: StreamMode): void {
+    this.disconnect();
+    this.mode = newMode;
+    if (newMode === 'websocket') {
+      this.connectWebSocket();
+    } else {
+      this.connectHls();
+    }
+  }
+
+  private connectWebSocket(): void {
     this.subscription = this.wsService.connectStream(this.pipelineId).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
@@ -43,7 +61,38 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
+  private connectHls(): void {
+    if (!this.hlsUrl) return;
+
+    if (Hls.isSupported()) {
+      this.hls = new Hls({ liveDurationInfinity: true });
+      this.hls.loadSource(this.hlsUrl);
+      this.hls.attachMedia(this.hlsVideo.nativeElement);
+      this.hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        this.hlsVideo.nativeElement.play();
+        this.connected = true;
+      });
+      this.hls.on(Hls.Events.ERROR, () => {
+        this.connected = false;
+      });
+    } else if (this.hlsVideo.nativeElement.canPlayType('application/vnd.apple.mpegurl')) {
+      this.hlsVideo.nativeElement.src = this.hlsUrl;
+      this.hlsVideo.nativeElement.play();
+      this.connected = true;
+    }
+  }
+
+  private disconnect(): void {
+    this.connected = false;
     this.subscription?.unsubscribe();
+    this.subscription = null;
+    if (this.hls) {
+      this.hls.destroy();
+      this.hls = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.disconnect();
   }
 }

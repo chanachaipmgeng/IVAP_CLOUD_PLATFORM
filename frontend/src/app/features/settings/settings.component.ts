@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { ToastrService } from 'ngx-toastr';
 import { SettingService } from '../../core/services/setting.service';
 import { CompanySettingResponse } from '../../core/models';
 
@@ -14,14 +14,14 @@ import { CompanySettingResponse } from '../../core/models';
   standalone: true,
   imports: [
     ReactiveFormsModule, MatTabsModule, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatSlideToggleModule, MatSnackBarModule,
+    MatInputModule, MatButtonModule, MatSlideToggleModule,
   ],
   templateUrl: './settings.component.html',
 })
 export class SettingsComponent implements OnInit {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
-  private snackBar = inject(MatSnackBar);
+  private toastr = inject(ToastrService);
 
   settings: CompanySettingResponse | null = null;
 
@@ -60,7 +60,8 @@ export class SettingsComponent implements OnInit {
       notification_enabled: raw.notification_enabled ?? undefined,
     };
     this.settingService.updateNotifications(data).subscribe({
-      next: () => this.snackBar.open('Notification settings saved', 'Close', { duration: 3000 }),
+      next: () => this.toastr.success('Notification settings saved', 'Settings'),
+      error: () => this.toastr.error('Failed to save notification settings', 'Error'),
     });
   }
 
@@ -68,7 +69,8 @@ export class SettingsComponent implements OnInit {
     this.settingService.updateAIConfig({
       ai_default_config: this.aiConfigForm.getRawValue(),
     }).subscribe({
-      next: () => this.snackBar.open('AI config saved', 'Close', { duration: 3000 }),
+      next: () => this.toastr.success('AI config saved', 'Settings'),
+      error: () => this.toastr.error('Failed to save AI config', 'Error'),
     });
   }
 }
