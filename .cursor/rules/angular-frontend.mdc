@@ -8,133 +8,67 @@ alwaysApply: false
 
 ## Framework
 
-Angular 19 with standalone components. TailwindCSS + Angular Material + Cyber Dark theme. All pages use dark background with cyan/purple/green accents.
+Angular 19 standalone components + TailwindCSS + Angular Material + Cyber Dark theme.
 
 ## File Organization
 
-- `core/models/` -- TypeScript interfaces matching backend Pydantic schemas (5 files + index barrel)
+- `core/models/` -- TypeScript interfaces (5 files + index barrel)
 - `core/services/` -- 12 services: 9 API + token + websocket + export
 - `core/guards/` -- `authGuard`, `superadminGuard`, `tenantGuard`
-- `core/interceptors/` -- `authInterceptor` (Bearer token + 401 redirect)
-- `layouts/` -- `superadmin-layout` (purple accent), `tenant-layout` (cyan accent)
-- `features/` -- One folder per feature, lazy-loaded via `app.routes.ts`
-- `assets/i18n/` -- Translation files `en.json`, `th.json`
+- `core/interceptors/` -- `authInterceptor`
+- `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + popup alerts + alarm badge)
+- `features/` -- Lazy-loaded features with CRUD dialogs
+- `assets/i18n/` -- en.json, th.json
+- `assets/sounds/` -- alert.mp3 for detection alerts
 
 ## Service Map (12 services)
 
-- `auth.service` -- login, register, getMe + ngx-toastr
-- `token.service` -- JWT localStorage, decode, role/company extraction
-- `user.service` -- CRUD + face upload (multipart FormData)
-- `company.service` -- superadmin company CRUD
-- `ai-model.service` -- superadmin AI model management
-- `location.service`, `camera.service`, `pipeline.service` -- CRUD + start/stop
-- `event.service` -- filtered queries with date range
-- `setting.service` -- notification + AI config
-- `websocket.service` -- binary stream (Blob) + JSON events via native WebSocket
-- `export.service` -- Excel (xlsx) + PDF (jsPDF + autoTable) export
+- `event.service` -- list, getById, handle(id, status), getPendingCount()
+- `camera.service` -- CRUD with stream_url + protocol fields
+- `websocket.service` -- binary stream + JSON events
+- `export.service` -- Excel + PDF export
+- Others: auth, token, user, company, ai-model, location, pipeline, setting
 
-## Design System (Cyber Dark SOC)
+## Real-time Alerts (Tenant Layout)
 
-All pages MUST follow these patterns consistently:
+`TenantLayoutComponent` subscribes to `WebSocketService.connectEvents()` and:
+1. Shows `ToastrService.warning()` popup for each detection
+2. Plays `assets/sounds/alert.mp3` audio
+3. Increments `pendingAlarmCount` displayed as `matBadge` on Events nav item
 
-### Page Layout
+## Dashboard Alarm Picture Wall
 
-```html
-<div class="space-y-6">
-  <div class="flex items-center justify-between flex-wrap gap-4">
-    <div>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Title</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">Subtitle</p>
-    </div>
-    <button mat-flat-button class="!rounded-xl !px-5 !h-10"
-      style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-      <mat-icon>add</mat-icon> Action
-    </button>
-  </div>
-  <!-- content -->
-</div>
-```
+Grid of latest event snapshots loaded from `EventService.list({limit: 12})`. Shows snapshot image, event type badge, confidence bar, status indicator.
 
-### Tables
+## Camera Features
 
-Wrap in `cyber-border` rounded container. Rows use `hover:!bg-white/[0.02] transition-colors`.
+- Table/grid toggle via `MatButtonToggleGroup`
+- Protocol dropdown in dialog (rtsp/rtmp/http/gb28181)
+- Batch import via CSV upload (`POST /cameras/batch`)
+- Card view with protocol badge + stream_url
 
-### Status Badges
+## Event Features
 
-```html
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-      [class]="item.is_active ? 'status-live' : 'status-offline'">
-  <span class="w-1.5 h-1.5 rounded-full" [class]="item.is_active ? 'animate-pulse-glow' : ''"
-        [style.background]="item.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
-  {{ item.is_active ? 'Active' : 'Inactive' }}
-</span>
-```
+- Status column with pending/handled/dismissed badges
+- Handle/dismiss buttons via `PUT /events/{id}/handle`
+- Snapshot image viewer in `EventSnapshotDialogComponent`
+- Video clip player when `clip_url` exists
 
-### Icon Circles
+## Live Stream Features
 
-```html
-<div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(6, 182, 212, 0.1);">
-  <mat-icon style="color: var(--accent-cyan); font-size: 18px;">icon_name</mat-icon>
-</div>
-```
-
-### ID/Code Badges
-
-```html
-<span class="px-2 py-1 rounded text-xs font-mono" style="background: var(--bg-input); color: var(--accent-cyan);">
-  {{ id | slice:0:8 }}...
-</span>
-```
-
-### Color Accents by Context
-
-- Cyan: general actions, camera/location icons
-- Purple: admin features, AI models, roles
-- Green: active status, success, start
-- Orange: warnings, events
-- Red: errors, stop, delete
-
-### Form Labels
-
-```html
-<label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
-  Field Label
-</label>
-```
-
-## Notifications
-
-Use `ToastrService` for all user feedback. Never use MatSnackBar.
-
-## Charts (ECharts)
-
-Dark-themed: tooltip bg `#141b2d`, axis labels `#64748b`, grid lines `#1e293b` dashed. Bar charts use gradient cyan->purple. Pie charts use green glow for active slices.
+- WebSocket/HLS dual-mode toggle
+- Screenshot capture button (canvas.drawImage -> PNG download)
+- Corner brackets, REC badge, timestamp overlay
+- Detection metadata panel (count + alerts + stream info)
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog component using `MatDialog`. Pass data (or null for create) via `MAT_DIALOG_DATA`. On save, call service then `dialogRef.close(result)`. List component reloads on dialog close.
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs: CompanyDialog, LocationDialog, CameraDialog (location + protocol dropdowns), PipelineDialog (camera + model dropdowns), UserDialog.
 
-```typescript
-openDialog(item?: ItemResponse): void {
-  this.dialog.open(ItemDialogComponent, { width: '500px', data: item ?? null })
-    .afterClosed().subscribe((result) => { if (result) this.loadItems(); });
-}
-```
+## Design System
 
-Dialogs exist for: CompanyDialog, LocationDialog, CameraDialog (with location dropdown), PipelineDialog (camera + model dropdowns + config), UserDialog (create via register + edit).
-
-## Camera View Modes
-
-Camera list supports table/grid toggle via `MatButtonToggleGroup`. Card view shows thumbnail placeholder, status dot, RTSP badge, and action buttons.
-
-## Event Snapshot Viewer
-
-`EventSnapshotDialogComponent` shows detection snapshot image, event metadata grid (type, confidence, pipeline, timestamp), and JSON payload in a dialog.
-
-## Live Stream Metadata
-
-Live stream page includes a metadata panel below the video: total detection count, stream info card, and latest alerts list from `WebSocketService.connectEvents()`.
+Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` badges. Gradient buttons. Icon circles. Font-mono ID chips. See `styles.scss` for all variables.
 
 ## Routing
 
-All routes use `loadComponent` for lazy loading. Guards at layout level. Superadmin under `/superadmin/`, tenant under `/app/`.
+Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`.

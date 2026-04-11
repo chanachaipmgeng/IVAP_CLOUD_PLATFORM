@@ -5,7 +5,7 @@ alwaysApply: true
 
 # IVAP Cloud Platform
 
-Multi-Tenant SaaS platform for AI-powered CCTV video analytics.
+Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated surveillance with real-time alerts.
 
 ## Architecture
 
@@ -15,51 +15,43 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics.
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
 - **Cache/Queue**: Redis 7 (Pub/Sub for video streaming, task queue for workers)
 
+## Event Pipeline (Critical Data Flow)
+
+Worker detects event -> publishes to Redis `ai_vision:events` channel -> `event_consumer.py` (background task in FastAPI lifespan) subscribes and: (1) persists event to PostgreSQL via `create_event()`, (2) sends LINE/webhook alerts via `notify_event()`. Frontend receives events via WebSocket for real-time popup + sound alerts.
+
 ## UI Theme (Cyber Dark SOC)
 
-Dark background (#0a0e17), cyan/purple/green accent colors, glow effects, scanline grid background, animated status indicators. Both layouts share the same dark theme: purple accents for superadmin, cyan for tenant. Login page uses split-screen with animated orbs and scan-line. All pages follow a unified design system with `cyber-border` cards, gradient buttons, `status-live/offline` badges, icon circles, and font-mono ID chips. See `angular-frontend.mdc` for code patterns.
+Dark background (#0a0e17), cyan/purple/green accents. Alarm picture wall on dashboard. Pop-up + sound alerts on detection. Alarm badge count in navbar. See `angular-frontend.mdc` for code patterns.
 
 ## Frontend Libraries
 
-- ECharts (ngx-echarts) for dashboard charts
-- HLS.js for HLS video streaming (dual-mode with WebSocket)
-- ngx-webcam for face enrollment camera capture
-- ngx-toastr for toast notifications
-- ngx-translate for i18n (Thai/English, files in `assets/i18n/`)
-- xlsx for Excel export, jsPDF for PDF reports
+ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 
 ## Project Layout
 
 - `frontend/src/app/core/` -- Models, services (12), guards, interceptors
-- `frontend/src/app/layouts/` -- Superadmin and Tenant layout shells (dark theme)
-- `frontend/src/app/features/` -- Lazy-loaded feature pages (11 modules) with CRUD dialog forms
-- `frontend/src/assets/i18n/` -- Translation files (en.json, th.json)
-- `backend/app/` -- FastAPI API server (endpoints, services, models, schemas)
-- `backend/worker/` -- AI Worker (RTSP capture, YOLO/InsightFace inference)
+- `frontend/src/app/layouts/` -- Superadmin (purple) and Tenant (cyan + alarm popups + badge)
+- `frontend/src/app/features/` -- Lazy-loaded feature pages with CRUD dialogs
+- `backend/app/` -- FastAPI server (endpoints, 11 services, models, schemas)
+- `backend/app/services/event_consumer.py` -- Background task: Redis events -> DB + notifications
+- `backend/worker/` -- AI Worker (multi-protocol capture, inference, snapshot/clip saving)
 - `backend/alembic/` -- Database migrations
-- `backend/scripts/` -- Utility scripts (`seed.py` for superadmin bootstrap)
-- `backend/tests/` -- Pytest test suite
+- `backend/tests/` -- Pytest test suite (8 test files)
 
 ## Multi-Tenant Design
 
-Every table uses `company_id` as a tenant discriminator. All queries MUST filter by `company_id`. Superadmin users have `company_id = NULL` and can access all tenants.
+Every table uses `company_id` as tenant discriminator. All queries filter by `company_id`.
 
 ## Role Hierarchy
 
-1. `superadmin` -- Platform-wide access, manages companies and global AI models
-2. `company_admin` -- Manages cameras, models, users, locations, settings within their company
-3. `user` -- Read-only access within their company
-
-## Data Flow
-
-Frontend sends HTTP requests to Backend. Backend enqueues pipeline tasks to Redis. Worker dequeues tasks, opens RTSP, runs AI inference on GPU, publishes frames to Redis Pub/Sub. Frontend WebSocket or HLS subscribes and displays live video.
+1. `superadmin` -- Platform-wide access
+2. `company_admin` -- Manages within their company
+3. `user` -- Read-only within their company
 
 ## Key Conventions
 
-- UUID primary keys on all tables
-- JSONB for flexible AI configuration
-- pgvector `Vector(512)` for face embeddings
-- Backend: async everywhere, business logic in `app/services/` (10 services)
-- Backend: `embedding_service.py` extracts InsightFace vectors, `notification_service.py` sends LINE/webhook alerts
-- Frontend: standalone components, lazy-loaded, CRUD dialogs for all entities, Cyber Dark theme
-- Frontend: camera card/grid toggle, event snapshot viewer, live stream metadata panel
+- UUID primary keys, JSONB config, pgvector Vector(512) for face embeddings
+- Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181)
+- Event model tracks `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
+- Backend: 11 services, async everywhere, resource check before pipeline start
+- Frontend: standalone components, CRUD dialogs, alarm wall, popup/sound alerts, screenshot capture

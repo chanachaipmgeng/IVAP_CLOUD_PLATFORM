@@ -8,36 +8,38 @@ alwaysApply: false
 
 ## Architecture
 
-The worker is a standalone process (`python -m worker.main`) that consumes tasks from Redis queue and runs AI inference on GPU.
+Standalone process (`python -m worker.main`) consuming tasks from Redis queue, running AI inference on GPU.
 
 ## File Map
 
-- `main.py` -- Entry point, Redis queue consumer, manages active pipeline tasks
-- `pipeline_runner.py` -- RTSP capture loop + inference + frame publishing
+- `main.py` -- Entry point, Redis BLPOP consumer, manages active pipeline tasks
+- `pipeline_runner.py` -- Multi-protocol capture loop + inference + snapshot/clip saving + frame publishing
 - `config.py` -- `WorkerSettings` via pydantic-settings
 - `utils.py` -- Frame encoding, bounding box drawing (OpenCV), FPS limiter
-- `models/yolo_detector.py` -- YOLO wrapper using ultralytics
-- `models/face_recognizer.py` -- InsightFace wrapper with embedding extraction
+- `models/yolo_detector.py` -- YOLO wrapper (ultralytics)
+- `models/face_recognizer.py` -- InsightFace wrapper
 
 ## Task Flow
 
 1. `main.py` calls `BLPOP` on `ai_vision:task_queue`
-2. JSON task contains: `action`, `pipeline_id`, `camera_rtsp_url`, `model_type`, `model_path`, `ai_config`
+2. JSON task contains: `action`, `pipeline_id`, `company_id`, `camera_stream_url`, `camera_protocol`, `model_type`, `model_path`, `ai_config`
 3. On `start`: spawns `asyncio.Task` running `pipeline_runner.run_pipeline()`
-4. On `stop`: sets `asyncio.Event` to signal the pipeline loop to exit
+4. On `stop`: sets `asyncio.Event` to exit
+
+## Event Publishing with Artifacts
+
+When a detection triggers an event, the worker:
+1. Saves annotated frame as JPEG to `snapshots/` volume -> sets `snapshot_url`
+2. Writes short MP4 clip via `cv2.VideoWriter` to `clips/` volume -> sets `clip_url`
+3. Publishes full event JSON to Redis `ai_vision:events` channel (includes snapshot_url, clip_url, timestamp, company_id)
+
+The `event_consumer.py` in FastAPI then persists this to DB and sends notifications.
 
 ## Model Wrapper Pattern
 
-All AI model wrappers must implement: `load()`, `predict(frame) -> list[dict]`, `unload()`.
+All wrappers implement: `load()`, `predict(frame) -> list[dict]`, `unload()`.
+Detection format: `{"bbox": [x1,y1,x2,y2], "confidence": float, "label": str}`.
 
-Detection dict format: `{"bbox": [x1,y1,x2,y2], "confidence": float, "label": str}`.
+## Multi-Protocol Support
 
-## Frame Publishing
-
-Use OpenCV `imencode` for JPEG encoding. Publish to Redis channel `ai_vision:stream:{pipeline_id}`. Events go to `ai_vision:events` channel as JSON.
-
-## Error Handling
-
-- Retry RTSP connection on read failures (max 30 consecutive errors)
-- Log exceptions but don't crash the worker process
-- Use `asyncio.Event` for graceful shutdown on SIGINT/SIGTERM
+Worker reads `camera_stream_url` from task. OpenCV `VideoCapture` natively supports RTSP, RTMP, and HTTP. GB28181 requires separate SIP integration.

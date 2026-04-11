@@ -1,6 +1,6 @@
 ---
 description: Python/FastAPI backend coding standards
-globs: backend/app/**/*.py
+globs: backend/**/*.py
 alwaysApply: false
 ---
 
@@ -8,53 +8,38 @@ alwaysApply: false
 
 ## Async First
 
-All database and Redis operations MUST use async/await. Never use synchronous DB calls.
-
-```python
-# GOOD
-result = await db.execute(select(User).where(User.id == user_id))
-
-# BAD -- blocks the event loop
-result = db.execute(select(User).where(User.id == user_id))
-```
+All database and Redis operations MUST use async/await.
 
 ## Service Layer Pattern
 
-Endpoints must NOT contain business logic. Call service functions instead.
+Endpoints delegate to service functions. No business logic in routers.
 
-```python
-# GOOD -- endpoint delegates to service
-@router.post("/cameras", response_model=CameraResponse)
-async def create_camera(data: CameraCreate, db: DBSession, current_user: CurrentUser):
-    return await camera_service.create_camera(db, data, current_user)
-```
-
-## Service Files Map (10 services)
+## Service Files Map (11 services)
 
 - `user_service.py` -- User CRUD, auth, face image upload with vector extraction
-- `camera_service.py` -- Camera + AI Model CRUD
-- `vision_service.py` -- Pipeline CRUD + start/stop (Redis task queue)
+- `camera_service.py` -- Camera + AI Model CRUD (stream_url + protocol fields)
+- `vision_service.py` -- Pipeline CRUD + start/stop + resource check before enqueue
 - `location_service.py` -- Location CRUD
-- `event_service.py` -- Event history queries with filtering
+- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count
 - `setting_service.py` -- Company notification/AI config settings
 - `superadmin_service.py` -- Company management + global AI models
 - `redis_service.py` -- Pub/Sub, task queue, pipeline status cache
-- `embedding_service.py` -- InsightFace face vector extraction (512-dim) from images
-- `notification_service.py` -- LINE Notify + Webhook dispatch for detection events
+- `embedding_service.py` -- InsightFace face vector extraction (512-dim)
+- `notification_service.py` -- LINE Notify + Webhook dispatch
+- `event_consumer.py` -- Background task: subscribes Redis events, persists to DB, triggers notifications
+
+## Camera Model
+
+Camera uses `stream_url` (not `rtsp_url`) + `protocol` field (rtsp/rtmp/http/gb28181). Batch import via `POST /cameras/batch` accepts CSV.
+
+## Event Model
+
+Events have `status` (pending/handled/dismissed), `handled_by`, `handled_at`, `clip_url`, `snapshot_url`. Handle via `PUT /events/{id}/handle`.
 
 ## Multi-Tenant Enforcement
 
-Every query MUST include `company_id` filter. Use `_resolve_company_id()` or `_resolve()` helper for superadmin flexibility.
+Every query MUST include `company_id` filter. Use `_resolve_company_id()` for superadmin.
 
 ## Error Handling
 
-Use custom exceptions from `app.core.exceptions`. Never return raw HTTP responses.
-
-```python
-from app.core.exceptions import NotFoundException, ForbiddenException, ConflictException
-raise NotFoundException(detail="Camera not found")
-```
-
-## Type Annotations
-
-All function signatures must have type annotations. Use `Annotated` types: `DBSession`, `CurrentUser`, `RedisClient` from `app.core.dependencies`.
+Use custom exceptions from `app.core.exceptions`.

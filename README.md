@@ -249,16 +249,24 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **RBAC** -- Superadmin > Company Admin > User role hierarchy with JWT enforcement
 - **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub
 - **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N`
-- **Notification System** -- LINE Notify + Webhook alerts via `notification_service.py`
-- **Event History** -- Queryable event log with Excel/PDF export + snapshot image viewer
+- **Notification System** -- LINE Notify + Webhook alerts, auto-triggered by `event_consumer.py` background task
+- **Event Pipeline** -- Worker publishes to Redis -> `event_consumer` persists to DB + sends notifications automatically
+- **Event Status Workflow** -- Events track pending/handled/dismissed status with `handled_by` and `handled_at`
+- **Alarm Picture Wall** -- Dashboard grid showing latest detection snapshots with confidence bars
+- **Pop-up + Sound Alerts** -- Real-time toastr popups + audio alerts on AI detection via WebSocket
+- **Alarm Badge** -- Pending alarm count badge on Events nav item, live-updated via WebSocket
+- **Live Stream Screenshot** -- Capture button downloads current frame as PNG from live stream
+- **Multi-Protocol Cameras** -- Support RTSP, RTMP, HTTP, GB28181 protocols via `stream_url` + `protocol` field
+- **Batch Camera Import** -- CSV upload to create multiple cameras at once via `POST /cameras/batch`
+- **Video Clip Recording** -- Worker saves MP4 clips on detection events, playable in event detail dialog
+- **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
 - **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators
 - **Internationalization** -- Thai and English via ngx-translate
 - **Webcam Capture** -- Face enrollment via webcam or file upload with InsightFace vector extraction
 - **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events and users
 - **Dashboard Charts** -- ECharts bar/pie charts + per-camera online/offline status grid
 - **CRUD Dialogs** -- MatDialog forms for all entities (companies, locations, cameras, pipelines, users)
-- **Live Stream Analytics** -- Real-time detection count + latest alerts panel alongside video
-- **Face Embedding** -- Auto-extracts 512-dim InsightFace vector from uploaded images via `embedding_service.py`
+- **Face Embedding** -- Auto-extracts 512-dim InsightFace vector via `embedding_service.py`
 
 ## UI Design System (Cyber Dark SOC)
 
