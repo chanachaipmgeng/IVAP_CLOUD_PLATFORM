@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
+import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
 import { EventResponse } from '../../core/models';
@@ -24,17 +25,31 @@ export class EventListComponent implements OnInit {
   private eventService = inject(EventService);
   private exportService = inject(ExportService);
   private dialog = inject(MatDialog);
+  private toastr = inject(ToastrService);
 
   events = signal<EventResponse[]>([]);
   total = signal(0);
+  currentSkip = 0;
   pageSize = 20;
-  displayedColumns = ['event_type', 'confidence', 'pipeline_id', 'created_at', 'actions'];
+  displayedColumns = ['event_type', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions'];
 
   ngOnInit(): void { this.loadEvents(0); }
 
   loadEvents(skip: number): void {
+    this.currentSkip = skip;
     this.eventService.list({ skip, limit: this.pageSize }).subscribe({
       next: (data) => { this.events.set(data.items); this.total.set(data.total); },
+      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load events', 'Error'),
+    });
+  }
+
+  handleEvent(id: string, status: 'handled' | 'dismissed'): void {
+    this.eventService.handle(id, { status }).subscribe({
+      next: () => {
+        this.toastr.success(`Event ${status}`, 'Success');
+        this.loadEvents(this.currentSkip);
+      },
+      error: (err) => this.toastr.error(err.error?.detail || `Failed to ${status} event`, 'Error'),
     });
   }
 

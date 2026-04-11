@@ -52,10 +52,17 @@ loadData(): void {
 - **No `postcss.config.js`** — use `.postcssrc.json` format for Angular compatibility
 - **No `tailwind.config.js`** — TailwindCSS v4 uses CSS-based configuration
 
+## Reliability & UX Standards
+
+- **Global Error Handling**: `GlobalErrorHandler` implements `ErrorHandler` to catch unhandled exceptions and show Toastr notifications. Registered in `app.config.ts`.
+- **WebSocket Auto-Reconnect**: `WebSocketService` uses RxJS `retry` with exponential backoff (1s, 2s, 4s... up to 30s) to automatically reconnect if the connection drops.
+- **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
+- **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls (e.g., in `DashboardComponent`) instead of a blank screen or "0" values.
+
 ## File Organization
 
-- `core/models/` -- TypeScript interfaces (6 files + index barrel, incl. algorithm.model)
-- `core/services/` -- 13 services: 10 API + token + websocket + export (incl. algorithm.service)
+- `core/models/` -- TypeScript interfaces (7 files + index barrel, incl. algorithm.model, ai-studio.model)
+- `core/services/` -- 14 services: 11 API + token + websocket + export (incl. algorithm.service, ai-studio.service)
 - `core/guards/` -- `authGuard`, `superadminGuard`, `tenantGuard`
 - `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
 - `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
@@ -70,13 +77,14 @@ loadData(): void {
 - `angular.json` production config has `fileReplacements` to swap environments
 - `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
 
-## Service Map (13 services)
+## Service Map (14 services)
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount()
 - `camera.service` -- CRUD with stream_url + protocol fields
-- `websocket.service` -- binary stream + JSON events
+- `websocket.service` -- binary stream + JSON events (auto-reconnect)
 - `export.service` -- Excel + PDF export
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
+- `ai-studio.service` -- Playground (playgroundImage), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
 - Others: auth, token, user, company, ai-model, location, pipeline, setting
 
 ## Real-time Alerts (Tenant Layout)
@@ -106,6 +114,13 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 
 `/app/algorithms` -- Marketplace grid with category chip filters, search bar, 119 algorithm cards. `AlgorithmDetailDialogComponent` shows supported events, default config JSON. Nav item "AI Algorithms" with psychology icon.
 
+## AI Studio Pages
+
+3 new feature pages under `/app/ai-studio/`:
+- **Playground** (`/app/ai-studio/playground`) -- Upload image + select algorithm + run inference. Shows annotated result with detection count and processing time.
+- **Dataset Manager** (`/app/ai-studio/datasets`) -- CRUD table for datasets. Create dialog + multi-file upload dialog. Delete with confirmation.
+- **Training Center** (`/app/ai-studio/training`) -- Table of training jobs with real-time progress bars (polls every 5s). Create dialog selects dataset + base model + epochs. Cancel running/queued jobs.
+
 ## Routing
 
-Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes `/app/algorithms` for AI Store.
+Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes `/app/algorithms` for AI Store and `/app/ai-studio/*` for AI Studio.

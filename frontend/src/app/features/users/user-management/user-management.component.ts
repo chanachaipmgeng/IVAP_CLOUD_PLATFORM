@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
+import { ToastrService } from 'ngx-toastr';
 import { UserService } from '../../../core/services/user.service';
 import { ExportService } from '../../../core/services/export.service';
 import { UserResponse } from '../../../core/models';
@@ -23,6 +24,7 @@ export class UserManagementComponent implements OnInit {
   private tokenService = inject(TokenService);
   private exportService = inject(ExportService);
   private dialog = inject(MatDialog);
+  private toastr = inject(ToastrService);
   users = signal<UserResponse[]>([]);
   total = signal(0);
   displayedColumns = ['full_name', 'email', 'role', 'is_active', 'actions'];
@@ -33,6 +35,15 @@ export class UserManagementComponent implements OnInit {
     const companyId = this.tokenService.getCompanyId() ?? undefined;
     this.userService.list({ company_id: companyId }).subscribe({
       next: (data) => { this.users.set(data.items); this.total.set(data.total); },
+      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load users', 'Error'),
+    });
+  }
+
+  deactivateUser(id: string): void {
+    if (!confirm('Are you sure you want to deactivate this user?')) return;
+    this.userService.deactivate(id).subscribe({
+      next: () => { this.toastr.success('User deactivated', 'Success'); this.loadUsers(); },
+      error: (err) => this.toastr.error(err.error?.detail || 'Failed to deactivate user', 'Error'),
     });
   }
 

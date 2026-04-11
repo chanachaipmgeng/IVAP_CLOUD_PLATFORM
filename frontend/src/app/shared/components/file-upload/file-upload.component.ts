@@ -1,0 +1,103 @@
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+
+@Component({
+  selector: 'app-file-upload',
+  standalone: true,
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule],
+  template: `
+    <div
+      class="border-2 border-dashed border-gray-600 rounded-xl p-8 text-center transition-colors"
+      [class.border-cyan-500]="isDragging()"
+      [class.bg-cyan-500/5]="isDragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="isDragging.set(false)"
+      (drop)="onDrop($event)">
+
+      <input
+        #fileInput
+        type="file"
+        class="hidden"
+        [accept]="accept"
+        [multiple]="multiple"
+        (change)="onFileSelected($event)" />
+
+      @if (files().length === 0) {
+        <mat-icon class="!text-4xl text-gray-500 mb-2">cloud_upload</mat-icon>
+        <p class="text-gray-400 mb-1">ลากไฟล์มาวางที่นี่ หรือ</p>
+        <button mat-stroked-button color="primary" (click)="fileInput.click()">เลือกไฟล์</button>
+        @if (hint) {
+          <p class="text-xs text-gray-500 mt-2">{{ hint }}</p>
+        }
+      } @else {
+        <div class="space-y-2 text-left">
+          @for (f of files(); track f.name) {
+            <div class="flex items-center gap-2 bg-gray-800/40 rounded-lg px-3 py-2">
+              <mat-icon class="text-cyan-400 !text-lg">insert_drive_file</mat-icon>
+              <span class="flex-1 text-sm text-gray-300 truncate">{{ f.name }}</span>
+              <span class="text-xs text-gray-500">{{ formatSize(f.size) }}</span>
+              <button mat-icon-button (click)="removeFile(f)">
+                <mat-icon class="!text-base text-gray-400">close</mat-icon>
+              </button>
+            </div>
+          }
+        </div>
+        <button mat-stroked-button class="mt-3" (click)="fileInput.click()">เพิ่มไฟล์</button>
+      }
+    </div>
+
+    @if (uploading()) {
+      <mat-progress-bar mode="indeterminate" class="mt-2"></mat-progress-bar>
+    }
+  `,
+})
+export class FileUploadComponent {
+  @Input() accept = 'image/*';
+  @Input() multiple = false;
+  @Input() hint = '';
+  @Output() filesSelected = new EventEmitter<File[]>();
+
+  files = signal<File[]>([]);
+  isDragging = signal(false);
+  uploading = signal(false);
+
+  onDragOver(e: DragEvent): void {
+    e.preventDefault();
+    this.isDragging.set(true);
+  }
+
+  onDrop(e: DragEvent): void {
+    e.preventDefault();
+    this.isDragging.set(false);
+    const dropped = Array.from(e.dataTransfer?.files ?? []);
+    this.addFiles(dropped);
+  }
+
+  onFileSelected(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    this.addFiles(Array.from(input.files ?? []));
+    input.value = '';
+  }
+
+  removeFile(file: File): void {
+    this.files.update((list) => list.filter((f) => f !== file));
+    this.filesSelected.emit(this.files());
+  }
+
+  formatSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+  }
+
+  private addFiles(newFiles: File[]): void {
+    if (this.multiple) {
+      this.files.update((list) => [...list, ...newFiles]);
+    } else {
+      this.files.set(newFiles.slice(0, 1));
+    }
+    this.filesSelected.emit(this.files());
+  }
+}

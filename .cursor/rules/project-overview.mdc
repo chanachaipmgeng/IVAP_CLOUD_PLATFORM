@@ -10,10 +10,12 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 ## Architecture
 
 - **Frontend**: Angular 21 + Angular Material + TailwindCSS v4 at `frontend/`
-- **Backend API**: FastAPI (Python 3.12, fully async) at `backend/app/`
-- **AI Worker**: Separate GPU process at `backend/worker/` consuming Redis task queue
+- **Backend API**: FastAPI (Python 3.12, fully async) at `backend/app/` (with Rate Limiting, Redis Caching, Prometheus metrics)
+- **AI Inference Worker**: Separate GPU process at `backend/worker/main.py` consuming Redis task queue (with Heartbeat, Frame Skipping, Auto-reconnect)
+- **AI Training Worker**: Separate GPU process at `backend/worker/training_worker.py` for YOLO model fine-tuning via `ai_vision:training_queue`
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
-- **Cache/Queue**: Redis 7 (Pub/Sub for video streaming, task queue for workers)
+- **Cache/Queue**: Redis 7 (Pub/Sub for video streaming, task queue for workers, FastAPI cache)
+- **Monitoring**: Prometheus + Grafana integrated in Docker Compose
 
 ## Event Pipeline (Critical Data Flow)
 
@@ -38,7 +40,7 @@ ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 
 ## Docker (Full-Stack)
 
-Root `docker-compose.yml` runs 6 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (NVIDIA GPU CUDA 12.8 + PyTorch nightly cu128), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d`. Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes for snapshots/clips.
+Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), and grafana (:3000). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d`. Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes for snapshots/clips.
 
 Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, 4 models, 6 pipelines, 20 events), `seed_algorithms.py` (119 algorithms).
 
@@ -48,10 +50,11 @@ Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, 4 
 - `docker-compose.worker-cpu.yml` -- Override for CPU-only worker (no NVIDIA needed)
 - `frontend/` -- Angular 21 + Dockerfile + nginx.conf + `.postcssrc.json`
 - `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
-- `frontend/src/app/core/` -- Models (6), services (13), guards, interceptors
-- `frontend/src/app/features/` -- 12 lazy-loaded feature modules with CRUD dialogs (all Signals)
-- `backend/app/` -- FastAPI server (10 endpoints, 12 services, 9 models)
-- `backend/worker/` -- AI Worker (multi-model cascading, snapshot/clip saving)
+- `frontend/src/app/core/` -- Models (7), services (14 incl. ai-studio), guards, interceptors
+- `frontend/src/app/features/` -- 15 lazy-loaded feature modules incl. AI Studio (Playground, Datasets, Training)
+- `backend/app/` -- FastAPI server (11 endpoints, 14 services, 12 models)
+- `backend/worker/main.py` -- Inference Worker (multi-model cascading, snapshot/clip saving)
+- `backend/worker/training_worker.py` -- Training Worker (YOLO fine-tuning with progress tracking)
 - `backend/Dockerfile` -- API image (python:3.12-slim)
 - `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128)
 - `backend/Dockerfile.worker.cpu` -- Worker CPU image (python:3.12-slim)
@@ -77,5 +80,7 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 - UUID primary keys, JSONB config, pgvector Vector(512) for face embeddings
 - Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181)
 - Event model tracks `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
-- Backend: 12 services (incl. algorithm_service), async everywhere, resource check before pipeline start
+- Backend: 14 services (incl. algorithm_service, ai_studio_service, dataset_service), async everywhere, resource check before pipeline start
 - Frontend: standalone components with Signals, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page
+- AI Studio: 3 sub-modules (Playground, Dataset Manager, Training Center) with dedicated API endpoints, Redis queue, and Training Worker
+- Database: 12 tables including `datasets`, `dataset_images`, `training_jobs` for AI Studio

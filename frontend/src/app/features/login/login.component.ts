@@ -55,8 +55,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   onSubmit(): void {
     if (this.form.invalid) return;
     this.loading.set(true);
-    const { email, password } = this.form.getRawValue();
-    this.authService.login({ email, password }).subscribe({
+    const { email, password, remember } = this.form.getRawValue();
+    this.authService.login({ email, password }, remember).subscribe({
       next: () => {
         this.toastr.success('Authentication successful', 'Access Granted');
         const role = this.tokenService.getRole();
@@ -68,7 +68,15 @@ export class LoginComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading.set(false);
-        this.toastr.error(err.error?.detail || 'Authentication failed', 'Access Denied');
+        let errorMsg = 'Authentication failed';
+        if (err.error && typeof err.error === 'object' && err.error.detail) {
+          errorMsg = err.error.detail;
+        } else if (err.status === 502 || err.status === 504) {
+          errorMsg = 'API Server is currently unavailable (Bad Gateway).';
+        } else if (err.status === 0) {
+          errorMsg = 'Cannot connect to API Server. Please check your network.';
+        }
+        this.toastr.error(errorMsg, 'Access Denied');
       },
     });
   }

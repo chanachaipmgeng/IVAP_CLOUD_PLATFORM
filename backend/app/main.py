@@ -11,11 +11,18 @@ from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.v1.api import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.limiter import limiter
+from app.middlewares import (
+    RequestIDMiddleware,
+    StructuredLoggingMiddleware,
+    APIHeadersMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.services.event_consumer import start_event_consumer
 from app.services.data_cleanup import start_data_cleanup_task
 
@@ -69,8 +76,13 @@ def create_app() -> FastAPI:
 
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-    app.add_middleware(SlowAPIMiddleware)
 
+    # Middleware stack (outermost → innermost, added in reverse order)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(APIHeadersMiddleware, api_version="1.0.0", server_name="ai-vision-platform")
+    app.add_middleware(StructuredLoggingMiddleware)
+    app.add_middleware(RequestIDMiddleware)
+    app.add_middleware(SlowAPIMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
@@ -87,12 +99,23 @@ def create_app() -> FastAPI:
     clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
     os.makedirs(snapshots_dir, exist_ok=True)
     os.makedirs(clips_dir, exist_ok=True)
+    playground_dir = os.environ.get("PLAYGROUND_DIR", "/app/playground")
+    os.makedirs(playground_dir, exist_ok=True)
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
+    app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
 
     @app.get("/health", tags=["Health"])
     async def health_check():
         return {"status": "ok", "service": settings.APP_NAME}
+
+    @app.get("/health/detailed", tags=["Health"])
+    async def detailed_health_check():
+        from app.services.health_service import HealthService
+        svc = HealthService(db=None, redis=getattr(app.state, "redis", None))
+        return await svc.comprehensive()
+
+    Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
     return app
 

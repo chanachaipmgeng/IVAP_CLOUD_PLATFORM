@@ -1,7 +1,7 @@
 import json
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -105,9 +105,12 @@ async def start_pipeline(
     if pipeline.status == "running":
         raise BadRequestException(detail="Pipeline is already running")
 
-    active_count = await redis_service.get_pipeline_status("active_pipeline_count")
+    count_result = await db.execute(
+        select(func.count()).select_from(Pipeline).where(Pipeline.status == "running")
+    )
+    active_count = count_result.scalar() or 0
     max_concurrent = 10
-    if active_count and int(active_count) >= max_concurrent:
+    if active_count >= max_concurrent:
         raise BadRequestException(
             detail=f"Resource limit reached: {active_count}/{max_concurrent} pipelines running. "
             "Stop an existing pipeline or scale workers."

@@ -1,0 +1,66 @@
+<div class="space-y-6">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Dataset Manager</h1>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">Manage training datasets for custom AI models</p>
+    </div>
+    <button mat-flat-button class="!rounded-xl !px-5 !h-10" (click)="openCreateDialog()"
+            style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <mat-icon class="!text-lg mr-1">create_new_folder</mat-icon> New Dataset
+    </button>
+  </div>
+
+  <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
+    <table mat-table [dataSource]="datasets()" class="w-full">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Name</th>
+        <td mat-cell *matCellDef="let row">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(6,182,212,0.15);">
+              <mat-icon style="color: var(--accent-cyan); font-size: 18px; width: 18px; height: 18px;">folder</mat-icon>
+            </div>
+            <span class="font-medium" style="color: var(--text-primary);">{{ row.name }}</span>
+          </div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="category">
+        <th mat-header-cell *matHeaderCellDef>Category</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="px-2.5 py-1 rounded-full text-xs" style="background: rgba(139,92,246,0.1); color: var(--accent-purple);">{{ row.category || '--' }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="image_count">
+        <th mat-header-cell *matHeaderCellDef>Images</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="font-bold" style="color: var(--accent-cyan);">{{ row.image_count }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                [class]="row.status === 'ready' ? 'status-live' : 'status-offline'">
+            {{ row.status }}
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="created_at">
+        <th mat-header-cell *matHeaderCellDef>Created</th>
+        <td mat-cell *matCellDef="let row" style="color: var(--text-muted);">{{ row.created_at | date:'mediumDate' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let row">
+          <button mat-icon-button class="hover:!bg-cyan-500/10" (click)="openUploadDialog(row)" title="Upload Images">
+            <mat-icon style="color: var(--accent-cyan);">add_photo_alternate</mat-icon>
+          </button>
+          <button mat-icon-button class="hover:!bg-red-500/10" (click)="deleteDataset(row.id)" title="Delete">
+            <mat-icon style="color: var(--accent-red);">delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
+    </table>
+  </div>
+</div>

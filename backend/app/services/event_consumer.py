@@ -45,6 +45,7 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                     event_type=event_type,
                     payload=event_data.get("payload"),
                     snapshot_url=event_data.get("snapshot_url"),
+                    clip_url=event_data.get("clip_url"),
                     confidence=event_data.get("confidence"),
                 )
 
@@ -79,6 +80,7 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
     finally:
         await pubsub.unsubscribe(EVENT_CHANNEL)
         await pubsub.aclose()
+        await redis_client.aclose()
         logger.info("Event consumer stopped")
 
 

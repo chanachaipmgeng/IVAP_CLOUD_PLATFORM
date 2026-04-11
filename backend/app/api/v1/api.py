@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    ai_studio,
     algorithms,
     auth,
     cameras,
@@ -24,4 +25,5 @@ api_router.include_router(pipelines.router)
 api_router.include_router(algorithms.router)
 api_router.include_router(events.router)
 api_router.include_router(settings.router)
+api_router.include_router(ai_studio.router)
 api_router.include_router(websockets.router)

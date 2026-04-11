@@ -1,0 +1,54 @@
+import { Component, Input } from '@angular/core';
+import { ReactiveFormsModule, FormControl } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+@Component({
+  selector: 'app-form-field',
+  standalone: true,
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  template: `
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>{{ label }}</mat-label>
+
+      @switch (type) {
+        @case ('select') {
+          <mat-select [formControl]="control">
+            @for (opt of options; track opt.value) {
+              <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+            }
+          </mat-select>
+        }
+        @case ('textarea') {
+          <textarea matInput [formControl]="control" [placeholder]="placeholder" [rows]="rows"></textarea>
+        }
+        @default {
+          <input matInput [type]="type" [formControl]="control" [placeholder]="placeholder" />
+        }
+      }
+
+      @if (hint) {
+        <mat-hint>{{ hint }}</mat-hint>
+      }
+      @if (control.invalid && control.touched) {
+        <mat-error>{{ errorMessage }}</mat-error>
+      }
+    </mat-form-field>
+  `,
+})
+export class FormFieldComponent {
+  @Input() label = '';
+  @Input() type: 'text' | 'number' | 'email' | 'password' | 'select' | 'textarea' = 'text';
+  @Input() control!: FormControl;
+  @Input() placeholder = '';
+  @Input() hint = '';
+  @Input() errorMessage = 'ฟิลด์นี้จำเป็น';
+  @Input() options: SelectOption[] = [];
+  @Input() rows = 3;
+}

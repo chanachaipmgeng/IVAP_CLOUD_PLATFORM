@@ -9,19 +9,10 @@
       {{ connected() ? 'LIVE' : 'OFFLINE' }}
     </span>
 
-    <!-- Mode Toggle -->
-    <div class="ml-auto">
-      <mat-button-toggle-group [value]="mode()" (change)="switchMode($event.value)"
-                               class="!rounded-xl !overflow-hidden"
-                               style="border: 1px solid var(--border-color);">
-        <mat-button-toggle value="websocket" class="!text-xs" style="background: var(--bg-card); color: var(--text-secondary);">
-          <mat-icon class="!text-base !mr-1">wifi</mat-icon> WebSocket
-        </mat-button-toggle>
-        <mat-button-toggle value="hls" class="!text-xs" style="background: var(--bg-card); color: var(--text-secondary);">
-          <mat-icon class="!text-base !mr-1">live_tv</mat-icon> HLS
-        </mat-button-toggle>
-      </mat-button-toggle-group>
-
+    <div class="ml-auto flex items-center gap-2">
+      <span class="px-3 py-1.5 rounded-xl text-xs font-medium" style="background: var(--bg-card); color: var(--accent-cyan); border: 1px solid var(--border-color);">
+        <mat-icon class="!text-base !mr-1 !align-middle">wifi</mat-icon> WebSocket
+      </span>
       <button mat-stroked-button class="!rounded-xl !border-gray-700 !text-gray-400" (click)="captureScreenshot()">
         <mat-icon class="mr-1 !text-lg">photo_camera</mat-icon> Screenshot
       </button>

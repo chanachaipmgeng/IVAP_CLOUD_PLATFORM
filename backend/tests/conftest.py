@@ -1,5 +1,7 @@
 import asyncio
+import sys
 from collections.abc import AsyncGenerator
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
@@ -7,14 +9,103 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.core.dependencies import get_db
-from app.core.security import hash_password
-from app.db.base import Base
-from app.main import app
-from app.models.tenant import Company
-from app.models.user import User, UserRole
+# ---------------------------------------------------------------------------
+# Mock heavy optional dependencies before any app code is imported
+# ---------------------------------------------------------------------------
+_ultralytics_mock = MagicMock()
+sys.modules.setdefault("ultralytics", _ultralytics_mock)
 
-TEST_DATABASE_URL = "sqlite+aiosqlite:///./test.db"
+try:
+    import torch  # noqa: F401
+except (ImportError, AttributeError):
+    _torch_mock = MagicMock()
+    _torch_mock.__version__ = "2.0.0"
+
+    class _Tensor:
+        pass
+
+    _torch_mock.Tensor = _Tensor
+    sys.modules["torch"] = _torch_mock
+
+# ---------------------------------------------------------------------------
+# Patch SQLite compiler so it can handle PostgreSQL-specific types
+# ---------------------------------------------------------------------------
+from sqlalchemy.dialects.sqlite.base import SQLiteTypeCompiler  # noqa: E402
+
+_PGTYPE_MAP = {
+    "JSONB": "JSON",
+    "ARRAY": "JSON",
+    "JSON": "JSON",
+    "UUID": "VARCHAR(36)",
+    "BYTEA": "BLOB",
+    "INET": "VARCHAR(45)",
+    "TSVECTOR": "TEXT",
+}
+
+_original_visit = getattr(SQLiteTypeCompiler, "visit_unsupported_compilation", None)
+
+
+def _sqlite_visit_unsupported(self, element, err, **kw):  # type: ignore[override]
+    visit_name = getattr(element, "__visit_name__", None)
+    mapped = _PGTYPE_MAP.get(visit_name)
+    if mapped:
+        return mapped
+    return "TEXT"
+
+
+SQLiteTypeCompiler.visit_unsupported_compilation = _sqlite_visit_unsupported
+
+# Patch PostgreSQL dialect types so models compile under SQLite
+import sqlalchemy.dialects.postgresql as _pg  # noqa: E402
+from sqlalchemy.types import JSON, String, TypeDecorator  # noqa: E402
+import uuid as _uuid_mod  # noqa: E402
+
+_OrigUUID = _pg.UUID
+
+
+class _SQLiteUUID(TypeDecorator):
+    impl = String
+    cache_ok = True
+
+    def __init__(self, as_uuid: bool = False, **kw):
+        self.as_uuid = as_uuid
+        super().__init__(**kw)
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(_OrigUUID(as_uuid=self.as_uuid))
+        return dialect.type_descriptor(String(36))
+
+    def process_bind_param(self, value, dialect):
+        if value is None or dialect.name == "postgresql":
+            return value
+        return str(value)
+
+    def process_result_value(self, value, dialect):
+        if value is None or dialect.name == "postgresql":
+            return value
+        if self.as_uuid:
+            try:
+                return _uuid_mod.UUID(value)
+            except (ValueError, TypeError):
+                return value
+        return value
+
+
+_pg.JSONB = JSON  # type: ignore[attr-defined]
+_pg.UUID = _SQLiteUUID  # type: ignore[attr-defined]
+
+# ---------------------------------------------------------------------------
+# Now import app code (after patches)
+# ---------------------------------------------------------------------------
+from app.core.dependencies import get_db  # noqa: E402
+from app.core.security import hash_password  # noqa: E402
+from app.db.base import Base  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models.tenant import Company  # noqa: E402
+from app.models.user import User, UserRole  # noqa: E402
+
+TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 TestSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)

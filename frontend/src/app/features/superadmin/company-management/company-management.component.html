@@ -74,7 +74,18 @@
         <th mat-header-cell *matHeaderCellDef>Actions</th>
         <td mat-cell *matCellDef="let row">
           <button mat-icon-button class="hover:!bg-white/5" (click)="openDialog(row)"><mat-icon style="color: var(--accent-cyan);">edit</mat-icon></button>
-          <button mat-icon-button class="hover:!bg-white/5"><mat-icon style="color: var(--text-muted);">more_vert</mat-icon></button>
+          <button mat-icon-button class="hover:!bg-white/5" [matMenuTriggerFor]="rowMenu"><mat-icon style="color: var(--text-muted);">more_vert</mat-icon></button>
+          <mat-menu #rowMenu="matMenu">
+            <button mat-menu-item (click)="openDialog(row)">
+              <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon> View Details
+            </button>
+            <button mat-menu-item (click)="toggleActive(row)">
+              <mat-icon [style.color]="row.is_active ? 'var(--accent-red)' : 'var(--accent-green)'">
+                {{ row.is_active ? 'block' : 'check_circle' }}
+              </mat-icon>
+              {{ row.is_active ? 'Suspend' : 'Activate' }}
+            </button>
+          </mat-menu>
         </td>
       </ng-container>
 

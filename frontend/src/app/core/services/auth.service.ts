@@ -13,9 +13,9 @@ export class AuthService {
   private router = inject(Router);
   private baseUrl = `${environment.apiUrl}/auth`;
 
-  login(data: UserLogin): Observable<Token> {
+  login(data: UserLogin, remember = true): Observable<Token> {
     return this.http.post<Token>(`${this.baseUrl}/login`, data).pipe(
-      tap((res) => this.tokenService.saveToken(res.access_token))
+      tap((res) => this.tokenService.saveToken(res.access_token, remember))
     );
   }
 

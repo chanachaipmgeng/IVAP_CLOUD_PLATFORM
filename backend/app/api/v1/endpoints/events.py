@@ -11,9 +11,9 @@ from app.services import event_service
 router = APIRouter(prefix="/events", tags=["Events"])
 
 
-def _resolve(user: User, company_id: UUID | None = None) -> UUID:
+def _resolve(user: User, company_id: UUID | None = None) -> UUID | None:
     if user.role == UserRole.SUPERADMIN:
-        return company_id  # type: ignore[return-value]
+        return company_id
     return user.company_id  # type: ignore[return-value]
 
 

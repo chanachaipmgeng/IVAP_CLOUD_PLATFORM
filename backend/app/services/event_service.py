@@ -26,10 +26,11 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     return event
 
 
-async def get_event(db: AsyncSession, event_id: UUID, company_id: UUID) -> Event:
-    result = await db.execute(
-        select(Event).where(Event.id == event_id, Event.company_id == company_id)
-    )
+async def get_event(db: AsyncSession, event_id: UUID, company_id: UUID | None) -> Event:
+    stmt = select(Event).where(Event.id == event_id)
+    if company_id is not None:
+        stmt = stmt.where(Event.company_id == company_id)
+    result = await db.execute(stmt)
     event = result.scalar_one_or_none()
     if event is None:
         raise NotFoundException(detail="Event not found")
@@ -39,7 +40,7 @@ async def get_event(db: AsyncSession, event_id: UUID, company_id: UUID) -> Event
 async def handle_event(
     db: AsyncSession,
     event_id: UUID,
-    company_id: UUID,
+    company_id: UUID | None,
     status: str,
     user: User,
 ) -> Event:
@@ -54,7 +55,7 @@ async def handle_event(
 
 async def list_events(
     db: AsyncSession,
-    company_id: UUID,
+    company_id: UUID | None,
     pipeline_id: UUID | None = None,
     event_type: str | None = None,
     status: str | None = None,
@@ -63,10 +64,12 @@ async def list_events(
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[Event], int]:
-    query = select(Event).where(Event.company_id == company_id)
-    count_query = select(func.count()).select_from(Event).where(
-        Event.company_id == company_id
-    )
+    query = select(Event)
+    count_query = select(func.count()).select_from(Event)
+
+    if company_id is not None:
+        query = query.where(Event.company_id == company_id)
+        count_query = count_query.where(Event.company_id == company_id)
 
     if pipeline_id:
         query = query.where(Event.pipeline_id == pipeline_id)
@@ -94,11 +97,9 @@ async def list_events(
     return events, total
 
 
-async def count_pending_events(db: AsyncSession, company_id: UUID) -> int:
-    result = await db.execute(
-        select(func.count()).select_from(Event).where(
-            Event.company_id == company_id,
-            Event.status == "pending",
-        )
-    )
+async def count_pending_events(db: AsyncSession, company_id: UUID | None) -> int:
+    stmt = select(func.count()).select_from(Event).where(Event.status == "pending")
+    if company_id is not None:
+        stmt = stmt.where(Event.company_id == company_id)
+    result = await db.execute(stmt)
     return result.scalar_one()

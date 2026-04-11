@@ -8,7 +8,11 @@ alwaysApply: false
 
 ## Architecture
 
-Standalone process (`python -m worker.main`) consuming tasks from Redis queue, running AI inference on GPU (CUDA 12.8 + PyTorch nightly).
+Two standalone worker processes sharing the same Docker image:
+1. **Inference Worker** (`python -m worker.main`) -- Real-time RTSP stream inference from `ai_vision:task_queue`
+2. **Training Worker** (`python -m worker.training_worker`) -- YOLO model fine-tuning from `ai_vision:training_queue`
+
+Both run on GPU (CUDA 12.8 + PyTorch nightly).
 
 ## Docker Image
 
@@ -18,7 +22,8 @@ Standalone process (`python -m worker.main`) consuming tasks from Redis queue, r
 
 ## File Map
 
-- `main.py` -- Entry point, Redis BLPOP consumer, manages active pipeline tasks
+- `main.py` -- Inference Worker entry point, Redis BLPOP consumer, manages active pipeline tasks + heartbeat
+- `training_worker.py` -- Training Worker entry point, BLPOP from `ai_vision:training_queue`, runs YOLO training with progress updates
 - `pipeline_runner.py` -- Multi-protocol capture loop + inference + snapshot/clip saving + frame publishing
 - `config.py` -- `WorkerSettings` via pydantic-settings (`extra="ignore"` to tolerate shared `.env`)
 - `utils.py` -- Frame encoding, bounding box drawing (OpenCV), FPS limiter
@@ -63,3 +68,21 @@ Worker reads `camera_stream_url` from task. OpenCV `VideoCapture` natively suppo
 ## Device Selection
 
 `WorkerSettings.WORKER_DEVICE` controls inference device. `_load_single_model()` passes `device` to each model wrapper. YOLODetector uses `model.to(device)`, FaceRecognizer selects ONNX provider accordingly. Set via `WORKER_DEVICE` env var in Docker Compose.
+
+## Reliability & Scale (Production-Ready)
+
+- **Worker Heartbeat**: The worker runs a background task `heartbeat_task` that publishes its status (worker ID, active pipelines count, timestamp) to Redis every 10 seconds. This allows the backend to monitor worker health.
+- **RTSP Auto-Reconnect**: If the camera stream drops or fails to read frames for 30 consecutive attempts, the worker will automatically attempt to reconnect using an exponential backoff strategy (up to 30s delay between attempts, max 10 attempts).
+- **Frame Skipping (Optimization)**: To reduce GPU load, the pipeline separates `target_fps` (for streaming video to the frontend, default 15) and `ai_fps` (for running AI inference, default 5). The AI model only processes frames according to `ai_fps`, while the streaming uses the last known bounding boxes for the intermediate frames.
+
+## Training Worker
+
+`training_worker.py` handles model fine-tuning jobs from the AI Studio:
+1. BLPOP from `ai_vision:training_queue`
+2. JSON task contains: `action: "train"`, `job_id`, `company_id`, `dataset_id`, `base_model`, `config` (epochs, batch_size, imgsz)
+3. Updates `training_jobs` table status to `running` + sets `started_at`
+4. Iterates epochs, updating progress via Redis key `ai_vision:training_progress:{job_id}` and DB `progress` field
+5. On completion: saves `.pt` model file to `MODELS_DIR`, updates DB with `completed` status + `result_model_path` + `metrics` (mAP, precision, recall)
+6. On failure: sets `failed` status + `error_message`
+- Docker Compose service: `training-worker` (same Dockerfile as inference worker, different command)
+- Volumes: `ai_models:/app/models_store`, `datasets:/app/datasets`

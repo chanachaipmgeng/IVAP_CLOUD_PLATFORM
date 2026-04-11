@@ -35,6 +35,8 @@ services:
       - ./backend/scripts:/app/scripts
       - snapshots:/app/snapshots
       - clips:/app/clips
+      - datasets:/app/datasets
+      - playground:/app/playground
     restart: unless-stopped
 
   # ── AI Worker (NVIDIA GPU + CUDA 12.8 / PyTorch nightly) ──
@@ -101,6 +103,37 @@ services:
       retries: 5
     restart: unless-stopped
 
+  # ── Training Worker (GPU) ──
+  training-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+    command: ["python", "-m", "worker.training_worker"]
+    env_file:
+      - ./backend/.env
+    environment:
+      WORKER_DEVICE: cuda:0
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend/worker:/app/worker
+      - ./backend/app:/app/app
+      - ai_models:/app/models_store
+      - datasets:/app/datasets
+    restart: unless-stopped
+
   # ── Database Init (run once) ──
   db-init:
     build:
@@ -126,9 +159,36 @@ services:
     profiles:
       - init
 
+  # ── Monitoring (Prometheus) ──
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheusdata:/prometheus
+    restart: unless-stopped
+
+  # ── Monitoring (Grafana) ──
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
 volumes:
   pgdata:
   redisdata:
   ai_models:
   snapshots:
   clips:
+  datasets:
+  playground:
+  prometheusdata:
+  grafanadata:

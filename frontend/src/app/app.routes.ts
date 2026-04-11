@@ -122,9 +122,44 @@ export const routes: Routes = [
             (m) => m.LiveStreamComponent
           ),
       },
+      {
+        path: 'ai-studio/playground',
+        loadComponent: () =>
+          import('./features/ai-studio/playground/playground.component').then(
+            (m) => m.PlaygroundComponent
+          ),
+      },
+      {
+        path: 'ai-studio/datasets',
+        loadComponent: () =>
+          import('./features/ai-studio/datasets/dataset-list.component').then(
+            (m) => m.DatasetListComponent
+          ),
+      },
+      {
+        path: 'ai-studio/training',
+        loadComponent: () =>
+          import('./features/ai-studio/training/training-list.component').then(
+            (m) => m.TrainingListComponent
+          ),
+      },
     ],
   },
 
+  {
+    path: 'error/500',
+    loadComponent: () =>
+      import('./shared/components/error-pages/server-error.component').then(
+        (m) => m.ServerErrorComponent
+      ),
+  },
+
   { path: '', redirectTo: 'login', pathMatch: 'full' },
-  { path: '**', redirectTo: 'login' },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./shared/components/error-pages/not-found.component').then(
+        (m) => m.NotFoundComponent
+      ),
+  },
 ];

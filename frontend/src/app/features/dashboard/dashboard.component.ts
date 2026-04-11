@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { SlicePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { NgxEchartsDirective } from 'ngx-echarts';
@@ -25,6 +26,7 @@ export class DashboardComponent implements OnInit {
   private eventService = inject(EventService);
   private userService = inject(UserService);
   private tokenService = inject(TokenService);
+  private router = inject(Router);
 
   loading = signal(true);
   cameraCount = signal(0);
@@ -60,13 +62,25 @@ export class DashboardComponent implements OnInit {
         this.eventsToday.set(res.eventsCount.total);
         this.latestAlarms.set(res.alarms.items);
         this.userCount.set(res.users.total);
+
+        this.buildEventChart(res.alarms.items);
       }
     });
-
-    this.buildEventChart();
   }
 
-  private buildEventChart(): void {
+  navigateTo(path: string): void {
+    this.router.navigate([path]);
+  }
+
+  private buildEventChart(events: EventResponse[]): void {
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    for (const evt of events) {
+      const day = new Date(evt.created_at).getDay();
+      counts[day]++;
+    }
+    const reordered = [counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[0]];
+
     this.eventChartOptions.set({
       tooltip: { trigger: 'axis', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
       xAxis: {
@@ -86,7 +100,7 @@ export class DashboardComponent implements OnInit {
         {
           name: 'Detections',
           type: 'bar',
-          data: [0, 0, 0, 0, 0, 0, 0],
+          data: reordered,
           itemStyle: {
             color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
               { offset: 0, color: '#06b6d4' }, { offset: 1, color: '#8b5cf6' },

@@ -66,6 +66,11 @@
           <a mat-icon-button [routerLink]="['/app/users', row.id, 'face']" class="hover:!bg-white/5">
             <mat-icon style="color: var(--accent-purple);">face</mat-icon>
           </a>
+          @if (row.is_active) {
+            <button mat-icon-button class="hover:!bg-red-500/10" (click)="deactivateUser(row.id)" title="Deactivate">
+              <mat-icon style="color: var(--accent-red);">person_off</mat-icon>
+            </button>
+          }
         </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>

@@ -127,89 +127,115 @@ async def run_pipeline(
 
     loaded_models = _load_models(task)
 
-    cap = cv2.VideoCapture(rtsp_url)
-    if not cap.isOpened():
-        logger.error("Failed to open RTSP stream: %s", rtsp_url)
-        return
-
     target_fps = ai_config.get("target_fps", 15)
-    fps_limiter = FPSLimiter(target_fps)
+    ai_fps = ai_config.get("ai_fps", 5)  # Run AI at lower FPS to save GPU
+    
+    stream_fps_limiter = FPSLimiter(target_fps)
+    ai_fps_limiter = FPSLimiter(ai_fps)
+    
     stream_channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
     frame_count = 0
-    error_count = 0
+    reconnect_attempts = 0
+    max_reconnect_attempts = 10
 
     try:
         while not stop_event.is_set():
-            ret, frame = cap.read()
-            if not ret:
-                error_count += 1
-                if error_count > 30:
-                    logger.error("Too many read errors for pipeline %s, stopping", pipeline_id)
+            cap = cv2.VideoCapture(rtsp_url)
+            if not cap.isOpened():
+                logger.error("Failed to open RTSP stream: %s", rtsp_url)
+                reconnect_attempts += 1
+                if reconnect_attempts > max_reconnect_attempts:
+                    logger.error("Max reconnect attempts reached for pipeline %s, stopping", pipeline_id)
                     break
-                await asyncio.sleep(0.1)
+                
+                delay = min(2 ** reconnect_attempts, 30)
+                logger.info("Reconnecting pipeline %s in %d seconds...", pipeline_id, delay)
+                await asyncio.sleep(delay)
                 continue
 
+            logger.info("Successfully connected to RTSP stream for pipeline %s", pipeline_id)
+            reconnect_attempts = 0
             error_count = 0
+            last_detections = []
 
-            if not fps_limiter.should_process():
-                continue
+            while not stop_event.is_set():
+                ret, frame = cap.read()
+                if not ret:
+                    error_count += 1
+                    if error_count > 30:
+                        logger.warning("Too many read errors for pipeline %s, reconnecting...", pipeline_id)
+                        break
+                    await asyncio.sleep(0.1)
+                    continue
 
-            detections = _run_cascading_inference(loaded_models, frame, frame_count)
+                error_count = 0
 
-            annotated = draw_bounding_boxes(frame, detections)
-            frame_bytes = frame_to_bytes(annotated)
+                if not stream_fps_limiter.should_process():
+                    continue
 
-            await redis_client.publish(stream_channel, frame_bytes)
-            frame_count += 1
+                # Frame Skipping / Batch Processing logic
+                ran_ai = False
+                if ai_fps_limiter.should_process():
+                    last_detections = _run_cascading_inference(loaded_models, frame, frame_count)
+                    ran_ai = True
 
-            if should_trigger_event(detections, ai_config):
-                snapshot_url = None
-                clip_url = None
+                annotated = draw_bounding_boxes(frame, last_detections)
+                frame_bytes = frame_to_bytes(annotated)
 
-                snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
-                os.makedirs(snapshots_dir, exist_ok=True)
-                snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
-                snap_path = os.path.join(snapshots_dir, snap_filename)
-                cv2.imwrite(snap_path, annotated)
-                snapshot_url = f"/snapshots/{snap_filename}"
+                await redis_client.publish(stream_channel, frame_bytes)
+                frame_count += 1
 
-                clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-                os.makedirs(clips_dir, exist_ok=True)
-                clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
-                clip_path = os.path.join(clips_dir, clip_filename)
-                try:
-                    h, w = frame.shape[:2]
-                    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-                    writer = cv2.VideoWriter(clip_path, fourcc, 10.0, (w, h))
-                    writer.write(annotated)
-                    writer.release()
-                    clip_url = f"/clips/{clip_filename}"
-                except Exception:
-                    logger.warning("Failed to write video clip for pipeline %s", pipeline_id)
+                if ran_ai and should_trigger_event(last_detections, ai_config):
+                    snapshot_url = None
+                    clip_url = None
 
-                event_payload = {
-                    "pipeline_id": pipeline_id,
-                    "company_id": task.get("company_id"),
-                    "event_type": f"{model_type}_detection",
-                    "payload": {
-                        "detections": detections,
-                        "frame_number": frame_count,
-                    },
-                    "confidence": max(
-                        (d.get("confidence", 0) for d in detections), default=0
-                    ),
-                    "snapshot_url": snapshot_url,
-                    "clip_url": clip_url,
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                }
-                await redis_client.publish(EVENT_CHANNEL, json.dumps(event_payload))
+                    snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
+                    os.makedirs(snapshots_dir, exist_ok=True)
+                    snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
+                    snap_path = os.path.join(snapshots_dir, snap_filename)
+                    cv2.imwrite(snap_path, annotated)
+                    snapshot_url = f"/snapshots/{snap_filename}"
 
-            await asyncio.sleep(0)
+                    clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+                    os.makedirs(clips_dir, exist_ok=True)
+                    clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
+                    clip_path = os.path.join(clips_dir, clip_filename)
+                    try:
+                        h, w = frame.shape[:2]
+                        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+                        writer = cv2.VideoWriter(clip_path, fourcc, 10.0, (w, h))
+                        writer.write(annotated)
+                        writer.release()
+                        clip_url = f"/clips/{clip_filename}"
+                    except Exception:
+                        logger.warning("Failed to write video clip for pipeline %s", pipeline_id)
+
+                    event_payload = {
+                        "pipeline_id": pipeline_id,
+                        "company_id": task.get("company_id"),
+                        "event_type": f"{model_type}_detection",
+                        "payload": {
+                            "detections": last_detections,
+                            "frame_number": frame_count,
+                        },
+                        "confidence": max(
+                            (d.get("confidence", 0) for d in last_detections), default=0
+                        ),
+                        "snapshot_url": snapshot_url,
+                        "clip_url": clip_url,
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                    }
+                    await redis_client.publish(EVENT_CHANNEL, json.dumps(event_payload))
+
+                await asyncio.sleep(0)
+
+            cap.release()
 
     except asyncio.CancelledError:
         logger.info("Pipeline %s cancelled", pipeline_id)
     finally:
-        cap.release()
+        if 'cap' in locals() and cap.isOpened():
+            cap.release()
         for entry in loaded_models.values():
             m = entry.get("model")
             if m and hasattr(m, "unload"):

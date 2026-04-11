@@ -32,21 +32,22 @@
 |-------------|------------------------------------------------|
 | Frontend    | Angular 21 + Angular Material + TailwindCSS v4 |
 | Reactivity  | Angular Signals + Zoneless Change Detection (no zone.js) |
-| UI Theme    | Cyber Dark (SOC-style) with cyan/purple accents|
+| UX/UI       | Cyber Dark (SOC-style), Route Animations, Skeleton Loaders |
 | Charts      | ECharts (ngx-echarts)                          |
-| Video       | HLS.js + WebSocket binary stream               |
+| Video       | HLS.js + WebSocket binary stream (Auto-reconnect) |
 | Export      | xlsx (Excel) + jsPDF (PDF reports)             |
 | Webcam      | ngx-webcam (face enrollment capture)           |
 | i18n        | ngx-translate (Thai / English)                 |
 | Toast       | ngx-toastr (notifications)                     |
 | Backend     | FastAPI (Python 3.12, fully async)              |
 | Database    | PostgreSQL 16 + pgvector                       |
-| Cache/Queue | Redis 7 (Pub/Sub + Task Queue)                 |
+| Cache/Queue | Redis 7 (Pub/Sub + Task Queue + fastapi-cache2)|
 | AI Runtime  | PyTorch nightly (CUDA 12.8), OpenCV, Ultralytics YOLO, InsightFace |
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
-| Auth        | JWT (python-jose) + bcrypt                     |
+| Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
 | Migration   | Alembic (Async)                                |
+| Monitoring  | Prometheus + Grafana (docker-compose)          |
 | Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 
 ## Project Structure
@@ -56,8 +57,8 @@ IVAP_CLOUD_PLATFORM/
 ├── frontend/                         # Angular 21 application (Zoneless + Signals)
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
-│   │   │   ├── models/               #   TypeScript interfaces (6 model files)
-│   │   │   ├── services/             #   API services (13: API + export + websocket + algorithm)
+│   │   │   ├── models/               #   TypeScript interfaces (7 model files incl. ai-studio)
+│   │   │   ├── services/             #   API services (14: API + export + websocket + algorithm + ai-studio)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
 │   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
@@ -74,7 +75,8 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── users/                #   User management + webcam face enrollment
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notification + AI config
-│   │   │   └── live-stream/          #   HLS + WebSocket dual-mode stream viewer
+│   │   │   ├── live-stream/          #   WebSocket stream viewer
+│   │   │   └── ai-studio/            #   AI Studio (Playground, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4
 │   ├── Dockerfile                    # Angular build + Nginx serve
 │   └── nginx.conf                    # SPA routing + API/WS proxy
@@ -89,13 +91,14 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── main.py                   # App entry point + lifespan
 │   │   ├── core/                     # Config, security, dependencies, exceptions
 │   │   ├── db/                       # SQLAlchemy engine & base classes
-│   │   ├── models/                   # ORM models (9 tables incl. algorithm_definitions)
+│   │   ├── models/                   # ORM models (12 tables incl. ai_studio)
 │   │   ├── schemas/                  # Pydantic v2 request/response schemas
-│   │   ├── services/                 # Business logic layer (12 services)
-│   │   ├── api/v1/endpoints/         # REST & WebSocket endpoints (10 routers)
+│   │   ├── services/                 # Business logic layer (14 services incl. ai_studio + dataset)
+│   │   ├── api/v1/endpoints/         # REST & WebSocket endpoints (11 routers incl. ai_studio)
 │   │   └── utils/                    # Image processing helpers
-│   ├── worker/                       # AI Worker (GPU inference)
-│   │   ├── main.py                   # Queue consumer + pipeline manager
+│   ├── worker/                       # AI Workers (GPU inference + training)
+│   │   ├── main.py                   # Inference queue consumer + pipeline manager
+│   │   ├── training_worker.py        # Training queue consumer (YOLO fine-tuning)
 │   │   ├── pipeline_runner.py        # RTSP capture + inference loop
 │   │   ├── config.py                 # Worker-specific settings
 │   │   ├── utils.py                  # Frame encoding, bounding box
@@ -238,6 +241,9 @@ pytest -v
 | `/app/events`                 | auth + tenant      | Event history            |
 | `/app/users`                  | auth + tenant      | User management          |
 | `/app/users/:id/face`         | auth + tenant      | Face enrollment          |
+| `/app/ai-studio/playground`   | auth + tenant      | Model Playground (test AI)|
+| `/app/ai-studio/datasets`     | auth + tenant      | Dataset Manager          |
+| `/app/ai-studio/training`     | auth + tenant      | Training Center          |
 | `/app/settings`               | auth + tenant      | Company settings         |
 | `/app/live/:pipelineId`       | auth + tenant      | Live video stream        |
 
@@ -277,6 +283,21 @@ pytest -v
 
 Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs.
 
+### AI Studio
+
+| Method | Endpoint                                  | Access     | Description                   |
+|--------|-------------------------------------------|------------|-------------------------------|
+| POST   | `/api/v1/ai-studio/playground/image`      | Any auth   | Run inference on uploaded image|
+| POST   | `/api/v1/ai-studio/datasets`              | Admin+     | Create dataset                |
+| GET    | `/api/v1/ai-studio/datasets`              | Any auth   | List datasets                 |
+| GET    | `/api/v1/ai-studio/datasets/{id}`         | Any auth   | Dataset detail + images       |
+| POST   | `/api/v1/ai-studio/datasets/{id}/images`  | Admin+     | Upload images to dataset      |
+| DELETE | `/api/v1/ai-studio/datasets/{id}`         | Admin+     | Delete dataset                |
+| POST   | `/api/v1/ai-studio/train`                 | Admin+     | Create training job           |
+| GET    | `/api/v1/ai-studio/train`                 | Any auth   | List training jobs            |
+| GET    | `/api/v1/ai-studio/train/{id}`            | Any auth   | Training job status + progress|
+| POST   | `/api/v1/ai-studio/train/{id}/cancel`     | Admin+     | Cancel training job           |
+
 ### WebSocket
 
 | Protocol | Endpoint                             | Description                   |
@@ -289,10 +310,11 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Multi-Tenant Architecture** -- Data isolation via `company_id` + Row-Level filtering
 - **Dynamic AI Pipeline** -- Pair any camera + AI model with custom JSONB configuration
 - **Face Recognition** -- pgvector `Vector(512)` for InsightFace face embeddings
-- **RBAC** -- Superadmin > Company Admin > User role hierarchy with JWT enforcement
-- **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub
-- **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N`
+- **RBAC & Security** -- Superadmin > Company Admin > User hierarchy, JWT enforcement, Rate Limiting (slowapi)
+- **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub and Auto-reconnect
+- **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N` with Heartbeat monitoring
 - **Notification System** -- LINE Notify + Webhook alerts, auto-triggered by `event_consumer.py` background task
+- **Data Retention** -- Automated background cleanup of old events and media files (>30 days)
 - **Event Pipeline** -- Worker publishes to Redis -> `event_consumer` persists to DB + sends notifications automatically
 - **Event Status Workflow** -- Events track pending/handled/dismissed status with `handled_by` and `handled_at`
 - **Alarm Picture Wall** -- Dashboard grid showing latest detection snapshots with confidence bars
@@ -303,17 +325,22 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Batch Camera Import** -- CSV upload to create multiple cameras at once via `POST /cameras/batch`
 - **Video Clip Recording** -- Worker saves MP4 clips on detection events, playable in event detail dialog
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
-- **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with marketplace UI, search, and detail dialogs
+- **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with Redis caching
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
+- **Frame Skipping Optimization** -- Separate `target_fps` (streaming) and `ai_fps` (inference) to reduce GPU load
 - **Zoneless + Signals** -- Angular 21 zoneless change detection with reactive Signals throughout all 23 components
 - **TailwindCSS v4** -- PostCSS-based with `.postcssrc.json`, separate CSS import for Angular compatibility
-- **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators
+- **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators, Skeleton Loaders, Route Animations
 - **Internationalization** -- Thai and English via ngx-translate
 - **Webcam Capture** -- Face enrollment via webcam or file upload with InsightFace vector extraction
 - **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events and users
 - **Dashboard Charts** -- ECharts bar/pie charts + per-camera online/offline status grid
 - **CRUD Dialogs** -- MatDialog forms for all entities (companies, locations, cameras, pipelines, users)
 - **Face Embedding** -- Auto-extracts 512-dim InsightFace vector via `embedding_service.py`
+- **Infrastructure Monitoring** -- Prometheus metrics endpoint + Grafana dashboard integrated in Docker Compose
+- **AI Studio: Model Playground** -- Upload image or use webcam to test AI models before deploying to cameras
+- **AI Studio: Dataset Manager** -- Create datasets, upload training images with multi-file support
+- **AI Studio: Training Center** -- Launch YOLO fine-tuning jobs with progress tracking, cancel support, and auto-deployment of trained models
 
 ## UI Design System (Cyber Dark SOC)
 
@@ -340,7 +367,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 
 ## Database Schema
 
-9 tables with UUID primary keys and `company_id` tenant isolation:
+12 tables with UUID primary keys and `company_id` tenant isolation:
 
 | Table              | Description                                    |
 |--------------------|------------------------------------------------|
@@ -353,6 +380,9 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `events`           | Detection events with payload and snapshots    |
 | `company_settings` | Notification and AI default configurations     |
 | `algorithm_definitions` | 103 built-in AI algorithms in 12 categories |
+| `datasets`         | Training datasets per company (AI Studio)      |
+| `dataset_images`   | Individual images within datasets              |
+| `training_jobs`    | Model training jobs with progress + metrics    |
 
 ## Environment Variables
 

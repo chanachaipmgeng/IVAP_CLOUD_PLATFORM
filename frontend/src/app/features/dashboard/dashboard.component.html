@@ -25,7 +25,7 @@
     <!-- Stat Cards -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
     <!-- Cameras -->
-    <div class="rounded-xl p-5 cyber-border cursor-pointer" style="background: var(--bg-card);">
+    <div class="rounded-xl p-5 cyber-border cursor-pointer hover:!border-cyan-500/30 transition-colors" style="background: var(--bg-card);" (click)="navigateTo('/app/cameras')">
       <div class="flex items-center justify-between mb-3">
         <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(6, 182, 212, 0.15);">
           <mat-icon style="color: var(--accent-cyan);">videocam</mat-icon>
@@ -40,7 +40,7 @@
     </div>
 
     <!-- Active Pipelines -->
-    <div class="rounded-xl p-5 cyber-border cursor-pointer" style="background: var(--bg-card);">
+    <div class="rounded-xl p-5 cyber-border cursor-pointer hover:!border-green-500/30 transition-colors" style="background: var(--bg-card);" (click)="navigateTo('/app/pipelines')">
       <div class="flex items-center justify-between mb-3">
         <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(16, 185, 129, 0.15);">
           <mat-icon style="color: var(--accent-green);">account_tree</mat-icon>
@@ -58,7 +58,7 @@
     </div>
 
     <!-- Events -->
-    <div class="rounded-xl p-5 cyber-border cursor-pointer" style="background: var(--bg-card);">
+    <div class="rounded-xl p-5 cyber-border cursor-pointer hover:!border-orange-500/30 transition-colors" style="background: var(--bg-card);" (click)="navigateTo('/app/events')">
       <div class="flex items-center justify-between mb-3">
         <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(245, 158, 11, 0.15);">
           <mat-icon style="color: var(--accent-orange);">notifications_active</mat-icon>
@@ -73,7 +73,7 @@
     </div>
 
     <!-- Users -->
-    <div class="rounded-xl p-5 cyber-border cursor-pointer" style="background: var(--bg-card);">
+    <div class="rounded-xl p-5 cyber-border cursor-pointer hover:!border-purple-500/30 transition-colors" style="background: var(--bg-card);" (click)="navigateTo('/app/users')">
       <div class="flex items-center justify-between mb-3">
         <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(139, 92, 246, 0.15);">
           <mat-icon style="color: var(--accent-purple);">group</mat-icon>

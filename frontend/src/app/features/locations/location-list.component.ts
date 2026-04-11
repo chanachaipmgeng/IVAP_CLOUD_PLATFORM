@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { ToastrService } from 'ngx-toastr';
 import { LocationService } from '../../core/services/location.service';
 import { LocationResponse } from '../../core/models';
 import { LocationDialogComponent } from './location-dialog.component';
@@ -17,13 +18,17 @@ import { LocationDialogComponent } from './location-dialog.component';
 export class LocationListComponent implements OnInit {
   private locationService = inject(LocationService);
   private dialog = inject(MatDialog);
+  private toastr = inject(ToastrService);
   locations = signal<LocationResponse[]>([]);
   displayedColumns = ['name', 'address', 'is_active', 'actions'];
 
   ngOnInit(): void { this.loadLocations(); }
 
   loadLocations(): void {
-    this.locationService.list().subscribe({ next: (data) => this.locations.set(data) });
+    this.locationService.list().subscribe({
+      next: (data) => this.locations.set(data),
+      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load locations', 'Error'),
+    });
   }
 
   openDialog(location?: LocationResponse): void {
@@ -32,6 +37,10 @@ export class LocationListComponent implements OnInit {
   }
 
   deleteLocation(id: string): void {
-    this.locationService.delete(id).subscribe({ next: () => this.loadLocations() });
+    if (!confirm('Are you sure you want to delete this location?')) return;
+    this.locationService.delete(id).subscribe({
+      next: () => { this.toastr.success('Location deleted', 'Success'); this.loadLocations(); },
+      error: (err) => this.toastr.error(err.error?.detail || 'Failed to delete location', 'Error'),
+    });
   }
 }

@@ -3,6 +3,8 @@ import json
 import logging
 import signal
 import sys
+import uuid
+import time
 
 import redis.asyncio as aioredis
 
@@ -17,9 +19,29 @@ logging.basicConfig(
 logger = logging.getLogger("worker")
 
 TASK_QUEUE_KEY = "ai_vision:task_queue"
+WORKER_ID = uuid.uuid4().hex
 
 active_pipelines: dict[str, asyncio.Task] = {}
 stop_events: dict[str, asyncio.Event] = {}
+
+async def heartbeat_task(redis_client: aioredis.Redis) -> None:
+    """Send heartbeat to Redis every 10 seconds."""
+    heartbeat_key = f"ai_vision:worker_heartbeat:{WORKER_ID}"
+    logger.info("Starting heartbeat task for worker %s", WORKER_ID)
+    while True:
+        try:
+            payload = json.dumps({
+                "worker_id": WORKER_ID,
+                "active_pipelines": len(active_pipelines),
+                "timestamp": time.time()
+            })
+            await redis_client.set(heartbeat_key, payload, ex=30)
+            await asyncio.sleep(10)
+        except asyncio.CancelledError:
+            break
+        except Exception:
+            logger.exception("Error in heartbeat task")
+            await asyncio.sleep(10)
 
 
 async def handle_start(task: dict, redis_client: aioredis.Redis) -> None:
@@ -138,12 +160,14 @@ async def main() -> None:
             pass
 
     task = asyncio.create_task(process_tasks(redis_client))
+    heartbeat = asyncio.create_task(heartbeat_task(redis_client))
 
     await shutdown_event.wait()
 
     task.cancel()
+    heartbeat.cancel()
     try:
-        await task
+        await asyncio.gather(task, heartbeat, return_exceptions=True)
     except asyncio.CancelledError:
         pass
 

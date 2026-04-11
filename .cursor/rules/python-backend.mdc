@@ -14,20 +14,44 @@ All database and Redis operations MUST use async/await.
 
 Endpoints delegate to service functions. No business logic in routers.
 
-## Service Files Map (12 services)
+## Service Files Map (18 services)
 
 - `user_service.py` -- User CRUD, auth, face image upload with vector extraction
 - `camera_service.py` -- Camera + AI Model CRUD (stream_url + protocol fields)
-- `vision_service.py` -- Pipeline CRUD + start/stop + resource check before enqueue
-- `location_service.py` -- Location CRUD
-- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count
+- `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB)
+- `location_service.py` -- Location CRUD (supports superadmin with optional company_id)
+- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin)
 - `setting_service.py` -- Company notification/AI config settings
 - `superadmin_service.py` -- Company management + global AI models
 - `redis_service.py` -- Pub/Sub, task queue, pipeline status cache
 - `embedding_service.py` -- InsightFace face vector extraction (512-dim)
 - `notification_service.py` -- LINE Notify + Webhook dispatch
-- `event_consumer.py` -- Background task: subscribes Redis events, persists to DB, triggers notifications
+- `event_consumer.py` -- Background task: subscribes Redis events, persists to DB (incl. clip_url), triggers notifications
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
+- `ai_studio_service.py` -- Playground inference (single image), Training job management (create, list, get, cancel, enqueue)
+- `dataset_service.py` -- Dataset CRUD + image upload management (YOLO folder structure: images/labels)
+- `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
+- `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator
+- `health_service.py` -- Enhanced health checks (DB, Redis, GPU) with parallel execution
+- `notification_providers.py` -- Pluggable notification channels (Email, SMS stub, Webhook, LINE Notify)
+
+## Middleware Stack
+
+Middlewares in `app/middlewares/` are registered in `main.py` (outermost first):
+- `SecurityHeadersMiddleware` -- OWASP headers (CSP, HSTS, X-Frame-Options), relaxed for Swagger
+- `APIHeadersMiddleware` -- X-API-Version, X-API-Server, X-Powered-By
+- `StructuredLoggingMiddleware` -- JSON request/response logs with request-id correlation
+- `RequestIDMiddleware` -- UUID X-Request-ID per request (accepts forwarded header)
+
+## Utils
+
+Utility modules in `app/utils/`:
+- `logging.py` -- JSON structured formatter + log helpers (log_request, log_response, log_error)
+- `metrics.py` -- Prometheus metric definitions (HTTP, DB, AI, WebSocket, pipeline gauges) + tracking helpers
+- `transaction.py` -- Async context managers for DB transactions and savepoints
+- `response_helpers.py` -- Standardised JSON envelopes (success_response, error_response, paginated_response)
+- `api_versioning.py` -- API version lifecycle registry with deprecation headers
+- `image_helpers.py` -- Base64/frame encode/decode, bounding box drawing (PIL)
 
 ## Algorithm Storehouse
 
@@ -52,3 +76,20 @@ Every query MUST include `company_id` filter. Use `_resolve_company_id()` for su
 ## Error Handling
 
 Use custom exceptions from `app.core.exceptions`.
+
+## Security & Performance (Production-Ready)
+
+- **Rate Limiting**: `slowapi` is used to prevent brute-force attacks. E.g., `@limiter.limit("5/minute")` on `/auth/login`.
+- **Caching**: `fastapi-cache2` with Redis backend is used to cache frequently accessed, rarely changed data. E.g., `@cache(expire=3600)` on `GET /algorithms`.
+- **Data Cleanup**: `data_cleanup.py` runs as a background task to automatically delete old events and media files (snapshots/clips) older than 30 days (configurable via `DATA_RETENTION_DAYS`).
+- **Monitoring**: `prometheus-fastapi-instrumentator` exposes the `/metrics` endpoint for Prometheus scraping.
+
+## AI Studio Module
+
+New endpoint group `/ai-studio` with 3 sub-sections:
+- **Playground**: `POST /ai-studio/playground/image` runs synchronous inference on uploaded image via YOLO detector
+- **Datasets**: CRUD for `datasets` table + multi-file image upload to `dataset_images` + storage in YOLO-compatible folder structure
+- **Training**: Create/list/get/cancel training jobs via `training_jobs` table. Jobs are enqueued to Redis `ai_vision:training_queue` for the Training Worker.
+- ORM models in `app/models/ai_studio.py`: `Dataset`, `DatasetImage`, `TrainingJob`
+- Schemas in `app/schemas/ai_studio_schema.py`
+- Migration: `alembic/versions/002_ai_studio.py`

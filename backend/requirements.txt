@@ -26,6 +26,9 @@ redis[hiredis]>=4.2.0
 slowapi==0.1.9
 fastapi-cache2[redis]>=0.2.2
 
+# Monitoring
+prometheus-fastapi-instrumentator==7.0.0
+
 # Image Processing
 numpy==2.2.1
 pillow==11.1.0

@@ -38,26 +38,24 @@ async def create_location(
 
 
 async def get_location(
-    db: AsyncSession, location_id: UUID, company_id: UUID
+    db: AsyncSession, location_id: UUID, company_id: UUID | None
 ) -> Location:
-    result = await db.execute(
-        select(Location).where(
-            Location.id == location_id,
-            Location.company_id == company_id,
-        )
-    )
+    stmt = select(Location).where(Location.id == location_id)
+    if company_id is not None:
+        stmt = stmt.where(Location.company_id == company_id)
+    result = await db.execute(stmt)
     location = result.scalar_one_or_none()
     if location is None:
         raise NotFoundException(detail="Location not found")
     return location
 
 
-async def list_locations(db: AsyncSession, company_id: UUID) -> list[Location]:
-    result = await db.execute(
-        select(Location)
-        .where(Location.company_id == company_id)
-        .order_by(Location.created_at.desc())
-    )
+async def list_locations(db: AsyncSession, company_id: UUID | None) -> list[Location]:
+    stmt = select(Location)
+    if company_id is not None:
+        stmt = stmt.where(Location.company_id == company_id)
+    stmt = stmt.order_by(Location.created_at.desc())
+    result = await db.execute(stmt)
     return list(result.scalars().all())
 
 
@@ -65,7 +63,7 @@ async def update_location(
     db: AsyncSession,
     location_id: UUID,
     data: LocationUpdate,
-    company_id: UUID,
+    company_id: UUID | None,
 ) -> Location:
     location = await get_location(db, location_id, company_id)
     update_data = data.model_dump(exclude_unset=True)
@@ -77,7 +75,7 @@ async def update_location(
 
 
 async def delete_location(
-    db: AsyncSession, location_id: UUID, company_id: UUID
+    db: AsyncSession, location_id: UUID, company_id: UUID | None
 ) -> None:
     location = await get_location(db, location_id, company_id)
     await db.delete(location)

@@ -3,6 +3,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { CompanyService } from '../../../core/services/company.service';
@@ -13,7 +14,7 @@ import { DatePipe } from '@angular/common';
 @Component({
   selector: 'app-company-management',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, DatePipe],
+  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule, DatePipe],
   templateUrl: './company-management.component.html',
 })
 export class CompanyManagementComponent implements OnInit {
@@ -40,5 +41,15 @@ export class CompanyManagementComponent implements OnInit {
   openDialog(company?: CompanyResponse): void {
     this.dialog.open(CompanyDialogComponent, { width: '500px', data: company ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadCompanies(); });
+  }
+
+  toggleActive(company: CompanyResponse): void {
+    this.companyService.update(company.id, { is_active: !company.is_active }).subscribe({
+      next: () => {
+        this.toastr.success(company.is_active ? 'Company suspended' : 'Company activated', 'Success');
+        this.loadCompanies();
+      },
+      error: (err) => this.toastr.error(err.error?.detail || 'Failed to update company', 'Error'),
+    });
   }
 }

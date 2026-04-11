@@ -1,0 +1,88 @@
+"""
+Pluggable notification providers – a common interface with concrete
+implementations for Email, SMS (stub), Webhook and LINE Notify.
+"""
+
+import logging
+import smtplib
+from datetime import datetime, timezone
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from typing import Any, Dict
+
+import httpx
+
+logger = logging.getLogger(__name__)
+
+
+class NotificationProvider:
+    """Abstract base for notification channels."""
+
+    async def send(
+        self, recipient: str, subject: str, message: str, **kwargs: Any
+    ) -> Dict[str, Any]:
+        raise NotImplementedError
+
+
+class EmailProvider(NotificationProvider):
+    def __init__(self, smtp_server: str, smtp_port: int, username: str, password: str):
+        self.smtp_server = smtp_server
+        self.smtp_port = smtp_port
+        self.username = username
+        self.password = password
+
+    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+        try:
+            msg = MIMEMultipart("alternative")
+            msg["From"] = self.username
+            msg["To"] = recipient
+            msg["Subject"] = subject
+            msg.attach(MIMEText(message, "plain", "utf-8"))
+            html = kwargs.get("html_body")
+            if html:
+                msg.attach(MIMEText(html, "html", "utf-8"))
+            with smtplib.SMTP(self.smtp_server, self.smtp_port) as server:
+                server.starttls()
+                server.login(self.username, self.password)
+                server.send_message(msg)
+            return {"success": True, "provider": "email"}
+        except Exception as exc:
+            logger.error("Email send failed: %s", exc)
+            return {"success": False, "provider": "email", "error": str(exc)}
+
+
+class SMSProvider(NotificationProvider):
+    """Stub – replace with a real SMS gateway integration."""
+
+    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+        logger.info("[SMS stub] to=%s message=%s", recipient, message)
+        return {"success": True, "provider": "sms"}
+
+
+class WebhookProvider(NotificationProvider):
+    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+        try:
+            payload = {"subject": subject, "message": message, **kwargs.get("data", {})}
+            async with httpx.AsyncClient(timeout=10) as client:
+                resp = await client.post(recipient, json=payload)
+            return {"success": resp.status_code < 400, "provider": "webhook", "status": resp.status_code}
+        except Exception as exc:
+            logger.error("Webhook failed: %s", exc)
+            return {"success": False, "provider": "webhook", "error": str(exc)}
+
+
+class LineNotifyProvider(NotificationProvider):
+    def __init__(self, token: str):
+        self.token = token
+
+    async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
+        try:
+            url = "https://notify-api.line.me/api/notify"
+            headers = {"Authorization": f"Bearer {self.token}"}
+            body = f"{subject}\n{message}" if subject else message
+            async with httpx.AsyncClient(timeout=10) as client:
+                resp = await client.post(url, headers=headers, data={"message": body})
+            return {"success": resp.status_code == 200, "provider": "line", "status": resp.status_code}
+        except Exception as exc:
+            logger.error("LINE Notify failed: %s", exc)
+            return {"success": False, "provider": "line", "error": str(exc)}

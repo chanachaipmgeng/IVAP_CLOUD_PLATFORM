@@ -5,16 +5,21 @@ const TOKEN_KEY = 'access_token';
 
 @Injectable({ providedIn: 'root' })
 export class TokenService {
-  saveToken(token: string): void {
-    localStorage.setItem(TOKEN_KEY, token);
+  saveToken(token: string, remember = true): void {
+    if (remember) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      sessionStorage.setItem(TOKEN_KEY, token);
+    }
   }
 
   getToken(): string | null {
-    return localStorage.getItem(TOKEN_KEY);
+    return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
   }
 
   removeToken(): void {
     localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
   }
 
   decodeToken(): TokenPayload | null {
