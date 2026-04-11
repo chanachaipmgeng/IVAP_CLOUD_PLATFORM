@@ -5,8 +5,10 @@ import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog } from '@angular/material/dialog';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { PipelineResponse } from '../../core/models';
+import { PipelineDialogComponent } from './pipeline-dialog.component';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -16,17 +18,19 @@ import { PipelineResponse } from '../../core/models';
 })
 export class PipelineListComponent implements OnInit {
   private pipelineService = inject(PipelineService);
+  private dialog = inject(MatDialog);
   pipelines: PipelineResponse[] = [];
   displayedColumns = ['camera_id', 'model_id', 'status', 'actions'];
 
-  ngOnInit(): void {
-    this.loadPipelines();
-  }
+  ngOnInit(): void { this.loadPipelines(); }
 
   loadPipelines(): void {
-    this.pipelineService.list().subscribe({
-      next: (data) => (this.pipelines = data),
-    });
+    this.pipelineService.list().subscribe({ next: (data) => (this.pipelines = data) });
+  }
+
+  openDialog(pipeline?: PipelineResponse): void {
+    this.dialog.open(PipelineDialogComponent, { width: '550px', data: pipeline ?? null })
+      .afterClosed().subscribe((result) => { if (result) this.loadPipelines(); });
   }
 
   startPipeline(id: string): void {

@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { DatePipe } from '@angular/common';
 import { Subscription } from 'rxjs';
 import Hls from 'hls.js';
 import { WebSocketService } from '../../core/services/websocket.service';
@@ -14,7 +15,7 @@ type StreamMode = 'websocket' | 'hls';
 @Component({
   selector: 'app-live-stream',
   standalone: true,
-  imports: [SlicePipe, UpperCasePipe, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule],
+  imports: [SlicePipe, UpperCasePipe, DatePipe, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule],
   templateUrl: './live-stream.component.html',
 })
 export class LiveStreamComponent implements OnInit, OnDestroy {
@@ -30,10 +31,30 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   connected = false;
   mode: StreamMode = 'websocket';
   hlsUrl = '';
+  detectionEvents: { event_type: string; confidence: number; timestamp: Date }[] = [];
+  totalDetections = 0;
+  private eventSubscription: Subscription | null = null;
 
   ngOnInit(): void {
     this.pipelineId = this.route.snapshot.paramMap.get('pipelineId')!;
     this.connectWebSocket();
+    this.subscribeEvents();
+  }
+
+  private subscribeEvents(): void {
+    this.eventSubscription = this.wsService.connectEvents().subscribe({
+      next: (event: Record<string, unknown>) => {
+        if (event['pipeline_id'] === this.pipelineId) {
+          this.totalDetections++;
+          this.detectionEvents.unshift({
+            event_type: event['event_type'] as string,
+            confidence: event['confidence'] as number,
+            timestamp: new Date(),
+          });
+          if (this.detectionEvents.length > 10) this.detectionEvents.pop();
+        }
+      },
+    });
   }
 
   switchMode(newMode: StreamMode): void {
@@ -95,5 +116,6 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.disconnect();
+    this.eventSubscription?.unsubscribe();
   }
 }

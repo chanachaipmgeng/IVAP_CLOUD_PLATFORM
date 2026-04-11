@@ -1,0 +1,89 @@
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { ToastrService } from 'ngx-toastr';
+import { CameraService } from '../../core/services/camera.service';
+import { LocationService } from '../../core/services/location.service';
+import { TokenService } from '../../core/services/token.service';
+import { CameraResponse, LocationResponse } from '../../core/models';
+
+@Component({
+  selector: 'app-camera-dialog',
+  standalone: true,
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule],
+  template: `
+    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? 'Edit Camera' : 'Add Camera' }}</h2>
+    <mat-dialog-content>
+      <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
+        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Camera Name</label>
+        <mat-form-field appearance="outline"><input matInput formControlName="name" placeholder="Front Gate Cam"></mat-form-field>
+
+        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">RTSP URL</label>
+        <mat-form-field appearance="outline"><input matInput formControlName="rtsp_url" placeholder="rtsp://192.168.1.100:554/stream1"></mat-form-field>
+
+        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Location</label>
+        <mat-form-field appearance="outline">
+          <mat-select formControlName="location_id" placeholder="Select location">
+            <mat-option [value]="null">-- None --</mat-option>
+            @for (loc of locations; track loc.id) {
+              <mat-option [value]="loc.id">{{ loc.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Description</label>
+        <mat-form-field appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
+      </form>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
+      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving" class="!rounded-xl"
+              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+        {{ saving ? 'Saving...' : 'Save' }}
+      </button>
+    </mat-dialog-actions>
+  `,
+})
+export class CameraDialogComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  private dialogRef = inject(MatDialogRef<CameraDialogComponent>);
+  private cameraService = inject(CameraService);
+  private locationService = inject(LocationService);
+  private tokenService = inject(TokenService);
+  private toastr = inject(ToastrService);
+  data: CameraResponse | null = inject(MAT_DIALOG_DATA);
+  saving = false;
+  locations: LocationResponse[] = [];
+
+  form = this.fb.nonNullable.group({
+    name: [this.data?.name ?? '', Validators.required],
+    rtsp_url: [this.data?.rtsp_url ?? '', Validators.required],
+    location_id: [this.data?.location_id ?? null],
+    description: [this.data?.description ?? ''],
+  });
+
+  ngOnInit(): void {
+    this.locationService.list().subscribe({ next: (locs) => (this.locations = locs) });
+  }
+
+  save(): void {
+    if (this.form.invalid) return;
+    this.saving = true;
+    const raw = this.form.getRawValue();
+    const companyId = this.data?.company_id ?? this.tokenService.getCompanyId() ?? '';
+
+    const obs = this.data
+      ? this.cameraService.update(this.data.id, { name: raw.name, rtsp_url: raw.rtsp_url, location_id: raw.location_id ?? undefined, description: raw.description })
+      : this.cameraService.create({ name: raw.name, rtsp_url: raw.rtsp_url, company_id: companyId, location_id: raw.location_id ?? undefined, description: raw.description });
+
+    obs.subscribe({
+      next: (result) => { this.toastr.success('Camera saved', 'Success'); this.dialogRef.close(result); },
+      error: (err) => { this.saving = false; this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+    });
+  }
+}

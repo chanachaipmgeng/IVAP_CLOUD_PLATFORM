@@ -149,15 +149,25 @@ async def soft_delete_user(
 async def upload_face_embedding(
     db: AsyncSession,
     user_id: UUID,
-    embedding_data: bytes,
+    image_bytes: bytes,
     current_user: User,
 ) -> User:
+    from app.core.exceptions import BadRequestException
+    from app.services.embedding_service import extract_embedding
+
     user = await get_user_by_id(db, user_id)
 
     if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
         raise ForbiddenException(detail="Cannot update users from another company")
 
-    user.face_embedding = embedding_data
+    embedding = extract_embedding(image_bytes)
+    if embedding is None:
+        raise BadRequestException(
+            detail="No face detected in image, or InsightFace not available. "
+            "Please upload a clear frontal face photo."
+        )
+
+    user.face_embedding = embedding
     await db.flush()
     await db.refresh(user)
     return user

@@ -4,7 +4,7 @@
       <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Pipelines</h1>
       <p class="text-sm mt-1" style="color: var(--text-muted);">Camera + AI Model pairings for video analysis</p>
     </div>
-    <button mat-flat-button class="!rounded-xl !px-5 !h-10"
+    <button mat-flat-button class="!rounded-xl !px-5 !h-10" (click)="openDialog()"
             style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
       <mat-icon class="!text-lg mr-1">add_circle</mat-icon> New Pipeline
     </button>
@@ -55,7 +55,7 @@
                 <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon>
               </a>
             }
-            <button mat-icon-button class="hover:!bg-white/5"><mat-icon style="color: var(--text-muted);">edit</mat-icon></button>
+            <button mat-icon-button class="hover:!bg-white/5" (click)="openDialog(row)"><mat-icon style="color: var(--text-muted);">edit</mat-icon></button>
           </div>
         </td>
       </ng-container>

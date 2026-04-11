@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { EChartsOption } from 'echarts';
 import { CameraService } from '../../core/services/camera.service';
+import { CameraResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { EventService } from '../../core/services/event.service';
 import { UserService } from '../../core/services/user.service';
@@ -23,6 +24,7 @@ export class DashboardComponent implements OnInit {
   private tokenService = inject(TokenService);
 
   cameraCount = 0;
+  cameras: CameraResponse[] = [];
   activePipelines = 0;
   eventsToday = 0;
   userCount = 0;
@@ -34,7 +36,7 @@ export class DashboardComponent implements OnInit {
     const companyId = this.tokenService.getCompanyId() ?? undefined;
 
     this.cameraService.list(companyId).subscribe({
-      next: (cameras) => (this.cameraCount = cameras.length),
+      next: (cameras) => { this.cameras = cameras; this.cameraCount = cameras.length; },
     });
 
     this.pipelineService.list(companyId).subscribe({

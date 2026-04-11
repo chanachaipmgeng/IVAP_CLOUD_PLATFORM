@@ -64,15 +64,40 @@
     </div>
   </div>
 
-  <!-- Stream Info Bar -->
-  <div class="flex items-center gap-4 text-xs" style="color: var(--text-muted);">
-    <div class="flex items-center gap-1">
-      <mat-icon class="!text-sm !w-4 !h-4">router</mat-icon>
-      Mode: <span style="color: var(--accent-cyan);">{{ mode | uppercase }}</span>
+  <!-- Detection Metadata Panel -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <!-- Stats -->
+    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+      <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Total Detections</p>
+      <p class="text-3xl font-bold" style="color: var(--accent-cyan);">{{ totalDetections }}</p>
     </div>
-    <div class="flex items-center gap-1">
-      <mat-icon class="!text-sm !w-4 !h-4">fingerprint</mat-icon>
-      Pipeline: <span class="font-mono" style="color: var(--text-secondary);">{{ pipelineId }}</span>
+
+    <!-- Stream Info -->
+    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+      <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Stream Info</p>
+      <div class="space-y-1 text-xs">
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Mode</span><span style="color: var(--accent-cyan);">{{ mode | uppercase }}</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Pipeline</span><span class="font-mono" style="color: var(--text-secondary);">{{ pipelineId | slice:0:12 }}...</span></div>
+        <div class="flex justify-between"><span style="color: var(--text-muted);">Status</span><span [style.color]="connected ? 'var(--accent-green)' : 'var(--accent-red)'">{{ connected ? 'Connected' : 'Disconnected' }}</span></div>
+      </div>
+    </div>
+
+    <!-- Latest Events -->
+    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+      <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Latest Alerts</p>
+      @if (detectionEvents.length === 0) {
+        <p class="text-xs" style="color: var(--text-muted);">No detections yet</p>
+      }
+      <div class="space-y-1.5 max-h-32 overflow-auto">
+        @for (evt of detectionEvents; track evt.timestamp) {
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background: var(--accent-orange);"></div>
+            <span class="truncate" style="color: var(--text-primary);">{{ evt.event_type }}</span>
+            <span class="ml-auto flex-shrink-0" style="color: var(--accent-green);">{{ (evt.confidence * 100).toFixed(0) }}%</span>
+            <span class="flex-shrink-0 font-mono" style="color: var(--text-muted);">{{ evt.timestamp | date:'HH:mm:ss' }}</span>
+          </div>
+        }
+      </div>
     </div>
   </div>
 </div>

@@ -77,6 +77,32 @@
     </div>
   </div>
 
+  <!-- Camera Status -->
+  @if (cameras.length > 0) {
+    <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Camera Status</h3>
+          <p class="text-xs" style="color: var(--text-muted);">Real-time monitoring of all cameras</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        @for (cam of cameras; track cam.id) {
+          <div class="rounded-lg p-3 flex items-center gap-3" style="background: var(--bg-input); border: 1px solid var(--border-color);">
+            <div class="w-2 h-2 rounded-full flex-shrink-0" [class]="cam.is_active ? 'animate-pulse-glow' : ''"
+                 [style.background]="cam.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></div>
+            <div class="min-w-0">
+              <p class="text-xs font-medium truncate" style="color: var(--text-primary);">{{ cam.name }}</p>
+              <p class="text-[10px]" [style.color]="cam.is_active ? 'var(--accent-green)' : 'var(--accent-red)'">
+                {{ cam.is_active ? 'Online' : 'Offline' }}
+              </p>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
   <!-- Charts -->
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Event Activity -->
