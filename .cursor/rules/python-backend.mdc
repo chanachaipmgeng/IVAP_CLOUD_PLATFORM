@@ -29,9 +29,9 @@ async def create_camera(data: CameraCreate, db: DBSession, current_user: Current
     return await camera_service.create_camera(db, data, current_user)
 ```
 
-## Service Files Map
+## Service Files Map (10 services)
 
-- `user_service.py` -- User CRUD, auth, face embedding upload
+- `user_service.py` -- User CRUD, auth, face image upload with vector extraction
 - `camera_service.py` -- Camera + AI Model CRUD
 - `vision_service.py` -- Pipeline CRUD + start/stop (Redis task queue)
 - `location_service.py` -- Location CRUD
@@ -39,6 +39,8 @@ async def create_camera(data: CameraCreate, db: DBSession, current_user: Current
 - `setting_service.py` -- Company notification/AI config settings
 - `superadmin_service.py` -- Company management + global AI models
 - `redis_service.py` -- Pub/Sub, task queue, pipeline status cache
+- `embedding_service.py` -- InsightFace face vector extraction (512-dim) from images
+- `notification_service.py` -- LINE Notify + Webhook dispatch for detection events
 
 ## Multi-Tenant Enforcement
 

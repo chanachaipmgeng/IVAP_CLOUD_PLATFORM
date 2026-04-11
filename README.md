@@ -249,13 +249,16 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **RBAC** -- Superadmin > Company Admin > User role hierarchy with JWT enforcement
 - **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub
 - **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N`
-- **Notification System** -- Company-level LINE Notify and webhook configuration
-- **Event History** -- Queryable event log with Excel/PDF export
+- **Notification System** -- LINE Notify + Webhook alerts via `notification_service.py`
+- **Event History** -- Queryable event log with Excel/PDF export + snapshot image viewer
 - **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators
 - **Internationalization** -- Thai and English via ngx-translate
-- **Webcam Capture** -- Face enrollment via webcam or file upload
+- **Webcam Capture** -- Face enrollment via webcam or file upload with InsightFace vector extraction
 - **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events and users
-- **Dashboard Charts** -- ECharts bar/pie charts with real-time data from API
+- **Dashboard Charts** -- ECharts bar/pie charts + per-camera online/offline status grid
+- **CRUD Dialogs** -- MatDialog forms for all entities (companies, locations, cameras, pipelines, users)
+- **Live Stream Analytics** -- Real-time detection count + latest alerts panel alongside video
+- **Face Embedding** -- Auto-extracts 512-dim InsightFace vector from uploaded images via `embedding_service.py`
 
 ## UI Design System (Cyber Dark SOC)
 
@@ -273,7 +276,10 @@ The frontend uses a unified dark theme inspired by Security Operation Centers:
 | Form labels         | `text-xs font-semibold uppercase tracking-wider`           |
 | Cards               | `var(--bg-card)` + `cyber-border` (glow on hover)         |
 | Login               | Split-screen: animated orbs left + form right              |
-| Live stream         | Corner brackets, REC badge, timestamp overlay              |
+| Live stream         | Corner brackets, REC badge, timestamp overlay, metadata panel |
+| CRUD dialogs        | MatDialog with labeled fields, save/cancel, toastr feedback |
+| Event detail        | Snapshot image viewer + JSON payload display in dialog     |
+| Camera grid         | Card view with thumbnail placeholder + table/grid toggle   |
 
 Color accents by context: cyan (general), purple (admin/AI), green (active/success), orange (warnings), red (errors/stop).
 
