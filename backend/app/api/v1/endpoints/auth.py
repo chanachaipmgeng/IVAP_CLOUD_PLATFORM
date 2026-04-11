@@ -1,0 +1,31 @@
+from fastapi import APIRouter, Depends
+
+from app.core.dependencies import CurrentUser, DBSession, require_role
+from app.models.user import User
+from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse
+from app.services import user_service
+
+router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.post("/login", response_model=Token)
+async def login(data: UserLogin, db: DBSession):
+    return await user_service.authenticate_user(db, data.email, data.password)
+
+
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=201,
+)
+async def register(
+    data: UserCreate,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin")),
+):
+    return await user_service.create_user(db, data, current_user)
+
+
+@router.get("/me", response_model=UserResponse)
+async def get_current_user_info(current_user: CurrentUser):
+    return current_user

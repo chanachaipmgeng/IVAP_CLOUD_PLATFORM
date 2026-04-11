@@ -1,0 +1,149 @@
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+
+# ── Company ──
+
+class CompanyCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9\-]+$")
+    description: str | None = None
+
+
+class CompanyUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = None
+    is_active: bool | None = None
+
+
+class CompanyResponse(BaseModel):
+    id: UUID
+    name: str
+    slug: str
+    description: str | None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# ── Location ──
+
+class LocationCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    address: str | None = None
+    company_id: UUID
+
+
+class LocationUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    address: str | None = None
+    is_active: bool | None = None
+
+
+class LocationResponse(BaseModel):
+    id: UUID
+    company_id: UUID
+    name: str
+    address: str | None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# ── Camera ──
+
+class CameraCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    rtsp_url: str = Field(min_length=1)
+    description: str | None = None
+    company_id: UUID
+    location_id: UUID | None = None
+
+
+class CameraUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    rtsp_url: str | None = None
+    description: str | None = None
+    location_id: UUID | None = None
+    is_active: bool | None = None
+
+
+class CameraResponse(BaseModel):
+    id: UUID
+    company_id: UUID
+    location_id: UUID | None
+    name: str
+    rtsp_url: str
+    description: str | None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# ── AI Model ──
+
+class AIModelCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    model_type: str = Field(min_length=1, max_length=50)
+    file_path: str | None = None
+    version: str | None = None
+    config: dict[str, Any] | None = None
+    company_id: UUID
+
+
+class AIModelUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    file_path: str | None = None
+    version: str | None = None
+    config: dict[str, Any] | None = None
+    is_active: bool | None = None
+
+
+class AIModelResponse(BaseModel):
+    id: UUID
+    company_id: UUID
+    name: str
+    model_type: str
+    file_path: str | None
+    version: str | None
+    config: dict[str, Any] | None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# ── Pipeline ──
+
+class PipelineCreate(BaseModel):
+    camera_id: UUID
+    model_id: UUID
+    ai_config: dict[str, Any] | None = None
+
+
+class PipelineUpdate(BaseModel):
+    ai_config: dict[str, Any] | None = None
+    is_active: bool | None = None
+
+
+class PipelineResponse(BaseModel):
+    id: UUID
+    camera_id: UUID
+    model_id: UUID
+    ai_config: dict[str, Any] | None
+    is_active: bool
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}

@@ -1,0 +1,34 @@
+---
+description: IVAP Cloud Platform project overview and architecture context
+alwaysApply: true
+---
+
+# IVAP Cloud Platform
+
+Multi-Tenant SaaS platform for AI-powered CCTV video analytics.
+
+## Architecture
+
+- **Backend**: FastAPI (Python 3.12, fully async)
+- **Database**: PostgreSQL 16 + pgvector extension
+- **Cache/Queue**: Redis (Pub/Sub for video streaming, task queue for workers)
+- **Frontend**: Angular (planned)
+- **AI Workers**: Separate Python processes consuming from Redis queue
+
+## Multi-Tenant Design
+
+Every table uses `company_id` as a tenant discriminator. All queries MUST filter by `company_id` to enforce data isolation. Superadmin users have `company_id = NULL` and can access all tenants.
+
+## Role Hierarchy
+
+1. `superadmin` — Platform-wide access, can manage all companies
+2. `company_admin` — Manages cameras, models, users within their company
+3. `user` — Read-only access within their company
+
+## Key Conventions
+
+- Use UUID for all primary keys
+- Use JSONB for flexible AI configuration storage
+- All database operations must be async (asyncpg + SQLAlchemy async)
+- Business logic lives in `app/services/`, not in endpoints
+- Endpoints are thin wrappers that call service functions

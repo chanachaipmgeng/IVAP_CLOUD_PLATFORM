@@ -1,0 +1,86 @@
+import uuid
+
+from sqlalchemy import Boolean, ForeignKey, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+
+class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "cameras"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    location_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("locations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    rtsp_url: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    company: Mapped["Company"] = relationship(back_populates="cameras")  # noqa: F821
+    location: Mapped["Location | None"] = relationship(back_populates="cameras")  # noqa: F821
+    pipelines: Mapped[list["Pipeline"]] = relationship(
+        back_populates="camera", cascade="all, delete-orphan"
+    )
+
+
+class AIModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "ai_models"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    model_type: Mapped[str] = mapped_column(
+        String(50), nullable=False
+    )
+    file_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    company: Mapped["Company"] = relationship(back_populates="ai_models")  # noqa: F821
+    pipelines: Mapped[list["Pipeline"]] = relationship(
+        back_populates="ai_model", cascade="all, delete-orphan"
+    )
+
+
+class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "pipelines"
+
+    camera_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("cameras.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ai_models.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    ai_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="stopped", nullable=False
+    )
+
+    camera: Mapped["Camera"] = relationship(back_populates="pipelines")
+    ai_model: Mapped["AIModel"] = relationship(back_populates="pipelines")
+    events: Mapped[list["Event"]] = relationship(  # noqa: F821
+        back_populates="pipeline", cascade="all, delete-orphan"
+    )

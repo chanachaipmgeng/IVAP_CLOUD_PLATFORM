@@ -1,0 +1,41 @@
+---
+description: Testing conventions for the backend
+globs: backend/tests/**/*.py
+alwaysApply: false
+---
+
+# Testing Standards
+
+## Framework
+
+Use `pytest` with `pytest-asyncio`. All test functions must be `async` and decorated with `@pytest.mark.asyncio`.
+
+## Test Database
+
+Tests use SQLite (aiosqlite) via dependency override in `conftest.py`. Never connect to the production database in tests.
+
+## Fixtures
+
+Use fixtures from `conftest.py`: `client`, `db_session`, `test_company`, `superadmin_user`, `company_admin_user`, `normal_user`.
+
+Use `get_auth_headers(user)` to generate JWT auth headers for requests.
+
+## Test Structure
+
+```python
+@pytest.mark.asyncio
+async def test_create_camera(client: AsyncClient, superadmin_user: User, test_company):
+    headers = get_auth_headers(superadmin_user)
+    response = await client.post("/api/v1/cameras", headers=headers, json={...})
+    assert response.status_code == 201
+    data = response.json()
+    assert data["name"] == "expected"
+```
+
+## What to Test
+
+- Happy path for each endpoint
+- Authentication (401 for missing token)
+- Authorization (403 for wrong role)
+- Validation (422 for bad input)
+- Multi-tenant isolation (cannot access other company's data)

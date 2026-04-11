@@ -1,0 +1,45 @@
+---
+description: REST API endpoint conventions and patterns
+globs: backend/app/api/**/*.py
+alwaysApply: false
+---
+
+# API Endpoint Conventions
+
+## URL Structure
+
+All endpoints are versioned under `/api/v1/`. Use plural nouns for resources.
+
+```
+POST   /api/v1/cameras          — Create
+GET    /api/v1/cameras          — List
+GET    /api/v1/cameras/{id}     — Detail
+PUT    /api/v1/cameras/{id}     — Update
+DELETE /api/v1/cameras/{id}     — Delete
+```
+
+## Authentication
+
+Use dependency injection for auth. Use `CurrentUser` for read endpoints, `require_role()` for write endpoints.
+
+```python
+# Read — any authenticated user
+async def list_cameras(current_user: CurrentUser): ...
+
+# Write — specific roles only
+async def create_camera(
+    current_user: User = Depends(require_role("superadmin", "company_admin"))
+): ...
+```
+
+## Response Models
+
+Always specify `response_model` on endpoints. Use `status_code=201` for creation endpoints, `status_code=204` for deletes that return no body.
+
+## Query Parameters
+
+Use `Query()` with validation for list endpoints: `skip`, `limit`, `company_id`.
+
+## WebSocket
+
+WebSocket endpoints authenticate via `?token=` query parameter. Always handle `WebSocketDisconnect` gracefully.

@@ -1,0 +1,38 @@
+---
+description: SQLAlchemy model and migration conventions
+globs: backend/app/models/**/*.py
+alwaysApply: false
+---
+
+# Database Model Conventions
+
+## Base Classes
+
+All models must inherit from `UUIDPrimaryKeyMixin`, `TimestampMixin`, and `Base` (from `app.db.base`).
+
+```python
+class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "my_models"
+```
+
+## Foreign Keys
+
+- Always include `ondelete` clause: `CASCADE` for owned relations, `SET NULL` for optional refs
+- Always add `index=True` on foreign key columns
+- Use `UUID(as_uuid=True)` for all UUID foreign keys
+
+## Relationships
+
+- Define relationships on both sides with `back_populates`
+- Use `cascade="all, delete-orphan"` on the parent side
+- Use `selectinload()` for eager loading in service queries
+
+## Naming
+
+- Table names: plural snake_case (`users`, `ai_models`, `pipelines`)
+- Column names: snake_case (`company_id`, `rtsp_url`)
+- Model classes: PascalCase singular (`User`, `AIModel`, `Pipeline`)
+
+## Migrations
+
+Run `alembic revision --autogenerate -m "description"` after model changes. Always review generated migrations before applying.

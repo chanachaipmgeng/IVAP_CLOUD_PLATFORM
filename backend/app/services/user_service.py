@@ -1,0 +1,146 @@
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import (
+    ConflictException,
+    ForbiddenException,
+    NotFoundException,
+    UnauthorizedException,
+)
+from app.core.security import create_access_token, hash_password, verify_password
+from app.models.user import User, UserRole
+from app.schemas.user_schema import Token, UserCreate, UserUpdate
+
+
+async def create_user(db: AsyncSession, data: UserCreate, current_user: User | None = None) -> User:
+    if data.role == UserRole.SUPERADMIN and (
+        current_user is None or current_user.role != UserRole.SUPERADMIN
+    ):
+        raise ForbiddenException(detail="Only superadmin can create superadmin accounts")
+
+    if data.company_id:
+        existing = await db.execute(
+            select(User).where(
+                User.email == data.email,
+                User.company_id == data.company_id,
+            )
+        )
+        if existing.scalar_one_or_none():
+            raise ConflictException(detail="Email already registered in this company")
+    else:
+        existing = await db.execute(
+            select(User).where(
+                User.email == data.email,
+                User.company_id.is_(None),
+            )
+        )
+        if existing.scalar_one_or_none():
+            raise ConflictException(detail="Email already registered")
+
+    user = User(
+        email=data.email,
+        hashed_password=hash_password(data.password),
+        full_name=data.full_name,
+        role=data.role,
+        company_id=data.company_id,
+    )
+    db.add(user)
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def authenticate_user(db: AsyncSession, email: str, password: str) -> Token:
+    result = await db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+
+    if user is None or not verify_password(password, user.hashed_password):
+        raise UnauthorizedException(detail="Incorrect email or password")
+
+    if not user.is_active:
+        raise ForbiddenException(detail="User account is disabled")
+
+    access_token = create_access_token(
+        user_id=user.id,
+        company_id=user.company_id,
+        role=user.role,
+    )
+    return Token(access_token=access_token)
+
+
+async def get_user_by_id(db: AsyncSession, user_id: UUID, company_id: UUID | None = None) -> User:
+    query = select(User).where(User.id == user_id)
+    if company_id:
+        query = query.where(User.company_id == company_id)
+
+    result = await db.execute(query)
+    user = result.scalar_one_or_none()
+    if user is None:
+        raise NotFoundException(detail="User not found")
+    return user
+
+
+async def get_users_by_company(
+    db: AsyncSession,
+    company_id: UUID,
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[User], int]:
+    count_result = await db.execute(
+        select(func.count()).select_from(User).where(User.company_id == company_id)
+    )
+    total = count_result.scalar_one()
+
+    result = await db.execute(
+        select(User)
+        .where(User.company_id == company_id)
+        .order_by(User.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    users = list(result.scalars().all())
+    return users, total
+
+
+async def update_user(
+    db: AsyncSession,
+    user_id: UUID,
+    data: UserUpdate,
+    current_user: User,
+) -> User:
+    user = await get_user_by_id(db, user_id)
+
+    if current_user.role == UserRole.COMPANY_ADMIN:
+        if user.company_id != current_user.company_id:
+            raise ForbiddenException(detail="Cannot update users from another company")
+        if data.role == UserRole.SUPERADMIN:
+            raise ForbiddenException(detail="Cannot assign superadmin role")
+
+    update_data = data.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(user, field, value)
+
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def soft_delete_user(
+    db: AsyncSession,
+    user_id: UUID,
+    current_user: User,
+) -> User:
+    user = await get_user_by_id(db, user_id)
+
+    if user.id == current_user.id:
+        raise ForbiddenException(detail="Cannot deactivate your own account")
+
+    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
+        raise ForbiddenException(detail="Cannot deactivate users from another company")
+
+    user.is_active = False
+    await db.flush()
+    await db.refresh(user)
+    return user

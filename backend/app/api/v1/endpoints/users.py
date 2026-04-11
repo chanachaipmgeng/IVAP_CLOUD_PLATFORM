@@ -1,0 +1,67 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+
+from app.core.dependencies import CurrentUser, DBSession, require_role
+from app.core.exceptions import ForbiddenException
+from app.models.user import User, UserRole
+from app.schemas.user_schema import UserListResponse, UserResponse, UserUpdate
+from app.services import user_service
+
+router = APIRouter(prefix="/users", tags=["Users"])
+
+
+@router.get("", response_model=UserListResponse)
+async def list_users(
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    resolved_company_id = company_id
+    if current_user.role == UserRole.COMPANY_ADMIN:
+        resolved_company_id = current_user.company_id
+    elif current_user.role == UserRole.SUPERADMIN and company_id is None:
+        from app.core.exceptions import BadRequestException
+        raise BadRequestException(detail="company_id is required for superadmin")
+
+    users, total = await user_service.get_users_by_company(
+        db, resolved_company_id, skip, limit
+    )
+    return UserListResponse(items=users, total=total)
+
+
+@router.get("/{user_id}", response_model=UserResponse)
+async def get_user(
+    user_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    user = await user_service.get_user_by_id(db, user_id)
+
+    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
+        raise ForbiddenException(detail="Cannot view users from another company")
+    if current_user.role == UserRole.USER and user.id != current_user.id:
+        raise ForbiddenException(detail="Cannot view other users")
+
+    return user
+
+
+@router.put("/{user_id}", response_model=UserResponse)
+async def update_user(
+    user_id: UUID,
+    data: UserUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+):
+    return await user_service.update_user(db, user_id, data, current_user)
+
+
+@router.delete("/{user_id}", response_model=UserResponse)
+async def deactivate_user(
+    user_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+):
+    return await user_service.soft_delete_user(db, user_id, current_user)
