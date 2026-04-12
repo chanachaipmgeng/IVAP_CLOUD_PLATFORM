@@ -2,7 +2,8 @@ import pytest
 from httpx import AsyncClient
 
 from app.models.user import User
-from tests.conftest import get_auth_headers
+from app.services.redis_service import TASK_QUEUE_KEY
+from tests.conftest import _fake_redis, get_auth_headers
 
 
 @pytest.mark.asyncio
@@ -48,3 +49,18 @@ async def test_list_ai_models(client: AsyncClient, superadmin_user: User):
     response = await client.get("/api/v1/superadmin/models", headers=headers)
     assert response.status_code == 200
     assert isinstance(response.json(), list)
+
+
+@pytest.mark.asyncio
+async def test_superadmin_observability(client: AsyncClient, superadmin_user: User):
+    _fake_redis._data.clear()
+    await _fake_redis.rpush(TASK_QUEUE_KEY, b"{}", b"{}")
+    await _fake_redis.set("ai_vision:worker_heartbeat:test-1", b'{"ok":true}')
+    headers = get_auth_headers(superadmin_user)
+    response = await client.get("/api/v1/superadmin/observability", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["task_queue_key"] == TASK_QUEUE_KEY
+    assert data["task_queue_length"] == 2
+    assert data["worker_count"] >= 1
+    assert any(h["key"] == "ai_vision:worker_heartbeat:test-1" for h in data["worker_heartbeats"])

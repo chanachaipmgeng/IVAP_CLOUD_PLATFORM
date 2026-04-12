@@ -43,6 +43,7 @@ class LocationUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     address: str | None = None
     is_active: bool | None = None
+    map_image_url: str | None = None
 
 
 class LocationResponse(BaseModel):
@@ -50,6 +51,7 @@ class LocationResponse(BaseModel):
     company_id: UUID
     name: str
     address: str | None
+    map_image_url: str | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime
@@ -62,26 +64,30 @@ class LocationResponse(BaseModel):
 class CameraCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     stream_url: str = Field(min_length=1)
-    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181)$")
+    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181|file)$")
     description: str | None = None
     company_id: UUID
     location_id: UUID | None = None
+    map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
+    map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
 
 
 class CameraUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     stream_url: str | None = None
-    protocol: str | None = Field(default=None, pattern=r"^(rtsp|rtmp|http|gb28181)$")
+    protocol: str | None = Field(default=None, pattern=r"^(rtsp|rtmp|http|gb28181|file)$")
     description: str | None = None
     location_id: UUID | None = None
     is_active: bool | None = None
+    map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
+    map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
 
 
 class CameraPreviewStartRequest(BaseModel):
     """Ad-hoc stream probe for camera registration (no pipeline)."""
 
     stream_url: str = Field(min_length=1, max_length=2048)
-    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181)$")
+    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181|file)$")
 
 
 class CameraPreviewSessionResponse(BaseModel):
@@ -104,6 +110,8 @@ class CameraResponse(BaseModel):
     protocol: str
     description: str | None
     is_active: bool
+    map_pos_x: float | None = None
+    map_pos_y: float | None = None
     created_at: datetime
     updated_at: datetime
 

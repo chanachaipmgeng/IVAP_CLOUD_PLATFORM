@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 class EventCreate(BaseModel):
     pipeline_id: UUID
     company_id: UUID
+    camera_id: UUID | None = None
     event_type: str = Field(min_length=1, max_length=50)
     payload: dict[str, Any] | None = None
     snapshot_url: str | None = None
@@ -22,6 +23,7 @@ class EventHandleRequest(BaseModel):
 class EventResponse(BaseModel):
     id: UUID
     pipeline_id: UUID
+    camera_id: UUID | None = None
     company_id: UUID
     event_type: str
     payload: dict[str, Any] | None

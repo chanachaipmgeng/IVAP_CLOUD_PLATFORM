@@ -1,4 +1,15 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormArray,
@@ -15,6 +26,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
@@ -42,6 +55,8 @@ import {
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
+    MatSlideToggleModule,
+    MatButtonToggleModule,
     TranslateModule,
   ],
   templateUrl: './pipeline-dialog.component.html',
@@ -51,8 +66,9 @@ import {
     }
   `,
 })
-export class PipelineDialogComponent implements OnInit {
+export class PipelineDialogComponent implements OnInit, AfterViewInit {
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
   private dialogRef = inject(MatDialogRef<PipelineDialogComponent>);
   private pipelineService = inject(PipelineService);
   private cameraService = inject(CameraService);
@@ -66,6 +82,12 @@ export class PipelineDialogComponent implements OnInit {
   cameras = signal<CameraResponse[]>([]);
   models = signal<AIModelResponse[]>([]);
   algorithms = signal<AlgorithmDefinition[]>([]);
+
+  @ViewChild('roiCanvasWrap') roiCanvasWrapRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('roiCanvas') roiCanvasRef?: ElementRef<HTMLCanvasElement>;
+
+  /** Normalized vertices (0–1) for ``ai_config.roi_polygon``; max 32 (API limit). */
+  roiPolygonPoints = signal<{ x: number; y: number }[]>(this._loadInitialPolygon());
 
   private cfg(): Record<string, unknown> {
     return (this.data?.ai_config as Record<string, unknown> | null) ?? {};
@@ -86,8 +108,51 @@ export class PipelineDialogComponent implements OnInit {
     event_cooldown_seconds: [
       this.cfg()['event_cooldown_seconds'] != null ? Number(this.cfg()['event_cooldown_seconds']) : 30,
     ],
+    roi_enabled: [this._hasAnyRoi()],
+    roi_kind: [this._initialRoiKind()],
+    roi_x: [this._roiRectVal('x', 0)],
+    roi_y: [this._roiRectVal('y', 0)],
+    roi_w: [this._roiRectVal('w', 1)],
+    roi_h: [this._roiRectVal('h', 1)],
     cascadeRows: this.fb.array<FormGroup>([]),
   });
+
+  private _loadInitialPolygon(): { x: number; y: number }[] {
+    const p = this.cfg()['roi_polygon'];
+    if (!Array.isArray(p)) return [];
+    const out: { x: number; y: number }[] = [];
+    for (const item of p) {
+      if (item && typeof item === 'object') {
+        const o = item as Record<string, unknown>;
+        const x = Number(o['x']);
+        const y = Number(o['y']);
+        if (!Number.isNaN(x) && !Number.isNaN(y)) {
+          out.push({ x, y });
+        }
+      }
+    }
+    return out;
+  }
+
+  private _hasRoiRect(): boolean {
+    const r = this.cfg()['roi_rect'];
+    return r != null && typeof r === 'object';
+  }
+
+  private _hasAnyRoi(): boolean {
+    return this._loadInitialPolygon().length >= 3 || this._hasRoiRect();
+  }
+
+  private _initialRoiKind(): 'rect' | 'polygon' {
+    return this._loadInitialPolygon().length >= 3 ? 'polygon' : 'rect';
+  }
+
+  private _roiRectVal(key: string, fallback: number): number {
+    const r = this.cfg()['roi_rect'] as Record<string, unknown> | undefined;
+    if (r && typeof r[key] === 'number') return Number(r[key]);
+    if (r && r[key] != null && !Number.isNaN(Number(r[key]))) return Number(r[key]);
+    return fallback;
+  }
 
   get cascadeRows(): FormArray<FormGroup> {
     return this.form.get('cascadeRows') as FormArray<FormGroup>;
@@ -132,10 +197,130 @@ export class PipelineDialogComponent implements OnInit {
         }
       }
     }
+
+    this.form.controls.roi_enabled.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => setTimeout(() => this.redrawRoiCanvas(), 0));
+    this.form.controls.roi_kind.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => setTimeout(() => this.redrawRoiCanvas(), 0));
+  }
+
+  ngAfterViewInit(): void {
+    setTimeout(() => this.redrawRoiCanvas(), 0);
+    setTimeout(() => this.redrawRoiCanvas(), 200);
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.redrawRoiCanvas();
+  }
+
+  onRoiCanvasClick(ev: MouseEvent): void {
+    if (!this.form.get('roi_enabled')?.value || this.form.get('roi_kind')?.value !== 'polygon') {
+      return;
+    }
+    const pts = this.roiPolygonPoints();
+    if (pts.length >= 32) {
+      this.toastr.warning(
+        this.translate.instant('PIPELINES.DIALOG.ROI_POLYGON_MAX'),
+        this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_ERR'),
+      );
+      return;
+    }
+    const el = this.roiCanvasRef?.nativeElement;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const nx = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+    const ny = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+    this.roiPolygonPoints.update((p) => [...p, { x: nx, y: ny }]);
+    this.redrawRoiCanvas();
+  }
+
+  undoRoiPolygonPoint(): void {
+    this.roiPolygonPoints.update((p) => (p.length ? p.slice(0, -1) : p));
+    this.redrawRoiCanvas();
+  }
+
+  clearRoiPolygon(): void {
+    this.roiPolygonPoints.set([]);
+    this.redrawRoiCanvas();
+  }
+
+  redrawRoiCanvas(): void {
+    const wrap = this.roiCanvasWrapRef?.nativeElement;
+    const canvas = this.roiCanvasRef?.nativeElement;
+    if (!wrap || !canvas) return;
+    const wCss = wrap.clientWidth;
+    const hCss = wrap.clientHeight;
+    if (wCss <= 1 || hCss <= 1) return;
+    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+    canvas.style.width = `${wCss}px`;
+    canvas.style.height = `${hCss}px`;
+    canvas.width = Math.round(wCss * dpr);
+    canvas.height = Math.round(hCss * dpr);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = wCss;
+    const h = hCss;
+    ctx.fillStyle = '#0a0e17';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    const step = Math.max(32, Math.round(w / 12));
+    for (let x = 0; x <= w; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= h; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    const pts = this.roiPolygonPoints();
+    if (pts.length > 0) {
+      ctx.beginPath();
+      const px0 = pts[0].x * w;
+      const py0 = pts[0].y * h;
+      ctx.moveTo(px0, py0);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x * w, pts[i].y * h);
+      }
+      if (pts.length >= 3) {
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.12)';
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(6, 182, 212, 0.95)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e2e8f0';
+    pts.forEach((p, i) => {
+      const px = p.x * w;
+      const py = p.y * h;
+      ctx.beginPath();
+      ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#0a0e17';
+      ctx.font = '10px system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), px, py);
+    });
   }
 
   newCascadeRow(m?: Record<string, unknown>): FormGroup {
     const et = m?.['event_threshold'];
+    const fb = m?.['crop_fallback'] === 'skip_step' ? 'skip_step' : 'full_frame';
     return this.fb.group({
       algorithm_code: [String(m?.['algorithm_code'] ?? '')],
       model_type: [String(m?.['model_type'] ?? 'yolov8'), Validators.required],
@@ -150,7 +335,20 @@ export class PipelineDialogComponent implements OnInit {
       ],
       interval_frames: [m?.['interval_frames'] != null ? Number(m['interval_frames']) : ''],
       condition: [String(m?.['condition'] ?? '')],
+      crop_from_previous: [m?.['crop_from_previous'] === true],
+      crop_padding: [m?.['crop_padding'] != null ? Number(m['crop_padding']) : 0.08],
+      crop_target_labels: [this._fmtCropLabels(m)],
+      crop_source_algorithm_code: [String(m?.['crop_source_algorithm_code'] ?? '')],
+      crop_fallback: [fb],
     });
+  }
+
+  private _fmtCropLabels(m?: Record<string, unknown>): string {
+    const t = m?.['crop_target_labels'];
+    if (Array.isArray(t)) {
+      return t.map((x) => String(x).trim()).filter(Boolean).join(', ') || 'person';
+    }
+    return 'person';
   }
 
   private optionalRange01(control: AbstractControl): ValidationErrors | null {
@@ -202,6 +400,19 @@ export class PipelineDialogComponent implements OnInit {
         if (cond !== null && cond !== undefined && String(cond).trim() !== '') {
           obj['condition'] = String(cond).trim();
         }
+        if (r['crop_from_previous'] === true) {
+          obj['crop_from_previous'] = true;
+          const pad = Number(r['crop_padding'] ?? 0.08);
+          if (!Number.isNaN(pad)) obj['crop_padding'] = pad;
+          const labs = String(r['crop_target_labels'] ?? 'person')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+          if (labs.length) obj['crop_target_labels'] = labs;
+          const srcAlg = String(r['crop_source_algorithm_code'] ?? '').trim();
+          if (srcAlg) obj['crop_source_algorithm_code'] = srcAlg;
+          obj['crop_fallback'] = r['crop_fallback'] === 'skip_step' ? 'skip_step' : 'full_frame';
+        }
         return obj;
       });
 
@@ -209,6 +420,31 @@ export class PipelineDialogComponent implements OnInit {
       base['models'] = modelsPayload;
     } else {
       delete base['models'];
+    }
+
+    delete base['roi_rect'];
+    delete base['roi_polygon'];
+    if (raw.roi_enabled) {
+      if (raw.roi_kind === 'polygon') {
+        const poly = this.roiPolygonPoints();
+        if (poly.length < 3) {
+          this.saving.set(false);
+          this.toastr.warning(
+            this.translate.instant('PIPELINES.DIALOG.ROI_POLYGON_TOO_FEW'),
+            this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_ERR'),
+          );
+          return;
+        }
+        base['roi_polygon'] = poly.map((p) => ({ x: p.x, y: p.y }));
+      } else {
+        const x = Number(raw.roi_x);
+        const y = Number(raw.roi_y);
+        const w = Number(raw.roi_w);
+        const h = Number(raw.roi_h);
+        if ([x, y, w, h].every((n) => !Number.isNaN(n)) && w > 0 && h > 0 && x + w <= 1.0001 && y + h <= 1.0001) {
+          base['roi_rect'] = { x, y, w, h };
+        }
+      }
     }
 
     const aiConfig: Record<string, unknown> = {

@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -172,6 +173,28 @@ async def upload_face_embedding(
 
     if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
         raise ForbiddenException(detail="Cannot update users from another company")
+
+    always_queue = os.environ.get("FACE_ENROLL_ALWAYS_QUEUE", "").lower() in ("1", "true", "yes")
+    if always_queue:
+        if redis is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Redis is not available; cannot queue face enrollment.",
+            )
+        try:
+            job_id = await enqueue_face_enroll_job(redis, user.id, user.company_id, image_bytes)
+        except ValueError as e:
+            raise BadRequestException(detail=str(e)) from e
+        except PermissionError as e:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Cannot write face enrollment staging files under snapshots. "
+                    "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
+                    "/app/snapshots for the API process."
+                ),
+            ) from e
+        return FaceEnrollQueued(user=user, job_id=job_id)
 
     if insightface_runtime_available():
         embedding = extract_embedding(image_bytes)

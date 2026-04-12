@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
 from app.models.user import User, UserRole
@@ -44,6 +44,22 @@ async def get_location(
 ):
     resolved = _resolve(current_user, company_id)
     return await location_service.get_location(db, location_id, resolved)
+
+
+@router.post("/{location_id}/floor-plan", response_model=LocationResponse)
+async def upload_location_floor_plan(
+    location_id: UUID,
+    db: DBSession,
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Upload a floor-plan image for E-Map (stored under ``/floor-plans``)."""
+    resolved = _resolve(current_user, company_id)
+    content = await file.read()
+    return await location_service.upload_floor_plan(
+        db, location_id, resolved, content, file.filename or "plan.jpg"
+    )
 
 
 @router.put("/{location_id}", response_model=LocationResponse)

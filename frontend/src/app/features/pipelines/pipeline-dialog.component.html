@@ -234,9 +234,114 @@
                 </mat-select>
               </mat-form-field>
             </div>
+
+            @if (i > 0) {
+              <div class="mt-2 p-3 rounded-lg border border-gray-800/80 space-y-3" style="background: rgba(15,23,42,0.35);">
+                <mat-slide-toggle formControlName="crop_from_previous" class="text-xs">
+                  {{ 'PIPELINES.DIALOG.CROP_FROM_PREV' | translate }}
+                </mat-slide-toggle>
+                <p class="text-[11px] m-0 leading-snug" style="color: var(--text-muted);">{{ 'PIPELINES.DIALOG.CROP_HELP' | translate }}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <mat-form-field appearance="outline" class="w-full dense-field">
+                    <mat-label>{{ 'PIPELINES.DIALOG.CROP_PADDING' | translate }}</mat-label>
+                    <input matInput type="number" formControlName="crop_padding" min="0" max="0.5" step="0.02">
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="w-full dense-field">
+                    <mat-label>{{ 'PIPELINES.DIALOG.CROP_LABELS' | translate }}</mat-label>
+                    <input matInput formControlName="crop_target_labels" placeholder="person">
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2">
+                    <mat-label>{{ 'PIPELINES.DIALOG.CROP_SOURCE_ALG' | translate }}</mat-label>
+                    <input matInput formControlName="crop_source_algorithm_code" [placeholder]="'PIPELINES.DIALOG.CROP_SOURCE_ALG_PH' | translate">
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2">
+                    <mat-label>{{ 'PIPELINES.DIALOG.CROP_FALLBACK' | translate }}</mat-label>
+                    <mat-select formControlName="crop_fallback">
+                      <mat-option value="full_frame">{{ 'PIPELINES.DIALOG.CROP_FALLBACK_FULL' | translate }}</mat-option>
+                      <mat-option value="skip_step">{{ 'PIPELINES.DIALOG.CROP_FALLBACK_SKIP' | translate }}</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </div>
+            }
           </div>
         }
       </div>
+    </section>
+
+    <section
+      class="rounded-xl p-4 cyber-border transition-colors"
+      style="background: var(--bg-card); box-shadow: 0 1px 0 rgba(245, 158, 11, 0.08);"
+    >
+      <h3 class="flex items-center gap-2 text-sm font-semibold tracking-wide uppercase mb-2" style="color: var(--text-secondary);">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg" style="background: rgba(245, 158, 11, 0.15); color: var(--accent-orange);">
+          <mat-icon class="!text-xl !w-5 !h-5">crop_free</mat-icon>
+        </span>
+        {{ 'PIPELINES.DIALOG.SECTION_ROI' | translate }}
+      </h3>
+      <p class="text-xs leading-relaxed m-0 mb-3" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.ROI_HELP' | translate }}
+      </p>
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <mat-slide-toggle formControlName="roi_enabled">{{ 'PIPELINES.DIALOG.ROI_ENABLE' | translate }}</mat-slide-toggle>
+        @if (form.controls.roi_enabled.value) {
+          <mat-button-toggle-group formControlName="roi_kind" class="!rounded-lg shrink-0">
+            <mat-button-toggle value="rect">{{ 'PIPELINES.DIALOG.ROI_SHAPE_RECT' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="polygon">{{ 'PIPELINES.DIALOG.ROI_SHAPE_POLYGON' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        }
+      </div>
+      @if (form.controls.roi_enabled.value && form.controls.roi_kind.value === 'rect') {
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'PIPELINES.DIALOG.ROI_X' | translate }}</mat-label>
+            <input matInput type="number" formControlName="roi_x" min="0" max="1" step="0.01">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'PIPELINES.DIALOG.ROI_Y' | translate }}</mat-label>
+            <input matInput type="number" formControlName="roi_y" min="0" max="1" step="0.01">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'PIPELINES.DIALOG.ROI_W' | translate }}</mat-label>
+            <input matInput type="number" formControlName="roi_w" min="0.01" max="1" step="0.01">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'PIPELINES.DIALOG.ROI_H' | translate }}</mat-label>
+            <input matInput type="number" formControlName="roi_h" min="0.01" max="1" step="0.01">
+          </mat-form-field>
+        </div>
+      }
+      @if (form.controls.roi_enabled.value && form.controls.roi_kind.value === 'polygon') {
+        <div class="space-y-2">
+          <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'PIPELINES.DIALOG.ROI_CANVAS_HINT' | translate }}</p>
+          <div
+            #roiCanvasWrap
+            class="relative w-full max-w-xl mx-auto rounded-lg overflow-hidden cyber-border bg-black"
+            style="aspect-ratio: 16 / 9;"
+          >
+            <canvas
+              #roiCanvas
+              class="absolute inset-0 block w-full h-full cursor-crosshair touch-none"
+              (click)="onRoiCanvasClick($event)"
+            ></canvas>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 justify-between max-w-xl mx-auto">
+            <span class="text-xs font-mono" style="color: var(--accent-cyan);">
+              {{ 'PIPELINES.DIALOG.ROI_POINTS' | translate: { count: roiPolygonPoints().length } }}
+            </span>
+            <div class="flex gap-2">
+              <button mat-stroked-button type="button" class="!rounded-lg !min-h-8" (click)="undoRoiPolygonPoint()" [disabled]="roiPolygonPoints().length === 0">
+                <mat-icon class="!text-lg">undo</mat-icon>
+                {{ 'PIPELINES.DIALOG.ROI_UNDO' | translate }}
+              </button>
+              <button mat-stroked-button type="button" class="!rounded-lg !min-h-8" (click)="clearRoiPolygon()" [disabled]="roiPolygonPoints().length === 0">
+                <mat-icon class="!text-lg">clear_all</mat-icon>
+                {{ 'PIPELINES.DIALOG.ROI_CLEAR' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
     </section>
 
     <section

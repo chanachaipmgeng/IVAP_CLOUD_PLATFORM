@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +13,7 @@ import { LocationDialogComponent } from './location-dialog.component';
 @Component({
   selector: 'app-location-list',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule],
+  imports: [RouterLink, MatTableModule, MatButtonModule, MatIconModule, MatChipsModule],
   templateUrl: './location-list.component.html',
 })
 export class LocationListComponent implements OnInit {

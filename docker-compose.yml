@@ -42,6 +42,8 @@ services:
       - clips:/app/clips
       - datasets:/app/datasets
       - playground:/app/playground
+      - floor_plans:/app/floor_plans
+      - camera_streams:/app/camera_streams
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 15s
@@ -81,6 +83,7 @@ services:
       - ./models:/app/models_store
       - snapshots:/app/snapshots
       - clips:/app/clips
+      - camera_streams:/app/camera_streams
     restart: unless-stopped
 
   # ── Database (PostgreSQL + pgvector) ──
@@ -209,5 +212,7 @@ volumes:
   clips:
   datasets:
   playground:
+  floor_plans:
+  camera_streams:
   prometheusdata:
   grafanadata:

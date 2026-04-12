@@ -39,6 +39,7 @@ export class TenantLayoutComponent implements OnInit {
   navItems = [
     { path: '/app/dashboard', icon: 'dashboard', label: 'Dashboard' },
     { path: '/app/locations', icon: 'location_on', label: 'Locations' },
+    { path: '/app/video-wall', icon: 'grid_view', label: 'Video wall' },
     { path: '/app/cameras', icon: 'videocam', label: 'Cameras' },
     { path: '/app/pipelines', icon: 'account_tree', label: 'Pipelines' },
     { path: '/app/algorithms', icon: 'psychology', label: 'AI Algorithms' },

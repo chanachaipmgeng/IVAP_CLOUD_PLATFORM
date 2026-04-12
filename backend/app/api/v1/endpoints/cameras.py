@@ -2,7 +2,7 @@ import csv
 import io
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
 from app.core.exceptions import BadRequestException
@@ -138,6 +138,22 @@ async def get_camera(
     return await camera_service.get_camera(
         db, camera_id, _resolve(current_user, company_id)
     )
+
+
+@router.post("/{camera_id}/stream-upload", response_model=CameraResponse)
+@limiter.limit("10/minute")
+async def upload_camera_stream_file(
+    request: Request,
+    camera_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    file: UploadFile = File(...),
+    company_id: UUID | None = Query(default=None),
+):
+    """Upload MP4/WebM/MOV as a file-based camera source (SRS universal camera / VOD test)."""
+    cid = _resolve(current_user, company_id)
+    raw = await file.read()
+    return await camera_service.save_uploaded_stream_file(db, camera_id, cid, raw, file.filename or "")
 
 
 @router.put("/{camera_id}", response_model=CameraResponse)

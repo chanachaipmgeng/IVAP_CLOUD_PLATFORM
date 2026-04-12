@@ -21,6 +21,67 @@ ALLOWED_MODEL_TYPES = frozenset({
 
 ALLOWED_CONDITIONS = frozenset({"run_only_if_person_detected"})
 
+MAX_ROI_POLYGON_POINTS = 32
+
+
+def _validate_roi_config(ai_config: dict[str, Any]) -> None:
+    """Optional ``roi_polygon`` or ``roi_rect`` (normalized 0–1); mutually exclusive."""
+    poly = ai_config.get("roi_polygon")
+    rect = ai_config.get("roi_rect")
+    if poly is None and rect is None:
+        return
+    if poly is not None and rect is not None:
+        raise BadRequestException(
+            detail="ai_config cannot set both roi_polygon and roi_rect; use one",
+        )
+    if poly is not None:
+        if not isinstance(poly, list):
+            raise BadRequestException(detail="ai_config.roi_polygon must be an array")
+        if len(poly) < 3 or len(poly) > MAX_ROI_POLYGON_POINTS:
+            raise BadRequestException(
+                detail=f"ai_config.roi_polygon must have 3–{MAX_ROI_POLYGON_POINTS} points",
+            )
+        for i, p in enumerate(poly):
+            if not isinstance(p, dict):
+                raise BadRequestException(detail=f"ai_config.roi_polygon[{i}] must be an object")
+            for k in ("x", "y"):
+                if k not in p:
+                    raise BadRequestException(
+                        detail=f"ai_config.roi_polygon[{i}] must include {k}",
+                    )
+                try:
+                    v = float(p[k])
+                except (TypeError, ValueError):
+                    raise BadRequestException(
+                        detail=f"ai_config.roi_polygon[{i}].{k} must be a number",
+                    ) from None
+                if not 0.0 <= v <= 1.0:
+                    raise BadRequestException(
+                        detail=f"ai_config.roi_polygon[{i}].{k} must be between 0 and 1",
+                    )
+        return
+    if rect is not None:
+        if not isinstance(rect, dict):
+            raise BadRequestException(detail="ai_config.roi_rect must be an object")
+        for k in ("x", "y", "w", "h"):
+            if k not in rect:
+                raise BadRequestException(detail=f"ai_config.roi_rect must include {k}")
+            try:
+                v = float(rect[k])
+            except (TypeError, ValueError):
+                raise BadRequestException(
+                    detail=f"ai_config.roi_rect.{k} must be a number",
+                ) from None
+            if not 0.0 <= v <= 1.0:
+                raise BadRequestException(
+                    detail=f"ai_config.roi_rect.{k} must be between 0 and 1",
+                )
+        x, y, w, h = (float(rect["x"]), float(rect["y"]), float(rect["w"]), float(rect["h"]))
+        if x + w > 1.0 + 1e-9 or y + h > 1.0 + 1e-9:
+            raise BadRequestException(
+                detail="ai_config.roi_rect x+w and y+h must not exceed 1",
+            )
+
 
 def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     """
@@ -30,6 +91,8 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     """
     if not ai_config:
         return
+
+    _validate_roi_config(ai_config)
 
     models = ai_config.get("models")
     if models is None:
@@ -117,3 +180,42 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
                 raise BadRequestException(
                     detail=f"ai_config.models[{i}].condition has unsupported value: {cond!r}",
                 )
+
+        cfp = raw.get("crop_from_previous")
+        if cfp is not None and not isinstance(cfp, bool):
+            raise BadRequestException(
+                detail=f"ai_config.models[{i}].crop_from_previous must be a boolean",
+            )
+        cp = raw.get("crop_padding")
+        if cp is not None:
+            try:
+                cpv = float(cp)
+            except (TypeError, ValueError):
+                raise BadRequestException(
+                    detail=f"ai_config.models[{i}].crop_padding must be a number",
+                ) from None
+            if not 0.0 <= cpv <= 0.5:
+                raise BadRequestException(
+                    detail=f"ai_config.models[{i}].crop_padding must be between 0 and 0.5",
+                )
+        ctl = raw.get("crop_target_labels")
+        if ctl is not None:
+            if not isinstance(ctl, list) or len(ctl) > 20:
+                raise BadRequestException(
+                    detail=f"ai_config.models[{i}].crop_target_labels must be an array of ≤20 strings",
+                )
+            for j, lab in enumerate(ctl):
+                if not isinstance(lab, str) or not lab.strip():
+                    raise BadRequestException(
+                        detail=f"ai_config.models[{i}].crop_target_labels[{j}] must be a non-empty string",
+                    )
+        csa = raw.get("crop_source_algorithm_code")
+        if csa is not None and csa != "" and (not isinstance(csa, str) or not csa.strip()):
+            raise BadRequestException(
+                detail=f"ai_config.models[{i}].crop_source_algorithm_code must be a non-empty string or omitted",
+            )
+        cf = raw.get("crop_fallback")
+        if cf is not None and cf not in ("skip_step", "full_frame"):
+            raise BadRequestException(
+                detail=f"ai_config.models[{i}].crop_fallback must be 'skip_step' or 'full_frame'",
+            )

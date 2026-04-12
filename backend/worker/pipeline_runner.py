@@ -16,9 +16,13 @@ from worker.face_matcher import match_face, match_face_async
 from worker.models.yolo_detector import YOLODetector
 from worker.models.face_recognizer import FaceRecognizer
 from worker.utils import (
+    crop_frame_around_bbox,
     derive_non_face_event_type,
     draw_bounding_boxes,
+    filter_detections_by_roi,
     frame_to_bytes,
+    offset_detection_bboxes,
+    pick_best_bbox_for_crop,
     should_trigger_event,
     FPSLimiter,
     FrameRingBuffer,
@@ -29,6 +33,24 @@ logger = logging.getLogger(__name__)
 
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 EVENT_CHANNEL = "ai_vision:events"
+
+
+def open_video_capture(stream_url: str, protocol: str | None) -> cv2.VideoCapture:
+    """Open RTSP/HTTP/file-like sources; ``protocol=file`` uses filesystem path inside the worker."""
+    proto = (protocol or "rtsp").lower()
+    if proto == "file" or (stream_url.startswith("/") and os.path.isfile(stream_url)):
+        cap = cv2.VideoCapture(stream_url, cv2.CAP_FFMPEG)
+        if not cap.isOpened():
+            cap.release()
+            cap = cv2.VideoCapture(stream_url)
+        return cap
+    if stream_url.startswith(("http://", "https://", "rtsp://")):
+        cap = cv2.VideoCapture(stream_url, cv2.CAP_FFMPEG)
+        if not cap.isOpened():
+            cap.release()
+            cap = cv2.VideoCapture(stream_url)
+        return cap
+    return cv2.VideoCapture(stream_url)
 
 
 def _load_single_model(
@@ -94,8 +116,10 @@ async def _run_cascading_inference(
 ) -> list[dict[str, Any]]:
     """Run multi-model cascading inference on a single frame."""
     all_detections: list[dict[str, Any]] = []
+    codes = list(loaded_models.keys())
 
-    for code, entry in loaded_models.items():
+    for idx, code in enumerate(codes):
+        entry = loaded_models[code]
         model = entry["model"]
         mcfg = entry["config"]
 
@@ -111,8 +135,34 @@ async def _run_cascading_inference(
         if interval and frame_count % interval != 0:
             continue
 
+        work_frame = frame
+        off_x, off_y = 0.0, 0.0
+        if mcfg.get("crop_from_previous") and idx > 0:
+            raw_labels = mcfg.get("crop_target_labels")
+            if isinstance(raw_labels, list) and raw_labels:
+                labels = {str(x).strip() for x in raw_labels if str(x).strip()}
+            else:
+                labels = {"person"}
+            src = mcfg.get("crop_source_algorithm_code")
+            if isinstance(src, str) and src.strip():
+                pool = [d for d in all_detections if d.get("algorithm_code") == src.strip()]
+            else:
+                prev = codes[idx - 1]
+                pool = [d for d in all_detections if d.get("algorithm_code") == prev]
+            bbox = pick_best_bbox_for_crop(pool, labels)
+            padding = float(mcfg.get("crop_padding", 0.08))
+            fallback = str(mcfg.get("crop_fallback", "full_frame"))
+            if bbox is None:
+                if fallback == "skip_step":
+                    continue
+            else:
+                cropped, (off_x, off_y) = crop_frame_around_bbox(frame, bbox, padding)
+                if cropped is not None and cropped.size > 0 and cropped.shape[0] > 3 and cropped.shape[1] > 3:
+                    work_frame = cropped
+
         try:
-            detections = model.predict(frame)
+            detections = model.predict(work_frame)
+            offset_detection_bboxes(detections, off_x, off_y)
             for d in detections:
                 d["algorithm_code"] = code
             all_detections.extend(detections)
@@ -157,7 +207,11 @@ async def run_pipeline(
     model_path = task.get("model_path")
     ai_config = task.get("ai_config") or {}
 
-    logger.info("Starting pipeline %s — camera: %s, model: %s", pipeline_id, rtsp_url, model_type)
+    cam_proto = task.get("camera_protocol")
+    logger.info(
+        "Starting pipeline %s — stream: %s protocol=%s model: %s",
+        pipeline_id, rtsp_url, cam_proto, model_type,
+    )
 
     loaded_models = _load_models(task)
 
@@ -183,9 +237,9 @@ async def run_pipeline(
 
     try:
         while not stop_event.is_set():
-            cap = cv2.VideoCapture(rtsp_url)
+            cap = open_video_capture(rtsp_url, task.get("camera_protocol"))
             if not cap.isOpened():
-                logger.error("Failed to open RTSP stream: %s", rtsp_url)
+                logger.error("Failed to open video stream: %s", rtsp_url)
                 reconnect_attempts += 1
                 if reconnect_attempts > max_reconnect_attempts:
                     logger.error("Max reconnect attempts reached for pipeline %s, stopping", pipeline_id)
@@ -196,7 +250,7 @@ async def run_pipeline(
                 await asyncio.sleep(delay)
                 continue
 
-            logger.info("Successfully connected to RTSP stream for pipeline %s", pipeline_id)
+            logger.info("Successfully opened stream for pipeline %s", pipeline_id)
             reconnect_attempts = 0
             error_count = 0
             last_detections = []
@@ -220,6 +274,7 @@ async def run_pipeline(
                 ran_ai = False
                 if ai_fps_limiter.should_process():
                     last_detections = await _run_cascading_inference(loaded_models, frame, frame_count, task=task)
+                    last_detections = filter_detections_by_roi(last_detections, frame.shape, ai_config)
                     ran_ai = True
 
                 annotated = draw_bounding_boxes(frame, last_detections)
@@ -306,6 +361,7 @@ async def run_pipeline(
                     event_payload = {
                         "pipeline_id": pipeline_id,
                         "company_id": task.get("company_id"),
+                        "camera_id": task.get("camera_id"),
                         "event_type": evt_type,
                         "payload": {
                             "detections": clean_dets,

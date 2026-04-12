@@ -43,6 +43,24 @@ async def playground_image(
     return result
 
 
+@router.post("/playground/video", response_model=PlaygroundResult)
+@limiter.limit("10/minute")
+async def playground_video(
+    request: Request,
+    current_user: CurrentUser,
+    file: UploadFile = File(...),
+    algorithm_code: str = Form(default="yolov8"),
+    confidence: float = Form(default=0.5),
+    model_path: str | None = Form(default=None),
+):
+    """Run playground on the first decoded frame from an uploaded video (mp4/webm/mov)."""
+    raw = await file.read()
+    result = await ai_studio_service.run_playground_inference_from_video(
+        raw, algorithm_code, confidence, model_path=model_path or None
+    )
+    return result
+
+
 # ── Datasets ──
 
 @router.post("/datasets", response_model=DatasetResponse, status_code=201)

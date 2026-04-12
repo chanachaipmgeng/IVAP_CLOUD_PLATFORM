@@ -4,17 +4,29 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTabsModule, MatTabChangeEvent } from '@angular/material/tabs';
 import { ToastrService } from 'ngx-toastr';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Observable, Subject } from 'rxjs';
+import { WebcamImage, WebcamModule } from 'ngx-webcam';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { AIModelResponse, PlaygroundResult } from '../../../core/models';
 
+type PlaygroundInputTab = 'image' | 'video' | 'webcam';
+
 @Component({
   selector: 'app-playground',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MatSelectModule, MatFormFieldModule, MatProgressBarModule],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatSelectModule,
+    MatFormFieldModule,
+    MatProgressBarModule,
+    MatTabsModule,
+    WebcamModule,
+  ],
   templateUrl: './playground.component.html',
 })
 export class PlaygroundComponent implements OnInit {
@@ -23,6 +35,7 @@ export class PlaygroundComponent implements OnInit {
   private authService = inject(AuthService);
   private toastr = inject(ToastrService);
 
+  inputTab = signal<PlaygroundInputTab>('image');
   selectedFile = signal<File | null>(null);
   previewUrl = signal<string | null>(null);
   algorithm = signal('yolov8');
@@ -32,6 +45,10 @@ export class PlaygroundComponent implements OnInit {
   aiModels = signal<AIModelResponse[]>([]);
   loading = signal(false);
   result = signal<PlaygroundResult | null>(null);
+
+  webcamImage = signal<WebcamImage | null>(null);
+  private webcamTrigger = new Subject<void>();
+  webcamTrigger$: Observable<void> = this.webcamTrigger.asObservable();
 
   ngOnInit(): void {
     forkJoin({ me: this.authService.getMe() }).subscribe({
@@ -45,7 +62,24 @@ export class PlaygroundComponent implements OnInit {
     });
   }
 
-  onFileSelected(event: Event): void {
+  onTabChange(ev: MatTabChangeEvent): void {
+    const tabs: PlaygroundInputTab[] = ['image', 'video', 'webcam'];
+    this.inputTab.set(tabs[ev.index] ?? 'image');
+    this.clearInput();
+  }
+
+  clearInput(): void {
+    const u = this.previewUrl();
+    if (u?.startsWith('blob:')) {
+      URL.revokeObjectURL(u);
+    }
+    this.selectedFile.set(null);
+    this.previewUrl.set(null);
+    this.webcamImage.set(null);
+    this.result.set(null);
+  }
+
+  onImageFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
       const file = input.files[0];
@@ -55,22 +89,59 @@ export class PlaygroundComponent implements OnInit {
     }
   }
 
+  onVideoFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      this.selectedFile.set(file);
+      this.previewUrl.set(URL.createObjectURL(file));
+      this.result.set(null);
+    }
+  }
+
+  triggerWebcamCapture(): void {
+    this.webcamTrigger.next();
+  }
+
+  onWebcamImageCaptured(image: WebcamImage): void {
+    this.webcamImage.set(image);
+    const blob = this.dataURItoBlob(image.imageAsDataUrl);
+    const file = new File([blob], 'webcam-frame.jpg', { type: 'image/jpeg' });
+    this.selectedFile.set(file);
+    this.previewUrl.set(image.imageAsDataUrl);
+    this.result.set(null);
+  }
+
   runInference(): void {
     const file = this.selectedFile();
     if (!file) return;
     this.loading.set(true);
     const path = this.modelPath().trim();
-    this.studioService
-      .playgroundImage(file, this.algorithm(), this.confidence(), path || null)
-      .subscribe({
-        next: (res) => {
-          this.result.set(res);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.loading.set(false);
-          this.toastr.error(err.error?.detail || 'Inference failed', 'Error');
-        },
-      });
+    const useVideo =
+      this.inputTab() === 'video' || (file.type.startsWith('video/') && this.inputTab() !== 'webcam');
+    const req = useVideo
+      ? this.studioService.playgroundVideo(file, this.algorithm(), this.confidence(), path || null)
+      : this.studioService.playgroundImage(file, this.algorithm(), this.confidence(), path || null);
+    req.subscribe({
+      next: (res) => {
+        this.result.set(res);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.toastr.error(err.error?.detail || 'Inference failed', 'Error');
+      },
+    });
+  }
+
+  private dataURItoBlob(dataURI: string): Blob {
+    const byteString = atob(dataURI.split(',')[1]);
+    const mimeString = dataURI.split(',')[0].split(':')[1].split(';')[0];
+    const ab = new ArrayBuffer(byteString.length);
+    const ia = new Uint8Array(ab);
+    for (let i = 0; i < byteString.length; i++) {
+      ia[i] = byteString.charCodeAt(i);
+    }
+    return new Blob([ab], { type: mimeString });
   }
 }

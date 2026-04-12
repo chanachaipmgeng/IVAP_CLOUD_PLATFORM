@@ -41,6 +41,7 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
             <mat-option value="rtmp">RTMP</mat-option>
             <mat-option value="http">HTTP / HLS</mat-option>
             <mat-option value="gb28181">GB28181</mat-option>
+            <mat-option value="file">File (uploaded VOD)</mat-option>
           </mat-select>
         </mat-form-field>
 
@@ -57,8 +58,29 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
           </mat-select>
         </mat-form-field>
 
+        <div class="grid grid-cols-2 gap-3">
+          <label class="col-span-2 block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">E-Map position (%)</label>
+          <mat-form-field appearance="outline">
+            <mat-label>X %</mat-label>
+            <input matInput type="number" formControlName="map_pos_x" min="0" max="100" step="0.5">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Y %</mat-label>
+            <input matInput type="number" formControlName="map_pos_y" min="0" max="100" step="0.5">
+          </mat-form-field>
+        </div>
+
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Description</label>
         <mat-form-field appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
+
+        @if (data) {
+          <div class="rounded-lg p-3 border border-cyan-900/30 text-xs space-y-2" style="color: var(--text-muted);">
+            <p class="m-0 font-semibold" style="color: var(--text-secondary);">Universal camera (SRS)</p>
+            <p class="m-0">Upload MP4 / WebM / MOV — saved on server volume readable by the worker; protocol switches to <code class="text-cyan-400">file</code>.</p>
+            <input type="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" class="block w-full text-xs"
+                   [disabled]="uploadingVod()" (change)="onVodFileSelected($event)" />
+          </div>
+        }
       </form>
 
       <app-camera-stream-preview
@@ -88,6 +110,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
   private toastr = inject(ToastrService);
   data: CameraResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
+  uploadingVod = signal(false);
   locations = signal<LocationResponse[]>([]);
   previewStream = signal('');
   previewProtocol = signal('rtsp');
@@ -100,6 +123,8 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     protocol: [this.data?.protocol ?? 'rtsp'],
     location_id: [this.data?.location_id ?? null],
     description: [this.data?.description ?? ''],
+    map_pos_x: [this.data?.map_pos_x ?? null],
+    map_pos_y: [this.data?.map_pos_y ?? null],
   });
 
   ngOnInit(): void {
@@ -119,6 +144,27 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     this.streamPreview?.stop();
   }
 
+  onVodFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || !this.data) return;
+    this.uploadingVod.set(true);
+    this.cameraService.uploadStreamFile(this.data.id, file, this.companyIdForPreview()).subscribe({
+      next: (cam) => {
+        this.form.patchValue({ stream_url: cam.stream_url, protocol: cam.protocol as any });
+        this.previewStream.set(cam.stream_url);
+        this.previewProtocol.set(cam.protocol);
+        this.uploadingVod.set(false);
+        this.toastr.success('Video uploaded; camera uses file source.', 'Camera');
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.uploadingVod.set(false);
+        this.toastr.error(err.error?.detail || 'Upload failed', 'Error');
+      },
+    });
+    input.value = '';
+  }
+
   companyIdForPreview(): string | undefined {
     return this.data?.company_id ?? this.tokenService.getCompanyId() ?? undefined;
   }
@@ -129,14 +175,26 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     const raw = this.form.getRawValue();
     const companyId = this.data?.company_id ?? this.tokenService.getCompanyId() ?? '';
 
+    const mapX =
+      raw.map_pos_x === null || raw.map_pos_x === undefined
+        ? undefined
+        : Number(raw.map_pos_x);
+    const mapY =
+      raw.map_pos_y === null || raw.map_pos_y === undefined
+        ? undefined
+        : Number(raw.map_pos_y);
     const obs = this.data
       ? this.cameraService.update(this.data.id, {
           name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
           location_id: raw.location_id ?? undefined, description: raw.description,
+          map_pos_x: mapX !== undefined && !Number.isNaN(mapX) ? mapX : null,
+          map_pos_y: mapY !== undefined && !Number.isNaN(mapY) ? mapY : null,
         })
       : this.cameraService.create({
           name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
           company_id: companyId, location_id: raw.location_id ?? undefined, description: raw.description,
+          ...(mapX !== undefined && !Number.isNaN(mapX) ? { map_pos_x: mapX } : {}),
+          ...(mapY !== undefined && !Number.isNaN(mapY) ? { map_pos_y: mapY } : {}),
         });
 
     obs.subscribe({

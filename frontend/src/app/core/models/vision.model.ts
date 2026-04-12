@@ -10,6 +10,7 @@ export interface LocationUpdate {
   name?: string;
   address?: string;
   is_active?: boolean;
+  map_image_url?: string | null;
 }
 
 export interface LocationResponse {
@@ -17,6 +18,7 @@ export interface LocationResponse {
   company_id: string;
   name: string;
   address: string | null;
+  map_image_url?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -24,7 +26,7 @@ export interface LocationResponse {
 
 // ── Camera ──
 
-export type CameraProtocol = 'rtsp' | 'rtmp' | 'http' | 'gb28181';
+export type CameraProtocol = 'rtsp' | 'rtmp' | 'http' | 'gb28181' | 'file';
 
 export interface CameraCreate {
   name: string;
@@ -33,6 +35,8 @@ export interface CameraCreate {
   description?: string;
   company_id: string;
   location_id?: string;
+  map_pos_x?: number;
+  map_pos_y?: number;
 }
 
 export interface CameraUpdate {
@@ -42,6 +46,9 @@ export interface CameraUpdate {
   description?: string;
   location_id?: string;
   is_active?: boolean;
+  /** E-Map position 0–100 (% of floor plan). */
+  map_pos_x?: number | null;
+  map_pos_y?: number | null;
 }
 
 export interface CameraResponse {
@@ -53,6 +60,8 @@ export interface CameraResponse {
   protocol: string;
   description: string | null;
   is_active: boolean;
+  map_pos_x?: number | null;
+  map_pos_y?: number | null;
   created_at: string;
   updated_at: string;
 }

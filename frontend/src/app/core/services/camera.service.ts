@@ -51,6 +51,23 @@ export class CameraService {
     );
   }
 
+  /** Upload VOD (mp4/webm/mov) as file-based stream; sets protocol `file` and path under shared volume. */
+  uploadStreamFile(
+    cameraId: string,
+    file: File,
+    companyId?: string,
+  ): Observable<CameraResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.post<CameraResponse>(
+      `${this.baseUrl}/${cameraId}/stream-upload`,
+      form,
+      { params },
+    );
+  }
+
   stopPreview(
     sessionId: string,
     companyId?: string,

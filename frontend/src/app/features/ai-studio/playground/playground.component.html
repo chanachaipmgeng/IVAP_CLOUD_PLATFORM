@@ -1,25 +1,73 @@
 <div class="space-y-6">
   <div>
     <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Model Playground</h1>
-    <p class="text-sm mt-1" style="color: var(--text-muted);">Test AI models with your own images before deploying to cameras</p>
+    <p class="text-sm mt-1" style="color: var(--text-muted);">
+      Test models with an image, a video (first frame), or a webcam capture before deploying to cameras
+    </p>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <!-- Input Panel -->
     <div class="rounded-xl p-5 cyber-border space-y-4" style="background: var(--bg-card);">
-      <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Upload Image</h3>
+      <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Input</h3>
 
-      <div class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
-           style="border-color: var(--border-color);" (click)="fileInput.click()">
-        @if (previewUrl()) {
-          <img [src]="previewUrl()" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
-        } @else {
-          <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">cloud_upload</mat-icon>
-          <p class="text-sm" style="color: var(--text-muted);">Click to upload an image</p>
-          <p class="text-xs mt-1" style="color: var(--text-muted);">JPG, PNG up to 10MB</p>
-        }
-        <input #fileInput type="file" accept="image/*" class="hidden" (change)="onFileSelected($event)" />
-      </div>
+      <mat-tab-group (selectedTabChange)="onTabChange($event)" class="playground-tabs">
+        <mat-tab label="Image">
+          <div class="pt-4 space-y-4">
+            <div
+              class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
+              style="border-color: var(--border-color);"
+              (click)="imgInput.click()"
+            >
+              @if (inputTab() === 'image' && previewUrl()) {
+                <img [src]="previewUrl()!" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
+              } @else {
+                <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">cloud_upload</mat-icon>
+                <p class="text-sm" style="color: var(--text-muted);">Click to upload an image</p>
+                <p class="text-xs mt-1" style="color: var(--text-muted);">JPG, PNG up to 10MB</p>
+              }
+              <input #imgInput type="file" accept="image/*" class="hidden" (change)="onImageFileSelected($event)" />
+            </div>
+          </div>
+        </mat-tab>
+
+        <mat-tab label="Video">
+          <div class="pt-4 space-y-4">
+            <div
+              class="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
+              style="border-color: var(--border-color);"
+              (click)="vidInput.click()"
+            >
+              @if (inputTab() === 'video' && previewUrl()) {
+                <video [src]="previewUrl()!" controls class="max-h-56 mx-auto rounded-lg w-full"></video>
+              } @else {
+                <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">movie</mat-icon>
+                <p class="text-sm" style="color: var(--text-muted);">Upload mp4 / webm / mov</p>
+                <p class="text-xs mt-1" style="color: var(--text-muted);">Inference uses the first decoded frame</p>
+              }
+              <input #vidInput type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" (change)="onVideoFileSelected($event)" />
+            </div>
+          </div>
+        </mat-tab>
+
+        <mat-tab label="Webcam">
+          <div class="pt-4 space-y-3">
+            <div class="rounded-lg overflow-hidden bg-black max-h-72 flex justify-center">
+              <webcam
+                [trigger]="webcamTrigger$"
+                (imageCapture)="onWebcamImageCaptured($event)"
+                [videoOptions]="{ facingMode: 'user' }"
+              ></webcam>
+            </div>
+            <button mat-stroked-button type="button" class="w-full !rounded-lg" (click)="triggerWebcamCapture()">
+              <mat-icon class="!text-lg">photo_camera</mat-icon>
+              Capture frame
+            </button>
+            @if (inputTab() === 'webcam' && webcamImage()) {
+              <p class="text-xs" style="color: var(--text-muted);">Latest capture will be sent when you run inference.</p>
+            }
+          </div>
+        </mat-tab>
+      </mat-tab-group>
 
       <mat-form-field appearance="outline" class="w-full">
         <mat-label>Algorithm</mat-label>
@@ -41,8 +89,13 @@
         </mat-select>
       </mat-form-field>
 
-      <button mat-flat-button class="w-full !rounded-xl !h-11" [disabled]="!selectedFile() || loading()" (click)="runInference()"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <button
+        mat-flat-button
+        class="w-full !rounded-xl !h-11"
+        [disabled]="!selectedFile() || loading()"
+        (click)="runInference()"
+        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
+      >
         <span class="inline-flex items-center justify-center gap-2">
           @if (loading()) {
             <mat-icon class="animate-spin">autorenew</mat-icon>
@@ -59,7 +112,6 @@
       }
     </div>
 
-    <!-- Result Panel -->
     <div class="rounded-xl p-5 cyber-border space-y-4" style="background: var(--bg-card);">
       <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Results</h3>
 
@@ -92,7 +144,7 @@
       } @else {
         <div class="flex flex-col items-center justify-center py-16" style="color: var(--text-muted);">
           <mat-icon class="!text-5xl !w-12 !h-12 mb-2">science</mat-icon>
-          <p class="text-sm">Upload an image and run inference to see results</p>
+          <p class="text-sm">Choose a source, then run inference to see results</p>
         </div>
       }
     </div>

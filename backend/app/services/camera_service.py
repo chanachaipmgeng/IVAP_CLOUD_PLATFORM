@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import select
@@ -49,6 +51,8 @@ async def create_camera(db: AsyncSession, data: CameraCreate, user: User) -> Cam
         stream_url=data.stream_url,
         protocol=data.protocol,
         description=data.description,
+        map_pos_x=data.map_pos_x,
+        map_pos_y=data.map_pos_y,
     )
     db.add(camera)
     await db.flush()
@@ -91,6 +95,39 @@ async def delete_camera(db: AsyncSession, camera_id: UUID, company_id: UUID) -> 
     camera = await get_camera(db, camera_id, company_id)
     await db.delete(camera)
     await db.flush()
+
+
+CAMERA_STREAMS_DIR = os.environ.get("CAMERA_STREAMS_DIR", "/app/camera_streams")
+ALLOWED_VIDEO_UPLOAD_EXT = frozenset({".mp4", ".webm", ".mov"})
+_MAX_UPLOAD = int(os.environ.get("MAX_CAMERA_UPLOAD_BYTES", str(500 * 1024 * 1024)))
+
+
+async def save_uploaded_stream_file(
+    db: AsyncSession,
+    camera_id: UUID,
+    company_id: UUID,
+    file_bytes: bytes,
+    original_filename: str,
+) -> Camera:
+    """Store uploaded VOD under shared volume; set ``protocol=file`` and absolute ``stream_url`` for worker."""
+    camera = await get_camera(db, camera_id, company_id)
+    suffix = Path(original_filename or "").suffix.lower()
+    if suffix not in ALLOWED_VIDEO_UPLOAD_EXT:
+        raise BadRequestException(
+            detail="Unsupported file type; use .mp4, .webm, or .mov",
+        )
+    if len(file_bytes) > _MAX_UPLOAD:
+        raise BadRequestException(detail="Uploaded file too large")
+    dest_dir = Path(CAMERA_STREAMS_DIR) / str(company_id)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / f"{camera_id}{suffix}"
+    dest.write_bytes(file_bytes)
+    posix = str(dest).replace("\\", "/")
+    camera.stream_url = posix
+    camera.protocol = "file"
+    await db.flush()
+    await db.refresh(camera)
+    return camera
 
 
 # ── AI Model CRUD ──

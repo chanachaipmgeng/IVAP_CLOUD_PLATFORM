@@ -13,6 +13,7 @@ from app.schemas.event_schema import EventCreate
 async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     event = Event(
         pipeline_id=data.pipeline_id,
+        camera_id=data.camera_id,
         company_id=data.company_id,
         event_type=data.event_type,
         payload=data.payload,

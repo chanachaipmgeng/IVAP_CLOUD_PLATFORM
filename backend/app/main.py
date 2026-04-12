@@ -101,9 +101,14 @@ def create_app() -> FastAPI:
     os.makedirs(clips_dir, exist_ok=True)
     playground_dir = os.environ.get("PLAYGROUND_DIR", "/app/playground")
     os.makedirs(playground_dir, exist_ok=True)
+    floor_plans_dir = os.environ.get("FLOOR_PLAN_DIR", "/app/floor_plans")
+    os.makedirs(floor_plans_dir, exist_ok=True)
+    camera_streams_dir = os.environ.get("CAMERA_STREAMS_DIR", "/app/camera_streams")
+    os.makedirs(camera_streams_dir, exist_ok=True)
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
+    app.mount("/floor-plans", StaticFiles(directory=floor_plans_dir), name="floor_plans")
 
     @app.get("/health", tags=["Health"])
     async def health_check():

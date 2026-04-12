@@ -180,3 +180,36 @@ async def test_stop_camera_preview_success_returns_json(
     body = stop.json()
     assert body.get("stopped") is True
     assert body.get("preview_session_id") == sid
+
+
+@pytest.mark.asyncio
+async def test_upload_camera_stream_file(
+    client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
+):
+    import app.services.camera_service as cam_svc
+
+    monkeypatch.setattr(cam_svc, "CAMERA_STREAMS_DIR", str(tmp_path))
+    headers = get_auth_headers(superadmin_user)
+    create = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "VOD Cam",
+            "stream_url": "rtsp://placeholder/x",
+            "protocol": "rtsp",
+            "company_id": str(test_company.id),
+        },
+    )
+    assert create.status_code == 201
+    cid = create.json()["id"]
+    files = {"file": ("clip.mp4", b"\x00\x00\x00\x18ftypmp42", "video/mp4")}
+    resp = await client.post(
+        f"/api/v1/cameras/{cid}/stream-upload",
+        headers=headers,
+        files=files,
+        params={"company_id": str(test_company.id)},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["protocol"] == "file"
+    assert str(cid) in data["stream_url"]

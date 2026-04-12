@@ -25,6 +25,7 @@ export class SuperadminLayoutComponent {
   navItems = [
     { path: '/superadmin/companies', icon: 'business', label: 'Companies' },
     { path: '/superadmin/models', icon: 'model_training', label: 'AI Models' },
+    { path: '/superadmin/observability', icon: 'monitoring', label: 'Observability' },
     { path: '/superadmin/logs', icon: 'receipt_long', label: 'System Logs' },
     { path: '/superadmin/audit-logs', icon: 'history', label: 'Audit Logs' },
     { path: '/superadmin/feature-flags', icon: 'toggle_on', label: 'Feature Flags' },

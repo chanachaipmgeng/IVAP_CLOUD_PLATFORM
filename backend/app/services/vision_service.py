@@ -135,6 +135,7 @@ async def start_pipeline(
         "action": "start",
         "pipeline_id": str(pipeline.id),
         "company_id": str(company_id_uuid),
+        "camera_id": str(pipeline.camera_id),
         "camera_stream_url": pipeline.camera.stream_url,
         "camera_protocol": pipeline.camera.protocol,
         "model_type": pipeline.ai_model.model_type,

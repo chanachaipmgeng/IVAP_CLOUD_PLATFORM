@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Query
 
-from app.core.dependencies import DBSession, require_role
+from app.core.dependencies import DBSession, RedisClient, require_role
 from app.models.user import User
 from app.schemas.audit_log_schema import AuditLogListResponse, AuditLogResponse
 from app.schemas.vision_schema import (
@@ -13,7 +13,7 @@ from app.schemas.vision_schema import (
     CompanyResponse,
     CompanyUpdate,
 )
-from app.services import superadmin_service
+from app.services import observability_service, superadmin_service
 from app.services.feature_flags import FeatureFlag, feature_flags
 
 router = APIRouter(prefix="/superadmin", tags=["Superadmin"])
@@ -59,6 +59,15 @@ async def update_company(
     _: User = Depends(require_role("superadmin")),
 ):
     return await superadmin_service.update_company(db, company_id, data)
+
+
+@router.get("/observability")
+async def get_platform_observability(
+    redis_client: RedisClient,
+    _: User = Depends(require_role("superadmin")),
+):
+    """Redis task queue depth and worker heartbeat keys (SRS ops dashboard)."""
+    return await observability_service.get_redis_observability(redis_client)
 
 
 # ── Global AI Model Management ──

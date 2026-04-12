@@ -29,6 +29,23 @@ export class AIStudioService {
     return this.http.post<PlaygroundResult>(`${this.baseUrl}/playground/image`, formData);
   }
 
+  /** First decoded frame from a short video (mp4/webm/mov). */
+  playgroundVideo(
+    file: File,
+    algorithmCode = 'yolov8',
+    confidence = 0.5,
+    modelPath?: string | null,
+  ): Observable<PlaygroundResult> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('algorithm_code', algorithmCode);
+    formData.append('confidence', confidence.toString());
+    if (modelPath) {
+      formData.append('model_path', modelPath);
+    }
+    return this.http.post<PlaygroundResult>(`${this.baseUrl}/playground/video`, formData);
+  }
+
   // Datasets
   createDataset(data: DatasetCreate): Observable<DatasetResponse> {
     return this.http.post<DatasetResponse>(`${this.baseUrl}/datasets`, data);

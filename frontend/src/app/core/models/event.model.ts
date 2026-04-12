@@ -1,6 +1,7 @@
 export interface EventResponse {
   id: string;
   pipeline_id: string;
+  camera_id?: string | null;
   company_id: string;
   event_type: string;
   payload: Record<string, unknown> | null;

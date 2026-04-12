@@ -34,14 +34,23 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                 pipeline_id = event_data.get("pipeline_id")
                 company_id = event_data.get("company_id")
                 event_type = event_data.get("event_type", "detection")
+                cam_raw = event_data.get("camera_id")
 
                 if not pipeline_id or not company_id:
                     logger.warning("Event missing pipeline_id or company_id, skipping")
                     continue
 
+                camera_id = None
+                if cam_raw:
+                    try:
+                        camera_id = UUID(str(cam_raw))
+                    except (ValueError, TypeError):
+                        logger.warning("Invalid camera_id in event payload, ignoring")
+
                 event_create = EventCreate(
                     pipeline_id=UUID(pipeline_id),
                     company_id=UUID(company_id),
+                    camera_id=camera_id,
                     event_type=event_type,
                     payload=event_data.get("payload"),
                     snapshot_url=event_data.get("snapshot_url"),

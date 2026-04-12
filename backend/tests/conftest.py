@@ -171,6 +171,18 @@ class _FakeRedis:
         for v in values:
             lst.append(v.encode() if isinstance(v, str) else v)
 
+    async def llen(self, key):
+        lst = self._data.get(key, [])
+        return len(lst) if isinstance(lst, list) else 0
+
+    async def scan_iter(self, match: str):
+        import fnmatch
+
+        pat = match.replace("*", "*")  # glob style
+        for k in list(self._data.keys()):
+            if fnmatch.fnmatch(k, pat):
+                yield k
+
     async def aclose(self):
         pass
 

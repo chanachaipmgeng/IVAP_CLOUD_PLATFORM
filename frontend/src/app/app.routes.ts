@@ -34,6 +34,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'observability',
+        loadComponent: () =>
+          import('./features/superadmin/observability/observability.component').then(
+            (m) => m.ObservabilityComponent
+          ),
+      },
+      {
         path: 'logs',
         loadComponent: () =>
           import('./features/superadmin/system-logs/system-logs.component').then(
@@ -78,6 +85,20 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/locations/location-list.component').then(
             (m) => m.LocationListComponent
+          ),
+      },
+      {
+        path: 'locations/:locationId/map',
+        loadComponent: () =>
+          import('./features/locations/emap-location.component').then(
+            (m) => m.EmapLocationComponent
+          ),
+      },
+      {
+        path: 'video-wall',
+        loadComponent: () =>
+          import('./features/video-wall/video-wall.component').then(
+            (m) => m.VideoWallComponent
           ),
       },
       {
