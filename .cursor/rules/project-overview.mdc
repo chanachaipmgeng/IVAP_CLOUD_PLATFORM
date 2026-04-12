@@ -59,9 +59,9 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `docker-compose.worker-cpu.yml` -- Override for CPU-only worker (no NVIDIA needed)
 - `frontend/` -- Angular 21 + Dockerfile + nginx.conf + `.postcssrc.json`
 - `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
-- `frontend/src/app/core/` -- Models (7+), services (incl. user face enroll, ai-studio), `base/base.component.ts`, `services/base-crud.service.ts`, `services/error-handler.service.ts`, guards, interceptors
+- `frontend/src/app/core/` -- Models (7+), services (incl. user face enroll, ai-studio, **api-key.service**, **superadmin-platform.service**), `base/base.component.ts`, `services/base-crud.service.ts`, `services/error-handler.service.ts`, guards, interceptors
 - `frontend/src/app/shared/components/` -- skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
-- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, AI Studio (Playground, Datasets, Training)
+- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, AI Studio (Playground, Datasets, Training), **superadmin/** (`audit-logs`, `feature-flags`, companies, models, system-logs), **settings/** (notifications, AI thresholds, **API Keys** tab + `api-key-created-dialog`)
 - `backend/app/` -- FastAPI (routers under `api/v1/endpoints/`, 18+ services, models incl. `ApiKey`)
 - `backend/app/middlewares/` -- RequestID, structured logging, API headers, security headers
 - `backend/worker/main.py` -- Inference Worker (multi-model cascading, face matching via `face_matcher.py`, snapshot/clip saving)
@@ -92,7 +92,7 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 - Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181)
 - Event model tracks `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
 - Backend: 18 services (incl. algorithm_service, ai_studio_service, dataset_service, api_key_service, health_service), async everywhere, resource check before pipeline start
-- Frontend: standalone components with Signals, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page
+- Frontend: standalone components with Signals, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page; **Settings → API Keys**; **Superadmin → Audit Logs / Feature Flags**
 - AI Studio: 3 sub-modules (Playground, Dataset Manager, Training Center) with dedicated API endpoints, Redis queue, and Training Worker
 - Database: 14 tables include `users` (face_embedding), `events`, `api_keys`, `audit_logs`, `datasets`, `dataset_images`, `training_jobs`; 4 Alembic migrations (001–004)
 - Notifications: LINE Notify, Webhook, Telegram (bot API), Discord (webhook) via `notification_providers.py`

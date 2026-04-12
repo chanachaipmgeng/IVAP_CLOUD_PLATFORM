@@ -25,7 +25,7 @@
 | `Dockerfile` | build Angular + Nginx |
 | `nginx.conf` | SPA + proxy API/WS |
 | `.postcssrc.json` | Tailwind v4 PostCSS |
-| `src/app/` | แอปหลัก (core, layouts, features, shared) |
+| `src/app/` | แอปหลัก (core, layouts, features, shared) — superadmin: `audit-logs/`, `feature-flags/`; settings: `api-key-created-dialog` |
 | `src/tailwind.css` | `@import "tailwindcss"` |
 | `src/assets/i18n/` | `en.json`, `th.json` |
 

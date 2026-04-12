@@ -60,7 +60,7 @@ IVAP_CLOUD_PLATFORM/
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
 │   │   │   ├── models/               #   TypeScript interfaces (7 model files incl. ai-studio)
-│   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, …)
+│   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, api-key, superadmin-platform, …)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
 │   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
@@ -69,7 +69,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── features/                 # Feature modules (lazy-loaded, all use Signals)
 │   │   │   ├── login/                #   Login page
 │   │   │   ├── dashboard/            #   Command center with ECharts
-│   │   │   ├── superadmin/           #   Company management, AI models, logs
+│   │   │   ├── superadmin/           #   Companies, global models, system health, audit-logs, feature-flags
 │   │   │   ├── locations/            #   Location management
 │   │   │   ├── cameras/              #   Camera management
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop
@@ -77,7 +77,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── users/                #   User management + face enroll dialog + face-enrollment page
 │   │   │   ├── face-monitor/         #   Live stream + face recognition event log
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
-│   │   │   ├── settings/             #   Notification + AI config
+│   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys tab (+ api-key-created dialog)
 │   │   │   ├── live-stream/          #   WebSocket stream viewer
 │   │   │   └── ai-studio/            #   AI Studio (Playground, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4
@@ -95,7 +95,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── core/                     # Config, security, dependencies, exceptions
 │   │   ├── db/                       # SQLAlchemy engine & base classes
 │   │   ├── models/                   # ORM models (tenant, vision, events, ai_studio, api_keys, …)
-│   │   ├── schemas/                  # Pydantic v2 request/response schemas
+│   │   ├── schemas/                  # Pydantic v2 request/response schemas (incl. audit_log_schema, api_key_schema)
 │   │   ├── services/                 # Business logic (20+ modules incl. embedding, api_key, audit, health)
 │   │   ├── api/v1/endpoints/         # REST & WebSocket (15 routers incl. algorithms, ai_studio, api_keys, dashboard)
 │   │   └── utils/                    # Image processing helpers
@@ -240,20 +240,22 @@ pytest -v
 | `/login`                      | None               | Login page               |
 | `/superadmin/companies`       | auth + superadmin  | Company management       |
 | `/superadmin/models`          | auth + superadmin  | Global AI models         |
-| `/superadmin/logs`            | auth + superadmin  | System logs              |
+| `/superadmin/logs`            | auth + superadmin  | System Health            |
+| `/superadmin/audit-logs`    | auth + superadmin  | Audit logs (table + filters) |
+| `/superadmin/feature-flags` | auth + superadmin  | Feature flags toggles    |
 | `/app/dashboard`              | auth + tenant      | Dashboard                |
 | `/app/locations`              | auth + tenant      | Location list            |
 | `/app/cameras`                | auth + tenant      | Camera list              |
 | `/app/pipelines`              | auth + tenant      | Pipeline list            |
 | `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
-| `/app/events`                 | auth + tenant      | Event history            |
+| `/app/events`                 | auth + tenant      | Event history (All / Face recognition + filters) |
 | `/app/users`                  | auth + tenant      | User management          |
 | `/app/users/:id/face`         | auth + tenant      | Face enrollment (page)  |
 | `/app/face-monitor`           | auth + tenant      | Face monitor (stream+log)|
 | `/app/ai-studio/playground`   | auth + tenant      | Model Playground (test AI)|
 | `/app/ai-studio/datasets`     | auth + tenant      | Dataset Manager          |
 | `/app/ai-studio/training`     | auth + tenant      | Training Center          |
-| `/app/settings`               | auth + tenant      | Company settings         |
+| `/app/settings`               | auth + tenant      | Company settings + API Keys tab |
 | `/app/live/:pipelineId`       | auth + tenant      | Live video stream        |
 
 ## API Endpoints
@@ -316,7 +318,7 @@ User list/detail responses include **`has_face_enrolled`** (boolean).
 
 Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs.
 
-**Face events:** `GET /api/v1/events/faces` returns face recognition history (filter `event_type=face_recognition`).
+**Face events:** `GET /api/v1/events/faces` returns `face_recognition` only; optional query: `pipeline_id`, `status`, dates, pagination.
 
 ### AI Studio
 

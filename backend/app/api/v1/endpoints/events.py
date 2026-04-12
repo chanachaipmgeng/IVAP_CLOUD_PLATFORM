@@ -45,6 +45,8 @@ async def list_face_events(
     db: DBSession,
     current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
+    pipeline_id: UUID | None = Query(default=None),
+    status: str | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
     end_date: datetime | None = Query(default=None),
     skip: int = Query(default=0, ge=0),
@@ -53,9 +55,15 @@ async def list_face_events(
     """Face recognition events (both known and unknown faces)."""
     resolved = _resolve(current_user, company_id)
     events, total = await event_service.list_events(
-        db, company_id=resolved, event_type="face_recognition",
-        start_date=start_date, end_date=end_date,
-        skip=skip, limit=limit,
+        db,
+        company_id=resolved,
+        pipeline_id=pipeline_id,
+        event_type="face_recognition",
+        status=status,
+        start_date=start_date,
+        end_date=end_date,
+        skip=skip,
+        limit=limit,
     )
     return EventListResponse(items=events, total=total)
 

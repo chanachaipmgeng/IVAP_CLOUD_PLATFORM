@@ -2,7 +2,13 @@
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
       <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Event Log</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">Detection events and alerts history</p>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">
+        @if (viewMode() === 'faces') {
+          Face recognition history — matched names and Unknown from detection payload
+        } @else {
+          Detection events and alerts history
+        }
+      </p>
     </div>
     <div class="flex items-center gap-2">
       <button mat-stroked-button [matMenuTriggerFor]="exportMenu" class="!rounded-xl !border-gray-700 !text-gray-400">
@@ -19,8 +25,52 @@
     </div>
   </div>
 
+  <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-4">
+    <mat-button-toggle-group
+      [value]="viewMode()"
+      (change)="setViewMode($event.value)"
+      class="!rounded-xl"
+      style="border: 1px solid var(--border-color);"
+    >
+      <mat-button-toggle value="all" class="!px-4">All events</mat-button-toggle>
+      <mat-button-toggle value="faces" class="!px-4">Face recognition</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <mat-form-field appearance="outline" class="w-full lg:w-56 min-w-0">
+      <mat-label>Pipeline</mat-label>
+      <mat-select
+        [value]="filterPipelineId()"
+        (selectionChange)="filterPipelineId.set($event.value); onFilterChange()"
+      >
+        <mat-option value="">All pipelines</mat-option>
+        @for (p of pipelines(); track p.id) {
+          <mat-option [value]="p.id">{{ p.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="w-full lg:w-44 min-w-0">
+      <mat-label>Status</mat-label>
+      <mat-select
+        [value]="filterStatus()"
+        (selectionChange)="filterStatus.set($event.value); onFilterChange()"
+      >
+        <mat-option value="">All</mat-option>
+        <mat-option value="pending">pending</mat-option>
+        <mat-option value="handled">handled</mat-option>
+        <mat-option value="dismissed">dismissed</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
   <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
     <table mat-table [dataSource]="events()" class="w-full">
+      <ng-container matColumnDef="face_matches">
+        <th mat-header-cell *matHeaderCellDef>Face matches</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="text-sm" style="color: var(--text-primary);">{{ faceSummary(row) }}</span>
+        </td>
+      </ng-container>
       <ng-container matColumnDef="event_type">
         <th mat-header-cell *matHeaderCellDef>Event Type</th>
         <td mat-cell *matCellDef="let row">
@@ -90,13 +140,18 @@
           </div>
         </td>
       </ng-container>
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
     </table>
 
     <div class="px-4 py-2" style="border-top: 1px solid var(--border-color);">
-      <mat-paginator [length]="total()" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50]"
-                     (page)="onPage($event)" style="background: transparent !important; color: var(--text-muted) !important;">
+      <mat-paginator
+        [length]="total()"
+        [pageSize]="pageSize"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[10, 20, 50]"
+        (page)="onPage($event)"
+        style="background: transparent !important; color: var(--text-muted) !important;">
       </mat-paginator>
     </div>
   </div>

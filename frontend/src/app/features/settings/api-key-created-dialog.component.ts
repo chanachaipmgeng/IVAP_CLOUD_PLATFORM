@@ -1,0 +1,50 @@
+import { Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { ToastrService } from 'ngx-toastr';
+import { ApiKeyCreated } from '../../core/services/api-key.service';
+
+@Component({
+  selector: 'app-api-key-created-dialog',
+  standalone: true,
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule],
+  template: `
+    <h2 mat-dialog-title class="flex items-center gap-2" style="color: var(--text-primary);">
+      <mat-icon style="color: var(--accent-green);">vpn_key</mat-icon>
+      API key created
+    </h2>
+    <mat-dialog-content>
+      <p class="text-sm mb-3" style="color: var(--text-muted);">
+        Copy this key now. You will not be able to see it again.
+      </p>
+      <mat-form-field appearance="outline" class="w-full">
+        <textarea matInput readonly rows="3" class="font-mono text-xs">{{ data.raw_key }}</textarea>
+      </mat-form-field>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-stroked-button (click)="copy()">
+        <mat-icon class="mr-1 !text-base">content_copy</mat-icon>
+        Copy
+      </button>
+      <button mat-flat-button (click)="dialogRef.close()" class="!rounded-xl"
+              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+        Done
+      </button>
+    </mat-dialog-actions>
+  `,
+})
+export class ApiKeyCreatedDialogComponent {
+  dialogRef = inject(MatDialogRef<ApiKeyCreatedDialogComponent>);
+  data: ApiKeyCreated = inject(MAT_DIALOG_DATA);
+  private toastr = inject(ToastrService);
+
+  copy(): void {
+    void navigator.clipboard.writeText(this.data.raw_key).then(
+      () => this.toastr.success('Copied to clipboard', 'API key'),
+      () => this.toastr.error('Could not copy', 'Error'),
+    );
+  }
+}

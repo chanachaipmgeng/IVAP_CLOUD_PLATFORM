@@ -15,7 +15,7 @@
 2. **Pipeline** — จับคู่กล้อง + โมเดล InsightFace + ตั้งค่า `ai_config`
 3. **Inference** — Worker อ่านสตรีม → ตรวจจับใบหน้า → ค้นหาใน DB ด้วย pgvector cosine distance
 4. **Event** — ตรวจพบ → บันทึก snapshot/clip → publish ไป Redis → API persist ลง DB + แจ้งเตือน
-5. **UI** — Face Monitor แสดงสตรีมสด + event log แบบ real-time
+5. **UI** — Face Monitor แสดงสตรีมสด + event log แบบ real-time; หน้า **Events** โหมด **Face recognition** + คอลัมน์สรุปชื่อที่ match / Unknown
 
 ---
 
@@ -57,11 +57,14 @@ curl -X POST "http://localhost:8000/api/v1/users/{user_id}/face/enroll" \
 1. ไปที่ **Pipelines** → **Add Pipeline**
 2. เลือก **Camera** ที่ต้องการ
 3. เลือก **AI Model** ที่เป็นประเภท `insightface` หรือ `face_recognition`
-4. ตั้ง **AI Config** (JSON):
+4. ตั้งค่า **Confidence / Target FPS** ในฟอร์ม และขยายแผง **Face &amp; event alerting** เพื่อตั้ง `face_alert_mode`, `event_threshold`, `face_threshold`, `event_cooldown_seconds` — ค่าอื่นใน `ai_config` (เช่น `models[]`) จะถูกเก็บเมื่อบันทึก
+
+หรือแก้ **AI Config** เป็น JSON โดยตรง (ตัวอย่าง):
 
 ```json
 {
   "face_threshold": 0.6,
+  "face_alert_mode": "all",
   "ai_fps": 5,
   "target_fps": 15,
   "event_cooldown_seconds": 30,
@@ -74,6 +77,7 @@ curl -X POST "http://localhost:8000/api/v1/users/{user_id}/face/enroll" \
 | ค่า | ความหมาย | ค่าเริ่มต้น | แนะนำ |
 |-----|----------|------------|-------|
 | `face_threshold` | ค่า similarity ขั้นต่ำสำหรับจับคู่ | 0.6 | 0.5 (ทดสอบ) → 0.65 (production) |
+| `face_alert_mode` | `all` / `unknown_only` / `known_only` — ควบคุมว่าเมื่อไรจะสร้าง event สำหรับใบหน้า | `all` | ใช้ `unknown_only` ลดสแปมจากคนรู้จัก |
 | `ai_fps` | FPS สำหรับรัน AI inference | 5 | 3-5 (ประหยัด GPU) |
 | `target_fps` | FPS สำหรับสตรีมวิดีโอ | 15 | 10-15 |
 | `event_cooldown_seconds` | หน่วงเวลาก่อนส่ง event ซ้ำ (ต่อคน) | 30 | 30-60 |
@@ -96,9 +100,9 @@ curl -X POST "http://localhost:8000/api/v1/users/{user_id}/face/enroll" \
 - Event Log ด้านขวาแสดง detection แบบ real-time
 
 ### Events (`/app/events`)
-- กรอง `event_type = face_recognition`
-- ดู snapshot, confidence, ชื่อผู้ถูกจับคู่
-- จัดการสถานะ: pending → handled / dismissed
+- สลับโหมด **Face recognition** — เรียก `GET /api/v1/events/faces` (กรอง pipeline / status ได้)
+- คอลัมน์ **Face matches** สรุปชื่อจาก `payload.detections` (ไม่มีชื่อ = Unknown)
+- ดู snapshot, confidence; จัดการสถานะ: pending → handled / dismissed
 
 ### Dashboard
 - สถิติรวม: total events, pending, cameras, pipelines

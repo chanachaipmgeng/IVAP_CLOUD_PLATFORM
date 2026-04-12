@@ -2,7 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EventFilter, EventHandleRequest, EventListResponse, EventResponse } from '../models';
+import {
+  EventFilter,
+  EventHandleRequest,
+  EventListResponse,
+  EventResponse,
+  FaceEventFilter,
+} from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -20,6 +26,18 @@ export class EventService {
     if (filters.skip != null) params = params.set('skip', filters.skip);
     if (filters.limit != null) params = params.set('limit', filters.limit);
     return this.http.get<EventListResponse>(this.baseUrl, { params });
+  }
+
+  listFaces(filters: FaceEventFilter = {}): Observable<EventListResponse> {
+    let params = new HttpParams();
+    if (filters.company_id) params = params.set('company_id', filters.company_id);
+    if (filters.pipeline_id) params = params.set('pipeline_id', filters.pipeline_id);
+    if (filters.status) params = params.set('status', filters.status);
+    if (filters.start_date) params = params.set('start_date', filters.start_date);
+    if (filters.end_date) params = params.set('end_date', filters.end_date);
+    if (filters.skip != null) params = params.set('skip', String(filters.skip));
+    if (filters.limit != null) params = params.set('limit', String(filters.limit));
+    return this.http.get<EventListResponse>(`${this.baseUrl}/faces`, { params });
   }
 
   getById(id: string, companyId?: string): Observable<EventResponse> {

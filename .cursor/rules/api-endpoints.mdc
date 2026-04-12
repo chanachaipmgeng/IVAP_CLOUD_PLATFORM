@@ -21,7 +21,7 @@ DELETE /api/v1/cameras/{id}     -- Delete
 ## Router Files (15 under `api/v1/endpoints/`)
 
 - `auth.py` -- Login, register (superadmin only), `/me` (uses `UserResponse.from_user()` for `has_face_enrolled`)
-- `superadmin.py` -- `/superadmin/companies`, `/superadmin/models`, `/superadmin/feature-flags` (GET/PUT), `/superadmin/audit-logs` (GET)
+- `superadmin.py` -- `/superadmin/companies`, `/superadmin/models`, `/superadmin/feature-flags` (GET/PUT), `/superadmin/audit-logs` (GET, `response_model=AuditLogListResponse` from `schemas/audit_log_schema.py`)
 - `dashboard.py` -- `/dashboard/summary`, `/dashboard/events-by-day`, `/dashboard/events-by-type`, `/dashboard/events-by-status`
 - `users.py` -- `/users` CRUD (incl. `POST /users` for company_admin to create users); `POST /users/{id}/face` and `POST /users/{id}/face/enroll` upload image and store `face_embedding`; list/detail use `UserResponse.from_user` with `has_face_enrolled`
 - `api_keys.py` -- `/api-keys` CRUD (POST create, GET list, DELETE revoke) for company_admin+

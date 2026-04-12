@@ -11,17 +11,19 @@
 | `/login` | — | เข้าสู่ระบบ |
 | `/superadmin/companies` | auth + superadmin | จัดการบริษัท |
 | `/superadmin/models` | auth + superadmin | โมเดล AI ระดับแพลตฟอร์ม |
-| `/superadmin/logs` | auth + superadmin | บันทึกระบบ |
+| `/superadmin/logs` | auth + superadmin | System Health (รวม proxy `/health/detailed`) |
+| `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |
+| `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
 | `/app/dashboard` | auth + tenant | แดชบอร์ด |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/cameras` | auth + tenant | กล้อง |
 | `/app/pipelines` | auth + tenant | Pipeline |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
-| `/app/events` | auth + tenant | ประวัติอีเวนต์ |
+| `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** (`GET /events/faces`) + กรอง pipeline/status + คอลัมน์สรุปชื่อใบหน้า |
 | `/app/users` | auth + tenant | จัดการผู้ใช้ |
 | `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม) |
 | `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า (สตรีม + log) |
-| `/app/settings` | auth + tenant | ตั้งค่าบริษัท |
+| `/app/settings` | auth + tenant | ตั้งค่าบริษัท — แท็บ Notifications, AI Thresholds และ **API Keys** (แสดงเมื่อ `company_admin` หรือ `superadmin` ที่มี `company_id`) |
 | `/app/live/:pipelineId` | auth + tenant | ดูสตรีมสดตาม pipeline |
 | `/app/ai-studio/playground` | auth + tenant | ทดสอบรูป |
 | `/app/ai-studio/datasets` | auth + tenant | ชุดข้อมูล |
@@ -38,7 +40,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 | โฟลเดอร์ | หน้าที่ |
 |----------|--------|
 | `core/models/` | interface ข้อมูล (user, event, pipeline, ai-studio, …) |
-| `core/services/` | เรียก API, WebSocket, token, export |
+| `core/services/` | เรียก API, WebSocket, token, export — รวม **`api-key.service`**, **`superadmin-platform.service`** (feature flags + audit logs) |
 | `core/guards/` | `authGuard`, `superadminGuard`, `tenantGuard` |
 | `core/interceptors/` | แนบ JWT |
 | `core/base/` | `base.component` (ถ้าใช้ร่วม) |

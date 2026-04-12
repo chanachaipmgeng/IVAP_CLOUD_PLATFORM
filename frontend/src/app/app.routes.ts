@@ -40,6 +40,20 @@ export const routes: Routes = [
             (m) => m.SystemLogsComponent
           ),
       },
+      {
+        path: 'audit-logs',
+        loadComponent: () =>
+          import('./features/superadmin/audit-logs/audit-logs.component').then(
+            (m) => m.AuditLogsComponent
+          ),
+      },
+      {
+        path: 'feature-flags',
+        loadComponent: () =>
+          import('./features/superadmin/feature-flags/feature-flags.component').then(
+            (m) => m.FeatureFlagsComponent
+          ),
+      },
     ],
   },
 

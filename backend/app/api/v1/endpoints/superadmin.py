@@ -4,6 +4,7 @@ from fastapi import APIRouter, Body, Depends, Query
 
 from app.core.dependencies import DBSession, require_role
 from app.models.user import User
+from app.schemas.audit_log_schema import AuditLogListResponse, AuditLogResponse
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelResponse,
@@ -117,7 +118,7 @@ async def set_feature_flag(
 
 # ── Audit Logs ──
 
-@router.get("/audit-logs")
+@router.get("/audit-logs", response_model=AuditLogListResponse)
 async def list_audit_logs(
     db: DBSession,
     _: User = Depends(require_role("superadmin")),
@@ -134,4 +135,7 @@ async def list_audit_logs(
         action=action, resource_type=resource_type,
         skip=skip, limit=limit,
     )
-    return {"items": logs, "total": total}
+    return AuditLogListResponse(
+        items=[AuditLogResponse.model_validate(r) for r in logs],
+        total=total,
+    )

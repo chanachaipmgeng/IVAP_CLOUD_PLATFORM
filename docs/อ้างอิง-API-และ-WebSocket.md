@@ -30,6 +30,8 @@
 | GET | `/superadmin/models` | รายการโมเดลทั้งหมด |
 | PUT | `/superadmin/models/{model_id}` | แก้ไขโมเดล |
 
+**Feature flags** และ **Audit logs** อยู่ภายใต้ prefix เดียวกัน — รายละเอียด endpoint, query, response schema และหน้า UI ดู **§14** และ **§16** (แหล่งเดียว ไม่ซ้ำในตารางนี้)
+
 ---
 
 ## 3. Users (`/api/v1/users`)
@@ -90,7 +92,7 @@
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
 | GET | `/events` | รายการอีเวนต์ — query filters ตาม OpenAPI |
-| GET | `/events/faces` | อีเวนต์จดจำใบหน้า (`event_type` ที่เกี่ยวกับ face recognition) |
+| GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query: `company_id` (superadmin), `pipeline_id`, `status`, `start_date`, `end_date`, `skip`, `limit` |
 | GET | `/events/pending-count` | จำนวนอีเวนต์ค้าง (badge แดชบอร์ด) |
 | GET | `/events/{event_id}` |
 | PUT | `/events/{event_id}/handle` | อัปเดตสถานะ handled/dismissed ฯลฯ |
@@ -118,6 +120,8 @@
 | GET | `/settings` | ตั้งค่าบริษัทรวม |
 | PUT | `/settings/notifications` | LINE / Webhook ฯลฯ |
 | PUT | `/settings/ai-config` | ค่า default AI / JSONB |
+
+รายละเอียด **API Keys** (รวมแท็บใน `/app/settings`) ดู **§13** เท่านั้น
 
 ---
 
@@ -163,20 +167,26 @@
 
 | Method | Path | สิทธิ์ | คำอธิบาย |
 |--------|------|--------|-----------|
-| POST | `/api-keys` | company_admin+ | สร้าง API key (raw key จะแสดง**ครั้งเดียว**) |
-| GET | `/api-keys` | company_admin+ | รายการ API key ที่ active ของบริษัท |
+| POST | `/api-keys` | company_admin+ | สร้าง API key (raw key จะแสดง**ครั้งเดียว**) — rate limit 10/min |
+| GET | `/api-keys` | company_admin+ | รายการ API key ของบริษัท (ต้องมี `company_id` บนบัญชี; superadmin ไม่มี tenant ใช้ไม่ได้) |
 | DELETE | `/api-keys/{key_id}` | company_admin+ | ยกเลิก/revoke API key |
+
+**หน้า UI:** แท็บ **API Keys** ใน **`/app/settings`** — เรียก endpoint ด้านบน; ใช้ได้เมื่อผู้ใช้มี `company_id` (เช่น `company_admin` หรือ `superadmin` ที่ผูกบริษัท)
 
 ---
 
 ## 14. Feature Flags (`/api/v1/superadmin/feature-flags`)
 
+สิทธิ์: **superadmin** เท่านั้น
+
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/superadmin/feature-flags` | ดูสถานะ feature flags ทั้งหมด |
-| PUT | `/superadmin/feature-flags/{flag_name}` | เปิด/ปิด flag — body: `{"enabled": true/false}` |
+| GET | `/superadmin/feature-flags` | คืนค่าเป็น object ชื่อ flag → boolean (สถานะ in-memory; ค่าเริ่มต้นจาก env ตอนบูต API) |
+| PUT | `/superadmin/feature-flags/{flag_name}` | เปิด/ปิด — body: `{"enabled": true}` หรือ `false` |
 
-Flags: `ENABLE_FACE_RECOGNITION`, `ENABLE_AI_STUDIO`, `ENABLE_VIDEO_ANALYTICS`, `ENABLE_LINE_NOTIFY`, `ENABLE_WEBHOOK`, `ENABLE_TRAINING`
+**ชื่อ flag ที่รองรับ:** `ENABLE_FACE_RECOGNITION`, `ENABLE_AI_STUDIO`, `ENABLE_VIDEO_ANALYTICS`, `ENABLE_LINE_NOTIFY`, `ENABLE_WEBHOOK`, `ENABLE_TRAINING` — นิยามใน `app/services/feature_flags.py`; ผูก endpoint ด้วย `require_flag` ได้ (ดู §17)
+
+**หน้า UI:** `/superadmin/feature-flags`
 
 ---
 
@@ -193,14 +203,20 @@ Flags: `ENABLE_FACE_RECOGNITION`, `ENABLE_AI_STUDIO`, `ENABLE_VIDEO_ANALYTICS`, 
 
 ## 16. Audit Logs (`/api/v1/superadmin/audit-logs`)
 
-| Method | Path | สิทธิ์ | คำอธิบาย |
-|--------|------|--------|-----------|
-| GET | `/superadmin/audit-logs` | superadmin | ดูบันทึก user actions (filter: company_id, user_id, action, resource_type) |
+สิทธิ์: **superadmin** เท่านั้น
+
+| Method | Path | คำอธิบาย |
+|--------|------|-----------|
+| GET | `/superadmin/audit-logs` | Query ที่รองรับ: `company_id`, `user_id`, `action`, `resource_type`, `skip`, `limit` (ค่าเริ่มต้น skip=0, limit≤200) |
+
+**Response:** `AuditLogListResponse` — `{ "items": [...], "total": n }` โดยแต่ละรายการเป็น `AuditLogResponse` จาก `app/schemas/audit_log_schema.py` (ฟิลด์เช่น `id`, `action`, `resource_type`, `resource_id`, `company_id`, `user_id`, `detail`, `created_at`)
+
+**หน้า UI:** `/superadmin/audit-logs` (ตาราง + ตัวกรอง + pagination)
 
 ---
 
 ## 17. หมายเหตุสำหรับผู้พัฒนา
 
-- ค่า **`FeatureFlag`** ใน `feature_flags.py` สามารถนำไปผูก endpoint ด้วย `require_flag` — สถานะการใช้งานจริงดูที่แต่ละ router
+- ค่า **`FeatureFlag`** ใน `feature_flags.py` สามารถนำไปผูก endpoint ด้วย `require_flag` — สถานะการใช้งานจริงดูที่แต่ละ router (รายการชื่อ flag ดู **§14**)
 
 เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md)

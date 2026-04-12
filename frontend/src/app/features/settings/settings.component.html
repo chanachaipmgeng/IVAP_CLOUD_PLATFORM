@@ -1,4 +1,4 @@
-<div class="max-w-2xl space-y-6">
+<div class="max-w-5xl space-y-6">
   <div>
     <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Company Settings</h1>
     <p class="text-sm mt-1" style="color: var(--text-muted);">Configure notifications and AI detection parameters</p>
@@ -88,6 +88,99 @@
           </form>
         </div>
       </mat-tab>
+
+      @if (canManageApiKeys()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon style="font-size: 18px; width: 18px; height: 18px;">vpn_key</mat-icon>
+              <span>API Keys</span>
+            </div>
+          </ng-template>
+          <div class="p-8 space-y-8">
+            <div class="p-4 rounded-xl" style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.1);">
+              <p class="text-xs" style="color: var(--accent-cyan);">
+                <mat-icon class="!text-sm !w-4 !h-4 mr-1 align-middle">info</mat-icon>
+                Keys are scoped to your company. Store secrets safely; the full key is shown only once after creation.
+              </p>
+            </div>
+
+            <form [formGroup]="newKeyForm" (ngSubmit)="createApiKey()" class="flex flex-col gap-4 max-w-xl">
+              <div class="flex flex-col sm:flex-row gap-3 sm:items-end">
+                <mat-form-field appearance="outline" class="flex-1 w-full">
+                  <mat-label>Key name</mat-label>
+                  <input matInput formControlName="name" placeholder="e.g. Production integration">
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="flex-1 w-full">
+                  <mat-label>Scopes (optional)</mat-label>
+                  <input matInput formControlName="scopesText" placeholder="read events, comma or space separated">
+                </mat-form-field>
+                <button mat-flat-button type="submit" class="!rounded-xl !h-14 shrink-0 !px-6"
+                        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+                  <mat-icon class="mr-1">add</mat-icon>
+                  Create
+                </button>
+              </div>
+            </form>
+
+            <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-input); border-color: var(--border-color);">
+              <table mat-table [dataSource]="apiKeys()" class="w-full">
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Name</th>
+                  <td mat-cell *matCellDef="let k">{{ k.name }}</td>
+                </ng-container>
+                <ng-container matColumnDef="prefix">
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Prefix</th>
+                  <td mat-cell *matCellDef="let k" class="font-mono text-xs">{{ k.prefix }}…</td>
+                </ng-container>
+                <ng-container matColumnDef="scopes">
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Scopes</th>
+                  <td mat-cell *matCellDef="let k">
+                    @if (k.scopes?.length) {
+                      <mat-chip-set>
+                        @for (s of k.scopes; track s) {
+                          <mat-chip class="!text-[10px]">{{ s }}</mat-chip>
+                        }
+                      </mat-chip-set>
+                    } @else {
+                      <span class="text-xs" style="color: var(--text-muted);">—</span>
+                    }
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="last_used_at">
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Last used</th>
+                  <td mat-cell *matCellDef="let k" class="text-xs whitespace-nowrap">
+                    {{ k.last_used_at ? (k.last_used_at | date:'medium') : '—' }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="created_at">
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Created</th>
+                  <td mat-cell *matCellDef="let k" class="text-xs whitespace-nowrap">{{ k.created_at | date:'medium' }}</td>
+                </ng-container>
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase"></th>
+                  <td mat-cell *matCellDef="let k">
+                    @if (k.is_active) {
+                      <button mat-icon-button color="warn" type="button" (click)="revokeApiKey(k)" matTooltip="Revoke">
+                        <mat-icon>block</mat-icon>
+                      </button>
+                    } @else {
+                      <span class="text-xs" style="color: var(--text-muted);">Revoked</span>
+                    }
+                  </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="apiKeyColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: apiKeyColumns;"></tr>
+              </table>
+              @if (apiKeysLoading()) {
+                <p class="text-xs text-center py-4" style="color: var(--text-muted);">Loading…</p>
+              } @else if (!apiKeys().length) {
+                <p class="text-xs text-center py-6" style="color: var(--text-muted);">No API keys yet</p>
+              }
+            </div>
+          </div>
+        </mat-tab>
+      }
     </mat-tab-group>
   </div>
 </div>

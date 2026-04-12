@@ -33,7 +33,7 @@ Endpoints delegate to service functions. No business logic in routers.
 - `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
 - `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator; exposed via `GET/PUT /superadmin/feature-flags`
 - `health_service.py` -- Enhanced health checks (DB, Redis, GPU) with parallel `asyncio.gather`; `/health/detailed` injects real DB session via `AsyncSessionLocal`
-- `audit_service.py` -- Audit log: `log_action()` to record user actions, `list_audit_logs()` with filters
+- `audit_service.py` -- Audit log: `log_action()` to record user actions, `list_audit_logs()` with filters; `GET /superadmin/audit-logs` returns **`AuditLogListResponse`** (`app/schemas/audit_log_schema.py`)
 - `notification_providers.py` -- Pluggable notification channels (Email, SMS stub, Webhook, LINE Notify, Telegram, Discord)
 
 ## Middleware Stack

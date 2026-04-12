@@ -29,6 +29,17 @@ export interface EventFilter {
   limit?: number;
 }
 
+/** Query params for `GET /events/faces` (event_type fixed to face_recognition server-side). */
+export interface FaceEventFilter {
+  pipeline_id?: string;
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+  company_id?: string;
+  skip?: number;
+  limit?: number;
+}
+
 export interface EventHandleRequest {
   status: 'handled' | 'dismissed';
 }

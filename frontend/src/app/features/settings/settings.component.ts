@@ -6,25 +6,51 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTableModule } from '@angular/material/table';
+import { MatDialog } from '@angular/material/dialog';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
 import { SettingService } from '../../core/services/setting.service';
-import { CompanySettingResponse } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
+import { CompanySettingResponse, UserResponse } from '../../core/models';
+import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
   imports: [
-    ReactiveFormsModule, MatTabsModule, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatIconModule, MatSlideToggleModule,
+    ReactiveFormsModule,
+    MatTabsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    MatTableModule,
+    MatChipsModule,
+    MatTooltipModule,
+    DatePipe,
   ],
   templateUrl: './settings.component.html',
 })
 export class SettingsComponent implements OnInit {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
+  private authService = inject(AuthService);
+  private apiKeyService = inject(ApiKeyService);
+  private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
 
   settings = signal<CompanySettingResponse | null>(null);
+  canManageApiKeys = signal(false);
+
+  apiKeys = signal<ApiKeyRow[]>([]);
+  apiKeysLoading = signal(false);
+  apiKeyColumns = ['name', 'prefix', 'scopes', 'last_used_at', 'created_at', 'actions'];
 
   notificationForm = this.fb.group({
     line_notify_token: [''],
@@ -37,7 +63,22 @@ export class SettingsComponent implements OnInit {
     nms_threshold: [0.4],
   });
 
+  newKeyForm = this.fb.group({
+    name: [''],
+    scopesText: [''],
+  });
+
   ngOnInit(): void {
+    this.authService.getMe().subscribe({
+      next: (user: UserResponse) => {
+        const ok =
+          !!user.company_id &&
+          (user.role === 'company_admin' || user.role === 'superadmin');
+        this.canManageApiKeys.set(ok);
+        if (ok) this.loadApiKeys();
+      },
+    });
+
     this.settingService.get().subscribe({
       next: (data) => {
         this.settings.set(data);
@@ -51,6 +92,70 @@ export class SettingsComponent implements OnInit {
         }
       },
     });
+  }
+
+  loadApiKeys(): void {
+    if (!this.canManageApiKeys()) return;
+    this.apiKeysLoading.set(true);
+    this.apiKeyService.list().subscribe({
+      next: (res) => {
+        this.apiKeys.set(res.items);
+        this.apiKeysLoading.set(false);
+      },
+      error: (err) => {
+        this.toastr.error(err.error?.detail || 'Failed to load API keys', 'Error');
+        this.apiKeysLoading.set(false);
+      },
+    });
+  }
+
+  createApiKey(): void {
+    const name = this.newKeyForm.get('name')?.value?.trim();
+    if (!name) {
+      this.toastr.warning('Enter a name for the key', 'API keys');
+      return;
+    }
+    const scopesRaw = this.newKeyForm.get('scopesText')?.value?.trim();
+    const scopes = scopesRaw
+      ? scopesRaw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+      : undefined;
+    this.apiKeyService.create(name, scopes).subscribe({
+      next: (created) => {
+        this.newKeyForm.patchValue({ name: '', scopesText: '' });
+        this.loadApiKeys();
+        this.dialog.open(ApiKeyCreatedDialogComponent, {
+          width: '520px',
+          disableClose: true,
+          data: created,
+        });
+      },
+      error: (err) => this.toastr.error(err.error?.detail || 'Create failed', 'Error'),
+    });
+  }
+
+  revokeApiKey(row: ApiKeyRow): void {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        width: '400px',
+        data: {
+          title: 'Revoke API key',
+          message: `Revoke "${row.name}"? Clients using this key will stop working.`,
+          confirmText: 'Revoke',
+          color: 'warn',
+          icon: 'warning',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.apiKeyService.revoke(row.id).subscribe({
+          next: () => {
+            this.toastr.success('Key revoked', 'API keys');
+            this.loadApiKeys();
+          },
+          error: (err) => this.toastr.error(err.error?.detail || 'Revoke failed', 'Error'),
+        });
+      });
   }
 
   saveNotifications(): void {
@@ -67,11 +172,13 @@ export class SettingsComponent implements OnInit {
   }
 
   saveAIConfig(): void {
-    this.settingService.updateAIConfig({
-      ai_default_config: this.aiConfigForm.getRawValue(),
-    }).subscribe({
-      next: () => this.toastr.success('AI config saved', 'Settings'),
-      error: () => this.toastr.error('Failed to save AI config', 'Error'),
-    });
+    this.settingService
+      .updateAIConfig({
+        ai_default_config: this.aiConfigForm.getRawValue(),
+      })
+      .subscribe({
+        next: () => this.toastr.success('AI config saved', 'Settings'),
+        error: () => this.toastr.error('Failed to save AI config', 'Error'),
+      });
   }
 }
