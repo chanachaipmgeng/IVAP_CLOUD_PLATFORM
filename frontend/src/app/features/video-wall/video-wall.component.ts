@@ -1,70 +1,166 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, SlicePipe } from '@angular/common';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
 import { PipelineResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
+import { environment } from '../../../environments/environment';
+
+const MAX_EVENTS = 50;
+
+export interface VideoWallEventItem {
+  id: number;
+  event_type: string;
+  pipeline_id: string;
+  confidence: number | null;
+  snapshot_url: string | null;
+  at: Date;
+  onWallSlot: boolean;
+  highlight: boolean;
+}
 
 @Component({
   selector: 'app-video-wall',
   standalone: true,
-  imports: [MatFormFieldModule, MatSelectModule, MatIconModule],
-  template: `
-    <div class="space-y-4">
-      <div>
-        <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Video wall</h1>
-        <p class="text-sm mt-1" style="color: var(--text-muted);">Up to 4 live pipeline streams (WebSocket)</p>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        @for (i of [0, 1, 2, 3]; track i) {
-          <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
-            <div class="p-2 border-b border-gray-800">
-              <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
-                <mat-label>Pipeline {{ i + 1 }}</mat-label>
-                <mat-select [value]="slotIds()[i]" (valueChange)="setSlot(i, $event)">
-                  <mat-option value="">— Off —</mat-option>
-                  @for (p of pipelines(); track p.id) {
-                    <mat-option [value]="p.id">{{ p.id.slice(0, 8) }} · {{ p.status }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            </div>
-            <div class="aspect-video bg-black flex items-center justify-center">
-              @if (slotIds()[i]) {
-                <img [id]="imgId(i)" class="w-full h-full object-contain" alt="live" />
-              } @else {
-                <mat-icon class="!text-4xl" style="color: var(--text-muted);">videocam_off</mat-icon>
-              }
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-  `,
+  imports: [
+    DatePipe,
+    SlicePipe,
+    RouterLink,
+    TranslateModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatIconModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+  ],
+  templateUrl: './video-wall.component.html',
 })
 export class VideoWallComponent implements OnInit {
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
+  private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
+
+  private alertSound: HTMLAudioElement | null = null;
 
   pipelines = signal<PipelineResponse[]>([]);
   slotIds = signal<string[]>(['', '', '', '']);
+  eventFilter = signal<'wall' | 'all'>('wall');
+  wallEvents = signal<VideoWallEventItem[]>([]);
+
+  activeSlotCount = computed(() => this.slotIds().filter((s) => s && String(s).trim()).length);
+
   private subs: (Subscription | undefined)[] = [undefined, undefined, undefined, undefined];
+  private nextEventId = 0;
 
   imgId(i: number): string {
     return `video-wall-slot-${i}`;
   }
 
   ngOnInit(): void {
+    try {
+      this.alertSound = new Audio('assets/sounds/alert.mp3');
+      this.alertSound.volume = 0.5;
+    } catch {
+      /* no audio */
+    }
+
     this.pipelineService.list().subscribe({
       next: (rows) => {
         const list = Array.isArray(rows) ? rows : [];
-        this.pipelines.set(list.filter((p) => p.status === 'running'));
+        this.pipelines.set(list);
       },
     });
+
+    this.wsService
+      .connectEvents()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (ev: Record<string, unknown>) => this.onLiveEvent(ev),
+      });
+  }
+
+  onEventFilterChange(ev: MatButtonToggleChange): void {
+    const v = ev.value;
+    if (v === 'wall' || v === 'all') {
+      this.eventFilter.set(v);
+    }
+  }
+
+  clearEvents(): void {
+    this.wallEvents.set([]);
+  }
+
+  openLiveFromEventRow(ev: Event, pipelineId: string): void {
+    const t = ev.target as HTMLElement | null;
+    if (t?.closest('a')) return;
+    void this.router.navigate(['/app', 'live', pipelineId]);
+  }
+
+  openLiveStream(pipelineId: string): void {
+    void this.router.navigate(['/app', 'live', pipelineId]);
+  }
+
+  snapshotUrl(url: string | null | undefined): string | null {
+    if (!url || typeof url !== 'string') return null;
+    if (url.startsWith('http')) return url;
+    const base = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+    return `${base}${url.startsWith('/') ? url : `/${url}`}`;
+  }
+
+  private onLiveEvent(ev: Record<string, unknown>): void {
+    const pid = String(ev['pipeline_id'] ?? '').trim();
+    if (!pid) return;
+
+    const slots = this.slotIds().map((s) => String(s).trim()).filter(Boolean);
+    const onWall = slots.includes(pid);
+
+    if (this.eventFilter() === 'wall') {
+      if (slots.length === 0) return;
+      if (!onWall) return;
+    }
+
+    const row: VideoWallEventItem = {
+      id: ++this.nextEventId,
+      event_type: String(ev['event_type'] ?? 'event'),
+      pipeline_id: pid,
+      confidence: typeof ev['confidence'] === 'number' ? ev['confidence'] : null,
+      snapshot_url: (ev['snapshot_url'] as string | null) ?? null,
+      at: new Date(),
+      onWallSlot: onWall,
+      highlight: onWall,
+    };
+
+    this.wallEvents.update((list) => [row, ...list].slice(0, MAX_EVENTS));
+
+    this.notifyDetection(ev);
+
+    if (onWall) {
+      const id = row.id;
+      setTimeout(() => {
+        this.wallEvents.update((list) =>
+          list.map((x) => (x.id === id ? { ...x, highlight: false } : x)),
+        );
+      }, 2600);
+    }
   }
 
   setSlot(slot: number, value: string): void {
@@ -92,5 +188,24 @@ export class VideoWallComponent implements OnInit {
           setTimeout(() => URL.revokeObjectURL(url), 150);
         },
       });
+  }
+
+  private notifyDetection(ev: Record<string, unknown>): void {
+    const status = ev['status'] as string | undefined;
+    if (status && status !== 'pending') return;
+
+    const eventType = String(ev['event_type'] ?? 'Detection');
+    const confidence = ev['confidence'] as number | undefined;
+    const confStr = confidence != null ? ` (${(confidence * 100).toFixed(0)}%)` : '';
+    this.toastr.warning(
+      `${eventType}${confStr}`,
+      this.translate.instant('VIDEO_WALL.ALERT_TITLE'),
+      { timeOut: 6000, progressBar: true },
+    );
+    try {
+      this.alertSound?.play();
+    } catch {
+      /* blocked by browser */
+    }
   }
 }

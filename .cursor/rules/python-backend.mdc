@@ -16,20 +16,21 @@ Endpoints delegate to service functions. No business logic in routers.
 
 ## Service Files Map (18 services)
 
-- `user_service.py` -- User CRUD, auth, face image upload with vector extraction (`embedding_service`); responses use `UserResponse.from_user()` for `has_face_enrolled`
-- `camera_service.py` -- Camera + AI Model CRUD (stream_url + protocol fields)
+- `user_service.py` -- User CRUD, auth, face image upload — **`FACE_ENROLL_ALWAYS_QUEUE`** หรือเมื่อ API ไม่มี InsightFace จะ **`enqueue_face_enroll_job`** → Redis **`ai_vision:face_enroll_queue`** (คืน `FaceEnrollQueued`); มิฉะนั้น `embedding_service` in-process. Responses use `UserResponse.from_user()` for `has_face_enrolled`
+- `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**); **`save_uploaded_stream_file`** สำหรับ **`POST /cameras/{id}/stream-upload`** → **`CAMERA_STREAMS_DIR`**
 - **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`
-- `location_service.py` -- Location CRUD (supports superadmin with optional company_id)
+- `location_service.py` -- Location CRUD (supports superadmin with optional company_id); **`upload_floor_plan()`** → disk under **`FLOOR_PLAN_DIR`**, sets **`map_image_url`**
 - `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin)
 - `setting_service.py` -- Company notification/AI config settings
 - `superadmin_service.py` -- Company management + global AI models
+- **`observability_service.py`** -- **`get_redis_observability()`** for **`GET /superadmin/observability`**
 - `redis_service.py` -- Pub/Sub, task queue, pipeline status cache
 - `embedding_service.py` -- InsightFace face vector extraction (512-dim)
 - `notification_service.py` -- LINE Notify + Webhook dispatch
 - `event_consumer.py` -- Background task: subscribes Redis events, persists to DB (incl. clip_url), triggers notifications
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
-- `ai_studio_service.py` -- Playground inference (single image; **`cv2` imported only inside** `run_playground_inference` so the API container does not require OpenCV at import time), Training job management (create, list, get, cancel, enqueue)
+- `ai_studio_service.py` -- Playground inference (image + **video clip**; **`cv2` imported only inside** inference helpers so the API container does not require OpenCV at import time), Training job management (create, list, get, cancel, enqueue)
 - `dataset_service.py` -- Dataset CRUD + image upload management (YOLO folder structure: images/labels)
 - `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
 - `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator; exposed via `GET/PUT /superadmin/feature-flags`
@@ -48,7 +49,7 @@ Middlewares in `app/middlewares/` are registered in `main.py` (outermost first):
 ## Utils
 
 Utility modules in `app/utils/`:
-- **`pipeline_ai_config.py`** -- Validates **`ai_config.models[]`** (algorithm_code, model_path, event_threshold, condition, interval_frames) for API + worker consistency
+- **`pipeline_ai_config.py`** -- Validates **`ai_config.models[]`** + top-level ROI (**`roi_rect`** xor **`roi_polygon`**), smart crop fields (**`crop_from_previous`**, `crop_padding`, …) for API + worker consistency
 - `logging.py` -- JSON structured formatter + log helpers (log_request, log_response, log_error)
 - `metrics.py` -- Prometheus metric definitions (HTTP, DB, AI, WebSocket, pipeline gauges) + tracking helpers
 - `transaction.py` -- Async context managers for DB transactions and savepoints

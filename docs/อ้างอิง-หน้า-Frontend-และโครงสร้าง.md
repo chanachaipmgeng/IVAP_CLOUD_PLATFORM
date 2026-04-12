@@ -14,9 +14,12 @@
 | `/superadmin/logs` | auth + superadmin | System Health (รวม proxy `/health/detailed`) |
 | `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
+| `/superadmin/observability` | auth + superadmin | สรุปคิว/Redis (เรียก `GET /superadmin/observability`) |
 | `/app/dashboard` | auth + tenant | แดชบอร์ด |
 | `/app/locations` | auth + tenant | สถานที่ |
-| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline บนการ์ด (grid) / dialog (table); ทดสอบสตรีมใน Add/Edit dialog |
+| `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
+| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline บนการ์ด (grid) / dialog (table); ทดสอบสตรีมใน Add/Edit dialog; โปรโตคอล **file** + อัปโหลด VOD ผ่าน `CameraService.uploadStreamFile` |
+| `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; toast + เสียงในเพจ (tenant layout **ไม่**ยิง toast/เสียงซ้ำเมื่ออยู่ path นี้ — ยังนับ badge) |
 | `/app/pipelines` | auth + tenant | Pipeline |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
 | `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** (`GET /events/faces`) + กรอง pipeline/status + คอลัมน์สรุปชื่อใบหน้า |
@@ -25,7 +28,7 @@
 | `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า (สตรีม + log) |
 | `/app/settings` | auth + tenant | ตั้งค่าบริษัท — แท็บ Notifications, AI Thresholds และ **API Keys** (แสดงเมื่อ `company_admin` หรือ `superadmin` ที่มี `company_id`) |
 | `/app/live/:pipelineId` | auth + tenant | ดูสตรีมสดตาม pipeline |
-| `/app/ai-studio/playground` | auth + tenant | ทดสอบรูป |
+| `/app/ai-studio/playground` | auth + tenant | ทดสอบรูปและ/หรือคลิปวิดีโอ (Playground) |
 | `/app/ai-studio/datasets` | auth + tenant | ชุดข้อมูล |
 | `/app/ai-studio/training` | auth + tenant | ศูนย์ฝึก |
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
@@ -58,6 +61,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 
 - สถานะ mutable ใน component ใช้ **`signal()`** — หลัง subscribe ต้อง `.set()` / `.update()`
 - WebSocket: **`WebSocketService`** — reconnect แบบ exponential backoff สำหรับ pipeline stream / events; **พรีวิวกล้อง** ใช้ `connectCameraPreview()` **ไม่ retry**
+- **Pipeline dialog**: ROI แบบสี่เหลี่ยมหรือ **polygon** บน canvas + cascade `ai_config.models[]` รองรับ **smart crop** ต่อขั้น (ตรงกับ `validate_pipeline_ai_config`)
 - ข้อผิดพลาดทั่วโลก: **`GlobalErrorHandler`** + Toastr
 - เสียงแจ้งเตือน: `assets/sounds/` (เช่น `alert.mp3`)
 

@@ -1,6 +1,12 @@
 import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ChildrenOutletContexts, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ChildrenOutletContexts,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
@@ -30,6 +36,7 @@ export class TenantLayoutComponent implements OnInit {
   private wsService = inject(WebSocketService);
   private toastr = inject(ToastrService);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
   private contexts = inject(ChildrenOutletContexts);
   private alertSound: HTMLAudioElement | null = null;
 
@@ -74,6 +81,12 @@ export class TenantLayoutComponent implements OnInit {
         if (status && status !== 'pending') return;
 
         this.pendingAlarmCount.update(c => c + 1);
+
+        // Video wall shows its own toast + sound for detections while on that route.
+        if (this.router.url.includes('/app/video-wall')) {
+          return;
+        }
+
         const eventType = (event['event_type'] as string) || 'Detection';
         const confidence = event['confidence'] as number;
         const confStr = confidence != null ? ` (${(confidence * 100).toFixed(0)}%)` : '';

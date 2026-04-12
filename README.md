@@ -69,17 +69,18 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── features/                 # Feature modules (lazy-loaded, all use Signals)
 │   │   │   ├── login/                #   Login page
 │   │   │   ├── dashboard/            #   Command center with ECharts
-│   │   │   ├── superadmin/           #   Companies, global models, system health, audit-logs, feature-flags
-│   │   │   ├── locations/            #   Location management
-│   │   │   ├── cameras/              #   Camera management
-│   │   │   ├── pipelines/            #   Pipeline management + start/stop
+│   │   │   ├── superadmin/           #   Companies, global models, system health, observability, audit-logs, feature-flags
+│   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
+│   │   │   ├── cameras/              #   Camera management (protocol `file` + VOD upload)
+│   │   │   ├── pipelines/            #   Pipeline management + start/stop (ROI polygon + cascade smart crop in dialog)
 │   │   │   ├── events/               #   Event history + Excel/PDF export
 │   │   │   ├── users/                #   User management + face enroll dialog + face-enrollment page
 │   │   │   ├── face-monitor/         #   Live stream + face recognition event log
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys tab (+ api-key-created dialog)
-│   │   │   ├── live-stream/          #   WebSocket stream viewer
-│   │   │   └── ai-studio/            #   AI Studio (Playground, Datasets, Training)
+│   │   │   ├── live-stream/          #   WebSocket stream viewer (`/app/live/:pipelineId`)
+│   │   │   ├── video-wall/           #   Multi-pipeline grid + realtime event sidebar
+│   │   │   └── ai-studio/            #   AI Studio (Playground image+video, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4
 │   ├── Dockerfile                    # Angular build + Nginx serve
 │   └── nginx.conf                    # SPA routing + API/WS proxy
@@ -114,7 +115,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── seed.py                   #   Interactive superadmin creation
 │   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
 │   │   └── seed_algorithms.py        #   119 algorithm definitions
-│   ├── tests/                        # Pytest test suite (14 test files, 76 tests)
+│   ├── tests/                        # Pytest test suite (108 tests; ROI / smart crop / pipeline ai_config / cameras upload ฯลฯ)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
 │   ├── Dockerfile.worker.cpu         # Worker CPU image (python:3.12-slim, no CUDA)

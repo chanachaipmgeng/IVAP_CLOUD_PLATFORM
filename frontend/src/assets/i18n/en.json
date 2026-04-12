@@ -1,4 +1,20 @@
 {
+  "VIDEO_WALL": {
+    "TITLE": "Video wall",
+    "SUBTITLE": "Up to 4 live streams (running pipelines only). Live events on the right — filter to wall slots or all company events.",
+    "SLOT": "Pipeline {{n}}",
+    "OFF": "Off",
+    "EVENTS": "Live events",
+    "FILTER_WALL": "Wall",
+    "FILTER_ALL": "All",
+    "CLEAR": "Clear",
+    "EMPTY_WALL": "Select at least one running pipeline on the wall, or switch filter to «All».",
+    "EMPTY_LIST": "No events yet. Detections will appear here in real time.",
+    "OPEN_EVENTS": "Open events page",
+    "PIPELINE": "Pipeline",
+    "CLICK_LIVE_HINT": "Click a row to open full-screen live view for that pipeline. Thumbnail opens snapshot in a new tab.",
+    "ALERT_TITLE": "AI detection (video wall)"
+  },
   "NAV": {
     "DASHBOARD": "Dashboard",
     "LOCATIONS": "Locations",

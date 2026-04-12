@@ -84,22 +84,22 @@ loadData(): void {
 ## Service Map (representative)
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
-- `camera.service` -- CRUD with `stream_url` + `protocol`; **`startPreview` / `stopPreview`** for worker-backed preview (no pipeline)
+- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**); **`uploadStreamFile(cameraId, file)`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`** for worker-backed preview (no pipeline)
 - `websocket.service` -- `connectStream` + `connectEvents` (auto-reconnect); **`connectCameraPreview(sessionId)`** — single WS, **no retry** (avoid hammering worker on bad URLs)
 - `export.service` -- Excel + PDF export
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
-- `ai-studio.service` -- Playground (`playgroundImage` with optional **`model_path`** Form field for company weights), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
+- `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** with optional **`model_path`** Form field), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
 - **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin); **`listForCompany(companyId?)`** → **`GET /ai-models`** (tenant-scoped paths for pipeline dialog + Playground; superadmin passes `company_id` query)
 - **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
-- **`superadmin-platform.service`** -- `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs` with query params; used by `/superadmin/feature-flags` and `/superadmin/audit-logs` pages
-- Others: auth, token, user, company, ai-model, location, pipeline, setting
+- **`superadmin-platform.service`** -- `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
+- Others: auth, token, user, company, ai-model, location, pipeline, setting, **event** (video wall)
 
 ## Real-time Alerts (Tenant Layout)
 
 `TenantLayoutComponent` uses Signals + `takeUntilDestroyed(destroyRef)`:
 1. `currentUser = signal<UserResponse | null>(null)` — loaded via `authService.getMe()`
 2. `pendingAlarmCount = signal(0)` — incremented via `.update(c => c + 1)` on WebSocket events
-3. Shows `ToastrService.warning()` popup + plays `alert.mp3` audio
+3. Shows `ToastrService.warning()` popup + plays `alert.mp3` audio **ยกเว้น**เมื่อ URL มี **`/app/video-wall`** (หน้าวอลล์จัดการ toast/เสียงเอง)
 4. Badge displayed via `[matBadge]="pendingAlarmCount()"`
 
 ## Control Flow Syntax
@@ -111,7 +111,7 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`**), **`CameraPreviewDialogComponent`** (table-row preview), **`PipelineDialogComponent`** (cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`**; **file/VOD upload** เมื่อเลือก protocol `file`), **`CameraPreviewDialogComponent`** (table-row preview), **`PipelineDialogComponent`** (cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval + **smart crop**; **ROI** สี่เหลี่ยม + **polygon canvas**; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
 
 ## Cameras page (`/app/cameras`)
 
@@ -142,13 +142,13 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 
 ## Routing
 
-Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes `/app/algorithms`, `/app/ai-studio/*`, **`/app/face-monitor`** (live stream + face recognition event log), and **`/app/users/:id/face`** (full-page face enrollment) in addition to **FaceEnrollDialog** from User Management.
+Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes **`/app/video-wall`**, **`/app/locations/:locationId/map`** (E-Map), `/app/algorithms`, `/app/ai-studio/*`, **`/app/face-monitor`**, **`/app/live/:pipelineId`**, and **`/app/users/:id/face`** in addition to **FaceEnrollDialog** from User Management.
 
 ## Superadmin ops UI
 
 - **`/superadmin/audit-logs`** -- `AuditLogsComponent`: filters + `mat-table` + `mat-paginator`; calls `superadmin-platform.service.listAuditLogs()`
 - **`/superadmin/feature-flags`** -- `FeatureFlagsComponent`: `mat-slide-toggle` per flag; `PUT` with body `{ enabled }`
-- Sidebar nav in `SuperadminLayoutComponent.navItems` includes Companies, AI Models, System Logs, Audit Logs, Feature Flags
+- Sidebar nav in `SuperadminLayoutComponent.navItems` includes Companies, AI Models, System Logs, **Observability**, Audit Logs, Feature Flags
 
 ## Settings — API Keys
 

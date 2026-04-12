@@ -19,7 +19,7 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 
 ## Event Pipeline (Critical Data Flow)
 
-Worker detects event -> publishes to Redis `ai_vision:events` channel -> `event_consumer.py` (background task in FastAPI lifespan) subscribes and: (1) persists event to PostgreSQL via `create_event()`, (2) sends LINE/webhook alerts via `notify_event()`. Frontend receives events via WebSocket for real-time popup + sound alerts.
+Worker detects event -> publishes to Redis `ai_vision:events` channel (payload รวม **`camera_id`** เมื่อ pipeline ผูกกล้อง) -> `event_consumer.py` (background task in FastAPI lifespan) subscribes and: (1) persists event to PostgreSQL via `create_event()`, (2) sends LINE/webhook alerts via `notify_event()`. Frontend receives events via WebSocket for real-time popup + sound alerts (บน **`/app/video-wall`** ใช้ toast/เสียงในเพจ — tenant layout ไม่ซ้ำ).
 
 **`event_type` (worker):** If any face-related detection exists, `event_type` is `face_recognition`. Otherwise the worker sets `event_type` from the strongest non-face detection’s `algorithm_code` when it is a safe identifier (e.g. `smoke_alarm`); fallback remains `yolov8_detection` (or `{model_type}_detection`) for legacy single-model rows (`primary` / missing code).
 
@@ -50,7 +50,7 @@ ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 
 ## Docker (Full-Stack)
 
-Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), and grafana (:3000). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d` (overrides both worker AND training-worker). Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes for snapshots/clips. Healthchecks on postgres, redis, api, frontend. Credentials via env vars (`${POSTGRES_PASSWORD}`, `${REDIS_PASSWORD}`, `${GRAFANA_PASSWORD}`) with `.env.example` at root.
+Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), and grafana (:3000). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d` (overrides both worker AND training-worker). Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes: **`snapshots`**, **`clips`**, **`datasets`**, **`floor_plans`** (E-Map), **`camera_streams`** (VOD `protocol=file`), Prometheus/Grafana data. Healthchecks on postgres, redis, api, frontend. Credentials via env vars (`${POSTGRES_PASSWORD}`, `${REDIS_PASSWORD}`, `${GRAFANA_PASSWORD}`) with `.env.example` at root.
 
 **Model weights on host:** `worker` and `training-worker` bind **`./models:/app/models_store`** (folder `models/` at repo root; `.pt` files gitignored). `AIModel.file_path` values such as `/app/models_store/smoking_detection.pt` resolve inside the container. (Legacy named Docker volume `ai_models` was replaced by this bind mount.)
 
@@ -66,7 +66,7 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
 - `frontend/src/app/core/` -- Models (7+), services (incl. user face enroll, ai-studio, **api-key.service**, **superadmin-platform.service**), `base/base.component.ts`, `services/base-crud.service.ts`, `services/error-handler.service.ts`, guards, interceptors
 - `frontend/src/app/shared/components/` -- skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
-- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, AI Studio (Playground, Datasets, Training), **superadmin/** (`audit-logs`, `feature-flags`, companies, models, system-logs), **settings/** (notifications, AI thresholds, **API Keys** tab + `api-key-created-dialog`)
+- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, **`video-wall/`** (กริด + sidebar events), **`locations/emap-location`** (`/app/locations/:id/map`), AI Studio (Playground รูป+วิดีโอ, Datasets, Training), **superadmin/** (`audit-logs`, `feature-flags`, **`observability`**, companies, models, system-logs), **settings/** (notifications, AI thresholds, **API Keys** tab + `api-key-created-dialog`)
 - `backend/app/` -- FastAPI (routers under `api/v1/endpoints/`, 18+ services, models incl. `ApiKey`)
 - `backend/app/middlewares/` -- RequestID, structured logging, API headers, security headers
 - `backend/worker/main.py` -- Inference Worker (multi-model cascading, face matching via `face_matcher.py`, snapshot/clip saving)
@@ -75,7 +75,7 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128)
 - `backend/Dockerfile.worker.cpu` -- Worker CPU image (python:3.12-slim)
 - `backend/scripts/` -- seed.py, seed_mockup.py, seed_algorithms.py
-- `backend/tests/` -- Pytest suite (**15** `test_*.py` files) covering auth, users (CRUD+create), cameras, locations, pipelines (incl. **`test_pipeline_ai_config.py`** for `ai_config.models[]` validation + worker threshold/event-type helpers), events, settings, superadmin, algorithms, AI studio, API keys, feature flags, health
+- `backend/tests/` -- Pytest suite (**108** tests; หลายไฟล์ `test_*.py`) covering auth, users (CRUD+create), cameras (รวม **stream-upload**), locations, pipelines (**`test_pipeline_ai_config.py`**: `models[]`, ROI polygon/rect, smart crop), **`test_worker_roi_filter`**, **`test_worker_smart_crop`**, events, settings, superadmin (**observability**), algorithms, AI studio, API keys, feature flags, health
 
 ## Multi-Tenant Design
 
@@ -94,11 +94,14 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 ## Key Conventions
 
 - UUID primary keys, JSONB config, pgvector Vector(512) for face embeddings
-- Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181). **Camera preview** (registration UI): API `POST /cameras/preview/start` + WS `/ws/camera-preview/{id}` + worker `camera_preview_runner` — URL must be reachable from **worker** (e.g. MediaMTX RTSP or HLS `.m3u8`, not browser-only WebRTC pages)
-- Event model tracks `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
+- Camera model uses `stream_url` + `protocol` (**rtsp/rtmp/http/gb28181/file**). **`file`**: อัปโหลด VOD ผ่าน **`POST /cameras/{id}/stream-upload`** → volume **`camera_streams`** (API + worker mount เดียวกัน). **Camera preview** (registration UI): API `POST /cameras/preview/start` + WS `/ws/camera-preview/{id}` + worker `camera_preview_runner` — URL must be reachable from **worker** (e.g. MediaMTX RTSP or HLS `.m3u8`, not browser-only WebRTC pages)
+- **E-Map:** `locations.map_image_url` + `cameras.map_pos_x/y`; API **`POST /locations/{id}/floor-plan`**; static **`/floor-plans/*`**
+- **Pipeline ROI:** **`roi_rect`** หรือ **`roi_polygon`** (ไม่พร้อมกัน) ใน `ai_config`; worker กรอง detection; **smart crop** (`crop_from_previous` ฯลฯ) ใน `models[]` (`validate_pipeline_ai_config`)
+- Event model tracks **`camera_id`** (nullable FK), `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
+- **Face enroll queue:** optional **`FACE_ENROLL_ALWAYS_QUEUE`** → API enqueue **`ai_vision:face_enroll_queue`**; **Inference Worker** (`face_enroll_consumer`) ประมวลผล embedding เมื่อ API ไม่รัน InsightFace in-process
 - Backend: 18 services (incl. algorithm_service, ai_studio_service, dataset_service, api_key_service, health_service), async everywhere, resource check before pipeline start
-- Frontend: standalone components with Signals, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page; **Settings → API Keys**; **Superadmin → Audit Logs / Feature Flags**
-- AI Studio: 3 sub-modules (Playground, Dataset Manager, Training Center) with dedicated API endpoints, Redis queue, and Training Worker
-- Database: 14 tables include `users` (face_embedding), `events`, `api_keys`, `audit_logs`, `datasets`, `dataset_images`, `training_jobs`; 4 Alembic migrations (001–004)
+- Frontend: standalone components with Signals, CRUD dialogs, alarm wall, **Video wall**, **E-Map**, popup/sound alerts (ยกเว้นซ้ำบน `/app/video-wall`), AI Algorithm Store page; **Settings → API Keys**; **Superadmin → Observability / Audit Logs / Feature Flags**
+- AI Studio: 3 sub-modules (Playground รูป+วิดีโอ, Dataset Manager, Training Center) with dedicated API endpoints, Redis queue, and Training Worker
+- Database: 14 tables include `users` (face_embedding), `events` (**`camera_id`**), `api_keys`, `audit_logs`, `datasets`, `dataset_images`, `training_jobs`; Alembic migrations **001–006** (รวม E-Map + `events.camera_id`)
 - Notifications: LINE Notify, Webhook, Telegram (bot API), Discord (webhook) via `notification_providers.py`
-- Testing: 14 test files, 76 tests (pytest + SQLite mock with pgvector/ARRAY patches)
+- Testing: **108** pytest tests (SQLite mock + pgvector/ARRAY patches); รวม `test_pipeline_ai_config`, `test_worker_roi_filter`, `test_worker_smart_crop`, `test_cameras` (stream-upload), `test_superadmin` (observability)

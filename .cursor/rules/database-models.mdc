@@ -17,10 +17,10 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 ## Current ORM modules (representative)
 
-- `tenant.py` -- `Company`, `Location`
+- `tenant.py` -- `Company`, `Location` (optional **`map_image_url`** for E-Map floor plan)
 - `user.py` -- `User` with optional `face_embedding = Vector(512)` (pgvector); enrollment via API + `embedding_service`
-- `vision.py` -- `Camera`, `AIModel`, `Pipeline`
-- `event.py` -- `Event`
+- `vision.py` -- `Camera` (**`map_pos_x` / `map_pos_y`** on floor plan), `AIModel`, `Pipeline`
+- `event.py` -- `Event` (optional **`camera_id`** FK → `cameras`)
 - `setting.py` -- `CompanySetting`
 - `algorithm.py` -- `AlgorithmDefinition` (algorithm storehouse)
 - `ai_studio.py` -- `Dataset`, `DatasetImage`, `TrainingJob`
@@ -47,9 +47,12 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 ## Migrations
 
-Three Alembic migrations in `alembic/versions/`:
-1. `001_initial_schema.py` (revision `001_initial`) — Core tables: companies, locations, users (pgvector), cameras, ai_models, pipelines, events, company_settings, algorithm_definitions
-2. `002_ai_studio.py` (revision `002_ai_studio`, down_revision `001_initial`) — AI Studio tables: datasets, dataset_images, training_jobs
-3. `003_api_keys.py` (revision `003_api_keys`, down_revision `002_ai_studio`) — API keys table
+Alembic chain in `alembic/versions/` (down_revision order):
+1. `001_initial_schema.py` (`001_initial`) — Core tables: companies, locations, users (pgvector), cameras, ai_models, pipelines, events, company_settings, algorithm_definitions
+2. `002_ai_studio.py` (`002_ai_studio`) — datasets, dataset_images, training_jobs
+3. `003_api_keys.py` (`003_api_keys`) — `api_keys`
+4. `004_audit_logs.py` (`004_audit_logs`) — `audit_logs`
+5. `005_location_map_camera_positions.py` (`005_location_map`) — `locations.map_image_url`, `cameras.map_pos_x/y`
+6. `006_events_camera_id.py` (`006_events_camera`) — `events.camera_id` FK
 
 Run `alembic revision --autogenerate -m "description"` after model changes. Always review before applying.

@@ -41,6 +41,18 @@ MediaMTX มักแยก **พอร์ต/โปรโตคอล** ตา�
 คำว่า **`rtsp://127.0.0.1:8554/cam01`** ใช้ได้เฉพาะเมื่อ **Worker รันบนเครื่องเดียวกับ MediaMTX** เท่านั้น  
 ถ้า Worker อยู่ใน **Docker คนละเครื่อง** ต้องใช้ IP/hostname ที่ container **มองเห็นจริง** เช่น `rtsp://183.89.247.197:8554/cam01` (ยืนยันพอร์ต RTSP ใน `mediamtx.yml`)
 
+---
+
+## 4. โปรโตคอล `file` และอัปโหลด VOD
+
+สำหรับทดสอบหรือแหล่งที่ไม่มี RTSP:
+
+1. สร้างกล้องด้วย `protocol: "file"` (หรือแก้ไขกล้องเดิม)  
+2. เรียก **`POST /api/v1/cameras/{camera_id}/stream-upload`** (multipart ไฟล์วิดีโอ) — API บันทึกลง volume **`camera_streams`** และตั้ง `stream_url` เป็น path ที่ **Worker อ่านได้** (ต้อง mount volume เดียวกันกับบริการ `worker`)  
+3. สตาร์ต pipeline ตามปกติ — Worker ใช้ OpenCV เปิดไฟล์เหมือนแหล่งวิดีโอในเครื่อง
+
+**พรีวิวกล้อง** กับ URL แบบ `file` ยังต้องให้ Worker เข้าถึง path ได้จริงเช่นเดียวกับ RTSP/HLS
+
 ตรวจ path ว่าพร้อมรับ source:
 
 ```bash

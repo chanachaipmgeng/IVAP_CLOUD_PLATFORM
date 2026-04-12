@@ -43,7 +43,7 @@
 | `app/middlewares/` | logging, security, request id, … |
 | `alembic/` | migration |
 | `scripts/` | seed, seed_mockup, seed_algorithms |
-| `tests/` | pytest (14 test files, 76 tests) |
+| `tests/` | pytest (**108** tests, หลายไฟล์ `test_*.py`) |
 | `worker/` | inference + training + `pipeline_runner`, `face_matcher`, `models/` |
 | `Dockerfile` | API image |
 | `Dockerfile.worker` / `Dockerfile.worker.cpu` | Worker images |

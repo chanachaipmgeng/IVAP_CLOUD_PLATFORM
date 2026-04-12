@@ -14,6 +14,16 @@ from app.services.redis_service import RedisService
 from app.utils.pipeline_ai_config import validate_pipeline_ai_config
 
 
+async def _pipeline_for_api_response(db: AsyncSession, pipeline_id: UUID) -> Pipeline:
+    """Reload pipeline with relations so ``PipelineResponse.model_type`` does not lazy-load."""
+    result = await db.execute(
+        select(Pipeline)
+        .options(selectinload(Pipeline.ai_model), selectinload(Pipeline.camera))
+        .where(Pipeline.id == pipeline_id)
+    )
+    return result.scalar_one()
+
+
 def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
     if user.role == UserRole.SUPERADMIN:
         if requested_company_id is None:
@@ -56,8 +66,7 @@ async def create_pipeline(
     )
     db.add(pipeline)
     await db.flush()
-    await db.refresh(pipeline)
-    return pipeline
+    return await _pipeline_for_api_response(db, pipeline.id)
 
 
 async def get_pipeline(
@@ -97,8 +106,7 @@ async def update_pipeline(
     for field, value in update_data.items():
         setattr(pipeline, field, value)
     await db.flush()
-    await db.refresh(pipeline)
-    return pipeline
+    return await _pipeline_for_api_response(db, pipeline.id)
 
 
 async def start_pipeline(
@@ -147,8 +155,7 @@ async def start_pipeline(
     pipeline.status = "running"
     pipeline.is_active = True
     await db.flush()
-    await db.refresh(pipeline)
-    return pipeline
+    return await _pipeline_for_api_response(db, pipeline.id)
 
 
 async def stop_pipeline(
@@ -171,5 +178,4 @@ async def stop_pipeline(
     pipeline.status = "stopped"
     pipeline.is_active = False
     await db.flush()
-    await db.refresh(pipeline)
-    return pipeline
+    return await _pipeline_for_api_response(db, pipeline.id)

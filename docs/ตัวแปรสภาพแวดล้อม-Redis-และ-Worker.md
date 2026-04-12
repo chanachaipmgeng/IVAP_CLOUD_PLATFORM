@@ -18,6 +18,9 @@
 | `CORS_ORIGINS` | `["http://localhost:4200"]` | รายการ origin (JSON list) |
 | `APP_NAME` | ชื่อแอป | แสดงผล/metadata |
 | `DEBUG` | `false` | โหมดดีบัก |
+| `FACE_ENROLL_ALWAYS_QUEUE` | (ว่าง = ปิด) | ถ้าเป็น `1`/`true`/`yes` — **`user_service`** จะ enqueue งานลงทะเบียนใบหน้าเข้า **`ai_vision:face_enroll_queue`** เสมอ (ไม่รัน InsightFace บน API แม้มีไลบรารี) — ถ้าไม่ตั้ง ระบบจะรันบน API เมื่อ InsightFace พร้อม มิฉะนั้นจะ fallback ไปคิวเดียวกัน |
+| `FLOOR_PLAN_DIR` | `/app/floor_plans` | ที่เก็บไฟล์แผนชั้น E-Map — mount volume **`floor_plans`** ใน Compose |
+| `CAMERA_STREAMS_DIR` | `/app/camera_streams` | ที่เก็บไฟล์วิดีโอที่อัปโหลดสำหรับกล้อง `protocol=file` — mount **`camera_streams`** ทั้ง **api** และ **worker** |
 
 ---
 
@@ -70,6 +73,7 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 | คีย์ / รูปแบบ | การใช้งาน |
 |---------------|-----------|
 | `ai_vision:task_queue` | คิวงาน Inference Worker (BLPOP) |
+| `ai_vision:face_enroll_queue` | คิวงานประมวลผล embedding ลงทะเบียนใบหน้า (RPUSH จาก API — **Inference Worker** รัน `process_face_enroll_tasks` / `face_enroll_consumer`) |
 | `ai_vision:training_queue` | คิวงาน Training Worker |
 | `ai_vision:training_progress:{job_id}` | ความคืบหน้าฝึก (Redis key) |
 | `ai_vision:events` | **Pub/Sub** — worker publish อีเวนต์; API consume |
@@ -116,6 +120,8 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 | `snapshots`, `clips` | ภาพและคลิปจากอีเวนต์ |
 | `datasets` | ชุดภาพ AI Studio |
 | `playground` | ไฟล์ชั่วคราว playground (ถ้ามี) |
+| `floor_plans` | รูปแผนชั้น E-Map (`POST /locations/{id}/floor-plan`) |
+| `camera_streams` | ไฟล์วิดีโอที่อัปโหลดสำหรับกล้องแบบ `protocol=file` (แชร์ API + Worker) |
 | `prometheusdata`, `grafanadata` | monitoring |
 
 เอกสารที่เกี่ยวข้อง: [การติดตั้งและดีพลอย.md](./การติดตั้งและดีพลอย.md) · [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md)

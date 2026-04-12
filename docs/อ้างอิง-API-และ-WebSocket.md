@@ -26,6 +26,7 @@
 | POST | `/superadmin/companies` | สร้างบริษัท |
 | GET | `/superadmin/companies/{company_id}` | รายละเอียดบริษัท |
 | PUT | `/superadmin/companies/{company_id}` | แก้ไขบริษัท |
+| GET | `/superadmin/observability` | สรุป Redis / คิว (สำหรับหน้า Superadmin — ดู `observability_service`) |
 | POST | `/superadmin/models` | อัปโหลดโมเดล AI ระดับแพลตฟอร์ม |
 | GET | `/superadmin/models` | รายการโมเดลทั้งหมด |
 | PUT | `/superadmin/models/{model_id}` | แก้ไขโมเดล |
@@ -51,13 +52,14 @@
 
 ## 4. Locations (`/api/v1/locations`)
 
-| Method | Path |
-|--------|------|
-| GET | `/locations` |
-| POST | `/locations` |
-| GET | `/locations/{location_id}` |
-| PUT | `/locations/{location_id}` |
-| DELETE | `/locations/{location_id}` |
+| Method | Path | หมายเหตุ |
+|--------|------|-----------|
+| GET | `/locations` | |
+| POST | `/locations` | |
+| GET | `/locations/{location_id}` | |
+| PUT | `/locations/{location_id}` | |
+| DELETE | `/locations/{location_id}` | |
+| POST | `/locations/{location_id}/floor-plan` | **E-Map** — multipart รูปแผนชั้น; บันทึกไฟล์ใต้ volume `floor_plans` แล้วตั้ง `map_image_url` (เสิร์ฟผ่าน `GET /floor-plans/...` ที่รากแอป) |
 
 ---
 
@@ -65,12 +67,13 @@
 
 | Method | Path | หมายเหตุ |
 |--------|------|-----------|
-| POST | `/cameras` | สร้างกล้อง (`stream_url`, `protocol`) |
+| POST | `/cameras` | สร้างกล้อง (`stream_url`, `protocol`) — `protocol` รองรับ **`file`** สำหรับไฟล์วิดีโอบน Worker (หลังอัปโหลดผ่าน `stream-upload`) |
 | POST | `/cameras/batch` | นำเข้าเป็นกลุ่ม (เช่น CSV ตาม schema ที่ API กำหนด) |
 | GET | `/cameras` |
 | GET | `/cameras/{camera_id}` |
 | PUT | `/cameras/{camera_id}` |
 | DELETE | `/cameras/{camera_id}` |
+| POST | `/cameras/{camera_id}/stream-upload` | อัปโหลดไฟล์วิดีโอ (multipart) ไป volume **`camera_streams`** แล้วตั้ง `stream_url` เป็น path ที่ Worker อ่านได้ — ใช้คู่กับ `protocol=file` |
 | POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol`; superadmin ต้องมี `?company_id=`; rate limit 15/min |
 | POST | `/cameras/preview/{session_id}/stop` | หยุด session — ตอบ **200** + JSON `{ "stopped": true, "preview_session_id": "..." }`; ไม่มี session → **404** |
 
@@ -101,7 +104,7 @@
 | GET | `/events/{event_id}` |
 | PUT | `/events/{event_id}/handle` | อัปเดตสถานะ handled/dismissed ฯลฯ |
 
-ฟิลด์สำคัญของอีเวนต์: `event_type`, `payload` (JSONB), `snapshot_url`, `clip_url`, `confidence`, `status`, `handled_by`, `handled_at`
+ฟิลด์สำคัญของอีเวนต์: `event_type`, **`camera_id`** (nullable — อ้างอิงกล้องที่ pipeline ใช้), `payload` (JSONB), `snapshot_url`, `clip_url`, `confidence`, `status`, `handled_by`, `handled_at` — ข้อความ WebSocket `/ws/events` และ payload จาก worker รวม `camera_id` เมื่อทราบ
 
 ---
 
@@ -134,6 +137,7 @@
 | Method | Path | สิทธิ์โดยสรุป |
 |--------|------|----------------|
 | POST | `/ai-studio/playground/image` | ล็อกอิน — รัน inference บนรูป |
+| POST | `/ai-studio/playground/video` | ล็อกอิน — อัปโหลดคลิปสั้น ๆ แล้วรัน inference (ใช้ทดสอบโมเดลแบบมีเฟรม) |
 | POST | `/ai-studio/datasets` | admin+ |
 | GET | `/ai-studio/datasets` |
 | GET | `/ai-studio/datasets/{dataset_id}` |
@@ -167,6 +171,7 @@
 | GET | `/health` |
 | GET | `/health/detailed` |
 | GET | `/metrics` | สำหรับ Prometheus |
+| (static) | `/floor-plans/*` | ไฟล์แผนชั้นที่อัปโหลดผ่าน `POST /locations/{id}/floor-plan` — mount จาก `FLOOR_PLAN_DIR` (ค่าเริ่มต้น `/app/floor_plans`) |
 
 ---
 
