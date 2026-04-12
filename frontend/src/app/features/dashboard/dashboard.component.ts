@@ -7,10 +7,9 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import { EChartsOption } from 'echarts';
 import { CameraService } from '../../core/services/camera.service';
 import { CameraResponse, EventResponse } from '../../core/models';
-import { PipelineService } from '../../core/services/pipeline.service';
 import { EventService } from '../../core/services/event.service';
-import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
+import { DashboardService } from '../../core/services/dashboard.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { forkJoin, finalize } from 'rxjs';
 
@@ -22,9 +21,8 @@ import { forkJoin, finalize } from 'rxjs';
 })
 export class DashboardComponent implements OnInit {
   private cameraService = inject(CameraService);
-  private pipelineService = inject(PipelineService);
   private eventService = inject(EventService);
-  private userService = inject(UserService);
+  private dashboardService = inject(DashboardService);
   private tokenService = inject(TokenService);
   private router = inject(Router);
 
@@ -34,36 +32,38 @@ export class DashboardComponent implements OnInit {
   latestAlarms = signal<EventResponse[]>([]);
   activePipelines = signal(0);
   eventsToday = signal(0);
+  pendingEvents = signal(0);
   userCount = signal(0);
 
   eventChartOptions = signal<EChartsOption>({});
   pipelineChartOptions = signal<EChartsOption>({});
+  eventTypeChartOptions = signal<EChartsOption>({});
 
   ngOnInit(): void {
     const companyId = this.tokenService.getCompanyId() ?? undefined;
 
     forkJoin({
+      summary: this.dashboardService.getSummary(companyId),
+      eventsByDay: this.dashboardService.getEventsByDay(7, companyId),
+      eventsByType: this.dashboardService.getEventsByType(30, companyId),
+      eventsByStatus: this.dashboardService.getEventsByStatus(companyId),
       cameras: this.cameraService.list(companyId),
-      pipelines: this.pipelineService.list(companyId),
-      eventsCount: this.eventService.list({ skip: 0, limit: 1 }),
       alarms: this.eventService.list({ skip: 0, limit: 12 }),
-      users: this.userService.list({ company_id: companyId, limit: 1 })
     }).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: (res) => {
+        this.cameraCount.set(res.summary.active_cameras);
+        this.activePipelines.set(res.summary.running_pipelines);
+        this.eventsToday.set(res.summary.total_events);
+        this.pendingEvents.set(res.summary.pending_events);
+
         this.cameras.set(res.cameras);
-        this.cameraCount.set(res.cameras.length);
-
-        const active = res.pipelines.filter((p) => p.status === 'running').length;
-        this.activePipelines.set(active);
-        this.buildPipelineChart(res.pipelines.length, active);
-
-        this.eventsToday.set(res.eventsCount.total);
         this.latestAlarms.set(res.alarms.items);
-        this.userCount.set(res.users.total);
 
-        this.buildEventChart(res.alarms.items);
+        this.buildEventChart(res.eventsByDay);
+        this.buildEventTypeChart(res.eventsByType);
+        this.buildPipelineChart(res.eventsByStatus);
       }
     });
   }
@@ -72,20 +72,12 @@ export class DashboardComponent implements OnInit {
     this.router.navigate([path]);
   }
 
-  private buildEventChart(events: EventResponse[]): void {
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const counts = [0, 0, 0, 0, 0, 0, 0];
-    for (const evt of events) {
-      const day = new Date(evt.created_at).getDay();
-      counts[day]++;
-    }
-    const reordered = [counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[0]];
-
+  private buildEventChart(data: { date: string; count: number }[]): void {
     this.eventChartOptions.set({
       tooltip: { trigger: 'axis', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
       xAxis: {
         type: 'category',
-        data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        data: data.map(d => d.date.slice(5)),
         axisLine: { lineStyle: { color: '#1e293b' } },
         axisLabel: { color: '#64748b' },
       },
@@ -96,39 +88,57 @@ export class DashboardComponent implements OnInit {
         splitLine: { lineStyle: { color: '#1e293b', type: 'dashed' } },
         nameTextStyle: { color: '#64748b' },
       },
-      series: [
-        {
-          name: 'Detections',
-          type: 'bar',
-          data: reordered,
-          itemStyle: {
-            color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
-              { offset: 0, color: '#06b6d4' }, { offset: 1, color: '#8b5cf6' },
-            ]},
-            borderRadius: [4, 4, 0, 0],
-          },
-          barWidth: '50%',
+      series: [{
+        name: 'Detections',
+        type: 'bar',
+        data: data.map(d => d.count),
+        itemStyle: {
+          color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
+            { offset: 0, color: '#06b6d4' }, { offset: 1, color: '#8b5cf6' },
+          ]},
+          borderRadius: [4, 4, 0, 0],
         },
-      ],
+        barWidth: '50%',
+      }],
       grid: { left: '10%', right: '5%', bottom: '15%', top: '15%' },
     });
   }
 
-  private buildPipelineChart(total: number, active: number): void {
+  private buildEventTypeChart(data: { event_type: string; count: number }[]): void {
+    const colors = ['#06b6d4', '#8b5cf6', '#f59e0b', '#10b981', '#ef4444', '#ec4899'];
+    this.eventTypeChartOptions.set({
+      tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
+      series: [{
+        type: 'pie',
+        radius: ['45%', '70%'],
+        data: data.map((d, i) => ({
+          value: d.count,
+          name: d.event_type,
+          itemStyle: { color: colors[i % colors.length] },
+        })),
+        label: { show: true, formatter: '{b}: {c}', color: '#94a3b8', fontSize: 10 },
+        emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
+      }],
+    });
+  }
+
+  private buildPipelineChart(data: { status: string; count: number }[]): void {
+    const statusColors: Record<string, string> = {
+      pending: '#f59e0b', handled: '#10b981', dismissed: '#64748b',
+    };
     this.pipelineChartOptions.set({
       tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
-      series: [
-        {
-          type: 'pie',
-          radius: ['55%', '75%'],
-          data: [
-            { value: active, name: 'Running', itemStyle: { color: '#10b981', shadowColor: 'rgba(16,185,129,0.4)', shadowBlur: 10 } },
-            { value: total - active, name: 'Stopped', itemStyle: { color: '#334155' } },
-          ],
-          label: { show: true, formatter: '{b}: {c}', color: '#94a3b8', fontSize: 11 },
-          emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
-        },
-      ],
+      series: [{
+        type: 'pie',
+        radius: ['55%', '75%'],
+        data: data.map(d => ({
+          value: d.count,
+          name: d.status,
+          itemStyle: { color: statusColors[d.status] || '#334155' },
+        })),
+        label: { show: true, formatter: '{b}: {c}', color: '#94a3b8', fontSize: 11 },
+        emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
+      }],
     });
   }
 }

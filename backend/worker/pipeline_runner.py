@@ -165,6 +165,9 @@ async def run_pipeline(
     stream_fps_limiter = FPSLimiter(target_fps)
     ai_fps_limiter = FPSLimiter(ai_fps)
 
+    event_cooldown = ai_config.get("event_cooldown_seconds", 30)
+    last_event_times: dict[str, float] = {}
+
     stream_channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
     frame_count = 0
     reconnect_attempts = 0
@@ -221,6 +224,24 @@ async def run_pipeline(
                 frame_count += 1
 
                 if ran_ai and should_trigger_event(last_detections, ai_config):
+                    now = time.monotonic()
+                    identity_keys = set()
+                    for d in last_detections:
+                        if (d.get("label") or "").startswith("face"):
+                            identity_keys.add(d.get("matched_user_id") or "unknown")
+                    if not identity_keys:
+                        identity_keys.add("_general")
+
+                    new_identities = {
+                        k for k in identity_keys
+                        if now - last_event_times.get(k, 0) >= event_cooldown
+                    }
+                    if not new_identities:
+                        await asyncio.sleep(0)
+                        continue
+                    for k in new_identities:
+                        last_event_times[k] = now
+
                     snapshot_url = None
                     clip_url = None
 

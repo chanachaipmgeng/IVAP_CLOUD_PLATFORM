@@ -70,14 +70,24 @@ def should_trigger_event(
     if not detections:
         return False
 
-    threshold = 0.5
-    if ai_config:
-        threshold = ai_config.get("event_threshold", threshold)
+    config = ai_config or {}
+    threshold = config.get("event_threshold", 0.5)
+    alert_mode = config.get("face_alert_mode", "all")
 
     for det in detections:
         conf = det.get("confidence", 0)
-        if conf >= threshold:
+        if conf < threshold:
+            continue
+
+        label = det.get("label", "")
+        if label.startswith("face"):
+            if alert_mode == "unknown_only" and det.get("matched_user"):
+                continue
+            if alert_mode == "known_only" and not det.get("matched_user"):
+                continue
             return True
+
+        return True
 
     return False
 

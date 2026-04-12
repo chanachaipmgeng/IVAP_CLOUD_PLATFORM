@@ -66,7 +66,7 @@
         <mat-icon class="!text-base" style="color: var(--text-muted);">arrow_upward</mat-icon>
       </div>
       <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ eventsToday() }}</p>
-      <p class="text-xs mt-1" style="color: var(--text-muted);">Total Events Detected</p>
+      <p class="text-xs mt-1" style="color: var(--text-muted);">Total Events ({{ pendingEvents() }} pending)</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
         <div class="h-full rounded-full" style="width: 45%; background: var(--accent-orange);"></div>
       </div>
@@ -177,12 +177,29 @@
       <div echarts [options]="eventChartOptions()" class="w-full h-64"></div>
     </div>
 
-    <!-- Pipeline Status -->
+    <!-- Event Types -->
     <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Pipeline Status</h3>
-          <p class="text-xs" style="color: var(--text-muted);">Running vs stopped distribution</p>
+          <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Detection Types</h3>
+          <p class="text-xs" style="color: var(--text-muted);">Event breakdown by type (30 days)</p>
+        </div>
+        <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px]" style="background: rgba(139, 92, 246, 0.1); color: var(--accent-purple);">
+          <mat-icon class="!text-xs !w-3 !h-3">donut_large</mat-icon>
+          By Type
+        </div>
+      </div>
+      <div echarts [options]="eventTypeChartOptions()" class="w-full h-64"></div>
+    </div>
+  </div>
+
+  <!-- Event Status -->
+  <div class="grid grid-cols-1 lg:grid-cols-1 gap-6">
+    <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Event Status</h3>
+          <p class="text-xs" style="color: var(--text-muted);">Pending / Handled / Dismissed</p>
         </div>
         <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px]" style="background: rgba(16, 185, 129, 0.1); color: var(--accent-green);">
           <mat-icon class="!text-xs !w-3 !h-3">pie_chart</mat-icon>

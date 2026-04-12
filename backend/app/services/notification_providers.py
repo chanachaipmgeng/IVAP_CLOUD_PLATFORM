@@ -112,20 +112,39 @@ class TelegramProvider(NotificationProvider):
             logger.error("Telegram send failed: %s", exc)
             return {"success": False, "provider": "telegram", "error": str(exc)}
 
+    async def send_photo(self, recipient: str, subject: str, caption: str, photo_url: str) -> Dict[str, Any]:
+        try:
+            url = f"https://api.telegram.org/bot{self.bot_token}/sendPhoto"
+            payload = {
+                "chat_id": recipient or self.chat_id,
+                "photo": photo_url,
+                "caption": f"*{subject}*\n{caption}" if subject else caption,
+                "parse_mode": "Markdown",
+            }
+            async with httpx.AsyncClient(timeout=15) as client:
+                resp = await client.post(url, json=payload)
+            ok = resp.status_code == 200 and resp.json().get("ok", False)
+            return {"success": ok, "provider": "telegram", "status": resp.status_code}
+        except Exception as exc:
+            logger.error("Telegram send_photo failed: %s", exc)
+            return await self.send(recipient, subject, caption)
+
 
 class DiscordProvider(NotificationProvider):
     """Send notifications via Discord webhook."""
 
     async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
         try:
-            payload = {
-                "embeds": [{
-                    "title": subject or "AI Vision Alert",
-                    "description": message,
-                    "color": 0xFF4444,
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                }]
+            embed: Dict[str, Any] = {
+                "title": subject or "AI Vision Alert",
+                "description": message,
+                "color": 0xFF4444,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
+            image_url = kwargs.get("image_url")
+            if image_url:
+                embed["image"] = {"url": image_url}
+            payload = {"embeds": [embed]}
             async with httpx.AsyncClient(timeout=10) as client:
                 resp = await client.post(recipient, json=payload)
             return {"success": resp.status_code < 400, "provider": "discord", "status": resp.status_code}

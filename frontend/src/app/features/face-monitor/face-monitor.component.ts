@@ -168,13 +168,17 @@ export class FaceMonitorComponent implements OnInit {
           const payload = (data['payload'] as Record<string, unknown>) || {};
           const detections = (payload['detections'] as any[]) || [];
 
+          const pipelineId = data['pipeline_id'] as string;
+          if (this.selectedPipeline && pipelineId && pipelineId !== this.selectedPipeline) return;
+
           for (const det of detections) {
-            if (det.label !== 'face') continue;
+            if (!det.label?.startsWith('face')) continue;
             const known = !!det.matched_user;
+            const name = det.matched_user || (det.label === 'face:Unknown' ? 'Unknown' : det.label?.replace('face:', '') || 'Unknown');
             const evt: FaceEvent = {
               id: `fe-${++this.eventCounter}`,
-              name: det.matched_user || 'Unknown',
-              confidence: det.confidence ?? 0,
+              name,
+              confidence: det.confidence ?? det.similarity ?? 0,
               known,
               timestamp: new Date(),
               snapshot_url: data['snapshot_url'] as string,
