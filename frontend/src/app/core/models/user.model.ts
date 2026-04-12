@@ -36,6 +36,7 @@ export interface UserResponse {
   role: string;
   company_id: string | null;
   is_active: boolean;
+  has_face_enrolled: boolean;
   created_at: string;
   updated_at: string;
 }

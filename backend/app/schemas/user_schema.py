@@ -46,10 +46,25 @@ class UserResponse(BaseModel):
     role: str
     company_id: UUID | None
     is_active: bool
+    has_face_enrolled: bool = False
     created_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @classmethod
+    def from_user(cls, user) -> "UserResponse":
+        return cls(
+            id=user.id,
+            email=user.email,
+            full_name=user.full_name,
+            role=user.role,
+            company_id=user.company_id,
+            is_active=user.is_active,
+            has_face_enrolled=user.face_embedding is not None,
+            created_at=user.created_at,
+            updated_at=user.updated_at,
+        )
 
 
 class UserListResponse(BaseModel):

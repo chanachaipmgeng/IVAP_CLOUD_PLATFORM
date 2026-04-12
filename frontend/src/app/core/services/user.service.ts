@@ -32,6 +32,12 @@ export class UserService {
   uploadFace(id: string, file: File): Observable<UserResponse> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.post<UserResponse>(`${this.baseUrl}/${id}/face`, formData);
+    return this.http.post<UserResponse>(`${this.baseUrl}/${id}/face/enroll`, formData);
+  }
+
+  enrollFaceBlob(id: string, blob: Blob, filename = 'webcam.jpg'): Observable<UserResponse> {
+    const formData = new FormData();
+    formData.append('file', blob, filename);
+    return this.http.post<UserResponse>(`${this.baseUrl}/${id}/face/enroll`, formData);
   }
 }

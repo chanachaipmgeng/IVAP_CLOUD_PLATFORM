@@ -6,6 +6,7 @@ from app.core.dependencies import CurrentUser, DBSession, require_role
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.models.user import User, UserRole
 from app.schemas.user_schema import UserListResponse, UserResponse, UserUpdate
+from app.schemas.event_schema import EventListResponse
 from app.services import user_service
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -31,7 +32,10 @@ async def list_users(
     users, total = await user_service.get_users_by_company(
         db, resolved_company_id, skip, limit
     )
-    return UserListResponse(items=users, total=total)
+    return UserListResponse(
+        items=[UserResponse.from_user(u) for u in users],
+        total=total,
+    )
 
 
 @router.get("/{user_id}", response_model=UserResponse)
@@ -47,7 +51,7 @@ async def get_user(
     if current_user.role == UserRole.USER and user.id != current_user.id:
         raise ForbiddenException(detail="Cannot view other users")
 
-    return user
+    return UserResponse.from_user(user)
 
 
 @router.put("/{user_id}", response_model=UserResponse)
@@ -57,7 +61,8 @@ async def update_user(
     db: DBSession,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
-    return await user_service.update_user(db, user_id, data, current_user)
+    user = await user_service.update_user(db, user_id, data, current_user)
+    return UserResponse.from_user(user)
 
 
 @router.delete("/{user_id}", response_model=UserResponse)
@@ -66,10 +71,12 @@ async def deactivate_user(
     db: DBSession,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
-    return await user_service.soft_delete_user(db, user_id, current_user)
+    user = await user_service.soft_delete_user(db, user_id, current_user)
+    return UserResponse.from_user(user)
 
 
 @router.post("/{user_id}/face", response_model=UserResponse)
+@router.post("/{user_id}/face/enroll", response_model=UserResponse)
 async def upload_face(
     user_id: UUID,
     file: UploadFile,
@@ -85,6 +92,7 @@ async def upload_face(
     if len(image_data) > 10 * 1024 * 1024:
         raise BadRequestException(detail="File size exceeds 10MB limit")
 
-    return await user_service.upload_face_embedding(
+    user = await user_service.upload_face_embedding(
         db, user_id, image_data, current_user
     )
+    return UserResponse.from_user(user)

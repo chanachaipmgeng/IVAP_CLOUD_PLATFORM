@@ -12,9 +12,10 @@ import numpy as np
 import redis.asyncio as aioredis
 
 from worker.config import get_worker_settings
+from worker.face_matcher import match_face, match_face_async
 from worker.models.yolo_detector import YOLODetector
 from worker.models.face_recognizer import FaceRecognizer
-from worker.utils import draw_bounding_boxes, frame_to_bytes, should_trigger_event, FPSLimiter
+from worker.utils import draw_bounding_boxes, frame_to_bytes, should_trigger_event, FPSLimiter, FrameRingBuffer, write_clip
 
 logger = logging.getLogger(__name__)
 
@@ -77,10 +78,11 @@ def _load_models(task: dict[str, Any]) -> dict[str, Any]:
     return {"primary": {"model": model, "config": ai_config}}
 
 
-def _run_cascading_inference(
+async def _run_cascading_inference(
     loaded_models: dict[str, Any],
     frame,
     frame_count: int,
+    task: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Run multi-model cascading inference on a single frame."""
     all_detections: list[dict[str, Any]] = []
@@ -109,6 +111,30 @@ def _run_cascading_inference(
         except Exception:
             logger.exception("Inference error for algorithm %s", code)
 
+    if task:
+        company_id = task.get("company_id")
+        settings = get_worker_settings()
+        face_threshold = (task.get("ai_config") or {}).get("face_threshold", 0.6)
+
+        for det in all_detections:
+            if det.get("label") != "face" or "embedding" not in det:
+                continue
+            try:
+                result = await match_face_async(
+                    det["embedding"], company_id,
+                    settings.DATABASE_URL, threshold=face_threshold,
+                )
+                if result:
+                    det["matched_user"] = result["full_name"]
+                    det["matched_user_id"] = result["user_id"]
+                    det["similarity"] = result["similarity"]
+                    det["label"] = f"face:{result['full_name']}"
+                else:
+                    det["matched_user"] = None
+                    det["label"] = "face:Unknown"
+            except Exception:
+                logger.exception("Face matching failed for detection")
+
     return all_detections
 
 
@@ -130,9 +156,15 @@ async def run_pipeline(
     target_fps = ai_config.get("target_fps", 15)
     ai_fps = ai_config.get("ai_fps", 5)  # Run AI at lower FPS to save GPU
     
+    clip_pre_seconds = ai_config.get("clip_pre_seconds", 3)
+    clip_post_seconds = ai_config.get("clip_post_seconds", 3)
+    clip_fps = ai_config.get("clip_fps", 10)
+    clip_buffer = FrameRingBuffer(max_seconds=clip_pre_seconds, fps=clip_fps)
+    clip_fps_limiter = FPSLimiter(clip_fps)
+
     stream_fps_limiter = FPSLimiter(target_fps)
     ai_fps_limiter = FPSLimiter(ai_fps)
-    
+
     stream_channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
     frame_count = 0
     reconnect_attempts = 0
@@ -176,11 +208,14 @@ async def run_pipeline(
                 # Frame Skipping / Batch Processing logic
                 ran_ai = False
                 if ai_fps_limiter.should_process():
-                    last_detections = _run_cascading_inference(loaded_models, frame, frame_count)
+                    last_detections = await _run_cascading_inference(loaded_models, frame, frame_count, task=task)
                     ran_ai = True
 
                 annotated = draw_bounding_boxes(frame, last_detections)
                 frame_bytes = frame_to_bytes(annotated)
+
+                if clip_fps_limiter.should_process():
+                    clip_buffer.push(annotated.copy())
 
                 await redis_client.publish(stream_channel, frame_bytes)
                 frame_count += 1
@@ -200,22 +235,47 @@ async def run_pipeline(
                     os.makedirs(clips_dir, exist_ok=True)
                     clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
                     clip_path = os.path.join(clips_dir, clip_filename)
-                    try:
-                        h, w = frame.shape[:2]
-                        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-                        writer = cv2.VideoWriter(clip_path, fourcc, 10.0, (w, h))
-                        writer.write(annotated)
-                        writer.release()
+
+                    pre_frames = clip_buffer.get_frames()
+                    post_frames_needed = int(clip_post_seconds * clip_fps)
+                    post_frames: list[np.ndarray] = []
+
+                    for _ in range(post_frames_needed):
+                        if stop_event.is_set():
+                            break
+                        ret_p, frame_p = cap.read()
+                        if not ret_p:
+                            break
+                        ann_p = draw_bounding_boxes(frame_p, last_detections)
+                        post_frames.append(ann_p)
+                        await redis_client.publish(stream_channel, frame_to_bytes(ann_p))
+                        await asyncio.sleep(1.0 / clip_fps)
+
+                    all_clip_frames = pre_frames + post_frames
+                    if write_clip(all_clip_frames, clip_path, fps=clip_fps):
                         clip_url = f"/clips/{clip_filename}"
-                    except Exception:
+                    else:
                         logger.warning("Failed to write video clip for pipeline %s", pipeline_id)
+
+                    has_face = any(
+                        d.get("algorithm_code") in ("insightface", "face_recognition", "face")
+                        or (d.get("label") or "").startswith("face")
+                        for d in last_detections
+                    )
+                    evt_type = "face_recognition" if has_face else f"{model_type}_detection"
+
+                    # Strip large embedding arrays before publishing
+                    clean_dets = [
+                        {k: v for k, v in d.items() if k != "embedding"}
+                        for d in last_detections
+                    ]
 
                     event_payload = {
                         "pipeline_id": pipeline_id,
                         "company_id": task.get("company_id"),
-                        "event_type": f"{model_type}_detection",
+                        "event_type": evt_type,
                         "payload": {
-                            "detections": last_detections,
+                            "detections": clean_dets,
                             "frame_number": frame_count,
                         },
                         "confidence": max(

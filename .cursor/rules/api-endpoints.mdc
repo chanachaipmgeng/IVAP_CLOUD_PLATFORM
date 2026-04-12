@@ -18,17 +18,25 @@ PUT    /api/v1/cameras/{id}     -- Update
 DELETE /api/v1/cameras/{id}     -- Delete
 ```
 
-## Router Files (9 total)
+## Router Files (12 under `api/v1/endpoints/`)
 
-- `auth.py` -- Login, register, /me
+- `auth.py` -- Login, register, `/me` (uses `UserResponse.from_user()` for `has_face_enrolled`)
 - `superadmin.py` -- `/superadmin/companies`, `/superadmin/models` (superadmin only)
-- `users.py` -- `/users` CRUD + `POST /users/{id}/face`
+- `users.py` -- `/users` CRUD; `POST /users/{id}/face` and `POST /users/{id}/face/enroll` (same handler) upload image and store `face_embedding`; list/detail use `UserResponse.from_user` with `has_face_enrolled`
 - `locations.py` -- `/locations` CRUD
-- `cameras.py` -- `/cameras` CRUD
+- `cameras.py` -- `/cameras` CRUD (+ batch import where implemented)
 - `pipelines.py` -- `/pipelines` CRUD + `/pipelines/{id}/start|stop`
-- `events.py` -- `/events` read-only with date/type/pipeline filters
+- `events.py` -- `/events` read-only with filters; `GET /events/faces` -- face recognition history (`event_type=face_recognition`)
+- `algorithms.py` -- Algorithm catalog (storehouse)
 - `settings.py` -- `/settings` + `/settings/notifications` + `/settings/ai-config`
+- `ai_studio.py` -- Playground, datasets, training jobs
 - `websockets.py` -- `/ws/stream/{pipeline_id}`, `/ws/events`
+
+## Root (not under `/api/v1`)
+
+- `GET /health` -- liveness
+- `GET /health/detailed` -- DB + Redis + GPU (via `HealthService`)
+- `GET /metrics` -- Prometheus (instrumentator)
 
 ## Authentication
 
@@ -47,4 +55,4 @@ Always specify `response_model`. Use `status_code=201` for creation, `204` for d
 
 ## WebSocket
 
-Authenticate via `?token=` query parameter. Validate pipeline tenant ownership before subscribing. Handle `WebSocketDisconnect` gracefully.
+Authenticate via `?token=` query parameter. Validate pipeline tenant ownership before subscribing via `_verify_pipeline_access(pipeline_id, company_id, role)` — only `role="superadmin"` bypasses company check; users without `company_id` are denied. Handle `WebSocketDisconnect` gracefully.

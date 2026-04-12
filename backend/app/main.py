@@ -112,8 +112,10 @@ def create_app() -> FastAPI:
     @app.get("/health/detailed", tags=["Health"])
     async def detailed_health_check():
         from app.services.health_service import HealthService
-        svc = HealthService(db=None, redis=getattr(app.state, "redis", None))
-        return await svc.comprehensive()
+        from app.db.session import AsyncSessionLocal
+        async with AsyncSessionLocal() as db:
+            svc = HealthService(db=db, redis=getattr(app.state, "redis", None))
+            return await svc.comprehensive()
 
     Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 

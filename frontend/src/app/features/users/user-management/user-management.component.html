@@ -48,6 +48,22 @@
           </span>
         </td>
       </ng-container>
+      <ng-container matColumnDef="face_status">
+        <th mat-header-cell *matHeaderCellDef>Face</th>
+        <td mat-cell *matCellDef="let row">
+          @if (row.has_face_enrolled) {
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+                  style="background: rgba(34,197,94,0.1); color: var(--accent-green); border: 1px solid rgba(34,197,94,0.2);">
+              <mat-icon class="!text-sm !w-4 !h-4">check_circle</mat-icon> Enrolled
+            </span>
+          } @else {
+            <button mat-stroked-button class="!rounded-lg !h-7 !text-xs !min-w-0 !px-2 !border-purple-500/30 !text-purple-400"
+                    (click)="openFaceEnroll(row)">
+              <mat-icon class="!text-sm !w-4 !h-4 mr-0.5">face</mat-icon> Enroll
+            </button>
+          }
+        </td>
+      </ng-container>
       <ng-container matColumnDef="is_active">
         <th mat-header-cell *matHeaderCellDef>Status</th>
         <td mat-cell *matCellDef="let row">
@@ -63,9 +79,9 @@
         <th mat-header-cell *matHeaderCellDef>Actions</th>
         <td mat-cell *matCellDef="let row">
           <button mat-icon-button class="hover:!bg-white/5" (click)="openDialog(row)"><mat-icon style="color: var(--accent-cyan);">edit</mat-icon></button>
-          <a mat-icon-button [routerLink]="['/app/users', row.id, 'face']" class="hover:!bg-white/5">
+          <button mat-icon-button class="hover:!bg-white/5" (click)="openFaceEnroll(row)" title="Face Enrollment">
             <mat-icon style="color: var(--accent-purple);">face</mat-icon>
-          </a>
+          </button>
           @if (row.is_active) {
             <button mat-icon-button class="hover:!bg-red-500/10" (click)="deactivateUser(row.id)" title="Deactivate">
               <mat-icon style="color: var(--accent-red);">person_off</mat-icon>

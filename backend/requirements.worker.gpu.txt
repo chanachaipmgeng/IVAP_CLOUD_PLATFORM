@@ -14,3 +14,6 @@ asyncpg==0.30.0
 pgvector==0.3.6
 
 pydantic-settings==2.7.1
+
+# Sync DB driver for face-matcher vector search
+psycopg2-binary==2.9.10

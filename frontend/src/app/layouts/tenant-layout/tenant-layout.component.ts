@@ -45,6 +45,7 @@ export class TenantLayoutComponent implements OnInit {
     { path: '/app/ai-studio/playground', icon: 'science', label: 'AI Studio' },
     { path: '/app/ai-studio/datasets', icon: 'folder_open', label: 'Datasets' },
     { path: '/app/ai-studio/training', icon: 'model_training', label: 'Training' },
+    { path: '/app/face-monitor', icon: 'face_retouching_natural', label: 'Face Monitor' },
     { path: '/app/events', icon: 'notifications', label: 'Events', badge: true },
     { path: '/app/users', icon: 'people', label: 'Users' },
     { path: '/app/settings', icon: 'settings', label: 'Settings' },
@@ -68,6 +69,9 @@ export class TenantLayoutComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (event) => {
+        const status = event['status'] as string;
+        if (status && status !== 'pending') return;
+
         this.pendingAlarmCount.update(c => c + 1);
         const eventType = (event['event_type'] as string) || 'Detection';
         const confidence = event['confidence'] as number;

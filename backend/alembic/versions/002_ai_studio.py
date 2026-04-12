@@ -1,7 +1,7 @@
 """AI Studio tables: datasets, dataset_images, training_jobs
 
 Revision ID: 002_ai_studio
-Revises: 001_initial_schema
+Revises: 001_initial
 Create Date: 2026-04-12
 """
 from alembic import op
@@ -9,7 +9,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 revision = "002_ai_studio"
-down_revision = "001_initial_schema"
+down_revision = "001_initial"
 branch_labels = None
 depends_on = None
 

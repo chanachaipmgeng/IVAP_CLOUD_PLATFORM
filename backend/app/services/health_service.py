@@ -64,19 +64,20 @@ class HealthService:
 
     async def comprehensive(self) -> Dict[str, Any]:
         t0 = time.time()
-        db_result, redis_result, gpu_result = await asyncio.gather(
+        results = await asyncio.gather(
             self.check_database(),
             self.check_redis(),
             self.check_gpu(),
             return_exceptions=True,
         )
-        for name, result in [("db", db_result), ("redis", redis_result), ("gpu", gpu_result)]:
-            if isinstance(result, Exception):
-                locals()[name + "_result"] = {"status": "error", "error": str(result)}
+        error_fallback = lambda r: {"status": "error", "error": str(r)} if isinstance(r, Exception) else r
+        db_result = error_fallback(results[0])
+        redis_result = error_fallback(results[1])
+        gpu_result = error_fallback(results[2])
 
         statuses = [
-            db_result.get("status", "unknown") if isinstance(db_result, dict) else "error",
-            redis_result.get("status", "unknown") if isinstance(redis_result, dict) else "error",
+            db_result.get("status", "unknown"),
+            redis_result.get("status", "unknown"),
         ]
         overall = (
             "unhealthy" if "unhealthy" in statuses or "error" in statuses
@@ -88,8 +89,8 @@ class HealthService:
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "check_duration_ms": round((time.time() - t0) * 1000, 2),
             "components": {
-                "database": db_result if isinstance(db_result, dict) else {"status": "error"},
-                "redis": redis_result if isinstance(redis_result, dict) else {"status": "error"},
-                "gpu": gpu_result if isinstance(gpu_result, dict) else {"status": "error"},
+                "database": db_result,
+                "redis": redis_result,
+                "gpu": gpu_result,
             },
         }

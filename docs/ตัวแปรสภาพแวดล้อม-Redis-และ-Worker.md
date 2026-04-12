@@ -1,0 +1,111 @@
+# ตัวแปรสภาพแวดล้อม Redis และ Worker
+
+เอกสารนี้รวมค่าที่อ่านจาก **`backend/.env`** (หรือ environment ของ container) และคีย์ Redis ที่ระบบใช้
+
+---
+
+## 1. FastAPI — `app.core.config.Settings`
+
+อ่านจาก `.env` (ดู `backend/.env.example` เป็นฐาน)
+
+| ตัวแปร | ค่าเริ่มต้น / บังคับ | ความหมาย |
+|--------|----------------------|-----------|
+| `DATABASE_URL` | **บังคับ** | `postgresql+asyncpg://...` |
+| `REDIS_URL` | `redis://localhost:6379/0` | Redis หลัก |
+| `SECRET_KEY` | **บังคับ** | ลงนาม JWT |
+| `ALGORITHM` | `HS256` | อัลกอริทึม JWT |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | อายุ token |
+| `CORS_ORIGINS` | `["http://localhost:4200"]` | รายการ origin (JSON list) |
+| `APP_NAME` | ชื่อแอป | แสดงผล/metadata |
+| `DEBUG` | `false` | โหมดดีบัก |
+
+---
+
+## 2. Worker — `worker.config.WorkerSettings`
+
+โหลดจาก `.env` เดียวกัน (`extra="ignore"` ทนต่อตัวแปรที่ไม่รู้จัก)
+
+| ตัวแปร | ค่าเริ่มต้น | ความหมาย |
+|--------|-------------|-----------|
+| `DATABASE_URL` | บังคับ | Worker ใช้แปลงเป็น `postgresql://` ใน `face_matcher` (sync) |
+| `REDIS_URL` | `redis://localhost:6379/0` | คิว + Pub/Sub |
+| `WORKER_CONCURRENCY` | `4` | จำนวน pipeline พร้อมกันสูงสุด (ตามการใช้ใน `main.py`) |
+| `FRAME_INTERVAL_MS` | `33` | ช่วงเฟรม (~30 FPS สูงสุดตามการคำนวณ) |
+| `MAX_RETRY_ATTEMPTS` | `5` | reconnect สตรีม |
+| `RETRY_DELAY_SECONDS` | `3` | หน่วงก่อน retry |
+| `DEFAULT_CONFIDENCE_THRESHOLD` | `0.5` | threshold detection |
+| `DEFAULT_NMS_THRESHOLD` | `0.4` | NMS |
+| `MODELS_DIR` | `/app/models_store` | ที่เก็บไฟล์โมเดล |
+| `WORKER_DEVICE` | `cuda:0` | `cpu` หรือ `cuda:0` — Compose override ใน `docker-compose.worker-cpu.yml` |
+
+---
+
+## 3. งานทำความสะอาดข้อมูล
+
+| ตัวแปร | ค่าเริ่มต้น | ที่กำหนด |
+|--------|-------------|----------|
+| `DATA_RETENTION_DAYS` | `30` | `app/services/data_cleanup.py` — ลบอีเวนต์และมีเดียเก่า |
+
+---
+
+## 4. Feature flags (สตริง env — เปิดเมื่อเป็น true/1/yes/on)
+
+ค่าเริ่มต้นถ้าไม่ตั้ง: **เปิด** (`feature_flags.py`)
+
+| ตัวแปร | ความหมาย (เจตนา) |
+|--------|-------------------|
+| `ENABLE_FACE_RECOGNITION` | ฟีเจอร์จดจำใบหน้า |
+| `ENABLE_AI_STUDIO` | AI Studio |
+| `ENABLE_VIDEO_ANALYTICS` | วิเคราะห์วิดีโอ |
+| `ENABLE_LINE_NOTIFY` | LINE Notify |
+| `ENABLE_WEBHOOK` | Webhook |
+| `ENABLE_TRAINING` | งานฝึกโมเดล |
+
+หมายเหตุ: decorator `require_flag` พร้อมใช้ — ต้องตรวจว่าแต่ละ endpoint ผูกจริงหรือไม่ในโค้ดล่าสุด
+
+---
+
+## 5. Redis — คีย์และช่องหลัก
+
+| คีย์ / รูปแบบ | การใช้งาน |
+|---------------|-----------|
+| `ai_vision:task_queue` | คิวงาน Inference Worker (BLPOP) |
+| `ai_vision:training_queue` | คิวงาน Training Worker |
+| `ai_vision:training_progress:{job_id}` | ความคืบหน้าฝึก (Redis key) |
+| `ai_vision:events` | **Pub/Sub** — worker publish อีเวนต์; API consume |
+| `ai_vision:stream:{pipeline_id}` | คำนำหน้า Pub/Sub สตรีมเฟรม (ตาม `STREAM_CHANNEL_PREFIX`) |
+| `ai_vision:pipeline_status:{pipeline_id}` | สถานะ pipeline ในแคช |
+| `ai_vision:worker_heartbeat:{worker_id}` | heartbeat worker |
+
+แคช HTTP (fastapi-cache2) ใช้ Redis backend ตามการตั้งค่าในแอป
+
+---
+
+## 6. Docker Compose — พอร์ตบริการ (ค่าเริ่มต้น)
+
+| บริการ | พอร์ตโฮสต์ |
+|--------|------------|
+| frontend | 4200 → 80 |
+| api | 8000 |
+| postgres | 5432 |
+| redis | 6379 |
+| prometheus | 9090 |
+| grafana | 3000 |
+
+**Grafana:** ใน compose ตั้ง `GF_SECURITY_ADMIN_PASSWORD=admin` — **เปลี่ยนใน production**
+
+---
+
+## 7. Volumes ที่สำคัญ
+
+| Volume | ใช้กับ |
+|--------|--------|
+| `pgdata` | ข้อมูล PostgreSQL |
+| `redisdata` | ข้อมูล Redis |
+| `ai_models` | โมเดลที่ worker / training โหลด |
+| `snapshots`, `clips` | ภาพและคลิปจากอีเวนต์ |
+| `datasets` | ชุดภาพ AI Studio |
+| `playground` | ไฟล์ชั่วคราว playground (ถ้ามี) |
+| `prometheusdata`, `grafanadata` | monitoring |
+
+เอกสารที่เกี่ยวข้อง: [การติดตั้งและดีพลอย.md](./การติดตั้งและดีพลอย.md) · [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md)

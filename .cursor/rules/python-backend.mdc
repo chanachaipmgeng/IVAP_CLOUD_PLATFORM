@@ -16,7 +16,7 @@ Endpoints delegate to service functions. No business logic in routers.
 
 ## Service Files Map (18 services)
 
-- `user_service.py` -- User CRUD, auth, face image upload with vector extraction
+- `user_service.py` -- User CRUD, auth, face image upload with vector extraction (`embedding_service`); responses use `UserResponse.from_user()` for `has_face_enrolled`
 - `camera_service.py` -- Camera + AI Model CRUD (stream_url + protocol fields)
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB)
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id)
@@ -28,11 +28,11 @@ Endpoints delegate to service functions. No business logic in routers.
 - `notification_service.py` -- LINE Notify + Webhook dispatch
 - `event_consumer.py` -- Background task: subscribes Redis events, persists to DB (incl. clip_url), triggers notifications
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
-- `ai_studio_service.py` -- Playground inference (single image), Training job management (create, list, get, cancel, enqueue)
+- `ai_studio_service.py` -- Playground inference (single image; **`cv2` imported only inside** `run_playground_inference` so the API container does not require OpenCV at import time), Training job management (create, list, get, cancel, enqueue)
 - `dataset_service.py` -- Dataset CRUD + image upload management (YOLO folder structure: images/labels)
 - `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
 - `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator
-- `health_service.py` -- Enhanced health checks (DB, Redis, GPU) with parallel execution
+- `health_service.py` -- Enhanced health checks (DB, Redis, GPU) with parallel `asyncio.gather`; `/health/detailed` injects real DB session via `AsyncSessionLocal`
 - `notification_providers.py` -- Pluggable notification channels (Email, SMS stub, Webhook, LINE Notify)
 
 ## Middleware Stack

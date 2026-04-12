@@ -61,8 +61,12 @@ loadData(): void {
 
 ## File Organization
 
-- `core/models/` -- TypeScript interfaces (7 files + index barrel, incl. algorithm.model, ai-studio.model)
-- `core/services/` -- 14 services: 11 API + token + websocket + export (incl. algorithm.service, ai-studio.service)
+- `core/models/` -- TypeScript interfaces (incl. `user.model` with `has_face_enrolled`, algorithm, ai-studio)
+- `core/services/` -- API + token + websocket + export + algorithm + ai-studio + user (e.g. `uploadFace` → `/users/{id}/face/enroll`)
+- `core/base/base.component.ts` -- Optional base for shared lifecycle/helpers
+- `core/services/base-crud.service.ts` -- Generic list/get/create/update/delete patterns
+- `core/services/error-handler.service.ts` -- Centralized HTTP/toast error handling
+- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
 - `core/guards/` -- `authGuard`, `superadminGuard`, `tenantGuard`
 - `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
 - `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
@@ -77,9 +81,9 @@ loadData(): void {
 - `angular.json` production config has `fileReplacements` to swap environments
 - `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
 
-## Service Map (14 services)
+## Service Map (representative)
 
-- `event.service` -- list, getById, handle(id, status), getPendingCount()
+- `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
 - `camera.service` -- CRUD with stream_url + protocol fields
 - `websocket.service` -- binary stream + JSON events (auto-reconnect)
 - `export.service` -- Excel + PDF export
@@ -104,7 +108,7 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog, PipelineDialog, UserDialog.
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog, PipelineDialog, UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
 
 ## Design System
 
@@ -121,6 +125,13 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 - **Dataset Manager** (`/app/ai-studio/datasets`) -- CRUD table for datasets. Create dialog + multi-file upload dialog. Delete with confirmation.
 - **Training Center** (`/app/ai-studio/training`) -- Table of training jobs with real-time progress bars (polls every 5s). Create dialog selects dataset + base model + epochs. Cancel running/queued jobs.
 
+## Face Monitor
+
+`FaceMonitorComponent` uses `WebSocketService` (not raw `new WebSocket()`):
+- Stream: `wsService.connectStream(pipelineId)` with `takeUntilDestroyed` + `streamSub?.unsubscribe()` on pipeline change
+- Events: `wsService.connectEvents()` filtered for `event_type === 'face_recognition'`
+- Auto-retry via `WebSocketService`'s built-in RxJS `retry` operator
+
 ## Routing
 
-Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes `/app/algorithms` for AI Store and `/app/ai-studio/*` for AI Studio.
+Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes `/app/algorithms`, `/app/ai-studio/*`, **`/app/face-monitor`** (live stream + face recognition event log), and **`/app/users/:id/face`** (full-page face enrollment) in addition to **FaceEnrollDialog** from User Management.

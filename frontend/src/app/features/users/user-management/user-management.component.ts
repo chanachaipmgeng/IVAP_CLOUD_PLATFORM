@@ -1,5 +1,4 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,11 +11,12 @@ import { ExportService } from '../../../core/services/export.service';
 import { UserResponse } from '../../../core/models';
 import { TokenService } from '../../../core/services/token.service';
 import { UserDialogComponent } from '../user-dialog.component';
+import { FaceEnrollDialogComponent } from '../face-enroll-dialog.component';
 
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [RouterLink, MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule],
+  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule],
   templateUrl: './user-management.component.html',
 })
 export class UserManagementComponent implements OnInit {
@@ -27,7 +27,7 @@ export class UserManagementComponent implements OnInit {
   private toastr = inject(ToastrService);
   users = signal<UserResponse[]>([]);
   total = signal(0);
-  displayedColumns = ['full_name', 'email', 'role', 'is_active', 'actions'];
+  displayedColumns = ['full_name', 'email', 'role', 'face_status', 'is_active', 'actions'];
 
   ngOnInit(): void { this.loadUsers(); }
 
@@ -49,6 +49,11 @@ export class UserManagementComponent implements OnInit {
 
   openDialog(user?: UserResponse): void {
     this.dialog.open(UserDialogComponent, { width: '500px', data: user ?? null })
+      .afterClosed().subscribe((result) => { if (result) this.loadUsers(); });
+  }
+
+  openFaceEnroll(user: UserResponse): void {
+    this.dialog.open(FaceEnrollDialogComponent, { width: '600px', data: user })
       .afterClosed().subscribe((result) => { if (result) this.loadUsers(); });
   }
 

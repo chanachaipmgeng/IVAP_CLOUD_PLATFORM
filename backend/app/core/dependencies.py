@@ -2,7 +2,7 @@ from collections.abc import AsyncGenerator
 from typing import Annotated
 
 import redis.asyncio as aioredis
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,15 +23,10 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             raise
 
 
-async def get_redis() -> AsyncGenerator[aioredis.Redis, None]:
-    settings = get_settings()
-    client = aioredis.from_url(
-        settings.REDIS_URL, decode_responses=False
-    )
-    try:
-        yield client
-    finally:
-        await client.aclose()
+async def get_redis(request: Request) -> AsyncGenerator[aioredis.Redis, None]:
+    """Yield the shared Redis pool from ``app.state`` (created in lifespan).
+    Reuses the long-lived connection pool — no per-request overhead."""
+    yield request.app.state.redis
 
 
 async def get_current_user(

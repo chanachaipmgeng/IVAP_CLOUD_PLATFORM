@@ -6,6 +6,8 @@
 
 ระบบ AI Camera Vision ที่รองรับลูกค้าหลายบริษัทในระบบเดียว (Multi-Tenant) สามารถจับคู่กล้อง RTSP กับโมเดล AI ได้อย่างยืดหยุ่น พร้อมขยายสเกลผ่าน Docker containers รองรับ GPU acceleration สำหรับ AI inference
 
+**เอกสารภาษาไทย (ชุดครบ):** [docs/README.md](docs/README.md) — สถาปัตยกรรม ติดตั้ง/ดีพลอย คู่มือผู้ดูแล แก้ปัญหา **+ อ้างอิง API/WebSocket ฉบับเต็ม หน้า Frontend ฐานข้อมูล Env/Redis Worker ความปลอดภัย/Ops และแผนที่ repo**
+
 ## Architecture
 
 ```
@@ -58,7 +60,7 @@ IVAP_CLOUD_PLATFORM/
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
 │   │   │   ├── models/               #   TypeScript interfaces (7 model files incl. ai-studio)
-│   │   │   ├── services/             #   API services (14: API + export + websocket + algorithm + ai-studio)
+│   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, …)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
 │   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
@@ -72,7 +74,8 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── cameras/              #   Camera management
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop
 │   │   │   ├── events/               #   Event history + Excel/PDF export
-│   │   │   ├── users/                #   User management + webcam face enrollment
+│   │   │   ├── users/                #   User management + face enroll dialog + face-enrollment page
+│   │   │   ├── face-monitor/         #   Live stream + face recognition event log
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notification + AI config
 │   │   │   ├── live-stream/          #   WebSocket stream viewer
@@ -91,15 +94,16 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── main.py                   # App entry point + lifespan
 │   │   ├── core/                     # Config, security, dependencies, exceptions
 │   │   ├── db/                       # SQLAlchemy engine & base classes
-│   │   ├── models/                   # ORM models (12 tables incl. ai_studio)
+│   │   ├── models/                   # ORM models (tenant, vision, events, ai_studio, api_keys, …)
 │   │   ├── schemas/                  # Pydantic v2 request/response schemas
-│   │   ├── services/                 # Business logic layer (14 services incl. ai_studio + dataset)
-│   │   ├── api/v1/endpoints/         # REST & WebSocket endpoints (11 routers incl. ai_studio)
+│   │   ├── services/                 # Business logic (18+ modules incl. embedding, api_key, health)
+│   │   ├── api/v1/endpoints/         # REST & WebSocket (12 routers incl. algorithms, ai_studio)
 │   │   └── utils/                    # Image processing helpers
 │   ├── worker/                       # AI Workers (GPU inference + training)
 │   │   ├── main.py                   # Inference queue consumer + pipeline manager
 │   │   ├── training_worker.py        # Training queue consumer (YOLO fine-tuning)
-│   │   ├── pipeline_runner.py        # RTSP capture + inference loop
+│   │   ├── pipeline_runner.py        # RTSP capture + inference + face matching hooks
+│   │   ├── face_matcher.py           #   pgvector user match (psycopg2)
 │   │   ├── config.py                 # Worker-specific settings
 │   │   ├── utils.py                  # Frame encoding, bounding box
 │   │   └── models/                   # AI model wrappers
@@ -109,7 +113,7 @@ IVAP_CLOUD_PLATFORM/
 │   ├── scripts/                      # Utility scripts
 │   │   ├── seed.py                   #   Interactive superadmin creation
 │   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
-│   │   └── seed_algorithms.py        #   103 algorithm definitions
+│   │   └── seed_algorithms.py        #   119 algorithm definitions
 │   ├── tests/                        # Pytest test suite (8 test files)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
@@ -240,7 +244,8 @@ pytest -v
 | `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
 | `/app/events`                 | auth + tenant      | Event history            |
 | `/app/users`                  | auth + tenant      | User management          |
-| `/app/users/:id/face`         | auth + tenant      | Face enrollment          |
+| `/app/users/:id/face`         | auth + tenant      | Face enrollment (page)  |
+| `/app/face-monitor`           | auth + tenant      | Face monitor (stream+log)|
 | `/app/ai-studio/playground`   | auth + tenant      | Model Playground (test AI)|
 | `/app/ai-studio/datasets`     | auth + tenant      | Dataset Manager          |
 | `/app/ai-studio/training`     | auth + tenant      | Training Center          |
@@ -277,11 +282,16 @@ pytest -v
 | GET    | `/api/v1/users/{id}`        | Any auth      | User detail          |
 | PUT    | `/api/v1/users/{id}`        | Admin+        | Update user          |
 | DELETE | `/api/v1/users/{id}`        | Admin+        | Soft delete          |
-| POST   | `/api/v1/users/{id}/face`   | Admin+        | Upload face image    |
+| POST   | `/api/v1/users/{id}/face`   | Admin+        | Upload face image (enroll) |
+| POST   | `/api/v1/users/{id}/face/enroll` | Admin+   | Same as `/face` (alias) |
+
+User list/detail responses include **`has_face_enrolled`** (boolean).
 
 ### Locations, Cameras, Pipelines, Events, Settings
 
 Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs.
+
+**Face events:** `GET /api/v1/events/faces` returns face recognition history (filter `event_type=face_recognition`).
 
 ### AI Studio
 
@@ -305,11 +315,19 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 | WS       | `/api/v1/ws/stream/{pipeline_id}`    | Live video stream (frames)    |
 | WS       | `/api/v1/ws/events`                  | Real-time event notifications |
 
+### Health & metrics
+
+| Method | Endpoint            | Description                          |
+|--------|---------------------|--------------------------------------|
+| GET    | `/health`           | Simple liveness                      |
+| GET    | `/health/detailed`  | DB + Redis + GPU checks              |
+| GET    | `/metrics`          | Prometheus scrape (instrumentator)   |
+
 ## Core Features
 
 - **Multi-Tenant Architecture** -- Data isolation via `company_id` + Row-Level filtering
 - **Dynamic AI Pipeline** -- Pair any camera + AI model with custom JSONB configuration
-- **Face Recognition** -- pgvector `Vector(512)` for InsightFace face embeddings
+- **Face Recognition** -- pgvector `Vector(512)` for InsightFace embeddings; API enrollment; worker **`face_matcher`** matches live frames to enrolled users (`ai_config.face_threshold`, default `0.6` similarity)
 - **RBAC & Security** -- Superadmin > Company Admin > User hierarchy, JWT enforcement, Rate Limiting (slowapi)
 - **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub and Auto-reconnect
 - **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N` with Heartbeat monitoring
@@ -328,7 +346,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with Redis caching
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
 - **Frame Skipping Optimization** -- Separate `target_fps` (streaming) and `ai_fps` (inference) to reduce GPU load
-- **Zoneless + Signals** -- Angular 21 zoneless change detection with reactive Signals throughout all 23 components
+- **Zoneless + Signals** -- Angular 21 zoneless change detection with reactive Signals across feature + shared components
 - **TailwindCSS v4** -- PostCSS-based with `.postcssrc.json`, separate CSS import for Angular compatibility
 - **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators, Skeleton Loaders, Route Animations
 - **Internationalization** -- Thai and English via ngx-translate
@@ -367,7 +385,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 
 ## Database Schema
 
-12 tables with UUID primary keys and `company_id` tenant isolation:
+13 tables with UUID primary keys and tenant isolation via `company_id` (and company-scoped rows where applicable):
 
 | Table              | Description                                    |
 |--------------------|------------------------------------------------|
@@ -379,7 +397,8 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `pipelines`        | Camera + AI Model pairings with JSONB config   |
 | `events`           | Detection events with payload and snapshots    |
 | `company_settings` | Notification and AI default configurations     |
-| `algorithm_definitions` | 103 built-in AI algorithms in 12 categories |
+| `algorithm_definitions` | 119 built-in AI algorithms in 12 categories |
+| `api_keys`         | Company-scoped API keys (optional integrations)   |
 | `datasets`         | Training datasets per company (AI Studio)      |
 | `dataset_images`   | Individual images within datasets              |
 | `training_jobs`    | Model training jobs with progress + metrics    |

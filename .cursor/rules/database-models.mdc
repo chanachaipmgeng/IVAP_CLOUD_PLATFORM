@@ -15,13 +15,16 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "my_models"
 ```
 
-## Current Models (8 tables)
+## Current ORM modules (representative)
 
-- `Company`, `Location` in `tenant.py`
-- `User` in `user.py` (with `face_embedding = Vector(512)` from pgvector)
-- `Camera`, `AIModel`, `Pipeline` in `vision.py`
-- `Event` in `event.py`
-- `CompanySetting` in `setting.py`
+- `tenant.py` -- `Company`, `Location`
+- `user.py` -- `User` with optional `face_embedding = Vector(512)` (pgvector); enrollment via API + `embedding_service`
+- `vision.py` -- `Camera`, `AIModel`, `Pipeline`
+- `event.py` -- `Event`
+- `setting.py` -- `CompanySetting`
+- `algorithm.py` -- `AlgorithmDefinition` (algorithm storehouse)
+- `ai_studio.py` -- `Dataset`, `DatasetImage`, `TrainingJob`
+- `api_key.py` -- `ApiKey` (`api_keys` table; company-scoped API keys, `aiv_` prefix in service layer)
 
 ## Foreign Keys
 
@@ -44,4 +47,9 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 ## Migrations
 
-Initial migration at `alembic/versions/001_initial_schema.py`. Run `alembic revision --autogenerate -m "description"` after model changes. Always review before applying.
+Three Alembic migrations in `alembic/versions/`:
+1. `001_initial_schema.py` (revision `001_initial`) — Core tables: companies, locations, users (pgvector), cameras, ai_models, pipelines, events, company_settings, algorithm_definitions
+2. `002_ai_studio.py` (revision `002_ai_studio`, down_revision `001_initial`) — AI Studio tables: datasets, dataset_images, training_jobs
+3. `003_api_keys.py` (revision `003_api_keys`, down_revision `002_ai_studio`) — API keys table
+
+Run `alembic revision --autogenerate -m "description"` after model changes. Always review before applying.

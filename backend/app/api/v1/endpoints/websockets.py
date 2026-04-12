@@ -6,7 +6,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.core.dependencies import get_db, get_redis
+from app.core.dependencies import get_db
 from app.core.security import decode_access_token
 from app.models.vision import Camera, Pipeline
 from app.services.redis_service import RedisService
@@ -24,10 +24,13 @@ async def _authenticate_ws(websocket: WebSocket) -> dict | None:
 
 
 async def _verify_pipeline_access(
-    pipeline_id: UUID, company_id: str | None
+    pipeline_id: UUID, company_id: str | None, role: str | None = None
 ) -> bool:
-    if company_id is None:
+    if role == "superadmin":
         return True
+
+    if company_id is None:
+        return False
 
     async for db in get_db():
         result = await db.execute(
@@ -54,25 +57,21 @@ async def stream_pipeline(
         return
 
     company_id = payload.get("company_id")
-    has_access = await _verify_pipeline_access(pipeline_id, company_id)
+    role = payload.get("role")
+    has_access = await _verify_pipeline_access(pipeline_id, company_id, role)
     if not has_access:
         await websocket.close(code=4003, reason="Access denied to this pipeline")
         return
 
     await websocket.accept()
 
-    redis_client = None
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
     try:
-        async for client in get_redis():
-            redis_client = client
-            break
-
-        if redis_client is None:
-            await websocket.close(code=4002, reason="Redis unavailable")
-            return
-
         redis_svc = RedisService(redis_client)
-
         async for frame_data in redis_svc.subscribe_stream(str(pipeline_id)):
             try:
                 await websocket.send_bytes(frame_data)
@@ -80,9 +79,6 @@ async def stream_pipeline(
                 break
     except WebSocketDisconnect:
         pass
-    finally:
-        if redis_client:
-            await redis_client.aclose()
 
 
 @router.websocket("/events")
@@ -95,18 +91,13 @@ async def stream_events(websocket: WebSocket):
     company_id = payload.get("company_id")
     await websocket.accept()
 
-    redis_client = None
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
     try:
-        async for client in get_redis():
-            redis_client = client
-            break
-
-        if redis_client is None:
-            await websocket.close(code=4002, reason="Redis unavailable")
-            return
-
         redis_svc = RedisService(redis_client)
-
         async for event_data in redis_svc.subscribe_events():
             try:
                 event = json.loads(event_data)
@@ -119,6 +110,3 @@ async def stream_events(websocket: WebSocket):
                 continue
     except WebSocketDisconnect:
         pass
-    finally:
-        if redis_client:
-            await redis_client.aclose()

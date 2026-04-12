@@ -26,7 +26,8 @@ Both run on GPU (CUDA 12.8 + PyTorch nightly).
 - `training_worker.py` -- Training Worker entry point, BLPOP from `ai_vision:training_queue`, runs YOLO training with progress updates
 - `pipeline_runner.py` -- Multi-protocol capture loop + inference + snapshot/clip saving + frame publishing
 - `config.py` -- `WorkerSettings` via pydantic-settings (`extra="ignore"` to tolerate shared `.env`)
-- `utils.py` -- Frame encoding, bounding box drawing (OpenCV), FPS limiter
+- `utils.py` -- Frame encoding, bounding box drawing (OpenCV; green bbox for known faces, red for unknown), `FPSLimiter`, `FrameRingBuffer` (pre-event frame buffer for clip recording), `write_clip()` (MP4 writer)
+- `face_matcher.py` -- pgvector nearest-neighbor match (`psycopg2` pool + `<=>` distance) scoped by `company_id`; `match_face()` (sync) and `match_face_async()` (uses `ThreadPoolExecutor` + `run_in_executor`) both return matched user id/name or None. Pipeline uses `match_face_async()` to avoid blocking the event loop.
 - `models/yolo_detector.py` -- YOLO wrapper (ultralytics), accepts `device` param
 - `models/face_recognizer.py` -- InsightFace wrapper, auto-selects CUDAExecutionProvider or CPUExecutionProvider based on `device`
 
@@ -41,7 +42,7 @@ Both run on GPU (CUDA 12.8 + PyTorch nightly).
 
 When a detection triggers an event, the worker:
 1. Saves annotated frame as JPEG to `snapshots/` volume -> sets `snapshot_url`
-2. Writes short MP4 clip via `cv2.VideoWriter` to `clips/` volume -> sets `clip_url`
+2. Records MP4 clip using `FrameRingBuffer` (pre-event) + post-event capture to `clips/` volume via `write_clip()` (configurable `clip_pre_seconds`, `clip_post_seconds`, `clip_fps` in `ai_config`) -> sets `clip_url`
 3. Publishes full event JSON to Redis `ai_vision:events` channel (includes snapshot_url, clip_url, timestamp, company_id)
 
 The `event_consumer.py` in FastAPI then persists this to DB and sends notifications.
@@ -50,6 +51,13 @@ The `event_consumer.py` in FastAPI then persists this to DB and sends notificati
 
 All wrappers implement: `load()`, `predict(frame) -> list[dict]`, `unload()`.
 Detection format: `{"bbox": [x1,y1,x2,y2], "confidence": float, "label": str}`.
+
+## Face recognition + matching
+
+- Pipeline `model_type` / algorithm codes treated as face: `insightface`, `face_recognition`, `face`
+- After each face detection with an `embedding` vector, `pipeline_runner` calls `match_face` with `task["company_id"]` and **`ai_config.face_threshold`** (default `0.6`, cosine similarity style threshold in matcher)
+- Detections get `matched_user_id`, display `label` like `face:Full Name` or `face:Unknown`; events use `event_type: "face_recognition"` when any face detection exists; **embedding fields are removed** from the JSON published to Redis so vectors are not broadcast
+- Worker Docker deps include **`psycopg2-binary`** (GPU/CPU requirement files) for DB access from the inference process
 
 ## Multi-Model Cascading
 

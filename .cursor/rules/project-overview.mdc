@@ -10,7 +10,7 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 ## Architecture
 
 - **Frontend**: Angular 21 + Angular Material + TailwindCSS v4 at `frontend/`
-- **Backend API**: FastAPI (Python 3.12, fully async) at `backend/app/` (with Rate Limiting, Redis Caching, Prometheus metrics)
+- **Backend API**: FastAPI (Python 3.12, fully async) at `backend/app/` (Rate Limiting, Redis Caching, Prometheus metrics, middleware: request-id, structured logging, security headers, API version headers)
 - **AI Inference Worker**: Separate GPU process at `backend/worker/main.py` consuming Redis task queue (with Heartbeat, Frame Skipping, Auto-reconnect)
 - **AI Training Worker**: Separate GPU process at `backend/worker/training_worker.py` for YOLO model fine-tuning via `ai_vision:training_queue`
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
@@ -20,6 +20,13 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 ## Event Pipeline (Critical Data Flow)
 
 Worker detects event -> publishes to Redis `ai_vision:events` channel -> `event_consumer.py` (background task in FastAPI lifespan) subscribes and: (1) persists event to PostgreSQL via `create_event()`, (2) sends LINE/webhook alerts via `notify_event()`. Frontend receives events via WebSocket for real-time popup + sound alerts.
+
+## Face Recognition Flow
+
+1. **Enrollment (API + UI)** -- Admin uploads a frontal face photo or captures via webcam (`FaceEnrollDialogComponent`). `POST /api/v1/users/{id}/face` and `POST /api/v1/users/{id}/face/enroll` call `embedding_service` (InsightFace) and store `Vector(512)` on `users.face_embedding`. `GET /api/v1/users` returns `has_face_enrolled` per row (`UserResponse.from_user`).
+2. **Live matching (Worker)** -- Pipelines using InsightFace (`face_recognition` / `insightface` model type) produce face detections with embeddings. `worker/face_matcher.py` runs a sync pgvector query (`<=>` cosine distance) scoped by `company_id`; above-threshold matches set `matched_user`, `label` like `face:Full Name`, else `face:Unknown`. Bounding boxes: green (known), red (unknown) in `worker/utils.py`.
+3. **Events** -- Worker publishes `event_type: "face_recognition"` when face detections exist; embeddings are stripped from Redis payload. `GET /api/v1/events/faces` lists historical face events for dashboards.
+4. **Live UI** -- `/app/face-monitor` shows WebSocket video + real-time event log for `face_recognition` messages.
 
 ## UI Theme (Cyber Dark SOC)
 
@@ -35,7 +42,7 @@ ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 - **Signals**: All component state uses `signal()`, `computed()`, `.set()`, `.update()`
 - **Control Flow**: `@if`, `@for`, `@switch` (built-in template syntax)
 - **TailwindCSS v4**: Configured via `.postcssrc.json` with `@tailwindcss/postcss`, import in separate `src/tailwind.css` (not in SCSS)
-- **Standalone components**: All 23 components are standalone with lazy-loaded routes
+- **Standalone components**: All feature components are standalone with lazy-loaded routes (incl. face-monitor, face-enroll-dialog, shared UI kit)
 - **Environment**: `fileReplacements` in `angular.json` swaps `environment.prod.ts` (relative `/api/v1`) for Docker
 
 ## Docker (Full-Stack)
@@ -50,10 +57,12 @@ Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, 4 
 - `docker-compose.worker-cpu.yml` -- Override for CPU-only worker (no NVIDIA needed)
 - `frontend/` -- Angular 21 + Dockerfile + nginx.conf + `.postcssrc.json`
 - `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
-- `frontend/src/app/core/` -- Models (7), services (14 incl. ai-studio), guards, interceptors
-- `frontend/src/app/features/` -- 15 lazy-loaded feature modules incl. AI Studio (Playground, Datasets, Training)
-- `backend/app/` -- FastAPI server (11 endpoints, 14 services, 12 models)
-- `backend/worker/main.py` -- Inference Worker (multi-model cascading, snapshot/clip saving)
+- `frontend/src/app/core/` -- Models (7+), services (incl. user face enroll, ai-studio), `base/base.component.ts`, `services/base-crud.service.ts`, `services/error-handler.service.ts`, guards, interceptors
+- `frontend/src/app/shared/components/` -- skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
+- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, AI Studio (Playground, Datasets, Training)
+- `backend/app/` -- FastAPI (routers under `api/v1/endpoints/`, 18+ services, models incl. `ApiKey`)
+- `backend/app/middlewares/` -- RequestID, structured logging, API headers, security headers
+- `backend/worker/main.py` -- Inference Worker (multi-model cascading, face matching via `face_matcher.py`, snapshot/clip saving)
 - `backend/worker/training_worker.py` -- Training Worker (YOLO fine-tuning with progress tracking)
 - `backend/Dockerfile` -- API image (python:3.12-slim)
 - `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128)
@@ -80,7 +89,7 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 - UUID primary keys, JSONB config, pgvector Vector(512) for face embeddings
 - Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181)
 - Event model tracks `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
-- Backend: 14 services (incl. algorithm_service, ai_studio_service, dataset_service), async everywhere, resource check before pipeline start
+- Backend: 18 services (incl. algorithm_service, ai_studio_service, dataset_service, api_key_service, health_service), async everywhere, resource check before pipeline start
 - Frontend: standalone components with Signals, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page
 - AI Studio: 3 sub-modules (Playground, Dataset Manager, Training Center) with dedicated API endpoints, Redis queue, and Training Worker
-- Database: 12 tables including `datasets`, `dataset_images`, `training_jobs` for AI Studio
+- Database: tables include `users` (face_embedding), `events`, `api_keys` (optional third-party keys), `datasets`, `dataset_images`, `training_jobs` for AI Studio

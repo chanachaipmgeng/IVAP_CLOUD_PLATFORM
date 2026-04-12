@@ -123,6 +123,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'face-monitor',
+        loadComponent: () =>
+          import('./features/face-monitor/face-monitor.component').then(
+            (m) => m.FaceMonitorComponent
+          ),
+      },
+      {
         path: 'ai-studio/playground',
         loadComponent: () =>
           import('./features/ai-studio/playground/playground.component').then(
