@@ -13,6 +13,11 @@ services:
       - "4200:80"
     depends_on:
       - api
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
   # ── Backend API (FastAPI) ──
@@ -37,6 +42,12 @@ services:
       - clips:/app/clips
       - datasets:/app/datasets
       - playground:/app/playground
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
 
   # ── AI Worker (NVIDIA GPU + CUDA 12.8 / PyTorch nightly) ──
@@ -75,15 +86,15 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_USER: ai_vision_user
-      POSTGRES_PASSWORD: ai_vision_pass
-      POSTGRES_DB: ai_vision_db
+      POSTGRES_USER: ${POSTGRES_USER:-ai_vision_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_vision_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_vision_db}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ai_vision_user -d ai_vision_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_vision_user} -d ${POSTGRES_DB:-ai_vision_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -92,12 +103,20 @@ services:
   # ── Cache / Message Broker (Redis) ──
   redis:
     image: redis:7-alpine
+    command: >
+      sh -c "if [ -n \"$$REDIS_PASSWORD\" ]; then
+        redis-server --requirepass $$REDIS_PASSWORD;
+      else
+        redis-server;
+      fi"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     ports:
       - "6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli ${REDIS_PASSWORD:+-a $REDIS_PASSWORD} ping | grep -q PONG"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -175,7 +194,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
     volumes:
       - grafanadata:/var/lib/grafana
     depends_on:

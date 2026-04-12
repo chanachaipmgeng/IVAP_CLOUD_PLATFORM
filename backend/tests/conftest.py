@@ -92,13 +92,42 @@ class _SQLiteUUID(TypeDecorator):
         return value
 
 
+class _SQLiteARRAY(TypeDecorator):
+    """Map PostgreSQL ARRAY to JSON text for SQLite tests."""
+    impl = String
+    cache_ok = True
+
+    def __init__(self, item_type=None, *args, **kw):
+        super().__init__(*args, **kw)
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(_pg.ARRAY(String))
+        return dialect.type_descriptor(String(2000))
+
+    def process_bind_param(self, value, dialect):
+        if value is None or dialect.name == "postgresql":
+            return value
+        import json
+        return json.dumps(value)
+
+    def process_result_value(self, value, dialect):
+        if value is None or dialect.name == "postgresql":
+            return value
+        import json
+        try:
+            return json.loads(value)
+        except (ValueError, TypeError):
+            return value
+
 _pg.JSONB = JSON  # type: ignore[attr-defined]
 _pg.UUID = _SQLiteUUID  # type: ignore[attr-defined]
+_pg.ARRAY = _SQLiteARRAY  # type: ignore[attr-defined]
 
 # ---------------------------------------------------------------------------
 # Now import app code (after patches)
 # ---------------------------------------------------------------------------
-from app.core.dependencies import get_db  # noqa: E402
+from app.core.dependencies import get_db, get_redis  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
@@ -109,6 +138,35 @@ TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 TestSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+# Redis mock for tests (in-memory dict pretending to be redis)
+class _FakeRedis:
+    def __init__(self):
+        self._data: dict = {}
+
+    async def ping(self):
+        return True
+
+    async def get(self, key):
+        return self._data.get(key)
+
+    async def set(self, key, value, **kw):
+        self._data[key] = value
+
+    async def delete(self, *keys):
+        for k in keys:
+            self._data.pop(k, None)
+
+    async def publish(self, channel, message):
+        pass
+
+    async def lpush(self, key, *values):
+        self._data.setdefault(key, []).extend(values)
+
+    async def aclose(self):
+        pass
+
+_fake_redis = _FakeRedis()
 
 
 @pytest.fixture(scope="session")
@@ -138,6 +196,20 @@ async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 app.dependency_overrides[get_db] = override_get_db
+
+
+async def override_get_redis():
+    yield _fake_redis
+
+app.dependency_overrides[get_redis] = override_get_redis
+
+# Also set app.state.redis for code that accesses it directly (e.g. WebSocket handlers)
+app.state.redis = _fake_redis
+
+# Initialize FastAPICache with in-memory backend for tests
+from fastapi_cache import FastAPICache  # noqa: E402
+from fastapi_cache.backends.inmemory import InMemoryBackend  # noqa: E402
+FastAPICache.init(InMemoryBackend(), prefix="test-cache")
 
 
 @pytest_asyncio.fixture

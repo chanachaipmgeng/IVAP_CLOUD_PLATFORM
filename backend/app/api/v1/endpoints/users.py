@@ -5,13 +5,28 @@ from fastapi import APIRouter, Depends, Query, UploadFile
 from app.core.dependencies import CurrentUser, DBSession, require_role
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.models.user import User, UserRole
-from app.schemas.user_schema import UserListResponse, UserResponse, UserUpdate
+from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserUpdate
 from app.schemas.event_schema import EventListResponse
 from app.services import user_service
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+@router.post("", response_model=UserResponse, status_code=201)
+async def create_user(
+    data: UserCreate,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+):
+    if current_user.role == UserRole.COMPANY_ADMIN:
+        data.company_id = current_user.company_id
+        if data.role == "superadmin":
+            raise ForbiddenException(detail="Cannot create superadmin accounts")
+
+    user = await user_service.create_user(db, data, current_user)
+    return UserResponse.from_user(user)
 
 
 @router.get("", response_model=UserListResponse)

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Body, Depends, Query
 
 from app.core.dependencies import DBSession, require_role
 from app.models.user import User
@@ -13,6 +13,7 @@ from app.schemas.vision_schema import (
     CompanyUpdate,
 )
 from app.services import superadmin_service
+from app.services.feature_flags import FeatureFlag, feature_flags
 
 router = APIRouter(prefix="/superadmin", tags=["Superadmin"])
 
@@ -88,3 +89,27 @@ async def update_global_ai_model(
     _: User = Depends(require_role("superadmin")),
 ):
     return await superadmin_service.update_global_ai_model(db, model_id, data)
+
+
+# ── Feature Flags ──
+
+@router.get("/feature-flags")
+async def get_feature_flags(
+    _: User = Depends(require_role("superadmin")),
+):
+    return feature_flags.all_flags()
+
+
+@router.put("/feature-flags/{flag_name}")
+async def set_feature_flag(
+    flag_name: str,
+    enabled: bool = Body(..., embed=True),
+    _: User = Depends(require_role("superadmin")),
+):
+    try:
+        flag = FeatureFlag(flag_name)
+    except ValueError:
+        from app.core.exceptions import BadRequestException
+        raise BadRequestException(detail=f"Unknown feature flag: {flag_name}")
+    feature_flags.set_flag(flag, enabled)
+    return {"flag": flag_name, "enabled": enabled}

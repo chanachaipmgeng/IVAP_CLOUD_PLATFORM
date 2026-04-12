@@ -159,9 +159,29 @@
 
 ---
 
-## 13. หมายเหตุสำหรับผู้พัฒนา
+## 13. API Keys (`/api/v1/api-keys`)
 
-- รายการ **API Key** แยก (ตาราง `api_keys`, service `api_key_service`) อาจยังไม่มี router เปิดเผยใน `api/v1` — ตรวจโค้ดล่าสุดหากต้องการใช้งานภายนอก
+| Method | Path | สิทธิ์ | คำอธิบาย |
+|--------|------|--------|-----------|
+| POST | `/api-keys` | company_admin+ | สร้าง API key (raw key จะแสดง**ครั้งเดียว**) |
+| GET | `/api-keys` | company_admin+ | รายการ API key ที่ active ของบริษัท |
+| DELETE | `/api-keys/{key_id}` | company_admin+ | ยกเลิก/revoke API key |
+
+---
+
+## 14. Feature Flags (`/api/v1/superadmin/feature-flags`)
+
+| Method | Path | คำอธิบาย |
+|--------|------|-----------|
+| GET | `/superadmin/feature-flags` | ดูสถานะ feature flags ทั้งหมด |
+| PUT | `/superadmin/feature-flags/{flag_name}` | เปิด/ปิด flag — body: `{"enabled": true/false}` |
+
+Flags: `ENABLE_FACE_RECOGNITION`, `ENABLE_AI_STUDIO`, `ENABLE_VIDEO_ANALYTICS`, `ENABLE_LINE_NOTIFY`, `ENABLE_WEBHOOK`, `ENABLE_TRAINING`
+
+---
+
+## 15. หมายเหตุสำหรับผู้พัฒนา
+
 - ค่า **`FeatureFlag`** ใน `feature_flags.py` สามารถนำไปผูก endpoint ด้วย `require_flag` — สถานะการใช้งานจริงดูที่แต่ละ router
 
 เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md)

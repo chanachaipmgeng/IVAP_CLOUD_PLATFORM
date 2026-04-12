@@ -18,11 +18,12 @@ PUT    /api/v1/cameras/{id}     -- Update
 DELETE /api/v1/cameras/{id}     -- Delete
 ```
 
-## Router Files (12 under `api/v1/endpoints/`)
+## Router Files (13 under `api/v1/endpoints/`)
 
-- `auth.py` -- Login, register, `/me` (uses `UserResponse.from_user()` for `has_face_enrolled`)
-- `superadmin.py` -- `/superadmin/companies`, `/superadmin/models` (superadmin only)
-- `users.py` -- `/users` CRUD; `POST /users/{id}/face` and `POST /users/{id}/face/enroll` (same handler) upload image and store `face_embedding`; list/detail use `UserResponse.from_user` with `has_face_enrolled`
+- `auth.py` -- Login, register (superadmin only), `/me` (uses `UserResponse.from_user()` for `has_face_enrolled`)
+- `superadmin.py` -- `/superadmin/companies`, `/superadmin/models`, `/superadmin/feature-flags` (GET/PUT)
+- `users.py` -- `/users` CRUD (incl. `POST /users` for company_admin to create users); `POST /users/{id}/face` and `POST /users/{id}/face/enroll` upload image and store `face_embedding`; list/detail use `UserResponse.from_user` with `has_face_enrolled`
+- `api_keys.py` -- `/api-keys` CRUD (POST create, GET list, DELETE revoke) for company_admin+
 - `locations.py` -- `/locations` CRUD
 - `cameras.py` -- `/cameras` CRUD (+ batch import where implemented)
 - `pipelines.py` -- `/pipelines` CRUD + `/pipelines/{id}/start|stop`

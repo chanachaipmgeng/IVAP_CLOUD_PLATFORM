@@ -120,7 +120,9 @@ export class FaceEnrollDialogComponent {
     if (input.files?.[0]) {
       const file = input.files[0];
       this.selectedFile.set(file);
+      this.revokeUrl(this.previewUrl());
       this.previewUrl.set(URL.createObjectURL(file));
+      this.revokeUrl(this.capturedUrl());
       this.capturedBlob.set(null);
       this.capturedUrl.set(null);
     }
@@ -148,8 +150,10 @@ export class FaceEnrollDialogComponent {
     canvas.toBlob((blob) => {
       if (blob) {
         this.capturedBlob.set(blob);
+        this.revokeUrl(this.capturedUrl());
         this.capturedUrl.set(URL.createObjectURL(blob));
         this.selectedFile.set(null);
+        this.revokeUrl(this.previewUrl());
         this.previewUrl.set(null);
         this.stopCamera();
       }
@@ -158,6 +162,7 @@ export class FaceEnrollDialogComponent {
 
   retakePhoto(): void {
     this.capturedBlob.set(null);
+    this.revokeUrl(this.capturedUrl());
     this.capturedUrl.set(null);
     this.startCamera();
   }
@@ -187,6 +192,8 @@ export class FaceEnrollDialogComponent {
 
   close(): void {
     this.stopCamera();
+    this.revokeUrl(this.previewUrl());
+    this.revokeUrl(this.capturedUrl());
     this.dialogRef.close(false);
   }
 
@@ -194,5 +201,9 @@ export class FaceEnrollDialogComponent {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     this.cameraReady.set(false);
+  }
+
+  private revokeUrl(url: string | null): void {
+    if (url) URL.revokeObjectURL(url);
   }
 }

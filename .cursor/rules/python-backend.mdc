@@ -31,7 +31,7 @@ Endpoints delegate to service functions. No business logic in routers.
 - `ai_studio_service.py` -- Playground inference (single image; **`cv2` imported only inside** `run_playground_inference` so the API container does not require OpenCV at import time), Training job management (create, list, get, cancel, enqueue)
 - `dataset_service.py` -- Dataset CRUD + image upload management (YOLO folder structure: images/labels)
 - `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
-- `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator
+- `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator; exposed via `GET/PUT /superadmin/feature-flags`
 - `health_service.py` -- Enhanced health checks (DB, Redis, GPU) with parallel `asyncio.gather`; `/health/detailed` injects real DB session via `AsyncSessionLocal`
 - `notification_providers.py` -- Pluggable notification channels (Email, SMS stub, Webhook, LINE Notify)
 

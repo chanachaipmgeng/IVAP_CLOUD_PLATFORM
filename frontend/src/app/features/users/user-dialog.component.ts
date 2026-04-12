@@ -7,7 +7,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastrService } from 'ngx-toastr';
-import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
 import { UserResponse } from '../../core/models';
@@ -49,7 +48,6 @@ import { UserResponse } from '../../core/models';
 export class UserDialogComponent {
   private fb = inject(FormBuilder);
   private dialogRef = inject(MatDialogRef<UserDialogComponent>);
-  private authService = inject(AuthService);
   private userService = inject(UserService);
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
@@ -75,7 +73,7 @@ export class UserDialogComponent {
       });
     } else {
       const companyId = this.tokenService.getCompanyId() ?? undefined;
-      this.authService.register({ email: raw.email, password: raw.password, full_name: raw.full_name, role: raw.role as 'company_admin' | 'user', company_id: companyId }).subscribe({
+      this.userService.create({ email: raw.email, password: raw.password, full_name: raw.full_name, role: raw.role as 'company_admin' | 'user', company_id: companyId }).subscribe({
         next: (r) => { this.toastr.success('User created', 'Success'); this.dialogRef.close(r); },
         error: (e) => { this.saving.set(false); this.toastr.error(e.error?.detail || 'Failed', 'Error'); },
       });

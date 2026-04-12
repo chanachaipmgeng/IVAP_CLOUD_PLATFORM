@@ -2,12 +2,16 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { UserListResponse, UserResponse, UserUpdate } from '../models';
+import { UserCreate, UserListResponse, UserResponse, UserUpdate } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/users`;
+
+  create(data: UserCreate): Observable<UserResponse> {
+    return this.http.post<UserResponse>(this.baseUrl, data);
+  }
 
   list(params: { company_id?: string; skip?: number; limit?: number } = {}): Observable<UserListResponse> {
     let httpParams = new HttpParams();
