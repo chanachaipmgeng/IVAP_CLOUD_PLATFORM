@@ -81,3 +81,16 @@ async def notify_event(
             "company_id": str(company_id),
             **event_data,
         })
+
+    channels = settings.notification_channels or {}
+    telegram_config = channels.get("telegram")
+    if telegram_config and telegram_config.get("bot_token") and telegram_config.get("chat_id"):
+        from app.services.notification_providers import TelegramProvider
+        tg = TelegramProvider(telegram_config["bot_token"], telegram_config["chat_id"])
+        await tg.send(telegram_config["chat_id"], f"[AI Vision] {event_type}", message)
+
+    discord_url = channels.get("discord_webhook_url")
+    if discord_url:
+        from app.services.notification_providers import DiscordProvider
+        dc = DiscordProvider()
+        await dc.send(discord_url, f"[AI Vision] {event_type}", message)

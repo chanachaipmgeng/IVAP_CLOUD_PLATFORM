@@ -1,9 +1,10 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi import APIRouter, Depends, Query, Request, UploadFile
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
 from app.core.exceptions import BadRequestException, ForbiddenException
+from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserUpdate
 from app.schemas.event_schema import EventListResponse
@@ -15,7 +16,9 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
 @router.post("", response_model=UserResponse, status_code=201)
+@limiter.limit("10/minute")
 async def create_user(
+    request: Request,
     data: UserCreate,
     db: DBSession,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
@@ -92,7 +95,9 @@ async def deactivate_user(
 
 @router.post("/{user_id}/face", response_model=UserResponse)
 @router.post("/{user_id}/face/enroll", response_model=UserResponse)
+@limiter.limit("20/minute")
 async def upload_face(
+    request: Request,
     user_id: UUID,
     file: UploadFile,
     db: DBSession,

@@ -1,8 +1,9 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
+from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.ai_studio_schema import (
     DatasetCreate,
@@ -26,7 +27,9 @@ def _resolve(user: User, company_id: UUID | None = None) -> UUID | None:
 # ── Playground ──
 
 @router.post("/playground/image", response_model=PlaygroundResult)
+@limiter.limit("30/minute")
 async def playground_image(
+    request: Request,
     current_user: CurrentUser,
     file: UploadFile = File(...),
     algorithm_code: str = Form(default="yolov8"),

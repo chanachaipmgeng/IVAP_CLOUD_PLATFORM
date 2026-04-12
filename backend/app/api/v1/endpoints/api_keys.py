@@ -1,9 +1,10 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.core.dependencies import DBSession, require_role
 from app.core.exceptions import BadRequestException, ForbiddenException
+from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.api_key_schema import (
     ApiKeyCreate,
@@ -17,7 +18,9 @@ router = APIRouter(prefix="/api-keys", tags=["API Keys"])
 
 
 @router.post("", response_model=ApiKeyCreatedResponse, status_code=201)
+@limiter.limit("10/minute")
 async def create_api_key(
+    request: Request,
     data: ApiKeyCreate,
     db: DBSession,
     current_user: User = Depends(require_role("superadmin", "company_admin")),

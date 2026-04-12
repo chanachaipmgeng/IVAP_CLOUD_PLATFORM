@@ -96,8 +96,8 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── db/                       # SQLAlchemy engine & base classes
 │   │   ├── models/                   # ORM models (tenant, vision, events, ai_studio, api_keys, …)
 │   │   ├── schemas/                  # Pydantic v2 request/response schemas
-│   │   ├── services/                 # Business logic (18+ modules incl. embedding, api_key, health)
-│   │   ├── api/v1/endpoints/         # REST & WebSocket (12 routers incl. algorithms, ai_studio)
+│   │   ├── services/                 # Business logic (20+ modules incl. embedding, api_key, audit, health)
+│   │   ├── api/v1/endpoints/         # REST & WebSocket (15 routers incl. algorithms, ai_studio, api_keys, dashboard)
 │   │   └── utils/                    # Image processing helpers
 │   ├── worker/                       # AI Workers (GPU inference + training)
 │   │   ├── main.py                   # Inference queue consumer + pipeline manager
@@ -114,7 +114,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── seed.py                   #   Interactive superadmin creation
 │   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
 │   │   └── seed_algorithms.py        #   119 algorithm definitions
-│   ├── tests/                        # Pytest test suite (8 test files)
+│   ├── tests/                        # Pytest test suite (14 test files, 76 tests)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
 │   ├── Dockerfile.worker.cpu         # Worker CPU image (python:3.12-slim, no CUDA)
@@ -123,8 +123,12 @@ IVAP_CLOUD_PLATFORM/
 │   ├── requirements.worker.gpu.txt   # Worker Docker GPU deps (torch installed separately)
 │   └── requirements.worker.docker.txt # Worker Docker CPU deps (onnxruntime CPU)
 │
-├── docker-compose.yml                # Full-stack with GPU worker (requires NVIDIA driver)
-├── docker-compose.worker-cpu.yml     # Override: worker CPU mode (no GPU needed)
+├── docker-compose.yml                # Full-stack with GPU worker + healthchecks + env var secrets
+├── docker-compose.worker-cpu.yml     # Override: worker + training-worker CPU mode (no GPU needed)
+├── .env.example                      # Environment variables template for production
+├── .github/workflows/ci.yml          # CI pipeline (lint, test, build)
+├── scripts/backup.sh                 # Database + media volume backup
+├── scripts/restore.sh                # Restore from backup
 ```
 
 ## Quick Start (Docker - Recommended)
@@ -273,11 +277,15 @@ pytest -v
 | POST   | `/api/v1/superadmin/models`        | Upload global AI model   |
 | GET    | `/api/v1/superadmin/models`        | List all AI models       |
 | PUT    | `/api/v1/superadmin/models/{id}`   | Update AI model          |
+| GET    | `/api/v1/superadmin/feature-flags` | View all feature flags   |
+| PUT    | `/api/v1/superadmin/feature-flags/{name}` | Toggle feature flag |
+| GET    | `/api/v1/superadmin/audit-logs`    | View user action audit trail |
 
 ### Users
 
 | Method | Endpoint                    | Access        | Description          |
 |--------|-----------------------------|---------------|----------------------|
+| POST   | `/api/v1/users`             | Admin+        | **Create user** (company_admin assigns to own company) |
 | GET    | `/api/v1/users`             | Admin+        | List users           |
 | GET    | `/api/v1/users/{id}`        | Any auth      | User detail          |
 | PUT    | `/api/v1/users/{id}`        | Admin+        | Update user          |
@@ -286,6 +294,23 @@ pytest -v
 | POST   | `/api/v1/users/{id}/face/enroll` | Admin+   | Same as `/face` (alias) |
 
 User list/detail responses include **`has_face_enrolled`** (boolean).
+
+### API Keys
+
+| Method | Endpoint                    | Access        | Description              |
+|--------|-----------------------------|---------------|--------------------------|
+| POST   | `/api/v1/api-keys`          | Admin+        | Create key (raw key shown once) |
+| GET    | `/api/v1/api-keys`          | Admin+        | List active keys         |
+| DELETE | `/api/v1/api-keys/{id}`     | Admin+        | Revoke key               |
+
+### Dashboard Analytics
+
+| Method | Endpoint                           | Access     | Description              |
+|--------|------------------------------------|------------|--------------------------|
+| GET    | `/api/v1/dashboard/summary`        | Any auth   | Total events, pending, cameras, pipelines |
+| GET    | `/api/v1/dashboard/events-by-day`  | Any auth   | Event count per day      |
+| GET    | `/api/v1/dashboard/events-by-type` | Any auth   | Breakdown by event type  |
+| GET    | `/api/v1/dashboard/events-by-status`| Any auth  | Breakdown by status      |
 
 ### Locations, Cameras, Pipelines, Events, Settings
 
@@ -331,7 +356,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **RBAC & Security** -- Superadmin > Company Admin > User hierarchy, JWT enforcement, Rate Limiting (slowapi)
 - **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub and Auto-reconnect
 - **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N` with Heartbeat monitoring
-- **Notification System** -- LINE Notify + Webhook alerts, auto-triggered by `event_consumer.py` background task
+- **Notification System** -- LINE Notify + Webhook + Telegram + Discord alerts, auto-triggered by `event_consumer.py` background task
 - **Data Retention** -- Automated background cleanup of old events and media files (>30 days)
 - **Event Pipeline** -- Worker publishes to Redis -> `event_consumer` persists to DB + sends notifications automatically
 - **Event Status Workflow** -- Events track pending/handled/dismissed status with `handled_by` and `handled_at`
@@ -341,7 +366,9 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Live Stream Screenshot** -- Capture button downloads current frame as PNG from live stream
 - **Multi-Protocol Cameras** -- Support RTSP, RTMP, HTTP, GB28181 protocols via `stream_url` + `protocol` field
 - **Batch Camera Import** -- CSV upload to create multiple cameras at once via `POST /cameras/batch`
-- **Video Clip Recording** -- Worker saves MP4 clips on detection events, playable in event detail dialog
+- **Video Clip Recording** -- Worker records pre/post-event MP4 clips (configurable `clip_pre_seconds`/`clip_post_seconds`) via `FrameRingBuffer`
+- **Audit Log** -- Tracks user actions with `audit_logs` table; superadmin can query via `/superadmin/audit-logs`
+- **Dashboard Analytics** -- `/dashboard/summary`, events-by-day/type/status aggregate endpoints for charts
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
 - **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with Redis caching
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
@@ -385,7 +412,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 
 ## Database Schema
 
-13 tables with UUID primary keys and tenant isolation via `company_id` (and company-scoped rows where applicable):
+14 tables with UUID primary keys and tenant isolation via `company_id`:
 
 | Table              | Description                                    |
 |--------------------|------------------------------------------------|
@@ -398,10 +425,11 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `events`           | Detection events with payload and snapshots    |
 | `company_settings` | Notification and AI default configurations     |
 | `algorithm_definitions` | 119 built-in AI algorithms in 12 categories |
-| `api_keys`         | Company-scoped API keys (optional integrations)   |
+| `api_keys`         | Company-scoped API keys for integrations       |
 | `datasets`         | Training datasets per company (AI Studio)      |
 | `dataset_images`   | Individual images within datasets              |
 | `training_jobs`    | Model training jobs with progress + metrics    |
+| `audit_logs`       | User action audit trail (action, resource, detail) |
 
 ## Environment Variables
 

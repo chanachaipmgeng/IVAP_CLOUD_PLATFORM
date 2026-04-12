@@ -180,7 +180,26 @@ Flags: `ENABLE_FACE_RECOGNITION`, `ENABLE_AI_STUDIO`, `ENABLE_VIDEO_ANALYTICS`, 
 
 ---
 
-## 15. หมายเหตุสำหรับผู้พัฒนา
+## 15. Dashboard Analytics (`/api/v1/dashboard`)
+
+| Method | Path | คำอธิบาย |
+|--------|------|-----------|
+| GET | `/dashboard/summary` | สรุปรวม: total events, pending, active cameras, running pipelines |
+| GET | `/dashboard/events-by-day` | จำนวน event ต่อวัน (query: `days=7`) |
+| GET | `/dashboard/events-by-type` | แยกตาม event_type (query: `days=30`) |
+| GET | `/dashboard/events-by-status` | แยกตาม status (pending/handled/dismissed) |
+
+---
+
+## 16. Audit Logs (`/api/v1/superadmin/audit-logs`)
+
+| Method | Path | สิทธิ์ | คำอธิบาย |
+|--------|------|--------|-----------|
+| GET | `/superadmin/audit-logs` | superadmin | ดูบันทึก user actions (filter: company_id, user_id, action, resource_type) |
+
+---
+
+## 17. หมายเหตุสำหรับผู้พัฒนา
 
 - ค่า **`FeatureFlag`** ใน `feature_flags.py` สามารถนำไปผูก endpoint ด้วย `require_flag` — สถานะการใช้งานจริงดูที่แต่ละ router
 

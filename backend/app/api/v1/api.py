@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     api_keys,
     auth,
     cameras,
+    dashboard,
     events,
     locations,
     pipelines,
@@ -19,6 +20,7 @@ api_router = APIRouter(prefix="/api/v1")
 
 api_router.include_router(auth.router)
 api_router.include_router(superadmin.router)
+api_router.include_router(dashboard.router)
 api_router.include_router(users.router)
 api_router.include_router(locations.router)
 api_router.include_router(cameras.router)

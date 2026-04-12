@@ -61,7 +61,7 @@
 | `ENABLE_WEBHOOK` | Webhook |
 | `ENABLE_TRAINING` | งานฝึกโมเดล |
 
-หมายเหตุ: decorator `require_flag` พร้อมใช้ — ต้องตรวจว่าแต่ละ endpoint ผูกจริงหรือไม่ในโค้ดล่าสุด
+Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmin/feature-flags`
 
 ---
 
@@ -92,7 +92,17 @@
 | prometheus | 9090 |
 | grafana | 3000 |
 
-**Grafana:** ใน compose ตั้ง `GF_SECURITY_ADMIN_PASSWORD=admin` — **เปลี่ยนใน production**
+**Grafana:** ใน compose ใช้ `${GRAFANA_PASSWORD:-admin}` — ตั้งค่าใน `.env` ที่ root
+
+### Docker Compose — Secrets (ตัวแปรใหม่ใน `.env` ที่ root)
+
+| ตัวแปร | ค่าเริ่มต้น | ความหมาย |
+|--------|-------------|-----------|
+| `POSTGRES_USER` | `ai_vision_user` | Postgres user |
+| `POSTGRES_PASSWORD` | `ai_vision_pass` | Postgres password — **เปลี่ยนใน production** |
+| `POSTGRES_DB` | `ai_vision_db` | Postgres database name |
+| `REDIS_PASSWORD` | (ว่าง = ไม่มี auth) | ถ้าตั้งค่า Redis จะเปิด `--requirepass` |
+| `GRAFANA_PASSWORD` | `admin` | Grafana admin password |
 
 ---
 

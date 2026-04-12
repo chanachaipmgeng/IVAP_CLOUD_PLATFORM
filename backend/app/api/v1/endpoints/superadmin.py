@@ -113,3 +113,25 @@ async def set_feature_flag(
         raise BadRequestException(detail=f"Unknown feature flag: {flag_name}")
     feature_flags.set_flag(flag, enabled)
     return {"flag": flag_name, "enabled": enabled}
+
+
+# ── Audit Logs ──
+
+@router.get("/audit-logs")
+async def list_audit_logs(
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+    company_id: UUID | None = Query(default=None),
+    user_id: UUID | None = Query(default=None),
+    action: str | None = Query(default=None),
+    resource_type: str | None = Query(default=None),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+):
+    from app.services import audit_service
+    logs, total = await audit_service.list_audit_logs(
+        db, company_id=company_id, user_id=user_id,
+        action=action, resource_type=resource_type,
+        skip=skip, limit=limit,
+    )
+    return {"items": logs, "total": total}

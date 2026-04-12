@@ -20,7 +20,9 @@ async def login(request: Request, data: UserLogin, db: DBSession):
     response_model=UserResponse,
     status_code=201,
 )
+@limiter.limit("10/minute")
 async def register(
+    request: Request,
     data: UserCreate,
     db: DBSession,
     current_user: User = Depends(require_role("superadmin")),

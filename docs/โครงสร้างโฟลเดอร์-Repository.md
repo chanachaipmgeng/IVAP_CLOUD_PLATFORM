@@ -4,12 +4,16 @@
 
 ---
 
-## 1. ไฟล์ Compose หลัก
+## 1. ไฟล์ Compose และ Infrastructure
 
 | ไฟล์ | หน้าที่ |
 |------|--------|
-| `docker-compose.yml` | Full stack + GPU worker + training-worker + Prometheus + Grafana |
-| `docker-compose.worker-cpu.yml` | Override worker เป็น CPU (`Dockerfile.worker.cpu`, `WORKER_DEVICE=cpu`) |
+| `docker-compose.yml` | Full stack + GPU worker + training-worker + healthchecks + env var secrets |
+| `docker-compose.worker-cpu.yml` | Override **worker + training-worker** เป็น CPU |
+| `.env.example` | ตัวอย่าง environment variables สำหรับ production |
+| `.github/workflows/ci.yml` | CI pipeline: lint → test → build Docker images |
+| `scripts/backup.sh` | Backup database + media volumes |
+| `scripts/restore.sh` | Restore from backup |
 | `prometheus/prometheus.yml` | กำหนด scrape targets |
 
 ---
@@ -32,14 +36,14 @@
 | รายการ | หมายเหตุ |
 |--------|----------|
 | `app/main.py` | FastAPI entry, lifespan, health, metrics |
-| `app/api/v1/` | router รวม + `endpoints/*.py` |
-| `app/services/` | ธุรกิจ, redis, event_consumer, embedding, ai_studio, … |
+| `app/api/v1/` | router รวม + `endpoints/*.py` (15 routers) |
+| `app/services/` | ธุรกิจ 20+ modules (redis, event_consumer, embedding, ai_studio, audit, api_key, …) |
 | `app/models/` | SQLAlchemy ORM |
 | `app/schemas/` | Pydantic |
 | `app/middlewares/` | logging, security, request id, … |
 | `alembic/` | migration |
 | `scripts/` | seed, seed_mockup, seed_algorithms |
-| `tests/` | pytest |
+| `tests/` | pytest (14 test files, 76 tests) |
 | `worker/` | inference + training + `pipeline_runner`, `face_matcher`, `models/` |
 | `Dockerfile` | API image |
 | `Dockerfile.worker` / `Dockerfile.worker.cpu` | Worker images |

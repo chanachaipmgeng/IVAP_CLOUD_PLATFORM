@@ -33,7 +33,8 @@ Endpoints delegate to service functions. No business logic in routers.
 - `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
 - `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator; exposed via `GET/PUT /superadmin/feature-flags`
 - `health_service.py` -- Enhanced health checks (DB, Redis, GPU) with parallel `asyncio.gather`; `/health/detailed` injects real DB session via `AsyncSessionLocal`
-- `notification_providers.py` -- Pluggable notification channels (Email, SMS stub, Webhook, LINE Notify)
+- `audit_service.py` -- Audit log: `log_action()` to record user actions, `list_audit_logs()` with filters
+- `notification_providers.py` -- Pluggable notification channels (Email, SMS stub, Webhook, LINE Notify, Telegram, Discord)
 
 ## Middleware Stack
 
@@ -79,7 +80,7 @@ Use custom exceptions from `app.core.exceptions`.
 
 ## Security & Performance (Production-Ready)
 
-- **Rate Limiting**: `slowapi` is used to prevent brute-force attacks. E.g., `@limiter.limit("5/minute")` on `/auth/login`.
+- **Rate Limiting**: `slowapi` on sensitive endpoints: login (5/min), register (10/min), user create (10/min), face upload (20/min), API key create (10/min), playground (30/min).
 - **Caching**: `fastapi-cache2` with Redis backend is used to cache frequently accessed, rarely changed data. E.g., `@cache(expire=3600)` on `GET /algorithms`.
 - **Data Cleanup**: `data_cleanup.py` runs as a background task to automatically delete old events and media files (snapshots/clips) older than 30 days (configurable via `DATA_RETENTION_DAYS`).
 - **Monitoring**: `prometheus-fastapi-instrumentator` exposes the `/metrics` endpoint for Prometheus scraping.

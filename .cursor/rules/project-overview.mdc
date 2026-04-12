@@ -94,4 +94,6 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 - Backend: 18 services (incl. algorithm_service, ai_studio_service, dataset_service, api_key_service, health_service), async everywhere, resource check before pipeline start
 - Frontend: standalone components with Signals, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page
 - AI Studio: 3 sub-modules (Playground, Dataset Manager, Training Center) with dedicated API endpoints, Redis queue, and Training Worker
-- Database: tables include `users` (face_embedding), `events`, `api_keys` (optional third-party keys), `datasets`, `dataset_images`, `training_jobs` for AI Studio
+- Database: 14 tables include `users` (face_embedding), `events`, `api_keys`, `audit_logs`, `datasets`, `dataset_images`, `training_jobs`; 4 Alembic migrations (001–004)
+- Notifications: LINE Notify, Webhook, Telegram (bot API), Discord (webhook) via `notification_providers.py`
+- Testing: 14 test files, 76 tests (pytest + SQLite mock with pgvector/ARRAY patches)
