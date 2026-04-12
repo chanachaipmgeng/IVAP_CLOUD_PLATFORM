@@ -50,7 +50,19 @@ async def run_playground_inference(
 
         detector.unload()
     except ImportError:
+        # API image often has no torch/ultralytics — return demo boxes but still draw/save with OpenCV
         detections = [{"label": "demo_object", "confidence": 0.95, "bbox": [100, 100, 300, 300]}]
+        try:
+            from worker.utils import draw_bounding_boxes
+
+            annotated = draw_bounding_boxes(frame, detections)
+            os.makedirs(PLAYGROUND_DIR, exist_ok=True)
+            fname = f"pg_{uuid_mod.uuid4().hex[:8]}.jpg"
+            fpath = os.path.join(PLAYGROUND_DIR, fname)
+            cv2.imwrite(fpath, annotated)
+            annotated_url = f"/playground/{fname}"
+        except Exception:
+            pass
 
     elapsed = (time.monotonic() - start) * 1000
     return {

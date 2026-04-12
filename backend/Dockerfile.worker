@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # AI Worker — NVIDIA CUDA 12.8 + cuDNN + PyTorch nightly (cu128)
 # โฮสต์ต้องมี NVIDIA Driver >= 570 + NVIDIA Container Toolkit
 # Build: docker compose build worker
@@ -14,6 +15,7 @@ RUN apt-get update && \
         gcc g++ libpq-dev \
         libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 \
         libgl1 libgles2 \
+        gosu \
     && ln -sf /usr/bin/python3 /usr/bin/python \
     && rm -rf /var/lib/apt/lists/*
 
@@ -33,15 +35,25 @@ RUN pip install --no-cache-dir --break-system-packages -r requirements.worker.gp
 # ── Copy app code ──
 COPY . .
 
-# ── Non-root user ──
-RUN groupadd --system appgroup && \
-    useradd --system --gid appgroup --home-dir /app --shell /usr/sbin/nologin appuser && \
+# ── Non-root user (same uid/gid as API image for shared volume writes) ──
+RUN groupadd --system --gid 10001 appgroup && \
+    useradd --system --uid 10001 --gid appgroup --home-dir /app --shell /usr/sbin/nologin appuser && \
     mkdir -p /app/.insightface /app/snapshots /app/clips /app/models_store && \
     chown -R appuser:appgroup /app
+
+RUN cat <<'EOT' > /docker-entrypoint-worker.sh
+#!/bin/sh
+set -e
+mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/models_store
+chown -R appuser:appgroup /app/snapshots /app/clips /app/models_store 2>/dev/null || true
+exec gosu appuser "$@"
+EOT
+RUN sed -i 's/\r$//' /docker-entrypoint-worker.sh && chmod +x /docker-entrypoint-worker.sh
 
 ENV HOME=/app
 ENV PYTHONUNBUFFERED=1
 
-USER appuser
+USER root
 
+ENTRYPOINT ["/bin/sh", "/docker-entrypoint-worker.sh"]
 CMD ["python", "-m", "worker.main"]

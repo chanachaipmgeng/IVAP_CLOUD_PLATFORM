@@ -53,9 +53,17 @@ export class FaceEnrollmentComponent {
     if (!file) return;
     this.uploading.set(true);
     this.userService.uploadFace(this.userId, file).subscribe({
-      next: () => {
-        this.toastr.success('Face image uploaded successfully', 'Face Enrollment');
+      next: (resp) => {
         this.uploading.set(false);
+        if (resp.status === 202) {
+          this.toastr.info(
+            resp.body?.message ??
+              'Queued for AI worker; refresh the user list in a few seconds to see face status.',
+            'Face Enrollment',
+          );
+        } else {
+          this.toastr.success('Face image uploaded successfully', 'Face Enrollment');
+        }
         this.selectedFile.set(null);
         this.webcamImage.set(null);
       },

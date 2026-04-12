@@ -178,9 +178,17 @@ export class FaceEnrollDialogComponent {
       : this.userService.enrollFaceBlob(this.data.id, blob!);
 
     obs$.subscribe({
-      next: () => {
-        this.toastr.success('ลงทะเบียนใบหน้าสำเร็จ', 'สำเร็จ');
+      next: (resp) => {
         this.saving.set(false);
+        if (resp.status === 202) {
+          this.toastr.info(
+            resp.body?.message ??
+              'ส่งคิวไปยัง AI Worker แล้ว การลงทะเบียนจะเสร็จในไม่กี่วินาที กรุณารีเฟรชรายการผู้ใช้เพื่อดูสถานะ',
+            'กำลังประมวลผล',
+          );
+        } else {
+          this.toastr.success('ลงทะเบียนใบหน้าสำเร็จ', 'สำเร็จ');
+        }
         this.dialogRef.close(true);
       },
       error: (err) => {

@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, UploadFile
+from fastapi.responses import JSONResponse
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
 from app.core.exceptions import BadRequestException, ForbiddenException
@@ -9,6 +10,7 @@ from app.models.user import User, UserRole
 from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserUpdate
 from app.schemas.event_schema import EventListResponse
 from app.services import user_service
+from app.services.user_service import FaceEnrollQueued
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -112,7 +114,19 @@ async def upload_face(
     if len(image_data) > 10 * 1024 * 1024:
         raise BadRequestException(detail="File size exceeds 10MB limit")
 
-    user = await user_service.upload_face_embedding(
-        db, user_id, image_data, current_user
+    result = await user_service.upload_face_embedding(
+        db,
+        user_id,
+        image_data,
+        current_user,
+        getattr(request.app.state, "redis", None),
     )
-    return UserResponse.from_user(user)
+    if isinstance(result, FaceEnrollQueued):
+        body = UserResponse.from_user(result.user).model_dump(mode="json")
+        body["status"] = "queued"
+        body["job_id"] = result.job_id
+        body["message"] = (
+            "Face enrollment queued; the AI worker will update this user shortly."
+        )
+        return JSONResponse(status_code=202, content=body)
+    return UserResponse.from_user(result)

@@ -41,6 +41,13 @@ export interface UserResponse {
   updated_at: string;
 }
 
+/** Body of POST /users/:id/face/enroll when API returns 202 (queued to inference worker). */
+export type FaceEnrollApiResponse = UserResponse & {
+  status?: 'queued';
+  job_id?: string;
+  message?: string;
+};
+
 export interface UserListResponse {
   items: UserResponse[];
   total: number;

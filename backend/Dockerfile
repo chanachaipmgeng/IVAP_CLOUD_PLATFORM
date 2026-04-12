@@ -1,9 +1,10 @@
+# syntax=docker/dockerfile:1
 FROM python:3.12-slim AS base
 
 WORKDIR /app
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc libpq-dev && \
+    apt-get install -y --no-install-recommends gcc libpq-dev libgomp1 && \
     rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
@@ -14,18 +15,29 @@ FROM python:3.12-slim AS production
 WORKDIR /app
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends libpq5 && \
+    apt-get install -y --no-install-recommends libpq5 libgomp1 gosu && \
     rm -rf /var/lib/apt/lists/* && \
-    addgroup --system appgroup && \
-    adduser --system --ingroup appgroup appuser
+    addgroup --system --gid 10001 appgroup && \
+    adduser --system --ingroup appgroup --uid 10001 appuser
 
 COPY --from=base /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=base /usr/local/bin /usr/local/bin
 
 COPY . .
 
-USER appuser
+# BuildKit heredoc: literal $@ in file (no printf/escape issues on Windows builders).
+RUN cat <<'EOT' > /docker-entrypoint-api.sh
+#!/bin/sh
+set -e
+mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/playground
+chown -R appuser:appgroup /app/snapshots /app/clips /app/playground 2>/dev/null || true
+exec gosu appuser "$@"
+EOT
+RUN sed -i 's/\r$//' /docker-entrypoint-api.sh && chmod +x /docker-entrypoint-api.sh
+
+USER root
 
 EXPOSE 8000
 
+ENTRYPOINT ["/bin/sh", "/docker-entrypoint-api.sh"]
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

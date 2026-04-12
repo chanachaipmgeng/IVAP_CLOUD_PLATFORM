@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -146,28 +147,62 @@ async def soft_delete_user(
     return user
 
 
+@dataclass(frozen=True)
+class FaceEnrollQueued:
+    """Returned when the API queues enrollment for the GPU worker (no InsightFace on API)."""
+
+    user: User
+    job_id: str
+
+
 async def upload_face_embedding(
     db: AsyncSession,
     user_id: UUID,
     image_bytes: bytes,
     current_user: User,
-) -> User:
+    redis,
+) -> User | FaceEnrollQueued:
+    from fastapi import HTTPException
+
     from app.core.exceptions import BadRequestException
-    from app.services.embedding_service import extract_embedding
+    from app.services.embedding_service import extract_embedding, insightface_runtime_available
+    from app.services.face_enroll_queue import enqueue_face_enroll_job
 
     user = await get_user_by_id(db, user_id)
 
     if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
         raise ForbiddenException(detail="Cannot update users from another company")
 
-    embedding = extract_embedding(image_bytes)
-    if embedding is None:
-        raise BadRequestException(
-            detail="No face detected in image, or InsightFace not available. "
-            "Please upload a clear frontal face photo."
+    if insightface_runtime_available():
+        embedding = extract_embedding(image_bytes)
+        if embedding is None:
+            raise BadRequestException(
+                detail="No face detected in image. Please upload a clear frontal face photo."
+            )
+
+        user.face_embedding = embedding
+        await db.flush()
+        await db.refresh(user)
+        return user
+
+    if redis is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Redis is not available; cannot queue face enrollment.",
         )
 
-    user.face_embedding = embedding
-    await db.flush()
-    await db.refresh(user)
-    return user
+    try:
+        job_id = await enqueue_face_enroll_job(redis, user.id, user.company_id, image_bytes)
+    except ValueError as e:
+        raise BadRequestException(detail=str(e)) from e
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Cannot write face enrollment staging files under snapshots. "
+                "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
+                "/app/snapshots for the API process."
+            ),
+        ) from e
+
+    return FaceEnrollQueued(user=user, job_id=job_id)

@@ -9,6 +9,7 @@ import time
 import redis.asyncio as aioredis
 
 from worker.config import get_worker_settings
+from worker.face_enroll_consumer import process_face_enroll_tasks
 from worker.pipeline_runner import run_pipeline
 
 logging.basicConfig(
@@ -161,13 +162,15 @@ async def main() -> None:
 
     task = asyncio.create_task(process_tasks(redis_client))
     heartbeat = asyncio.create_task(heartbeat_task(redis_client))
+    face_enroll = asyncio.create_task(process_face_enroll_tasks(redis_client))
 
     await shutdown_event.wait()
 
     task.cancel()
     heartbeat.cancel()
+    face_enroll.cancel()
     try:
-        await asyncio.gather(task, heartbeat, return_exceptions=True)
+        await asyncio.gather(task, heartbeat, face_enroll, return_exceptions=True)
     except asyncio.CancelledError:
         pass
 

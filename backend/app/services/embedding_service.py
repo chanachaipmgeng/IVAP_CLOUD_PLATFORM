@@ -8,15 +8,19 @@ from PIL import Image
 logger = logging.getLogger(__name__)
 
 _face_app = None
+_face_app_unavailable: bool = False
 
 
 def _get_face_app():
-    global _face_app
+    global _face_app, _face_app_unavailable
+    if _face_app_unavailable:
+        return None
     if _face_app is not None:
         return _face_app
 
     try:
         from insightface.app import FaceAnalysis
+
         _face_app = FaceAnalysis(
             name="buffalo_l",
             providers=["CPUExecutionProvider"],
@@ -25,12 +29,21 @@ def _get_face_app():
         _face_app.prepare(ctx_id=-1, det_size=(640, 640))
         logger.info("InsightFace model loaded for embedding extraction")
     except ImportError:
-        logger.warning(
-            "insightface not installed. Face embeddings will be extracted "
-            "via worker queue instead. Install insightface for direct extraction."
+        _face_app_unavailable = True
+        logger.info(
+            "InsightFace not on API — enrollments are queued to Redis for the inference worker."
         )
         return None
+    except Exception:
+        _face_app_unavailable = True
+        logger.exception("InsightFace failed to initialize on API")
+        return None
     return _face_app
+
+
+def insightface_runtime_available() -> bool:
+    """True only when this process can run FaceAnalysis (optional local/dev install)."""
+    return _get_face_app() is not None
 
 
 MIN_FACE_SIZE = 80
@@ -75,7 +88,10 @@ def validate_face_image(image_bytes: bytes) -> dict:
     """Check image quality for face enrollment without extracting embedding."""
     app = _get_face_app()
     if app is None:
-        return {"valid": False, "error": "InsightFace not available"}
+        return {
+            "valid": False,
+            "error": "InsightFace not available on API; enrollment is processed by the worker queue.",
+        }
 
     try:
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
