@@ -71,6 +71,10 @@
 | GET | `/cameras/{camera_id}` |
 | PUT | `/cameras/{camera_id}` |
 | DELETE | `/cameras/{camera_id}` |
+| POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol`; superadmin ต้องมี `?company_id=`; rate limit 15/min |
+| POST | `/cameras/preview/{session_id}/stop` | หยุด session — ตอบ **200** + JSON `{ "stopped": true, "preview_session_id": "..." }`; ไม่มี session → **404** |
+
+รายละเอียดการเลือก URL (MediaMTX / RTSP / HLS / WebRTC) ดู **[กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)**
 
 ---
 
@@ -149,7 +153,10 @@
 | Path | การใช้งาน |
 |------|------------|
 | `/ws/stream/{pipeline_id}` | สตรีมเฟรมวิดีโอ (ไบนารี) — ตรวจสิทธิ์ pipeline ตามบริษัท; เฉพาะ `role=superadmin` เท่านั้นที่ข้าม company check ได้ |
+| `/ws/camera-preview/{session_id}` | พรีวิวกล้อง (ไบนารี JPEG ต่อเนื่อง) — ตรวจ meta ใน Redis ตาม `company_id` ใน JWT; superadmin อนุญาตเมื่อ session ยังมี meta |
 | `/ws/events` | อีเวนต์ JSON แบบเรียลไทม์ |
+
+**หมายเหตุ:** `connectStream` ใน Angular มี auto-retry; **`connectCameraPreview`** ไม่ retry (กันยิง worker เมื่อ URL ผิด)
 
 ---
 
@@ -219,4 +226,4 @@
 
 - ค่า **`FeatureFlag`** ใน `feature_flags.py` สามารถนำไปผูก endpoint ด้วย `require_flag` — สถานะการใช้งานจริงดูที่แต่ละ router (รายการชื่อ flag ดู **§14**)
 
-เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md)
+เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)

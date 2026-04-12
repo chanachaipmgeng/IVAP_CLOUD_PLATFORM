@@ -16,7 +16,7 @@
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
 | `/app/dashboard` | auth + tenant | แดชบอร์ด |
 | `/app/locations` | auth + tenant | สถานที่ |
-| `/app/cameras` | auth + tenant | กล้อง |
+| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline บนการ์ด (grid) / dialog (table); ทดสอบสตรีมใน Add/Edit dialog |
 | `/app/pipelines` | auth + tenant | Pipeline |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
 | `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** (`GET /events/faces`) + กรอง pipeline/status + คอลัมน์สรุปชื่อใบหน้า |
@@ -45,7 +45,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 | `core/interceptors/` | แนบ JWT |
 | `core/base/` | `base.component` (ถ้าใช้ร่วม) |
 | `layouts/` | shell หน้า superadmin / tenant |
-| `features/` | โมดูลตามหน้าจอ (lazy load) |
+| `features/` | โมดูลตามหน้าจอ (lazy load) — กล้อง: `camera-list`, `camera-dialog`, `camera-stream-preview`, `camera-preview-dialog` |
 | `shared/components/` | UI ใช้ซ้ำ (skeleton, dialog, empty state, error pages, …) |
 
 **สไตล์:** `src/tailwind.css` นำเข้า Tailwind แยกจาก `styles.scss` — ลำดับใน `angular.json` ต้องใส่ Tailwind ก่อน SCSS
@@ -57,7 +57,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 ## 3. พฤติกรรมสำคัญของ UI
 
 - สถานะ mutable ใน component ใช้ **`signal()`** — หลัง subscribe ต้อง `.set()` / `.update()`
-- WebSocket: **`WebSocketService`** — reconnect แบบ exponential backoff
+- WebSocket: **`WebSocketService`** — reconnect แบบ exponential backoff สำหรับ pipeline stream / events; **พรีวิวกล้อง** ใช้ `connectCameraPreview()` **ไม่ retry**
 - ข้อผิดพลาดทั่วโลก: **`GlobalErrorHandler`** + Toastr
 - เสียงแจ้งเตือน: `assets/sounds/` (เช่น `alert.mp3`)
 
@@ -67,4 +67,4 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 
 `frontend/nginx.conf` — proxy `/api/` และ WebSocket ไป backend; รองรับ SPA fallback (`try_files`)
 
-เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md)
+เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)

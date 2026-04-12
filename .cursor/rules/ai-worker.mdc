@@ -22,7 +22,8 @@ Both run on GPU (CUDA 12.8 + PyTorch nightly).
 
 ## File Map
 
-- `main.py` -- Inference Worker entry point, Redis BLPOP consumer, manages active pipeline tasks + heartbeat
+- `main.py` -- Inference Worker entry point, Redis BLPOP consumer, manages active pipeline tasks + **`camera_preview_start` / `camera_preview_stop`** tasks + heartbeat
+- **`camera_preview_runner.py`** -- Preview-only loop (no AI): OpenCV capture → JPEG publish to **`ai_vision:stream:preview:{session_id}`**; gives up after repeated `isOpened()` failures; prefers **`CAP_FFMPEG`** for rtsp/http/https when available
 - `training_worker.py` -- Training Worker entry point, BLPOP from `ai_vision:training_queue`, runs YOLO training with progress updates
 - `pipeline_runner.py` -- Multi-protocol capture loop + inference + snapshot/clip saving + frame publishing
 - `config.py` -- `WorkerSettings` via pydantic-settings (`extra="ignore"` to tolerate shared `.env`)
@@ -34,9 +35,10 @@ Both run on GPU (CUDA 12.8 + PyTorch nightly).
 ## Task Flow
 
 1. `main.py` calls `BLPOP` on `ai_vision:task_queue`
-2. JSON task contains: `action`, `pipeline_id`, `company_id`, `camera_stream_url`, `camera_protocol`, `model_type`, `model_path`, `ai_config`
-3. On `start`: spawns `asyncio.Task` running `pipeline_runner.run_pipeline()`
-4. On `stop`: sets `asyncio.Event` to exit
+2. **Pipeline tasks:** `action` `start`/`stop`, `pipeline_id`, `company_id`, `camera_stream_url`, `camera_protocol`, `model_type`, `model_path`, `ai_config`
+3. On pipeline `start`: spawns `asyncio.Task` running `pipeline_runner.run_pipeline()`
+4. On pipeline `stop`: sets `asyncio.Event` to exit
+5. **Camera preview tasks (no pipeline):** `action` **`camera_preview_start`** / **`camera_preview_stop`** with `preview_session_id`, `stream_url` (start only) — runs `run_camera_preview()` in `camera_preview_runner.py`
 
 ## Event Publishing with Artifacts
 

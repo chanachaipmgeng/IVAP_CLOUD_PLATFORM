@@ -14,7 +14,7 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 - **AI Inference Worker**: Separate GPU process at `backend/worker/main.py` consuming Redis task queue (with Heartbeat, Frame Skipping, Auto-reconnect)
 - **AI Training Worker**: Separate GPU process at `backend/worker/training_worker.py` for YOLO model fine-tuning via `ai_vision:training_queue`
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
-- **Cache/Queue**: Redis 7 (Pub/Sub for video streaming, task queue for workers, FastAPI cache)
+- **Cache/Queue**: Redis 7 (Pub/Sub for video streaming incl. **camera preview** `ai_vision:stream:preview:{session_id}`, task queue for workers, FastAPI cache)
 - **Monitoring**: Prometheus + Grafana integrated in Docker Compose
 
 ## Event Pipeline (Critical Data Flow)
@@ -89,7 +89,7 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 ## Key Conventions
 
 - UUID primary keys, JSONB config, pgvector Vector(512) for face embeddings
-- Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181)
+- Camera model uses `stream_url` + `protocol` (rtsp/rtmp/http/gb28181). **Camera preview** (registration UI): API `POST /cameras/preview/start` + WS `/ws/camera-preview/{id}` + worker `camera_preview_runner` — URL must be reachable from **worker** (e.g. MediaMTX RTSP or HLS `.m3u8`, not browser-only WebRTC pages)
 - Event model tracks `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
 - Backend: 18 services (incl. algorithm_service, ai_studio_service, dataset_service, api_key_service, health_service), async everywhere, resource check before pipeline start
 - Frontend: standalone components with Signals, CRUD dialogs, alarm wall, popup/sound alerts, AI Algorithm Store page; **Settings → API Keys**; **Superadmin → Audit Logs / Feature Flags**

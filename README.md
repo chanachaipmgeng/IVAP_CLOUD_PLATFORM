@@ -318,6 +318,8 @@ User list/detail responses include **`has_face_enrolled`** (boolean).
 
 Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs.
 
+**Camera preview (no pipeline):** `POST /api/v1/cameras/preview/start` → WebSocket `/api/v1/ws/camera-preview/{session_id}?token=...` → `POST /api/v1/cameras/preview/{session_id}/stop` returns `{ "stopped": true, "preview_session_id": "..." }`. Requires inference **worker** running; stream URL must be reachable **from the worker** (not only from the browser). See `docs/กล้อง-พรีวิวและ-URL-สตรีม.md` (Thai).
+
 **Face events:** `GET /api/v1/events/faces` returns `face_recognition` only; optional query: `pipeline_id`, `status`, dates, pagination.
 
 ### AI Studio
@@ -340,6 +342,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 | Protocol | Endpoint                             | Description                   |
 |----------|--------------------------------------|-------------------------------|
 | WS       | `/api/v1/ws/stream/{pipeline_id}`    | Live video stream (frames)    |
+| WS       | `/api/v1/ws/camera-preview/{session_id}` | Camera preview JPEG stream (no pipeline) — after `POST /cameras/preview/start` |
 | WS       | `/api/v1/ws/events`                  | Real-time event notifications |
 
 ### Health & metrics
@@ -408,7 +411,7 @@ The frontend uses a unified dark theme inspired by Security Operation Centers:
 | Live stream         | Corner brackets, REC badge, timestamp overlay, metadata panel |
 | CRUD dialogs        | MatDialog with labeled fields, save/cancel, toastr feedback |
 | Event detail        | Snapshot image viewer + JSON payload display in dialog     |
-| Camera grid         | Card view with thumbnail placeholder + table/grid toggle   |
+| Camera grid         | Grid: inline preview on card (one at a time) + play actions; table: preview dialog; Add/Edit: `CameraStreamPreviewComponent` |
 
 Color accents by context: cyan (general), purple (admin/AI), green (active/success), orange (warnings), red (errors/stop).
 

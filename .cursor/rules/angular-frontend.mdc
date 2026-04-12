@@ -84,8 +84,8 @@ loadData(): void {
 ## Service Map (representative)
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
-- `camera.service` -- CRUD with stream_url + protocol fields
-- `websocket.service` -- binary stream + JSON events (auto-reconnect)
+- `camera.service` -- CRUD with `stream_url` + `protocol`; **`startPreview` / `stopPreview`** for worker-backed preview (no pipeline)
+- `websocket.service` -- `connectStream` + `connectEvents` (auto-reconnect); **`connectCameraPreview(sessionId)`** — single WS, **no retry** (avoid hammering worker on bad URLs)
 - `export.service` -- Excel + PDF export
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
 - `ai-studio.service` -- Playground (playgroundImage), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
@@ -110,7 +110,12 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog, PipelineDialog, UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`**), **`CameraPreviewDialogComponent`** (table-row preview), PipelineDialog, UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
+
+## Cameras page (`/app/cameras`)
+
+- **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; table: `MatDialog` preview; `onViewModeChange` clears inline preview
+- **`CameraStreamPreviewComponent`** — shared preview UI + API/WS logic (`input()` for `streamUrl`, `protocol`, `companyId`)
 
 ## Design System
 

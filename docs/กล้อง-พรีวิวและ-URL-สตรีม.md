@@ -1,0 +1,63 @@
+# กล้อง — พรีวิว (ไม่มี Pipeline) และการเลือก URL สตรีม
+
+เอกสารนี้อธิบายโฟลว์ **พรีวิวกล้อง** ใน IVAP และวิธีใส่ URL ให้ **Inference Worker** เปิดสตรีมได้จริง (รวมกรณีใช้ **MediaMTX** หรือ NVR อื่น)
+
+---
+
+## 1. โฟลว์ระบบ (มาตรฐานโปรเจ็กต์)
+
+1. **Frontend** — เรียก `POST /api/v1/cameras/preview/start` (body: `stream_url`, `protocol`) → ได้ `preview_session_id`  
+   - `company_admin`: ใช้บริษัทจาก JWT  
+   - `superadmin`: ต้องส่ง query **`company_id`**
+2. **API** — เขียน meta ลง Redis (`ai_vision:camera_preview_meta:{session_id}`) แล้ว enqueue งานไป **`ai_vision:task_queue`**
+3. **Worker** — รับ `action: camera_preview_start` เปิดสตรีมด้วย OpenCV แล้ว publish เฟรม JPEG ไป **`ai_vision:stream:preview:{session_id}`**
+4. **API WebSocket** — `WS /api/v1/ws/camera-preview/{session_id}?token=<JWT>` subscribe Redis แล้วส่ง bytes ไปเบราว์เซอร์
+5. **หยุด** — `POST /api/v1/cameras/preview/{session_id}/stop` → ลบ meta + enqueue `camera_preview_stop` → ตอบ **200** พร้อม `{ "stopped": true, "preview_session_id": "..." }`
+
+**หมายเหตุ:** พรีวิวต้องมี **Worker รันอยู่** และ Worker ต้อง **เข้าถึง `stream_url` ได้จากเครือข่ายของมันเอง** (ไม่ใช่แค่เครื่องที่เปิดเว็บ)
+
+---
+
+## 2. หน้า UI (`/app/cameras`)
+
+| ตำแหน่ง | พฤติกรรม |
+|---------|----------|
+| **มุมมองการ์ด** | พรีวิว **inline** บนการ์ด — คลิกพื้นที่ดำหรือปุ่ม play; ทีละการ์ด (เปิดการ์ดใหม่จะปิดพรีวิวการ์ดเดิม) |
+| **มุมมองตาราง** | ปุ่ม play เปิด **dialog พรีวิว** |
+| **Add / Edit กล้อง** | บล็อกทดสอบพรีวิวใน dialog — ใช้คอมโพเนนต์ `CameraStreamPreviewComponent` |
+
+---
+
+## 3. MediaMTX และการเลือก URL (ตัวอย่างจากการตั้งค่าจริง)
+
+MediaMTX มักแยก **พอร์ต/โปรโตคอล** ตามประเภทลูกข่าย:
+
+| ประเภท | ตัวอย่าง | ใช้กับ Worker / OpenCV? |
+|--------|----------|---------------------------|
+| **WebRTC** (เบราว์เซอร์) | `http://<host>:8889/cam01/` | **ไม่เหมาะ** — เป็นหน้า WebRTC ไม่ใช่สตรีมดิบสำหรับ `VideoCapture` |
+| **HLS** | `http://<host>:8888/cam01/index.m3u8` | **ได้บ่อยครั้ง** — ตั้ง `protocol` = **http** และใส่ URL เต็มถึง `.m3u8` |
+| **RTSP** (แนะนำสำหรับ AI) | `rtsp://<host>:8554/cam01` | **แนะนำ** — ตั้ง `protocol` = **rtsp** |
+
+คำว่า **`rtsp://127.0.0.1:8554/cam01`** ใช้ได้เฉพาะเมื่อ **Worker รันบนเครื่องเดียวกับ MediaMTX** เท่านั้น  
+ถ้า Worker อยู่ใน **Docker คนละเครื่อง** ต้องใช้ IP/hostname ที่ container **มองเห็นจริง** เช่น `rtsp://183.89.247.197:8554/cam01` (ยืนยันพอร์ต RTSP ใน `mediamtx.yml`)
+
+ตรวจ path ว่าพร้อมรับ source:
+
+```bash
+curl http://127.0.0.1:9997/v3/paths/list
+```
+
+---
+
+## 4. Worker — พฤติกรรมเมื่อเปิดสตรีมไม่ได้
+
+- ลองเปิดซ้ำจำกัดจำนวนครั้ง แล้ว **หยุดงาน** (ไม่ลูปทุก 2 วินาทีนาน ๆ)  
+- ลำดับการเปิด: สำหรับ `rtsp` / `http` / `https` จะลอง **`CAP_FFMPEG`** ก่อนเมื่อ build รองรับ
+
+---
+
+## 5. เอกสารที่เกี่ยวข้อง
+
+- [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) — ตาราง endpoint + WebSocket  
+- [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) — Redis / Worker  
+- [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) — pipeline / worker ทั่วไป

@@ -18,6 +18,7 @@ Endpoints delegate to service functions. No business logic in routers.
 
 - `user_service.py` -- User CRUD, auth, face image upload with vector extraction (`embedding_service`); responses use `UserResponse.from_user()` for `has_face_enrolled`
 - `camera_service.py` -- Camera + AI Model CRUD (stream_url + protocol fields)
+- **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB)
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id)
 - `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin)
