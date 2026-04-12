@@ -15,7 +15,15 @@ from worker.config import get_worker_settings
 from worker.face_matcher import match_face, match_face_async
 from worker.models.yolo_detector import YOLODetector
 from worker.models.face_recognizer import FaceRecognizer
-from worker.utils import draw_bounding_boxes, frame_to_bytes, should_trigger_event, FPSLimiter, FrameRingBuffer, write_clip
+from worker.utils import (
+    derive_non_face_event_type,
+    draw_bounding_boxes,
+    frame_to_bytes,
+    should_trigger_event,
+    FPSLimiter,
+    FrameRingBuffer,
+    write_clip,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -283,7 +291,11 @@ async def run_pipeline(
                         or (d.get("label") or "").startswith("face")
                         for d in last_detections
                     )
-                    evt_type = "face_recognition" if has_face else f"{model_type}_detection"
+                    evt_type = (
+                        "face_recognition"
+                        if has_face
+                        else derive_non_face_event_type(last_detections, model_type)
+                    )
 
                     # Strip large embedding arrays before publishing
                     clean_dets = [

@@ -10,6 +10,7 @@ from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
 from app.schemas.vision_schema import PipelineCreate, PipelineUpdate
 from app.services.redis_service import RedisService
+from app.utils.pipeline_ai_config import validate_pipeline_ai_config
 
 
 def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
@@ -44,6 +45,8 @@ async def create_pipeline(
     )
     if model_result.scalar_one_or_none() is None:
         raise NotFoundException(detail="AI Model not found")
+
+    validate_pipeline_ai_config(data.ai_config)
 
     pipeline = Pipeline(
         camera_id=data.camera_id,
@@ -87,6 +90,8 @@ async def update_pipeline(
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
     update_data = data.model_dump(exclude_unset=True)
+    if "ai_config" in update_data:
+        validate_pipeline_ai_config(update_data["ai_config"])
     for field, value in update_data.items():
         setattr(pipeline, field, value)
     await db.flush()

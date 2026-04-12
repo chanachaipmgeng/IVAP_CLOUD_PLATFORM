@@ -34,10 +34,11 @@ async def playground_image(
     file: UploadFile = File(...),
     algorithm_code: str = Form(default="yolov8"),
     confidence: float = Form(default=0.5),
+    model_path: str | None = Form(default=None),
 ):
     image_bytes = await file.read()
     result = await ai_studio_service.run_playground_inference(
-        image_bytes, algorithm_code, confidence
+        image_bytes, algorithm_code, confidence, model_path=model_path or None
     )
     return result
 

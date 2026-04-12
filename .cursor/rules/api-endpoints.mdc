@@ -18,20 +18,21 @@ PUT    /api/v1/cameras/{id}     -- Update
 DELETE /api/v1/cameras/{id}     -- Delete
 ```
 
-## Router Files (15 under `api/v1/endpoints/`)
+## Router Files (14 under `api/v1/endpoints/`, excluding `__init__.py`)
 
 - `auth.py` -- Login, register (superadmin only), `/me` (uses `UserResponse.from_user()` for `has_face_enrolled`)
+- **`ai_models.py`** -- **`GET /ai-models`** — list `AIModel` rows for the current tenant (`company_admin` uses own `company_id`; **`superadmin` must pass `company_id` query**). Used by pipeline dialog + Playground for company-scoped weights (distinct from **`GET /superadmin/models`** global list).
 - `superadmin.py` -- `/superadmin/companies`, `/superadmin/models`, `/superadmin/feature-flags` (GET/PUT), `/superadmin/audit-logs` (GET, `response_model=AuditLogListResponse` from `schemas/audit_log_schema.py`)
 - `dashboard.py` -- `/dashboard/summary`, `/dashboard/events-by-day`, `/dashboard/events-by-type`, `/dashboard/events-by-status`
 - `users.py` -- `/users` CRUD (incl. `POST /users` for company_admin to create users); `POST /users/{id}/face` and `POST /users/{id}/face/enroll` upload image and store `face_embedding`; list/detail use `UserResponse.from_user` with `has_face_enrolled`
 - `api_keys.py` -- `/api-keys` CRUD (POST create, GET list, DELETE revoke) for company_admin+
 - `locations.py` -- `/locations` CRUD
 - `cameras.py` -- `/cameras` CRUD (+ batch import); **`POST /cameras/preview/start`**, **`POST /cameras/preview/{session_id}/stop`** (returns `CameraPreviewStopResponse` JSON 200; 404 if session missing)
-- `pipelines.py` -- `/pipelines` CRUD + `/pipelines/{id}/start|stop`
+- `pipelines.py` -- `/pipelines` CRUD + `/pipelines/{id}/start|stop` — create/update runs **`validate_pipeline_ai_config()`** on `ai_config` (see `app/utils/pipeline_ai_config.py`)
 - `events.py` -- `/events` read-only with filters; `GET /events/faces` -- face recognition history (`event_type=face_recognition`)
 - `algorithms.py` -- Algorithm catalog (storehouse)
 - `settings.py` -- `/settings` + `/settings/notifications` + `/settings/ai-config`
-- `ai_studio.py` -- Playground, datasets, training jobs
+- `ai_studio.py` -- Playground (`POST /ai-studio/playground/image` accepts optional Form field **`model_path`** for YOLO/InsightFace weights), datasets, training jobs
 - `websockets.py` -- `/ws/stream/{pipeline_id}`, **`/ws/camera-preview/{session_id}`** (preview JPEG bytes; Redis meta auth), `/ws/events`
 
 ## Root (not under `/api/v1`)

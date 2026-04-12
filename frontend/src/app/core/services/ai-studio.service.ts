@@ -13,11 +13,19 @@ export class AIStudioService {
   private baseUrl = `${environment.apiUrl}/ai-studio`;
 
   // Playground
-  playgroundImage(file: File, algorithmCode = 'yolov8', confidence = 0.5): Observable<PlaygroundResult> {
+  playgroundImage(
+    file: File,
+    algorithmCode = 'yolov8',
+    confidence = 0.5,
+    modelPath?: string | null,
+  ): Observable<PlaygroundResult> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('algorithm_code', algorithmCode);
     formData.append('confidence', confidence.toString());
+    if (modelPath) {
+      formData.append('model_path', modelPath);
+    }
     return this.http.post<PlaygroundResult>(`${this.baseUrl}/playground/image`, formData);
   }
 

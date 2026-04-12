@@ -34,7 +34,7 @@ export class PipelineListComponent implements OnInit {
   }
 
   openDialog(pipeline?: PipelineResponse): void {
-    this.dialog.open(PipelineDialogComponent, { width: '550px', data: pipeline ?? null })
+    this.dialog.open(PipelineDialogComponent, { width: 'min(800px, 96vw)', maxWidth: '96vw', data: pipeline ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadPipelines(); });
   }
 

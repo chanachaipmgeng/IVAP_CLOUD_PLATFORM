@@ -13,9 +13,9 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     this.translate.addLangs(['en', 'th']);
-    this.translate.setDefaultLang('en');
+    this.translate.setDefaultLang('th');
 
     const savedLang = localStorage.getItem('lang');
-    this.translate.use(savedLang || 'en');
+    this.translate.use(savedLang || 'th');
   }
 }

@@ -1,0 +1,311 @@
+<div class="pipeline-dialog-header px-1 pt-1">
+  @if (data) {
+    <h2 mat-dialog-title class="!m-0 !font-semibold !text-lg" style="color: var(--text-primary);">
+      {{ 'PIPELINES.DIALOG.TITLE_EDIT' | translate }}
+    </h2>
+    <p class="text-xs mt-1 mb-0 leading-relaxed" style="color: var(--text-muted);">
+      {{ 'PIPELINES.DIALOG.SUBTITLE_EDIT' | translate }}
+    </p>
+  } @else {
+    <h2 mat-dialog-title class="!m-0 !font-semibold !text-lg" style="color: var(--text-primary);">
+      {{ 'PIPELINES.DIALOG.TITLE_CREATE' | translate }}
+    </h2>
+    <p class="text-xs mt-1 mb-0 leading-relaxed" style="color: var(--text-muted);">
+      {{ 'PIPELINES.DIALOG.SUBTITLE_CREATE' | translate }}
+    </p>
+  }
+</div>
+
+<mat-dialog-content class="!pt-3">
+  <form [formGroup]="form" class="flex flex-col gap-5 max-h-[68vh] overflow-y-auto pr-1 -mx-1 px-1">
+    <section
+      class="rounded-xl p-4 cyber-border transition-colors"
+      style="background: var(--bg-card); box-shadow: 0 1px 0 rgba(6, 182, 212, 0.06);"
+    >
+      <h3 class="flex items-center gap-2 text-sm font-semibold tracking-wide uppercase mb-4" style="color: var(--text-secondary);">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg" style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);">
+          <mat-icon class="!text-xl !w-5 !h-5">tune</mat-icon>
+        </span>
+        {{ 'PIPELINES.DIALOG.SECTION_STREAM' | translate }}
+      </h3>
+
+      @if (!data) {
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+              {{ 'PIPELINES.DIALOG.LABEL_CAMERA' | translate }}
+            </label>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-select formControlName="camera_id" [placeholder]="'PIPELINES.DIALOG.PH_CAMERA' | translate">
+                @for (cam of cameras(); track cam.id) {
+                  <mat-option [value]="cam.id">
+                    <span class="font-medium">{{ cam.name }}</span>
+                    <span class="text-xs opacity-70 block truncate max-w-[280px]">{{ cam.stream_url }}</span>
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+              {{ 'PIPELINES.DIALOG.LABEL_PRIMARY_MODEL' | translate }}
+            </label>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-select formControlName="model_id" [placeholder]="'PIPELINES.DIALOG.PH_MODEL' | translate">
+                @for (m of models(); track m.id) {
+                  <mat-option [value]="m.id">
+                    <span class="font-medium">{{ m.name }}</span>
+                    <span class="text-xs opacity-70"> · {{ m.model_type }}</span>
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </div>
+      }
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.LABEL_INFERENCE_CONF' | translate }}
+          </label>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <input matInput type="number" formControlName="confidence_threshold" min="0" max="1" step="0.05">
+            <span matSuffix class="text-[10px] pr-2 whitespace-nowrap" style="color: var(--text-muted);">
+              {{ 'PIPELINES.DIALOG.RANGE_01' | translate }}
+            </span>
+          </mat-form-field>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.LABEL_TARGET_FPS' | translate }}
+          </label>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <input matInput type="number" formControlName="target_fps" min="1" max="60" step="1">
+            <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+              {{ 'PIPELINES.DIALOG.RANGE_FPS' | translate }}
+            </span>
+          </mat-form-field>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="rounded-xl p-4 cyber-border transition-colors"
+      style="background: var(--bg-card); box-shadow: 0 1px 0 rgba(139, 92, 246, 0.06);"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-1">
+        <h3 class="flex items-center gap-2 text-sm font-semibold tracking-wide uppercase m-0" style="color: var(--text-secondary);">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg" style="background: rgba(139, 92, 246, 0.15); color: #c4b5fd;">
+            <mat-icon class="!text-xl !w-5 !h-5">account_tree</mat-icon>
+          </span>
+          {{ 'PIPELINES.DIALOG.SECTION_CASCADE' | translate }}
+        </h3>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="addCascadeRow()"
+          class="!rounded-lg !min-h-9 shrink-0"
+          style="border-color: rgba(6, 182, 212, 0.45); color: var(--accent-cyan);"
+          [matTooltip]="'PIPELINES.DIALOG.TOOLTIP_ADD_STEP' | translate"
+        >
+          <span class="inline-flex items-center gap-1">
+            <mat-icon class="!w-[18px] !h-[18px] !text-[18px]">add</mat-icon>
+            {{ 'PIPELINES.DIALOG.BTN_ADD_STEP' | translate }}
+          </span>
+        </button>
+      </div>
+      <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.CASCADE_INTRO_A' | translate }}
+        <code class="rounded px-1 py-0.5 text-[10px] font-mono mx-0.5" style="background: rgba(255,255,255,0.06);">
+          {{ 'PIPELINES.DIALOG.WORKER_PARAM_MODELS' | translate }}
+        </code>
+        —
+        {{ 'PIPELINES.DIALOG.CASCADE_INTRO_B' | translate }}
+        <strong class="text-[var(--text-secondary)]">{{ 'PIPELINES.DIALOG.CASCADE_PRIMARY_STRONG' | translate }}</strong>
+        {{ 'PIPELINES.DIALOG.CASCADE_INTRO_C' | translate }}
+      </p>
+
+      @if (cascadeRows.length === 0) {
+        <div
+          class="flex flex-col items-center justify-center rounded-xl py-10 px-4 text-center border border-dashed"
+          style="border-color: rgba(6, 182, 212, 0.25); background: rgba(6, 182, 212, 0.03);"
+        >
+          <mat-icon class="!text-4xl !w-10 !h-10 mb-2 opacity-50" style="color: var(--accent-cyan);">layers_clear</mat-icon>
+          <p class="text-sm font-medium m-0 mb-1" style="color: var(--text-secondary);">
+            {{ 'PIPELINES.DIALOG.EMPTY_TITLE' | translate }}
+          </p>
+          <p class="text-xs m-0 max-w-sm" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.EMPTY_DESC' | translate }}
+          </p>
+        </div>
+      }
+
+      <div class="flex flex-col gap-4">
+        @for (row of cascadeRows.controls; track $index; let i = $index) {
+          <div
+            class="relative flex flex-col gap-3 rounded-xl border-l-4 pl-4 pr-3 py-3 border border-solid"
+            style="
+              border-color: var(--border-color);
+              border-left-color: var(--accent-cyan);
+              background: linear-gradient(105deg, rgba(6, 182, 212, 0.06) 0%, rgba(255,255,255,0.02) 48%);
+            "
+            [formGroup]="$any(row)"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
+                style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
+              >
+                {{ 'PIPELINES.DIALOG.STEP' | translate: { n: i + 1 } }}
+              </span>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="removeCascadeRow(i)"
+                class="!-mr-1"
+                [matTooltip]="'PIPELINES.DIALOG.REMOVE_STEP_TOOLTIP' | translate"
+                [attr.aria-label]="'PIPELINES.DIALOG.REMOVE_STEP_ARIA' | translate"
+              >
+                <mat-icon style="color: var(--text-muted);">delete_outline</mat-icon>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'PIPELINES.DIALOG.LABEL_ALGORITHM' | translate }}</mat-label>
+                <mat-select formControlName="algorithm_code">
+                  @for (a of algorithms(); track a.code) {
+                    <mat-option [value]="a.code">
+                      <span class="font-medium">{{ a.name }}</span>
+                      <span class="text-xs opacity-60 font-mono"> {{ a.code }}</span>
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'PIPELINES.DIALOG.LABEL_RUNTIME' | translate }}</mat-label>
+                <mat-select formControlName="model_type">
+                  <mat-option value="yolov8">{{ 'PIPELINES.DIALOG.MODEL_TYPE_YOLOV8' | translate }}</mat-option>
+                  <mat-option value="yolov8_pose">{{ 'PIPELINES.DIALOG.MODEL_TYPE_YOLOV8_POSE' | translate }}</mat-option>
+                  <mat-option value="object_detection">{{ 'PIPELINES.DIALOG.MODEL_TYPE_OBJECT_DET' | translate }}</mat-option>
+                  <mat-option value="insightface">{{ 'PIPELINES.DIALOG.MODEL_TYPE_INSIGHTFACE' | translate }}</mat-option>
+                  <mat-option value="face_recognition">{{ 'PIPELINES.DIALOG.MODEL_TYPE_FACE_REC' | translate }}</mat-option>
+                  <mat-option value="face">{{ 'PIPELINES.DIALOG.MODEL_TYPE_FACE' | translate }}</mat-option>
+                  <mat-option value="custom_logic">{{ 'PIPELINES.DIALOG.MODEL_TYPE_CUSTOM' | translate }}</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'PIPELINES.DIALOG.LABEL_WEIGHTS' | translate }}</mat-label>
+              <mat-select formControlName="model_path">
+                <mat-option value="">{{ 'PIPELINES.DIALOG.WEIGHTS_PRIMARY' | translate }}</mat-option>
+                @for (m of models(); track m.id) {
+                  @if (m.file_path) {
+                    <mat-option [value]="m.file_path">
+                      <span class="font-medium">{{ m.name }}</span>
+                      <span class="text-xs font-mono opacity-70 block truncate">{{ m.file_path }}</span>
+                    </mat-option>
+                  }
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CONFIDENCE' | translate }}</mat-label>
+                <input matInput type="number" formControlName="confidence" min="0.01" max="1" step="0.05">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'PIPELINES.DIALOG.LABEL_EVT_TH_STEP' | translate }}</mat-label>
+                <input matInput type="number" formControlName="model_event_threshold" min="0.01" max="1" step="0.05" [placeholder]="'PIPELINES.DIALOG.HINT_GLOBAL_05' | translate">
+                <mat-hint>{{ 'PIPELINES.DIALOG.HINT_EVT_TH' | translate }}</mat-hint>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'PIPELINES.DIALOG.LABEL_INTERVAL' | translate }}</mat-label>
+                <input matInput type="number" formControlName="interval_frames" min="1" step="1" [placeholder]="'PIPELINES.DIALOG.PH_INTERVAL' | translate">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CONDITION' | translate }}</mat-label>
+                <mat-select formControlName="condition">
+                  <mat-option value="">{{ 'PIPELINES.DIALOG.COND_NONE' | translate }}</mat-option>
+                  <mat-option value="run_only_if_person_detected">{{ 'PIPELINES.DIALOG.COND_PERSON' | translate }}</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section
+      class="rounded-xl p-4 cyber-border transition-colors"
+      style="background: var(--bg-card); box-shadow: 0 1px 0 rgba(16, 185, 129, 0.06);"
+    >
+      <h3 class="flex items-center gap-2 text-sm font-semibold tracking-wide uppercase mb-3" style="color: var(--text-secondary);">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-green);">
+          <mat-icon class="!text-xl !w-5 !h-5">notifications_active</mat-icon>
+        </span>
+        {{ 'PIPELINES.DIALOG.SECTION_ALERTS' | translate }}
+      </h3>
+      <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.ALERTS_BODY' | translate }}
+      </p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_FACE_MODE' | translate }}</mat-label>
+          <mat-select formControlName="face_alert_mode">
+            <mat-option value="all">{{ 'PIPELINES.DIALOG.FACE_ALL' | translate }}</mat-option>
+            <mat-option value="unknown_only">{{ 'PIPELINES.DIALOG.FACE_UNKNOWN' | translate }}</mat-option>
+            <mat-option value="known_only">{{ 'PIPELINES.DIALOG.FACE_KNOWN' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_GLOBAL_EVT' | translate }}</mat-label>
+          <input matInput type="number" formControlName="event_threshold" min="0" max="1" step="0.05">
+          <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.HINT_GLOBAL_05' | translate }}
+          </span>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_FACE_MATCH' | translate }}</mat-label>
+          <input matInput type="number" formControlName="face_threshold" min="0" max="1" step="0.05">
+          <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.HINT_SIM' | translate }}
+          </span>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+          <mat-label>{{ 'PIPELINES.DIALOG.LABEL_COOLDOWN' | translate }}</mat-label>
+          <input matInput type="number" formControlName="event_cooldown_seconds" min="1" max="86400" step="1">
+          <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+            {{ 'PIPELINES.DIALOG.HINT_PER_ID' | translate }}
+          </span>
+        </mat-form-field>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="!px-6 !pb-4 !pt-2 gap-2">
+  <button mat-button mat-dialog-close type="button" class="!rounded-lg" style="color: var(--text-muted);">
+    {{ 'COMMON.CANCEL' | translate }}
+  </button>
+  <button
+    mat-flat-button
+    type="button"
+    (click)="save()"
+    [disabled]="form.invalid || saving()"
+    class="!rounded-xl !min-h-10 !px-5"
+    style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
+  >
+    <span class="inline-flex items-center gap-1.5">
+      @if (saving()) {
+        <mat-icon class="!w-[18px] !h-[18px] !text-[18px] animate-spin">autorenew</mat-icon>
+      } @else {
+        <mat-icon class="!w-[18px] !h-[18px] !text-[18px]">save</mat-icon>
+      }
+      <span>{{ saving() ? ('PIPELINES.DIALOG.BTN_SAVING' | translate) : ('PIPELINES.DIALOG.BTN_SAVE' | translate) }}</span>
+    </span>
+  </button>
+</mat-dialog-actions>

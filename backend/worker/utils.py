@@ -1,5 +1,6 @@
 import base64
 import io
+import re
 import time
 from typing import Any
 
@@ -63,6 +64,49 @@ def draw_bounding_boxes(
     return annotated
 
 
+_EVENT_TYPE_CODE_DENY = frozenset({"primary", "unknown"})
+_EVENT_TYPE_CODE_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]{0,126}$")
+
+
+def derive_non_face_event_type(
+    detections: list[dict[str, Any]],
+    model_type: str,
+) -> str:
+    """Use algorithm_code from the strongest non-face detection when safe; else ``{model_type}_detection``."""
+    if not detections:
+        return f"{model_type}_detection"
+    non_face = [d for d in detections if not str(d.get("label") or "").startswith("face")]
+    pool = non_face if non_face else detections
+    best = max(pool, key=lambda d: float(d.get("confidence") or 0))
+    code = best.get("algorithm_code")
+    if (
+        isinstance(code, str)
+        and code not in _EVENT_TYPE_CODE_DENY
+        and _EVENT_TYPE_CODE_RE.match(code)
+    ):
+        return code
+    return f"{model_type}_detection"
+
+
+def _per_algorithm_event_thresholds(ai_config: dict[str, Any]) -> dict[str, float]:
+    """Map ``algorithm_code`` -> ``event_threshold`` from ``ai_config.models[]``."""
+    out: dict[str, float] = {}
+    for m in ai_config.get("models") or []:
+        if not isinstance(m, dict):
+            continue
+        code = m.get("algorithm_code")
+        et = m.get("event_threshold")
+        if not isinstance(code, str) or not code.strip() or et is None:
+            continue
+        try:
+            val = float(et)
+        except (TypeError, ValueError):
+            continue
+        if 0 < val <= 1:
+            out[code.strip()] = val
+    return out
+
+
 def should_trigger_event(
     detections: list[dict[str, Any]],
     ai_config: dict[str, Any] | None,
@@ -71,11 +115,16 @@ def should_trigger_event(
         return False
 
     config = ai_config or {}
-    threshold = config.get("event_threshold", 0.5)
+    default_threshold = float(config.get("event_threshold", 0.5))
+    per_algo = _per_algorithm_event_thresholds(config)
     alert_mode = config.get("face_alert_mode", "all")
 
     for det in detections:
         conf = det.get("confidence", 0)
+        acode = det.get("algorithm_code")
+        threshold = default_threshold
+        if isinstance(acode, str) and acode in per_algo:
+            threshold = per_algo[acode]
         if conf < threshold:
             continue
 

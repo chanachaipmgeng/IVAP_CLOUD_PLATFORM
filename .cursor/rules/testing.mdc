@@ -39,3 +39,4 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - Multi-tenant isolation (cannot access other company's data)
 - Superadmin company management
 - Face upload with valid/invalid file types
+- **Pipeline `ai_config`:** `test_pipeline_ai_config.py` covers `validate_pipeline_ai_config()` and worker helpers (`derive_non_face_event_type`, threshold resolution). For `HTTPException` / `BadRequestException` assertions, prefer **`excinfo.value.detail`** (or response JSON) over `pytest.raises(..., match=...)` on exception stringification.

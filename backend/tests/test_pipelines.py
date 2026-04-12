@@ -31,3 +31,11 @@ async def test_normal_user_cannot_create_pipeline(client: AsyncClient, normal_us
         "model_id": "00000000-0000-0000-0000-000000000000",
     })
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_list_company_ai_models(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.get("/api/v1/ai-models", headers=headers)
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)

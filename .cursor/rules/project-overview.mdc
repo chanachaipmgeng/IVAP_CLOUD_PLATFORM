@@ -21,6 +21,8 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 
 Worker detects event -> publishes to Redis `ai_vision:events` channel -> `event_consumer.py` (background task in FastAPI lifespan) subscribes and: (1) persists event to PostgreSQL via `create_event()`, (2) sends LINE/webhook alerts via `notify_event()`. Frontend receives events via WebSocket for real-time popup + sound alerts.
 
+**`event_type` (worker):** If any face-related detection exists, `event_type` is `face_recognition`. Otherwise the worker sets `event_type` from the strongest non-face detection’s `algorithm_code` when it is a safe identifier (e.g. `smoke_alarm`); fallback remains `yolov8_detection` (or `{model_type}_detection`) for legacy single-model rows (`primary` / missing code).
+
 ## Face Recognition Flow
 
 1. **Enrollment (API + UI)** -- Admin uploads a frontal face photo or captures via webcam (`FaceEnrollDialogComponent`). `POST /api/v1/users/{id}/face` and `POST /api/v1/users/{id}/face/enroll` call `embedding_service` (InsightFace) and store `Vector(512)` on `users.face_embedding`. `GET /api/v1/users` returns `has_face_enrolled` per row (`UserResponse.from_user`).
@@ -43,13 +45,16 @@ ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 - **Control Flow**: `@if`, `@for`, `@switch` (built-in template syntax)
 - **TailwindCSS v4**: Configured via `.postcssrc.json` with `@tailwindcss/postcss`, import in separate `src/tailwind.css` (not in SCSS)
 - **Standalone components**: All feature components are standalone with lazy-loaded routes (incl. face-monitor, face-enroll-dialog, shared UI kit)
+- **i18n**: `ngx-translate` with `assets/i18n/en.json` + `th.json`. Default language is **`th`** (`app.config.ts` + `app.ts`); optional override via `localStorage` key `lang`.
 - **Environment**: `fileReplacements` in `angular.json` swaps `environment.prod.ts` (relative `/api/v1`) for Docker
 
 ## Docker (Full-Stack)
 
 Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), and grafana (:3000). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d` (overrides both worker AND training-worker). Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes for snapshots/clips. Healthchecks on postgres, redis, api, frontend. Credentials via env vars (`${POSTGRES_PASSWORD}`, `${REDIS_PASSWORD}`, `${GRAFANA_PASSWORD}`) with `.env.example` at root.
 
-Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, 4 models, 6 pipelines, 20 events), `seed_algorithms.py` (119 algorithms).
+**Model weights on host:** `worker` and `training-worker` bind **`./models:/app/models_store`** (folder `models/` at repo root; `.pt` files gitignored). `AIModel.file_path` values such as `/app/models_store/smoking_detection.pt` resolve inside the container. (Legacy named Docker volume `ai_models` was replaced by this bind mount.)
+
+Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, expanded per-company **AI models** including IVAP-style weights under `/app/models_store/`, pipelines with optional `ai_config.models[]` cascade e.g. fire + smoke paths), `seed_algorithms.py` (119 algorithms).
 
 CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector+redis services, Frontend build, Docker image builds on main. Backup/restore scripts at `scripts/backup.sh` and `scripts/restore.sh`.
 
@@ -70,7 +75,7 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128)
 - `backend/Dockerfile.worker.cpu` -- Worker CPU image (python:3.12-slim)
 - `backend/scripts/` -- seed.py, seed_mockup.py, seed_algorithms.py
-- `backend/tests/` -- Pytest test suite (14 test files, 76 tests) covering auth, users (CRUD+create), cameras, locations, pipelines, events, settings, superadmin, algorithms, AI studio, API keys, feature flags, health
+- `backend/tests/` -- Pytest suite (**15** `test_*.py` files) covering auth, users (CRUD+create), cameras, locations, pipelines (incl. **`test_pipeline_ai_config.py`** for `ai_config.models[]` validation + worker threshold/event-type helpers), events, settings, superadmin, algorithms, AI studio, API keys, feature flags, health
 
 ## Multi-Tenant Design
 

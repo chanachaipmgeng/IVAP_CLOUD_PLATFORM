@@ -7,20 +7,29 @@ import { AIModelCreate, AIModelResponse, AIModelUpdate } from '../models';
 @Injectable({ providedIn: 'root' })
 export class AIModelService {
   private http = inject(HttpClient);
-  private baseUrl = `${environment.apiUrl}/superadmin/models`;
+  private superadminBase = `${environment.apiUrl}/superadmin/models`;
+  private tenantBase = `${environment.apiUrl}/ai-models`;
 
+  /** All models (superadmin global list). */
   list(params: { skip?: number; limit?: number } = {}): Observable<AIModelResponse[]> {
     let httpParams = new HttpParams();
-    if (params.skip != null) httpParams = httpParams.set('skip', params.skip);
-    if (params.limit != null) httpParams = httpParams.set('limit', params.limit);
-    return this.http.get<AIModelResponse[]>(this.baseUrl, { params: httpParams });
+    if (params.skip != null) httpParams = httpParams.set('skip', String(params.skip));
+    if (params.limit != null) httpParams = httpParams.set('limit', String(params.limit));
+    return this.http.get<AIModelResponse[]>(this.superadminBase, { params: httpParams });
+  }
+
+  /** Company-scoped models for pipelines (company_admin; superadmin must pass ``companyId``). */
+  listForCompany(companyId?: string | null): Observable<AIModelResponse[]> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<AIModelResponse[]>(this.tenantBase, { params });
   }
 
   create(data: AIModelCreate): Observable<AIModelResponse> {
-    return this.http.post<AIModelResponse>(this.baseUrl, data);
+    return this.http.post<AIModelResponse>(this.superadminBase, data);
   }
 
   update(id: string, data: AIModelUpdate): Observable<AIModelResponse> {
-    return this.http.put<AIModelResponse>(`${this.baseUrl}/${id}`, data);
+    return this.http.put<AIModelResponse>(`${this.superadminBase}/${id}`, data);
   }
 }

@@ -1,17 +1,34 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatExpansionModule } from '@angular/material/expansion';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { forkJoin } from 'rxjs';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { CameraService } from '../../core/services/camera.service';
 import { AIModelService } from '../../core/services/ai-model.service';
-import { PipelineResponse, CameraResponse, AIModelResponse } from '../../core/models';
+import { AlgorithmService } from '../../core/services/algorithm.service';
+import { AuthService } from '../../core/services/auth.service';
+import {
+  AlgorithmDefinition,
+  AIModelResponse,
+  CameraResponse,
+  PipelineResponse,
+} from '../../core/models';
 
 @Component({
   selector: 'app-pipeline-dialog',
@@ -24,88 +41,14 @@ import { PipelineResponse, CameraResponse, AIModelResponse } from '../../core/mo
     MatSelectModule,
     MatButtonModule,
     MatIconModule,
-    MatExpansionModule,
+    MatTooltipModule,
+    TranslateModule,
   ],
-  template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? 'Edit Pipeline' : 'Create Pipeline' }}</h2>
-    <mat-dialog-content>
-      <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
-        @if (!data) {
-          <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Camera</label>
-          <mat-form-field appearance="outline">
-            <mat-select formControlName="camera_id" placeholder="Select camera">
-              @for (cam of cameras(); track cam.id) {
-                <mat-option [value]="cam.id">{{ cam.name }} ({{ cam.stream_url }})</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">AI Model</label>
-          <mat-form-field appearance="outline">
-            <mat-select formControlName="model_id" placeholder="Select AI model">
-              @for (m of models(); track m.id) {
-                <mat-option [value]="m.id">{{ m.name }} ({{ m.model_type }})</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        }
-
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Confidence Threshold</label>
-        <mat-form-field appearance="outline">
-          <input matInput type="number" formControlName="confidence_threshold" min="0" max="1" step="0.05">
-          <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">0.0 - 1.0</span>
-        </mat-form-field>
-
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Target FPS</label>
-        <mat-form-field appearance="outline">
-          <input matInput type="number" formControlName="target_fps" min="1" max="60" step="1">
-        </mat-form-field>
-
-        <mat-expansion-panel class="!bg-transparent" style="box-shadow: none; border: 1px solid var(--border-color); border-radius: 12px;">
-          <mat-expansion-panel-header>
-            <mat-panel-title style="color: var(--text-secondary); font-size: 0.75rem; font-weight: 600;">
-              Face &amp; event alerting (worker <code class="text-xs">ai_config</code>)
-            </mat-panel-title>
-          </mat-expansion-panel-header>
-          <div class="flex flex-col gap-4 pt-1">
-            <p class="text-xs" style="color: var(--text-muted);">
-              Controls <code class="text-[10px]">should_trigger_event</code> and per-identity cooldown in the inference worker.
-              Other keys in <code class="text-[10px]">ai_config</code> (e.g. <code class="text-[10px]">models</code>[]) are preserved when you save.
-            </p>
-            <mat-form-field appearance="outline">
-              <mat-label>Face alert mode</mat-label>
-              <mat-select formControlName="face_alert_mode">
-                <mat-option value="all">All face detections above threshold</mat-option>
-                <mat-option value="unknown_only">Unknown faces only</mat-option>
-                <mat-option value="known_only">Known (matched) faces only</mat-option>
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Event threshold (detection confidence)</mat-label>
-              <input matInput type="number" formControlName="event_threshold" min="0" max="1" step="0.05">
-              <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">vs worker default 0.5</span>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Face match threshold</mat-label>
-              <input matInput type="number" formControlName="face_threshold" min="0" max="1" step="0.05">
-              <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">pgvector similarity; default 0.6</span>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Event cooldown (seconds)</mat-label>
-              <input matInput type="number" formControlName="event_cooldown_seconds" min="1" max="86400" step="1">
-              <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">per identity; default 30</span>
-            </mat-form-field>
-          </div>
-        </mat-expansion-panel>
-      </form>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        {{ saving() ? 'Saving...' : 'Save' }}
-      </button>
-    </mat-dialog-actions>
+  templateUrl: './pipeline-dialog.component.html',
+  styles: `
+    :host ::ng-deep .dense-field .mat-mdc-form-field-infix {
+      width: 100%;
+    }
   `,
 })
 export class PipelineDialogComponent implements OnInit {
@@ -114,19 +57,23 @@ export class PipelineDialogComponent implements OnInit {
   private pipelineService = inject(PipelineService);
   private cameraService = inject(CameraService);
   private aiModelService = inject(AIModelService);
+  private algorithmService = inject(AlgorithmService);
+  private authService = inject(AuthService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   data: PipelineResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
   cameras = signal<CameraResponse[]>([]);
   models = signal<AIModelResponse[]>([]);
+  algorithms = signal<AlgorithmDefinition[]>([]);
 
   private cfg(): Record<string, unknown> {
     return (this.data?.ai_config as Record<string, unknown> | null) ?? {};
   }
 
-  form = this.fb.nonNullable.group({
-    camera_id: [this.data?.camera_id ?? '', Validators.required],
-    model_id: [this.data?.model_id ?? '', Validators.required],
+  form = this.fb.group({
+    camera_id: [this.data?.camera_id ?? ''],
+    model_id: [this.data?.model_id ?? ''],
     confidence_threshold: [Number(this.cfg()['confidence_threshold']) || 0.5],
     target_fps: [Number(this.cfg()['target_fps']) || 15],
     face_alert_mode: [
@@ -139,18 +86,131 @@ export class PipelineDialogComponent implements OnInit {
     event_cooldown_seconds: [
       this.cfg()['event_cooldown_seconds'] != null ? Number(this.cfg()['event_cooldown_seconds']) : 30,
     ],
+    cascadeRows: this.fb.array<FormGroup>([]),
   });
 
+  get cascadeRows(): FormArray<FormGroup> {
+    return this.form.get('cascadeRows') as FormArray<FormGroup>;
+  }
+
   ngOnInit(): void {
-    this.cameraService.list().subscribe({ next: (c) => this.cameras.set(c) });
-    this.aiModelService.list().subscribe({ next: (m) => this.models.set(m) });
+    if (!this.data) {
+      this.form.controls.camera_id.setValidators([Validators.required]);
+      this.form.controls.model_id.setValidators([Validators.required]);
+    }
+
+    forkJoin({
+      me: this.authService.getMe(),
+      cams: this.cameraService.list(),
+      algs: this.algorithmService.list({ is_active: true }),
+    }).subscribe({
+      next: ({ me, cams, algs }) => {
+        this.cameras.set(cams);
+        this.algorithms.set(algs);
+        const companyId = me.company_id ?? undefined;
+        this.aiModelService.listForCompany(companyId).subscribe({
+          next: (m) => this.models.set(m),
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('PIPELINES.DIALOG.TOAST_MODELS_FAIL'),
+              this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_ERR'),
+            ),
+        });
+      },
+      error: (err) =>
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('PIPELINES.DIALOG.TOAST_LOAD_FAIL'),
+          this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_ERR'),
+        ),
+    });
+
+    const modelsCfg = this.cfg()['models'];
+    if (Array.isArray(modelsCfg)) {
+      for (const raw of modelsCfg) {
+        if (raw && typeof raw === 'object') {
+          this.cascadeRows.push(this.newCascadeRow(raw as Record<string, unknown>));
+        }
+      }
+    }
+  }
+
+  newCascadeRow(m?: Record<string, unknown>): FormGroup {
+    const et = m?.['event_threshold'];
+    return this.fb.group({
+      algorithm_code: [String(m?.['algorithm_code'] ?? '')],
+      model_type: [String(m?.['model_type'] ?? 'yolov8'), Validators.required],
+      model_path: [String(m?.['model_path'] ?? '')],
+      confidence: [
+        m?.['confidence'] != null ? Number(m['confidence']) : 0.5,
+        [Validators.min(0.01), Validators.max(1)],
+      ],
+      model_event_threshold: [
+        et != null && et !== '' ? Number(et) : '',
+        [this.optionalRange01],
+      ],
+      interval_frames: [m?.['interval_frames'] != null ? Number(m['interval_frames']) : ''],
+      condition: [String(m?.['condition'] ?? '')],
+    });
+  }
+
+  private optionalRange01(control: AbstractControl): ValidationErrors | null {
+    const v = control.value;
+    if (v === '' || v === null || v === undefined) return null;
+    const n = Number(v);
+    if (Number.isNaN(n) || n <= 0 || n > 1) return { optionalRange01: true };
+    return null;
+  }
+
+  addCascadeRow(): void {
+    this.cascadeRows.push(this.newCascadeRow());
+  }
+
+  removeCascadeRow(index: number): void {
+    this.cascadeRows.removeAt(index);
   }
 
   save(): void {
     if (this.form.invalid) return;
     this.saving.set(true);
     const raw = this.form.getRawValue();
-    const base = { ...this.cfg() };
+    const base: Record<string, unknown> = { ...this.cfg() };
+
+    const modelsPayload = this.cascadeRows.controls
+      .map((g) => g.getRawValue() as Record<string, unknown>)
+      .filter((r) => String(r['algorithm_code'] ?? '').trim())
+      .map((r) => {
+        const obj: Record<string, unknown> = {
+          algorithm_code: String(r['algorithm_code']).trim(),
+          model_type: String(r['model_type'] ?? 'yolov8'),
+          confidence: Number(r['confidence'] ?? 0.5),
+        };
+        const mp = r['model_path'];
+        if (mp !== null && mp !== undefined && String(mp).trim() !== '') {
+          obj['model_path'] = String(mp).trim();
+        }
+        const iv = r['interval_frames'];
+        if (iv !== '' && iv !== null && iv !== undefined) {
+          const n = Math.round(Number(iv));
+          if (n > 0) obj['interval_frames'] = n;
+        }
+        const met = r['model_event_threshold'];
+        if (met !== '' && met !== null && met !== undefined) {
+          const n = Number(met);
+          if (!Number.isNaN(n)) obj['event_threshold'] = n;
+        }
+        const cond = r['condition'];
+        if (cond !== null && cond !== undefined && String(cond).trim() !== '') {
+          obj['condition'] = String(cond).trim();
+        }
+        return obj;
+      });
+
+    if (modelsPayload.length) {
+      base['models'] = modelsPayload;
+    } else {
+      delete base['models'];
+    }
+
     const aiConfig: Record<string, unknown> = {
       ...base,
       confidence_threshold: raw.confidence_threshold,
@@ -163,11 +223,27 @@ export class PipelineDialogComponent implements OnInit {
 
     const obs = this.data
       ? this.pipelineService.update(this.data.id, { ai_config: aiConfig })
-      : this.pipelineService.create({ camera_id: raw.camera_id, model_id: raw.model_id, ai_config: aiConfig });
+      : this.pipelineService.create({
+          camera_id: String(raw.camera_id),
+          model_id: String(raw.model_id),
+          ai_config: aiConfig,
+        });
 
     obs.subscribe({
-      next: (result) => { this.toastr.success('Pipeline saved', 'Success'); this.dialogRef.close(result); },
-      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      next: (result) => {
+        this.toastr.success(
+          this.translate.instant('PIPELINES.DIALOG.TOAST_SAVED'),
+          this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_OK'),
+        );
+        this.dialogRef.close(result);
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('PIPELINES.DIALOG.TOAST_ERR_FALLBACK'),
+          this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_ERR'),
+        );
+      },
     });
   }
 }

@@ -19,7 +19,7 @@ Endpoints delegate to service functions. No business logic in routers.
 - `user_service.py` -- User CRUD, auth, face image upload with vector extraction (`embedding_service`); responses use `UserResponse.from_user()` for `has_face_enrolled`
 - `camera_service.py` -- Camera + AI Model CRUD (stream_url + protocol fields)
 - **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
-- `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB)
+- `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id)
 - `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin)
 - `setting_service.py` -- Company notification/AI config settings
@@ -48,6 +48,7 @@ Middlewares in `app/middlewares/` are registered in `main.py` (outermost first):
 ## Utils
 
 Utility modules in `app/utils/`:
+- **`pipeline_ai_config.py`** -- Validates **`ai_config.models[]`** (algorithm_code, model_path, event_threshold, condition, interval_frames) for API + worker consistency
 - `logging.py` -- JSON structured formatter + log helpers (log_request, log_response, log_error)
 - `metrics.py` -- Prometheus metric definitions (HTTP, DB, AI, WebSocket, pipeline gauges) + tracking helpers
 - `transaction.py` -- Async context managers for DB transactions and savepoints
@@ -89,7 +90,7 @@ Use custom exceptions from `app.core.exceptions`.
 ## AI Studio Module
 
 New endpoint group `/ai-studio` with 3 sub-sections:
-- **Playground**: `POST /ai-studio/playground/image` runs synchronous inference on uploaded image via YOLO detector
+- **Playground**: `POST /ai-studio/playground/image` runs synchronous inference on uploaded image; optional Form field **`model_path`** selects a company weight file (YOLO / face pipeline as implemented in `ai_studio_service`)
 - **Datasets**: CRUD for `datasets` table + multi-file image upload to `dataset_images` + storage in YOLO-compatible folder structure
 - **Training**: Create/list/get/cancel training jobs via `training_jobs` table. Jobs are enqueued to Redis `ai_vision:training_queue` for the Training Worker.
 - ORM models in `app/models/ai_studio.py`: `Dataset`, `DatasetImage`, `TrainingJob`

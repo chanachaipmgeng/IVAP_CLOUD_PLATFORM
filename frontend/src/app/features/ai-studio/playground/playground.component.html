@@ -29,13 +29,29 @@
         </mat-select>
       </mat-form-field>
 
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>Company model weights (optional)</mat-label>
+        <mat-select [value]="modelPath()" (selectionChange)="modelPath.set($event.value)">
+          <mat-option value="">Default (YOLOv8n / buffalo_l)</mat-option>
+          @for (m of aiModels(); track m.id) {
+            @if (m.file_path) {
+              <mat-option [value]="m.file_path">{{ m.name }} — {{ m.file_path }}</mat-option>
+            }
+          }
+        </mat-select>
+      </mat-form-field>
+
       <button mat-flat-button class="w-full !rounded-xl !h-11" [disabled]="!selectedFile() || loading()" (click)="runInference()"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        @if (loading()) {
-          <mat-icon class="mr-2 animate-spin">autorenew</mat-icon> Processing...
-        } @else {
-          <mat-icon class="mr-2">play_arrow</mat-icon> Run Inference
-        }
+        <span class="inline-flex items-center justify-center gap-2">
+          @if (loading()) {
+            <mat-icon class="animate-spin">autorenew</mat-icon>
+            <span>Processing…</span>
+          } @else {
+            <mat-icon>play_arrow</mat-icon>
+            <span>Run inference</span>
+          }
+        </span>
       </button>
 
       @if (loading()) {

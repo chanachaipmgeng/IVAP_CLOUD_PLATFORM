@@ -18,7 +18,10 @@ TRAINING_QUEUE_KEY = "ai_vision:training_queue"
 
 
 async def run_playground_inference(
-    image_bytes: bytes, algorithm_code: str, confidence: float
+    image_bytes: bytes,
+    algorithm_code: str,
+    confidence: float,
+    model_path: str | None = None,
 ) -> dict:
     """Run single-image inference synchronously (lightweight, no queue)."""
     start = time.monotonic()
@@ -34,12 +37,23 @@ async def run_playground_inference(
     annotated_url: str | None = None
 
     try:
-        from worker.models.yolo_detector import YOLODetector
-        detector = YOLODetector(confidence=confidence)
-        detector.load()
-        detections = detector.predict(frame)
+        from worker.utils import draw_bounding_boxes
 
-        from worker.utils import draw_bounding_boxes, frame_to_bytes
+        if algorithm_code in ("insightface", "face_recognition", "face"):
+            from worker.models.face_recognizer import FaceRecognizer
+
+            recognizer = FaceRecognizer(model_path=model_path or None, device="cpu")
+            recognizer.load()
+            detections = recognizer.predict(frame)
+            recognizer.unload()
+        else:
+            from worker.models.yolo_detector import YOLODetector
+
+            detector = YOLODetector(model_path=model_path, confidence=confidence)
+            detector.load()
+            detections = detector.predict(frame)
+            detector.unload()
+
         annotated = draw_bounding_boxes(frame, detections)
 
         os.makedirs(PLAYGROUND_DIR, exist_ok=True)
@@ -47,8 +61,6 @@ async def run_playground_inference(
         fpath = os.path.join(PLAYGROUND_DIR, fname)
         cv2.imwrite(fpath, annotated)
         annotated_url = f"/playground/{fname}"
-
-        detector.unload()
     except ImportError:
         # API image often has no torch/ultralytics — return demo boxes but still draw/save with OpenCV
         detections = [{"label": "demo_object", "confidence": 0.95, "bbox": [100, 100, 300, 300]}]

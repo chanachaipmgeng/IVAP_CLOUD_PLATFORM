@@ -27,7 +27,7 @@ Both run on GPU (CUDA 12.8 + PyTorch nightly).
 - `training_worker.py` -- Training Worker entry point, BLPOP from `ai_vision:training_queue`, runs YOLO training with progress updates
 - `pipeline_runner.py` -- Multi-protocol capture loop + inference + snapshot/clip saving + frame publishing
 - `config.py` -- `WorkerSettings` via pydantic-settings (`extra="ignore"` to tolerate shared `.env`)
-- `utils.py` -- Frame encoding, bounding box drawing (OpenCV; green bbox for known faces, red for unknown), `FPSLimiter`, `FrameRingBuffer` (pre-event frame buffer for clip recording), `write_clip()` (MP4 writer)
+- `utils.py` -- Frame encoding, bounding box drawing (OpenCV; green bbox for known faces, red for unknown), `FPSLimiter`, `FrameRingBuffer` (pre-event frame buffer for clip recording), `write_clip()` (MP4 writer), **`derive_non_face_event_type()`** (non-face `event_type` from strongest detection’s `algorithm_code` + safe fallback)
 - `face_matcher.py` -- pgvector nearest-neighbor match (`psycopg2` pool + `<=>` distance) scoped by `company_id`; `match_face()` (sync) and `match_face_async()` (uses `ThreadPoolExecutor` + `run_in_executor`) both return matched user id/name or None. Pipeline uses `match_face_async()` to avoid blocking the event loop.
 - `models/yolo_detector.py` -- YOLO wrapper (ultralytics), accepts `device` param
 - `models/face_recognizer.py` -- InsightFace wrapper, auto-selects CUDAExecutionProvider or CPUExecutionProvider based on `device`
@@ -47,6 +47,10 @@ When a detection triggers an event, the worker:
 2. Records MP4 clip using `FrameRingBuffer` (pre-event) + post-event capture to `clips/` volume via `write_clip()` (configurable `clip_pre_seconds`, `clip_post_seconds`, `clip_fps` in `ai_config`) -> sets `clip_url`
 3. Publishes full event JSON to Redis `ai_vision:events` channel (includes snapshot_url, clip_url, timestamp, company_id)
 
+**`should_trigger_event`:** For each detection, `event_threshold` is resolved from that detection’s **`algorithm_code`** by looking up the matching entry in **`ai_config.models[]`** (per-model override); otherwise **`ai_config.event_threshold`** (or default) applies.
+
+**`event_type` in the published payload:** If any face-related detection exists → `face_recognition`. Else **`derive_non_face_event_type()`** in `utils.py` picks a type from the strongest non-face detection’s `algorithm_code` when it is a safe identifier; otherwise falls back to `yolov8_detection` / `{model_type}_detection` for legacy tasks.
+
 The `event_consumer.py` in FastAPI then persists this to DB and sends notifications.
 
 ## Model Wrapper Pattern
@@ -64,11 +68,11 @@ Detection format: `{"bbox": [x1,y1,x2,y2], "confidence": float, "label": str}`.
 ## Multi-Model Cascading
 
 Worker supports multiple models per pipeline via `ai_config.models[]` array:
-- `_load_models()` loads N models keyed by `algorithm_code`
+- `_load_models()` loads N models keyed by `algorithm_code`; each entry may include **`model_path`** (per-step weight) in addition to the task-level `model_path`
 - `_run_cascading_inference()` runs models with conditions:
   - `condition: "run_only_if_person_detected"` -- skip if no person in detections
   - `interval_frames: 30` -- run every N frames (e.g., fire check 1/sec)
-- Each detection tagged with `algorithm_code` for event attribution
+- Each detection tagged with `algorithm_code` for event attribution; optional **`event_threshold`** per model row drives `should_trigger_event`
 - Backward compatible: single-model tasks still work
 
 ## Multi-Protocol Support
@@ -95,4 +99,4 @@ Worker reads `camera_stream_url` from task. OpenCV `VideoCapture` natively suppo
 5. On completion: saves `.pt` model file to `MODELS_DIR`, updates DB with `completed` status + `result_model_path` + `metrics` (mAP, precision, recall)
 6. On failure: sets `failed` status + `error_message`
 - Docker Compose service: `training-worker` (same Dockerfile as inference worker, different command)
-- Volumes: `ai_models:/app/models_store`, `datasets:/app/datasets`
+- Volumes (root compose): **`./models:/app/models_store`** on both `worker` and `training-worker` (host folder at repo root); **`datasets:/app/datasets`** for training uploads

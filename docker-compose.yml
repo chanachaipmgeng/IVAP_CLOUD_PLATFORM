@@ -77,7 +77,8 @@ services:
     volumes:
       - ./backend/worker:/app/worker
       - ./backend/app:/app/app
-      - ai_models:/app/models_store
+      # โมเดล .pt จากโฮสต์ (เช่นคัดลอกจาก IVAP_SERVICE/models) — เส้นทางใน DB: /app/models_store/...
+      - ./models:/app/models_store
       - snapshots:/app/snapshots
       - clips:/app/clips
     restart: unless-stopped
@@ -149,7 +150,7 @@ services:
     volumes:
       - ./backend/worker:/app/worker
       - ./backend/app:/app/app
-      - ai_models:/app/models_store
+      - ./models:/app/models_store
       - datasets:/app/datasets
     restart: unless-stopped
 
@@ -204,7 +205,6 @@ services:
 volumes:
   pgdata:
   redisdata:
-  ai_models:
   snapshots:
   clips:
   datasets:

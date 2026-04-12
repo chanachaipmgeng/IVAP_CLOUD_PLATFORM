@@ -28,4 +28,6 @@ export interface PipelineAlgorithmConfig {
   nms_threshold?: number;
   condition?: string;
   interval_frames?: number;
+  /** Per-step override for ``should_trigger_event`` (worker). */
+  event_threshold?: number;
 }

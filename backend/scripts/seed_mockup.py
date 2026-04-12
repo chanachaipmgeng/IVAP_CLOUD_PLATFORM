@@ -160,14 +160,20 @@ async def seed_mockup() -> None:
         print(f"  Cameras: {sum(len(c) for c in cameras_per_company)}")
 
         # ── 7. AI Models ──
+        # file_path ต้องสอดคล้องกับ mount worker: ./models -> /app/models_store (ดู docker-compose.yml)
         model_templates = [
             [
-                ("YOLOv8 Person Detector", "yolov8", "/models/yolov8n.pt", "8.0", {"classes": ["person"]}),
-                ("PPE Compliance Model", "yolov8", "/models/ppe_detect.pt", "2.1", {"classes": ["helmet", "vest", "gloves"]}),
+                ("YOLOv8 Person Detector", "yolov8", "/app/models_store/yolov8n.pt", "8.0", {"classes": ["person"]}),
+                ("PPE Compliance Model", "yolov8", "/app/models_store/ppe_detection.pt", "2.1", {"classes": ["helmet", "vest", "gloves"]}),
+                ("Smoking Detection (IVAP)", "yolov8", "/app/models_store/smoking_detection.pt", "1.0", {"classes": ["smoking", "cigarette"]}),
+                ("Smoke Detection (IVAP)", "yolov8", "/app/models_store/smoke_detection.pt", "1.0", {"classes": ["smoke"]}),
+                ("Fall Detection (IVAP)", "yolov8", "/app/models_store/fall_detection.pt", "1.0", {"classes": ["fall", "person_fall"]}),
             ],
             [
-                ("Intrusion Detection v3", "yolov8", "/models/intrusion_v3.pt", "3.0", {"classes": ["person", "vehicle"]}),
-                ("InsightFace Recognizer", "insightface", "/models/buffalo_l", "1.0", {"det_size": [640, 640]}),
+                ("Intrusion Detection v3", "yolov8", "/app/models_store/yolov8s.pt", "3.0", {"classes": ["person", "vehicle"]}),
+                ("InsightFace Recognizer", "insightface", "buffalo_l", "1.0", {"det_size": [640, 640]}),
+                ("Smoke Detection (IVAP)", "yolov8", "/app/models_store/smoke_detection.pt", "1.0", {"classes": ["smoke"]}),
+                ("Fall Detection (IVAP)", "yolov8", "/app/models_store/fall_detection.pt", "1.0", {"classes": ["fall", "person_fall"]}),
             ],
         ]
         models_per_company = []
@@ -207,8 +213,20 @@ async def seed_mockup() -> None:
                 id=uuid4(), camera_id=cams[1].id, model_id=mdls[0].id,
                 ai_config={
                     "models": [
-                        {"algorithm_code": "fire_alarm", "model_type": "yolov8", "confidence": 0.4, "interval_frames": 30},
-                        {"algorithm_code": "smoke_alarm", "model_type": "yolov8", "confidence": 0.4, "interval_frames": 30},
+                        {
+                            "algorithm_code": "fire_alarm",
+                            "model_type": "yolov8",
+                            "model_path": "/app/models_store/yolov8n.pt",
+                            "confidence": 0.4,
+                            "interval_frames": 30,
+                        },
+                        {
+                            "algorithm_code": "smoke_alarm",
+                            "model_type": "yolov8",
+                            "model_path": "/app/models_store/smoke_detection.pt",
+                            "confidence": 0.4,
+                            "interval_frames": 30,
+                        },
                     ],
                     "target_fps": 10,
                 },

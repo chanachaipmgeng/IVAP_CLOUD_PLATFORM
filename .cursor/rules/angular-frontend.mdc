@@ -8,7 +8,7 @@ alwaysApply: false
 
 ## Framework
 
-Angular 21 standalone components + Zoneless Change Detection + Signals + TailwindCSS v4 + Angular Material + Cyber Dark theme.
+Angular 21 standalone components + Zoneless Change Detection + Signals + TailwindCSS v4 + Angular Material + Cyber Dark theme + **`ngx-translate`** (`en.json` / `th.json`; **default language `th`** in `app.config.ts` + `app.ts`, optional `localStorage` key `lang`).
 
 ## Zoneless + Signals (Critical)
 
@@ -88,7 +88,8 @@ loadData(): void {
 - `websocket.service` -- `connectStream` + `connectEvents` (auto-reconnect); **`connectCameraPreview(sessionId)`** — single WS, **no retry** (avoid hammering worker on bad URLs)
 - `export.service` -- Excel + PDF export
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
-- `ai-studio.service` -- Playground (playgroundImage), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
+- `ai-studio.service` -- Playground (`playgroundImage` with optional **`model_path`** Form field for company weights), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
+- **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin); **`listForCompany(companyId?)`** → **`GET /ai-models`** (tenant-scoped paths for pipeline dialog + Playground; superadmin passes `company_id` query)
 - **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
 - **`superadmin-platform.service`** -- `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs` with query params; used by `/superadmin/feature-flags` and `/superadmin/audit-logs` pages
 - Others: auth, token, user, company, ai-model, location, pipeline, setting
@@ -110,7 +111,7 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`**), **`CameraPreviewDialogComponent`** (table-row preview), PipelineDialog, UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`**), **`CameraPreviewDialogComponent`** (table-row preview), **`PipelineDialogComponent`** (cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
 
 ## Cameras page (`/app/cameras`)
 
@@ -128,7 +129,7 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 ## AI Studio Pages
 
 3 new feature pages under `/app/ai-studio/`:
-- **Playground** (`/app/ai-studio/playground`) -- Upload image + select algorithm + run inference. Shows annotated result with detection count and processing time.
+- **Playground** (`/app/ai-studio/playground`) -- Upload image + select algorithm + optional **model path** (company `.pt` under `/app/models_store`) + run inference. Shows annotated result with detection count and processing time.
 - **Dataset Manager** (`/app/ai-studio/datasets`) -- CRUD table for datasets. Create dialog + multi-file upload dialog. Delete with confirmation.
 - **Training Center** (`/app/ai-studio/training`) -- Table of training jobs with real-time progress bars (polls every 5s). Create dialog selects dataset + base model + epochs. Cancel running/queued jobs.
 

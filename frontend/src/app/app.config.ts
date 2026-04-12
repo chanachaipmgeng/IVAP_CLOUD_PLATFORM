@@ -35,7 +35,7 @@ export const appConfig: ApplicationConfig = {
     provideEchartsCore({ echarts }),
     importProvidersFrom(
       TranslateModule.forRoot({
-        defaultLanguage: 'en',
+        defaultLanguage: 'th',
       })
     ),
     provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' }),
