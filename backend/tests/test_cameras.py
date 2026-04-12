@@ -87,3 +87,96 @@ async def test_normal_user_cannot_create_camera(
         },
     )
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_start_camera_preview_company_admin(
+    client: AsyncClient, company_admin_user: User, test_company
+):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        "/api/v1/cameras/preview/start",
+        headers=headers,
+        json={
+            "stream_url": "rtsp://127.0.0.1:8554/test",
+            "protocol": "rtsp",
+        },
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert "preview_session_id" in data
+
+
+@pytest.mark.asyncio
+async def test_start_camera_preview_superadmin_requires_company(
+    client: AsyncClient, superadmin_user: User
+):
+    headers = get_auth_headers(superadmin_user)
+    response = await client.post(
+        "/api/v1/cameras/preview/start",
+        headers=headers,
+        json={"stream_url": "rtsp://127.0.0.1:8554/x", "protocol": "rtsp"},
+    )
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_start_camera_preview_superadmin_with_company(
+    client: AsyncClient, superadmin_user: User, test_company
+):
+    headers = get_auth_headers(superadmin_user)
+    response = await client.post(
+        f"/api/v1/cameras/preview/start?company_id={test_company.id}",
+        headers=headers,
+        json={"stream_url": "rtsp://127.0.0.1:8554/x", "protocol": "rtsp"},
+    )
+    assert response.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_normal_user_cannot_start_camera_preview(
+    client: AsyncClient, normal_user: User
+):
+    headers = get_auth_headers(normal_user)
+    response = await client.post(
+        "/api/v1/cameras/preview/start",
+        headers=headers,
+        json={"stream_url": "rtsp://127.0.0.1:8554/x", "protocol": "rtsp"},
+    )
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_stop_camera_preview_not_found(
+    client: AsyncClient, company_admin_user: User, test_company
+):
+    from uuid import uuid4
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        f"/api/v1/cameras/preview/{uuid4()}/stop",
+        headers=headers,
+    )
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_stop_camera_preview_success_returns_json(
+    client: AsyncClient, company_admin_user: User, test_company
+):
+    headers = get_auth_headers(company_admin_user)
+    start = await client.post(
+        "/api/v1/cameras/preview/start",
+        headers=headers,
+        json={"stream_url": "rtsp://127.0.0.1:8554/x", "protocol": "rtsp"},
+    )
+    assert start.status_code == 201
+    sid = start.json()["preview_session_id"]
+    stop = await client.post(
+        f"/api/v1/cameras/preview/{sid}/stop",
+        headers=headers,
+    )
+    assert stop.status_code == 200
+    body = stop.json()
+    assert body.get("stopped") is True
+    assert body.get("preview_session_id") == sid

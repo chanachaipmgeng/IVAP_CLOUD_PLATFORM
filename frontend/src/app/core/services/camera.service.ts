@@ -36,4 +36,31 @@ export class CameraService {
     if (companyId) params = params.set('company_id', companyId);
     return this.http.delete<void>(`${this.baseUrl}/${id}`, { params });
   }
+
+  /** Worker-backed live preview while registering a camera (no pipeline). */
+  startPreview(
+    body: { stream_url: string; protocol: string },
+    companyId?: string,
+  ): Observable<{ preview_session_id: string }> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.post<{ preview_session_id: string }>(
+      `${this.baseUrl}/preview/start`,
+      body,
+      { params },
+    );
+  }
+
+  stopPreview(
+    sessionId: string,
+    companyId?: string,
+  ): Observable<{ stopped: boolean; preview_session_id: string }> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.post<{ stopped: boolean; preview_session_id: string }>(
+      `${this.baseUrl}/preview/${sessionId}/stop`,
+      {},
+      { params },
+    );
+  }
 }

@@ -77,6 +77,24 @@ class CameraUpdate(BaseModel):
     is_active: bool | None = None
 
 
+class CameraPreviewStartRequest(BaseModel):
+    """Ad-hoc stream probe for camera registration (no pipeline)."""
+
+    stream_url: str = Field(min_length=1, max_length=2048)
+    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181)$")
+
+
+class CameraPreviewSessionResponse(BaseModel):
+    preview_session_id: UUID
+
+
+class CameraPreviewStopResponse(BaseModel):
+    """Queued worker stop and removed preview session meta from Redis."""
+
+    stopped: bool = True
+    preview_session_id: UUID
+
+
 class CameraResponse(BaseModel):
     id: UUID
     company_id: UUID

@@ -1,0 +1,41 @@
+import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
+import { take } from 'rxjs/operators';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { CameraResponse } from '../../core/models';
+import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+
+@Component({
+  selector: 'app-camera-preview-dialog',
+  standalone: true,
+  imports: [MatDialogModule, MatButtonModule, CameraStreamPreviewComponent],
+  template: `
+    <h2 mat-dialog-title style="color: var(--text-primary);">พรีวิว — {{ data.name }}</h2>
+    <mat-dialog-content class="!max-h-[85vh]">
+      <p class="text-[11px] font-mono truncate mb-3 px-0.5" style="color: var(--accent-purple);">{{ data.stream_url }}</p>
+      <app-camera-stream-preview
+        #preview
+        [streamUrl]="data.stream_url"
+        [protocol]="data.protocol"
+        [companyId]="data.company_id"
+        sectionTitle="ทดสอบจากรายการกล้อง"
+      />
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close style="color: var(--text-muted);">ปิด</button>
+    </mat-dialog-actions>
+  `,
+})
+export class CameraPreviewDialogComponent implements AfterViewInit {
+  data = inject<CameraResponse>(MAT_DIALOG_DATA);
+  private dialogRef = inject(MatDialogRef<CameraPreviewDialogComponent>);
+
+  @ViewChild('preview') previewPanel?: CameraStreamPreviewComponent;
+
+  ngAfterViewInit(): void {
+    this.dialogRef
+      .beforeClosed()
+      .pipe(take(1))
+      .subscribe(() => this.previewPanel?.stop());
+  }
+}

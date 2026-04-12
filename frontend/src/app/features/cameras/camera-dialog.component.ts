@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,11 +12,21 @@ import { CameraService } from '../../core/services/camera.service';
 import { LocationService } from '../../core/services/location.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, LocationResponse } from '../../core/models';
+import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
 
 @Component({
   selector: 'app-camera-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule],
+  imports: [
+    ReactiveFormsModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatIconModule,
+    CameraStreamPreviewComponent,
+  ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? 'Edit Camera' : 'Add Camera' }}</h2>
     <mat-dialog-content>
@@ -49,6 +60,14 @@ import { CameraResponse, LocationResponse } from '../../core/models';
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Description</label>
         <mat-form-field appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
       </form>
+
+      <app-camera-stream-preview
+        #streamPreview
+        class="block mt-4"
+        [streamUrl]="previewStream()"
+        [protocol]="previewProtocol()"
+        [companyId]="companyIdForPreview()"
+      />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
@@ -59,8 +78,9 @@ import { CameraResponse, LocationResponse } from '../../core/models';
     </mat-dialog-actions>
   `,
 })
-export class CameraDialogComponent implements OnInit {
+export class CameraDialogComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
   private dialogRef = inject(MatDialogRef<CameraDialogComponent>);
   private cameraService = inject(CameraService);
   private locationService = inject(LocationService);
@@ -69,6 +89,10 @@ export class CameraDialogComponent implements OnInit {
   data: CameraResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
   locations = signal<LocationResponse[]>([]);
+  previewStream = signal('');
+  previewProtocol = signal('rtsp');
+
+  @ViewChild('streamPreview') streamPreview?: CameraStreamPreviewComponent;
 
   form = this.fb.nonNullable.group({
     name: [this.data?.name ?? '', Validators.required],
@@ -79,7 +103,24 @@ export class CameraDialogComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.locationService.list().subscribe({ next: (locs) => this.locations.set(locs) });
+    this.locationService.list().subscribe({
+      next: (locs: LocationResponse[]) => this.locations.set(locs),
+    });
+    const syncPreviewInputs = (): void => {
+      const v = this.form.getRawValue();
+      this.previewStream.set(v.stream_url);
+      this.previewProtocol.set(v.protocol);
+    };
+    syncPreviewInputs();
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(syncPreviewInputs);
+  }
+
+  ngOnDestroy(): void {
+    this.streamPreview?.stop();
+  }
+
+  companyIdForPreview(): string | undefined {
+    return this.data?.company_id ?? this.tokenService.getCompanyId() ?? undefined;
   }
 
   save(): void {
@@ -99,8 +140,15 @@ export class CameraDialogComponent implements OnInit {
         });
 
     obs.subscribe({
-      next: (result) => { this.toastr.success('Camera saved', 'Success'); this.dialogRef.close(result); },
-      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      next: (result: CameraResponse) => {
+        this.streamPreview?.stop();
+        this.toastr.success('Camera saved', 'Success');
+        this.dialogRef.close(result);
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.saving.set(false);
+        this.toastr.error(err.error?.detail || 'Failed', 'Error');
+      },
     });
   }
 }

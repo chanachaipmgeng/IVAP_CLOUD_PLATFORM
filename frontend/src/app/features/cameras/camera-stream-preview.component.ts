@@ -1,0 +1,213 @@
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  OnDestroy,
+  signal,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { Subscription } from 'rxjs';
+import { CameraService } from '../../core/services/camera.service';
+import { WebSocketService } from '../../core/services/websocket.service';
+
+type PreviewUi = 'prompt' | 'spinner' | 'live';
+
+/** ทดสอบพรีวิวสตรีม (Worker + WS) — ใช้ใน Camera dialog และ Preview dialog */
+@Component({
+  selector: 'app-camera-stream-preview',
+  standalone: true,
+  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  template: `
+    <div class="rounded-xl overflow-hidden cyber-border" style="border-color: var(--border-color); background: var(--bg-card);">
+      <div class="px-3 pt-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+            {{ sectionTitle() }}
+          </p>
+          <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">
+            Worker อ่านสตรีม → ภาพส่งทาง WebSocket (ไม่ต้องมี Pipeline)
+          </p>
+        </div>
+        @if (previewUi() === 'live') {
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium status-live">
+            <mat-icon class="!text-sm !w-3.5 !h-3.5" style="color: var(--accent-green);">check_circle</mat-icon>
+            เชื่อมต่อได้ · กำลังพรีวิว
+          </span>
+        }
+        @if (previewUi() === 'spinner') {
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium"
+                style="background: rgba(6,182,212,0.12); color: var(--accent-cyan);">
+            <mat-icon class="!text-sm !w-3.5 !h-3.5 animate-spin">sync</mat-icon>
+            กำลังเชื่อมต่อ…
+          </span>
+        }
+      </div>
+
+      <div class="aspect-video bg-black flex items-center justify-center relative mx-3 mb-3 rounded-lg overflow-hidden min-h-[200px]">
+        @switch (previewUi()) {
+          @case ('live') {
+            @if (previewFrameUrl()) {
+              <img [src]="previewFrameUrl()!" alt="camera preview" class="w-full h-full object-contain" />
+            }
+            <div class="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium"
+                 style="background: rgba(239,68,68,0.85); color: white;">
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> LIVE
+            </div>
+          }
+          @case ('spinner') {
+            <div class="flex flex-col items-center gap-3 px-6 py-10">
+              <mat-spinner diameter="44" />
+              <p class="text-xs text-center" style="color: var(--text-muted);">
+                กำลังขอ session และรอเฟรมแรกจาก Worker…<br />
+                <span class="text-[10px] opacity-90">(ถ้าเกิน 15 วินาทีไม่มีภาพ จะหยุดอัตโนมัติ)</span>
+              </p>
+            </div>
+          }
+          @default {
+            <div class="text-center px-4 py-8">
+              <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>
+              <p class="text-xs" style="color: var(--text-muted);">กดปุ่มด้านล่างเพื่อทดสอบการเชื่อมต่อและพรีวิว</p>
+            </div>
+          }
+        }
+      </div>
+      <div class="flex flex-wrap gap-2 px-3 pb-3">
+        @if (previewRunning()) {
+          <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()"
+                  [disabled]="!streamUrl().trim()">
+            <mat-icon class="!text-lg mr-1 align-middle">stop</mat-icon>
+            <span class="align-middle">หยุดทดสอบ</span>
+          </button>
+        } @else {
+          <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()"
+                  [disabled]="startDisabled()">
+            <mat-icon class="!text-lg mr-1 align-middle">play_arrow</mat-icon>
+            <span class="align-middle">ทดสอบเชื่อมต่อและพรีวิว</span>
+          </button>
+        }
+      </div>
+    </div>
+  `,
+})
+export class CameraStreamPreviewComponent implements OnDestroy {
+  private cameraService = inject(CameraService);
+  private wsService = inject(WebSocketService);
+  private toastr = inject(ToastrService);
+
+  /** URL ปัจจุบันที่จะพรีวิว */
+  streamUrl = input<string>('');
+  protocol = input<string>('rtsp');
+  /** ส่งให้ API preview/start (บังคับสำหรับ superadmin) */
+  companyId = input<string | undefined>(undefined);
+  sectionTitle = input<string>('ทดสอบการเชื่อมต่อและพรีวิว');
+
+  previewUi = signal<PreviewUi>('prompt');
+  previewFrameUrl = signal<string | null>(null);
+  previewRunning = computed(() => {
+    const u = this.previewUi();
+    return u === 'spinner' || u === 'live';
+  });
+  startDisabled = computed(
+    () => this.previewUi() === 'spinner' || !this.streamUrl().trim(),
+  );
+
+  private previewSessionId: string | null = null;
+  private previewSub?: Subscription;
+  private firstFrameTimer?: ReturnType<typeof setTimeout>;
+  private static readonly FIRST_FRAME_MS = 15_000;
+
+  ngOnDestroy(): void {
+    this.stopPreviewAndWs(true);
+  }
+
+  /** เรียกจาก parent ก่อนปิด dialog ฯลฯ */
+  stop(): void {
+    this.stopPreviewAndWs(true);
+  }
+
+  togglePreview(): void {
+    if (this.previewRunning()) {
+      this.stopPreviewAndWs(true);
+      return;
+    }
+    const su = this.streamUrl().trim();
+    if (!su) {
+      this.toastr.warning('กรอก Stream URL ก่อน');
+      return;
+    }
+    this.previewUi.set('spinner');
+    this.cameraService
+      .startPreview({ stream_url: su, protocol: this.protocol() }, this.companyId())
+      .subscribe({
+        next: (res: { preview_session_id: string }) => {
+          this.previewSessionId = res.preview_session_id;
+          this.clearFirstFrameTimer();
+          this.firstFrameTimer = setTimeout(
+            () => this.onFirstFrameTimeout(),
+            CameraStreamPreviewComponent.FIRST_FRAME_MS,
+          );
+
+          this.previewSub?.unsubscribe();
+          this.previewSub = this.wsService.connectCameraPreview(res.preview_session_id).subscribe({
+            next: (blob: Blob) => {
+              const wasSpinner = this.previewUi() === 'spinner';
+              if (wasSpinner) {
+                this.clearFirstFrameTimer();
+                this.toastr.success('เชื่อมต่อสตรีมได้ กำลังแสดงพรีวิว');
+              }
+              this.previewUi.set('live');
+              const u = URL.createObjectURL(blob);
+              const prev = this.previewFrameUrl();
+              if (prev) URL.revokeObjectURL(prev);
+              this.previewFrameUrl.set(u);
+            },
+            error: () => {
+              this.clearFirstFrameTimer();
+              this.toastr.error('WebSocket พรีวิวล้มเหลว — ตรวจสอบ API / token / Worker');
+              this.stopPreviewAndWs(true);
+            },
+          });
+        },
+        error: (err: { error?: { detail?: string } }) => {
+          this.clearFirstFrameTimer();
+          this.previewUi.set('prompt');
+          this.toastr.error(err.error?.detail || 'ไม่สามารถเริ่ม session ดูตัวอย่างได้');
+        },
+      });
+  }
+
+  private onFirstFrameTimeout(): void {
+    if (this.previewUi() !== 'spinner') return;
+    this.toastr.warning(
+      'ไม่ได้รับภาพภายใน 15 วินาที — สตรีมอาจเปิดไม่ได้หรือ Worker ไม่ได้รัน',
+      'พรีวิว',
+    );
+    this.stopPreviewAndWs(true);
+  }
+
+  private clearFirstFrameTimer(): void {
+    if (this.firstFrameTimer !== undefined) {
+      clearTimeout(this.firstFrameTimer);
+      this.firstFrameTimer = undefined;
+    }
+  }
+
+  private stopPreviewAndWs(callStopApi: boolean): void {
+    this.clearFirstFrameTimer();
+    this.previewSub?.unsubscribe();
+    this.previewSub = undefined;
+    const sid = this.previewSessionId;
+    const url = this.previewFrameUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.previewFrameUrl.set(null);
+    this.previewUi.set('prompt');
+    this.previewSessionId = null;
+    if (callStopApi && sid) {
+      this.cameraService.stopPreview(sid, this.companyId()).subscribe({ error: () => {} });
+    }
+  }
+}

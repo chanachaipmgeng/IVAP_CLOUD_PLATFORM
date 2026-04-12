@@ -163,6 +163,14 @@ class _FakeRedis:
     async def lpush(self, key, *values):
         self._data.setdefault(key, []).extend(values)
 
+    async def rpush(self, key, *values):
+        lst = self._data.setdefault(key, [])
+        if not isinstance(lst, list):
+            lst = []
+            self._data[key] = lst
+        for v in values:
+            lst.append(v.encode() if isinstance(v, str) else v)
+
     async def aclose(self):
         pass
 

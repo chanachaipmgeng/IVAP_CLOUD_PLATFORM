@@ -5,7 +5,13 @@ import redis.asyncio as aioredis
 
 TASK_QUEUE_KEY = "ai_vision:task_queue"
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
+PREVIEW_STREAM_PREFIX = "ai_vision:stream:preview:"
+CAMERA_PREVIEW_META_PREFIX = "ai_vision:camera_preview_meta:"
 EVENT_CHANNEL = "ai_vision:events"
+
+
+def camera_preview_stream_channel(session_id: str) -> str:
+    return f"{PREVIEW_STREAM_PREFIX}{session_id}"
 
 
 class RedisService:
@@ -31,6 +37,18 @@ class RedisService:
 
     async def subscribe_stream(self, pipeline_id: str) -> AsyncIterator[bytes]:
         channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
+        pubsub = self._client.pubsub()
+        await pubsub.subscribe(channel)
+        try:
+            async for message in pubsub.listen():
+                if message["type"] == "message":
+                    yield message["data"]
+        finally:
+            await pubsub.unsubscribe(channel)
+            await pubsub.aclose()
+
+    async def subscribe_camera_preview(self, session_id: str) -> AsyncIterator[bytes]:
+        channel = camera_preview_stream_channel(session_id)
         pubsub = self._client.pubsub()
         await pubsub.subscribe(channel)
         try:

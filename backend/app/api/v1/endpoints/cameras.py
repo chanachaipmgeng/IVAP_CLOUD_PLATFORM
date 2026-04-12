@@ -2,17 +2,21 @@ import csv
 import io
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, UploadFile
+from fastapi import APIRouter, Depends, Request, UploadFile
 
-from app.core.dependencies import CurrentUser, DBSession, require_role
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
 from app.core.exceptions import BadRequestException
+from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.vision_schema import (
     CameraCreate,
+    CameraPreviewSessionResponse,
+    CameraPreviewStartRequest,
+    CameraPreviewStopResponse,
     CameraResponse,
     CameraUpdate,
 )
-from app.services import camera_service
+from app.services import camera_preview_service, camera_service
 
 router = APIRouter(prefix="/cameras", tags=["Cameras"])
 
@@ -76,6 +80,52 @@ async def list_cameras(
     company_id: UUID | None = None,
 ):
     return await camera_service.list_cameras(db, _resolve(current_user, company_id))
+
+
+@router.post(
+    "/preview/start",
+    response_model=CameraPreviewSessionResponse,
+    status_code=201,
+)
+@limiter.limit("15/minute")
+async def start_camera_preview_endpoint(
+    request: Request,
+    body: CameraPreviewStartRequest,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """Queue a worker-only preview (no pipeline). Frames: WebSocket ``/ws/camera-preview/{id}``."""
+    sid = await camera_preview_service.start_camera_preview(
+        redis,
+        current_user,
+        body.stream_url,
+        body.protocol,
+        company_id,
+    )
+    return CameraPreviewSessionResponse(preview_session_id=sid)
+
+
+@router.post(
+    "/preview/{session_id}/stop",
+    response_model=CameraPreviewStopResponse,
+    summary="Stop camera preview session",
+    description=(
+        "Deletes Redis preview meta and enqueues ``camera_preview_stop`` for the worker. "
+        "Returns JSON (200) so clients can confirm the session id; use 404 when the session "
+        "is unknown or already expired."
+    ),
+)
+async def stop_camera_preview_endpoint(
+    session_id: UUID,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    await camera_preview_service.stop_camera_preview(
+        redis, current_user, session_id, company_id
+    )
+    return CameraPreviewStopResponse(stopped=True, preview_session_id=session_id)
 
 
 @router.get("/{camera_id}", response_model=CameraResponse)

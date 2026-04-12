@@ -10,6 +10,7 @@ import redis.asyncio as aioredis
 
 from worker.config import get_worker_settings
 from worker.face_enroll_consumer import process_face_enroll_tasks
+from worker.camera_preview_runner import run_camera_preview
 from worker.pipeline_runner import run_pipeline
 
 logging.basicConfig(
@@ -24,6 +25,9 @@ WORKER_ID = uuid.uuid4().hex
 
 active_pipelines: dict[str, asyncio.Task] = {}
 stop_events: dict[str, asyncio.Event] = {}
+
+active_previews: dict[str, asyncio.Task] = {}
+preview_stop_events: dict[str, asyncio.Event] = {}
 
 async def heartbeat_task(redis_client: aioredis.Redis) -> None:
     """Send heartbeat to Redis every 10 seconds."""
@@ -81,6 +85,49 @@ async def handle_stop(task: dict) -> None:
         logger.warning("Pipeline %s not found in active pipelines", pipeline_id)
 
 
+async def handle_camera_preview_start(task: dict, redis_client: aioredis.Redis) -> None:
+    preview_id = task["preview_session_id"]
+    stream_url = task.get("stream_url") or ""
+
+    if preview_id in active_previews:
+        logger.warning("Preview %s already running, restarting", preview_id)
+        old_evt = preview_stop_events.get(preview_id)
+        if old_evt:
+            old_evt.set()
+        old_task = active_previews.get(preview_id)
+        if old_task:
+            await asyncio.wait([old_task], timeout=5)
+
+    stop_event = asyncio.Event()
+    preview_stop_events[preview_id] = stop_event
+
+    async_task = asyncio.create_task(
+        run_camera_preview(preview_id, stream_url, redis_client, stop_event),
+        name=f"camera-preview-{preview_id}",
+    )
+    active_previews[preview_id] = async_task
+    logger.info("Camera preview %s started", preview_id)
+
+    async def _cleanup_preview(t: asyncio.Task) -> None:
+        active_previews.pop(preview_id, None)
+        preview_stop_events.pop(preview_id, None)
+        logger.info("Camera preview %s task cleaned up", preview_id)
+
+    async_task.add_done_callback(lambda t: asyncio.ensure_future(_cleanup_preview(t)))
+
+
+async def handle_camera_preview_stop(task: dict) -> None:
+    preview_id = task.get("preview_session_id")
+    if not preview_id:
+        return
+    stop_event = preview_stop_events.get(preview_id)
+    if stop_event:
+        stop_event.set()
+        logger.info("Stop signal sent to camera preview %s", preview_id)
+    else:
+        logger.warning("Camera preview %s not found in active previews", preview_id)
+
+
 async def process_tasks(redis_client: aioredis.Redis) -> None:
     logger.info("Worker listening for tasks on queue: %s", TASK_QUEUE_KEY)
 
@@ -100,10 +147,31 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
                 continue
 
             action = task.get("action")
-            pipeline_id = task.get("pipeline_id")
 
-            if not action or not pipeline_id:
-                logger.error("Missing action or pipeline_id in task: %s", payload[:200])
+            if not action:
+                logger.error("Missing action in task: %s", payload[:200])
+                continue
+
+            if action in ("camera_preview_start", "camera_preview_stop"):
+                logger.info(
+                    "Received task: action=%s, preview=%s",
+                    action,
+                    task.get("preview_session_id"),
+                )
+                if action == "camera_preview_start":
+                    preview_id = task.get("preview_session_id")
+                    stream_url = task.get("stream_url", "")
+                    if not preview_id or not stream_url:
+                        logger.error("Invalid camera_preview_start payload")
+                        continue
+                    await handle_camera_preview_start(task, redis_client)
+                else:
+                    await handle_camera_preview_stop(task)
+                continue
+
+            pipeline_id = task.get("pipeline_id")
+            if not pipeline_id:
+                logger.error("Missing pipeline_id in task: %s", payload[:200])
                 continue
 
             logger.info("Received task: action=%s, pipeline=%s", action, pipeline_id)
@@ -128,7 +196,10 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
     for pipeline_id, stop_event in stop_events.items():
         stop_event.set()
 
-    tasks = list(active_pipelines.values())
+    for _pid, stop_event in preview_stop_events.items():
+        stop_event.set()
+
+    tasks = list(active_pipelines.values()) + list(active_previews.values())
     if tasks:
         await asyncio.gather(*tasks, return_exceptions=True)
 

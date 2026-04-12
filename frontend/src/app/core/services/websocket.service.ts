@@ -63,6 +63,33 @@ export class WebSocketService {
     }, 'blob');
   }
 
+  /** Camera registration preview: single connection, no auto-retry (avoid hammering worker). */
+  connectCameraPreview(sessionId: string): Observable<Blob> {
+    return new Observable<Blob>((subscriber) => {
+      const token = this.tokenService.getToken();
+      const ws = new WebSocket(
+        `${environment.wsUrl}/camera-preview/${sessionId}?token=${encodeURIComponent(token ?? '')}`,
+      );
+      ws.binaryType = 'blob';
+      ws.onmessage = (event) => subscriber.next(event.data as Blob);
+      ws.onerror = () => subscriber.error(new Error('WebSocket error'));
+      ws.onclose = (event) => {
+        if (event.wasClean) {
+          subscriber.complete();
+        } else {
+          subscriber.error(
+            new Error(`WebSocket closed: ${event.code} ${event.reason || ''}`),
+          );
+        }
+      };
+      return () => {
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          ws.close();
+        }
+      };
+    });
+  }
+
   connectEvents(): Observable<Record<string, unknown>> {
     return this.createWebSocketObservable<Record<string, unknown>>(() => {
       const token = this.tokenService.getToken();

@@ -4,16 +4,25 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { CameraService } from '../../core/services/camera.service';
 import { CameraResponse } from '../../core/models';
 import { CameraDialogComponent } from './camera-dialog.component';
+import { CameraPreviewDialogComponent } from './camera-preview-dialog.component';
+import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
 
 @Component({
   selector: 'app-camera-list',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatButtonToggleModule],
+  imports: [
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatButtonToggleModule,
+    CameraStreamPreviewComponent,
+  ],
   templateUrl: './camera-list.component.html',
 })
 export class CameraListComponent implements OnInit {
@@ -23,12 +32,21 @@ export class CameraListComponent implements OnInit {
   cameras = signal<CameraResponse[]>([]);
   viewMode = signal<'table' | 'grid'>('grid');
   displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
+  /** การ์ดที่กำลังแสดงพรีวิวแบบ inline (grid) — ทีละใบ */
+  inlinePreviewCameraId = signal<string | null>(null);
+  private previewDialogRef: MatDialogRef<CameraPreviewDialogComponent> | null = null;
 
   ngOnInit(): void { this.loadCameras(); }
 
   loadCameras(): void {
     this.cameraService.list().subscribe({
-      next: (data) => this.cameras.set(data),
+      next: (data) => {
+        this.cameras.set(data);
+        const open = this.inlinePreviewCameraId();
+        if (open && !data.some((c) => c.id === open)) {
+          this.inlinePreviewCameraId.set(null);
+        }
+      },
       error: (err) => this.toastr.error(err.error?.detail || 'Failed to load cameras', 'Error'),
     });
   }
@@ -36,6 +54,47 @@ export class CameraListComponent implements OnInit {
   openDialog(camera?: CameraResponse): void {
     this.dialog.open(CameraDialogComponent, { width: '550px', data: camera ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadCameras(); });
+  }
+
+  onViewModeChange(ev: { value: string }): void {
+    this.viewMode.set(ev.value as 'table' | 'grid');
+    this.inlinePreviewCameraId.set(null);
+  }
+
+  toggleInlinePreview(cam: CameraResponse, ev: Event): void {
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (this.inlinePreviewCameraId() === cam.id) {
+      this.inlinePreviewCameraId.set(null);
+    } else {
+      this.inlinePreviewCameraId.set(cam.id);
+    }
+  }
+
+  collapseInlinePreview(ev: Event): void {
+    ev.stopPropagation();
+    ev.preventDefault();
+    this.inlinePreviewCameraId.set(null);
+  }
+
+  /** มุมมองตาราง: เปิด dialog พรีวิว — ถ้ามี dialog ค้างอยู่จะปิดก่อน */
+  openPreviewDialog(cam: CameraResponse, ev: Event): void {
+    ev.stopPropagation();
+    ev.preventDefault();
+    this.inlinePreviewCameraId.set(null);
+    this.previewDialogRef?.close();
+    const ref = this.dialog.open(CameraPreviewDialogComponent, {
+      width: 'min(560px, 96vw)',
+      maxHeight: '90vh',
+      data: cam,
+      autoFocus: false,
+    });
+    this.previewDialogRef = ref;
+    ref.afterClosed().subscribe(() => {
+      if (this.previewDialogRef === ref) {
+        this.previewDialogRef = null;
+      }
+    });
   }
 
   deleteCamera(id: string): void {

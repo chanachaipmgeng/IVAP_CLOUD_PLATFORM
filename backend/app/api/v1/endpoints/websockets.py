@@ -9,6 +9,7 @@ from sqlalchemy.orm import selectinload
 from app.core.dependencies import get_db
 from app.core.security import decode_access_token
 from app.models.vision import Camera, Pipeline
+from app.services import camera_preview_service
 from app.services.redis_service import RedisService
 
 logger = logging.getLogger(__name__)
@@ -73,6 +74,45 @@ async def stream_pipeline(
     try:
         redis_svc = RedisService(redis_client)
         async for frame_data in redis_svc.subscribe_stream(str(pipeline_id)):
+            try:
+                await websocket.send_bytes(frame_data)
+            except WebSocketDisconnect:
+                break
+    except WebSocketDisconnect:
+        pass
+
+
+@router.websocket("/camera-preview/{session_id}")
+async def stream_camera_preview(
+    websocket: WebSocket,
+    session_id: UUID,
+):
+    """Live JPEG frames for camera registration preview (worker → Redis → here)."""
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    role = payload.get("role")
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    allowed = await camera_preview_service.verify_preview_session_for_ws(
+        redis_client, session_id, company_id, role
+    )
+    if not allowed:
+        await websocket.close(code=4003, reason="Invalid or expired preview session")
+        return
+
+    await websocket.accept()
+
+    try:
+        redis_svc = RedisService(redis_client)
+        async for frame_data in redis_svc.subscribe_camera_preview(str(session_id)):
             try:
                 await websocket.send_bytes(frame_data)
             except WebSocketDisconnect:
