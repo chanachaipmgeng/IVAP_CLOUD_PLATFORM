@@ -43,7 +43,11 @@ async def update_ai_default_config(
     data: AIDefaultConfigUpdate,
 ) -> CompanySetting:
     settings = await get_settings(db, company_id)
-    settings.ai_default_config = data.ai_default_config
+    if data.ai_default_config is None:
+        settings.ai_default_config = None
+    else:
+        merged = {**(settings.ai_default_config or {}), **data.ai_default_config}
+        settings.ai_default_config = merged
     await db.flush()
     await db.refresh(settings)
     return settings

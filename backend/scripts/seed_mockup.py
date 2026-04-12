@@ -8,14 +8,14 @@ Usage:
 
 Creates:
   - 1 Superadmin
-  - 2 Companies + CompanySettings
+  - 2 Companies + CompanySettings (ai_default_config includes face_threshold)
   - 2 Company Admins (1 per company)
   - 4 Regular Users (2 per company)
   - 6 Locations (3 per company)
   - 8 Cameras (4 per company, mixed protocols)
-  - 4 AI Models (2 per company)
-  - 6 Pipelines (3 per company, with multi-model ai_config)
-  - 20 Events (10 per company, mixed status)
+  - 10+ AI Models (per-company list incl. InsightFace)
+  - 8 Pipelines (4 per company; includes running face_recognition pipeline)
+  - 24+ Events (incl. face_recognition samples for Events UI)
 """
 
 import asyncio
@@ -83,7 +83,11 @@ async def seed_mockup() -> None:
                 webhook_url=f"https://hooks.example.com/{c.slug}/alerts",
                 notification_enabled=True,
                 notification_channels={"line": True, "webhook": True, "email": False},
-                ai_default_config={"confidence_threshold": 0.5, "nms_threshold": 0.4},
+                ai_default_config={
+                    "confidence_threshold": 0.5,
+                    "nms_threshold": 0.4,
+                    "face_threshold": 0.55,
+                },
             )
             db.add(cs)
         print(f"  Company Settings: {len(companies)}")
@@ -168,6 +172,7 @@ async def seed_mockup() -> None:
                 ("Smoking Detection (IVAP)", "yolov8", "/app/models_store/smoking_detection.pt", "1.0", {"classes": ["smoking", "cigarette"]}),
                 ("Smoke Detection (IVAP)", "yolov8", "/app/models_store/smoke_detection.pt", "1.0", {"classes": ["smoke"]}),
                 ("Fall Detection (IVAP)", "yolov8", "/app/models_store/fall_detection.pt", "1.0", {"classes": ["fall", "person_fall"]}),
+                ("InsightFace Recognizer", "insightface", "buffalo_l", "1.0", {"det_size": [640, 640]}),
             ],
             [
                 ("Intrusion Detection v3", "yolov8", "/app/models_store/yolov8s.pt", "3.0", {"classes": ["person", "vehicle"]}),
@@ -241,6 +246,31 @@ async def seed_mockup() -> None:
             )
             db.add(p3); pipes.append(p3)
 
+            face_model = next(
+                (m for m in mdls if m.model_type in ("insightface", "face_recognition", "face")),
+                mdls[-1],
+            )
+            p_face = Pipeline(
+                id=uuid4(),
+                camera_id=cams[3].id,
+                model_id=face_model.id,
+                ai_config={
+                    "models": [
+                        {
+                            "algorithm_code": "face_capture",
+                            "model_type": "insightface",
+                            "confidence": 0.5,
+                        },
+                    ],
+                    "face_threshold": 0.6,
+                    "target_fps": 8,
+                },
+                status="running",
+                is_active=True,
+            )
+            db.add(p_face)
+            pipes.append(p_face)
+
             pipelines_per_company.append(pipes)
         print(f"  Pipelines: {sum(len(p) for p in pipelines_per_company)}")
 
@@ -248,6 +278,7 @@ async def seed_mockup() -> None:
         event_types = [
             "yolov8_detection", "fire_alarm", "smoke_alarm", "safety_helmet",
             "pedestrian_intrusion", "fall_detection", "smoking_detected",
+            "face_recognition",
         ]
         statuses = ["pending", "pending", "pending", "handled", "dismissed"]
         now = datetime.now(timezone.utc)
@@ -283,6 +314,39 @@ async def seed_mockup() -> None:
                 )
                 evt.created_at = created
                 db.add(evt)
+                total_events += 1
+
+            # Face recognition demo rows (Events → Face tab, dashboards)
+            face_pipe = pipes[-1]
+            demo_user_name = users_per_company[i]["users"][0].full_name
+            for known in (True, False):
+                label = f"face:{demo_user_name}" if known else "face:Unknown"
+                fe = Event(
+                    id=uuid4(),
+                    pipeline_id=face_pipe.id,
+                    company_id=c.id,
+                    event_type="face_recognition",
+                    payload={
+                        "detections": [
+                            {
+                                "bbox": [120, 80, 280, 320],
+                                "confidence": 0.91 if known else 0.72,
+                                "label": label,
+                                "algorithm_code": "face_capture",
+                                "matched_user": demo_user_name if known else None,
+                            },
+                        ],
+                        "frame_number": 1200 + i,
+                    },
+                    snapshot_url=f"/snapshots/{face_pipe.id}_face_{uuid4().hex[:6]}.jpg",
+                    clip_url=None,
+                    confidence=0.91 if known else 0.72,
+                    status="pending",
+                    handled_by=None,
+                    handled_at=None,
+                )
+                fe.created_at = now - timedelta(hours=2 + i)
+                db.add(fe)
                 total_events += 1
 
         print(f"  Events: {total_events}")

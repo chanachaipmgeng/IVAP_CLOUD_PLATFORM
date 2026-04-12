@@ -27,6 +27,7 @@
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, worker settings, คีย์ Redis, พอร์ต, volumes |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, rate limit, backup, upgrade, scale |
 | [โครงสร้างโฟลเดอร์-Repository.md](./โครงสร้างโฟลเดอร์-Repository.md) | แผนที่ repo ระดับสูง |
+| [QA-ใบหน้า-face-recognition.md](./QA-ใบหน้า-face-recognition.md) | เช็คลิสต์ทดสอบ Face Monitor / enrollment / worker |
 
 ---
 

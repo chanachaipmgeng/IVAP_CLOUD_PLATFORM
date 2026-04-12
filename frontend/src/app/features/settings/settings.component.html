@@ -61,7 +61,7 @@
             <div class="p-4 rounded-xl" style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.1);">
               <p class="text-xs" style="color: var(--accent-cyan);">
                 <mat-icon class="!text-sm !w-4 !h-4 mr-1 align-middle">info</mat-icon>
-                These thresholds apply as defaults for new pipelines. Individual pipelines can override these values.
+                {{ 'SETTINGS.FACE_THRESHOLD_HINT' | translate }}
               </p>
             </div>
 
@@ -77,6 +77,16 @@
               <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">NMS Threshold</label>
               <mat-form-field appearance="outline" class="w-full">
                 <input matInput type="number" formControlName="nms_threshold" min="0" max="1" step="0.05">
+                <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">0.0 - 1.0</span>
+              </mat-form-field>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+                {{ 'SETTINGS.FACE_THRESHOLD' | translate }}
+              </label>
+              <mat-form-field appearance="outline" class="w-full">
+                <input matInput type="number" formControlName="face_threshold" min="0" max="1" step="0.05">
                 <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">0.0 - 1.0</span>
               </mat-form-field>
             </div>

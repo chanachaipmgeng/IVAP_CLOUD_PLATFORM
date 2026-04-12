@@ -9,6 +9,7 @@ from app.core.exceptions import BadRequestException, ForbiddenException, NotFoun
 from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
 from app.schemas.vision_schema import PipelineCreate, PipelineUpdate
+from app.services import setting_service
 from app.services.redis_service import RedisService
 from app.utils.pipeline_ai_config import validate_pipeline_ai_config
 
@@ -78,6 +79,7 @@ async def get_pipeline(
 async def list_pipelines(db: AsyncSession, company_id: UUID) -> list[Pipeline]:
     result = await db.execute(
         select(Pipeline)
+        .options(selectinload(Pipeline.ai_model))
         .join(Camera)
         .where(Camera.company_id == company_id)
         .order_by(Pipeline.created_at.desc())
@@ -121,15 +123,23 @@ async def start_pipeline(
             "Stop an existing pipeline or scale workers."
         )
 
+    company_id_uuid = pipeline.camera.company_id
+    ai_config = dict(pipeline.ai_config or {})
+    if "face_threshold" not in ai_config:
+        co_settings = await setting_service.get_settings(db, company_id_uuid)
+        defaults = co_settings.ai_default_config or {}
+        if isinstance(defaults.get("face_threshold"), (int, float)):
+            ai_config["face_threshold"] = float(defaults["face_threshold"])
+
     task_payload = {
         "action": "start",
         "pipeline_id": str(pipeline.id),
-        "company_id": str(pipeline.camera.company_id),
+        "company_id": str(company_id_uuid),
         "camera_stream_url": pipeline.camera.stream_url,
         "camera_protocol": pipeline.camera.protocol,
         "model_type": pipeline.ai_model.model_type,
         "model_path": pipeline.ai_model.file_path,
-        "ai_config": pipeline.ai_config,
+        "ai_config": ai_config,
     }
     await redis_service.enqueue_task(json.dumps(task_payload))
 

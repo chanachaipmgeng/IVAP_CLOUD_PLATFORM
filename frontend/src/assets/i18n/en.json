@@ -153,8 +153,24 @@
     "ENABLE_NOTIFICATIONS": "Enable Notifications",
     "CONFIDENCE_THRESHOLD": "Confidence Threshold",
     "NMS_THRESHOLD": "NMS Threshold",
+    "FACE_THRESHOLD": "Face match threshold (cosine)",
+    "FACE_THRESHOLD_HINT": "Used when a pipeline has no face_threshold — 0–1, higher is stricter",
     "SAVE_NOTIFICATIONS": "Save Notifications",
     "SAVE_AI_CONFIG": "Save AI Config"
+  },
+  "FACE_MONITOR": {
+    "TITLE": "Live Face Monitor",
+    "SUBTITLE": "Real-time face recognition from the camera feed",
+    "SELECT_PIPELINE": "Select face pipeline",
+    "PIPELINE_FALLBACK": "pipeline",
+    "LIVE": "LIVE",
+    "EVENT_LOG": "Event log",
+    "EVENT_COUNT": "{{count}} events",
+    "SELECT_TO_STREAM": "Select a pipeline to start the live view",
+    "NO_FACE_PIPELINES": "No face pipelines yet — create a pipeline using an InsightFace model and start it",
+    "UNKNOWN_PERSON": "Unknown person",
+    "CONFIDENCE": "Confidence",
+    "EMPTY_EVENTS": "No face detections yet"
   },
   "LOCATIONS": {
     "TITLE": "Locations",

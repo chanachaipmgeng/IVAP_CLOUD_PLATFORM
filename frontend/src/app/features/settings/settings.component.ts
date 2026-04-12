@@ -12,6 +12,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule } from '@ngx-translate/core';
 import { SettingService } from '../../core/services/setting.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
@@ -34,6 +35,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
     MatChipsModule,
     MatTooltipModule,
     DatePipe,
+    TranslateModule,
   ],
   templateUrl: './settings.component.html',
 })
@@ -61,6 +63,7 @@ export class SettingsComponent implements OnInit {
   aiConfigForm = this.fb.group({
     confidence_threshold: [0.5],
     nms_threshold: [0.4],
+    face_threshold: [0.55],
   });
 
   newKeyForm = this.fb.group({

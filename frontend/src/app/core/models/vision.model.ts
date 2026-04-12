@@ -111,4 +111,6 @@ export interface PipelineResponse {
   status: string;
   created_at: string;
   updated_at: string;
+  /** Primary AIModel.model_type from API (face monitor filter). */
+  model_type?: string | null;
 }

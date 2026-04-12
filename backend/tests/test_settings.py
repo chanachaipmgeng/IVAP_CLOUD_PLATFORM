@@ -35,6 +35,34 @@ async def test_update_ai_config(client: AsyncClient, company_admin_user: User):
 
 
 @pytest.mark.asyncio
+async def test_update_ai_config_merges_partial(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    r1 = await client.put(
+        "/api/v1/settings/ai-config",
+        headers=headers,
+        json={
+            "ai_default_config": {
+                "confidence_threshold": 0.3,
+                "nms_threshold": 0.2,
+                "face_threshold": 0.4,
+            },
+        },
+    )
+    assert r1.status_code == 200
+    r2 = await client.put(
+        "/api/v1/settings/ai-config",
+        headers=headers,
+        json={"ai_default_config": {"confidence_threshold": 0.9}},
+    )
+    assert r2.status_code == 200
+    r3 = await client.get("/api/v1/settings", headers=headers)
+    cfg = r3.json()["ai_default_config"] or {}
+    assert cfg["confidence_threshold"] == 0.9
+    assert cfg["nms_threshold"] == 0.2
+    assert cfg["face_threshold"] == 0.4
+
+
+@pytest.mark.asyncio
 async def test_normal_user_cannot_access_settings(client: AsyncClient, normal_user: User):
     headers = get_auth_headers(normal_user)
     response = await client.get("/api/v1/settings", headers=headers)

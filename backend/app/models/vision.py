@@ -87,3 +87,9 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     events: Mapped[list["Event"]] = relationship(  # noqa: F821
         back_populates="pipeline", cascade="all, delete-orphan"
     )
+
+    @property
+    def model_type(self) -> str | None:
+        """Primary AIModel.model_type (for API/UI e.g. Face Monitor pipeline filter)."""
+        m = getattr(self, "ai_model", None)
+        return m.model_type if m is not None else None

@@ -153,8 +153,24 @@
     "ENABLE_NOTIFICATIONS": "เปิดการแจ้งเตือน",
     "CONFIDENCE_THRESHOLD": "เกณฑ์ความมั่นใจ",
     "NMS_THRESHOLD": "เกณฑ์ NMS",
+    "FACE_THRESHOLD": "เกณฑ์จับคู่ใบหน้า (cosine)",
+    "FACE_THRESHOLD_HINT": "ใช้เมื่อไปป์ไลน์ไม่ได้ตั้ง face_threshold เอง — ค่า 0–1 สูงกว่าเข้มงวดขึ้น",
     "SAVE_NOTIFICATIONS": "บันทึกการแจ้งเตือน",
     "SAVE_AI_CONFIG": "บันทึกค่า AI"
+  },
+  "FACE_MONITOR": {
+    "TITLE": "มอนิเตอร์ใบหน้าแบบเรียลไทม์",
+    "SUBTITLE": "รับรู้ใบหน้าจากกล้องแบบสด",
+    "SELECT_PIPELINE": "เลือกไปป์ไลน์ (ใบหน้า)",
+    "PIPELINE_FALLBACK": "ไปป์ไลน์",
+    "LIVE": "สด",
+    "EVENT_LOG": "บันทึกเหตุการณ์",
+    "EVENT_COUNT": "{{count}} รายการ",
+    "SELECT_TO_STREAM": "เลือกไปป์ไลน์เพื่อเริ่มดูสด",
+    "NO_FACE_PIPELINES": "ยังไม่มีไปป์ไลน์ใบหน้า — สร้างไปป์ไลน์ที่ใช้โมเดล InsightFace แล้วสตาร์ท",
+    "UNKNOWN_PERSON": "บุคคลแปลกหน้า",
+    "CONFIDENCE": "ความมั่นใจ",
+    "EMPTY_EVENTS": "ยังไม่มีการตรวจจับใบหน้า"
   },
   "LOCATIONS": {
     "TITLE": "พื้นที่",
