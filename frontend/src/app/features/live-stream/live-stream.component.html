@@ -123,13 +123,10 @@
     </div>
 
     <div class="relative w-full h-[min(72vh,820px)] flex items-center justify-center">
-      <img
-        #streamImage
-        alt="Live pipeline stream"
-        decoding="async"
+      <canvas
+        #streamCanvas
         class="w-full h-full object-contain select-none"
-        draggable="false"
-      />
+      ></canvas>
 
       @if (!hasLiveSignal()) {
         <div

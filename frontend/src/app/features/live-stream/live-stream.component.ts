@@ -38,7 +38,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
   templateUrl: './live-stream.component.html',
 })
 export class LiveStreamComponent implements OnInit, OnDestroy {
-  @ViewChild('streamImage') streamImage?: ElementRef<HTMLImageElement>;
+  @ViewChild('streamCanvas') streamCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('videoContainer') videoContainer?: ElementRef<HTMLDivElement>;
 
   private document = inject(DOCUMENT);
@@ -156,28 +156,31 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     this.streamPending.set(true);
     this.streamSub = this.wsService.connectStream(this.pipelineId()).subscribe({
       next: (blob) => {
-        const el = this.streamImage?.nativeElement;
-        if (!el) return;
         const url = URL.createObjectURL(blob);
-        const prev = el.src;
+        const img = new Image();
         
-        el.onload = () => {
-          if (prev && prev.startsWith('blob:')) {
-            URL.revokeObjectURL(prev);
+        img.onload = () => {
+          const canvas = this.streamCanvas?.nativeElement;
+          if (canvas) {
+            const ctx = canvas.getContext('2d');
+            // Keep canvas resolution in sync with incoming frame
+            if (canvas.width !== img.width) canvas.width = img.width;
+            if (canvas.height !== img.height) canvas.height = img.height;
+            
+            ctx?.drawImage(img, 0, 0);
           }
-          el.onload = null;
-        };
-        el.onerror = () => {
-          if (prev && prev.startsWith('blob:')) {
-            URL.revokeObjectURL(prev);
-          }
-          el.onerror = null;
+          URL.revokeObjectURL(url);
+          this.framesReceived.update((n) => n + 1);
+          this.lastFrameAt.set(new Date());
+          this.streamPending.set(false);
         };
 
-        el.src = url;
-        this.framesReceived.update((n) => n + 1);
-        this.lastFrameAt.set(new Date());
-        this.streamPending.set(false);
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+        };
+
+        // Decode the image
+        img.src = url;
       },
       error: () => {
         this.streamPending.set(false);
@@ -196,24 +199,19 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private disconnectStreamOnly(): void {
     this.streamSub?.unsubscribe();
     this.streamSub = null;
-    const el = this.streamImage?.nativeElement;
-    if (el?.src?.startsWith('blob:')) {
-      URL.revokeObjectURL(el.src);
-      el.removeAttribute('src');
+    
+    // Clear canvas
+    const canvas = this.streamCanvas?.nativeElement;
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx?.clearRect(0, 0, canvas.width, canvas.height);
     }
   }
 
   captureScreenshot(): void {
-    const imgEl = this.streamImage?.nativeElement;
-    if (!imgEl || !imgEl.src || !imgEl.complete) return;
+    const canvas = this.streamCanvas?.nativeElement;
+    if (!canvas || canvas.width === 0) return;
 
-    const canvas = document.createElement('canvas');
-    canvas.width = imgEl.naturalWidth || imgEl.width;
-    canvas.height = imgEl.naturalHeight || imgEl.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.drawImage(imgEl, 0, 0);
     const dataUrl = canvas.toDataURL('image/png');
 
     const link = document.createElement('a');
