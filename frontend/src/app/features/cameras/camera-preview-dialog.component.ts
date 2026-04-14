@@ -18,6 +18,7 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
         [streamUrl]="data.stream_url"
         [protocol]="data.protocol"
         [companyId]="data.company_id"
+        [autoStartPreview]="true"
         sectionTitle="ทดสอบจากรายการกล้อง"
       />
     </mat-dialog-content>

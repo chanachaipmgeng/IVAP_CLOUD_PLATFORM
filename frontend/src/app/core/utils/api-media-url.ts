@@ -1,0 +1,91 @@
+import { environment } from '../../../environments/environment';
+
+function stripTrailingSlash(s: string): string {
+  return s.endsWith('/') ? s.slice(0, -1) : s;
+}
+
+function originFromHttpBase(s: string | undefined): string | null {
+  const t = (s ?? '').trim();
+  if (!t || !(t.startsWith('http://') || t.startsWith('https://'))) {
+    return null;
+  }
+  try {
+    return stripTrailingSlash(new URL(t).origin);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Origin ของ FastAPI สำหรับไฟล์ใต้ `/snapshots`, `/clips`
+ *
+ * ลำดับ: `apiMediaOrigin` → `staticUrl` → `apiUrl` (ถ้าเป็น URL เต็ม) →
+ * `location.origin` หรือ `http://localhost:8000` เมื่อ `apiUrl` เป็น path และรันบน ng serve (:4200)
+ */
+export function getApiOrigin(): string {
+  const env = environment as {
+    apiUrl?: string;
+    staticUrl?: string;
+    apiMediaOrigin?: string;
+  };
+
+  const explicit = originFromHttpBase(env.apiMediaOrigin);
+  if (explicit) return explicit;
+
+  const fromStatic = originFromHttpBase(env.staticUrl);
+  if (fromStatic) return fromStatic;
+
+  const fromApi = originFromHttpBase(env.apiUrl);
+  if (fromApi) return fromApi;
+
+  if (typeof globalThis.location !== 'undefined') {
+    const origin = stripTrailingSlash(globalThis.location.origin);
+    const apiPath = (env.apiUrl ?? '').trim();
+    if (apiPath.startsWith('/') && globalThis.location.port === '4200') {
+      return 'http://localhost:8000';
+    }
+    return origin;
+  }
+  return '';
+}
+
+function isSnapshotsOrClipsPath(pathname: string): boolean {
+  return pathname.startsWith('/snapshots/') || pathname.startsWith('/clips/');
+}
+
+/**
+ * แปลง `snapshot_url` / `clip_url` จาก API ให้ `<img>` / `<video>` โหลดถูกที่
+ */
+export function resolveApiMediaUrl(url: string | null | undefined): string | null {
+  if (url == null || typeof url !== 'string') return null;
+  const raw = url.trim();
+  if (!raw) return null;
+
+  const apiOrigin = getApiOrigin();
+  const withLeadingSlash = (p: string) => (p.startsWith('/') ? p : `/${p}`);
+
+  if (/^https?:\/\//i.test(raw)) {
+    let parsed: URL;
+    try {
+      parsed = new URL(raw);
+    } catch {
+      return raw;
+    }
+    if (!isSnapshotsOrClipsPath(parsed.pathname)) {
+      return raw;
+    }
+    const locOrigin =
+      typeof globalThis.location !== 'undefined' ? globalThis.location.origin : '';
+    if (locOrigin && parsed.origin === locOrigin) {
+      const base = apiOrigin || '';
+      return `${base}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+    return raw;
+  }
+
+  const path = withLeadingSlash(raw);
+  if (apiOrigin) {
+    return `${apiOrigin}${path}`;
+  }
+  return path;
+}

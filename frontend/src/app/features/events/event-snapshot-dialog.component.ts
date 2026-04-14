@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { EventResponse } from '../../core/models';
-import { environment } from '../../../environments/environment';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 
 @Component({
   selector: 'app-event-snapshot-dialog',
@@ -61,9 +61,6 @@ export class EventSnapshotDialogComponent {
   data: EventResponse = inject(MAT_DIALOG_DATA);
 
   get fullSnapshotUrl(): string | null {
-    const url = this.data.snapshot_url;
-    if (!url) return null;
-    if (url.startsWith('http')) return url;
-    return `${environment.staticUrl}${url.startsWith('/') ? url : '/' + url}`;
+    return resolveApiMediaUrl(this.data.snapshot_url);
   }
 }

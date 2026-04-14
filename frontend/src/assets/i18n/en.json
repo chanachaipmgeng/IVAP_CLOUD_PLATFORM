@@ -68,8 +68,12 @@
     "TITLE": "Cameras",
     "ADD": "Add Camera",
     "RTSP_URL": "RTSP URL",
+    "STREAM_URL": "Stream URL",
+    "STREAM_URL_OPTIONAL_BROWSER": "optional for new cameras",
+    "STREAM_URL_HINT_BROWSER": "Leave empty when creating a camera — the server fills browser://… after save. Only paste a value if you already have a browser feed UUID.",
+    "STREAM_URL_ERROR_BROWSER": "Use an empty field or a URL like browser://xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "PROTOCOL_BROWSER": "Browser (phone / webcam)",
-    "BROWSER_STREAM_HINT": "After saving, open the ingest link on a phone or PC while logged in, allow the camera, then start the pipeline.",
+    "BROWSER_STREAM_HINT": "Set a camera name, then save — you do not need a stream URL. After saving, open the ingest link on a phone or PC while logged in, allow the camera, then start the pipeline.",
     "COPY_INGEST_LINK": "Copy ingest link",
     "INGEST_LINK_COPIED": "Ingest link copied"
   },

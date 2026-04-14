@@ -121,6 +121,23 @@ async def test_start_camera_preview_superadmin_requires_company(
 
 
 @pytest.mark.asyncio
+async def test_start_camera_preview_browser_not_supported(
+    client: AsyncClient, company_admin_user: User, test_company
+):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        "/api/v1/cameras/preview/start",
+        headers=headers,
+        json={
+            "stream_url": "browser://00000000-0000-4000-8000-000000000001",
+            "protocol": "browser",
+        },
+    )
+    assert response.status_code == 400
+    assert "browser" in response.json().get("detail", "").lower()
+
+
+@pytest.mark.asyncio
 async def test_start_camera_preview_superadmin_with_company(
     client: AsyncClient, superadmin_user: User, test_company
 ):

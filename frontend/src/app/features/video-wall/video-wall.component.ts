@@ -20,7 +20,7 @@ import { Subscription } from 'rxjs';
 import { PipelineResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
-import { environment } from '../../../environments/environment';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 
 const MAX_EVENTS = 50;
 
@@ -130,9 +130,7 @@ export class VideoWallComponent implements OnInit {
   }
 
   snapshotUrl(url: string | null | undefined): string | null {
-    if (!url || typeof url !== 'string') return null;
-    if (url.startsWith('http')) return url;
-    return `${environment.staticUrl}${url.startsWith('/') ? url : `/${url}`}`;
+    return resolveApiMediaUrl(url);
   }
 
   private onLiveEvent(ev: Record<string, unknown>): void {

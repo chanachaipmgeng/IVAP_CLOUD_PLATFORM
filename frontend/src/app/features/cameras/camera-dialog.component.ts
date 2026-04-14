@@ -61,10 +61,21 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
           }
         }
 
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Stream URL</label>
+        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+          {{ 'CAMERAS.STREAM_URL' | translate }}
+          @if (form.get('protocol')?.value === 'browser') {
+            <span class="font-normal normal-case" style="color: var(--text-muted);"> — {{ 'CAMERAS.STREAM_URL_OPTIONAL_BROWSER' | translate }}</span>
+          }
+        </label>
         <mat-form-field appearance="outline">
           <input matInput formControlName="stream_url"
-                 [placeholder]="form.get('protocol')?.value === 'browser' ? 'browser://… (auto after save)' : 'rtsp://192.168.1.100:554/stream1'">
+                 [placeholder]="streamUrlPlaceholder()">
+          @if (form.get('protocol')?.value === 'browser') {
+            <mat-hint>{{ 'CAMERAS.STREAM_URL_HINT_BROWSER' | translate }}</mat-hint>
+          }
+          @if (form.get('stream_url')?.errors?.['browserStreamUrl']) {
+            <mat-error>{{ 'CAMERAS.STREAM_URL_ERROR_BROWSER' | translate }}</mat-error>
+          }
         </mat-form-field>
 
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Location</label>
@@ -153,13 +164,13 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     this.locationService.list().subscribe({
       next: (locs: LocationResponse[]) => this.locations.set(locs),
     });
-    this.syncStreamUrlValidators();
     let lastProtocol = this.form.get('protocol')?.value ?? 'rtsp';
     const syncPreviewInputs = (): void => {
       const v = this.form.getRawValue();
       this.previewStream.set(v.stream_url);
       this.previewProtocol.set(v.protocol);
     };
+    this.syncStreamUrlState();
     syncPreviewInputs();
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       const v = this.form.getRawValue();
@@ -167,7 +178,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
         this.form.patchValue({ stream_url: '' }, { emitEvent: false });
       }
       lastProtocol = this.form.getRawValue().protocol;
-      this.syncStreamUrlValidators();
+      this.syncStreamUrlState();
       syncPreviewInputs();
       if (this.form.get('protocol')?.value === 'browser') {
         this.streamPreview?.stop();
@@ -180,15 +191,42 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     return parseBrowserFeedId(this.form.getRawValue().stream_url);
   }
 
-  private syncStreamUrlValidators(): void {
-    const su = this.form.get('stream_url');
+  streamUrlPlaceholder(): string {
     const p = this.form.get('protocol')?.value;
     if (p === 'browser') {
+      return this.data ? 'browser://…' : '';
+    }
+    return 'rtsp://192.168.1.100:554/stream1';
+  }
+
+  /**
+   * Browser / webcam cameras: stream_url is assigned by the API after save.
+   * For new cameras, disable the field so Material does not keep a stale "required" state.
+   */
+  private syncStreamUrlState(): void {
+    const su = this.form.get('stream_url');
+    const p = this.form.get('protocol')?.value;
+    const isNewBrowser = p === 'browser' && !this.data;
+    if (p === 'browser') {
       su?.clearValidators();
+      su?.setErrors(null);
+      if (isNewBrowser) {
+        su?.setValue('', { emitEvent: false });
+        su?.disable({ emitEvent: false });
+      } else {
+        su?.enable({ emitEvent: false });
+      }
     } else {
+      su?.enable({ emitEvent: false });
       su?.setValidators([Validators.required]);
     }
     su?.updateValueAndValidity({ emitEvent: false });
+    if (p === 'browser') {
+      const raw = (this.form.getRawValue().stream_url ?? '').toString().trim();
+      if (raw && parseBrowserFeedId(raw) === null) {
+        su?.setErrors({ browserStreamUrl: true });
+      }
+    }
   }
 
   copyIngestLink(): void {

@@ -68,8 +68,12 @@
     "TITLE": "กล้อง",
     "ADD": "เพิ่มกล้อง",
     "RTSP_URL": "URL สตรีม RTSP",
+    "STREAM_URL": "Stream URL",
+    "STREAM_URL_OPTIONAL_BROWSER": "ไม่บังคับเมื่อสร้างใหม่",
+    "STREAM_URL_HINT_BROWSER": "ตอนสร้างกล้องใหม่ให้เว้นว่าง — หลังบันทึกเซิร์ฟเวอร์จะสร้างค่า browser://… ให้เอง กรอกเฉพาะเมื่อมี UUID ฟีดอยู่แล้ว",
+    "STREAM_URL_ERROR_BROWSER": "เว้นว่าง หรือใส่รูปแบบ browser://xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx เท่านั้น",
     "PROTOCOL_BROWSER": "เบราว์เซอร์ (มือถือ / เว็บแคม)",
-    "BROWSER_STREAM_HINT": "หลังบันทึก เปิดลิงก์ ingest บนมือถือหรือ PC ขณะล็อกอิน อนุญาตกล้อง แล้วค่อย Start pipeline",
+    "BROWSER_STREAM_HINT": "ตั้งชื่อกล้องแล้วกดบันทึกได้เลย — ไม่ต้องใส่ Stream URL หลังบันทึก เปิดลิงก์ ingest บนมือถือหรือ PC ขณะล็อกอิน อนุญาตกล้อง แล้วค่อย Start pipeline",
     "COPY_INGEST_LINK": "คัดลอกลิงก์ ingest",
     "INGEST_LINK_COPIED": "คัดลอกลิงก์แล้ว"
   },

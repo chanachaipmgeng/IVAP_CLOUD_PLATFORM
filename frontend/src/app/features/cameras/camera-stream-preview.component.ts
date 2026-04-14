@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   Component,
   computed,
   inject,
@@ -50,46 +51,62 @@ type PreviewUi = 'prompt' | 'spinner' | 'live';
       </div>
 
       <div class="aspect-video bg-black flex items-center justify-center relative mx-3 mb-3 rounded-lg overflow-hidden min-h-[200px]">
-        @switch (previewUi()) {
-          @case ('live') {
-            <canvas #streamCanvas class="w-full h-full object-contain"></canvas>
-            <div class="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium"
-                 style="background: rgba(239,68,68,0.85); color: white;">
-              <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> LIVE
-            </div>
-          }
-          @case ('spinner') {
-            <div class="flex flex-col items-center gap-3 px-6 py-10">
-              <mat-spinner diameter="44" />
-              <p class="text-xs text-center" style="color: var(--text-muted);">
-                กำลังขอ session และรอเฟรมแรกจาก Worker…<br />
-                <span class="text-[10px] opacity-90">(ถ้าเกิน 15 วินาทีไม่มีภาพ จะหยุดอัตโนมัติ)</span>
-              </p>
-            </div>
-          }
-          @default {
-            <div class="text-center px-4 py-8">
-              <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>
-              <p class="text-xs" style="color: var(--text-muted);">กดปุ่มด้านล่างเพื่อทดสอบการเชื่อมต่อและพรีวิว</p>
-            </div>
-          }
-        }
-      </div>
-      <div class="flex flex-wrap gap-2 px-3 pb-3">
-        @if (previewRunning()) {
-          <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()"
-                  [disabled]="!streamUrl().trim()">
-            <mat-icon class="!text-lg mr-1 align-middle">stop</mat-icon>
-            <span class="align-middle">หยุดทดสอบ</span>
-          </button>
+        @if (isBrowserProtocol()) {
+          <div class="text-center px-4 py-8 max-w-md">
+            <mat-icon class="!text-4xl !w-10 !h-10 mb-2" style="color: var(--accent-cyan);">travel_explore</mat-icon>
+            <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+              กล้องโหมดเบราว์เซอร์ไม่มีสตรีม RTSP — Worker ใช้ OpenCV เปิด URL ไม่ได้
+            </p>
+            <p class="text-[11px] mt-2 leading-relaxed" style="color: var(--text-secondary);">
+              เปิดหน้า <strong class="text-cyan-400">ingest</strong> ขณะล็อกอิน อนุญาตกล้อง แล้วสตาร์ทไปป์ไลน์ของกล้องนี้เพื่อดูภาพสด
+            </p>
+          </div>
         } @else {
-          <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()"
-                  [disabled]="startDisabled()">
-            <mat-icon class="!text-lg mr-1 align-middle">play_arrow</mat-icon>
-            <span class="align-middle">ทดสอบเชื่อมต่อและพรีวิว</span>
-          </button>
+          @switch (previewUi()) {
+            @case ('live') {
+              <canvas #streamCanvas class="w-full h-full object-contain"></canvas>
+              <div class="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium"
+                   style="background: rgba(239,68,68,0.85); color: white;">
+                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> LIVE
+              </div>
+            }
+            @case ('spinner') {
+              <div class="flex flex-col items-center gap-3 px-6 py-10">
+                <mat-spinner diameter="44" />
+                <p class="text-xs text-center" style="color: var(--text-muted);">
+                  กำลังขอ session และรอเฟรมแรกจาก Worker…<br />
+                  <span class="text-[10px] opacity-90">(ถ้าเกิน 15 วินาทีไม่มีภาพ จะหยุดอัตโนมัติ)</span>
+                </p>
+              </div>
+            }
+            @default {
+              <div class="text-center px-4 py-8">
+                <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>
+                <p class="text-xs" style="color: var(--text-muted);">
+                  {{ autoStartPreview() ? 'กำลังเริ่มพรีวิว…' : 'กดปุ่มด้านล่างเพื่อทดสอบการเชื่อมต่อและพรีวิว' }}
+                </p>
+              </div>
+            }
+          }
         }
       </div>
+      @if (!isBrowserProtocol()) {
+        <div class="flex flex-wrap gap-2 px-3 pb-3">
+          @if (previewRunning()) {
+            <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()"
+                    [disabled]="!streamUrl().trim()">
+              <mat-icon class="!text-lg mr-1 align-middle">stop</mat-icon>
+              <span class="align-middle">หยุดทดสอบ</span>
+            </button>
+          } @else {
+            <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()"
+                    [disabled]="startDisabled()">
+              <mat-icon class="!text-lg mr-1 align-middle">play_arrow</mat-icon>
+              <span class="align-middle">ทดสอบเชื่อมต่อและพรีวิว</span>
+            </button>
+          }
+        </div>
+      }
     </div>
   `,
 })
@@ -104,8 +121,13 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   /** ส่งให้ API preview/start (บังคับสำหรับ superadmin) */
   companyId = input<string | undefined>(undefined);
   sectionTitle = input<string>('ทดสอบการเชื่อมต่อและพรีวิว');
+  /** จากรายการกล้อง / dialog พรีวิว — เริ่ม session ทันทีโดยไม่ต้องกดปุ่มรอง */
+  autoStartPreview = input(false);
 
   @ViewChild('streamCanvas') streamCanvas?: ElementRef<HTMLCanvasElement>;
+
+  /** พรีวิว Worker ใช้ OpenCV กับ URL จริง — ไม่รองรับ protocol browser */
+  isBrowserProtocol = computed(() => this.protocol().toLowerCase() === 'browser');
 
   previewUi = signal<PreviewUi>('prompt');
   previewRunning = computed(() => {
@@ -113,13 +135,28 @@ export class CameraStreamPreviewComponent implements OnDestroy {
     return u === 'spinner' || u === 'live';
   });
   startDisabled = computed(
-    () => this.previewUi() === 'spinner' || !this.streamUrl().trim(),
+    () =>
+      this.isBrowserProtocol() ||
+      this.previewUi() === 'spinner' ||
+      !this.streamUrl().trim(),
   );
 
   private previewSessionId: string | null = null;
   private previewSub?: Subscription;
   private firstFrameTimer?: ReturnType<typeof setTimeout>;
   private static readonly FIRST_FRAME_MS = 15_000;
+
+  constructor() {
+    afterNextRender(() => {
+      if (!this.autoStartPreview()) return;
+      if (this.isBrowserProtocol() || !this.streamUrl().trim()) return;
+      queueMicrotask(() => {
+        if (!this.previewRunning()) {
+          this.togglePreview();
+        }
+      });
+    });
+  }
 
   ngOnDestroy(): void {
     this.stopPreviewAndWs(true);
@@ -133,6 +170,9 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   togglePreview(): void {
     if (this.previewRunning()) {
       this.stopPreviewAndWs(true);
+      return;
+    }
+    if (this.isBrowserProtocol()) {
       return;
     }
     const su = this.streamUrl().trim();

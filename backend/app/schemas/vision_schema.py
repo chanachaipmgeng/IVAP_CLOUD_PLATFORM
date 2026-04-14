@@ -112,7 +112,7 @@ class CameraPreviewStartRequest(BaseModel):
     """Ad-hoc stream probe for camera registration (no pipeline)."""
 
     stream_url: str = Field(min_length=1, max_length=2048)
-    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181|file)$")
+    protocol: str = Field(default="rtsp", pattern=_PROTOCOL_PATTERN)
 
 
 class CameraPreviewSessionResponse(BaseModel):

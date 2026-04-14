@@ -12,7 +12,7 @@ import { TokenService } from '../../core/services/token.service';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { forkJoin, finalize } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 
 @Component({
   selector: 'app-dashboard',
@@ -74,9 +74,7 @@ export class DashboardComponent implements OnInit {
   }
 
   snapshotUrl(url: string | null | undefined): string | null {
-    if (!url || typeof url !== 'string') return null;
-    if (url.startsWith('http')) return url;
-    return `${environment.staticUrl}${url.startsWith('/') ? url : '/' + url}`;
+    return resolveApiMediaUrl(url);
   }
 
   private buildEventChart(data: { date: string; count: number }[]): void {

@@ -5,9 +5,9 @@
       <p class="text-sm mt-1" style="color: var(--text-muted);">RTSP camera sources connected to the platform</p>
       <p class="text-xs mt-2 max-w-2xl leading-relaxed" style="color: var(--text-secondary);">
         <mat-icon class="!text-sm align-middle mr-0.5" style="color: var(--accent-cyan);">info</mat-icon>
-        <strong class="font-medium" style="color: var(--text-primary);">มุมมองการ์ด:</strong> พรีวิวแบบ inline บนการ์ด (ทีละใบ)
-        · <strong class="font-medium" style="color: var(--text-primary);">ตาราง:</strong> ปุ่ม play เปิดหน้าต่างพรีวิว
-        · หรือใช้ Add / Edit — ต้องมี Inference Worker และเข้าถึง URL กล้องได้
+        <strong class="font-medium" style="color: var(--text-primary);">มุมมองการ์ด:</strong> แตะพื้นที่พรีวิว (ไอคอน play) เพื่อเปิดพรีวิวสดทันที — แก้ไขกล้องใช้ปุ่มดินสอ
+        · <strong class="font-medium" style="color: var(--text-primary);">ตาราง:</strong> ปุ่ม play เปิดหน้าต่างพรีวิว (เริ่มอัตโนมัติ)
+        · ต้องมี Inference Worker และ Worker ต้องเข้าถึง URL กล้องได้ (ยกเว้นโหมดเบราว์เซอร์)
       </p>
     </div>
     <div class="flex items-center gap-2">
@@ -26,7 +26,7 @@
   @if (viewMode() === 'grid') {
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       @for (cam of cameras(); track cam.id) {
-        <div class="rounded-xl p-5 cyber-border cursor-pointer" style="background: var(--bg-card);" (click)="openDialog(cam)">
+        <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
           <div class="flex items-start justify-between mb-4">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(6, 182, 212, 0.1);">
@@ -58,6 +58,7 @@
                 [streamUrl]="cam.stream_url"
                 [protocol]="cam.protocol"
                 [companyId]="cam.company_id"
+                [autoStartPreview]="true"
                 sectionTitle="พรีวิวสด"
               />
             </div>
@@ -72,7 +73,7 @@
               <mat-icon class="transition-colors group-hover:opacity-100 opacity-70"
                         style="color: var(--accent-cyan); font-size: 48px; width: 48px; height: 48px;">play_circle</mat-icon>
               <span class="absolute bottom-1.5 left-0 right-0 text-center text-[10px] font-medium pointer-events-none"
-                    style="color: var(--text-muted);">แตะเพื่อพรีวิวบนการ์ด</span>
+                    style="color: var(--text-muted);">แตะเพื่อเปิดพรีวิวสด</span>
             </div>
           }
 

@@ -32,6 +32,13 @@ async def start_camera_preview(
     protocol: str,
     company_id: UUID | None,
 ) -> UUID:
+    if protocol.strip().lower() == "browser":
+        raise BadRequestException(
+            detail=(
+                "Worker preview does not support browser cameras. "
+                "Use the browser ingest page while logged in, then start a pipeline to view the feed."
+            )
+        )
     cid = _resolve_company_id(user, company_id)
     session_id = uuid4()
     meta = json.dumps({"company_id": str(cid)})
