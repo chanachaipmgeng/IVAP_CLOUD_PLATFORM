@@ -56,6 +56,26 @@ def resolve_model_path(model_path: str | None) -> str | None:
     return raw
 
 
+def insightface_bundle_name(model_path: str | None) -> str | None:
+    """
+    InsightFace ``FaceAnalysis(name=...)`` expects a **bundle name** (e.g. buffalo_l), not a YOLO
+    weights path. If DB/UI mistakenly stored ``/models/buffalo_l``, use the basename so the
+    library still resolves models via its own cache (e.g. ~/.insightface/models/).
+    """
+    if model_path is None:
+        return None
+    raw = str(model_path).strip()
+    if not raw:
+        return None
+    if raw.startswith("/models/") or raw.startswith("/app/models/"):
+        leaf = raw.rstrip("/").split("/")[-1]
+        return leaf if leaf else None
+    if os.path.isabs(raw):
+        leaf = os.path.basename(raw.rstrip("/"))
+        return leaf if leaf else None
+    return raw
+
+
 def open_video_capture(stream_url: str, protocol: str | None) -> cv2.VideoCapture:
     """Open RTSP/HTTP/file-like sources; ``protocol=file`` uses filesystem path inside the worker."""
     proto = (protocol or "rtsp").lower()
@@ -96,7 +116,10 @@ def _load_single_model(
         detector.load()
         return detector
     elif model_type in ("insightface", "face_recognition", "face"):
-        recognizer = FaceRecognizer(model_path=resolve_model_path(model_path), device=dev)
+        recognizer = FaceRecognizer(
+            model_path=insightface_bundle_name(model_path),
+            device=dev,
+        )
         recognizer.load()
         return recognizer
     elif model_type == "custom_logic":

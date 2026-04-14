@@ -244,13 +244,36 @@ async def get_ai_model(db: AsyncSession, model_id: UUID, company_id: UUID) -> AI
     return model
 
 
+# Primary pipeline model types that run face detection / recognition in the worker.
+_FACE_MODEL_TYPES = frozenset({"insightface", "face_recognition", "face"})
+
+
 async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
     result = await db.execute(
         select(AIModel)
         .where(AIModel.company_id == company_id)
         .order_by(AIModel.created_at.desc())
     )
-    return list(result.scalars().all())
+    models = list(result.scalars().all())
+    if not any((m.model_type or "").lower() in _FACE_MODEL_TYPES for m in models):
+        db.add(
+            AIModel(
+                company_id=company_id,
+                name="InsightFace Recognizer",
+                model_type="insightface",
+                file_path="buffalo_l",
+                version="1.0",
+                config={"det_size": [640, 640]},
+            )
+        )
+        await db.flush()
+        result = await db.execute(
+            select(AIModel)
+            .where(AIModel.company_id == company_id)
+            .order_by(AIModel.created_at.desc())
+        )
+        models = list(result.scalars().all())
+    return models
 
 
 async def update_ai_model(
