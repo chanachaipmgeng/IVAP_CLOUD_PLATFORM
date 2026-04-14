@@ -8,7 +8,8 @@
 
 1. **Frontend** — เรียก `POST /api/v1/cameras/preview/start` (body: `stream_url`, `protocol`) → ได้ `preview_session_id`  
    - `company_admin`: ใช้บริษัทจาก JWT  
-   - `superadmin`: ต้องส่ง query **`company_id`**
+   - `superadmin`: ต้องส่ง query **`company_id`**  
+   - **`protocol=browser`** — API ตอบ **400** (Worker/OpenCV ไม่รองรับ); ใช้หน้า **Ingest** + pipeline แทน — UI รายการกล้องแสดงคำอธิบายแทนปุ่มเริ่มพรีวิว RTSP
 2. **API** — เขียน meta ลง Redis (`ai_vision:camera_preview_meta:{session_id}`) แล้ว enqueue งานไป **`ai_vision:task_queue`**
 3. **Worker** — รับ `action: camera_preview_start` เปิดสตรีมด้วย OpenCV แล้ว publish เฟรม JPEG ไป **`ai_vision:stream:preview:{session_id}`**
 4. **API WebSocket** — `WS /api/v1/ws/camera-preview/{session_id}?token=<JWT>` subscribe Redis แล้วส่ง bytes ไปเบราว์เซอร์
@@ -22,9 +23,9 @@
 
 | ตำแหน่ง | พฤติกรรม |
 |---------|----------|
-| **มุมมองการ์ด** | พรีวิว **inline** บนการ์ด — คลิกพื้นที่ดำหรือปุ่ม play; ทีละการ์ด (เปิดการ์ดใหม่จะปิดพรีวิวการ์ดเดิม) |
-| **มุมมองตาราง** | ปุ่ม play เปิด **dialog พรีวิว** |
-| **Add / Edit กล้อง** | บล็อกทดสอบพรีวิวใน dialog — ใช้คอมโพเนนต์ `CameraStreamPreviewComponent` |
+| **มุมมองการ์ด** | พรีวิว **inline** — คลิกพื้นที่ play / ไอคอน play; **ไม่**เปิด dialog แก้ไขเมื่อคลิกการ์ดทั้งใบ (แก้ไขด้วยปุ่มดินสอ); เปิดพรีวิวแล้ว **`autoStartPreview`** เริ่ม session ทันที (ไม่ต้องกดปุ่มรอง) |
+| **มุมมองตาราง** | ปุ่ม play เปิด **dialog พรีวิว** — เริ่มพรีวิวอัตโนมัติเช่นกัน |
+| **Add / Edit กล้อง** | บล็อกทดสอบพรีวิวใน dialog — `CameraStreamPreviewComponent`; ซ่อนเมื่อ protocol **`browser`** (ไม่ใช้ Worker RTSP preview) |
 
 ---
 
@@ -53,7 +54,7 @@ MediaMTX มักแยก **พอร์ต/โปรโตคอล** ตา�
 
 **ข้อจำกัด:** ใน production ควรใช้ **HTTPS + WSS** เพื่อให้ `getUserMedia` ทำงาน (ยกเว้น localhost) — ดู [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) §2.1
 
-**พรีวิวแบบ worker (RTSP)** กับกล้อง `browser` ไม่ใช้ใน dialog — UI ซ่อนบล็อกพรีวิว RTSP เมื่อเลือก protocol นี้
+**พรีวิวแบบ worker (RTSP)** กับกล้อง `browser` — ใน dialog แก้ไขกล้อง UI **ซ่อน**บล็อกพรีวิว RTSP; ในรายการกล้อง / dialog พรีวิวแสดงข้อความชี้ไปหน้า Ingest (ไม่เรียก `preview/start`)
 
 ---
 

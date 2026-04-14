@@ -368,7 +368,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Data Retention** -- Automated background cleanup of old events and media files (>30 days)
 - **Event Pipeline** -- Worker publishes to Redis -> `event_consumer` persists to DB + sends notifications automatically
 - **Event Status Workflow** -- Events track pending/handled/dismissed status with `handled_by` and `handled_at`
-- **Alarm Picture Wall** -- Dashboard grid showing latest detection snapshots with confidence bars
+- **Alarm Picture Wall** -- Dashboard grid showing latest detection snapshots with confidence bars; Angular resolves relative **`/snapshots/`** URLs via **`resolveApiMediaUrl()`** (`frontend/src/app/core/utils/api-media-url.ts`) + dev **`proxy.conf.json`** so images do not hit the SPA origin by mistake
 - **Pop-up + Sound Alerts** -- Real-time toastr popups + audio alerts on AI detection via WebSocket
 - **Alarm Badge** -- Pending alarm count badge on Events nav item, live-updated via WebSocket
 - **Live Stream Screenshot** -- Capture button downloads current frame as PNG from live stream

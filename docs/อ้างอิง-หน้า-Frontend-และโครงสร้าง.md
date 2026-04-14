@@ -15,7 +15,7 @@
 | `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
 | `/superadmin/observability` | auth + superadmin | สรุปคิว/Redis (เรียก `GET /superadmin/observability`) |
-| `/app/dashboard` | auth + tenant | แดชบอร์ด |
+| `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`** |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
 | `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline บนการ์ด (grid) / dialog (table); ทดสอบสตรีมใน Add/Edit dialog; โปรโตคอล **file** + อัปโหลด VOD; โปรโตคอล **browser** + คัดลอกลิงก์ ingest |
@@ -47,6 +47,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 | `core/services/` | เรียก API, WebSocket, token, export — รวม **`api-key.service`**, **`superadmin-platform.service`** (feature flags + audit logs) |
 | `core/guards/` | `authGuard`, `superadminGuard`, `tenantGuard` |
 | `core/interceptors/` | แนบ JWT |
+| **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` จาก API ให้ชี้ origin ที่ถูก (ไม่ให้ path `/snapshots/` ไปติด `localhost:4200` โดยไม่ตั้งใจ) |
 | `core/base/` | `base.component` (ถ้าใช้ร่วม) |
 | `layouts/` | shell หน้า superadmin / tenant |
 | `features/` | โมดูลตามหน้าจอ (lazy load) — กล้อง: `camera-list`, `camera-dialog`, `camera-stream-preview`, `camera-preview-dialog`, **`browser-camera-ingest`** |
@@ -54,7 +55,9 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 
 **สไตล์:** `src/tailwind.css` นำเข้า Tailwind แยกจาก `styles.scss` — ลำดับใน `angular.json` ต้องใส่ Tailwind ก่อน SCSS
 
-**Environment:** `environment.ts` / `environment.prod.ts` — production ใช้ path `/api/v1` ผ่าน Nginx
+**Environment:** `environment.ts` (dev: `apiUrl` + `staticUrl` เป็น `http://localhost:8000...`) / `environment.prod.ts` (path `/api/v1`, `staticUrl` ว่าง — โหลด API และสื่อผ่าน Nginx บน origin เดียวกัน) — ฟิลด์ **`apiMediaOrigin`** (ว่างได้) ใช้บังคับ origin ของ snapshot/clip เมื่อจำเป็น
+
+**Dev server:** `angular.json` → `serve.options.proxyConfig` = **`frontend/proxy.conf.json`** — โปร็กซี่ **`/snapshots`** และ **`/clips`** ไป `http://localhost:8000`
 
 ---
 
@@ -70,6 +73,6 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 
 ## 4. พร็อกซี (Production)
 
-`frontend/nginx.conf` — proxy `/api/` และ WebSocket ไป backend; รองรับ SPA fallback (`try_files`)
+`frontend/nginx.conf` — proxy **`/api/`**, WebSocket **`/api/v1/ws/`**, **`/snapshots/`**, **`/clips/`** ไป backend; รองรับ SPA fallback (`try_files`)
 
 เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)

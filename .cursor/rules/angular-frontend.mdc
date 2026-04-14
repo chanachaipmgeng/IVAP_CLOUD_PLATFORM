@@ -59,7 +59,7 @@ loadData(): void {
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls (e.g., in `DashboardComponent`) instead of a blank screen or "0" values.
 - **Video Streaming / MJPEG Rendering (Critical)**: ALWAYS use `@ViewChild('<canvas>')` and `ctx.drawImage` with "Double-Buffering" (loading via an offscreen `new Image()`) when displaying high-speed WebSocket `blob` streams. NEVER use `URL.createObjectURL(blob)` directly on an `<img>` `[src]` binding as it causes severe screen flickering and rapid memory bloat.
-- **Backend Asset Mapping**: Always resolve partial `snapshot_url`, `clip_url`, or `map_image_url` paths (e.g. `/snapshots/...`) using `environment.staticUrl` directly. NEVER use `environment.apiUrl.replace(...)` to strip `/api/v1` manually — this is fragile and error-prone. Use the pattern: `` `${environment.staticUrl}${url}` ``.
+- **Backend media URLs (`/snapshots`, `/clips`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** (and **`getApiOrigin()`** if needed) for `<img>` / `<video>` bindings — it prefers **`apiMediaOrigin`**, then **`staticUrl`**, then absolute **`apiUrl`** origin, then **`location.origin`** (Docker/nginx same host) or **`http://localhost:8000`** when `apiUrl` is a path and the app runs on **`ng serve` port 4200**. Do **not** bind raw API paths to `[src]` without resolution (browser will hit the SPA origin). **`map_image_url`** / floor plans may still use **`environment.staticUrl`** where applicable (`emap-location`).
 
 ## File Organization
 
@@ -78,16 +78,17 @@ loadData(): void {
 
 ## Environment Handling
 
-- `environment.ts` -- Dev: `apiUrl: 'http://localhost:8000/api/v1'`, `staticUrl: 'http://localhost:8000'`
-- `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'`, `staticUrl: ''` (relative, same origin via Nginx)
-- `staticUrl` is for backend-served assets (`/snapshots/...`, `/clips/...`, `/floor-plans/...`, `/health/...`, `/metrics`)
+- `environment.ts` -- Dev: `apiUrl: 'http://localhost:8000/api/v1'`, `staticUrl: 'http://localhost:8000'`, optional `apiMediaOrigin: ''`
+- `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'`, `staticUrl: ''`, optional `apiMediaOrigin: ''` (empty = same origin; Nginx proxies `/snapshots/`, `/clips/`, `/api/`)
+- **`angular.json` `serve.options.proxyConfig`** -- `proxy.conf.json` forwards **`/snapshots`** and **`/clips`** to `http://localhost:8000` during `ng serve`
+- `staticUrl` remains useful for health/metrics/floor-plan style URLs where the codebase still prefixes manually (`system-logs`, `emap-location`)
 - `angular.json` production config has `fileReplacements` to swap environments
 - `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
 
 ## Service Map (representative)
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
-- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`**; ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
+- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`** (**`protocol=browser`** rejected by API with **400** — UI must not call for browser cameras); ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
 - `websocket.service` -- `connectStream` + `connectEvents` (auto-reconnect); **`connectCameraPreview(sessionId)`** — single WS, **no retry** (avoid hammering worker on bad URLs)
 - `export.service` -- Excel + PDF export
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
@@ -118,8 +119,8 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 
 ## Cameras page (`/app/cameras`)
 
-- **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; table: `MatDialog` preview; `onViewModeChange` clears inline preview
-- **`CameraStreamPreviewComponent`** — shared preview UI + API/WS logic (`input()` for `streamUrl`, `protocol`, `companyId`)
+- **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; **card click does not open edit** (use pencil); table: `MatDialog` preview; `onViewModeChange` clears inline preview
+- **`CameraStreamPreviewComponent`** — shared preview UI + API/WS (`input()` for `streamUrl`, `protocol`, `companyId`, **`autoStartPreview`**); **`protocol=browser`** shows ingest hint (no RTSP preview start)
 - **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
 
 ## Design System

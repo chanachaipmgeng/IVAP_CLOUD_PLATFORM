@@ -74,7 +74,7 @@
 | PUT | `/cameras/{camera_id}` |
 | DELETE | `/cameras/{camera_id}` |
 | POST | `/cameras/{camera_id}/stream-upload` | อัปโหลดไฟล์วิดีโอ (multipart) ไป volume **`camera_streams`** แล้วตั้ง `stream_url` เป็น path ที่ Worker อ่านได้ — ใช้คู่กับ `protocol=file` |
-| POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol`; superadmin ต้องมี `?company_id=`; rate limit 15/min |
+| POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol` (รวมใน schema กับ `browser` แต่ **`protocol=browser` → 400** — ไม่รองรับ Worker/OpenCV; ใช้หน้า ingest); superadmin ต้องมี `?company_id=`; rate limit 15/min |
 | POST | `/cameras/preview/{session_id}/stop` | หยุด session — ตอบ **200** + JSON `{ "stopped": true, "preview_session_id": "..." }`; ไม่มี session → **404** |
 
 รายละเอียดการเลือก URL (MediaMTX / RTSP / HLS / WebRTC) ดู **[กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)**
@@ -104,7 +104,7 @@
 | GET | `/events/{event_id}` |
 | PUT | `/events/{event_id}/handle` | อัปเดตสถานะ handled/dismissed ฯลฯ |
 
-ฟิลด์สำคัญของอีเวนต์: `event_type`, **`camera_id`** (nullable — อ้างอิงกล้องที่ pipeline ใช้), `payload` (JSONB), `snapshot_url`, `clip_url`, `confidence`, `status`, `handled_by`, `handled_at` — ข้อความ WebSocket `/ws/events` และ payload จาก worker รวม `camera_id` เมื่อทราบ
+ฟิลด์สำคัญของอีเวนต์: `event_type`, **`camera_id`** (nullable — อ้างอิงกล้องที่ pipeline ใช้), `payload` (JSONB), `snapshot_url`, `clip_url`, `confidence`, `status`, `handled_by`, `handled_at` — ข้อความ WebSocket `/ws/events` และ payload จาก worker รวม `camera_id` เมื่อทราบ — **`snapshot_url` / `clip_url` มักเป็น path สัมพัทธ์** (`/snapshots/...`, `/clips/...`); ฝั่ง Angular ใช้ **`resolveApiMediaUrl()`** (`core/utils/api-media-url.ts`) ก่อนผูก `<img>` / `<video>`
 
 ---
 

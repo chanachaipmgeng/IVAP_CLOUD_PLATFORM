@@ -32,7 +32,7 @@ Worker detects event -> publishes to Redis `ai_vision:events` channel (payload à
 
 ## UI Theme (Cyber Dark SOC)
 
-Dark background (#0a0e17), cyan/purple/green accents. Alarm picture wall on dashboard. Pop-up + sound alerts on detection. Alarm badge count in navbar. See `angular-frontend.mdc` for code patterns.
+Dark background (#0a0e17), cyan/purple/green accents. Alarm picture wall on dashboard (**event `snapshot_url`** resolved via **`resolveApiMediaUrl()`** in Angular). Pop-up + sound alerts on detection. Alarm badge count in navbar. See `angular-frontend.mdc` for code patterns.
 
 ## Frontend Libraries
 
@@ -46,11 +46,11 @@ ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 - **TailwindCSS v4**: Configured via `.postcssrc.json` with `@tailwindcss/postcss`, import in separate `src/tailwind.css` (not in SCSS)
 - **Standalone components**: All feature components are standalone with lazy-loaded routes (incl. face-monitor, face-enroll-dialog, shared UI kit)
 - **i18n**: `ngx-translate` with `assets/i18n/en.json` + `th.json`. Default language is **`th`** (`app.config.ts` + `app.ts`); optional override via `localStorage` key `lang`.
-- **Environment**: `fileReplacements` in `angular.json` swaps `environment.prod.ts` (relative `/api/v1`) for Docker
+- **Environment**: `fileReplacements` in `angular.json` swaps `environment.prod.ts` (relative `/api/v1`, optional **`apiMediaOrigin`**) for Docker; **`ng serve`** uses **`proxy.conf.json`** to forward **`/snapshots`** and **`/clips`** to the API host during local dev
 
 ## Docker (Full-Stack)
 
-Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), and grafana (:3000). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d` (overrides both worker AND training-worker). Frontend Nginx proxies `/api/*` and `/api/v1/ws/*` to backend. Shared volumes: **`snapshots`**, **`clips`**, **`datasets`**, **`floor_plans`** (E-Map), **`camera_streams`** (VOD `protocol=file`), Prometheus/Grafana data. Healthchecks on postgres, redis, api, frontend. Credentials via env vars (`${POSTGRES_PASSWORD}`, `${REDIS_PASSWORD}`, `${GRAFANA_PASSWORD}`) with `.env.example` at root.
+Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), and grafana (:3000). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d` (overrides both worker AND training-worker). Frontend Nginx proxies **`/api/*`**, **`/api/v1/ws/*`**, **`/snapshots/`**, and **`/clips/`** to backend. Shared volumes: **`snapshots`**, **`clips`**, **`datasets`**, **`floor_plans`** (E-Map), **`camera_streams`** (VOD `protocol=file`), Prometheus/Grafana data. Healthchecks on postgres, redis, api, frontend. Credentials via env vars (`${POSTGRES_PASSWORD}`, `${REDIS_PASSWORD}`, `${GRAFANA_PASSWORD}`) with `.env.example` at root.
 
 **Model weights on host:** `worker` and `training-worker` bind **`./models:/app/models_store`** (folder `models/` at repo root; `.pt` files gitignored). `AIModel.file_path` values such as `/app/models_store/smoking_detection.pt` resolve inside the container. (Legacy named Docker volume `ai_models` was replaced by this bind mount.)
 
