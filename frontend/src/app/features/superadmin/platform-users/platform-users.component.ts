@@ -1,0 +1,189 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { MatTableModule } from '@angular/material/table';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
+import { ToastrService } from 'ngx-toastr';
+import { CompanyService } from '../../../core/services/company.service';
+import { SuperadminPlatformService } from '../../../core/services/superadmin-platform.service';
+import { UserService } from '../../../core/services/user.service';
+import { CompanyResponse, PlatformUserResponse, UserDialogData } from '../../../core/models';
+import { UserDialogComponent } from '../../users/user-dialog.component';
+import { FaceEnrollDialogComponent } from '../../users/face-enroll-dialog.component';
+
+@Component({
+  selector: 'app-platform-users',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatMenuModule,
+    MatTooltipModule,
+    MatPaginatorModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
+  templateUrl: './platform-users.component.html',
+})
+export class PlatformUsersComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  private platform = inject(SuperadminPlatformService);
+  private companyService = inject(CompanyService);
+  private userService = inject(UserService);
+  private dialog = inject(MatDialog);
+  private toastr = inject(ToastrService);
+  private router = inject(Router);
+
+  companies = signal<CompanyResponse[]>([]);
+  users = signal<PlatformUserResponse[]>([]);
+  total = signal(0);
+  pageSize = 25;
+  pageIndex = signal(0);
+  loading = signal(false);
+
+  filterForm = this.fb.nonNullable.group({
+    company_id: [''],
+    role: [''],
+    q: [''],
+  });
+
+  displayedColumns = [
+    'full_name',
+    'email',
+    'role',
+    'company_name',
+    'face_status',
+    'is_active',
+    'actions',
+  ];
+
+  ngOnInit(): void {
+    this.companyService.list({ skip: 0, limit: 500 }).subscribe({
+      next: (c) => this.companies.set(c),
+      error: (err) =>
+        this.toastr.error(err.error?.detail || 'Failed to load companies', 'Error'),
+    });
+    this.fetch();
+  }
+
+  fetch(): void {
+    this.loading.set(true);
+    const f = this.filterForm.getRawValue();
+    this.platform
+      .listPlatformUsers({
+        skip: this.pageIndex() * this.pageSize,
+        limit: this.pageSize,
+        company_id: f.company_id?.trim() || undefined,
+        role: f.role?.trim() || undefined,
+        q: f.q?.trim() || undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.users.set(res.items);
+          this.total.set(res.total);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.toastr.error(err.error?.detail || 'Failed to load users', 'Error');
+        },
+      });
+  }
+
+  onPage(ev: PageEvent): void {
+    this.pageIndex.set(ev.pageIndex);
+    this.pageSize = ev.pageSize;
+    this.fetch();
+  }
+
+  applyFilters(): void {
+    this.pageIndex.set(0);
+    this.fetch();
+  }
+
+  goTenantUsers(companyId: string | null | undefined): void {
+    if (!companyId) return;
+    void this.router.navigate(['/app', 'users'], { queryParams: { company_id: companyId } });
+  }
+
+  openDialog(user?: PlatformUserResponse): void {
+    const companyId =
+      user?.company_id?.trim() ||
+      this.filterForm.getRawValue().company_id?.trim() ||
+      null;
+    if (!user && !companyId) {
+      this.toastr.warning('เลือกบริษัทในตัวกรองก่อน แล้วค่อยเพิ่มผู้ใช้ในบริษัทนั้น', 'ต้องระบุบริษัท');
+      return;
+    }
+    const data: UserDialogData = { user: user ?? null, companyId };
+    this.dialog
+      .open(UserDialogComponent, { width: '500px', data })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.fetch();
+      });
+  }
+
+  openFaceEnroll(user: PlatformUserResponse): void {
+    this.dialog
+      .open(FaceEnrollDialogComponent, { width: '600px', data: user })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.fetch();
+      });
+  }
+
+  openFaceFullPage(user: PlatformUserResponse): void {
+    const q = this.facePageQueryParams(user);
+    void this.router.navigate(['/app', 'users', user.id, 'face'], { queryParams: q });
+  }
+
+  private facePageQueryParams(user: PlatformUserResponse): Record<string, string> {
+    const cid = user.company_id?.trim();
+    return cid ? { company_id: cid } : {};
+  }
+
+  clearFaceEmbedding(user: PlatformUserResponse): void {
+    if (
+      !confirm(
+        'Remove stored face embedding for this user? They will no longer match until re-enrolled.',
+      )
+    ) {
+      return;
+    }
+    this.userService.clearFace(user.id).subscribe({
+      next: () => {
+        this.toastr.success('Face enrollment cleared', 'Success');
+        this.fetch();
+      },
+      error: (err) =>
+        this.toastr.error(err.error?.detail || 'Failed to clear face data', 'Error'),
+    });
+  }
+
+  deactivateUser(id: string): void {
+    if (!confirm('Are you sure you want to deactivate this user?')) return;
+    this.userService.deactivate(id).subscribe({
+      next: () => {
+        this.toastr.success('User deactivated', 'Success');
+        this.fetch();
+      },
+      error: (err) =>
+        this.toastr.error(err.error?.detail || 'Failed to deactivate user', 'Error'),
+    });
+  }
+
+}

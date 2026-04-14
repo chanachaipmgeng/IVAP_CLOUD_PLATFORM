@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import type { PlatformUserListResponse } from '../models';
 
 export interface AuditLogEntry {
   id: string;
@@ -35,6 +36,22 @@ export class SuperadminPlatformService {
       `${this.baseUrl}/feature-flags/${encodeURIComponent(flagName)}`,
       { enabled },
     );
+  }
+
+  listPlatformUsers(params: {
+    skip?: number;
+    limit?: number;
+    company_id?: string;
+    role?: string;
+    q?: string;
+  } = {}): Observable<PlatformUserListResponse> {
+    let p = new HttpParams();
+    if (params.skip != null) p = p.set('skip', String(params.skip));
+    if (params.limit != null) p = p.set('limit', String(params.limit));
+    if (params.company_id) p = p.set('company_id', params.company_id);
+    if (params.role) p = p.set('role', params.role);
+    if (params.q) p = p.set('q', params.q);
+    return this.http.get<PlatformUserListResponse>(`${this.baseUrl}/users`, { params: p });
   }
 
   listAuditLogs(params: {

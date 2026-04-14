@@ -2,16 +2,18 @@ import os
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
+    BadRequestException,
     ConflictException,
     ForbiddenException,
     NotFoundException,
     UnauthorizedException,
 )
 from app.core.security import create_access_token, hash_password, verify_password
+from app.models.tenant import Company
 from app.models.user import User, UserRole
 from app.schemas.user_schema import Token, UserCreate, UserUpdate
 
@@ -104,6 +106,55 @@ async def get_users_by_company(
     )
     users = list(result.scalars().all())
     return users, total
+
+
+async def list_users_platform(
+    db: AsyncSession,
+    *,
+    skip: int = 0,
+    limit: int = 50,
+    company_id: UUID | None = None,
+    role: str | None = None,
+    q: str | None = None,
+) -> tuple[list[tuple[User, str | None]], int]:
+    """List users across all tenants (and platform superadmins with null ``company_id``)."""
+    filters = []
+    if company_id is not None:
+        filters.append(User.company_id == company_id)
+    if role is not None and (r := role.strip()):
+        if r not in (
+            UserRole.SUPERADMIN.value,
+            UserRole.COMPANY_ADMIN.value,
+            UserRole.USER.value,
+        ):
+            raise BadRequestException(detail="Invalid role filter")
+        filters.append(User.role == r)
+    if q is not None and (t := q.strip()):
+        term = f"%{t}%"
+        filters.append(or_(User.email.ilike(term), User.full_name.ilike(term)))
+
+    wf = and_(*filters) if filters else None
+
+    count_stmt = select(func.count()).select_from(User)
+    if wf is not None:
+        count_stmt = count_stmt.where(wf)
+    count_result = await db.execute(count_stmt)
+    total = count_result.scalar_one()
+
+    data_stmt = (
+        select(User, Company.name)
+        .outerjoin(Company, User.company_id == Company.id)
+        .order_by(User.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    if wf is not None:
+        data_stmt = data_stmt.where(wf)
+    rows_result = await db.execute(data_stmt)
+    pairs: list[tuple[User, str | None]] = [
+        (row[0], row[1]) for row in rows_result.all()
+    ]
+    return pairs, total
 
 
 async def update_user(

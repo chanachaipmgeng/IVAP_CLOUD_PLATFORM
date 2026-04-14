@@ -70,3 +70,14 @@ class UserResponse(BaseModel):
 class UserListResponse(BaseModel):
     items: list[UserResponse]
     total: int
+
+
+class PlatformUserResponse(UserResponse):
+    """Superadmin list row: tenant company name when ``company_id`` is set."""
+
+    company_name: str | None = None
+
+
+class PlatformUserListResponse(BaseModel):
+    items: list[PlatformUserResponse]
+    total: int

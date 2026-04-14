@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,13 +15,14 @@ import { DatePipe } from '@angular/common';
 @Component({
   selector: 'app-company-management',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule, DatePipe, RouterLink],
+  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule, DatePipe],
   templateUrl: './company-management.component.html',
 })
 export class CompanyManagementComponent implements OnInit {
   private companyService = inject(CompanyService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private router = inject(Router);
   companies = signal<CompanyResponse[]>([]);
   displayedColumns = ['name', 'slug', 'is_active', 'created_at', 'actions'];
 
@@ -42,6 +43,10 @@ export class CompanyManagementComponent implements OnInit {
   openDialog(company?: CompanyResponse): void {
     this.dialog.open(CompanyDialogComponent, { width: '500px', data: company ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadCompanies(); });
+  }
+
+  goTenantUsers(companyId: string): void {
+    void this.router.navigate(['/app', 'users'], { queryParams: { company_id: companyId } });
   }
 
   toggleActive(company: CompanyResponse): void {

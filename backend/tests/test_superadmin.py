@@ -44,6 +44,24 @@ async def test_company_admin_cannot_access_superadmin(client: AsyncClient, compa
 
 
 @pytest.mark.asyncio
+async def test_list_platform_users(client: AsyncClient, superadmin_user: User):
+    headers = get_auth_headers(superadmin_user)
+    response = await client.get("/api/v1/superadmin/users", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert "items" in data and "total" in data
+    assert isinstance(data["items"], list)
+    assert data["total"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_company_admin_cannot_list_platform_users(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.get("/api/v1/superadmin/users", headers=headers)
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
 async def test_list_ai_models(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
     response = await client.get("/api/v1/superadmin/models", headers=headers)

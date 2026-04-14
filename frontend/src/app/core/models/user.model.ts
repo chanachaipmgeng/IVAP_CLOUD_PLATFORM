@@ -59,3 +59,13 @@ export interface UserListResponse {
   items: UserResponse[];
   total: number;
 }
+
+/** ``GET /superadmin/users`` row (includes tenant company name). */
+export interface PlatformUserResponse extends UserResponse {
+  company_name: string | null;
+}
+
+export interface PlatformUserListResponse {
+  items: PlatformUserResponse[];
+  total: number;
+}

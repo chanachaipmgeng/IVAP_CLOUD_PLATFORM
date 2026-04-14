@@ -5,6 +5,7 @@ from fastapi import APIRouter, Body, Depends, Query
 from app.core.dependencies import DBSession, RedisClient, require_role
 from app.models.user import User
 from app.schemas.audit_log_schema import AuditLogListResponse, AuditLogResponse
+from app.schemas.user_schema import PlatformUserListResponse, PlatformUserResponse, UserResponse
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelResponse,
@@ -13,7 +14,7 @@ from app.schemas.vision_schema import (
     CompanyResponse,
     CompanyUpdate,
 )
-from app.services import observability_service, superadmin_service
+from app.services import observability_service, superadmin_service, user_service
 from app.services.feature_flags import FeatureFlag, feature_flags
 
 router = APIRouter(prefix="/superadmin", tags=["Superadmin"])
@@ -59,6 +60,37 @@ async def update_company(
     _: User = Depends(require_role("superadmin")),
 ):
     return await superadmin_service.update_company(db, company_id, data)
+
+
+# ── Platform-wide users ──
+
+
+@router.get("/users", response_model=PlatformUserListResponse)
+async def list_platform_users(
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+    company_id: UUID | None = Query(default=None),
+    role: str | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=200),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+):
+    """List every user in the database with optional filters (tenant + search)."""
+    rows, total = await user_service.list_users_platform(
+        db,
+        skip=skip,
+        limit=limit,
+        company_id=company_id,
+        role=role,
+        q=q,
+    )
+    items = [
+        PlatformUserResponse.model_validate(
+            {**UserResponse.from_user(u).model_dump(), "company_name": cname}
+        )
+        for u, cname in rows
+    ]
+    return PlatformUserListResponse(items=items, total=total)
 
 
 @router.get("/observability")

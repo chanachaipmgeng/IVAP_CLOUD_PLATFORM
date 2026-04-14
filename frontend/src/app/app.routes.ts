@@ -27,6 +27,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/superadmin/platform-users/platform-users.component').then(
+            (m) => m.PlatformUsersComponent
+          ),
+      },
+      {
         path: 'models',
         loadComponent: () =>
           import('./features/superadmin/global-models/global-models.component').then(

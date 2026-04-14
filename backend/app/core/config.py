@@ -14,7 +14,10 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
-    CORS_ORIGINS: list[str] = ["http://localhost:4200"]
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:4200",
+        "http://localhost:4201",
+    ]
 
     model_config = SettingsConfigDict(
         env_file=".env",
