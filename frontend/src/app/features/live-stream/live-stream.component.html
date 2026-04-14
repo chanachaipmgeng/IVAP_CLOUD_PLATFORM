@@ -45,6 +45,15 @@
         mat-stroked-button
         class="!rounded-xl !border-gray-700 !text-gray-300"
         type="button"
+        (click)="toggleFullscreen()"
+      >
+        <mat-icon class="mr-1 !text-lg">{{ isFullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+        {{ isFullscreen() ? ('LIVE_VIEW.EXIT_FULLSCREEN' | translate) : ('LIVE_VIEW.FULLSCREEN' | translate) }}
+      </button>
+      <button
+        mat-stroked-button
+        class="!rounded-xl !border-gray-700 !text-gray-300"
+        type="button"
         (click)="captureScreenshot()"
         [disabled]="!hasLiveSignal()"
       >
@@ -73,6 +82,7 @@
 
   <!-- Video -->
   <div
+    #videoContainer
     class="rounded-xl overflow-hidden cyber-border relative shadow-lg"
     style="background: #000; min-height: min(72vh, 820px);"
   >

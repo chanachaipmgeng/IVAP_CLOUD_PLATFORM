@@ -10,14 +10,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { UpperCasePipe } from '@angular/common';
+import { DOCUMENT, UpperCasePipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { DatePipe } from '@angular/common';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription, bufferTime, filter } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { PipelineService } from '../../core/services/pipeline.service';
@@ -39,6 +38,9 @@ import { PipelineResponse } from '../../core/models';
 })
 export class LiveStreamComponent implements OnInit, OnDestroy {
   @ViewChild('streamImage') streamImage?: ElementRef<HTMLImageElement>;
+  @ViewChild('videoContainer') videoContainer?: ElementRef<HTMLDivElement>;
+
+  private document = inject(DOCUMENT);
 
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
@@ -47,6 +49,10 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private pipelineService = inject(PipelineService);
 
   private streamSub: Subscription | null = null;
+  private eventsSub: Subscription | null = null;
+  private eventSubject = new Subject<Record<string, unknown>>();
+
+  isFullscreen = signal(false);
 
   pipelineId = signal('');
   pipeline = signal<PipelineResponse | null>(null);
@@ -59,6 +65,36 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   totalDetections = signal(0);
 
   ngOnInit(): void {
+    this.document.addEventListener('fullscreenchange', () => {
+      this.isFullscreen.set(!!this.document.fullscreenElement);
+    });
+
+    this.eventSubject
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        bufferTime(500),
+        filter((events) => events.length > 0)
+      )
+      .subscribe((events) => {
+        let count = 0;
+        const newEvents: any[] = [];
+        for (const event of events) {
+          count++;
+          const conf = event['confidence'];
+          const c = typeof conf === 'number' ? conf : conf != null && !Number.isNaN(Number(conf)) ? Number(conf) : null;
+          newEvents.push({
+            event_type: (event['event_type'] as string) || 'event',
+            confidence: c,
+            timestamp: new Date(),
+          });
+        }
+        this.totalDetections.update((v) => v + count);
+        this.detectionEvents.update((old) => {
+          const updated = [...newEvents.reverse(), ...old];
+          return updated.length > 12 ? updated.slice(0, 12) : updated;
+        });
+      });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
       const id = pm.get('pipelineId');
       if (!id) return;
@@ -68,35 +104,29 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       this.streamPending.set(false);
       this.disconnectStreamOnly();
       this.loadPipeline();
-      afterNextRender(() => this.connectWebSocket(), { injector: this.injector });
+      afterNextRender(() => {
+        this.connectWebSocket();
+        this.connectEventsStream();
+      }, { injector: this.injector });
     });
+  }
 
-    this.wsService
-      .connectEvents()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+  private connectEventsStream(): void {
+    this.eventsSub?.unsubscribe();
+    this.eventsSub = this.wsService
+      .connectEvents(this.pipelineId())
       .subscribe({
         next: (event: Record<string, unknown>) => {
-          if (event['pipeline_id'] === this.pipelineId()) {
-            this.totalDetections.update((v) => v + 1);
-            const conf = event['confidence'];
-            const c =
-              typeof conf === 'number'
-                ? conf
-                : conf != null && !Number.isNaN(Number(conf))
-                  ? Number(conf)
-                  : null;
-            this.detectionEvents.update((events) => {
-              const updated = [
-                {
-                  event_type: (event['event_type'] as string) || 'event',
-                  confidence: c,
-                  timestamp: new Date(),
-                },
-                ...events,
-              ];
-              return updated.length > 12 ? updated.slice(0, 12) : updated;
-            });
+          const evtType = event['event_type'] as string;
+          if (evtType === 'PIPELINE_STARTED' || evtType === 'PIPELINE_RUNNING') {
+            this.pipeline.update(p => p ? {...p, status: 'running'} : p);
+            return;
           }
+          if (evtType === 'PIPELINE_STOPPED' || evtType === 'PIPELINE_ERROR' || evtType === 'PIPELINE_CRASHED') {
+            this.pipeline.update(p => p ? {...p, status: 'stopped'} : p);
+            return;
+          }
+          this.eventSubject.next(event);
         },
       });
   }
@@ -120,14 +150,24 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         if (!el) return;
         const url = URL.createObjectURL(blob);
         const prev = el.src;
+        
+        el.onload = () => {
+          if (prev && prev.startsWith('blob:')) {
+            URL.revokeObjectURL(prev);
+          }
+          el.onload = null;
+        };
+        el.onerror = () => {
+          if (prev && prev.startsWith('blob:')) {
+            URL.revokeObjectURL(prev);
+          }
+          el.onerror = null;
+        };
+
         el.src = url;
         this.framesReceived.update((n) => n + 1);
         this.lastFrameAt.set(new Date());
         this.streamPending.set(false);
-        if (prev.startsWith('blob:')) {
-          const revoke = prev;
-          setTimeout(() => URL.revokeObjectURL(revoke), 280);
-        }
       },
       error: () => {
         this.streamPending.set(false);
@@ -172,7 +212,23 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     link.click();
   }
 
+  toggleFullscreen(): void {
+    const el = this.videoContainer?.nativeElement;
+    if (!el) return;
+
+    if (!this.document.fullscreenElement) {
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      }
+    } else {
+      if (this.document.exitFullscreen) {
+        this.document.exitFullscreen();
+      }
+    }
+  }
+
   ngOnDestroy(): void {
     this.disconnectStreamOnly();
+    this.eventsSub?.unsubscribe();
   }
 }

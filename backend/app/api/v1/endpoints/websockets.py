@@ -129,6 +129,8 @@ async def stream_events(websocket: WebSocket):
         return
 
     company_id = payload.get("company_id")
+    pipeline_id = websocket.query_params.get("pipeline_id")
+    
     await websocket.accept()
 
     redis_client = getattr(websocket.app.state, "redis", None)
@@ -141,9 +143,15 @@ async def stream_events(websocket: WebSocket):
         async for event_data in redis_svc.subscribe_events():
             try:
                 event = json.loads(event_data)
+                
                 if company_id and event.get("company_id") != company_id:
                     continue
+                    
+                if pipeline_id and str(event.get("pipeline_id")) != str(pipeline_id):
+                    continue
+                    
                 await websocket.send_text(event_data)
+
             except WebSocketDisconnect:
                 break
             except json.JSONDecodeError:

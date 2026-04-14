@@ -91,10 +91,14 @@ export class WebSocketService {
     });
   }
 
-  connectEvents(): Observable<Record<string, unknown>> {
+  connectEvents(pipelineId?: string): Observable<Record<string, unknown>> {
     return this.createWebSocketObservable<Record<string, unknown>>(() => {
       const token = this.tokenService.getToken();
-      return `${environment.wsUrl}/events?token=${encodeURIComponent(token ?? '')}`;
+      let url = `${environment.wsUrl}/events?token=${encodeURIComponent(token ?? '')}`;
+      if (pipelineId) {
+        url += `&pipeline_id=${encodeURIComponent(pipelineId)}`;
+      }
+      return url;
     });
   }
 }
