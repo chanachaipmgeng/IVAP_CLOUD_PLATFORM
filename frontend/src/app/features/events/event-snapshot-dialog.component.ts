@@ -64,7 +64,6 @@ export class EventSnapshotDialogComponent {
     const url = this.data.snapshot_url;
     if (!url) return null;
     if (url.startsWith('http')) return url;
-    const base = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
-    return `${base}${url.startsWith('/') ? url : '/' + url}`;
+    return `${environment.staticUrl}${url.startsWith('/') ? url : '/' + url}`;
   }
 }

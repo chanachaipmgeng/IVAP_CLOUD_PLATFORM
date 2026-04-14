@@ -76,8 +76,7 @@ export class DashboardComponent implements OnInit {
   snapshotUrl(url: string | null | undefined): string | null {
     if (!url || typeof url !== 'string') return null;
     if (url.startsWith('http')) return url;
-    const base = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
-    return `${base}${url.startsWith('/') ? url : '/' + url}`;
+    return `${environment.staticUrl}${url.startsWith('/') ? url : '/' + url}`;
   }
 
   private buildEventChart(data: { date: string; count: number }[]): void {

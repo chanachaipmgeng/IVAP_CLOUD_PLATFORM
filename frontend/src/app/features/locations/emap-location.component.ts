@@ -74,8 +74,7 @@ export class EmapLocationComponent implements OnInit {
     const u = this.location()?.map_image_url;
     if (!u) return '';
     if (u.startsWith('http')) return u;
-    const base = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
-    return `${base}${u}`;
+    return `${environment.staticUrl}${u}`;
   }
 
   ngOnInit(): void {

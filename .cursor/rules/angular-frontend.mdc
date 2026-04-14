@@ -59,7 +59,7 @@ loadData(): void {
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls (e.g., in `DashboardComponent`) instead of a blank screen or "0" values.
 - **Video Streaming / MJPEG Rendering (Critical)**: ALWAYS use `@ViewChild('<canvas>')` and `ctx.drawImage` with "Double-Buffering" (loading via an offscreen `new Image()`) when displaying high-speed WebSocket `blob` streams. NEVER use `URL.createObjectURL(blob)` directly on an `<img>` `[src]` binding as it causes severe screen flickering and rapid memory bloat.
-- **Backend Asset Mapping**: Always resolve partial `snapshot_url` or `clip_url` paths (e.g. `/snapshots/...`) using a utility helper that prepends `environment.apiUrl` (stripping `/api/v1`) rather than blindly binding raw URL strings. This prevents frontend dev server proxy 404s (e.g., `http://localhost:4200/snapshots/...`).
+- **Backend Asset Mapping**: Always resolve partial `snapshot_url`, `clip_url`, or `map_image_url` paths (e.g. `/snapshots/...`) using `environment.staticUrl` directly. NEVER use `environment.apiUrl.replace(...)` to strip `/api/v1` manually — this is fragile and error-prone. Use the pattern: `` `${environment.staticUrl}${url}` ``.
 
 ## File Organization
 
@@ -78,8 +78,9 @@ loadData(): void {
 
 ## Environment Handling
 
-- `environment.ts` -- Dev: `apiUrl: 'http://localhost:8000/api/v1'`
-- `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'` (relative, proxied by Nginx)
+- `environment.ts` -- Dev: `apiUrl: 'http://localhost:8000/api/v1'`, `staticUrl: 'http://localhost:8000'`
+- `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'`, `staticUrl: ''` (relative, same origin via Nginx)
+- `staticUrl` is for backend-served assets (`/snapshots/...`, `/clips/...`, `/floor-plans/...`, `/health/...`, `/metrics`)
 - `angular.json` production config has `fileReplacements` to swap environments
 - `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
 

@@ -62,7 +62,7 @@ export class SystemLogsComponent implements OnInit {
   ngOnInit(): void { this.refresh(); }
 
   refresh(): void {
-    const base = environment.apiUrl.replace('/api/v1', '');
+    const base = environment.staticUrl;
 
     this.services.set([
       { name: 'API Server', icon: 'dns', status: 'checking', detail: 'Checking...' },
