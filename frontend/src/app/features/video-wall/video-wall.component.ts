@@ -9,18 +9,23 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
 import { PipelineResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
+import { TokenService } from '../../core/services/token.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
+import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
 
 const MAX_EVENTS = 50;
 
@@ -30,6 +35,10 @@ export interface VideoWallEventItem {
   pipeline_id: string;
   confidence: number | null;
   snapshot_url: string | null;
+  clip_url: string | null;
+  payload: Record<string, unknown> | null;
+  camera_id: string | null;
+  company_id: string | null;
   at: Date;
   onWallSlot: boolean;
   highlight: boolean;
@@ -48,6 +57,7 @@ export interface VideoWallEventItem {
     MatIconModule,
     MatButtonModule,
     MatButtonToggleModule,
+    MatTooltipModule,
   ],
   templateUrl: './video-wall.component.html',
 })
@@ -58,6 +68,8 @@ export class VideoWallComponent implements OnInit {
   private router = inject(Router);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  private dialog = inject(MatDialog);
+  private tokenService = inject(TokenService);
 
   private alertSound: HTMLAudioElement | null = null;
 
@@ -133,6 +145,35 @@ export class VideoWallComponent implements OnInit {
     return resolveApiMediaUrl(url);
   }
 
+  openWallEventDetail(e: VideoWallEventItem, domEv: MouseEvent): void {
+    domEv.stopPropagation();
+    const cid =
+      e.company_id?.trim() ||
+      this.tokenService.getCompanyId() ||
+      '';
+    if (!cid) {
+      this.toastr.warning(this.translate.instant('VIDEO_WALL.DETAIL_NO_COMPANY'));
+      return;
+    }
+    const data = eventResponseFromLivePayload({
+      pipeline_id: e.pipeline_id,
+      event_type: e.event_type,
+      confidence: e.confidence,
+      snapshot_url: e.snapshot_url,
+      clip_url: e.clip_url,
+      payload: e.payload,
+      camera_id: e.camera_id,
+      company_id: cid,
+      at: e.at,
+    });
+    this.dialog.open(EventDetailDialogComponent, {
+      width: 'min(720px, 96vw)',
+      maxHeight: '90vh',
+      data,
+      autoFocus: false,
+    });
+  }
+
   private onLiveEvent(ev: Record<string, unknown>): void {
     const pid = String(ev['pipeline_id'] ?? '').trim();
     if (!pid) return;
@@ -145,12 +186,24 @@ export class VideoWallComponent implements OnInit {
       if (!onWall) return;
     }
 
+    const payloadRaw = ev['payload'];
+    const payload =
+      payloadRaw != null && typeof payloadRaw === 'object'
+        ? (payloadRaw as Record<string, unknown>)
+        : null;
+    const camRaw = ev['camera_id'];
+    const companyRaw = ev['company_id'];
+
     const row: VideoWallEventItem = {
       id: ++this.nextEventId,
       event_type: String(ev['event_type'] ?? 'event'),
       pipeline_id: pid,
       confidence: typeof ev['confidence'] === 'number' ? ev['confidence'] : null,
       snapshot_url: (ev['snapshot_url'] as string | null) ?? null,
+      clip_url: (ev['clip_url'] as string | null) ?? null,
+      payload,
+      camera_id: camRaw != null && String(camRaw).trim() !== '' ? String(camRaw) : null,
+      company_id: companyRaw != null && String(companyRaw).trim() !== '' ? String(companyRaw) : null,
       at: new Date(),
       onWallSlot: onWall,
       highlight: onWall,

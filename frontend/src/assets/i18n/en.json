@@ -12,7 +12,9 @@
     "EMPTY_LIST": "No events yet. Detections will appear here in real time.",
     "OPEN_EVENTS": "Open events page",
     "PIPELINE": "Pipeline",
-    "CLICK_LIVE_HINT": "Click a row to open full-screen live view for that pipeline. Thumbnail opens snapshot in a new tab.",
+    "CLICK_LIVE_HINT": "Click a row to open full-screen live view for that pipeline. Thumbnail opens snapshot in a new tab. Use the info button for snapshot, clip, and payload.",
+    "OPEN_DETAIL": "Event details",
+    "DETAIL_NO_COMPANY": "Cannot open details without company context.",
     "ALERT_TITLE": "AI detection (video wall)"
   },
   "NAV": {
@@ -205,7 +207,18 @@
     "TYPE": "Type",
     "CONFIDENCE": "Confidence",
     "PIPELINE": "Pipeline",
-    "TIME": "Time"
+    "TIME": "Time",
+    "DETAIL_TITLE": "Event detail",
+    "DETAIL_CLOSE": "Close",
+    "DETAIL_SNAPSHOT": "Snapshot",
+    "DETAIL_CLIP": "Event clip",
+    "DETAIL_NO_SNAPSHOT": "No snapshot for this event",
+    "DETAIL_NO_CLIP": "No clip for this event",
+    "DETAIL_FACE_MATCHES": "Face matches",
+    "DETAIL_STATUS": "Status",
+    "DETAIL_CAMERA": "Camera",
+    "DETAIL_HANDLED": "Handled at",
+    "DETAIL_PAYLOAD": "Detection payload"
   },
   "USERS": {
     "TITLE": "Users",

@@ -103,7 +103,14 @@
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
         @for (alarm of latestAlarms(); track alarm.id) {
-          <div class="rounded-lg overflow-hidden cyber-border cursor-pointer group" style="background: var(--bg-input);">
+          <div
+            class="rounded-lg overflow-hidden cyber-border cursor-pointer group"
+            style="background: var(--bg-input);"
+            role="button"
+            tabindex="0"
+            (click)="openEventDetail(alarm)"
+            (keydown.enter)="openEventDetail(alarm)"
+          >
             <div class="aspect-video flex items-center justify-center relative" style="background: #000;">
               @if (snapshotUrl(alarm.snapshot_url)) {
                 <img [src]="snapshotUrl(alarm.snapshot_url)" alt="Detection" class="w-full h-full object-cover" />

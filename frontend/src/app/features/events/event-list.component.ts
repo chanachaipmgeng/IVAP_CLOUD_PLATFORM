@@ -14,19 +14,8 @@ import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { EventResponse } from '../../core/models';
-import { EventSnapshotDialogComponent } from './event-snapshot-dialog.component';
-
-export function faceMatchesSummary(payload: Record<string, unknown> | null | undefined): string {
-  const raw = payload?.['detections'];
-  if (!Array.isArray(raw) || raw.length === 0) return '—';
-  const faces = raw.filter((d) => String((d as Record<string, unknown>)['label'] ?? '').startsWith('face'));
-  if (!faces.length) return '—';
-  const names = faces.map((d) => {
-    const m = (d as Record<string, unknown>)['matched_user'];
-    return m != null && String(m).trim() !== '' ? String(m) : 'Unknown';
-  });
-  return [...new Set(names)].join(', ');
-}
+import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
+import { EventDetailDialogComponent } from './event-detail-dialog.component';
 
 @Component({
   selector: 'app-event-list',
@@ -135,7 +124,12 @@ export class EventListComponent implements OnInit {
   }
 
   viewDetail(event: EventResponse): void {
-    this.dialog.open(EventSnapshotDialogComponent, { width: '600px', data: event });
+    this.dialog.open(EventDetailDialogComponent, {
+      width: 'min(720px, 96vw)',
+      maxHeight: '90vh',
+      data: event,
+      autoFocus: false,
+    });
   }
 
   exportExcel(): void {

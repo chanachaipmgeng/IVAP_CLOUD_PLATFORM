@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { NgxEchartsDirective } from 'ngx-echarts';
@@ -13,6 +14,7 @@ import { DashboardService } from '../../core/services/dashboard.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { forkJoin, finalize } from 'rxjs';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -26,6 +28,7 @@ export class DashboardComponent implements OnInit {
   private dashboardService = inject(DashboardService);
   private tokenService = inject(TokenService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   loading = signal(true);
   cameraCount = signal(0);
@@ -75,6 +78,15 @@ export class DashboardComponent implements OnInit {
 
   snapshotUrl(url: string | null | undefined): string | null {
     return resolveApiMediaUrl(url);
+  }
+
+  openEventDetail(alarm: EventResponse): void {
+    this.dialog.open(EventDetailDialogComponent, {
+      width: 'min(720px, 96vw)',
+      maxHeight: '90vh',
+      data: alarm,
+      autoFocus: false,
+    });
   }
 
   private buildEventChart(data: { date: string; count: number }[]): void {

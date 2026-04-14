@@ -12,7 +12,9 @@
     "EMPTY_LIST": "ยังไม่มีเหตุการณ์ — จะแสดงแบบเรียลไทม์เมื่อมีการตรวจจับ",
     "OPEN_EVENTS": "เปิดหน้าเหตุการณ์",
     "PIPELINE": "ไปป์ไลน์",
-    "CLICK_LIVE_HINT": "คลิกแถวเพื่อเปิดมุมมอง Live เต็มจอของไปป์ไลน์นั้น — คลิกภาพย่อเปิด snapshot ในแท็บใหม่",
+    "CLICK_LIVE_HINT": "คลิกแถวเพื่อเปิดมุมมอง Live เต็มจอของไปป์ไลน์นั้น — คลิกภาพย่อเปิด snapshot ในแท็บใหม่ — ปุ่มไอคอน i เปิดรายละเอียด (snapshot / clip / payload)",
+    "OPEN_DETAIL": "รายละเอียดเหตุการณ์",
+    "DETAIL_NO_COMPANY": "ไม่มีบริบทบริษัทสำหรับเปิดรายละเอียด",
     "ALERT_TITLE": "การตรวจจับ AI (วิดีโอวอลล์)"
   },
   "NAV": {
@@ -205,7 +207,18 @@
     "TYPE": "ประเภท",
     "CONFIDENCE": "ความมั่นใจ",
     "PIPELINE": "ไปป์ไลน์",
-    "TIME": "เวลา"
+    "TIME": "เวลา",
+    "DETAIL_TITLE": "รายละเอียดเหตุการณ์",
+    "DETAIL_CLOSE": "ปิด",
+    "DETAIL_SNAPSHOT": "ภาพ snapshot",
+    "DETAIL_CLIP": "คลิปเหตุการณ์",
+    "DETAIL_NO_SNAPSHOT": "ไม่มี snapshot สำหรับเหตุการณ์นี้",
+    "DETAIL_NO_CLIP": "ไม่มีคลิปสำหรับเหตุการณ์นี้",
+    "DETAIL_FACE_MATCHES": "การจับคู่ใบหน้า",
+    "DETAIL_STATUS": "สถานะ",
+    "DETAIL_CAMERA": "กล้อง",
+    "DETAIL_HANDLED": "จัดการเมื่อ",
+    "DETAIL_PAYLOAD": "ข้อมูลการตรวจจับ (payload)"
   },
   "USERS": {
     "TITLE": "ผู้ใช้งาน",

@@ -80,30 +80,42 @@
           (keydown.enter)="openLiveStream(e.pipeline_id)"
           (keydown.space)="$event.preventDefault(); openLiveStream(e.pipeline_id)"
         >
-          <div class="flex gap-2">
-            @if (snapshotUrl(e.snapshot_url); as snap) {
-              <a
-                [href]="snap"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="shrink-0 w-16 h-12 rounded overflow-hidden border border-gray-700"
-                (click)="$event.stopPropagation()"
-              >
-                <img [src]="snap" alt="" class="w-full h-full object-cover" />
-              </a>
-            }
-            <div class="min-w-0 flex-1">
-              <p class="text-xs font-semibold m-0 truncate" style="color: var(--accent-cyan);">{{ e.event_type }}</p>
-              <p class="text-[10px] font-mono m-0 mt-0.5 truncate" style="color: var(--text-muted);">
-                {{ 'VIDEO_WALL.PIPELINE' | translate }} {{ e.pipeline_id | slice:0:8 }}…
-              </p>
-              <p class="text-[10px] m-0 mt-0.5" style="color: var(--text-muted);">
-                {{ e.at | date: 'mediumTime' }}
-                @if (e.confidence != null) {
-                  <span class="ml-1">· {{ (e.confidence * 100).toFixed(0) }}%</span>
-                }
-              </p>
+          <div class="flex gap-2 items-start justify-between">
+            <div class="flex gap-2 min-w-0 flex-1">
+              @if (snapshotUrl(e.snapshot_url); as snap) {
+                <a
+                  [href]="snap"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="shrink-0 w-16 h-12 rounded overflow-hidden border border-gray-700"
+                  (click)="$event.stopPropagation()"
+                >
+                  <img [src]="snap" alt="" class="w-full h-full object-cover" />
+                </a>
+              }
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold m-0 truncate" style="color: var(--accent-cyan);">{{ e.event_type }}</p>
+                <p class="text-[10px] font-mono m-0 mt-0.5 truncate" style="color: var(--text-muted);">
+                  {{ 'VIDEO_WALL.PIPELINE' | translate }} {{ e.pipeline_id | slice:0:8 }}…
+                </p>
+                <p class="text-[10px] m-0 mt-0.5" style="color: var(--text-muted);">
+                  {{ e.at | date: 'mediumTime' }}
+                  @if (e.confidence != null) {
+                    <span class="ml-1">· {{ (e.confidence * 100).toFixed(0) }}%</span>
+                  }
+                </p>
+              </div>
             </div>
+            <button
+              mat-icon-button
+              type="button"
+              class="!shrink-0 !-mt-1 !-mr-1"
+              [attr.aria-label]="'VIDEO_WALL.OPEN_DETAIL' | translate"
+              [matTooltip]="'VIDEO_WALL.OPEN_DETAIL' | translate"
+              (click)="openWallEventDetail(e, $event)"
+            >
+              <mat-icon class="!text-lg" style="color: var(--accent-cyan);">info_outline</mat-icon>
+            </button>
           </div>
         </div>
       }
