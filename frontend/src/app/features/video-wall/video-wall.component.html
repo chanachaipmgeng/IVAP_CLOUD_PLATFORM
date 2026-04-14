@@ -22,7 +22,7 @@
           </div>
           <div class="aspect-video bg-black flex items-center justify-center">
             @if (slotIds()[i]) {
-              <img [id]="imgId(i)" class="w-full h-full object-contain" alt="live" />
+              <canvas [id]="imgId(i)" class="w-full h-full object-contain"></canvas>
             } @else {
               <mat-icon class="!text-4xl" style="color: var(--text-muted);">videocam_off</mat-icon>
             }

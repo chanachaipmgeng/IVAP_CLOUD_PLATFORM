@@ -12,6 +12,7 @@ import { TokenService } from '../../core/services/token.service';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { forkJoin, finalize } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-dashboard',
@@ -70,6 +71,13 @@ export class DashboardComponent implements OnInit {
 
   navigateTo(path: string): void {
     this.router.navigate([path]);
+  }
+
+  snapshotUrl(url: string | null | undefined): string | null {
+    if (!url || typeof url !== 'string') return null;
+    if (url.startsWith('http')) return url;
+    const base = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+    return `${base}${url.startsWith('/') ? url : '/' + url}`;
   }
 
   private buildEventChart(data: { date: string; count: number }[]): void {

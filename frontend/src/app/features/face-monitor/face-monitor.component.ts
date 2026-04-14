@@ -79,7 +79,7 @@ interface FaceEvent {
           <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
             <div class="aspect-video bg-black flex items-center justify-center relative">
               @if (streaming()) {
-                <img #streamImg alt="live stream" class="w-full h-full object-contain" />
+                <canvas #streamCanvas class="w-full h-full object-contain"></canvas>
               } @else {
                 <div class="text-center" style="color: var(--text-muted);">
                   <mat-icon class="!text-5xl !w-12 !h-12 mb-2">videocam_off</mat-icon>
@@ -158,7 +158,7 @@ export class FaceMonitorComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
 
-  @ViewChild('streamImg') streamImg!: ElementRef<HTMLImageElement>;
+  @ViewChild('streamCanvas') streamCanvas?: ElementRef<HTMLCanvasElement>;
 
   pipelines = signal<PipelineResponse[]>([]);
   facePipelines = computed(() => this.pipelines().filter(pipelineSupportsFace));
@@ -217,10 +217,19 @@ export class FaceMonitorComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (blob: Blob) => {
-          if (!this.streamImg) return;
+          const canvas = this.streamCanvas?.nativeElement;
+          if (!canvas) return;
           const objectUrl = URL.createObjectURL(blob);
-          this.streamImg.nativeElement.src = objectUrl;
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 100);
+          const img = new Image();
+          img.onload = () => {
+            const ctx = canvas.getContext('2d');
+            if (canvas.width !== img.width) canvas.width = img.width;
+            if (canvas.height !== img.height) canvas.height = img.height;
+            ctx?.drawImage(img, 0, 0);
+            URL.revokeObjectURL(objectUrl);
+          };
+          img.onerror = () => URL.revokeObjectURL(objectUrl);
+          img.src = objectUrl;
         },
         error: () => this.streaming.set(false),
         complete: () => this.streaming.set(false),

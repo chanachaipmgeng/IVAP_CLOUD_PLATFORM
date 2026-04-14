@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { EventResponse } from '../../core/models';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-event-snapshot-dialog',
@@ -13,9 +14,9 @@ import { EventResponse } from '../../core/models';
     <h2 mat-dialog-title style="color: var(--text-primary);">Event Detail</h2>
     <mat-dialog-content>
       <div class="space-y-4">
-        @if (data.snapshot_url) {
+        @if (fullSnapshotUrl) {
           <div class="rounded-xl overflow-hidden cyber-border" style="background: #000;">
-            <img [src]="data.snapshot_url" alt="Detection Snapshot" class="w-full object-contain max-h-96" />
+            <img [src]="fullSnapshotUrl" alt="Detection Snapshot" class="w-full object-contain max-h-96" />
           </div>
         } @else {
           <div class="rounded-xl p-8 flex flex-col items-center gap-2" style="background: var(--bg-input); border: 1px solid var(--border-color);">
@@ -58,4 +59,12 @@ import { EventResponse } from '../../core/models';
 })
 export class EventSnapshotDialogComponent {
   data: EventResponse = inject(MAT_DIALOG_DATA);
+
+  get fullSnapshotUrl(): string | null {
+    const url = this.data.snapshot_url;
+    if (!url) return null;
+    if (url.startsWith('http')) return url;
+    const base = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+    return `${base}${url.startsWith('/') ? url : '/' + url}`;
+  }
 }

@@ -105,8 +105,8 @@
         @for (alarm of latestAlarms(); track alarm.id) {
           <div class="rounded-lg overflow-hidden cyber-border cursor-pointer group" style="background: var(--bg-input);">
             <div class="aspect-video flex items-center justify-center relative" style="background: #000;">
-              @if (alarm.snapshot_url) {
-                <img [src]="alarm.snapshot_url" alt="Detection" class="w-full h-full object-cover" />
+              @if (snapshotUrl(alarm.snapshot_url)) {
+                <img [src]="snapshotUrl(alarm.snapshot_url)" alt="Detection" class="w-full h-full object-cover" />
               } @else {
                 <mat-icon style="color: var(--text-muted); font-size: 24px; width: 24px; height: 24px;">image_not_supported</mat-icon>
               }

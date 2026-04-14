@@ -5,6 +5,8 @@ import {
   input,
   OnDestroy,
   signal,
+  ViewChild,
+  ElementRef,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -50,9 +52,7 @@ type PreviewUi = 'prompt' | 'spinner' | 'live';
       <div class="aspect-video bg-black flex items-center justify-center relative mx-3 mb-3 rounded-lg overflow-hidden min-h-[200px]">
         @switch (previewUi()) {
           @case ('live') {
-            @if (previewFrameUrl()) {
-              <img [src]="previewFrameUrl()!" alt="camera preview" class="w-full h-full object-contain" />
-            }
+            <canvas #streamCanvas class="w-full h-full object-contain"></canvas>
             <div class="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium"
                  style="background: rgba(239,68,68,0.85); color: white;">
               <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> LIVE
@@ -105,8 +105,9 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   companyId = input<string | undefined>(undefined);
   sectionTitle = input<string>('ทดสอบการเชื่อมต่อและพรีวิว');
 
+  @ViewChild('streamCanvas') streamCanvas?: ElementRef<HTMLCanvasElement>;
+
   previewUi = signal<PreviewUi>('prompt');
-  previewFrameUrl = signal<string | null>(null);
   previewRunning = computed(() => {
     const u = this.previewUi();
     return u === 'spinner' || u === 'live';
@@ -161,9 +162,19 @@ export class CameraStreamPreviewComponent implements OnDestroy {
               }
               this.previewUi.set('live');
               const u = URL.createObjectURL(blob);
-              const prev = this.previewFrameUrl();
-              if (prev) URL.revokeObjectURL(prev);
-              this.previewFrameUrl.set(u);
+              const img = new Image();
+              img.onload = () => {
+                const canvas = this.streamCanvas?.nativeElement;
+                if (canvas) {
+                  const ctx = canvas.getContext('2d');
+                  if (canvas.width !== img.width) canvas.width = img.width;
+                  if (canvas.height !== img.height) canvas.height = img.height;
+                  ctx?.drawImage(img, 0, 0);
+                }
+                URL.revokeObjectURL(u);
+              };
+              img.onerror = () => URL.revokeObjectURL(u);
+              img.src = u;
             },
             error: () => {
               this.clearFirstFrameTimer();
@@ -201,9 +212,6 @@ export class CameraStreamPreviewComponent implements OnDestroy {
     this.previewSub?.unsubscribe();
     this.previewSub = undefined;
     const sid = this.previewSessionId;
-    const url = this.previewFrameUrl();
-    if (url) URL.revokeObjectURL(url);
-    this.previewFrameUrl.set(null);
     this.previewUi.set('prompt');
     this.previewSessionId = null;
     if (callStopApi && sid) {

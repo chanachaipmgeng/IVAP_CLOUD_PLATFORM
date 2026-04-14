@@ -191,11 +191,19 @@ export class VideoWallComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (blob: Blob) => {
-          const el = document.getElementById(iid) as HTMLImageElement | null;
-          if (!el) return;
+          const canvas = document.getElementById(iid) as HTMLCanvasElement | null;
+          if (!canvas) return;
           const url = URL.createObjectURL(blob);
-          el.src = url;
-          setTimeout(() => URL.revokeObjectURL(url), 150);
+          const img = new Image();
+          img.onload = () => {
+            const ctx = canvas.getContext('2d');
+            if (canvas.width !== img.width) canvas.width = img.width;
+            if (canvas.height !== img.height) canvas.height = img.height;
+            ctx?.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+          };
+          img.onerror = () => URL.revokeObjectURL(url);
+          img.src = url;
         },
       });
   }
