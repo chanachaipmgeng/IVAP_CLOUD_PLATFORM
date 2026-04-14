@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,7 +15,7 @@ import { DatePipe } from '@angular/common';
 @Component({
   selector: 'app-company-management',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule, DatePipe],
+  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule, DatePipe, RouterLink],
   templateUrl: './company-management.component.html',
 })
 export class CompanyManagementComponent implements OnInit {

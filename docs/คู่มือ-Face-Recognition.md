@@ -48,6 +48,12 @@ curl -X POST "http://localhost:8000/api/v1/users/{user_id}/face/enroll" \
   -F "file=@photo.jpg"
 ```
 
+### ยกเลิกการลงทะเบียน (ล้าง embedding)
+
+- **API:** `DELETE /api/v1/users/{user_id}/face` (สิทธิ์ admin+) — ตั้ง `users.face_embedding` เป็น NULL
+- **UI:** หน้า **Users** — ปุ่มล้าง/รีเซ็ตใบหน้าเมื่อผู้ใช้มีสถานะ enrolled
+- **Superadmin:** จาก **Superadmin → Companies** ใช้เมนูไป **`/app/users?company_id=<uuid>`** แล้วจัดการผู้ใช้ของ tenant นั้นได้เหมือน company admin (รวมลงทะเบียนและล้าง embedding)
+
 ---
 
 ## 3. ตั้งค่า Pipeline สำหรับ Face Recognition
@@ -57,7 +63,7 @@ curl -X POST "http://localhost:8000/api/v1/users/{user_id}/face/enroll" \
 1. ไปที่ **Pipelines** → **Add Pipeline**
 2. เลือก **Camera** ที่ต้องการ
 3. เลือก **AI Model** ที่เป็นประเภท `insightface` หรือ `face_recognition`
-4. ตั้งค่า **Confidence / Target FPS** ในฟอร์ม และขยายแผง **Face &amp; event alerting** เพื่อตั้ง `face_alert_mode`, `event_threshold`, `face_threshold`, `event_cooldown_seconds` — ค่าอื่นใน `ai_config` (เช่น `models[]`) จะถูกเก็บเมื่อบันทึก
+4. ตั้งค่า **Confidence / Target FPS** ในฟอร์ม และขยายแผง **Face & event alerting** เพื่อตั้ง `face_alert_mode`, `event_threshold`, `face_threshold`, `event_cooldown_seconds` — ค่าอื่นใน `ai_config` (เช่น `models[]`) จะถูกเก็บเมื่อบันทึก
 
 หรือแก้ **AI Config** เป็น JSON โดยตรง (ตัวอย่าง):
 
@@ -106,6 +112,7 @@ curl -X POST "http://localhost:8000/api/v1/users/{user_id}/face/enroll" \
 
 ### Dashboard
 - สถิติรวม: total events, pending, cameras, pipelines
+- การ์ดสรุป **face events 24 ชั่วโมง** (`GET /events/faces` + `start_date`)
 - กราฟ events-by-day, events-by-type
 
 ---

@@ -7,6 +7,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ToastrService } from 'ngx-toastr';
 import { UserService } from '../../core/services/user.service';
+import { TokenService } from '../../core/services/token.service';
 import { UserResponse } from '../../core/models';
 
 @Component({
@@ -96,6 +97,7 @@ export class FaceEnrollDialogComponent {
   private userService = inject(UserService);
   private toastr = inject(ToastrService);
   private router = inject(Router);
+  private tokenService = inject(TokenService);
 
   @ViewChild('videoEl') videoRef!: ElementRef<HTMLVideoElement>;
   @ViewChild('canvasEl') canvasRef!: ElementRef<HTMLCanvasElement>;
@@ -219,7 +221,11 @@ export class FaceEnrollDialogComponent {
     this.revokeUrl(this.previewUrl());
     this.revokeUrl(this.capturedUrl());
     this.dialogRef.close(false);
-    void this.router.navigate(['/app', 'users', this.data.id, 'face']);
+    const q: Record<string, string> = {};
+    if (this.tokenService.getRole() === 'superadmin' && this.data.company_id) {
+      q['company_id'] = this.data.company_id;
+    }
+    void this.router.navigate(['/app', 'users', this.data.id, 'face'], { queryParams: q });
   }
 
   private stopCamera(): void {

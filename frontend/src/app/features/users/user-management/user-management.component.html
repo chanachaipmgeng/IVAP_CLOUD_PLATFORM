@@ -1,4 +1,12 @@
 <div class="space-y-6">
+  @if (superadminManagingCompany()) {
+    <div class="rounded-lg px-4 py-3 text-sm cyber-border" style="background: rgba(139, 92, 246, 0.08); border-color: rgba(139, 92, 246, 0.35); color: var(--text-secondary);">
+      <mat-icon class="!align-middle !text-lg mr-1" style="color: var(--accent-purple);">admin_panel_settings</mat-icon>
+      Superadmin: managing users and face data for company
+      <span class="font-mono text-xs ml-1" style="color: var(--accent-cyan);">{{ companyContextId() }}</span>
+      — use <strong class="text-[var(--text-primary)]">Clear face</strong> or enrollment actions as needed.
+    </div>
+  }
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
       <h1 class="text-2xl font-bold" style="color: var(--text-primary);">User Management</h1>

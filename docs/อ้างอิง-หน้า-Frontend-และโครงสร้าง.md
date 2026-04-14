@@ -9,13 +9,13 @@
 | Path | Guard | คำอธิบาย |
 |------|-------|-----------|
 | `/login` | — | เข้าสู่ระบบ |
-| `/superadmin/companies` | auth + superadmin | จัดการบริษัท |
+| `/superadmin/companies` | auth + superadmin | จัดการบริษัท — เมนูแถว **Manage members / face data** ไป **`/app/users?company_id=`** เพื่อให้ superadmin จัดการผู้ใช้และล้าง embedding ของ tenant นั้น |
 | `/superadmin/models` | auth + superadmin | โมเดล AI ระดับแพลตฟอร์ม |
 | `/superadmin/logs` | auth + superadmin | System Health (รวม proxy `/health/detailed`) |
 | `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
 | `/superadmin/observability` | auth + superadmin | สรุปคิว/Redis (เรียก `GET /superadmin/observability`) |
-| `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`**; คลิกการ์ด → **`EventDetailDialogComponent`** (snapshot + clip + payload) |
+| `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`**; การ์ดสรุป **face events 24h** (`listFaces` + `start_date`); คลิกการ์ด → **`EventDetailDialogComponent`** (snapshot + clip + payload) |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
 | `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline บนการ์ด (grid) / dialog (table); ทดสอบสตรีมใน Add/Edit dialog; โปรโตคอล **file** + อัปโหลด VOD; โปรโตคอล **browser** + คัดลอกลิงก์ ingest |
@@ -23,9 +23,9 @@
 | `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; ปุ่ม **info** เปิด **`EventDetailDialogComponent`** (สร้าง `EventResponse` จาก payload WS + **`event-detail-from-live.ts`**); toast + เสียงในเพจ (tenant layout **ไม่**ยิง toast/เสียงซ้ำเมื่ออยู่ path นี้ — ยังนับ badge) |
 | `/app/pipelines` | auth + tenant | Pipeline |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
-| `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** (`GET /events/faces`) + กรอง pipeline/status + คอลัมน์สรุปชื่อใบหน้า; รายละเอียดผ่าน **`EventDetailDialogComponent`** / **`EventDetailViewComponent`** (snapshot + **clip** + payload) |
-| `/app/users` | auth + tenant | จัดการผู้ใช้ |
-| `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม) |
+| `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** (`GET /events/faces`) + กรอง pipeline/status (ป้าย pipeline แสดง **กล้อง → โมเดล** จาก `PipelineResponse`) + คอลัมน์สรุปชื่อใบหน้า; รายละเอียดผ่าน **`EventDetailDialogComponent`** / **`EventDetailViewComponent`** (snapshot + **clip** + payload) |
+| `/app/users` | auth + tenant | จัดการผู้ใช้ — **superadmin** เข้าได้เมื่อ URL มี **`?company_id=`** (ดู `tenantGuard`); รองรับลงทะเบียนใบหน้า / **ล้าง embedding** (`DELETE /users/{id}/face`) |
+| `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม ngx-webcam) — superadmin ควรมี **`?company_id=`** เหมือนกัน |
 | `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า (สตรีม + log) |
 | `/app/settings` | auth + tenant | ตั้งค่าบริษัท — แท็บ Notifications, AI Thresholds และ **API Keys** (แสดงเมื่อ `company_admin` หรือ `superadmin` ที่มี `company_id`) |
 | `/app/live/:pipelineId` | auth + tenant | ดูสตรีมสดตาม pipeline |
@@ -35,7 +35,7 @@
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
 | `**` | — | 404 |
 
-Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ้งเตือนเรียลไทม์และ badge มักอยู่ที่ tenant layout
+Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ้งเตือนเรียลไทม์และ badge มักอยู่ที่ tenant layout; เมนู sidebar ของ tenant ใช้ **`NAV.*`** ผ่าน `ngx-translate` (`tenant-layout`)
 
 ---
 
@@ -45,9 +45,9 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 |----------|--------|
 | `core/models/` | interface ข้อมูล (user, event, pipeline, ai-studio, …) |
 | `core/services/` | เรียก API, WebSocket, token, export — รวม **`api-key.service`**, **`superadmin-platform.service`** (feature flags + audit logs) |
-| `core/guards/` | `authGuard`, `superadminGuard`, `tenantGuard` |
+| `core/guards/` | `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin เข้า `/app/**` ได้เฉพาะเมื่อมี query **`company_id`** เป็น UUID ที่ถูกต้อง (มิฉะนั้น redirect ไป `/superadmin/companies`) |
 | `core/interceptors/` | แนบ JWT |
-| **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` จาก API ให้ชี้ origin ที่ถูก (ไม่ให้ path `/snapshots/` ไปติด `localhost:4200` โดยไม่ตั้งใจ) |
+| **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` จาก API ให้ชี้ origin ที่ถูก; บน **localhost + API คนละพอร์ตกับ ng serve** ใช้ **`location.origin`** เพื่อให้สื่อผ่าน **`proxy.conf.json`** (`/snapshots`, `/clips`) แบบ same-origin |
 | `core/base/` | `base.component` (ถ้าใช้ร่วม) |
 | `layouts/` | shell หน้า superadmin / tenant |
 | `features/` | โมดูลตามหน้าจอ (lazy load) — กล้อง: `camera-list`, `camera-dialog`, `camera-stream-preview`, `camera-preview-dialog`, **`browser-camera-ingest`** |

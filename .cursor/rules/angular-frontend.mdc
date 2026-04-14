@@ -59,7 +59,7 @@ loadData(): void {
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls (e.g., in `DashboardComponent`) instead of a blank screen or "0" values.
 - **Video Streaming / MJPEG Rendering (Critical)**: ALWAYS use `@ViewChild('<canvas>')` and `ctx.drawImage` with "Double-Buffering" (loading via an offscreen `new Image()`) when displaying high-speed WebSocket `blob` streams. NEVER use `URL.createObjectURL(blob)` directly on an `<img>` `[src]` binding as it causes severe screen flickering and rapid memory bloat.
-- **Backend media URLs (`/snapshots`, `/clips`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** (and **`getApiOrigin()`** if needed) for `<img>` / `<video>` bindings — it prefers **`apiMediaOrigin`**, then **`staticUrl`**, then absolute **`apiUrl`** origin, then **`location.origin`** (Docker/nginx same host) or **`http://localhost:8000`** when `apiUrl` is a path and the app runs on **`ng serve` port 4200**. Do **not** bind raw API paths to `[src]` without resolution (browser will hit the SPA origin). **`map_image_url`** / floor plans may still use **`environment.staticUrl`** where applicable (`emap-location`).
+- **Backend media URLs (`/snapshots`, `/clips`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** (and **`getApiOrigin()`** if needed) for `<img>` / `<video>` bindings — it prefers **`apiMediaOrigin`**, then **`staticUrl`**, then absolute **`apiUrl`** origin; on **localhost dev** when the SPA origin differs from the API host (e.g. `ng serve` :4200 vs API :8000), it uses **`location.origin`** so media hits **`proxy.conf.json`** (`/snapshots`, `/clips`) same-origin. Do **not** bind raw API paths to `[src]` without resolution (browser will hit the SPA origin). **`map_image_url`** / floor plans may still use **`environment.staticUrl`** where applicable (`emap-location`).
 
 ## File Organization
 
@@ -69,7 +69,7 @@ loadData(): void {
 - `core/services/base-crud.service.ts` -- Generic list/get/create/update/delete patterns
 - `core/services/error-handler.service.ts` -- Centralized HTTP/toast error handling
 - `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
-- `core/guards/` -- `authGuard`, `superadminGuard`, `tenantGuard`
+- `core/guards/` -- `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin may enter **`/app/**`** only when the URL has a valid **`company_id`** query (UUID); otherwise redirect to **`/superadmin/companies`**. Tenant **Users** / **face enroll** flows pass **`company_id`** for superadmin (`UserDialogData`, full-page enroll route).
 - `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
 - `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
 - `features/` -- Lazy-loaded features with CRUD dialogs (all use Signals)

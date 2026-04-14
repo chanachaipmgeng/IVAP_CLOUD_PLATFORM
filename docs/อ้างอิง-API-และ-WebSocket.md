@@ -39,14 +39,25 @@
 
 | Method | Path | สิทธิ์โดยสรุป | คำอธิบาย |
 |--------|------|----------------|-----------|
-| GET | `/users` | company_admin / superadmin | รายการผู้ใช้ (tenant) |
+| GET | `/users` | company_admin / superadmin | รายการผู้ใช้ — **superadmin ต้องส่ง query `company_id`** (บังคับ); company_admin ใช้ `company_id` จาก JWT |
 | GET | `/users/{user_id}` | ล็อกอินแล้ว | รายละเอียด — ขึ้นกับนโยบายการเข้าถึงในโค้ด |
 | PUT | `/users/{user_id}` | admin+ | แก้ไข |
 | DELETE | `/users/{user_id}` | admin+ | ลบแบบ soft — ตั้ง `is_active = false` (ตาม `user_service`) |
-| POST | `/users/{user_id}/face` | admin+ | อัปโหลดรูปลงทะเบียนใบหน้า (embedding) |
+| POST | `/users/{user_id}/face` | admin+ | อัปโหลดรูปลงทะเบียนใบหน้า (embedding) — superadmin ใช้กับ user ใดก็ได้ |
 | POST | `/users/{user_id}/face/enroll` | admin+ | **alias** เดียวกับ `/face` |
+| DELETE | `/users/{user_id}/face` | admin+ | ล้าง **`face_embedding`** (ยกเลิกการลงทะเบียนใบหน้า); superadmin ใช้ข้ามบริษัทได้ |
 
 การตอบกลับรายการ/รายละเอียดผู้ใช้รวม **`has_face_enrolled`** (boolean)
+
+---
+
+## 3b. AI Models ต่อบริษัท (`/api/v1/ai-models`)
+
+| Method | Path | สิทธิ์ | คำอธิบาย |
+|--------|------|--------|-----------|
+| GET | `/ai-models` | company_admin / superadmin | รายการ `AIModel` ของบริษัท — superadmin ต้องมี query **`company_id`**; ถ้ายังไม่มีโมเดลประเภทใบหน้า (`insightface` / `face_recognition` / `face`) ระบบจะสร้างแถว **InsightFace Recognizer** (`buffalo_l`) อัตโนมัติครั้งแรกที่เรียก list (ดู `camera_service.list_ai_models`) |
+
+โมเดลระดับแพลตฟอร์มทั้งหมด (รวมสร้างด้วย superadmin) อยู่ที่ **`GET /superadmin/models`** — แต่ละแถวยังผูก `company_id` ตาม schema
 
 ---
 

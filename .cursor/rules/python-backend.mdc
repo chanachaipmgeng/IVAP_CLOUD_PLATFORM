@@ -16,8 +16,8 @@ Endpoints delegate to service functions. No business logic in routers.
 
 ## Service Files Map (18 services)
 
-- `user_service.py` -- User CRUD, auth, face image upload — **`FACE_ENROLL_ALWAYS_QUEUE`** หรือเมื่อ API ไม่มี InsightFace จะ **`enqueue_face_enroll_job`** → Redis **`ai_vision:face_enroll_queue`** (คืน `FaceEnrollQueued`); มิฉะนั้น `embedding_service` in-process. Responses use `UserResponse.from_user()` for `has_face_enrolled`
-- `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**, **`browser`** — สร้าง `browser://{uuid}` + **`RedisService.set_browser_feed_meta`**); **`save_uploaded_stream_file`**; create/update/delete accept optional **`redis`** for browser meta lifecycle
+- `user_service.py` -- User CRUD, auth, face image upload — **`FACE_ENROLL_ALWAYS_QUEUE`** หรือเมื่อ API ไม่มี InsightFace จะ **`enqueue_face_enroll_job`** → Redis **`ai_vision:face_enroll_queue`** (คืน `FaceEnrollQueued`); มิฉะนั้น `embedding_service` in-process; **`clear_face_embedding()`** + **`DELETE /users/{id}/face`**. **`GET /users`** — superadmin ต้องมี query **`company_id`**. Responses use `UserResponse.from_user()` for `has_face_enrolled`
+- `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**, **`browser`** — สร้าง `browser://{uuid}` + **`RedisService.set_browser_feed_meta`**); **`list_ai_models`** — ถ้ายังไม่มีโมเดลประเภทใบหน้า จะสร้างแถว InsightFace **`buffalo_l`** อัตโนมัติครั้งแรก; **`save_uploaded_stream_file`**; create/update/delete accept optional **`redis`** for browser meta lifecycle
 - **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id); **`upload_floor_plan()`** → disk under **`FLOOR_PLAN_DIR`**, sets **`map_image_url`**

@@ -239,20 +239,20 @@ pytest -v
 | Path                          | Guard              | Component                |
 |-------------------------------|---------------------|--------------------------|
 | `/login`                      | None               | Login page               |
-| `/superadmin/companies`       | auth + superadmin  | Company management       |
+| `/superadmin/companies`       | auth + superadmin  | Company management (+ link to `/app/users?company_id=` for tenant user/face ops) |
 | `/superadmin/models`          | auth + superadmin  | Global AI models         |
 | `/superadmin/logs`            | auth + superadmin  | System Health            |
 | `/superadmin/audit-logs`    | auth + superadmin  | Audit logs (table + filters) |
 | `/superadmin/feature-flags` | auth + superadmin  | Feature flags toggles    |
-| `/app/dashboard`              | auth + tenant      | Dashboard                |
+| `/app/dashboard`              | auth + tenant      | Dashboard (incl. face events 24h card) |
 | `/app/locations`              | auth + tenant      | Location list            |
 | `/app/cameras`                | auth + tenant      | Camera list              |
 | `/app/cameras/ingest/:feedId` | auth + tenant      | Browser camera JPEG → WS ingest |
 | `/app/pipelines`              | auth + tenant      | Pipeline list            |
 | `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
 | `/app/events`                 | auth + tenant      | Event history (All / Face recognition + filters) |
-| `/app/users`                  | auth + tenant      | User management          |
-| `/app/users/:id/face`         | auth + tenant      | Face enrollment (page)  |
+| `/app/users`                  | auth + tenant      | User management (superadmin needs `?company_id=`) |
+| `/app/users/:id/face`         | auth + tenant      | Face enrollment (page; superadmin: add `?company_id=`) |
 | `/app/face-monitor`           | auth + tenant      | Face monitor (stream+log)|
 | `/app/ai-studio/playground`   | auth + tenant      | Model Playground (test AI)|
 | `/app/ai-studio/datasets`     | auth + tenant      | Dataset Manager          |
@@ -290,14 +290,17 @@ pytest -v
 | Method | Endpoint                    | Access        | Description          |
 |--------|-----------------------------|---------------|----------------------|
 | POST   | `/api/v1/users`             | Admin+        | **Create user** (company_admin assigns to own company) |
-| GET    | `/api/v1/users`             | Admin+        | List users           |
+| GET    | `/api/v1/users`             | Admin+        | List users (**superadmin** must pass **`company_id`** query) |
 | GET    | `/api/v1/users/{id}`        | Any auth      | User detail          |
 | PUT    | `/api/v1/users/{id}`        | Admin+        | Update user          |
 | DELETE | `/api/v1/users/{id}`        | Admin+        | Soft delete          |
 | POST   | `/api/v1/users/{id}/face`   | Admin+        | Upload face image (enroll) |
 | POST   | `/api/v1/users/{id}/face/enroll` | Admin+   | Same as `/face` (alias) |
+| DELETE | `/api/v1/users/{id}/face`   | Admin+        | Clear `face_embedding` (un-enroll) |
 
 User list/detail responses include **`has_face_enrolled`** (boolean).
+
+**Company AI models:** `GET /api/v1/ai-models` — if the company has no face-type model yet, the API may auto-create a default **InsightFace** row on first list (see `camera_service.list_ai_models`).
 
 ### API Keys
 

@@ -1,5 +1,6 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -28,16 +29,42 @@ export class UserManagementComponent implements OnInit {
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
+
+  /** Tenant scope: company_admin uses JWT; superadmin uses ``?company_id=`` from Companies. */
+  companyContextId = signal<string | undefined>(undefined);
+
   users = signal<UserResponse[]>([]);
   total = signal(0);
   displayedColumns = ['full_name', 'email', 'role', 'face_status', 'is_active', 'actions'];
 
-  ngOnInit(): void { this.loadUsers(); }
+  ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
+      const q = pm.get('company_id')?.trim();
+      const role = this.tokenService.getRole();
+      const fromToken = this.tokenService.getCompanyId()?.trim() || undefined;
+      const id =
+        role === 'superadmin'
+          ? q || undefined
+          : fromToken ?? (q || undefined);
+      this.companyContextId.set(id);
+      this.loadUsers();
+    });
+  }
 
   loadUsers(): void {
-    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    const companyId = this.companyContextId();
+    if (!companyId) {
+      this.users.set([]);
+      this.total.set(0);
+      return;
+    }
     this.userService.list({ company_id: companyId }).subscribe({
-      next: (data) => { this.users.set(data.items); this.total.set(data.total); },
+      next: (data) => {
+        this.users.set(data.items);
+        this.total.set(data.total);
+      },
       error: (err) => this.toastr.error(err.error?.detail || 'Failed to load users', 'Error'),
     });
   }
@@ -51,8 +78,15 @@ export class UserManagementComponent implements OnInit {
   }
 
   openDialog(user?: UserResponse): void {
-    this.dialog.open(UserDialogComponent, { width: '500px', data: user ?? null })
-      .afterClosed().subscribe((result) => { if (result) this.loadUsers(); });
+    this.dialog
+      .open(UserDialogComponent, {
+        width: '500px',
+        data: { user: user ?? null, companyId: this.companyContextId() ?? null },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadUsers();
+      });
   }
 
   openFaceEnroll(user: UserResponse): void {
@@ -61,7 +95,17 @@ export class UserManagementComponent implements OnInit {
   }
 
   openFaceFullPage(user: UserResponse): void {
-    void this.router.navigate(['/app', 'users', user.id, 'face']);
+    const q = this.facePageQueryParams(user);
+    void this.router.navigate(['/app', 'users', user.id, 'face'], { queryParams: q });
+  }
+
+  /** Superadmin must keep ``company_id`` on face routes so tenantGuard allows the page. */
+  private facePageQueryParams(user: UserResponse): Record<string, string> {
+    if (this.tokenService.getRole() !== 'superadmin') {
+      return {};
+    }
+    const cid = user.company_id?.trim() || this.companyContextId()?.trim();
+    return cid ? { company_id: cid } : {};
   }
 
   clearFaceEmbedding(user: UserResponse): void {
@@ -86,5 +130,9 @@ export class UserManagementComponent implements OnInit {
     const columns = ['Name', 'Email', 'Role', 'Status'];
     const rows = this.users().map((u) => [u.full_name, u.email, u.role, u.is_active ? 'Active' : 'Inactive']);
     this.exportService.exportToPDF(columns, rows, 'users', 'User Report');
+  }
+
+  superadminManagingCompany(): boolean {
+    return this.tokenService.getRole() === 'superadmin' && !!this.companyContextId();
   }
 }
