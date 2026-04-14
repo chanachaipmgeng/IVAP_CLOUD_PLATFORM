@@ -7,7 +7,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import { browserIngestPath, parseBrowserFeedId } from '../../core/utils/browser-feed';
 import { CameraService } from '../../core/services/camera.service';
 import { LocationService } from '../../core/services/location.service';
 import { TokenService } from '../../core/services/token.service';
@@ -25,6 +27,7 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
     MatSelectModule,
     MatButtonModule,
     MatIconModule,
+    TranslateModule,
     CameraStreamPreviewComponent,
   ],
   template: `
@@ -42,11 +45,27 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
             <mat-option value="http">HTTP / HLS</mat-option>
             <mat-option value="gb28181">GB28181</mat-option>
             <mat-option value="file">File (uploaded VOD)</mat-option>
+            <mat-option value="browser">{{ 'CAMERAS.PROTOCOL_BROWSER' | translate }}</mat-option>
           </mat-select>
         </mat-form-field>
 
+        @if (form.get('protocol')?.value === 'browser') {
+          <p class="text-xs rounded-lg p-3 border border-cyan-900/30 m-0" style="color: var(--text-muted);">
+            {{ 'CAMERAS.BROWSER_STREAM_HINT' | translate }}
+          </p>
+          @if (browserFeedId()) {
+            <button mat-stroked-button type="button" class="!rounded-lg self-start" (click)="copyIngestLink()">
+              <mat-icon class="align-middle !text-lg">content_copy</mat-icon>
+              {{ 'CAMERAS.COPY_INGEST_LINK' | translate }}
+            </button>
+          }
+        }
+
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Stream URL</label>
-        <mat-form-field appearance="outline"><input matInput formControlName="stream_url" placeholder="rtsp://192.168.1.100:554/stream1"></mat-form-field>
+        <mat-form-field appearance="outline">
+          <input matInput formControlName="stream_url"
+                 [placeholder]="form.get('protocol')?.value === 'browser' ? 'browser://… (auto after save)' : 'rtsp://192.168.1.100:554/stream1'">
+        </mat-form-field>
 
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Location</label>
         <mat-form-field appearance="outline">
@@ -83,13 +102,15 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
         }
       </form>
 
-      <app-camera-stream-preview
-        #streamPreview
-        class="block mt-4"
-        [streamUrl]="previewStream()"
-        [protocol]="previewProtocol()"
-        [companyId]="companyIdForPreview()"
-      />
+      @if (previewProtocol() !== 'browser') {
+        <app-camera-stream-preview
+          #streamPreview
+          class="block mt-4"
+          [streamUrl]="previewStream()"
+          [protocol]="previewProtocol()"
+          [companyId]="companyIdForPreview()"
+        />
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
@@ -108,6 +129,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
   private locationService = inject(LocationService);
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   data: CameraResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
   uploadingVod = signal(false);
@@ -119,7 +141,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
 
   form = this.fb.nonNullable.group({
     name: [this.data?.name ?? '', Validators.required],
-    stream_url: [this.data?.stream_url ?? '', Validators.required],
+    stream_url: [this.data?.stream_url ?? ''],
     protocol: [this.data?.protocol ?? 'rtsp'],
     location_id: [this.data?.location_id ?? null],
     description: [this.data?.description ?? ''],
@@ -131,13 +153,54 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     this.locationService.list().subscribe({
       next: (locs: LocationResponse[]) => this.locations.set(locs),
     });
+    this.syncStreamUrlValidators();
+    let lastProtocol = this.form.get('protocol')?.value ?? 'rtsp';
     const syncPreviewInputs = (): void => {
       const v = this.form.getRawValue();
       this.previewStream.set(v.stream_url);
       this.previewProtocol.set(v.protocol);
     };
     syncPreviewInputs();
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(syncPreviewInputs);
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      const v = this.form.getRawValue();
+      if (v.protocol === 'browser' && lastProtocol !== 'browser') {
+        this.form.patchValue({ stream_url: '' }, { emitEvent: false });
+      }
+      lastProtocol = this.form.getRawValue().protocol;
+      this.syncStreamUrlValidators();
+      syncPreviewInputs();
+      if (this.form.get('protocol')?.value === 'browser') {
+        this.streamPreview?.stop();
+      }
+    });
+  }
+
+  /** UUID from ``browser://`` when editing a browser camera. */
+  browserFeedId(): string | null {
+    return parseBrowserFeedId(this.form.getRawValue().stream_url);
+  }
+
+  private syncStreamUrlValidators(): void {
+    const su = this.form.get('stream_url');
+    const p = this.form.get('protocol')?.value;
+    if (p === 'browser') {
+      su?.clearValidators();
+    } else {
+      su?.setValidators([Validators.required]);
+    }
+    su?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  copyIngestLink(): void {
+    const id = this.browserFeedId();
+    if (!id || typeof globalThis.location === 'undefined') return;
+    const url = `${globalThis.location.origin}${browserIngestPath(id)}`;
+    void navigator.clipboard.writeText(url).then(() => {
+      this.toastr.success(
+        this.translate.instant('CAMERAS.INGEST_LINK_COPIED'),
+        this.translate.instant('CAMERAS.TITLE'),
+      );
+    });
   }
 
   ngOnDestroy(): void {
@@ -150,7 +213,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     if (!file || !this.data) return;
     this.uploadingVod.set(true);
     this.cameraService.uploadStreamFile(this.data.id, file, this.companyIdForPreview()).subscribe({
-      next: (cam) => {
+      next: (cam: CameraResponse) => {
         this.form.patchValue({ stream_url: cam.stream_url, protocol: cam.protocol as any });
         this.previewStream.set(cam.stream_url);
         this.previewProtocol.set(cam.protocol);
@@ -200,6 +263,18 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     obs.subscribe({
       next: (result: CameraResponse) => {
         this.streamPreview?.stop();
+        if (result.protocol === 'browser') {
+          const fid = parseBrowserFeedId(result.stream_url);
+          if (fid && typeof globalThis.location !== 'undefined') {
+            const url = `${globalThis.location.origin}${browserIngestPath(fid)}`;
+            void navigator.clipboard.writeText(url).then(() => {
+              this.toastr.success(
+                this.translate.instant('CAMERAS.INGEST_LINK_COPIED'),
+                this.translate.instant('CAMERAS.TITLE'),
+              );
+            });
+          }
+        }
         this.toastr.success('Camera saved', 'Success');
         this.dialogRef.close(result);
       },

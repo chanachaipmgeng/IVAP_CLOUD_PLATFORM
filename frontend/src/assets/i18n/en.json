@@ -67,7 +67,23 @@
   "CAMERAS": {
     "TITLE": "Cameras",
     "ADD": "Add Camera",
-    "RTSP_URL": "RTSP URL"
+    "RTSP_URL": "RTSP URL",
+    "PROTOCOL_BROWSER": "Browser (phone / webcam)",
+    "BROWSER_STREAM_HINT": "After saving, open the ingest link on a phone or PC while logged in, allow the camera, then start the pipeline.",
+    "COPY_INGEST_LINK": "Copy ingest link",
+    "INGEST_LINK_COPIED": "Ingest link copied"
+  },
+  "BROWSER_INGEST": {
+    "TITLE": "Browser camera feed",
+    "BACK": "Back to cameras",
+    "HINT": "Allow camera access. JPEG frames are sent to the server while this page stays open. Start a pipeline for this camera to run AI on the feed.",
+    "START": "Start sending",
+    "STOP": "Stop",
+    "UNSUPPORTED": "This browser does not support camera capture.",
+    "NEED_HTTPS": "For camera access in production, serve the app over HTTPS (getUserMedia requires a secure context except on localhost).",
+    "CAMERA_DENIED": "Could not access the camera. Check permissions.",
+    "NOT_LOGGED_IN": "You must be logged in to send the feed.",
+    "WS_FAILED": "Could not open ingest connection. Check network and token."
   },
   "PIPELINES": {
     "TITLE": "Pipelines",

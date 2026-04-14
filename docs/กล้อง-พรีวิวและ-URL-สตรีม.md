@@ -43,7 +43,21 @@ MediaMTX มักแยก **พอร์ต/โปรโตคอล** ตา�
 
 ---
 
-## 4. โปรโตคอล `file` และอัปโหลด VOD
+## 4. โปรโตคอล `browser` (มือถือ / เว็บแคมผ่านเบราว์เซอร์)
+
+ใช้เมื่อไม่มี RTSP แต่ต้องการให้ผู้ใช้เปิดกล้องจากเบราว์เซอร์ (JWT เหมือนแอป — ไม่ใช่ลิงก์สาธารณะแบบไม่ล็อกอิน)
+
+1. **สร้างกล้อง** — `protocol: "browser"`, `stream_url` ว่างได้ → API สร้าง `stream_url` เป็น **`browser://{uuid}`** และเขียน meta ลง Redis **`ai_vision:browser_feed_meta:{uuid}`** (TTL 24 ชม.; ต่ออายุเมื่อเปิด WS ingest)
+2. **หน้า Ingest** — เปิด **`/app/cameras/ingest/{uuid}`** ขณะล็อกอิน → อนุญาตกล้อง → **Start sending** — ส่ง JPEG ทาง **`WS /api/v1/ws/browser-ingest/{uuid}?token=...`**
+3. **Pipeline** — Start pipeline ของกล้องนี้ตามปกติ — **Inference Worker** อ่านเฟรมจากคิว **`ai_vision:browser_ingest:{uuid}`** (`BRPOP`) แทน OpenCV RTSP; สตรีมผลลัพธ์ไป **`ai_vision:stream:{pipeline_id}`** เหมือนกล้องประเภทอื่น
+
+**ข้อจำกัด:** ใน production ควรใช้ **HTTPS + WSS** เพื่อให้ `getUserMedia` ทำงาน (ยกเว้น localhost) — ดู [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) §2.1
+
+**พรีวิวแบบ worker (RTSP)** กับกล้อง `browser` ไม่ใช้ใน dialog — UI ซ่อนบล็อกพรีวิว RTSP เมื่อเลือก protocol นี้
+
+---
+
+## 5. โปรโตคอล `file` และอัปโหลด VOD
 
 สำหรับทดสอบหรือแหล่งที่ไม่มี RTSP:
 
@@ -61,14 +75,14 @@ curl http://127.0.0.1:9997/v3/paths/list
 
 ---
 
-## 4. Worker — พฤติกรรมเมื่อเปิดสตรีมไม่ได้
+## 6. Worker — พฤติกรรมเมื่อเปิดสตรีมไม่ได้
 
 - ลองเปิดซ้ำจำกัดจำนวนครั้ง แล้ว **หยุดงาน** (ไม่ลูปทุก 2 วินาทีนาน ๆ)  
 - ลำดับการเปิด: สำหรับ `rtsp` / `http` / `https` จะลอง **`CAP_FFMPEG`** ก่อนเมื่อ build รองรับ
 
 ---
 
-## 5. เอกสารที่เกี่ยวข้อง
+## 7. เอกสารที่เกี่ยวข้อง
 
 - [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) — ตาราง endpoint + WebSocket  
 - [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) — Redis / Worker  

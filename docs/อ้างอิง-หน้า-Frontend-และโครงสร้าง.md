@@ -18,7 +18,8 @@
 | `/app/dashboard` | auth + tenant | แดชบอร์ด |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
-| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline บนการ์ด (grid) / dialog (table); ทดสอบสตรีมใน Add/Edit dialog; โปรโตคอล **file** + อัปโหลด VOD ผ่าน `CameraService.uploadStreamFile` |
+| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline บนการ์ด (grid) / dialog (table); ทดสอบสตรีมใน Add/Edit dialog; โปรโตคอล **file** + อัปโหลด VOD; โปรโตคอล **browser** + คัดลอกลิงก์ ingest |
+| `/app/cameras/ingest/:feedId` | auth + tenant | **ส่งภาพจากกล้องเบราว์เซอร์** — `getUserMedia` + JPEG ทาง WebSocket ไป `/ws/browser-ingest/{feedId}` (`BrowserCameraIngestComponent`) |
 | `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; toast + เสียงในเพจ (tenant layout **ไม่**ยิง toast/เสียงซ้ำเมื่ออยู่ path นี้ — ยังนับ badge) |
 | `/app/pipelines` | auth + tenant | Pipeline |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
@@ -48,7 +49,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — แจ
 | `core/interceptors/` | แนบ JWT |
 | `core/base/` | `base.component` (ถ้าใช้ร่วม) |
 | `layouts/` | shell หน้า superadmin / tenant |
-| `features/` | โมดูลตามหน้าจอ (lazy load) — กล้อง: `camera-list`, `camera-dialog`, `camera-stream-preview`, `camera-preview-dialog` |
+| `features/` | โมดูลตามหน้าจอ (lazy load) — กล้อง: `camera-list`, `camera-dialog`, `camera-stream-preview`, `camera-preview-dialog`, **`browser-camera-ingest`** |
 | `shared/components/` | UI ใช้ซ้ำ (skeleton, dialog, empty state, error pages, …) |
 
 **สไตล์:** `src/tailwind.css` นำเข้า Tailwind แยกจาก `styles.scss` — ลำดับใน `angular.json` ต้องใส่ Tailwind ก่อน SCSS

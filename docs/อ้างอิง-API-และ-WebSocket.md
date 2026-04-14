@@ -67,7 +67,7 @@
 
 | Method | Path | หมายเหตุ |
 |--------|------|-----------|
-| POST | `/cameras` | สร้างกล้อง (`stream_url`, `protocol`) — `protocol` รองรับ **`file`** สำหรับไฟล์วิดีโอบน Worker (หลังอัปโหลดผ่าน `stream-upload`) |
+| POST | `/cameras` | สร้างกล้อง (`stream_url`, `protocol`) — `protocol` รองรับ **`file`** (VOD หลัง `stream-upload`) และ **`browser`** (มือถือ/เว็บแคม: `stream_url` ว่างได้ → API สร้าง `browser://{uuid}` + meta Redis; ต้องมี **Redis** ใน `create_camera`) |
 | POST | `/cameras/batch` | นำเข้าเป็นกลุ่ม (เช่น CSV ตาม schema ที่ API กำหนด) |
 | GET | `/cameras` |
 | GET | `/cameras/{camera_id}` |
@@ -158,9 +158,10 @@
 |------|------------|
 | `/ws/stream/{pipeline_id}` | สตรีมเฟรมวิดีโอ (ไบนารี) — ตรวจสิทธิ์ pipeline ตามบริษัท; เฉพาะ `role=superadmin` เท่านั้นที่ข้าม company check ได้ |
 | `/ws/camera-preview/{session_id}` | พรีวิวกล้อง (ไบนารี JPEG ต่อเนื่อง) — ตรวจ meta ใน Redis ตาม `company_id` ใน JWT; superadmin อนุญาตเมื่อ session ยังมี meta |
+| `/ws/browser-ingest/{feed_id}` | **ส่ง** JPEG จากเบราว์เซอร์เข้าคิว Redis (`ai_vision:browser_ingest:{feed_id}`) — รับเฉพาะ **binary**; ตรวจ JWT + meta `ai_vision:browser_feed_meta:{feed_id}` (`company_id`, `camera_id`); superadmin ผ่านได้; worker pipeline `protocol=browser` ใช้ `BRPOP` จากคิวนี้ |
 | `/ws/events` | อีเวนต์ JSON แบบเรียลไทม์ |
 
-**หมายเหตุ:** `connectStream` ใน Angular มี auto-retry; **`connectCameraPreview`** ไม่ retry (กันยิง worker เมื่อ URL ผิด)
+**หมายเหตุ:** `connectStream` ใน Angular มี auto-retry; **`connectCameraPreview`** ไม่ retry (กันยิง worker เมื่อ URL ผิด). หน้า ingest กล้องเบราว์เซอร์ใช้ **`WebSocket` แบบตรง** (ไม่ผ่าน `WebSocketService` retry) — ดู `BrowserCameraIngestComponent`
 
 ---
 

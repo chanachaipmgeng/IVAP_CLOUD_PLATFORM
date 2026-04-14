@@ -17,7 +17,7 @@ Endpoints delegate to service functions. No business logic in routers.
 ## Service Files Map (18 services)
 
 - `user_service.py` -- User CRUD, auth, face image upload — **`FACE_ENROLL_ALWAYS_QUEUE`** หรือเมื่อ API ไม่มี InsightFace จะ **`enqueue_face_enroll_job`** → Redis **`ai_vision:face_enroll_queue`** (คืน `FaceEnrollQueued`); มิฉะนั้น `embedding_service` in-process. Responses use `UserResponse.from_user()` for `has_face_enrolled`
-- `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**); **`save_uploaded_stream_file`** สำหรับ **`POST /cameras/{id}/stream-upload`** → **`CAMERA_STREAMS_DIR`**
+- `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**, **`browser`** — สร้าง `browser://{uuid}` + **`RedisService.set_browser_feed_meta`**); **`save_uploaded_stream_file`**; create/update/delete accept optional **`redis`** for browser meta lifecycle
 - **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id); **`upload_floor_plan()`** → disk under **`FLOOR_PLAN_DIR`**, sets **`map_image_url`**
@@ -25,7 +25,7 @@ Endpoints delegate to service functions. No business logic in routers.
 - `setting_service.py` -- Company notification/AI config settings
 - `superadmin_service.py` -- Company management + global AI models
 - **`observability_service.py`** -- **`get_redis_observability()`** for **`GET /superadmin/observability`**
-- `redis_service.py` -- Pub/Sub, task queue, pipeline status cache
+- `redis_service.py` -- Pub/Sub, task queue, pipeline status cache, **browser ingest** (`push_browser_ingest_jpeg`, `browser_feed_meta_*`, list keys `ai_vision:browser_ingest:{feed_id}`)
 - `embedding_service.py` -- InsightFace face vector extraction (512-dim)
 - `notification_service.py` -- LINE Notify + Webhook dispatch
 - `event_consumer.py` -- Background task: subscribes Redis events, persists to DB (incl. clip_url), triggers notifications
@@ -67,7 +67,7 @@ Utility modules in `app/utils/`:
 
 ## Camera Model
 
-Camera uses `stream_url` (not `rtsp_url`) + `protocol` field (rtsp/rtmp/http/gb28181). Batch import via `POST /cameras/batch` accepts CSV.
+Camera uses `stream_url` + `protocol` (**rtsp/rtmp/http/gb28181/file/browser** — Pydantic patterns in `vision_schema.py`). **`app/utils/browser_feed.py`** parses `browser://` URLs. Batch import via `POST /cameras/batch` accepts CSV.
 
 ## Event Model
 

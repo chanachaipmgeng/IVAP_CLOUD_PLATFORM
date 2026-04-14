@@ -109,6 +109,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'cameras/ingest/:feedId',
+        loadComponent: () =>
+          import('./features/cameras/browser-camera-ingest.component').then(
+            (m) => m.BrowserCameraIngestComponent
+          ),
+      },
+      {
         path: 'pipelines',
         loadComponent: () =>
           import('./features/pipelines/pipeline-list.component').then(

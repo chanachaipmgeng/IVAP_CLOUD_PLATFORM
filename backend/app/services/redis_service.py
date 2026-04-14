@@ -1,3 +1,4 @@
+import json
 from collections.abc import AsyncIterator
 
 import redis.asyncio as aioredis
@@ -7,11 +8,23 @@ TASK_QUEUE_KEY = "ai_vision:task_queue"
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 PREVIEW_STREAM_PREFIX = "ai_vision:stream:preview:"
 CAMERA_PREVIEW_META_PREFIX = "ai_vision:camera_preview_meta:"
+BROWSER_FEED_META_PREFIX = "ai_vision:browser_feed_meta:"
+BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
+BROWSER_INGEST_MAX_FRAMES = 32
+BROWSER_FEED_META_TTL_SECONDS = 86400
 EVENT_CHANNEL = "ai_vision:events"
 
 
 def camera_preview_stream_channel(session_id: str) -> str:
     return f"{PREVIEW_STREAM_PREFIX}{session_id}"
+
+
+def browser_feed_meta_key(feed_id: str) -> str:
+    return f"{BROWSER_FEED_META_PREFIX}{feed_id}"
+
+
+def browser_ingest_queue_key(feed_id: str) -> str:
+    return f"{BROWSER_INGEST_QUEUE_PREFIX}{feed_id}"
 
 
 class RedisService:
@@ -88,3 +101,39 @@ class RedisService:
         if result:
             return result.decode() if isinstance(result, bytes) else result
         return None
+
+    # ── Browser camera ingest (phone / webcam → API WS → Redis list → worker) ──
+
+    async def set_browser_feed_meta(
+        self, feed_id: str, company_id: str, camera_id: str
+    ) -> None:
+        key = browser_feed_meta_key(feed_id)
+        await self._client.set(
+            key,
+            json.dumps({"company_id": company_id, "camera_id": camera_id}),
+            ex=BROWSER_FEED_META_TTL_SECONDS,
+        )
+
+    async def refresh_browser_feed_meta_ttl(self, feed_id: str) -> None:
+        await self._client.expire(
+            browser_feed_meta_key(feed_id), BROWSER_FEED_META_TTL_SECONDS
+        )
+
+    async def get_browser_feed_meta(self, feed_id: str) -> dict | None:
+        raw = await self._client.get(browser_feed_meta_key(feed_id))
+        if raw is None:
+            return None
+        text = raw.decode() if isinstance(raw, bytes) else raw
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            return None
+
+    async def delete_browser_feed_meta(self, feed_id: str) -> None:
+        await self._client.delete(browser_feed_meta_key(feed_id))
+        await self._client.delete(browser_ingest_queue_key(feed_id))
+
+    async def push_browser_ingest_jpeg(self, feed_id: str, jpeg_bytes: bytes) -> None:
+        q = browser_ingest_queue_key(feed_id)
+        await self._client.lpush(q, jpeg_bytes)
+        await self._client.ltrim(q, 0, BROWSER_INGEST_MAX_FRAMES - 1)

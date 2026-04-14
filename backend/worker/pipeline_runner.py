@@ -11,6 +11,8 @@ import cv2
 import numpy as np
 import redis.asyncio as aioredis
 
+from app.utils.browser_feed import parse_browser_feed_id
+
 from worker.config import get_worker_settings
 from worker.face_matcher import match_face, match_face_async
 from worker.models.yolo_detector import YOLODetector
@@ -33,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 EVENT_CHANNEL = "ai_vision:events"
+BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
 
 
 def resolve_model_path(model_path: str | None) -> str | None:
@@ -279,156 +282,333 @@ async def run_pipeline(
     reconnect_attempts = 0
     max_reconnect_attempts = 10
 
+    cap: cv2.VideoCapture | None = None
+    is_browser = (cam_proto or "").lower() == "browser"
+
+    async def _decode_browser_brpop(qkey: str, timeout: int = 1) -> np.ndarray | None:
+        br = await redis_client.brpop(qkey, timeout=timeout)
+        if br is None:
+            return None
+        raw = br[1]
+        b = raw if isinstance(raw, bytes) else bytes(raw)
+        return cv2.imdecode(np.frombuffer(b, dtype=np.uint8), cv2.IMREAD_COLOR)
+
     try:
-        while not stop_event.is_set():
-            cap = open_video_capture(rtsp_url, task.get("camera_protocol"))
-            if not cap.isOpened():
-                logger.error("Failed to open video stream: %s", rtsp_url)
-                reconnect_attempts += 1
-                if reconnect_attempts > max_reconnect_attempts:
-                    logger.error("Max reconnect attempts reached for pipeline %s, stopping", pipeline_id)
-                    await _publish_status("PIPELINE_ERROR")
-                    break
-                
-                delay = min(2 ** reconnect_attempts, 30)
-                logger.info("Reconnecting pipeline %s in %d seconds...", pipeline_id, delay)
-                await asyncio.sleep(delay)
-                continue
-
-            logger.info("Successfully opened stream for pipeline %s", pipeline_id)
-            reconnect_attempts = 0
-            error_count = 0
-            last_detections = []
-
-            while not stop_event.is_set():
-                ret, frame = cap.read()
-                if not ret:
-                    error_count += 1
-                    if error_count > 30:
-                        logger.warning("Too many read errors for pipeline %s, reconnecting...", pipeline_id)
-                        break
-                    await asyncio.sleep(0.1)
-                    continue
-
-                error_count = 0
-
-                if not stream_fps_limiter.should_process():
-                    continue
-
-                # Frame Skipping / Batch Processing logic
-                ran_ai = False
-                if ai_fps_limiter.should_process():
-                    last_detections = await _run_cascading_inference(loaded_models, frame, frame_count, task=task)
-                    last_detections = filter_detections_by_roi(last_detections, frame.shape, ai_config)
-                    ran_ai = True
-
-                annotated = draw_bounding_boxes(frame, last_detections)
-                frame_bytes = frame_to_bytes(annotated)
-
-                if clip_fps_limiter.should_process():
-                    clip_buffer.push(annotated.copy())
-
-                await redis_client.publish(stream_channel, frame_bytes)
-                frame_count += 1
-
-                if ran_ai and should_trigger_event(last_detections, ai_config):
-                    now = time.monotonic()
-                    identity_keys = set()
-                    for d in last_detections:
-                        if (d.get("label") or "").startswith("face"):
-                            identity_keys.add(d.get("matched_user_id") or "unknown")
-                    if not identity_keys:
-                        identity_keys.add("_general")
-
-                    new_identities = {
-                        k for k in identity_keys
-                        if now - last_event_times.get(k, 0) >= event_cooldown
-                    }
-                    if not new_identities:
-                        await asyncio.sleep(0)
+        if is_browser:
+            feed_id = parse_browser_feed_id(rtsp_url)
+            if not feed_id:
+                logger.error("Pipeline %s invalid browser stream_url", pipeline_id)
+                await _publish_status("PIPELINE_ERROR")
+            else:
+                qkey = f"{BROWSER_INGEST_QUEUE_PREFIX}{feed_id}"
+                logger.info("Pipeline %s browser ingest from %s", pipeline_id, qkey)
+                idle_since = time.monotonic()
+                last_detections: list[dict[str, Any]] = []
+                while not stop_event.is_set():
+                    frame = await _decode_browser_brpop(qkey, timeout=1)
+                    if frame is None:
+                        if time.monotonic() - idle_since > 30:
+                            logger.warning(
+                                "No browser frames for 30s pipeline %s", pipeline_id
+                            )
+                            idle_since = time.monotonic()
                         continue
-                    for k in new_identities:
-                        last_event_times[k] = now
+                    idle_since = time.monotonic()
 
-                    snapshot_url = None
-                    clip_url = None
+                    if not stream_fps_limiter.should_process():
+                        continue
 
-                    snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
-                    os.makedirs(snapshots_dir, exist_ok=True)
-                    snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
-                    snap_path = os.path.join(snapshots_dir, snap_filename)
-                    cv2.imwrite(snap_path, annotated)
-                    snapshot_url = f"/snapshots/{snap_filename}"
+                    ran_ai = False
+                    if ai_fps_limiter.should_process():
+                        last_detections = await _run_cascading_inference(
+                            loaded_models, frame, frame_count, task=task
+                        )
+                        last_detections = filter_detections_by_roi(
+                            last_detections, frame.shape, ai_config
+                        )
+                        ran_ai = True
 
-                    clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-                    os.makedirs(clips_dir, exist_ok=True)
-                    clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
-                    clip_path = os.path.join(clips_dir, clip_filename)
+                    annotated = draw_bounding_boxes(frame, last_detections)
+                    frame_bytes = frame_to_bytes(annotated)
 
-                    pre_frames = clip_buffer.get_frames()
-                    post_frames_needed = int(clip_post_seconds * clip_fps)
-                    post_frames: list[np.ndarray] = []
+                    if clip_fps_limiter.should_process():
+                        clip_buffer.push(annotated.copy())
 
-                    for _ in range(post_frames_needed):
-                        if stop_event.is_set():
-                            break
-                        ret_p, frame_p = cap.read()
-                        if not ret_p:
-                            break
-                        ann_p = draw_bounding_boxes(frame_p, last_detections)
-                        post_frames.append(ann_p)
-                        await redis_client.publish(stream_channel, frame_to_bytes(ann_p))
-                        await asyncio.sleep(1.0 / clip_fps)
+                    await redis_client.publish(stream_channel, frame_bytes)
+                    frame_count += 1
 
-                    all_clip_frames = pre_frames + post_frames
-                    if write_clip(all_clip_frames, clip_path, fps=clip_fps):
-                        clip_url = f"/clips/{clip_filename}"
-                    else:
-                        logger.warning("Failed to write video clip for pipeline %s", pipeline_id)
+                    if ran_ai and should_trigger_event(last_detections, ai_config):
+                        now = time.monotonic()
+                        identity_keys = set()
+                        for d in last_detections:
+                            if (d.get("label") or "").startswith("face"):
+                                identity_keys.add(d.get("matched_user_id") or "unknown")
+                        if not identity_keys:
+                            identity_keys.add("_general")
 
-                    has_face = any(
-                        d.get("algorithm_code") in ("insightface", "face_recognition", "face")
-                        or (d.get("label") or "").startswith("face")
-                        for d in last_detections
+                        new_identities = {
+                            k
+                            for k in identity_keys
+                            if now - last_event_times.get(k, 0) >= event_cooldown
+                        }
+                        if not new_identities:
+                            await asyncio.sleep(0)
+                            continue
+                        for k in new_identities:
+                            last_event_times[k] = now
+
+                        snapshot_url = None
+                        clip_url = None
+
+                        snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
+                        os.makedirs(snapshots_dir, exist_ok=True)
+                        snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
+                        snap_path = os.path.join(snapshots_dir, snap_filename)
+                        cv2.imwrite(snap_path, annotated)
+                        snapshot_url = f"/snapshots/{snap_filename}"
+
+                        clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+                        os.makedirs(clips_dir, exist_ok=True)
+                        clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
+                        clip_path = os.path.join(clips_dir, clip_filename)
+
+                        pre_frames = clip_buffer.get_frames()
+                        post_frames_needed = int(clip_post_seconds * clip_fps)
+                        post_frames: list[np.ndarray] = []
+
+                        for _ in range(post_frames_needed):
+                            if stop_event.is_set():
+                                break
+                            frame_p = await _decode_browser_brpop(qkey, timeout=2)
+                            if frame_p is None:
+                                break
+                            ann_p = draw_bounding_boxes(frame_p, last_detections)
+                            post_frames.append(ann_p)
+                            await redis_client.publish(
+                                stream_channel, frame_to_bytes(ann_p)
+                            )
+                            await asyncio.sleep(1.0 / clip_fps)
+
+                        all_clip_frames = pre_frames + post_frames
+                        if write_clip(all_clip_frames, clip_path, fps=clip_fps):
+                            clip_url = f"/clips/{clip_filename}"
+                        else:
+                            logger.warning(
+                                "Failed to write video clip for pipeline %s", pipeline_id
+                            )
+
+                        has_face = any(
+                            d.get("algorithm_code")
+                            in ("insightface", "face_recognition", "face")
+                            or (d.get("label") or "").startswith("face")
+                            for d in last_detections
+                        )
+                        evt_type = (
+                            "face_recognition"
+                            if has_face
+                            else derive_non_face_event_type(last_detections, model_type)
+                        )
+
+                        clean_dets = [
+                            {k: v for k, v in d.items() if k != "embedding"}
+                            for d in last_detections
+                        ]
+
+                        event_payload = {
+                            "pipeline_id": pipeline_id,
+                            "company_id": task.get("company_id"),
+                            "camera_id": task.get("camera_id"),
+                            "event_type": evt_type,
+                            "payload": {
+                                "detections": clean_dets,
+                                "frame_number": frame_count,
+                            },
+                            "confidence": max(
+                                (d.get("confidence", 0) for d in last_detections),
+                                default=0,
+                            ),
+                            "snapshot_url": snapshot_url,
+                            "clip_url": clip_url,
+                            "timestamp": datetime.now(timezone.utc).isoformat(),
+                        }
+                        await redis_client.publish(
+                            EVENT_CHANNEL, json.dumps(event_payload)
+                        )
+
+                    await asyncio.sleep(0)
+        else:
+            while not stop_event.is_set():
+                cap = open_video_capture(rtsp_url, task.get("camera_protocol"))
+                if not cap.isOpened():
+                    logger.error("Failed to open video stream: %s", rtsp_url)
+                    reconnect_attempts += 1
+                    if reconnect_attempts >= max_reconnect_attempts:
+                        logger.error(
+                            "Max reconnect attempts reached for pipeline %s, stopping",
+                            pipeline_id,
+                        )
+                        await _publish_status("PIPELINE_ERROR")
+                        break
+
+                    delay = min(2**reconnect_attempts, 30)
+                    logger.info(
+                        "Reconnecting pipeline %s in %d seconds...",
+                        pipeline_id,
+                        delay,
                     )
-                    evt_type = (
-                        "face_recognition"
-                        if has_face
-                        else derive_non_face_event_type(last_detections, model_type)
-                    )
+                    await asyncio.sleep(delay)
+                    continue
 
-                    # Strip large embedding arrays before publishing
-                    clean_dets = [
-                        {k: v for k, v in d.items() if k != "embedding"}
-                        for d in last_detections
-                    ]
+                logger.info("Successfully opened stream for pipeline %s", pipeline_id)
+                reconnect_attempts = 0
+                error_count = 0
+                last_detections = []
 
-                    event_payload = {
-                        "pipeline_id": pipeline_id,
-                        "company_id": task.get("company_id"),
-                        "camera_id": task.get("camera_id"),
-                        "event_type": evt_type,
-                        "payload": {
-                            "detections": clean_dets,
-                            "frame_number": frame_count,
-                        },
-                        "confidence": max(
-                            (d.get("confidence", 0) for d in last_detections), default=0
-                        ),
-                        "snapshot_url": snapshot_url,
-                        "clip_url": clip_url,
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                    }
-                    await redis_client.publish(EVENT_CHANNEL, json.dumps(event_payload))
+                while not stop_event.is_set():
+                    ret, frame = cap.read()
+                    if not ret:
+                        error_count += 1
+                        if error_count > 30:
+                            logger.warning(
+                                "Too many read errors for pipeline %s, reconnecting...",
+                                pipeline_id,
+                            )
+                            break
+                        await asyncio.sleep(0.1)
+                        continue
 
-                await asyncio.sleep(0)
+                    error_count = 0
 
-            cap.release()
+                    if not stream_fps_limiter.should_process():
+                        continue
+
+                    ran_ai = False
+                    if ai_fps_limiter.should_process():
+                        last_detections = await _run_cascading_inference(
+                            loaded_models, frame, frame_count, task=task
+                        )
+                        last_detections = filter_detections_by_roi(
+                            last_detections, frame.shape, ai_config
+                        )
+                        ran_ai = True
+
+                    annotated = draw_bounding_boxes(frame, last_detections)
+                    frame_bytes = frame_to_bytes(annotated)
+
+                    if clip_fps_limiter.should_process():
+                        clip_buffer.push(annotated.copy())
+
+                    await redis_client.publish(stream_channel, frame_bytes)
+                    frame_count += 1
+
+                    if ran_ai and should_trigger_event(last_detections, ai_config):
+                        now = time.monotonic()
+                        identity_keys = set()
+                        for d in last_detections:
+                            if (d.get("label") or "").startswith("face"):
+                                identity_keys.add(d.get("matched_user_id") or "unknown")
+                        if not identity_keys:
+                            identity_keys.add("_general")
+
+                        new_identities = {
+                            k
+                            for k in identity_keys
+                            if now - last_event_times.get(k, 0) >= event_cooldown
+                        }
+                        if not new_identities:
+                            await asyncio.sleep(0)
+                            continue
+                        for k in new_identities:
+                            last_event_times[k] = now
+
+                        snapshot_url = None
+                        clip_url = None
+
+                        snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
+                        os.makedirs(snapshots_dir, exist_ok=True)
+                        snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
+                        snap_path = os.path.join(snapshots_dir, snap_filename)
+                        cv2.imwrite(snap_path, annotated)
+                        snapshot_url = f"/snapshots/{snap_filename}"
+
+                        clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+                        os.makedirs(clips_dir, exist_ok=True)
+                        clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
+                        clip_path = os.path.join(clips_dir, clip_filename)
+
+                        pre_frames = clip_buffer.get_frames()
+                        post_frames_needed = int(clip_post_seconds * clip_fps)
+                        post_frames: list[np.ndarray] = []
+
+                        for _ in range(post_frames_needed):
+                            if stop_event.is_set():
+                                break
+                            ret_p, frame_p = cap.read()
+                            if not ret_p:
+                                break
+                            ann_p = draw_bounding_boxes(frame_p, last_detections)
+                            post_frames.append(ann_p)
+                            await redis_client.publish(
+                                stream_channel, frame_to_bytes(ann_p)
+                            )
+                            await asyncio.sleep(1.0 / clip_fps)
+
+                        all_clip_frames = pre_frames + post_frames
+                        if write_clip(all_clip_frames, clip_path, fps=clip_fps):
+                            clip_url = f"/clips/{clip_filename}"
+                        else:
+                            logger.warning(
+                                "Failed to write video clip for pipeline %s", pipeline_id
+                            )
+
+                        has_face = any(
+                            d.get("algorithm_code")
+                            in ("insightface", "face_recognition", "face")
+                            or (d.get("label") or "").startswith("face")
+                            for d in last_detections
+                        )
+                        evt_type = (
+                            "face_recognition"
+                            if has_face
+                            else derive_non_face_event_type(last_detections, model_type)
+                        )
+
+                        clean_dets = [
+                            {k: v for k, v in d.items() if k != "embedding"}
+                            for d in last_detections
+                        ]
+
+                        event_payload = {
+                            "pipeline_id": pipeline_id,
+                            "company_id": task.get("company_id"),
+                            "camera_id": task.get("camera_id"),
+                            "event_type": evt_type,
+                            "payload": {
+                                "detections": clean_dets,
+                                "frame_number": frame_count,
+                            },
+                            "confidence": max(
+                                (d.get("confidence", 0) for d in last_detections),
+                                default=0,
+                            ),
+                            "snapshot_url": snapshot_url,
+                            "clip_url": clip_url,
+                            "timestamp": datetime.now(timezone.utc).isoformat(),
+                        }
+                        await redis_client.publish(
+                            EVENT_CHANNEL, json.dumps(event_payload)
+                        )
+
+                    await asyncio.sleep(0)
+
+                if cap is not None:
+                    cap.release()
+                    cap = None
 
     except asyncio.CancelledError:
         logger.info("Pipeline %s cancelled", pipeline_id)
     finally:
-        if 'cap' in locals() and cap.isOpened():
+        if cap is not None and cap.isOpened():
             cap.release()
         for entry in loaded_models.values():
             m = entry.get("model")

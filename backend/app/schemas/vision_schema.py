@@ -1,8 +1,12 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from app.utils.browser_feed import parse_browser_feed_id
+
+_PROTOCOL_PATTERN = r"^(rtsp|rtmp|http|gb28181|file|browser)$"
 
 
 # ── Company ──
@@ -63,24 +67,45 @@ class LocationResponse(BaseModel):
 
 class CameraCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    stream_url: str = Field(min_length=1)
-    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181|file)$")
+    stream_url: str = Field(default="", max_length=2048)
+    protocol: str = Field(default="rtsp", pattern=_PROTOCOL_PATTERN)
     description: str | None = None
     company_id: UUID
     location_id: UUID | None = None
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
 
+    @model_validator(mode="after")
+    def _validate_stream_url_for_protocol(self) -> Self:
+        if self.protocol != "browser" and not self.stream_url.strip():
+            raise ValueError("stream_url is required unless protocol is browser")
+        if self.protocol == "browser" and self.stream_url.strip():
+            if parse_browser_feed_id(self.stream_url.strip()) is None:
+                raise ValueError(
+                    "For protocol browser, leave stream_url empty or use browser://<uuid>"
+                )
+        return self
+
 
 class CameraUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     stream_url: str | None = None
-    protocol: str | None = Field(default=None, pattern=r"^(rtsp|rtmp|http|gb28181|file)$")
+    protocol: str | None = Field(default=None, pattern=_PROTOCOL_PATTERN)
     description: str | None = None
     location_id: UUID | None = None
     is_active: bool | None = None
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    @model_validator(mode="after")
+    def _validate_browser_stream_url(self) -> Self:
+        if self.protocol == "browser" and self.stream_url is not None and self.stream_url.strip():
+            if parse_browser_feed_id(self.stream_url.strip()) is None:
+                raise ValueError("stream_url must be browser://<uuid> for protocol browser")
+        if self.protocol is not None and self.protocol != "browser":
+            if self.stream_url is not None and not self.stream_url.strip():
+                raise ValueError("stream_url cannot be empty for this protocol")
+        return self
 
 
 class CameraPreviewStartRequest(BaseModel):

@@ -213,3 +213,24 @@ async def test_upload_camera_stream_file(
     data = resp.json()
     assert data["protocol"] == "file"
     assert str(cid) in data["stream_url"]
+
+
+@pytest.mark.asyncio
+async def test_create_browser_camera(
+    client: AsyncClient, superadmin_user: User, test_company
+):
+    headers = get_auth_headers(superadmin_user)
+    response = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "Phone Cam",
+            "stream_url": "",
+            "protocol": "browser",
+            "company_id": str(test_company.id),
+        },
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["protocol"] == "browser"
+    assert data["stream_url"].startswith("browser://")

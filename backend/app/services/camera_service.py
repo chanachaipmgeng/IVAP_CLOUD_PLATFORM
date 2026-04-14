@@ -1,7 +1,8 @@
 import os
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
+import redis.asyncio as aioredis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +15,12 @@ from app.schemas.vision_schema import (
     AIModelUpdate,
     CameraCreate,
     CameraUpdate,
+)
+from app.services.redis_service import RedisService
+from app.utils.browser_feed import (
+    format_browser_stream_url,
+    is_browser_protocol,
+    parse_browser_feed_id,
 )
 
 
@@ -29,7 +36,12 @@ def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
 
 # ── Camera CRUD ──
 
-async def create_camera(db: AsyncSession, data: CameraCreate, user: User) -> Camera:
+async def create_camera(
+    db: AsyncSession,
+    data: CameraCreate,
+    user: User,
+    redis: aioredis.Redis | None = None,
+) -> Camera:
     company_id = _resolve_company_id(user, data.company_id)
 
     if data.location_id:
@@ -44,12 +56,27 @@ async def create_camera(db: AsyncSession, data: CameraCreate, user: User) -> Cam
                 detail="Location not found or does not belong to this company"
             )
 
+    stream_url = (data.stream_url or "").strip()
+    protocol = data.protocol
+    if is_browser_protocol(protocol):
+        if not stream_url:
+            stream_url = format_browser_stream_url(uuid4())
+        else:
+            parsed = parse_browser_feed_id(stream_url)
+            if not parsed:
+                raise BadRequestException(detail="Invalid browser stream_url")
+            stream_url = format_browser_stream_url(UUID(parsed))
+        if redis is None:
+            raise BadRequestException(
+                detail="Redis is required to register a browser camera feed"
+            )
+
     camera = Camera(
         company_id=company_id,
         location_id=data.location_id,
         name=data.name,
-        stream_url=data.stream_url,
-        protocol=data.protocol,
+        stream_url=stream_url if is_browser_protocol(protocol) else data.stream_url.strip(),
+        protocol=protocol,
         description=data.description,
         map_pos_x=data.map_pos_x,
         map_pos_y=data.map_pos_y,
@@ -57,6 +84,14 @@ async def create_camera(db: AsyncSession, data: CameraCreate, user: User) -> Cam
     db.add(camera)
     await db.flush()
     await db.refresh(camera)
+
+    if is_browser_protocol(protocol) and redis is not None:
+        feed_id = parse_browser_feed_id(camera.stream_url)
+        if feed_id:
+            await RedisService(redis).set_browser_feed_meta(
+                feed_id, str(company_id), str(camera.id)
+            )
+
     return camera
 
 
@@ -80,21 +115,72 @@ async def list_cameras(db: AsyncSession, company_id: UUID) -> list[Camera]:
 
 
 async def update_camera(
-    db: AsyncSession, camera_id: UUID, data: CameraUpdate, company_id: UUID
+    db: AsyncSession,
+    camera_id: UUID,
+    data: CameraUpdate,
+    company_id: UUID,
+    redis: aioredis.Redis | None = None,
 ) -> Camera:
     camera = await get_camera(db, camera_id, company_id)
+    old_feed_id = (
+        parse_browser_feed_id(camera.stream_url)
+        if is_browser_protocol(camera.protocol)
+        else None
+    )
+
     update_data = data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(camera, field, value)
+
+    if is_browser_protocol(camera.protocol):
+        parsed = parse_browser_feed_id((camera.stream_url or "").strip())
+        if not parsed:
+            camera.stream_url = format_browser_stream_url(uuid4())
+        else:
+            camera.stream_url = format_browser_stream_url(UUID(parsed))
+        if redis is None:
+            raise BadRequestException(
+                detail="Redis is required when protocol is browser"
+            )
+
     await db.flush()
     await db.refresh(camera)
+
+    new_feed_id = (
+        parse_browser_feed_id(camera.stream_url)
+        if is_browser_protocol(camera.protocol)
+        else None
+    )
+    if redis is not None:
+        svc = RedisService(redis)
+        if old_feed_id and (
+            new_feed_id != old_feed_id or not is_browser_protocol(camera.protocol)
+        ):
+            await svc.delete_browser_feed_meta(old_feed_id)
+        if new_feed_id and is_browser_protocol(camera.protocol):
+            await svc.set_browser_feed_meta(
+                new_feed_id, str(company_id), str(camera.id)
+            )
+
     return camera
 
 
-async def delete_camera(db: AsyncSession, camera_id: UUID, company_id: UUID) -> None:
+async def delete_camera(
+    db: AsyncSession,
+    camera_id: UUID,
+    company_id: UUID,
+    redis: aioredis.Redis | None = None,
+) -> None:
     camera = await get_camera(db, camera_id, company_id)
+    old_feed_id = (
+        parse_browser_feed_id(camera.stream_url)
+        if is_browser_protocol(camera.protocol)
+        else None
+    )
     await db.delete(camera)
     await db.flush()
+    if redis is not None and old_feed_id:
+        await RedisService(redis).delete_browser_feed_meta(old_feed_id)
 
 
 CAMERA_STREAMS_DIR = os.environ.get("CAMERA_STREAMS_DIR", "/app/camera_streams")

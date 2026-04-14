@@ -87,7 +87,7 @@ loadData(): void {
 ## Service Map (representative)
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
-- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**); **`uploadStreamFile(cameraId, file)`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`** for worker-backed preview (no pipeline)
+- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`**; ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
 - `websocket.service` -- `connectStream` + `connectEvents` (auto-reconnect); **`connectCameraPreview(sessionId)`** — single WS, **no retry** (avoid hammering worker on bad URLs)
 - `export.service` -- Excel + PDF export
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
@@ -114,12 +114,13 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`**; **file/VOD upload** เมื่อเลือก protocol `file`), **`CameraPreviewDialogComponent`** (table-row preview), **`PipelineDialogComponent`** (cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval + **smart crop**; **ROI** สี่เหลี่ยม + **polygon canvas**; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`** except when protocol **`browser`**; **file/VOD** + **`browser`** hint + copy ingest link; **`core/utils/browser-feed`**), **`CameraPreviewDialogComponent`**, **`PipelineDialogComponent`** (cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval + **smart crop**; **ROI** สี่เหลี่ยม + **polygon canvas**; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
 
 ## Cameras page (`/app/cameras`)
 
 - **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; table: `MatDialog` preview; `onViewModeChange` clears inline preview
 - **`CameraStreamPreviewComponent`** — shared preview UI + API/WS logic (`input()` for `streamUrl`, `protocol`, `companyId`)
+- **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
 
 ## Design System
 

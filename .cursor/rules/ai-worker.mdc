@@ -25,7 +25,7 @@ Both run on GPU (CUDA 12.8 + PyTorch nightly).
 - `main.py` -- Inference Worker entry point, Redis BLPOP consumer, manages active pipeline tasks + **`camera_preview_start` / `camera_preview_stop`** tasks + **`process_face_enroll_tasks`** (face enrollment queue) + heartbeat
 - **`camera_preview_runner.py`** -- Preview-only loop (no AI): OpenCV capture → JPEG publish to **`ai_vision:stream:preview:{session_id}`**; gives up after repeated `isOpened()` failures; prefers **`CAP_FFMPEG`** for rtsp/http/https when available
 - `training_worker.py` -- Training Worker entry point, BLPOP from `ai_vision:training_queue`, runs YOLO training with progress updates
-- `pipeline_runner.py` -- Multi-protocol capture loop (**รวม `file` / path บน disk**), **ROI rect + polygon** กรอง detection, **smart crop cascade** ระหว่างขั้นใน `models[]`, inference + snapshot/clip + frame publishing; อีเวนต์รวม **`camera_id`**
+- `pipeline_runner.py` -- Multi-protocol capture loop (**`file`**, **`browser`** = Redis `BRPOP` from `ai_vision:browser_ingest:{feed_id}` + `cv2.imdecode`, no `VideoCapture`), **ROI rect + polygon**, **smart crop cascade** in `models[]`, inference + snapshot/clip + frame publishing; **`resolve_model_path()`** maps legacy `/models/...` to `MODELS_DIR`; อีเวนต์รวม **`camera_id`**
 - `config.py` -- `WorkerSettings` via pydantic-settings (`extra="ignore"` to tolerate shared `.env`)
 - `utils.py` -- Frame encoding, bounding box drawing (OpenCV; green bbox for known faces, red for unknown), `FPSLimiter`, `FrameRingBuffer` (pre-event frame buffer for clip recording), `write_clip()` (MP4 writer), **`pick_best_bbox_for_crop`**, **`crop_frame_around_bbox`**, **`offset_detection_bboxes`**, ROI helpers, **`derive_non_face_event_type()`** (non-face `event_type` from strongest detection’s `algorithm_code` + safe fallback)
 - `face_matcher.py` -- pgvector nearest-neighbor match (`psycopg2` pool + `<=>` distance) scoped by `company_id`; `match_face()` (sync) and `match_face_async()` (uses `ThreadPoolExecutor` + `run_in_executor`) both return matched user id/name or None. Pipeline uses `match_face_async()` to avoid blocking the event loop.
@@ -35,7 +35,7 @@ Both run on GPU (CUDA 12.8 + PyTorch nightly).
 ## Task Flow
 
 1. `main.py` calls `BLPOP` on `ai_vision:task_queue`
-2. **Pipeline tasks:** `action` `start`/`stop`, `pipeline_id`, `company_id`, **`camera_id`**, `camera_stream_url`, `camera_protocol` (**`file`** = path บน container), `model_type`, `model_path`, `ai_config`
+2. **Pipeline tasks:** `action` `start`/`stop`, `pipeline_id`, `company_id`, **`camera_id`**, `camera_stream_url`, `camera_protocol` (**`file`** = path on container; **`browser`** = `browser://{uuid}` matching ingest queue), `model_type`, `model_path`, `ai_config`
 3. On pipeline `start`: spawns `asyncio.Task` running `pipeline_runner.run_pipeline()`
 4. On pipeline `stop`: sets `asyncio.Event` to exit
 5. **Camera preview tasks (no pipeline):** `action` **`camera_preview_start`** / **`camera_preview_stop`** with `preview_session_id`, `stream_url` (start only) — runs `run_camera_preview()` in `camera_preview_runner.py`
@@ -78,7 +78,7 @@ Worker supports multiple models per pipeline via `ai_config.models[]` array:
 
 ## Multi-Protocol Support
 
-Worker reads `camera_stream_url` from task. OpenCV `VideoCapture` natively supports RTSP, RTMP, and HTTP; **`protocol: file`** ใช้ path ไฟล์วิดีโอบน **`CAMERA_STREAMS_DIR`** (ต้อง mount เดียวกับที่ API อัปโหลด). GB28181 requires separate SIP integration.
+Worker reads `camera_stream_url` + `camera_protocol` from task. OpenCV `VideoCapture` for RTSP/RTMP/HTTP; **`protocol: file`** uses on-disk path under **`CAMERA_STREAMS_DIR`**. **`protocol: browser`** skips `VideoCapture` and pulls JPEG bytes from Redis list (**`BRPOP`**). GB28181 requires separate SIP integration.
 
 ## Device Selection
 

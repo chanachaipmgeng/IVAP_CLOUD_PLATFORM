@@ -44,7 +44,8 @@
 | `alembic/` | migration |
 | `scripts/` | seed, seed_mockup, seed_algorithms |
 | `tests/` | pytest (**108** tests, หลายไฟล์ `test_*.py`) |
-| `worker/` | inference + training + `pipeline_runner`, `face_matcher`, `models/` |
+| `worker/` | inference + training + `pipeline_runner` (รวม **`protocol=browser`** ingest loop), `face_matcher`, `app.utils.browser_feed` (import จาก worker) |
+| `models/` (ราก repo) | น้ำหนัก `.pt` — mount เข้า worker เป็น **`/app/models_store`**; seed mockup ลงทะเบียนเฉพาะไฟล์ที่มีจริง |
 | `Dockerfile` | API image |
 | `Dockerfile.worker` / `Dockerfile.worker.cpu` | Worker images |
 | `requirements*.txt` | แยก API vs worker GPU/CPU |

@@ -14,7 +14,7 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 - **AI Inference Worker**: Separate GPU process at `backend/worker/main.py` consuming Redis task queue (with Heartbeat, Frame Skipping, Auto-reconnect)
 - **AI Training Worker**: Separate GPU process at `backend/worker/training_worker.py` for YOLO model fine-tuning via `ai_vision:training_queue`
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
-- **Cache/Queue**: Redis 7 (Pub/Sub for video streaming incl. **camera preview** `ai_vision:stream:preview:{session_id}`, task queue for workers, FastAPI cache)
+- **Cache/Queue**: Redis 7 (Pub/Sub for video streaming incl. **camera preview** `ai_vision:stream:preview:{session_id}`; **browser camera** lists `ai_vision:browser_ingest:{feed_id}` + meta `ai_vision:browser_feed_meta:{feed_id}`; task queue for workers, FastAPI cache)
 - **Monitoring**: Prometheus + Grafana integrated in Docker Compose
 
 ## Event Pipeline (Critical Data Flow)
@@ -54,7 +54,7 @@ Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (
 
 **Model weights on host:** `worker` and `training-worker` bind **`./models:/app/models_store`** (folder `models/` at repo root; `.pt` files gitignored). `AIModel.file_path` values such as `/app/models_store/smoking_detection.pt` resolve inside the container. (Legacy named Docker volume `ai_models` was replaced by this bind mount.)
 
-Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras, expanded per-company **AI models** including IVAP-style weights under `/app/models_store/`, pipelines with optional `ai_config.models[]` cascade e.g. fire + smoke paths), `seed_algorithms.py` (119 algorithms).
+Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras; **YOLO `AIModel` rows are created only for `.pt` files present** in repo `models/` → `/app/models_store` in container; catalog entries without files are skipped; InsightFace `buffalo_l` still seeded; pipelines adapt cascade paths to existing weights), `seed_algorithms.py` (119 algorithms).
 
 CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector+redis services, Frontend build, Docker image builds on main. Backup/restore scripts at `scripts/backup.sh` and `scripts/restore.sh`.
 
@@ -66,7 +66,7 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
 - `frontend/src/app/core/` -- Models (7+), services (incl. user face enroll, ai-studio, **api-key.service**, **superadmin-platform.service**), `base/base.component.ts`, `services/base-crud.service.ts`, `services/error-handler.service.ts`, guards, interceptors
 - `frontend/src/app/shared/components/` -- skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
-- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, **`video-wall/`** (กริด + sidebar events), **`locations/emap-location`** (`/app/locations/:id/map`), AI Studio (Playground รูป+วิดีโอ, Datasets, Training), **superadmin/** (`audit-logs`, `feature-flags`, **`observability`**, companies, models, system-logs), **settings/** (notifications, AI thresholds, **API Keys** tab + `api-key-created-dialog`)
+- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, **`video-wall/`**, **`locations/emap-location`**, **cameras/** (`browser-camera-ingest` route), AI Studio (Playground, Datasets, Training), **superadmin/** (`audit-logs`, `feature-flags`, **`observability`**, companies, models, system-logs), **settings/** (notifications, AI thresholds, **API Keys** tab + `api-key-created-dialog`)
 - `backend/app/` -- FastAPI (routers under `api/v1/endpoints/`, 18+ services, models incl. `ApiKey`)
 - `backend/app/middlewares/` -- RequestID, structured logging, API headers, security headers
 - `backend/worker/main.py` -- Inference Worker (multi-model cascading, face matching via `face_matcher.py`, snapshot/clip saving)
@@ -94,7 +94,7 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 ## Key Conventions
 
 - UUID primary keys, JSONB config, pgvector Vector(512) for face embeddings
-- Camera model uses `stream_url` + `protocol` (**rtsp/rtmp/http/gb28181/file**). **`file`**: อัปโหลด VOD ผ่าน **`POST /cameras/{id}/stream-upload`** → volume **`camera_streams`** (API + worker mount เดียวกัน). **Camera preview** (registration UI): API `POST /cameras/preview/start` + WS `/ws/camera-preview/{id}` + worker `camera_preview_runner` — URL must be reachable from **worker** (e.g. MediaMTX RTSP or HLS `.m3u8`, not browser-only WebRTC pages)
+- Camera model uses `stream_url` + `protocol` (**rtsp/rtmp/http/gb28181/file/browser**). **`file`**: อัปโหลด VOD ผ่าน **`POST /cameras/{id}/stream-upload`** → volume **`camera_streams`**. **`browser`**: `stream_url` = `browser://{uuid}`; frames from phone/webcam via **`WS /ws/browser-ingest/{uuid}`** (JWT) → Redis list; worker `pipeline_runner` **BRPOP** + `imdecode` instead of OpenCV RTSP. **Camera preview** (RTSP test in UI): `POST /cameras/preview/start` + WS `/ws/camera-preview/{id}` + worker `camera_preview_runner` — URL must be reachable from **worker** (not browser-only WebRTC pages)
 - **E-Map:** `locations.map_image_url` + `cameras.map_pos_x/y`; API **`POST /locations/{id}/floor-plan`**; static **`/floor-plans/*`**
 - **Pipeline ROI:** **`roi_rect`** หรือ **`roi_polygon`** (ไม่พร้อมกัน) ใน `ai_config`; worker กรอง detection; **smart crop** (`crop_from_previous` ฯลฯ) ใน `models[]` (`validate_pipeline_ai_config`)
 - Event model tracks **`camera_id`** (nullable FK), `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`

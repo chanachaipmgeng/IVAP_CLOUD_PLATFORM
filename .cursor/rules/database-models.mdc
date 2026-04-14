@@ -19,7 +19,7 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 - `tenant.py` -- `Company`, `Location` (optional **`map_image_url`** for E-Map floor plan)
 - `user.py` -- `User` with optional `face_embedding = Vector(512)` (pgvector); enrollment via API + `embedding_service`
-- `vision.py` -- `Camera` (**`map_pos_x` / `map_pos_y`** on floor plan), `AIModel`, `Pipeline`
+- `vision.py` -- `Camera` (`stream_url` + **`protocol`** รวม **`browser`** → `browser://{uuid}`; **`map_pos_x` / `map_pos_y`**), `AIModel`, `Pipeline`
 - `event.py` -- `Event` (optional **`camera_id`** FK → `cameras`)
 - `setting.py` -- `CompanySetting`
 - `algorithm.py` -- `AlgorithmDefinition` (algorithm storehouse)

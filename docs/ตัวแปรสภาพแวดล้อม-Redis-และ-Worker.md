@@ -78,6 +78,8 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 | `ai_vision:training_progress:{job_id}` | ความคืบหน้าฝึก (Redis key) |
 | `ai_vision:events` | **Pub/Sub** — worker publish อีเวนต์; API consume |
 | `ai_vision:stream:{pipeline_id}` | คำนำหน้า Pub/Sub สตรีมเฟรม (ตาม `STREAM_CHANNEL_PREFIX`) |
+| `ai_vision:browser_feed_meta:{feed_id}` | JSON `{company_id, camera_id}` — ยืนยันสิทธิ์ **WS browser-ingest**; TTL 86400 วินาที (ต่ออายุเมื่อเชื่อมต่อ) |
+| `ai_vision:browser_ingest:{feed_id}` | **List** — JPEG bytes จากเบราว์เซอร์ (`LPUSH` + `LTRIM` จำกัดความยาว); worker pipeline `protocol=browser` ใช้ **`BRPOP`** |
 | `ai_vision:pipeline_status:{pipeline_id}` | สถานะ pipeline ในแคช |
 | `ai_vision:worker_heartbeat:{worker_id}` | heartbeat worker |
 
@@ -116,7 +118,7 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 |--------|--------|
 | `pgdata` | ข้อมูล PostgreSQL |
 | `redisdata` | ข้อมูล Redis |
-| `ai_models` | โมเดลที่ worker / training โหลด |
+| (bind mount) | **`./models` → `/app/models_store`** บน **worker** และ **training-worker** — ไฟล์ `.pt` บนโฮสต์ (ไม่ใช่ named volume `ai_models`) |
 | `snapshots`, `clips` | ภาพและคลิปจากอีเวนต์ |
 | `datasets` | ชุดภาพ AI Studio |
 | `playground` | ไฟล์ชั่วคราว playground (ถ้ามี) |

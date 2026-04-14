@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.dependencies import get_db
 from app.core.security import decode_access_token
+from app.models.user import UserRole
 from app.models.vision import Camera, Pipeline
 from app.services import camera_preview_service
 from app.services.redis_service import RedisService
@@ -45,6 +46,59 @@ async def _verify_pipeline_access(
         return str(pipeline.camera.company_id) == company_id
 
     return False
+
+
+async def _verify_browser_feed_access(
+    redis_client, feed_id: UUID, company_id: str | None, role: str | None
+) -> bool:
+    svc = RedisService(redis_client)
+    meta = await svc.get_browser_feed_meta(str(feed_id))
+    if meta is None:
+        return False
+    if role == UserRole.SUPERADMIN.value:
+        return True
+    if company_id is None:
+        return False
+    return str(meta.get("company_id")) == str(company_id)
+
+
+@router.websocket("/browser-ingest/{feed_id}")
+async def browser_ingest_frames(websocket: WebSocket, feed_id: UUID):
+    """Receive JPEG bytes from mobile/webcam; push to Redis list for the inference worker."""
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    role = payload.get("role")
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    allowed = await _verify_browser_feed_access(
+        redis_client, feed_id, company_id, role
+    )
+    if not allowed:
+        await websocket.close(code=4003, reason="Invalid or unknown browser feed")
+        return
+
+    await websocket.accept()
+
+    redis_svc = RedisService(redis_client)
+    await redis_svc.refresh_browser_feed_meta_ttl(str(feed_id))
+    fid = str(feed_id)
+
+    try:
+        while True:
+            data = await websocket.receive_bytes()
+            if len(data) < 10:
+                continue
+            await redis_svc.push_browser_ingest_jpeg(fid, data)
+    except WebSocketDisconnect:
+        pass
 
 
 @router.websocket("/stream/{pipeline_id}")

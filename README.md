@@ -71,7 +71,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── dashboard/            #   Command center with ECharts
 │   │   │   ├── superadmin/           #   Companies, global models, system health, observability, audit-logs, feature-flags
 │   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
-│   │   │   ├── cameras/              #   Camera management (protocol `file` + VOD upload)
+│   │   │   ├── cameras/              #   Camera management (`file` + VOD, **`browser`** ingest `/app/cameras/ingest/:feedId`)
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop (ROI polygon + cascade smart crop in dialog)
 │   │   │   ├── events/               #   Event history + Excel/PDF export
 │   │   │   ├── users/                #   User management + face enroll dialog + face-enrollment page
@@ -247,6 +247,7 @@ pytest -v
 | `/app/dashboard`              | auth + tenant      | Dashboard                |
 | `/app/locations`              | auth + tenant      | Location list            |
 | `/app/cameras`                | auth + tenant      | Camera list              |
+| `/app/cameras/ingest/:feedId` | auth + tenant      | Browser camera JPEG → WS ingest |
 | `/app/pipelines`              | auth + tenant      | Pipeline list            |
 | `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
 | `/app/events`                 | auth + tenant      | Event history (All / Face recognition + filters) |
@@ -344,6 +345,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 |----------|--------------------------------------|-------------------------------|
 | WS       | `/api/v1/ws/stream/{pipeline_id}`    | Live video stream (frames)    |
 | WS       | `/api/v1/ws/camera-preview/{session_id}` | Camera preview JPEG stream (no pipeline) — after `POST /cameras/preview/start` |
+| WS       | `/api/v1/ws/browser-ingest/{feed_id}` | Upload JPEG frames from browser (camera `protocol=browser`; JWT + Redis meta) |
 | WS       | `/api/v1/ws/events`                  | Real-time event notifications |
 
 ### Health & metrics

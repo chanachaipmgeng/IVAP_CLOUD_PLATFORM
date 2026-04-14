@@ -31,15 +31,17 @@ def _resolve(user: User, company_id: UUID | None = None) -> UUID:
 async def create_camera(
     data: CameraCreate,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
-    return await camera_service.create_camera(db, data, current_user)
+    return await camera_service.create_camera(db, data, current_user, redis=redis)
 
 
 @router.post("/batch", response_model=list[CameraResponse], status_code=201)
 async def batch_import_cameras(
     file: UploadFile,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
     if not file.filename or not file.filename.endswith('.csv'):
@@ -64,7 +66,7 @@ async def batch_import_cameras(
             description=row.get('description', '').strip() or None,
             company_id=company_id,
         )
-        cam = await camera_service.create_camera(db, data, current_user)
+        cam = await camera_service.create_camera(db, data, current_user, redis=redis)
         cameras.append(cam)
 
     if not cameras:
@@ -161,11 +163,12 @@ async def update_camera(
     camera_id: UUID,
     data: CameraUpdate,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
     company_id: UUID | None = None,
 ):
     return await camera_service.update_camera(
-        db, camera_id, data, _resolve(current_user, company_id)
+        db, camera_id, data, _resolve(current_user, company_id), redis=redis
     )
 
 
@@ -173,9 +176,10 @@ async def update_camera(
 async def delete_camera(
     camera_id: UUID,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
     company_id: UUID | None = None,
 ):
     await camera_service.delete_camera(
-        db, camera_id, _resolve(current_user, company_id)
+        db, camera_id, _resolve(current_user, company_id), redis=redis
     )
