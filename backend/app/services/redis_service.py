@@ -45,7 +45,7 @@ class RedisService:
                     yield message["data"]
         finally:
             await pubsub.unsubscribe(channel)
-            await pubsub.aclose()
+            await pubsub.close()
 
     async def subscribe_camera_preview(self, session_id: str) -> AsyncIterator[bytes]:
         channel = camera_preview_stream_channel(session_id)
@@ -57,7 +57,7 @@ class RedisService:
                     yield message["data"]
         finally:
             await pubsub.unsubscribe(channel)
-            await pubsub.aclose()
+            await pubsub.close()
 
     # ── Event Notifications Pub/Sub ──
 
@@ -74,7 +74,7 @@ class RedisService:
                     yield data.decode() if isinstance(data, bytes) else data
         finally:
             await pubsub.unsubscribe(EVENT_CHANNEL)
-            await pubsub.aclose()
+            await pubsub.close()
 
     # ── Pipeline Status Cache ──
 

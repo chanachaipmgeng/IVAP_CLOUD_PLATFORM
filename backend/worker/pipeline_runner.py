@@ -234,6 +234,21 @@ async def run_pipeline(
         pipeline_id, rtsp_url, cam_proto, model_type,
     )
 
+    async def _publish_status(status_str: str) -> None:
+        try:
+            ev = {
+                "pipeline_id": pipeline_id,
+                "company_id": task.get("company_id"),
+                "event_type": status_str,
+                "payload": {},
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+            await redis_client.publish(EVENT_CHANNEL, json.dumps(ev))
+        except Exception as e:
+            logger.error("Failed to publish %s event: %s", status_str, e)
+
+    await _publish_status("PIPELINE_STARTED")
+
     try:
         loaded_models = _load_models(task)
     except Exception:
@@ -272,6 +287,7 @@ async def run_pipeline(
                 reconnect_attempts += 1
                 if reconnect_attempts > max_reconnect_attempts:
                     logger.error("Max reconnect attempts reached for pipeline %s, stopping", pipeline_id)
+                    await _publish_status("PIPELINE_ERROR")
                     break
                 
                 delay = min(2 ** reconnect_attempts, 30)
@@ -418,4 +434,5 @@ async def run_pipeline(
             m = entry.get("model")
             if m and hasattr(m, "unload"):
                 m.unload()
+        await _publish_status("PIPELINE_STOPPED")
         logger.info("Pipeline %s stopped after %d frames", pipeline_id, frame_count)
