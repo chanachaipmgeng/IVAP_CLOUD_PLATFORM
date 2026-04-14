@@ -14,7 +14,7 @@
                 <mat-option value="">— {{ 'VIDEO_WALL.OFF' | translate }} —</mat-option>
                 @for (p of pipelines(); track p.id) {
                   <mat-option [value]="p.id" [disabled]="p.status !== 'running'">
-                    {{ p.id.slice(0, 8) }} · {{ p.status }}
+                    {{ slotPipelineLabel(p) }}
                   </mat-option>
                 }
               </mat-select>

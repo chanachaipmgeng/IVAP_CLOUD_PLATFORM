@@ -75,6 +75,16 @@ export class VideoWallComponent implements OnInit {
     return `video-wall-slot-${i}`;
   }
 
+  /** Slot dropdown: human-readable label + status. */
+  slotPipelineLabel(p: PipelineResponse): string {
+    const name =
+      p.camera_name && p.model_name
+        ? `${p.camera_name} → ${p.model_name}`
+        : p.camera_name || p.model_name || p.id.slice(0, 8);
+    const st = p.status === 'running' ? this.translate.instant('PIPELINES.RUNNING') : this.translate.instant('PIPELINES.STOPPED');
+    return `${name} · ${st}`;
+  }
+
   ngOnInit(): void {
     try {
       this.alertSound = new Audio('assets/sounds/alert.mp3');

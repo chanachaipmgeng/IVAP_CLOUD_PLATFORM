@@ -122,4 +122,10 @@ export interface PipelineResponse {
   updated_at: string;
   /** Primary AIModel.model_type from API (face monitor filter). */
   model_type?: string | null;
+  /** Denormalized for list/detail UI (requires API eager load). */
+  camera_name?: string | null;
+  camera_protocol?: string | null;
+  camera_stream_url?: string | null;
+  model_name?: string | null;
+  location_name?: string | null;
 }

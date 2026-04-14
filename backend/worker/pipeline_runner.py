@@ -35,6 +35,24 @@ STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 EVENT_CHANNEL = "ai_vision:events"
 
 
+def resolve_model_path(model_path: str | None) -> str | None:
+    """Map legacy DB paths to the worker volume (Compose: ./models -> MODELS_DIR)."""
+    if model_path is None:
+        return None
+    raw = str(model_path).strip()
+    if not raw:
+        return None
+    settings = get_worker_settings()
+    base = settings.MODELS_DIR.rstrip("/")
+    if raw.startswith("/models/"):
+        rel = raw.removeprefix("/models/").lstrip("/")
+        return os.path.join(base, rel) if rel else base
+    if raw.startswith("/app/models/") and not raw.startswith(f"{base}/"):
+        rel = raw.removeprefix("/app/models/").lstrip("/")
+        return os.path.join(base, rel) if rel else base
+    return raw
+
+
 def open_video_capture(stream_url: str, protocol: str | None) -> cv2.VideoCapture:
     """Open RTSP/HTTP/file-like sources; ``protocol=file`` uses filesystem path inside the worker."""
     proto = (protocol or "rtsp").lower()
@@ -62,9 +80,12 @@ def _load_single_model(
 ):
     settings = get_worker_settings()
     dev = device or settings.WORKER_DEVICE
+    resolved = resolve_model_path(model_path)
+    if resolved != model_path and model_path:
+        logger.info("Resolved model path %s -> %s", model_path, resolved)
     if model_type in ("yolov8", "yolo", "object_detection", "yolov8_pose"):
         detector = YOLODetector(
-            model_path=model_path,
+            model_path=resolved,
             confidence=confidence,
             nms_threshold=nms,
             device=dev,
@@ -72,7 +93,7 @@ def _load_single_model(
         detector.load()
         return detector
     elif model_type in ("insightface", "face_recognition", "face"):
-        recognizer = FaceRecognizer(model_path=model_path, device=dev)
+        recognizer = FaceRecognizer(model_path=resolve_model_path(model_path), device=dev)
         recognizer.load()
         return recognizer
     elif model_type == "custom_logic":
@@ -213,7 +234,15 @@ async def run_pipeline(
         pipeline_id, rtsp_url, cam_proto, model_type,
     )
 
-    loaded_models = _load_models(task)
+    try:
+        loaded_models = _load_models(task)
+    except Exception:
+        logger.exception(
+            "Pipeline %s failed to load models (model_path=%s)",
+            pipeline_id,
+            task.get("model_path"),
+        )
+        return
 
     target_fps = ai_config.get("target_fps", 15)
     ai_fps = ai_config.get("ai_fps", 5)  # Run AI at lower FPS to save GPU

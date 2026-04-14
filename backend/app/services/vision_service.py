@@ -15,10 +15,13 @@ from app.utils.pipeline_ai_config import validate_pipeline_ai_config
 
 
 async def _pipeline_for_api_response(db: AsyncSession, pipeline_id: UUID) -> Pipeline:
-    """Reload pipeline with relations so ``PipelineResponse.model_type`` does not lazy-load."""
+    """Reload pipeline with relations so ``PipelineResponse`` denormalized fields do not lazy-load."""
     result = await db.execute(
         select(Pipeline)
-        .options(selectinload(Pipeline.ai_model), selectinload(Pipeline.camera))
+        .options(
+            selectinload(Pipeline.ai_model),
+            selectinload(Pipeline.camera).selectinload(Camera.location),
+        )
         .where(Pipeline.id == pipeline_id)
     )
     return result.scalar_one()
@@ -74,7 +77,10 @@ async def get_pipeline(
 ) -> Pipeline:
     result = await db.execute(
         select(Pipeline)
-        .options(selectinload(Pipeline.camera), selectinload(Pipeline.ai_model))
+        .options(
+            selectinload(Pipeline.camera).selectinload(Camera.location),
+            selectinload(Pipeline.ai_model),
+        )
         .where(Pipeline.id == pipeline_id)
     )
     pipeline = result.scalar_one_or_none()
@@ -88,7 +94,10 @@ async def get_pipeline(
 async def list_pipelines(db: AsyncSession, company_id: UUID) -> list[Pipeline]:
     result = await db.execute(
         select(Pipeline)
-        .options(selectinload(Pipeline.ai_model))
+        .options(
+            selectinload(Pipeline.ai_model),
+            selectinload(Pipeline.camera).selectinload(Camera.location),
+        )
         .join(Camera)
         .where(Camera.company_id == company_id)
         .order_by(Pipeline.created_at.desc())

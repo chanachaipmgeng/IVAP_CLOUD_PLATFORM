@@ -59,7 +59,8 @@ export class WebSocketService {
   connectStream(pipelineId: string): Observable<Blob> {
     return this.createWebSocketObservable<Blob>(() => {
       const token = this.tokenService.getToken();
-      return `${environment.wsUrl}/stream/${pipelineId}?token=${token}`;
+      const q = encodeURIComponent(token ?? '');
+      return `${environment.wsUrl}/stream/${pipelineId}?token=${q}`;
     }, 'blob');
   }
 
@@ -93,7 +94,7 @@ export class WebSocketService {
   connectEvents(): Observable<Record<string, unknown>> {
     return this.createWebSocketObservable<Record<string, unknown>>(() => {
       const token = this.tokenService.getToken();
-      return `${environment.wsUrl}/events?token=${token}`;
+      return `${environment.wsUrl}/events?token=${encodeURIComponent(token ?? '')}`;
     });
   }
 }

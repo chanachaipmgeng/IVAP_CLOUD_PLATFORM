@@ -13,7 +13,7 @@ Creates:
   - 4 Regular Users (2 per company)
   - 6 Locations (3 per company)
   - 8 Cameras (4 per company, mixed protocols)
-  - 10+ AI Models (per-company list incl. InsightFace)
+  - AI Models: YOLO weights only for files present in repo ../models; InsightFace buffalo_l; optional future weights listed in catalog but skipped until present
   - 8 Pipelines (4 per company; includes running face_recognition pipeline)
   - 24+ Events (incl. face_recognition samples for Events UI)
 """
@@ -21,6 +21,7 @@ Creates:
 import asyncio
 import random
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -38,6 +39,43 @@ from app.models.setting import CompanySetting
 import app.models  # noqa: F401
 
 DEFAULT_PASSWORD = hash_password("password123")
+
+# Repo root …/AI_VISION/models — same folder Docker mounts as /app/models_store on the worker
+_REPO_MODELS_DIR = Path(__file__).resolve().parent.parent.parent / "models"
+_MODEL_WEIGHT_SUFFIXES = frozenset({".pt", ".pth", ".onnx", ".engine"})
+
+
+def _list_repo_model_weight_filenames() -> set[str]:
+    if not _REPO_MODELS_DIR.is_dir():
+        return set()
+    return {
+        p.name
+        for p in _REPO_MODELS_DIR.iterdir()
+        if p.is_file() and p.suffix.lower() in _MODEL_WEIGHT_SUFFIXES
+    }
+
+
+def _models_store_path(filename: str) -> str:
+    return f"/app/models_store/{filename}"
+
+
+# (display_name, model_type, filename_under_models/, version, config) — YOLO rows are seeded only if filename exists on disk
+_YOLO_MODEL_CATALOG: list[tuple[str, str, str, str, dict]] = [
+    ("PPE Compliance Model", "yolov8", "ppe_detection.pt", "2.1", {"classes": ["helmet", "vest", "gloves"]}),
+    ("Smoking Detection (IVAP)", "yolov8", "smoking_detection.pt", "1.0", {"classes": ["smoking", "cigarette"]}),
+    ("Smoke Detection (IVAP)", "yolov8", "smoke_detection.pt", "1.0", {"classes": ["smoke"]}),
+    ("Fall Detection (IVAP)", "yolov8", "fall_detection.pt", "1.0", {"classes": ["fall", "person_fall"]}),
+    ("YOLOv8 Person Detector", "yolov8", "yolov8n.pt", "8.0", {"classes": ["person"]}),
+    ("Intrusion Detection v3", "yolov8", "yolov8s.pt", "3.0", {"classes": ["person", "vehicle"]}),
+]
+
+
+def _yolo_seed_rows_for_repo(existing: set[str]) -> list[tuple[str, str, str, str, dict]]:
+    rows: list[tuple[str, str, str, str, dict]] = []
+    for name, mtype, fname, ver, cfg in _YOLO_MODEL_CATALOG:
+        if fname in existing:
+            rows.append((name, mtype, _models_store_path(fname), ver, cfg))
+    return rows
 
 
 async def seed_mockup() -> None:
@@ -164,30 +202,33 @@ async def seed_mockup() -> None:
         print(f"  Cameras: {sum(len(c) for c in cameras_per_company)}")
 
         # ── 7. AI Models ──
-        # file_path ต้องสอดคล้องกับ mount worker: ./models -> /app/models_store (ดู docker-compose.yml)
-        model_templates = [
-            [
-                ("YOLOv8 Person Detector", "yolov8", "/app/models_store/yolov8n.pt", "8.0", {"classes": ["person"]}),
-                ("PPE Compliance Model", "yolov8", "/app/models_store/ppe_detection.pt", "2.1", {"classes": ["helmet", "vest", "gloves"]}),
-                ("Smoking Detection (IVAP)", "yolov8", "/app/models_store/smoking_detection.pt", "1.0", {"classes": ["smoking", "cigarette"]}),
-                ("Smoke Detection (IVAP)", "yolov8", "/app/models_store/smoke_detection.pt", "1.0", {"classes": ["smoke"]}),
-                ("Fall Detection (IVAP)", "yolov8", "/app/models_store/fall_detection.pt", "1.0", {"classes": ["fall", "person_fall"]}),
-                ("InsightFace Recognizer", "insightface", "buffalo_l", "1.0", {"det_size": [640, 640]}),
-            ],
-            [
-                ("Intrusion Detection v3", "yolov8", "/app/models_store/yolov8s.pt", "3.0", {"classes": ["person", "vehicle"]}),
-                ("InsightFace Recognizer", "insightface", "buffalo_l", "1.0", {"det_size": [640, 640]}),
-                ("Smoke Detection (IVAP)", "yolov8", "/app/models_store/smoke_detection.pt", "1.0", {"classes": ["smoke"]}),
-                ("Fall Detection (IVAP)", "yolov8", "/app/models_store/fall_detection.pt", "1.0", {"classes": ["fall", "person_fall"]}),
-            ],
-        ]
+        # file_path สำหรับ YOLO: เฉพาะไฟล์ที่มีจริงใน repo ../models (mount worker → /app/models_store)
+        existing_weights = _list_repo_model_weight_filenames()
+        yolo_rows = _yolo_seed_rows_for_repo(existing_weights)
+        if existing_weights:
+            print(f"  Models dir: {_REPO_MODELS_DIR} — weights: {', '.join(sorted(existing_weights))}")
+        else:
+            print(f"  Models dir: {_REPO_MODELS_DIR} — (no weight files yet; only InsightFace rows will have runnable paths)")
+
+        insight_row = (
+            "InsightFace Recognizer",
+            "insightface",
+            "buffalo_l",
+            "1.0",
+            {"det_size": [640, 640]},
+        )
         models_per_company = []
-        for i, c in enumerate(companies):
+        for c in companies:
             mdls = []
-            for name, mtype, path, ver, cfg in model_templates[i]:
+            for name, mtype, path, ver, cfg in yolo_rows + [insight_row]:
                 m = AIModel(
-                    id=uuid4(), company_id=c.id,
-                    name=name, model_type=mtype, file_path=path, version=ver, config=cfg,
+                    id=uuid4(),
+                    company_id=c.id,
+                    name=name,
+                    model_type=mtype,
+                    file_path=path,
+                    version=ver,
+                    config=cfg,
                 )
                 db.add(m)
                 mdls.append(m)
@@ -200,76 +241,132 @@ async def seed_mockup() -> None:
             cams = cameras_per_company[i]
             mdls = models_per_company[i]
             pipes = []
-
-            p1 = Pipeline(
-                id=uuid4(), camera_id=cams[0].id, model_id=mdls[0].id,
-                ai_config={
-                    "models": [
-                        {"algorithm_code": "person_detection", "model_type": "yolov8", "confidence": 0.6},
-                        {"algorithm_code": "safety_helmet", "model_type": "yolov8", "confidence": 0.7, "condition": "run_only_if_person_detected"},
-                    ],
-                    "target_fps": 15,
-                },
-                status="running", is_active=True,
+            yolo_mdls = [m for m in mdls if m.model_type == "yolov8"]
+            face_model = next(
+                (m for m in mdls if m.model_type in ("insightface", "face_recognition", "face")),
+                None,
             )
-            db.add(p1); pipes.append(p1)
 
-            p2 = Pipeline(
-                id=uuid4(), camera_id=cams[1].id, model_id=mdls[0].id,
-                ai_config={
-                    "models": [
+            if yolo_mdls:
+                primary = yolo_mdls[0]
+                secondary = yolo_mdls[1] if len(yolo_mdls) > 1 else yolo_mdls[0]
+
+                p1 = Pipeline(
+                    id=uuid4(),
+                    camera_id=cams[0].id,
+                    model_id=primary.id,
+                    ai_config={
+                        "models": [
+                            {
+                                "algorithm_code": "person_detection",
+                                "model_type": "yolov8",
+                                "confidence": 0.6,
+                            },
+                            {
+                                "algorithm_code": "safety_helmet",
+                                "model_type": "yolov8",
+                                "confidence": 0.7,
+                                "condition": "run_only_if_person_detected",
+                            },
+                        ],
+                        "target_fps": 15,
+                    },
+                    status="running",
+                    is_active=True,
+                )
+                db.add(p1)
+                pipes.append(p1)
+
+                p2_models: list[dict] = []
+                smoke_p = (
+                    _models_store_path("smoke_detection.pt")
+                    if "smoke_detection.pt" in existing_weights
+                    else None
+                )
+                fire_demo_path = None
+                for fname in ("ppe_detection.pt", "fall_detection.pt", "smoking_detection.pt"):
+                    if fname in existing_weights:
+                        fire_demo_path = _models_store_path(fname)
+                        break
+                if fire_demo_path and fire_demo_path != smoke_p:
+                    p2_models.append(
                         {
                             "algorithm_code": "fire_alarm",
                             "model_type": "yolov8",
-                            "model_path": "/app/models_store/yolov8n.pt",
+                            "model_path": fire_demo_path,
                             "confidence": 0.4,
                             "interval_frames": 30,
-                        },
+                        }
+                    )
+                if smoke_p:
+                    p2_models.append(
                         {
                             "algorithm_code": "smoke_alarm",
                             "model_type": "yolov8",
-                            "model_path": "/app/models_store/smoke_detection.pt",
+                            "model_path": smoke_p,
                             "confidence": 0.4,
                             "interval_frames": 30,
-                        },
-                    ],
-                    "target_fps": 10,
-                },
-                status="running", is_active=True,
-            )
-            db.add(p2); pipes.append(p2)
-
-            p3 = Pipeline(
-                id=uuid4(), camera_id=cams[2].id, model_id=mdls[1].id,
-                ai_config={"confidence_threshold": 0.5, "target_fps": 5},
-                status="stopped", is_active=False,
-            )
-            db.add(p3); pipes.append(p3)
-
-            face_model = next(
-                (m for m in mdls if m.model_type in ("insightface", "face_recognition", "face")),
-                mdls[-1],
-            )
-            p_face = Pipeline(
-                id=uuid4(),
-                camera_id=cams[3].id,
-                model_id=face_model.id,
-                ai_config={
-                    "models": [
+                        }
+                    )
+                if not p2_models:
+                    p2_models.append(
                         {
-                            "algorithm_code": "face_capture",
-                            "model_type": "insightface",
-                            "confidence": 0.5,
-                        },
-                    ],
-                    "face_threshold": 0.6,
-                    "target_fps": 8,
-                },
-                status="running",
-                is_active=True,
-            )
-            db.add(p_face)
-            pipes.append(p_face)
+                            "algorithm_code": "smoke_alarm",
+                            "model_type": "yolov8",
+                            "model_path": primary.file_path,
+                            "confidence": 0.4,
+                            "interval_frames": 30,
+                        }
+                    )
+
+                p2 = Pipeline(
+                    id=uuid4(),
+                    camera_id=cams[1].id,
+                    model_id=primary.id,
+                    ai_config={"models": p2_models, "target_fps": 10},
+                    status="running",
+                    is_active=True,
+                )
+                db.add(p2)
+                pipes.append(p2)
+
+                p3 = Pipeline(
+                    id=uuid4(),
+                    camera_id=cams[2].id,
+                    model_id=secondary.id,
+                    ai_config={"confidence_threshold": 0.5, "target_fps": 5},
+                    status="stopped",
+                    is_active=False,
+                )
+                db.add(p3)
+                pipes.append(p3)
+            else:
+                print(
+                    f"  WARNING: company {c.name!r} has no YOLO weights under {_REPO_MODELS_DIR} — "
+                    "skipping mock YOLO pipelines (add .pt files and re-seed)."
+                )
+
+            if face_model is not None:
+                p_face = Pipeline(
+                    id=uuid4(),
+                    camera_id=cams[3].id,
+                    model_id=face_model.id,
+                    ai_config={
+                        "models": [
+                            {
+                                "algorithm_code": "face_capture",
+                                "model_type": "insightface",
+                                "confidence": 0.5,
+                            },
+                        ],
+                        "face_threshold": 0.6,
+                        "target_fps": 8,
+                    },
+                    status="running",
+                    is_active=True,
+                )
+                db.add(p_face)
+                pipes.append(p_face)
 
             pipelines_per_company.append(pipes)
         print(f"  Pipelines: {sum(len(p) for p in pipelines_per_company)}")

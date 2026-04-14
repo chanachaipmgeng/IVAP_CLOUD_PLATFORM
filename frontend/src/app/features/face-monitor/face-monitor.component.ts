@@ -176,8 +176,11 @@ export class FaceMonitorComponent implements OnInit {
   }
 
   pipelineLabel(p: PipelineResponse): string {
-    const short = p.id.substring(0, 8);
     const t = p.model_type ?? this.translate.instant('FACE_MONITOR.PIPELINE_FALLBACK');
+    if (p.camera_name && p.model_name) {
+      return `${p.camera_name} → ${p.model_name} (${t})`;
+    }
+    const short = p.id.substring(0, 8);
     return `${t} · ${short}`;
   }
 

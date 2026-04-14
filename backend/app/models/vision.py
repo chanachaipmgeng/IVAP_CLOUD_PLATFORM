@@ -95,3 +95,31 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         """Primary AIModel.model_type (for API/UI e.g. Face Monitor pipeline filter)."""
         m = getattr(self, "ai_model", None)
         return m.model_type if m is not None else None
+
+    @property
+    def camera_name(self) -> str | None:
+        c = getattr(self, "camera", None)
+        return c.name if c is not None else None
+
+    @property
+    def camera_protocol(self) -> str | None:
+        c = getattr(self, "camera", None)
+        return c.protocol if c is not None else None
+
+    @property
+    def camera_stream_url(self) -> str | None:
+        c = getattr(self, "camera", None)
+        return c.stream_url if c is not None else None
+
+    @property
+    def model_name(self) -> str | None:
+        m = getattr(self, "ai_model", None)
+        return m.name if m is not None else None
+
+    @property
+    def location_name(self) -> str | None:
+        c = getattr(self, "camera", None)
+        if c is None:
+            return None
+        loc = getattr(c, "location", None)
+        return loc.name if loc is not None else None

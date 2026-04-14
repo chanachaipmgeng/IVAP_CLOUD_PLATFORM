@@ -5,8 +5,10 @@ import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule } from '@ngx-translate/core';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { PipelineResponse } from '../../core/models';
 import { PipelineDialogComponent } from './pipeline-dialog.component';
@@ -14,7 +16,16 @@ import { PipelineDialogComponent } from './pipeline-dialog.component';
 @Component({
   selector: 'app-pipeline-list',
   standalone: true,
-  imports: [SlicePipe, RouterLink, MatTableModule, MatButtonModule, MatIconModule, MatChipsModule],
+  imports: [
+    SlicePipe,
+    RouterLink,
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatTooltipModule,
+    TranslateModule,
+  ],
   templateUrl: './pipeline-list.component.html',
 })
 export class PipelineListComponent implements OnInit {
@@ -22,7 +33,24 @@ export class PipelineListComponent implements OnInit {
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
   pipelines = signal<PipelineResponse[]>([]);
-  displayedColumns = ['camera_id', 'model_id', 'status', 'actions'];
+  displayedColumns = ['pipeline', 'stream', 'location', 'status', 'actions'];
+
+  /** Main title: camera → model, or short id if names missing. */
+  primaryLabel(row: PipelineResponse): string {
+    if (row.camera_name && row.model_name) {
+      return `${row.camera_name} → ${row.model_name}`;
+    }
+    if (row.camera_name) return row.camera_name;
+    if (row.model_name) return row.model_name;
+    return row.id;
+  }
+
+  truncateUrl(url: string | null | undefined, max = 44): string {
+    if (!url) return '—';
+    const t = url.trim();
+    if (t.length <= max) return t;
+    return `${t.slice(0, max)}…`;
+  }
 
   ngOnInit(): void { this.loadPipelines(); }
 

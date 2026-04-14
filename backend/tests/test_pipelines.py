@@ -91,6 +91,11 @@ async def test_list_pipelines_includes_model_type(
     match = next((r for r in rows if r["id"] == str(pipe.id)), None)
     assert match is not None
     assert match.get("model_type") == "insightface"
+    assert match.get("camera_name") == "Gate"
+    assert match.get("model_name") == "InsightFace"
+    assert match.get("camera_protocol") == "rtsp"
+    assert match.get("location_name") is None
+    assert match.get("camera_stream_url") == "rtsp://192.168.0.1/stream"
 
 
 @pytest.mark.asyncio

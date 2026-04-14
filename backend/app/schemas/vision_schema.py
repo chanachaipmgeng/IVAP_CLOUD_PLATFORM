@@ -175,5 +175,10 @@ class PipelineResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     model_type: str | None = None
+    camera_name: str | None = None
+    camera_protocol: str | None = None
+    camera_stream_url: str | None = None
+    model_name: str | None = None
+    location_name: str | None = None
 
     model_config = {"from_attributes": True}

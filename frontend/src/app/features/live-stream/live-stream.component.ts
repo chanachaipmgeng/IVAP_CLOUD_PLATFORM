@@ -1,124 +1,161 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
-import { SlicePipe, UpperCasePipe } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
+import { UpperCasePipe } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DatePipe } from '@angular/common';
 import { Subscription } from 'rxjs';
-import Hls from 'hls.js';
+import { TranslateModule } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
-
-type StreamMode = 'websocket' | 'hls';
+import { PipelineService } from '../../core/services/pipeline.service';
+import { PipelineResponse } from '../../core/models';
 
 @Component({
   selector: 'app-live-stream',
   standalone: true,
-  imports: [SlicePipe, UpperCasePipe, DatePipe, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule],
+  imports: [
+    UpperCasePipe,
+    DatePipe,
+    RouterLink,
+    TranslateModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+  ],
   templateUrl: './live-stream.component.html',
 })
 export class LiveStreamComponent implements OnInit, OnDestroy {
-  @ViewChild('streamImage') streamImage!: ElementRef<HTMLImageElement>;
-  @ViewChild('hlsVideo') hlsVideo!: ElementRef<HTMLVideoElement>;
+  @ViewChild('streamImage') streamImage?: ElementRef<HTMLImageElement>;
 
   private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
   private wsService = inject(WebSocketService);
-  private subscription: Subscription | null = null;
-  private hls: Hls | null = null;
-  private eventSubscription: Subscription | null = null;
+  private pipelineService = inject(PipelineService);
+
+  private streamSub: Subscription | null = null;
 
   pipelineId = signal('');
-  connected = signal(false);
-  mode = signal<StreamMode>('websocket');
-  hlsUrl = signal('');
-  detectionEvents = signal<{ event_type: string; confidence: number; timestamp: Date }[]>([]);
+  pipeline = signal<PipelineResponse | null>(null);
+  pipelineLoadError = signal<string | null>(null);
+
+  framesReceived = signal(0);
+  lastFrameAt = signal<Date | null>(null);
+  streamPending = signal(false);
+  detectionEvents = signal<{ event_type: string; confidence: number | null; timestamp: Date }[]>([]);
   totalDetections = signal(0);
 
   ngOnInit(): void {
-    this.pipelineId.set(this.route.snapshot.paramMap.get('pipelineId')!);
-    this.connectWebSocket();
-    this.subscribeEvents();
-  }
-
-  private subscribeEvents(): void {
-    this.eventSubscription = this.wsService.connectEvents().subscribe({
-      next: (event: Record<string, unknown>) => {
-        if (event['pipeline_id'] === this.pipelineId()) {
-          this.totalDetections.update((v) => v + 1);
-          this.detectionEvents.update((events) => {
-            const updated = [{
-              event_type: event['event_type'] as string,
-              confidence: event['confidence'] as number,
-              timestamp: new Date(),
-            }, ...events];
-            return updated.length > 10 ? updated.slice(0, 10) : updated;
-          });
-        }
-      },
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
+      const id = pm.get('pipelineId');
+      if (!id) return;
+      this.pipelineId.set(id);
+      this.framesReceived.set(0);
+      this.lastFrameAt.set(null);
+      this.streamPending.set(false);
+      this.disconnectStreamOnly();
+      this.loadPipeline();
+      afterNextRender(() => this.connectWebSocket(), { injector: this.injector });
     });
+
+    this.wsService
+      .connectEvents()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (event: Record<string, unknown>) => {
+          if (event['pipeline_id'] === this.pipelineId()) {
+            this.totalDetections.update((v) => v + 1);
+            const conf = event['confidence'];
+            const c =
+              typeof conf === 'number'
+                ? conf
+                : conf != null && !Number.isNaN(Number(conf))
+                  ? Number(conf)
+                  : null;
+            this.detectionEvents.update((events) => {
+              const updated = [
+                {
+                  event_type: (event['event_type'] as string) || 'event',
+                  confidence: c,
+                  timestamp: new Date(),
+                },
+                ...events,
+              ];
+              return updated.length > 12 ? updated.slice(0, 12) : updated;
+            });
+          }
+        },
+      });
   }
 
-  switchMode(newMode: StreamMode): void {
-    this.disconnect();
-    this.mode.set(newMode);
-    if (newMode === 'websocket') {
-      this.connectWebSocket();
-    } else {
-      this.connectHls();
-    }
+  private loadPipeline(): void {
+    this.pipeline.set(null);
+    this.pipelineLoadError.set(null);
+    this.pipelineService.getById(this.pipelineId()).subscribe({
+      next: (p) => this.pipeline.set(p),
+      error: (err) =>
+        this.pipelineLoadError.set(err.error?.detail || err.message || 'Failed to load pipeline'),
+    });
   }
 
   private connectWebSocket(): void {
-    this.subscription = this.wsService.connectStream(this.pipelineId()).subscribe({
+    this.streamSub?.unsubscribe();
+    this.streamPending.set(true);
+    this.streamSub = this.wsService.connectStream(this.pipelineId()).subscribe({
       next: (blob) => {
+        const el = this.streamImage?.nativeElement;
+        if (!el) return;
         const url = URL.createObjectURL(blob);
-        if (this.streamImage?.nativeElement) {
-          const prev = this.streamImage.nativeElement.src;
-          this.streamImage.nativeElement.src = url;
-          if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+        const prev = el.src;
+        el.src = url;
+        this.framesReceived.update((n) => n + 1);
+        this.lastFrameAt.set(new Date());
+        this.streamPending.set(false);
+        if (prev.startsWith('blob:')) {
+          const revoke = prev;
+          setTimeout(() => URL.revokeObjectURL(revoke), 280);
         }
-        this.connected.set(true);
       },
-      error: () => this.connected.set(false),
-      complete: () => this.connected.set(false),
+      error: () => {
+        this.streamPending.set(false);
+        this.framesReceived.set(0);
+      },
+      complete: () => {
+        this.streamPending.set(false);
+      },
     });
   }
 
-  private connectHls(): void {
-    if (!this.hlsUrl()) return;
-
-    if (Hls.isSupported()) {
-      this.hls = new Hls({ liveDurationInfinity: true });
-      this.hls.loadSource(this.hlsUrl());
-      this.hls.attachMedia(this.hlsVideo.nativeElement);
-      this.hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        this.hlsVideo.nativeElement.play();
-        this.connected.set(true);
-      });
-      this.hls.on(Hls.Events.ERROR, () => {
-        this.connected.set(false);
-      });
-    } else if (this.hlsVideo.nativeElement.canPlayType('application/vnd.apple.mpegurl')) {
-      this.hlsVideo.nativeElement.src = this.hlsUrl();
-      this.hlsVideo.nativeElement.play();
-      this.connected.set(true);
-    }
+  hasLiveSignal(): boolean {
+    return this.framesReceived() > 0;
   }
 
-  private disconnect(): void {
-    this.connected.set(false);
-    this.subscription?.unsubscribe();
-    this.subscription = null;
-    if (this.hls) {
-      this.hls.destroy();
-      this.hls = null;
+  private disconnectStreamOnly(): void {
+    this.streamSub?.unsubscribe();
+    this.streamSub = null;
+    const el = this.streamImage?.nativeElement;
+    if (el?.src?.startsWith('blob:')) {
+      URL.revokeObjectURL(el.src);
+      el.removeAttribute('src');
     }
   }
 
   captureScreenshot(): void {
     const imgEl = this.streamImage?.nativeElement;
-    if (!imgEl || !imgEl.src) return;
+    if (!imgEl || !imgEl.src || !imgEl.complete) return;
 
     const canvas = document.createElement('canvas');
     canvas.width = imgEl.naturalWidth || imgEl.width;
@@ -136,7 +173,6 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.disconnect();
-    this.eventSubscription?.unsubscribe();
+    this.disconnectStreamOnly();
   }
 }

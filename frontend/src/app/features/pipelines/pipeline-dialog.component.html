@@ -3,6 +3,13 @@
     <h2 mat-dialog-title class="!m-0 !font-semibold !text-lg" style="color: var(--text-primary);">
       {{ 'PIPELINES.DIALOG.TITLE_EDIT' | translate }}
     </h2>
+    @if (data.camera_name || data.model_name) {
+      <p class="text-sm font-medium mt-1 mb-0 truncate" style="color: var(--accent-cyan);">
+        {{ data.camera_name || ('PIPELINES.DIALOG.UNKNOWN_CAMERA' | translate) }}
+        <span class="opacity-60 mx-1">→</span>
+        {{ data.model_name || ('PIPELINES.DIALOG.UNKNOWN_MODEL' | translate) }}
+      </p>
+    }
     <p class="text-xs mt-1 mb-0 leading-relaxed" style="color: var(--text-muted);">
       {{ 'PIPELINES.DIALOG.SUBTITLE_EDIT' | translate }}
     </p>

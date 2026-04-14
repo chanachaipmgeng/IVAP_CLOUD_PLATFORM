@@ -164,6 +164,11 @@ services:
       dockerfile: Dockerfile
     env_file:
       - ./backend/.env
+    # ใช้ไฟล์จากโฮสต์เหมือน service `api` — ไม่งั้น `alembic upgrade` จะเห็นแค่ revision ตอน build รูป (เดิมทำให้หา 006 ไม่เจอถ้ายังไม่ rebuild)
+    volumes:
+      - ./backend/alembic:/app/alembic
+      - ./backend/app:/app/app
+      - ./backend/scripts:/app/scripts
     depends_on:
       postgres:
         condition: service_healthy
