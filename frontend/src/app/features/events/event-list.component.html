@@ -37,12 +37,12 @@
     </mat-button-toggle-group>
 
     <mat-form-field appearance="outline" class="w-full lg:w-56 min-w-0">
-      <mat-label>Pipeline</mat-label>
+      <mat-label>{{ 'EVENTS.PIPELINE' | translate }}</mat-label>
       <mat-select
         [value]="filterPipelineId()"
         (selectionChange)="filterPipelineId.set($event.value); onFilterChange()"
       >
-        <mat-option value="">All pipelines</mat-option>
+        <mat-option value="">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-option>
         @for (p of pipelines(); track p.id) {
           <mat-option [value]="p.id">{{ p.label }}</mat-option>
         }

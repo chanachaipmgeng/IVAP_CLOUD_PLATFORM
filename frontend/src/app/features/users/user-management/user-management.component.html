@@ -52,15 +52,28 @@
         <th mat-header-cell *matHeaderCellDef>Face</th>
         <td mat-cell *matCellDef="let row">
           @if (row.has_face_enrolled) {
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                  style="background: rgba(34,197,94,0.1); color: var(--accent-green); border: 1px solid rgba(34,197,94,0.2);">
-              <mat-icon class="!text-sm !w-4 !h-4">check_circle</mat-icon> Enrolled
-            </span>
+            <div class="inline-flex flex-wrap items-center gap-1">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+                    style="background: rgba(34,197,94,0.1); color: var(--accent-green); border: 1px solid rgba(34,197,94,0.2);">
+                <mat-icon class="!text-sm !w-4 !h-4">check_circle</mat-icon> Enrolled
+              </span>
+              <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" matTooltip="Open full-page enrollment">
+                <mat-icon class="!text-lg" style="color: var(--accent-cyan);">open_in_new</mat-icon>
+              </button>
+              <button mat-icon-button class="!w-8 !h-8" (click)="clearFaceEmbedding(row)" matTooltip="Clear face embedding">
+                <mat-icon class="!text-lg" style="color: var(--accent-orange);">face_retouching_off</mat-icon>
+              </button>
+            </div>
           } @else {
-            <button mat-stroked-button class="!rounded-lg !h-7 !text-xs !min-w-0 !px-2 !border-purple-500/30 !text-purple-400"
-                    (click)="openFaceEnroll(row)">
-              <mat-icon class="!text-sm !w-4 !h-4 mr-0.5">face</mat-icon> Enroll
-            </button>
+            <div class="inline-flex flex-wrap items-center gap-1">
+              <button mat-stroked-button class="!rounded-lg !h-7 !text-xs !min-w-0 !px-2 !border-purple-500/30 !text-purple-400"
+                      (click)="openFaceEnroll(row)">
+                <mat-icon class="!text-sm !w-4 !h-4 mr-0.5">face</mat-icon> Enroll
+              </button>
+              <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" matTooltip="Open full-page enrollment">
+                <mat-icon class="!text-lg" style="color: var(--accent-cyan);">open_in_new</mat-icon>
+              </button>
+            </div>
           }
         </td>
       </ng-container>

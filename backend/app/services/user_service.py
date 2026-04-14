@@ -229,3 +229,20 @@ async def upload_face_embedding(
         ) from e
 
     return FaceEnrollQueued(user=user, job_id=job_id)
+
+
+async def clear_face_embedding(
+    db: AsyncSession,
+    user_id: UUID,
+    current_user: User,
+) -> User:
+    """Remove stored face embedding (opt-out from face recognition for this user)."""
+    user = await get_user_by_id(db, user_id)
+
+    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
+        raise ForbiddenException(detail="Cannot update users from another company")
+
+    user.face_embedding = None
+    await db.flush()
+    await db.refresh(user)
+    return user

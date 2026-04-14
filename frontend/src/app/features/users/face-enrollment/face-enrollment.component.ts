@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +12,7 @@ import { UserService } from '../../../core/services/user.service';
 @Component({
   selector: 'app-face-enrollment',
   standalone: true,
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule],
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule, RouterLink],
   templateUrl: './face-enrollment.component.html',
 })
 export class FaceEnrollmentComponent {

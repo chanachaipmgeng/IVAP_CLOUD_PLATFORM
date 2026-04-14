@@ -20,8 +20,14 @@
   "NAV": {
     "DASHBOARD": "แดชบอร์ด",
     "LOCATIONS": "พื้นที่",
+    "VIDEO_WALL": "วิดีโอวอลล์",
     "CAMERAS": "กล้อง",
     "PIPELINES": "ไปป์ไลน์",
+    "ALGORITHMS": "อัลกอริทึม AI",
+    "AI_STUDIO_PLAYGROUND": "AI Studio — ทดลอง",
+    "AI_STUDIO_DATASETS": "AI Studio — ชุดข้อมูล",
+    "AI_STUDIO_TRAINING": "AI Studio — เทรนนิ่ง",
+    "FACE_MONITOR": "มอนิเตอร์ใบหน้า",
     "EVENTS": "เหตุการณ์",
     "USERS": "ผู้ใช้งาน",
     "SETTINGS": "ตั้งค่า",
@@ -62,6 +68,8 @@
     "CAMERAS": "กล้อง",
     "ACTIVE_PIPELINES": "ไปป์ไลน์ที่ทำงาน",
     "TOTAL_EVENTS": "เหตุการณ์ทั้งหมด",
+    "FACE_EVENTS_24H": "เหตุการณ์ใบหน้า (24 ชม.)",
+    "FACE_EVENTS_24H_HINT": "เหตุการณ์ face recognition ในช่วง 24 ชั่วโมงที่ผ่านมา",
     "USERS": "ผู้ใช้งาน",
     "EVENT_ACTIVITY": "กิจกรรมเหตุการณ์ (รายสัปดาห์)",
     "PIPELINE_STATUS": "สถานะไปป์ไลน์"
@@ -204,6 +212,7 @@
   },
   "EVENTS": {
     "TITLE": "เหตุการณ์",
+    "FILTER_ALL_PIPELINES": "ทุกไปป์ไลน์",
     "TYPE": "ประเภท",
     "CONFIDENCE": "ความมั่นใจ",
     "PIPELINE": "ไปป์ไลน์",

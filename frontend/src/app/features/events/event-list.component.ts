@@ -13,9 +13,18 @@ import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
 import { PipelineService } from '../../core/services/pipeline.service';
-import { EventResponse } from '../../core/models';
+import { EventResponse, PipelineResponse } from '../../core/models';
 import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
 import { EventDetailDialogComponent } from './event-detail-dialog.component';
+import { TranslateModule } from '@ngx-translate/core';
+
+/** Readable pipeline label for filters (camera + model, not raw UUID). */
+function pipelineSelectLabel(p: PipelineResponse): string {
+  const cam = (p.camera_name ?? '').trim() || 'Camera';
+  const mod =
+    (p.model_name ?? '').trim() || (p.model_type ?? '').trim() || 'Model';
+  return `${cam} → ${mod}`;
+}
 
 @Component({
   selector: 'app-event-list',
@@ -31,6 +40,7 @@ import { EventDetailDialogComponent } from './event-detail-dialog.component';
     MatSelectModule,
     DatePipe,
     SlicePipe,
+    TranslateModule,
   ],
   templateUrl: './event-list.component.html',
 })
@@ -61,9 +71,7 @@ export class EventListComponent implements OnInit {
   ngOnInit(): void {
     this.pipelineService.list().subscribe({
       next: (rows) =>
-        this.pipelines.set(
-          rows.map((p) => ({ id: p.id, label: `Pipeline ${p.id.slice(0, 8)}…` })),
-        ),
+        this.pipelines.set(rows.map((p) => ({ id: p.id, label: pipelineSelectLabel(p) }))),
       error: () => this.pipelines.set([]),
     });
     this.loadEvents(0);

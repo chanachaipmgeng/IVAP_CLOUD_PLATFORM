@@ -52,4 +52,9 @@ export class UserService {
       observe: 'response',
     });
   }
+
+  /** Remove stored face embedding (company_admin / superadmin). */
+  clearFace(id: string): Observable<UserResponse> {
+    return this.http.delete<UserResponse>(`${this.baseUrl}/${id}/face`);
+  }
 }

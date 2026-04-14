@@ -14,6 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatBadgeModule } from '@angular/material/badge';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { EventService } from '../../core/services/event.service';
 import { WebSocketService } from '../../core/services/websocket.service';
@@ -24,7 +25,7 @@ import { routeFadeAnimation } from '../../core/animations/route.animation';
   selector: 'app-tenant-layout',
   standalone: true,
   imports: [
-    RouterOutlet, RouterLink, RouterLinkActive,
+    RouterOutlet, RouterLink, RouterLinkActive, TranslateModule,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule, MatBadgeModule,
   ],
   templateUrl: './tenant-layout.component.html',
@@ -43,20 +44,20 @@ export class TenantLayoutComponent implements OnInit {
   currentUser = signal<UserResponse | null>(null);
   pendingAlarmCount = signal(0);
 
-  navItems = [
-    { path: '/app/dashboard', icon: 'dashboard', label: 'Dashboard' },
-    { path: '/app/locations', icon: 'location_on', label: 'Locations' },
-    { path: '/app/video-wall', icon: 'grid_view', label: 'Video wall' },
-    { path: '/app/cameras', icon: 'videocam', label: 'Cameras' },
-    { path: '/app/pipelines', icon: 'account_tree', label: 'Pipelines' },
-    { path: '/app/algorithms', icon: 'psychology', label: 'AI Algorithms' },
-    { path: '/app/ai-studio/playground', icon: 'science', label: 'AI Studio' },
-    { path: '/app/ai-studio/datasets', icon: 'folder_open', label: 'Datasets' },
-    { path: '/app/ai-studio/training', icon: 'model_training', label: 'Training' },
-    { path: '/app/face-monitor', icon: 'face_retouching_natural', label: 'Face Monitor' },
-    { path: '/app/events', icon: 'notifications', label: 'Events', badge: true },
-    { path: '/app/users', icon: 'people', label: 'Users' },
-    { path: '/app/settings', icon: 'settings', label: 'Settings' },
+  navItems: { path: string; icon: string; labelKey: string; badge?: boolean }[] = [
+    { path: '/app/dashboard', icon: 'dashboard', labelKey: 'NAV.DASHBOARD' },
+    { path: '/app/locations', icon: 'location_on', labelKey: 'NAV.LOCATIONS' },
+    { path: '/app/video-wall', icon: 'grid_view', labelKey: 'NAV.VIDEO_WALL' },
+    { path: '/app/cameras', icon: 'videocam', labelKey: 'NAV.CAMERAS' },
+    { path: '/app/pipelines', icon: 'account_tree', labelKey: 'NAV.PIPELINES' },
+    { path: '/app/algorithms', icon: 'psychology', labelKey: 'NAV.ALGORITHMS' },
+    { path: '/app/ai-studio/playground', icon: 'science', labelKey: 'NAV.AI_STUDIO_PLAYGROUND' },
+    { path: '/app/ai-studio/datasets', icon: 'folder_open', labelKey: 'NAV.AI_STUDIO_DATASETS' },
+    { path: '/app/ai-studio/training', icon: 'model_training', labelKey: 'NAV.AI_STUDIO_TRAINING' },
+    { path: '/app/face-monitor', icon: 'face_retouching_natural', labelKey: 'NAV.FACE_MONITOR' },
+    { path: '/app/events', icon: 'notifications', labelKey: 'NAV.EVENTS', badge: true },
+    { path: '/app/users', icon: 'people', labelKey: 'NAV.USERS' },
+    { path: '/app/settings', icon: 'settings', labelKey: 'NAV.SETTINGS' },
   ];
 
   ngOnInit(): void {

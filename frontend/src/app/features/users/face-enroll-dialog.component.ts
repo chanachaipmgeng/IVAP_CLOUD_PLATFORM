@@ -1,4 +1,5 @@
 import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -75,11 +76,17 @@ import { UserResponse } from '../../core/models';
       }
     </mat-dialog-content>
 
-    <mat-dialog-actions align="end">
-      <button mat-button (click)="close()">ยกเลิก</button>
-      <button mat-flat-button color="primary" [disabled]="!canSave() || saving()" (click)="save()">
-        <mat-icon>check</mat-icon> ลงทะเบียน
+    <mat-dialog-actions align="end" class="!flex !flex-wrap !justify-between !gap-2 !items-center">
+      <button mat-stroked-button type="button" (click)="openFullPage()" class="!rounded-lg">
+        <mat-icon class="!align-middle !text-lg">open_in_new</mat-icon>
+        เปิดหน้าเต็ม (กล้อง ngx-webcam)
       </button>
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button mat-button (click)="close()">ยกเลิก</button>
+        <button mat-flat-button color="primary" [disabled]="!canSave() || saving()" (click)="save()">
+          <mat-icon>check</mat-icon> ลงทะเบียน
+        </button>
+      </div>
     </mat-dialog-actions>
   `,
 })
@@ -88,6 +95,7 @@ export class FaceEnrollDialogComponent {
   private dialogRef = inject(MatDialogRef<FaceEnrollDialogComponent>);
   private userService = inject(UserService);
   private toastr = inject(ToastrService);
+  private router = inject(Router);
 
   @ViewChild('videoEl') videoRef!: ElementRef<HTMLVideoElement>;
   @ViewChild('canvasEl') canvasRef!: ElementRef<HTMLCanvasElement>;
@@ -203,6 +211,15 @@ export class FaceEnrollDialogComponent {
     this.revokeUrl(this.previewUrl());
     this.revokeUrl(this.capturedUrl());
     this.dialogRef.close(false);
+  }
+
+  /** Full-page enrollment uses ngx-webcam and the same upload API; useful on mobile or when dialog is cramped. */
+  openFullPage(): void {
+    this.stopCamera();
+    this.revokeUrl(this.previewUrl());
+    this.revokeUrl(this.capturedUrl());
+    this.dialogRef.close(false);
+    void this.router.navigate(['/app', 'users', this.data.id, 'face']);
   }
 
   private stopCamera(): void {

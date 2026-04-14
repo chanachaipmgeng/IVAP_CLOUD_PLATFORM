@@ -20,8 +20,14 @@
   "NAV": {
     "DASHBOARD": "Dashboard",
     "LOCATIONS": "Locations",
+    "VIDEO_WALL": "Video wall",
     "CAMERAS": "Cameras",
     "PIPELINES": "Pipelines",
+    "ALGORITHMS": "AI Algorithms",
+    "AI_STUDIO_PLAYGROUND": "AI Studio — Playground",
+    "AI_STUDIO_DATASETS": "AI Studio — Datasets",
+    "AI_STUDIO_TRAINING": "AI Studio — Training",
+    "FACE_MONITOR": "Face Monitor",
     "EVENTS": "Events",
     "USERS": "Users",
     "SETTINGS": "Settings",
@@ -62,6 +68,8 @@
     "CAMERAS": "Cameras",
     "ACTIVE_PIPELINES": "Active Pipelines",
     "TOTAL_EVENTS": "Total Events",
+    "FACE_EVENTS_24H": "Face events (24h)",
+    "FACE_EVENTS_24H_HINT": "Recognition events in the last 24 hours",
     "USERS": "Users",
     "EVENT_ACTIVITY": "Event Activity (Weekly)",
     "PIPELINE_STATUS": "Pipeline Status"
@@ -204,6 +212,7 @@
   },
   "EVENTS": {
     "TITLE": "Events",
+    "FILTER_ALL_PIPELINES": "All pipelines",
     "TYPE": "Type",
     "CONFIDENCE": "Confidence",
     "PIPELINE": "Pipeline",

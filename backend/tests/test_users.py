@@ -106,3 +106,16 @@ async def test_normal_user_cannot_list_users(
     headers = get_auth_headers(normal_user)
     response = await client.get("/api/v1/users", headers=headers)
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_clear_face_embedding(
+    client: AsyncClient, company_admin_user: User, normal_user: User
+):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.delete(
+        f"/api/v1/users/{normal_user.id}/face", headers=headers
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["has_face_enrolled"] is False

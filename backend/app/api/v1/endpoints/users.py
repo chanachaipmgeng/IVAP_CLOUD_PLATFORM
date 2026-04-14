@@ -130,3 +130,13 @@ async def upload_face(
         )
         return JSONResponse(status_code=202, content=body)
     return UserResponse.from_user(result)
+
+
+@router.delete("/{user_id}/face", response_model=UserResponse)
+async def clear_face_embedding(
+    user_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+):
+    user = await user_service.clear_face_embedding(db, user_id, current_user)
+    return UserResponse.from_user(user)

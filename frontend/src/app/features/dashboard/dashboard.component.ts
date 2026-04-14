@@ -9,22 +9,25 @@ import { EChartsOption } from 'echarts';
 import { CameraService } from '../../core/services/camera.service';
 import { CameraResponse, EventResponse } from '../../core/models';
 import { EventService } from '../../core/services/event.service';
+import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { forkJoin, finalize } from 'rxjs';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [SlicePipe, MatCardModule, MatIconModule, NgxEchartsDirective, SkeletonLoaderComponent],
+  imports: [SlicePipe, MatCardModule, MatIconModule, NgxEchartsDirective, SkeletonLoaderComponent, TranslateModule],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
   private cameraService = inject(CameraService);
   private eventService = inject(EventService);
+  private userService = inject(UserService);
   private dashboardService = inject(DashboardService);
   private tokenService = inject(TokenService);
   private router = inject(Router);
@@ -38,6 +41,7 @@ export class DashboardComponent implements OnInit {
   eventsToday = signal(0);
   pendingEvents = signal(0);
   userCount = signal(0);
+  faceEvents24h = signal(0);
 
   eventChartOptions = signal<EChartsOption>({});
   pipelineChartOptions = signal<EChartsOption>({});
@@ -45,6 +49,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     const companyId = this.tokenService.getCompanyId() ?? undefined;
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
     forkJoin({
       summary: this.dashboardService.getSummary(companyId),
@@ -53,6 +58,8 @@ export class DashboardComponent implements OnInit {
       eventsByStatus: this.dashboardService.getEventsByStatus(companyId),
       cameras: this.cameraService.list(companyId),
       alarms: this.eventService.list({ skip: 0, limit: 12 }),
+      users: this.userService.list({ company_id: companyId, skip: 0, limit: 1 }),
+      face24h: this.eventService.listFaces({ skip: 0, limit: 1, start_date: since24h }),
     }).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
@@ -61,6 +68,8 @@ export class DashboardComponent implements OnInit {
         this.activePipelines.set(res.summary.running_pipelines);
         this.eventsToday.set(res.summary.total_events);
         this.pendingEvents.set(res.summary.pending_events);
+        this.userCount.set(res.users.total);
+        this.faceEvents24h.set(res.face24h.total);
 
         this.cameras.set(res.cameras);
         this.latestAlarms.set(res.alarms.items);
