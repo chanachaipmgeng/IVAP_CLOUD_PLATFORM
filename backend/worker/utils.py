@@ -1,5 +1,6 @@
 import base64
 import io
+import os
 import re
 import time
 from typing import Any
@@ -328,16 +329,47 @@ class FrameRingBuffer:
 
 
 def write_clip(frames: list[np.ndarray], path: str, fps: int = 10) -> bool:
-    """Write a list of frames as an MP4 video file. Returns True on success."""
+    """Write frames as MP4. Uses a ``.part`` file then ``os.replace`` so other processes never read a half-written file."""
     if not frames:
         return False
+    part_path = f"{path}.part"
+    try:
+        if os.path.isfile(part_path):
+            os.unlink(part_path)
+    except OSError:
+        pass
+
+    writer: cv2.VideoWriter | None = None
+    ok = False
     try:
         h, w = frames[0].shape[:2]
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-        writer = cv2.VideoWriter(path, fourcc, float(fps), (w, h))
-        for f in frames:
-            writer.write(f)
-        writer.release()
-        return True
+        writer = cv2.VideoWriter(part_path, fourcc, float(fps), (w, h))
+        if writer.isOpened():
+            for f in frames:
+                writer.write(f)
+            ok = True
     except Exception:
+        ok = False
+    finally:
+        if writer is not None:
+            writer.release()
+
+    if not ok:
+        try:
+            if os.path.isfile(part_path):
+                os.unlink(part_path)
+        except OSError:
+            pass
         return False
+
+    try:
+        os.replace(part_path, path)
+    except OSError:
+        try:
+            if os.path.isfile(part_path):
+                os.unlink(part_path)
+        except OSError:
+            pass
+        return False
+    return True
