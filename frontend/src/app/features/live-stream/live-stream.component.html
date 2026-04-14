@@ -41,6 +41,18 @@
         <mat-icon class="!text-base">wifi</mat-icon>
         {{ 'LIVE_VIEW.STREAM_MODE' | translate }}: WebSocket
       </span>
+      @if (pipeline()) {
+        <button
+          mat-stroked-button
+          class="!rounded-xl font-bold tracking-wider"
+          [style]="pipeline()?.status === 'running' ? 'color: #ef4444; border-color: rgba(239,68,68,0.5);' : 'color: #10b981; border-color: rgba(16,185,129,0.5);'"
+          type="button"
+          (click)="togglePipelineStatus()"
+        >
+          <mat-icon class="mr-1 !text-lg">{{ pipeline()?.status === 'running' ? 'stop' : 'play_arrow' }}</mat-icon>
+          {{ pipeline()?.status === 'running' ? 'STOP PIPELINE' : 'START PIPELINE' }}
+        </button>
+      }
       <button
         mat-stroked-button
         class="!rounded-xl !border-gray-700 !text-gray-300"
@@ -73,9 +85,10 @@
         <div class="text-sm min-w-0 flex-1" style="color: var(--text-secondary);">
           {{ 'LIVE_VIEW.PIPELINE_STOPPED_HINT' | translate }}
         </div>
-        <a mat-flat-button routerLink="/app/pipelines" class="!rounded-lg shrink-0" style="background: var(--accent-cyan); color: #0a0e17;">
-          {{ 'LIVE_VIEW.GO_PIPELINES' | translate }}
-        </a>
+        <button mat-flat-button (click)="togglePipelineStatus()" class="!rounded-lg shrink-0" style="background: var(--accent-cyan); color: #0a0e17;">
+          <mat-icon>play_arrow</mat-icon>
+          START PIPELINE
+        </button>
       </div>
     }
   }

@@ -21,6 +21,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { PipelineResponse } from '../../core/models';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-live-stream',
@@ -47,6 +48,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private injector = inject(Injector);
   private wsService = inject(WebSocketService);
   private pipelineService = inject(PipelineService);
+  private snackBar = inject(MatSnackBar);
 
   private streamSub: Subscription | null = null;
   private eventsSub: Subscription | null = null;
@@ -104,10 +106,10 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       this.streamPending.set(false);
       this.disconnectStreamOnly();
       this.loadPipeline();
-      afterNextRender(() => {
+      setTimeout(() => {
         this.connectWebSocket();
         this.connectEventsStream();
-      }, { injector: this.injector });
+      }, 50);
     });
   }
 
@@ -122,8 +124,16 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
             this.pipeline.update(p => p ? {...p, status: 'running'} : p);
             return;
           }
-          if (evtType === 'PIPELINE_STOPPED' || evtType === 'PIPELINE_ERROR' || evtType === 'PIPELINE_CRASHED') {
+          if (evtType === 'PIPELINE_STOPPED') {
             this.pipeline.update(p => p ? {...p, status: 'stopped'} : p);
+            this.framesReceived.set(0);
+            this.streamPending.set(false);
+            return;
+          }
+          if (evtType === 'PIPELINE_ERROR' || evtType === 'PIPELINE_CRASHED') {
+            this.pipeline.update(p => p ? {...p, status: 'error'} : p);
+            this.framesReceived.set(0);
+            this.streamPending.set(false);
             return;
           }
           this.eventSubject.next(event);
@@ -224,6 +234,31 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       if (this.document.exitFullscreen) {
         this.document.exitFullscreen();
       }
+    }
+  }
+
+  togglePipelineStatus(): void {
+    const p = this.pipeline();
+    if (!p) return;
+    
+    if (p.status === 'running') {
+      this.pipelineService.stop(p.id).subscribe({
+        next: (res) => {
+           this.pipeline.set(res);
+           this.snackBar.open('Pipeline stop signal sent', 'Close', { duration: 3000 });
+        },
+        error: (err) => this.snackBar.open(err.error?.detail || 'Failed to stop', 'Close', { duration: 3000 })
+      });
+    } else {
+      this.pipelineService.start(p.id).subscribe({
+        next: (res) => {
+           this.pipeline.set(res);
+           this.framesReceived.set(0);
+           this.streamPending.set(true);
+           this.snackBar.open('Pipeline start signal sent', 'Close', { duration: 3000 });
+        },
+        error: (err) => this.snackBar.open(err.error?.detail || 'Failed to start', 'Close', { duration: 3000 })
+      });
     }
   }
 
