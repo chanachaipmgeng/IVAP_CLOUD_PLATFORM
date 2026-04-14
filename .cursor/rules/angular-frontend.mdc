@@ -95,7 +95,7 @@ loadData(): void {
 - `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** with optional **`model_path`** Form field), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
 - **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin); **`listForCompany(companyId?)`** → **`GET /ai-models`** (tenant-scoped paths for pipeline dialog + Playground; superadmin passes `company_id` query)
 - **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
-- **`superadmin-platform.service`** -- `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
+- **`superadmin-platform.service`** -- **`listPlatformUsers()`** → **`GET /superadmin/users`**; `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
 - Others: auth, token, user, company, ai-model, location, pipeline, setting, **event** (video wall)
 
 ## Real-time Alerts (Tenant Layout)
@@ -151,6 +151,7 @@ Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin
 
 ## Superadmin ops UI
 
+- **`/superadmin/users`** -- `PlatformUsersComponent`: cross-tenant user table + filters + `mat-paginator`; **`SuperadminPlatformService.listPlatformUsers()`**; **Companies** menu **Manage members** uses **`Router.navigate(['/app','users'], { queryParams: { company_id } })`** (not `routerLink` inside `mat-menu`)
 - **`/superadmin/audit-logs`** -- `AuditLogsComponent`: filters + `mat-table` + `mat-paginator`; calls `superadmin-platform.service.listAuditLogs()`
 - **`/superadmin/feature-flags`** -- `FeatureFlagsComponent`: `mat-slide-toggle` per flag; `PUT` with body `{ enabled }`
 - Sidebar nav in `SuperadminLayoutComponent.navItems` includes Companies, AI Models, System Logs, **Observability**, Audit Logs, Feature Flags

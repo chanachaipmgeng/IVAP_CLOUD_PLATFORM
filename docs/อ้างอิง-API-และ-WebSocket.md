@@ -26,6 +26,7 @@
 | POST | `/superadmin/companies` | สร้างบริษัท |
 | GET | `/superadmin/companies/{company_id}` | รายละเอียดบริษัท |
 | PUT | `/superadmin/companies/{company_id}` | แก้ไขบริษัท |
+| GET | `/superadmin/users` | **superadmin** — รายการผู้ใช้ทั้งแพลตฟอร์ม (ทุกบริษัท + บัญชีแพลตฟอร์มที่ไม่มี tenant); query: `company_id` (กรองบริษัท), `role`, `q` (ค้นใน email / ชื่อเต็ม), `skip`, `limit` (สูงสุด 200); คืน **`PlatformUserListResponse`** (ฟิลด์ **`company_name`** จาก join `companies`) — ดู `user_service.list_users_platform` |
 | GET | `/superadmin/observability` | สรุป Redis / คิว (สำหรับหน้า Superadmin — ดู `observability_service`) |
 | POST | `/superadmin/models` | อัปโหลดโมเดล AI ระดับแพลตฟอร์ม |
 | GET | `/superadmin/models` | รายการโมเดลทั้งหมด |

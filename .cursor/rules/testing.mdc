@@ -41,6 +41,6 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - Face upload with valid/invalid file types
 - **Pipeline `ai_config`:** `test_pipeline_ai_config.py` covers `validate_pipeline_ai_config()` (รวม ROI polygon/rect, smart crop ต่อขั้น) และ worker helpers (`derive_non_face_event_type`, threshold resolution). For `HTTPException` / `BadRequestException` assertions, prefer **`excinfo.value.detail`** (or response JSON) over `pytest.raises(..., match=...)` on exception stringification.
 - **Worker helpers:** `test_worker_roi_filter.py`, `test_worker_smart_crop.py` — กรอง ROI / crop รอบ bbox
-- **กล้อง / Superadmin:** `test_cameras.py` (รวม `stream-upload`), `test_superadmin.py` (`/superadmin/observability`)
+- **กล้อง / Superadmin:** `test_cameras.py` (รวม `stream-upload`), `test_superadmin.py` (`/superadmin/observability`, **`GET /superadmin/users`**)
 
 ชุด pytest ปัจจุบันรวม **108** tests ในโมดูล `tests/test_*.py` หลายไฟล์

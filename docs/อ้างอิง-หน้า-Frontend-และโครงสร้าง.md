@@ -9,7 +9,8 @@
 | Path | Guard | คำอธิบาย |
 |------|-------|-----------|
 | `/login` | — | เข้าสู่ระบบ |
-| `/superadmin/companies` | auth + superadmin | จัดการบริษัท — เมนูแถว **Manage members / face data** ไป **`/app/users?company_id=`** เพื่อให้ superadmin จัดการผู้ใช้และล้าง embedding ของ tenant นั้น |
+| `/superadmin/companies` | auth + superadmin | จัดการบริษัท — เมนูแถว **Manage members / face data** เรียก **`Router.navigate`** ไป **`/app/users?company_id=`** (หลีกเลี่ยงปัญหา `routerLink` ใน `mat-menu`) |
+| `/superadmin/users` | auth + superadmin | **ผู้ใช้ทั้งระบบ** — ตาราง + กรองบริษัท / role / ค้นหา + paginator; เรียก **`GET /superadmin/users`** ผ่าน **`SuperadminPlatformService.listPlatformUsers`**; เปิดจัดการต่อใน tenant ได้ที่ **`/app/users?company_id=`** |
 | `/superadmin/models` | auth + superadmin | โมเดล AI ระดับแพลตฟอร์ม |
 | `/superadmin/logs` | auth + superadmin | System Health (รวม proxy `/health/detailed`) |
 | `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |

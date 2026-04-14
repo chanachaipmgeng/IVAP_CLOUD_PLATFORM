@@ -69,7 +69,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── features/                 # Feature modules (lazy-loaded, all use Signals)
 │   │   │   ├── login/                #   Login page
 │   │   │   ├── dashboard/            #   Command center with ECharts
-│   │   │   ├── superadmin/           #   Companies, global models, system health, observability, audit-logs, feature-flags
+│   │   │   ├── superadmin/           #   Companies, **platform-users**, global models, system health, observability, audit-logs, feature-flags
 │   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
 │   │   │   ├── cameras/              #   Camera management (`file` + VOD, **`browser`** ingest `/app/cameras/ingest/:feedId`)
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop (ROI polygon + cascade smart crop in dialog)
@@ -239,7 +239,8 @@ pytest -v
 | Path                          | Guard              | Component                |
 |-------------------------------|---------------------|--------------------------|
 | `/login`                      | None               | Login page               |
-| `/superadmin/companies`       | auth + superadmin  | Company management (+ link to `/app/users?company_id=` for tenant user/face ops) |
+| `/superadmin/companies`       | auth + superadmin  | Company management (+ **Manage members** → `/app/users?company_id=` via `Router.navigate`) |
+| `/superadmin/users`          | auth + superadmin  | All platform users (`GET /superadmin/users`, filters, link to tenant `/app/users`) |
 | `/superadmin/models`          | auth + superadmin  | Global AI models         |
 | `/superadmin/logs`            | auth + superadmin  | System Health            |
 | `/superadmin/audit-logs`    | auth + superadmin  | Audit logs (table + filters) |
@@ -278,6 +279,7 @@ pytest -v
 | POST   | `/api/v1/superadmin/companies`     | Create company           |
 | GET    | `/api/v1/superadmin/companies/{id}`| Company detail           |
 | PUT    | `/api/v1/superadmin/companies/{id}`| Update company           |
+| GET    | `/api/v1/superadmin/users`         | List all users (optional `company_id`, `role`, `q`, pagination); includes `company_name` |
 | POST   | `/api/v1/superadmin/models`        | Upload global AI model   |
 | GET    | `/api/v1/superadmin/models`        | List all AI models       |
 | PUT    | `/api/v1/superadmin/models/{id}`   | Update AI model          |
@@ -451,7 +453,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `SECRET_KEY`                   | JWT signing key                 | Required                   |
 | `ALGORITHM`                    | JWT algorithm                   | `HS256`                    |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`  | Token expiry in minutes         | `30`                       |
-| `CORS_ORIGINS`                 | Allowed CORS origins (JSON)     | `["http://localhost:4200"]`|
+| `CORS_ORIGINS`                 | Allowed CORS origins (JSON)     | `["http://localhost:4200","http://localhost:4201"]` |
 | `DEBUG`                        | Enable debug mode               | `false`                    |
 | `WORKER_CONCURRENCY`           | Max concurrent pipelines        | `4`                        |
 | `WORKER_DEVICE`                | Inference device                | `cuda:0` (Docker GPU), `cpu` |

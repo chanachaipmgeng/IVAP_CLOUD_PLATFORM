@@ -15,7 +15,7 @@
 | `SECRET_KEY` | **บังคับ** | ลงนาม JWT |
 | `ALGORITHM` | `HS256` | อัลกอริทึม JWT |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | อายุ token |
-| `CORS_ORIGINS` | `["http://localhost:4200"]` | รายการ origin (JSON list) |
+| `CORS_ORIGINS` | `["http://localhost:4200","http://localhost:4201"]` | รายการ origin (JSON list) — ต้องตรง scheme/host/port กับที่เบราว์เซอร์เปิดจริง (เช่น `ng serve` พอร์ต 4201 ใช้ **`http://`** ไม่ใช่ `https://`) |
 | `APP_NAME` | ชื่อแอป | แสดงผล/metadata |
 | `DEBUG` | `false` | โหมดดีบัก |
 | `FACE_ENROLL_ALWAYS_QUEUE` | (ว่าง = ปิด) | ถ้าเป็น `1`/`true`/`yes` — **`user_service`** จะ enqueue งานลงทะเบียนใบหน้าเข้า **`ai_vision:face_enroll_queue`** เสมอ (ไม่รัน InsightFace บน API แม้มีไลบรารี) — ถ้าไม่ตั้ง ระบบจะรันบน API เมื่อ InsightFace พร้อม มิฉะนั้นจะ fallback ไปคิวเดียวกัน |
