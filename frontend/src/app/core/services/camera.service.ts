@@ -80,4 +80,19 @@ export class CameraService {
       { params },
     );
   }
+
+  getRecordings(cameraId: string, date: string, companyId?: string): Observable<any[]> {
+    let params = new HttpParams().set('date', date);
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<any[]>(`${this.baseUrl}/${cameraId}/recordings`, { params });
+  }
+}
+
+export interface RecordingChunk {
+  filename: string;
+  path: string;
+  start_time: string;
+  end_time?: string;
+  duration_seconds?: number;
+  size_bytes?: number;
 }

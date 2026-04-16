@@ -143,6 +143,16 @@ class CameraResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class RecordingChunk(BaseModel):
+    """Represents a single recorded video chunk for a camera on a specific date."""
+    filename: str
+    path: str
+    start_time: str
+    end_time: str | None = None
+    duration_seconds: float | None = None
+    size_bytes: int | None = None
+
+
 # ── AI Model ──
 
 class AIModelCreate(BaseModel):

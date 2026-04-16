@@ -88,6 +88,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'analytics',
+        loadComponent: () =>
+          import('./features/analytics/analytics.component').then(
+            (m) => m.AnalyticsComponent
+          ),
+      },
+      {
         path: 'locations',
         loadComponent: () =>
           import('./features/locations/location-list.component').then(
@@ -99,6 +106,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/locations/emap-location.component').then(
             (m) => m.EmapLocationComponent
+          ),
+      },
+      {
+        path: 'playback',
+        loadComponent: () =>
+          import('./features/playback/playback.component').then(
+            (m) => m.PlaybackComponent
           ),
       },
       {

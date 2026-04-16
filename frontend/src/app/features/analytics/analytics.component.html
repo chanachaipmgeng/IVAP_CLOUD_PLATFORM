@@ -1,0 +1,159 @@
+<div class="space-y-6">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Advanced Analytics</h1>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">
+        Comprehensive overview and dynamic reporting of AI Vision events
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button mat-flat-button (click)="exportReport()" [disabled]="loading()"
+              class="!rounded-xl !border-gray-700 !text-gray-900"
+              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+        <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon> Export Report
+      </button>
+    </div>
+  </div>
+
+  <form [formGroup]="filterForm" class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-4 p-4 rounded-xl cyber-border" style="background: var(--bg-card);">
+    <mat-form-field appearance="outline" class="w-full lg:w-48 min-w-0">
+      <mat-label>Date Range</mat-label>
+      <mat-select formControlName="dateRange">
+        <mat-option value="7">Last 7 Days</mat-option>
+        <mat-option value="30">Last 30 Days</mat-option>
+        <mat-option value="90">Last 90 Days</mat-option>
+        <mat-option value="custom">Custom Range</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    @if (isCustomDateRange) {
+      <mat-form-field appearance="outline" class="w-full lg:w-64 min-w-0">
+        <mat-label>Enter a date range</mat-label>
+        <mat-date-range-input [rangePicker]="picker">
+          <input matStartDate formControlName="startDate" placeholder="Start date">
+          <input matEndDate formControlName="endDate" placeholder="End date">
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-date-range-picker #picker></mat-date-range-picker>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="w-full lg:w-56 min-w-0">
+      <mat-label>Camera</mat-label>
+      <mat-select formControlName="cameraId">
+        <mat-option value="">All Cameras</mat-option>
+        @for (c of cameras(); track c.id) {
+          <mat-option [value]="c.id">{{ c.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="w-full lg:w-56 min-w-0">
+      <mat-label>Pipeline</mat-label>
+      <mat-select formControlName="pipelineId">
+        <mat-option value="">All Pipelines</mat-option>
+        @for (p of pipelines(); track p.id) {
+          <mat-option [value]="p.id">{{ p.camera_name }} → {{ p.model_name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </form>
+
+  @if (loading()) {
+    <app-skeleton-loader [type]="'card'" count="4" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" />
+    <app-skeleton-loader [type]="'card'" class="w-full h-80 block" />
+  } @else {
+    @if (summary()) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <mat-card class="bg-card cyber-border-hover transition-all">
+          <mat-card-content class="!p-5">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                   style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);">
+                <mat-icon class="!w-6 !h-6 !text-[24px]">troubleshoot</mat-icon>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wider mb-1 opacity-70">Total Events</p>
+                <div class="text-2xl font-bold truncate tracking-tight">{{ summary()!.total_events | number }}</div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="bg-card cyber-border-hover transition-all">
+          <mat-card-content class="!p-5">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                   style="background: rgba(245, 158, 11, 0.1); color: var(--accent-orange);">
+                <mat-icon class="!w-6 !h-6 !text-[24px]">notification_important</mat-icon>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wider mb-1 opacity-70">Pending</p>
+                <div class="text-2xl font-bold truncate tracking-tight">{{ summary()!.pending_events | number }}</div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="bg-card cyber-border-hover transition-all">
+          <mat-card-content class="!p-5">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                   style="background: rgba(139, 92, 246, 0.1); color: #c4b5fd;">
+                <mat-icon class="!w-6 !h-6 !text-[24px]">videocam</mat-icon>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wider mb-1 opacity-70">Active Cameras</p>
+                <div class="text-2xl font-bold truncate tracking-tight">{{ summary()!.active_cameras | number }}</div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="bg-card cyber-border-hover transition-all">
+          <mat-card-content class="!p-5">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                   style="background: rgba(16, 185, 129, 0.1); color: var(--accent-green);">
+                <mat-icon class="!w-6 !h-6 !text-[24px]">memory</mat-icon>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wider mb-1 opacity-70">Running Pipelines</p>
+                <div class="text-2xl font-bold truncate tracking-tight">{{ summary()!.running_pipelines | number }}</div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    }
+
+    <!-- Line Chart / Trend -->
+    <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card); min-height: 400px;">
+      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
+        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">trending_up</mat-icon>
+        Events Trend
+      </h3>
+      <div echarts [options]="eventChartOptions()" class="h-[300px] w-full"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Event Type Pie Chart -->
+      <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+        <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
+          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">pie_chart</mat-icon>
+          Event Type Distribution
+        </h3>
+        <div echarts [options]="eventTypeChartOptions()" class="h-[250px] w-full"></div>
+      </div>
+
+      <!-- Status Pie Chart -->
+      <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+        <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
+          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-green);">donut_large</mat-icon>
+          Event Status Distribution
+        </h3>
+        <div echarts [options]="eventStatusChartOptions()" class="h-[250px] w-full"></div>
+      </div>
+    </div>
+  }
+</div>

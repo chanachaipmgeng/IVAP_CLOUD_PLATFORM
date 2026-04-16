@@ -83,6 +83,36 @@ def _validate_roi_config(ai_config: dict[str, Any]) -> None:
             )
 
 
+def _validate_schedule_config(ai_config: dict[str, Any]) -> None:
+    """Validate the schedule logic if provided."""
+    schedule = ai_config.get("schedule")
+    if schedule is None:
+        return
+    if not isinstance(schedule, dict):
+        raise BadRequestException(detail="ai_config.schedule must be an object")
+        
+    for k in ("enabled", "days", "time_start", "time_end"):
+        if k not in schedule:
+            raise BadRequestException(detail=f"ai_config.schedule must include {k}")
+            
+    if not isinstance(schedule["enabled"], bool):
+        raise BadRequestException(detail="ai_config.schedule.enabled must be a boolean")
+        
+    days_list = schedule["days"]
+    if not isinstance(days_list, list):
+        raise BadRequestException(detail="ai_config.schedule.days must be a list of strings")
+        
+    allowed_days = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+    for day in days_list:
+        if day not in allowed_days:
+            raise BadRequestException(detail=f"Invalid day in ai_config.schedule.days: {day}")
+
+    for k in ("time_start", "time_end"):
+        t_val = schedule[k]
+        if not isinstance(t_val, str) or len(t_val) != 5 or ":" not in t_val:
+            raise BadRequestException(detail=f"ai_config.schedule.{k} must be HH:MM format")
+
+
 def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     """
     Raise ``BadRequestException`` if ``ai_config`` is structurally invalid.
@@ -93,6 +123,7 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
         return
 
     _validate_roi_config(ai_config)
+    _validate_schedule_config(ai_config)
 
     models = ai_config.get("models")
     if models is None:

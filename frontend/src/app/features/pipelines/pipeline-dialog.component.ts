@@ -114,8 +114,18 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     roi_y: [this._roiRectVal('y', 0)],
     roi_w: [this._roiRectVal('w', 1)],
     roi_h: [this._roiRectVal('h', 1)],
+    schedule_enabled: [this._cfgSchedule('enabled', false)],
+    schedule_days: [this._cfgSchedule('days', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])],
+    schedule_time_start: [this._cfgSchedule('time_start', '00:00')],
+    schedule_time_end: [this._cfgSchedule('time_end', '23:59')],
     cascadeRows: this.fb.array<FormGroup>([]),
   });
+
+  private _cfgSchedule(key: string, fallback: any): any {
+    const s = this.cfg()['schedule'] as Record<string, unknown> | undefined;
+    if (s && s[key] !== undefined) return s[key];
+    return fallback;
+  }
 
   private _loadInitialPolygon(): { x: number; y: number }[] {
     const p = this.cfg()['roi_polygon'];
@@ -444,6 +454,20 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         if ([x, y, w, h].every((n) => !Number.isNaN(n)) && w > 0 && h > 0 && x + w <= 1.0001 && y + h <= 1.0001) {
           base['roi_rect'] = { x, y, w, h };
         }
+      }
+    }
+    
+    // Save Schedule
+    if (raw.schedule_enabled !== null && raw.schedule_enabled !== undefined) {
+      if (raw.schedule_enabled) {
+        base['schedule'] = {
+          enabled: true,
+          days: raw.schedule_days || [],
+          time_start: raw.schedule_time_start || '00:00',
+          time_end: raw.schedule_time_end || '23:59'
+        };
+      } else {
+        delete base['schedule'];
       }
     }
 

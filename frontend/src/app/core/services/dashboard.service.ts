@@ -25,32 +25,49 @@ export interface EventsByStatus {
   count: number;
 }
 
+export interface DashboardFilterOptions {
+  company_id?: string;
+  days?: number;
+  start_date?: string;
+  end_date?: string;
+  pipeline_id?: string;
+  camera_id?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/dashboard`;
 
-  getSummary(companyId?: string): Observable<DashboardSummary> {
+  private _buildParams(opts?: DashboardFilterOptions): HttpParams {
     let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    if (!opts) return params;
+    if (opts.company_id) params = params.set('company_id', opts.company_id);
+    if (opts.days !== undefined) params = params.set('days', opts.days);
+    if (opts.start_date) params = params.set('start_date', opts.start_date);
+    if (opts.end_date) params = params.set('end_date', opts.end_date);
+    if (opts.pipeline_id) params = params.set('pipeline_id', opts.pipeline_id);
+    if (opts.camera_id) params = params.set('camera_id', opts.camera_id);
+    return params;
+  }
+
+  getSummary(companyId?: string, filters?: DashboardFilterOptions): Observable<DashboardSummary> {
+    const params = this._buildParams({ company_id: companyId, ...filters });
     return this.http.get<DashboardSummary>(`${this.baseUrl}/summary`, { params });
   }
 
-  getEventsByDay(days = 7, companyId?: string): Observable<EventsByDay[]> {
-    let params = new HttpParams().set('days', days);
-    if (companyId) params = params.set('company_id', companyId);
+  getEventsByDay(days = 7, companyId?: string, filters?: DashboardFilterOptions): Observable<EventsByDay[]> {
+    const params = this._buildParams({ days, company_id: companyId, ...filters });
     return this.http.get<EventsByDay[]>(`${this.baseUrl}/events-by-day`, { params });
   }
 
-  getEventsByType(days = 30, companyId?: string): Observable<EventsByType[]> {
-    let params = new HttpParams().set('days', days);
-    if (companyId) params = params.set('company_id', companyId);
+  getEventsByType(days = 30, companyId?: string, filters?: DashboardFilterOptions): Observable<EventsByType[]> {
+    const params = this._buildParams({ days, company_id: companyId, ...filters });
     return this.http.get<EventsByType[]>(`${this.baseUrl}/events-by-type`, { params });
   }
 
-  getEventsByStatus(companyId?: string): Observable<EventsByStatus[]> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+  getEventsByStatus(companyId?: string, filters?: DashboardFilterOptions): Observable<EventsByStatus[]> {
+    const params = this._buildParams({ company_id: companyId, ...filters });
     return this.http.get<EventsByStatus[]>(`${this.baseUrl}/events-by-status`, { params });
   }
 }

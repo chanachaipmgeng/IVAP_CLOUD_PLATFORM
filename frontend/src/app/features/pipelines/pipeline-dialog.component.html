@@ -396,6 +396,51 @@
         </mat-form-field>
       </div>
     </section>
+
+    <!-- SCHEDULING SECTION -->
+    <section
+      class="rounded-xl p-4 cyber-border transition-colors"
+      style="background: var(--bg-card); box-shadow: 0 1px 0 rgba(59, 130, 246, 0.06);"
+    >
+      <h3 class="flex items-center gap-2 text-sm font-semibold tracking-wide uppercase mb-3" style="color: var(--text-secondary);">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg" style="background: rgba(59, 130, 246, 0.12); color: var(--accent-blue);">
+          <mat-icon class="!text-xl !w-5 !h-5">schedule</mat-icon>
+        </span>
+        Scheduling Rules
+      </h3>
+      <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
+        Configure time-based conditions for when this AI pipeline should generate alerts. If disabled, alerts are generated 24/7.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <mat-slide-toggle formControlName="schedule_enabled">Enable Schedule</mat-slide-toggle>
+      </div>
+
+      @if (form.controls.schedule_enabled.value) {
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+            <mat-label>Active Days</mat-label>
+            <mat-select formControlName="schedule_days" multiple>
+              <mat-option value="Mon">Monday</mat-option>
+              <mat-option value="Tue">Tuesday</mat-option>
+              <mat-option value="Wed">Wednesday</mat-option>
+              <mat-option value="Thu">Thursday</mat-option>
+              <mat-option value="Fri">Friday</mat-option>
+              <mat-option value="Sat">Saturday</mat-option>
+              <mat-option value="Sun">Sunday</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>Start Time</mat-label>
+            <input matInput type="time" formControlName="schedule_time_start">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>End Time</mat-label>
+            <input matInput type="time" formControlName="schedule_time_end">
+          </mat-form-field>
+        </div>
+      }
+    </section>
   </form>
 </mat-dialog-content>
 

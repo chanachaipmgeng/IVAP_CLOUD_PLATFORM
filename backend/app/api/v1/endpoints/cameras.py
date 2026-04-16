@@ -183,3 +183,51 @@ async def delete_camera(
     await camera_service.delete_camera(
         db, camera_id, _resolve(current_user, company_id), redis=redis
     )
+
+
+import os
+from app.schemas.vision_schema import RecordingChunk
+
+@router.get("/{camera_id}/recordings", response_model=list[RecordingChunk])
+async def get_camera_recordings(
+    camera_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+    date: str = Query(..., description="Date in YYYY-MM-DD format"),
+    company_id: UUID | None = None,
+):
+    """Retrieve available video recordings for playback on a specific date."""
+    # Verify camera exists and user has access
+    await camera_service.get_camera(db, camera_id, _resolve(current_user, company_id))
+    
+    clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+    target_dir = os.path.join(clips_dir, str(camera_id), date)
+    
+    chunks = []
+    if os.path.isdir(target_dir):
+        for f in os.listdir(target_dir):
+            if f.endswith((".mp4", ".ts", ".webm", ".mkv")):
+                file_path = os.path.join(target_dir, f)
+                path_stat = os.stat(file_path)
+                try:
+                    # In production, files might be named like "HH_MM_SS.mp4"
+                    start_time_str = f.split(".")[0].replace("_", ":")
+                    if len(start_time_str) == 8: # Assuming HH:MM:SS
+                        pass
+                    else:
+                        start_time_str = "00:00:00" # Fallback
+                except Exception:
+                    start_time_str = "00:00:00"
+                    
+                chunks.append(
+                    RecordingChunk(
+                        filename=f,
+                        path=f"/clips/{camera_id}/{date}/{f}",
+                        start_time=start_time_str,
+                        size_bytes=path_stat.st_size
+                    )
+                )
+    
+    # Sort chunks by start time
+    chunks.sort(key=lambda x: x.start_time)
+    return chunks
