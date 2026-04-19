@@ -71,14 +71,14 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── dashboard/            #   Command center with ECharts
 │   │   │   ├── superadmin/           #   Companies, **platform-users**, global models, system health, observability, audit-logs, feature-flags
 │   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
-│   │   │   ├── cameras/              #   Camera management (`file` + VOD, **`browser`** ingest `/app/cameras/ingest/:feedId`)
+│   │   │   ├── cameras/              #   Camera management + grid preview (`embedInCard`), `file`/`browser` ingest `/app/cameras/ingest/:feedId`
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop (ROI polygon + cascade smart crop in dialog)
 │   │   │   ├── events/               #   Event history + Excel/PDF export
 │   │   │   ├── users/                #   User management + face enroll dialog + face-enrollment page
-│   │   │   ├── face-monitor/         #   Live stream + face recognition event log
+│   │   │   ├── face-monitor/         #   Pipeline WS via `app-media-player` + face event log (UI chrome aligned with Live)
+│   │   │   ├── live-stream/          #   `/app/live/:pipelineId` — `app-media-player` WS + route snapshot id + browser offscreen ingest
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys tab (+ api-key-created dialog)
-│   │   │   ├── live-stream/          #   WebSocket stream viewer (`/app/live/:pipelineId`)
 │   │   │   ├── video-wall/           #   Multi-pipeline grid + realtime event sidebar
 │   │   │   └── ai-studio/            #   AI Studio (Playground image+video, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4

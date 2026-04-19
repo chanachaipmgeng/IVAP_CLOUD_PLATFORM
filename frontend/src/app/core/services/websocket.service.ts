@@ -1,12 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, timer } from 'rxjs';
-import { retry } from 'rxjs/operators';
+import { filter, retry, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { TokenService } from './token.service';
 
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
   private tokenService = inject(TokenService);
+
+  /** สาย `/events` เดียวต่อแอป — subscriber หลายตัวแชร์ WebSocket เดียว (กรอง pipeline ฝั่ง client) */
+  private sharedCompanyEvents$: Observable<Record<string, unknown>> | null = null;
 
   private createWebSocketObservable<T>(urlFactory: () => string, binaryType?: BinaryType): Observable<T> {
     return new Observable<T>((subscriber: any) => {
@@ -91,14 +94,31 @@ export class WebSocketService {
     });
   }
 
+  /**
+   * Events แชร์ WebSocket เดียว — ไม่ส่ง `pipeline_id` ใน URL (ลด connection ซ้ำกับ layout)
+   * ถ้าส่ง `pipelineId` จะกรองข้อความฝั่ง client ให้เทียบเท่าเดิม
+   */
   connectEvents(pipelineId?: string): Observable<Record<string, unknown>> {
-    return this.createWebSocketObservable<Record<string, unknown>>(() => {
-      const token = this.tokenService.getToken();
-      let url = `${environment.wsUrl}/events?token=${encodeURIComponent(token ?? '')}`;
-      if (pipelineId) {
-        url += `&pipeline_id=${encodeURIComponent(pipelineId)}`;
-      }
-      return url;
-    });
+    const shared = this.getSharedCompanyEvents();
+    const id = pipelineId?.trim();
+    if (!id) {
+      return shared;
+    }
+    return shared.pipe(filter((e) => String(e['pipeline_id'] ?? '') === id));
+  }
+
+  /** เรียกเมื่อ logout (หรือต้องการบังคับสร้างสายใหม่ด้วย token ใหม่) — cache ถัดไป subscribe จะเปิด WS ใหม่ */
+  resetSharedEventsConnection(): void {
+    this.sharedCompanyEvents$ = null;
+  }
+
+  private getSharedCompanyEvents(): Observable<Record<string, unknown>> {
+    if (!this.sharedCompanyEvents$) {
+      this.sharedCompanyEvents$ = this.createWebSocketObservable<Record<string, unknown>>(() => {
+        const token = this.tokenService.getToken();
+        return `${environment.wsUrl}/events?token=${encodeURIComponent(token ?? '')}`;
+      }).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+    }
+    return this.sharedCompanyEvents$;
   }
 }

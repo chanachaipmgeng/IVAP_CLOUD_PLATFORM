@@ -50,6 +50,8 @@
 
 การตอบกลับรายการ/รายละเอียดผู้ใช้รวม **`has_face_enrolled`** (boolean)
 
+**แคชผู้ใช้:** `get_current_user` อ่าน Redis คีย์ **`ai_vision:current_user:{user_id}`** (TTL **`CURRENT_USER_CACHE_TTL_SECONDS`**) — เมื่อแก้ไข/ลบผู้ใช้ผ่าน `user_service` จะเรียก **`invalidate_cached_user`** ให้สอดกับ DB
+
 ---
 
 ## 3b. AI Models ต่อบริษัท (`/api/v1/ai-models`)
@@ -112,7 +114,7 @@
 
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และข้อความ JSON ของ `payload`), `skip`, `limit` |
+| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** ที่ DB สร้างจาก `payload` แบบ persisted; ลดการ `cast(payload)` ต่อแถว — migration **007** + ดัชนี `pg_trgm`), `skip`, `limit` |
 | GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query เดียวกับด้านบน (รวม **`q`**) ยกเว้นไม่ต้องส่ง `event_type` (เซิร์ฟเวอร์บังคับประเภทใบหน้า) |
 | GET | `/events/pending-count` | จำนวนอีเวนต์ค้าง (badge แดชบอร์ด) |
 | GET | `/events/{event_id}` |
@@ -175,6 +177,10 @@
 | `/ws/browser-ingest/{feed_id}` | **ส่ง** JPEG จากเบราว์เซอร์เข้าคิว Redis (`ai_vision:browser_ingest:{feed_id}`) — รับเฉพาะ **binary**; ตรวจ JWT + meta `ai_vision:browser_feed_meta:{feed_id}` (`company_id`, `camera_id`); superadmin ผ่านได้; worker pipeline `protocol=browser` ใช้ `BRPOP` จากคิวนี้ |
 | `/ws/events` | อีเวนต์ JSON แบบเรียลไทม์ — subscribe ช่อง Redis เดียวกับ worker; payload รวมทั้ง **อีเวนต์ detection** และข้อความสถานะ pipeline (`event_type` ขึ้นต้น `PIPELINE_`) — ฝั่ง **`TenantLayoutComponent`** กรอง `PIPELINE_*` ออกจาก toast |
 
+**คำนำหน้าเต็ม:** ตารางด้านบนเป็น path **ต่อท้าย** `/api/v1/ws` เช่น สตรีม pipeline = **`/api/v1/ws/stream/{pipeline_id}`** (ตรงกับ `environment.wsUrl` + `/stream/...` ใน frontend)
+
+**หมายเหตุ:** การยืนยันตัวตนของ `/ws/events` ใช้ **`?token=<JWT>` เท่านั้น** (ไม่ส่ง `pipeline_id` ใน URL) — ฝั่ง Angular **`WebSocketService.connectEvents()`** เปิดสาย **`/events` เดียว** แล้วกรอง `pipeline_id` ที่ client; **`AuthService.logout()`** เรียก **`resetSharedEventsConnection()`** เพื่อปิดสายร่วม
+
 **หมายเหตุ:** `connectStream` ใน Angular มี auto-retry; **`connectCameraPreview`** ไม่ retry (กันยิง worker เมื่อ URL ผิด). หน้า ingest กล้องเบราว์เซอร์ใช้ **`WebSocket` แบบตรง** (ไม่ผ่าน `WebSocketService` retry) — ดู `BrowserCameraIngestComponent`
 
 ---
@@ -223,7 +229,8 @@
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
 | GET | `/dashboard/summary` | สรุปรวม: total events, pending, active cameras, running pipelines; รองรับ query ตัวกรองเดียวกับ Analytics |
-| GET | `/dashboard/events-by-day` | จำนวน event ต่อวัน (query: `days=7`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) |
+| GET | `/dashboard/aggregates` | **รวมสรุป Analytics ในคำขอเดียว** — query: `days`, `type_days` (ช่วงสำหรับกราฟแยกตามประเภท; ค่าเริ่มต้นเท่า `days` ถ้าไม่ส่ง), `start_date`, `end_date`, `pipeline_id`, `camera_id`; แคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** + TTL จาก **`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`** (ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) |
+| GET | `/dashboard/events-by-day` | จำนวน event ต่อวัน (query: `days=7`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) — ยังมีและ delegate ไป `dashboard_service` |
 | GET | `/dashboard/events-by-type` | แยกตาม event_type (query: `days=30`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) |
 | GET | `/dashboard/events-by-status` | แยกตาม status (pending/handled/dismissed); รองรับตัวกรองวันที่และตัวตน (pipeline/camera) |
 

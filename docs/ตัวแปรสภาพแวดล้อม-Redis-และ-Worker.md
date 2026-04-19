@@ -28,6 +28,8 @@
 | `SMTP_FROM` | (ว่าง = ใช้ `SMTP_USER`) | ค่า **From** ในจดหมาย |
 | `PLAYGROUND_JOB_TIMEOUT_SEC` | `120` | วินาทีที่ API รอผล Playground จาก Redis หลังคิวงานไป worker (ดู `app.core.config.Settings`) |
 | `PLAYGROUND_DIR` | `/app/playground` | โฟลเดอร์รูป pending + ผล annotate — ต้อง **mount เดียวกัน** บน **api** และ **worker** (Compose: volume `playground`) |
+| `CURRENT_USER_CACHE_TTL_SECONDS` | `120` | อายุแคช Redis **`ai_vision:current_user:{user_id}`** ที่ใช้ลดการอ่าน `users` ซ้ำใน **`get_current_user`** |
+| `DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS` | `30` | อายุแคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** สำหรับ **`GET /dashboard/aggregates`** |
 
 ---
 
@@ -91,6 +93,8 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 | `ai_vision:browser_ingest:{feed_id}` | **List** — JPEG bytes จากเบราว์เซอร์ (`LPUSH` + `LTRIM` จำกัดความยาว); worker pipeline `protocol=browser` ใช้ **`BRPOP`** |
 | `ai_vision:pipeline_status:{pipeline_id}` | สถานะ pipeline ในแคช |
 | `ai_vision:worker_heartbeat:{worker_id}` | heartbeat worker |
+| `ai_vision:current_user:{user_id}` | แคชข้อมูลผู้ใช้สำหรับ **`get_current_user`** — ล้างเมื่อแก้ผู้ใช้ (`invalidate_cached_user`) |
+| `ai_vision:dashboard_agg:*` | แคชผลรวม **`/dashboard/aggregates`** (พารามิเตอร์กรอง + ช่วงวัน) |
 
 แคช HTTP (fastapi-cache2) ใช้ Redis backend ตามการตั้งค่าในแอป
 

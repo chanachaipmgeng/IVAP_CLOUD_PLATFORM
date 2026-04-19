@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # TTL วินาทีสำหรับแคช Redis ของ get_current_user (0 = ปิดแคช)
+    CURRENT_USER_CACHE_TTL_SECONDS: int = 120
+
+    # TTL แคช Redis ของ GET /dashboard/aggregates (0 = ปิด)
+    DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS: int = 30
+
     CORS_ORIGINS: list[str] = [
         "http://localhost:4200",
         "http://localhost:4201",

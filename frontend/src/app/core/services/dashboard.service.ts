@@ -28,10 +28,20 @@ export interface EventsByStatus {
 export interface DashboardFilterOptions {
   company_id?: string;
   days?: number;
+  /** ช่วงวันสำหรับ events-by-type (ค่าเริ่ม = days) — หน้า home ใช้ 7 + 30 */
+  type_days?: number;
   start_date?: string;
   end_date?: string;
   pipeline_id?: string;
   camera_id?: string;
+}
+
+/** ผลรวมจาก GET /dashboard/aggregates */
+export interface DashboardAggregatesResponse {
+  summary: DashboardSummary;
+  events_by_day: EventsByDay[];
+  events_by_type: EventsByType[];
+  events_by_status: EventsByStatus[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -43,12 +53,22 @@ export class DashboardService {
     let params = new HttpParams();
     if (!opts) return params;
     if (opts.company_id) params = params.set('company_id', opts.company_id);
-    if (opts.days !== undefined) params = params.set('days', opts.days);
+    if (opts.days !== undefined) params = params.set('days', String(opts.days));
+    if (opts.type_days !== undefined) params = params.set('type_days', String(opts.type_days));
     if (opts.start_date) params = params.set('start_date', opts.start_date);
     if (opts.end_date) params = params.set('end_date', opts.end_date);
     if (opts.pipeline_id) params = params.set('pipeline_id', opts.pipeline_id);
     if (opts.camera_id) params = params.set('camera_id', opts.camera_id);
     return params;
+  }
+
+  /** รวม summary + กราฟ 3 ชุด (แคชสั้นฝั่ง API); หน้า home ส่ง type_days แยกจาก days */
+  getAggregates(
+    companyId?: string,
+    opts?: DashboardFilterOptions,
+  ): Observable<DashboardAggregatesResponse> {
+    const params = this._buildParams({ company_id: companyId, ...opts });
+    return this.http.get<DashboardAggregatesResponse>(`${this.baseUrl}/aggregates`, { params });
   }
 
   getSummary(companyId?: string, filters?: DashboardFilterOptions): Observable<DashboardSummary> {

@@ -5,7 +5,6 @@ from uuid import UUID
 
 import redis.asyncio as aioredis
 
-from app.core.config import get_settings
 from app.db.session import AsyncSessionLocal
 from app.services.event_service import create_event
 from app.services.notification_service import notify_event
@@ -75,13 +74,12 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                         logger.exception("Failed to persist event")
                         continue
 
-                try:
-                    async with AsyncSessionLocal() as db:
+                    try:
                         await notify_event(
                             db, UUID(company_id), event_type, event_data,
                         )
-                except Exception:
-                    logger.exception("Failed to send notification for event")
+                    except Exception:
+                        logger.exception("Failed to send notification for event")
 
             except json.JSONDecodeError:
                 logger.warning("Invalid JSON in event message")
@@ -93,12 +91,9 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
     finally:
         await pubsub.unsubscribe(EVENT_CHANNEL)
         await pubsub.aclose()
-        await redis_client.aclose()
         logger.info("Event consumer stopped")
 
 
-async def start_event_consumer() -> asyncio.Task:
-    settings = get_settings()
-    redis_client = aioredis.from_url(settings.REDIS_URL, decode_responses=False)
-    task = asyncio.create_task(consume_events(redis_client), name="event-consumer")
-    return task
+async def start_event_consumer(redis_client: aioredis.Redis) -> asyncio.Task:
+    """ใช้ Redis client เดียวกับแอป (``app.state.redis``) — ไม่สร้าง connection ซ้ำ / ไม่ ``aclose`` ที่นี่."""
+    return asyncio.create_task(consume_events(redis_client), name="event-consumer")

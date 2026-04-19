@@ -20,7 +20,7 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 - `tenant.py` -- `Company`, `Location` (optional **`map_image_url`** for E-Map floor plan)
 - `user.py` -- `User` with optional `face_embedding = Vector(512)` (pgvector); enrollment via API + `embedding_service`
 - `vision.py` -- `Camera` (`stream_url` + **`protocol`** รวม **`browser`** → `browser://{uuid}`; **`map_pos_x` / `map_pos_y`**), `AIModel`, `Pipeline`
-- `event.py` -- `Event` (optional **`camera_id`** FK → `cameras`)
+- `event.py` -- `Event` (optional **`camera_id`** FK → `cameras`; **`payload_text`** generated สำหรับค้นหา)
 - `setting.py` -- `CompanySetting`
 - `algorithm.py` -- `AlgorithmDefinition` (algorithm storehouse)
 - `ai_studio.py` -- `Dataset`, `DatasetImage`, `TrainingJob`
@@ -54,5 +54,8 @@ Alembic chain in `alembic/versions/` (down_revision order):
 4. `004_audit_logs.py` (`004_audit_logs`) — `audit_logs`
 5. `005_location_map_camera_positions.py` (`005_location_map`) — `locations.map_image_url`, `cameras.map_pos_x/y`
 6. `006_events_camera_id.py` (`006_events_camera`) — `events.camera_id` FK
+7. `007_events_search_indexes.py` (`007_events_search`) — **`events.payload_text`** (GENERATED STORED จาก `payload`), ดัชนี **`pg_trgm`** + composite `(company_id, created_at DESC)` ฯลฯ
+
+ตาราง **`events`**: คอลัมน์ **`payload_text`** ใน ORM ใช้ `Computed(..., persisted=True)` — สอดคล้องกับ DB หลัง migration 007; ใช้สำหรับค้นหา **`q`** แทน `cast(payload)`
 
 Run `alembic revision --autogenerate -m "description"` after model changes. Always review before applying.

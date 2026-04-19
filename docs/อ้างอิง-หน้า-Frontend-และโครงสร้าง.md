@@ -17,11 +17,11 @@
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
 | `/superadmin/observability` | auth + superadmin | สรุปคิว/Redis (เรียก `GET /superadmin/observability`) |
 | `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`**; การ์ดสรุป **face events 24h** (`listFaces` + `start_date`); คลิกการ์ด → **`EventDetailDialogComponent`** (snapshot + clip + payload); กราฟ ECharts ใช้ **`ChartThemeService`** (สี/แกน/tooltip ร่วมกับ Analytics) |
-| `/app/analytics` | auth + tenant | **Advanced Analytics** — ตัวกรองวันที่ (7/30/90/กำหนดเอง) + Pipeline/Camera, กราฟ ECharts (ธีมจาก **`ChartThemeService`**) — **Export Excel** (หลายชีต) และ **Export PDF** (สรุป + snapshot กราฟ) |
+| `/app/analytics` | auth + tenant | **Advanced Analytics** — ตัวกรองวันที่ (7/30/90/กำหนดเอง) + Pipeline/Camera; โหลดสรุป **`DashboardService.getAggregates()`** → **`GET /dashboard/aggregates`**; กราฟ ECharts แบบ **tree-shake** (`core/echarts/register-echarts.ts` + **`provideEchartsCore`** lazy import); ธีมจาก **`ChartThemeService`** — **Export Excel** และ **Export PDF** (snapshot กราฟโหลด ECharts แบบ dynamic เมื่อ export) |
 | `/app/playback` | auth + tenant | **Video Playback (NVR)** — รายการ chunks + วิดีโอ; **ไทม์ไลน์ seek** (`input type="range"`) + กระโดด ±5s/±10s; รูปผล Playground ใช้ **`resolveApiMediaUrl()`** หากโหลดจาก `/playground/...` |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
-| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline / dialog; **แถบค้นหา + กรองโปรโตคอล + สถานะออนไลน์** (client-side); ปุ่ม **ตั้งค่า ROI** → `/app/pipelines?camera_id=...&openRoi=1`; โปรโตคอล **file** / **browser** ตามเดิม |
+| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline / dialog; **แถบค้นหา + กรองโปรโตคอล + สถานะออนไลน์** (client-side); บน **grid** พรีวิวส่ง **`[embedInCard]="true"`** ให้ `CameraStreamPreviewComponent` (กรอบเดียวกับการ์ด); ปุ่ม **ตั้งค่า ROI** → `/app/pipelines?camera_id=...&openRoi=1`; โปรโตคอล **file** / **browser** ตามเดิม |
 | `/app/cameras/ingest/:feedId` | auth + tenant | **ส่งภาพจากกล้องเบราว์เซอร์** — `getUserMedia` + JPEG ทาง WebSocket ไป `/ws/browser-ingest/{feedId}` (`BrowserCameraIngestComponent`) |
 | `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + **สปินเนอร์โหลดต่อช่อง** จนได้เฟรมแรก; sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; ปุ่ม **info** เปิด **`EventDetailDialogComponent`**; toast + เสียงในเพจ (layout ไม่ซ้ำบน path นี้) |
 | `/app/pipelines` | auth + tenant | Pipeline — รองรับ query **`camera_id`** + **`openRoi=1`** (เปิด dialog แก้ ROI) หรือ **`newPipelineCamera`** (สร้าง pipeline พร้อมเลือกกล้อง) |
@@ -29,16 +29,16 @@
 | `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** + กรอง pipeline/status + **ช่องค้นคำ (`q`)** debounce → API; รายละเอียดผ่าน **`EventDetailDialogComponent`** / **`EventDetailViewComponent`** |
 | `/app/users` | auth + tenant | จัดการผู้ใช้ — **superadmin** เข้าได้เมื่อ URL มี **`?company_id=`** (ดู `tenantGuard`); รองรับลงทะเบียนใบหน้า / **ล้าง embedding** (`DELETE /users/{id}/face`) |
 | `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม ngx-webcam) — superadmin ควรมี **`?company_id=`** เหมือนกัน |
-| `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า (สตรีม + log) |
+| `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า — **`app-media-player`** (`ws_canvas`) โครง overlay เดียวกับหน้า Live (มุม cyan, REC, เวลาเฟรมล่าสุด/นับเฟรม, เต็มจอ/แคป); log `face_recognition`; กล้อง browser ใช้ canvas ซ่อน + `drawTarget` สำหรับ ingest |
 | `/app/settings` | auth + tenant | ตั้งค่าบริษัท — แท็บ Notifications (LINE, Webhook, **อีเมล** + SMTP ระดับแพลตฟอร์ม), AI Thresholds, **API Keys** (แสดงเมื่อ `company_admin` หรือ `superadmin` ที่มี `company_id`) |
-| `/app/live/:pipelineId` | auth + tenant | ดูสตรีมสดตาม pipeline |
+| `/app/live/:pipelineId` | auth + tenant | สตรีมสด — **`app-media-player`** + WS; ตั้ง **`pipelineId` จาก `route.snapshot`** เพื่อต่อสตรีมเร็วขึ้น; กล้อง **browser**: canvas ซ่อน + **`drawTarget`** ให้ inline ingest (ไม่ซ้อนสองวิดีโอ) |
 | `/app/ai-studio/playground` | auth + tenant | ทดสอบรูปและ/หรือคลิปวิดีโอ (Playground) |
 | `/app/ai-studio/datasets` | auth + tenant | ชุดข้อมูล |
 | `/app/ai-studio/training` | auth + tenant | ศูนย์ฝึก |
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
 | `**` | — | 404 |
 
-Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — WebSocket `/ws/events`: toast + เสียง + badge (กรอง **`PIPELINE_*`** และ dedupe สั้น ๆ); บน **`/app/video-wall`** ไม่ซ้ำ toast จาก layout; เมนู sidebar ใช้ **`NAV.*`** (`tenant-layout`)
+Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — อีเวนต์เรียลไทม์ผ่าน **`WebSocketService.connectEvents()`** (สาย **`/ws/events` เดียว** แชร์ด้วย `shareReplay`; กรอง pipeline ที่ client); toast + เสียง + badge (กรอง **`PIPELINE_*`** และ dedupe สั้น ๆ); **`AuthService.logout()`** เรียก **`resetSharedEventsConnection()`**; บน **`/app/video-wall`** ไม่ซ้ำ toast จาก layout; เมนู sidebar ใช้ **`NAV.*`** (`tenant-layout`)
 
 ---
 
@@ -47,7 +47,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — WebSoc
 | โฟลเดอร์ | หน้าที่ |
 |----------|--------|
 | `core/models/` | interface ข้อมูล (user, event, pipeline, ai-studio, …) |
-| `core/services/` | เรียก API, WebSocket, token, export — รวม **`chart-theme.service`** (ECharts สีร่วม Dashboard/Analytics), **`api-key.service`**, **`superadmin-platform.service`** |
+| `core/services/` | เรียก API, WebSocket, token, export — รวม **`dashboard.service`** (`getAggregates`), **`chart-theme.service`**, **`api-key.service`**, **`superadmin-platform.service`**; ECharts ลงทะเบียนโมดูลที่ **`core/echarts/register-echarts.ts`** |
 | `core/guards/` | `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin เข้า `/app/**` ได้เฉพาะเมื่อมี query **`company_id`** เป็น UUID ที่ถูกต้อง (มิฉะนั้น redirect ไป `/superadmin/companies`) |
 | `core/interceptors/` | แนบ JWT |
 | **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` / **`/playground/...`**; **`proxy.conf.json`** โปร็กซี่ **`/playground`** ไป API เหมือน `/snapshots`, `/clips` |
@@ -67,7 +67,8 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — WebSoc
 ## 3. พฤติกรรมสำคัญของ UI
 
 - สถานะ mutable ใน component ใช้ **`signal()`** — หลัง subscribe ต้อง `.set()` / `.update()`
-- WebSocket: **`WebSocketService`** — reconnect แบบ exponential backoff สำหรับ pipeline stream / events; **พรีวิวกล้อง** ใช้ `connectCameraPreview()` **ไม่ retry**
+- WebSocket: **`WebSocketService`** — reconnect แบบ exponential backoff สำหรับ pipeline stream; **`connectEvents()`** ใช้สาย events เดียว (กรอง `pipeline_id` ที่ client); **พรีวิวกล้อง** ใช้ `connectCameraPreview()` **ไม่ retry**
+- **สื่อ:** ใช้ **`app-media-player`** เป็นจุดรวม (`ws_canvas` / `html5` / `chrome_only`); พรีวิวกล้องรวมใน **`CameraStreamPreviewComponent`** (ห่อ media player); อย่าเปิด `blob:` บน `<img [src]>` สำหรับสตรีมความถี่สูง — ใช้ path ผ่าน **`drawBlobToCanvas`**
 - **Pipeline dialog**: ROI สี่เหลี่ยม / **polygon** + cascade `ai_config.models[]` + **smart crop** — รองรับ **`MAT_DIALOG_DATA`** แบบห่อ `{ pipeline, focusRoi?, defaultCameraId? }` เพื่อโฟกัสส่วน ROI หรือสร้าง pipeline พร้อมเลือกกล้อง
 - ข้อผิดพลาดทั่วโลก: **`GlobalErrorHandler`** + Toastr
 - เสียงแจ้งเตือน: `assets/sounds/` (เช่น `alert.mp3`)

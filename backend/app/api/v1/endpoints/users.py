@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.core.dependencies import CurrentUser, DBSession, require_role
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
@@ -79,9 +79,10 @@ async def update_user(
     user_id: UUID,
     data: UserUpdate,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
-    user = await user_service.update_user(db, user_id, data, current_user)
+    user = await user_service.update_user(db, user_id, data, current_user, redis)
     return UserResponse.from_user(user)
 
 
@@ -89,9 +90,10 @@ async def update_user(
 async def deactivate_user(
     user_id: UUID,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
-    user = await user_service.soft_delete_user(db, user_id, current_user)
+    user = await user_service.soft_delete_user(db, user_id, current_user, redis)
     return UserResponse.from_user(user)
 
 
@@ -103,6 +105,7 @@ async def upload_face(
     user_id: UUID,
     file: UploadFile,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
     if file.content_type not in ALLOWED_IMAGE_TYPES:
@@ -119,7 +122,7 @@ async def upload_face(
         user_id,
         image_data,
         current_user,
-        getattr(request.app.state, "redis", None),
+        redis,
     )
     if isinstance(result, FaceEnrollQueued):
         body = UserResponse.from_user(result.user).model_dump(mode="json")
@@ -136,7 +139,8 @@ async def upload_face(
 async def clear_face_embedding(
     user_id: UUID,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
-    user = await user_service.clear_face_embedding(db, user_id, current_user)
+    user = await user_service.clear_face_embedding(db, user_id, current_user, redis)
     return UserResponse.from_user(user)

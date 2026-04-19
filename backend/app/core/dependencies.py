@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 from typing import Annotated
+from uuid import UUID
 
 import redis.asyncio as aioredis
 from fastapi import Depends, Header, HTTPException, Request
@@ -11,6 +12,7 @@ from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import decode_access_token
 from app.db.session import AsyncSessionLocal
 from app.models.user import User
+from app.services import current_user_cache
 from app.services.feature_flags import FeatureFlag, feature_flags
 
 
@@ -33,6 +35,7 @@ async def get_redis(request: Request) -> AsyncGenerator[aioredis.Redis, None]:
 async def get_current_user(
     authorization: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),
+    redis: aioredis.Redis = Depends(get_redis),
 ) -> User:
     if not authorization or not authorization.startswith("Bearer "):
         raise UnauthorizedException()
@@ -46,7 +49,18 @@ async def get_current_user(
     if not user_id:
         raise UnauthorizedException(detail="Invalid token payload")
 
-    result = await db.execute(select(User).where(User.id == user_id))
+    try:
+        uid = UUID(str(user_id))
+    except (ValueError, TypeError):
+        raise UnauthorizedException(detail="Invalid token payload") from None
+
+    cached = await current_user_cache.get_cached_user(redis, uid)
+    if cached is not None:
+        if not cached.is_active:
+            raise ForbiddenException(detail="User account is disabled")
+        return cached
+
+    result = await db.execute(select(User).where(User.id == uid))
     user = result.scalar_one_or_none()
     if user is None:
         raise UnauthorizedException(detail="User not found")
@@ -54,6 +68,7 @@ async def get_current_user(
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
 
+    await current_user_cache.set_cached_user(redis, user)
     return user
 
 

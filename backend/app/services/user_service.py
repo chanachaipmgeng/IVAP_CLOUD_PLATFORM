@@ -16,6 +16,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.models.tenant import Company
 from app.models.user import User, UserRole
 from app.schemas.user_schema import Token, UserCreate, UserUpdate
+from app.services import current_user_cache
 
 
 async def create_user(db: AsyncSession, data: UserCreate, current_user: User | None = None) -> User:
@@ -162,6 +163,7 @@ async def update_user(
     user_id: UUID,
     data: UserUpdate,
     current_user: User,
+    redis=None,
 ) -> User:
     user = await get_user_by_id(db, user_id)
 
@@ -177,6 +179,7 @@ async def update_user(
 
     await db.flush()
     await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
     return user
 
 
@@ -184,6 +187,7 @@ async def soft_delete_user(
     db: AsyncSession,
     user_id: UUID,
     current_user: User,
+    redis=None,
 ) -> User:
     user = await get_user_by_id(db, user_id)
 
@@ -196,6 +200,7 @@ async def soft_delete_user(
     user.is_active = False
     await db.flush()
     await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
     return user
 
 
@@ -245,6 +250,7 @@ async def upload_face_embedding(
                     "/app/snapshots for the API process."
                 ),
             ) from e
+        await current_user_cache.invalidate_cached_user(redis, user.id)
         return FaceEnrollQueued(user=user, job_id=job_id)
 
     if insightface_runtime_available():
@@ -257,6 +263,7 @@ async def upload_face_embedding(
         user.face_embedding = embedding
         await db.flush()
         await db.refresh(user)
+        await current_user_cache.invalidate_cached_user(redis, user.id)
         return user
 
     if redis is None:
@@ -279,6 +286,7 @@ async def upload_face_embedding(
             ),
         ) from e
 
+    await current_user_cache.invalidate_cached_user(redis, user.id)
     return FaceEnrollQueued(user=user, job_id=job_id)
 
 
@@ -286,6 +294,7 @@ async def clear_face_embedding(
     db: AsyncSession,
     user_id: UUID,
     current_user: User,
+    redis=None,
 ) -> User:
     """Remove stored face embedding (opt-out from face recognition for this user)."""
     user = await get_user_by_id(db, user_id)
@@ -296,4 +305,5 @@ async def clear_face_embedding(
     user.face_embedding = None
     await db.flush()
     await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
     return user

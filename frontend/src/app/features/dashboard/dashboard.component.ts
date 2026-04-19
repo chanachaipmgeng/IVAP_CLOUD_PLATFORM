@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { EChartsOption } from 'echarts';
+import type { EChartsOption } from 'echarts';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, finalize, interval } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
@@ -119,10 +119,7 @@ export class DashboardComponent implements OnInit {
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
     forkJoin({
-      summary: this.dashboardService.getSummary(companyId),
-      eventsByDay: this.dashboardService.getEventsByDay(7, companyId),
-      eventsByType: this.dashboardService.getEventsByType(30, companyId),
-      eventsByStatus: this.dashboardService.getEventsByStatus(companyId),
+      aggregates: this.dashboardService.getAggregates(companyId, { days: 7, type_days: 30 }),
       cameras: this.cameraService.list(companyId),
       alarms: this.eventService.list({ skip: 0, limit: 12 }),
       users: this.userService.list({ company_id: companyId, skip: 0, limit: 1 }),
@@ -134,19 +131,20 @@ export class DashboardComponent implements OnInit {
       })
     ).subscribe({
       next: (res) => {
-        this.cameraCount.set(res.summary.active_cameras);
-        this.activePipelines.set(res.summary.running_pipelines);
-        this.eventsToday.set(res.summary.total_events);
-        this.pendingEvents.set(res.summary.pending_events);
+        const { summary } = res.aggregates;
+        this.cameraCount.set(summary.active_cameras);
+        this.activePipelines.set(summary.running_pipelines);
+        this.eventsToday.set(summary.total_events);
+        this.pendingEvents.set(summary.pending_events);
         this.userCount.set(res.users.total);
         this.faceEvents24h.set(res.face24h.total);
         this.cameras.set(res.cameras);
         this.latestAlarms.set(res.alarms.items);
         this.lastRefreshedAt.set(new Date());
 
-        this.buildEventChart(res.eventsByDay);
-        this.buildEventTypeChart(res.eventsByType);
-        this.buildPipelineChart(res.eventsByStatus);
+        this.buildEventChart(res.aggregates.events_by_day);
+        this.buildEventTypeChart(res.aggregates.events_by_type);
+        this.buildPipelineChart(res.aggregates.events_by_status);
       }
     });
   }

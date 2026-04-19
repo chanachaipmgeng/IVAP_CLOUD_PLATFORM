@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import Computed, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,6 +31,12 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     event_type: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     payload: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    #: สตริง JSON สำหรับค้นหา ILIKE โดยไม่ cast(payload) ทุกครั้ง — DB generated (alembic 007)
+    payload_text: Mapped[str] = mapped_column(
+        Text,
+        Computed("coalesce(CAST(payload AS TEXT), '')", persisted=True),
+        nullable=False,
+    )
     snapshot_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     clip_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence: Mapped[float | None] = mapped_column(nullable=True)

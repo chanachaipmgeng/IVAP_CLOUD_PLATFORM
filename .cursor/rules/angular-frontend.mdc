@@ -58,15 +58,15 @@ loadData(): void {
 - **WebSocket Auto-Reconnect**: `WebSocketService` uses RxJS `retry` with exponential backoff (1s, 2s, 4s... up to 30s) to automatically reconnect if the connection drops.
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
-- **Advanced Analytics**: `/app/analytics` — `ngx-echarts`, ตัวกรองวัน/pipeline/camera — ปุ่ม **Export Excel** + **Export PDF** (สรุป + ภาพกราฟผ่าน `echarts.getInstanceByDom` + `ExportService`)
+- **Advanced Analytics**: `/app/analytics` — `ngx-echarts` (**tree-shake** จาก `core/echarts/register-echarts.ts` + lazy `import()` ใน `provideEchartsCore` / export PDF), ตัวกรองวัน/pipeline/camera — โหลดสรุป **`DashboardService.getAggregates()`**; ปุ่ม **Export Excel** + **Export PDF** (`ExportService`)
 - **Video Playback (NVR)**: `/app/playback` — sidebar Camera/Date + chunk list; native `<video>`; **seek bar** (`input type="range"`) + ±5s / ±10s skip buttons (`ViewChild` video ref).
-- **Video Streaming / MJPEG Rendering (Critical)**: ALWAYS use `@ViewChild('<canvas>')` and `ctx.drawImage` with "Double-Buffering" (loading via an offscreen `new Image()`) when displaying high-speed WebSocket `blob` streams. NEVER use `URL.createObjectURL(blob)` directly on an `<img>` `[src]` binding as it causes severe screen flickering and rapid memory bloat.
+- **Video Streaming / MJPEG Rendering (Critical)**: สตรีม pipeline / พรีวิว worker ใช้ **`app-media-player`** + **`app-ws-blob-canvas`** — ถอด JPEG ด้วย **`drawBlobToCanvas()`** (`URL.createObjectURL` + `Image` ใน util) ไม่ผูก `blob:` กับ `<img [src]>` โดยตรง (กระพริบ/รั่วหน่วยความจำ). กล้อง **browser** บนหน้า **Live** / **Face Monitor**: canvas ซ่อน + **`[drawTarget]`** ให้ `app-inline-browser-webcam-push` เพื่อเข้ารหัส JPEG โดยไม่ทับ canvas สตรีมหลัก
 - **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings.
 
 ## File Organization
 
 - `core/models/` -- TypeScript interfaces (incl. `user.model` with `has_face_enrolled`, algorithm, ai-studio)
-- `core/services/` -- API + token + websocket + export + algorithm + ai-studio + user (e.g. `uploadFace` → `/users/{id}/face/enroll`)
+- `core/services/` -- API + token + websocket + export + algorithm + ai-studio + user; **`dashboard.service`** — **`getAggregates()`** → **`GET /dashboard/aggregates`** (และ endpoint แยกเดิม); **`core/echarts/register-echarts.ts`** — modular ECharts + lazy chunk
 - `core/base/base.component.ts` -- Optional base for shared lifecycle/helpers
 - `core/services/base-crud.service.ts` -- Generic list/get/create/update/delete patterns
 - `core/services/error-handler.service.ts` -- Centralized HTTP/toast error handling
@@ -91,7 +91,7 @@ loadData(): void {
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
 - `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`** (**`protocol=browser`** rejected by API with **400** — UI must not call for browser cameras); ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
-- `websocket.service` -- `connectStream` + `connectEvents` (auto-reconnect); **`connectCameraPreview(sessionId)`** — single WS, **no retry** (avoid hammering worker on bad URLs)
+- `websocket.service` -- `connectStream` + **`connectEvents(optionalPipelineId?)`** — **สาย `/events` เดียว** (`shareReplay` + URL ไม่มี `pipeline_id`; กรอง pipeline ที่ client); auto-reconnect; **`resetSharedEventsConnection()`** (logout); **`connectCameraPreview(sessionId)`** — single WS, **no retry**
 - `export.service` -- **`exportToExcel` / `exportToPDF`** (generic); **`exportAnalyticsWorkbook`** (multi-sheet xlsx); **`exportAnalyticsReportPdf`** (KPI table + optional ECharts PNG snapshots)
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
 - `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** + optional **`model_path`** — backend queues to worker; same `PlaygroundResult` JSON), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
@@ -126,8 +126,8 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 
 - **`CameraListComponent`** — **search** (name/description/stream URL) + **protocol** + **online/offline** filters (`computed` **filteredCameras**)
 - **`CameraListComponent`** — ปุ่ม **ROI / เขตตรวจจับ** (`crop_free`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id, openRoi: '1' } })` — ดู **`PipelineListComponent._openFromQueryParamsIfNeeded`**
-- **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; **card click does not open edit** (use pencil); table: `MatDialog` preview; `onViewModeChange` clears inline preview
-- **`CameraStreamPreviewComponent`** — shared preview UI + API/WS (`input()` for `streamUrl`, `protocol`, `companyId`, **`autoStartPreview`**); **`protocol=browser`** shows ingest hint (no RTSP preview start)
+- **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; **card click does not open edit** (use pencil); table: `MatDialog` preview; `onViewModeChange` clears inline preview — บนการ์ดส่ง **`[embedInCard]="true"`** ให้พรีวิว (ตัด `cyber-border` ซ้ำกับการ์ด)
+- **`CameraStreamPreviewComponent`** — ห่อ **`app-media-player`**; `input()` รวม **`embedInCard`** (ค่าเริ่ม `false`) — ใช้ `true` เมื่ออยู่ในการ์ดที่มีกรอบแล้ว; **`protocol=browser`** แสดง ingest ผ่าน media player (`chrome_only` + inline push); RTSP/อื่น: `ws_canvas` + `camera_preview` session
 - **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
 
 ## Design System
@@ -145,12 +145,10 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 - **Dataset Manager** (`/app/ai-studio/datasets`) -- CRUD table for datasets. Create dialog + multi-file upload dialog. Delete with confirmation.
 - **Training Center** (`/app/ai-studio/training`) -- Table of training jobs with real-time progress bars (polls every 5s). Create dialog selects dataset + base model + epochs. Cancel running/queued jobs.
 
-## Face Monitor
+## Live stream + Face Monitor
 
-`FaceMonitorComponent` uses `WebSocketService` (not raw `new WebSocket()`):
-- Stream: `wsService.connectStream(pipelineId)` with `takeUntilDestroyed` + `streamSub?.unsubscribe()` on pipeline change
-- Events: `wsService.connectEvents()` filtered for `event_type === 'face_recognition'`
-- Auto-retry via `WebSocketService`'s built-in RxJS `retry` operator
+- **`LiveStreamComponent`** (`/app/live/:pipelineId`): **`app-media-player`** `variant="ws_canvas"`, **`[wsConnectionId]="pipelineId()"`** — ตั้ง **`pipelineId` จาก `route.snapshot`** ใน constructor ควบคู่ `paramMap` เพื่อต่อ WS เร็วขึ้น; **`(framesTick)`** อัปเดต badge/แถบล่าง; browser: **`#ingestEncodeCanvas`** + **`ingestEncodeCanvasEl()`** → **`[drawTarget]`** บน inline push
+- **`FaceMonitorComponent`** (`/app/face-monitor`): เลือก pipeline ด้วย **`mat-select`** `[value]` + **`(selectionChange)`** (รีเซ็ตตัวนับเฟรมเมื่อเปลี่ยน pipeline); สตรีมผ่าน **`app-media-player`** เช่นเดียวกับ Live (มุมมองมอนิเตอร์ + REC + สถิติเฟรม + known/unknown); Events: **`connectEvents()`** แบบไม่กรอง pipeline ใน service — กรอง `face_recognition` + `pipeline_id` ใน component; ไม่เปิด raw `WebSocket` สำหรับสตรีม (ใช้ media player ภายใน)
 
 ## Routing
 

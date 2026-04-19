@@ -1,45 +1,57 @@
 """Dashboard analytics endpoints — aggregated stats for the tenant dashboard and analytics."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Query
-from sqlalchemy import case, cast, func, select, Date
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dependencies import CurrentUser, DBSession
-from app.models.event import Event
-from app.models.user import User, UserRole
-from app.models.vision import Camera, Pipeline
+from app.core.dependencies import CurrentUser, DBSession, RedisClient
+from app.models.user import User
+from app.services import dashboard_service as dash_svc
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 
 def _resolve(user: User, company_id: UUID | None = None) -> UUID | None:
-    if user.role == UserRole.SUPERADMIN:
-        return company_id
-    return user.company_id
+    return dash_svc.resolve_company_id(user, company_id)
 
 
-def _apply_event_filters(
-    query, 
-    cid: UUID | None, 
-    start_date: datetime | None, 
-    end_date: datetime | None, 
-    pipeline_id: UUID | None, 
-    camera_id: UUID | None
+@router.get("/aggregates")
+async def get_dashboard_aggregates(
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+    days: int | None = Query(
+        default=None,
+        ge=1,
+        le=365,
+        description="ช่วงวันล่างสุดของ events-by-day เมื่อไม่ส่ง start_date (ค่าเริ่มฝั่ง service = 7)",
+    ),
+    type_days: int | None = Query(
+        default=None,
+        ge=1,
+        le=365,
+        description="ช่วงวันสำหรับ events-by-type; ถ้าไม่ส่งจะใช้ค่า days หรือค่าเริ่ม 30",
+    ),
+    start_date: datetime | None = Query(default=None),
+    end_date: datetime | None = Query(default=None),
+    pipeline_id: UUID | None = Query(default=None),
+    camera_id: UUID | None = Query(default=None),
 ):
-    if cid is not None:
-        query = query.where(Event.company_id == cid)
-    if start_date is not None:
-        query = query.where(Event.created_at >= start_date)
-    if end_date is not None:
-        query = query.where(Event.created_at <= end_date)
-    if pipeline_id is not None:
-        query = query.where(Event.pipeline_id == pipeline_id)
-    if camera_id is not None:
-        query = query.where(Event.camera_id == camera_id)
-    return query
+    """รวม summary + events_by_day + events_by_type + events_by_status ในคำขอเดียว (แคช Redis สั้น)."""
+    return await dash_svc.get_dashboard_aggregates(
+        db,
+        redis,
+        user=current_user,
+        company_id=company_id,
+        days=days,
+        type_days=type_days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
 
 
 @router.get("/summary")
@@ -54,33 +66,9 @@ async def get_summary(
 ):
     """Aggregate counts: total events, pending, cameras, pipelines (active)."""
     cid = _resolve(current_user, company_id)
-
-    event_q = select(func.count()).select_from(Event)
-    event_q = _apply_event_filters(event_q, cid, start_date, end_date, pipeline_id, camera_id)
-    
-    pending_q = select(func.count()).select_from(Event).where(Event.status == "pending")
-    pending_q = _apply_event_filters(pending_q, cid, start_date, end_date, pipeline_id, camera_id)
-
-    camera_q = select(func.count()).select_from(Camera).where(Camera.is_active == True)  # noqa: E712
-    pipeline_q = select(func.count()).select_from(Pipeline).where(Pipeline.status == "running")
-
-    if cid is not None:
-        camera_q = camera_q.where(Camera.company_id == cid)
-        pipeline_q = pipeline_q.filter(
-            Pipeline.camera.has(Camera.company_id == cid)
-        )
-
-    total_events = (await db.execute(event_q)).scalar_one()
-    pending_events = (await db.execute(pending_q)).scalar_one()
-    active_cameras = (await db.execute(camera_q)).scalar_one()
-    running_pipelines = (await db.execute(pipeline_q)).scalar_one()
-
-    return {
-        "total_events": total_events,
-        "pending_events": pending_events,
-        "active_cameras": active_cameras,
-        "running_pipelines": running_pipelines,
-    }
+    return await dash_svc.get_summary_payload(
+        db, cid, start_date, end_date, pipeline_id, camera_id,
+    )
 
 
 @router.get("/events-by-day")
@@ -96,21 +84,15 @@ async def events_by_day(
 ):
     """Event count per day for the last N days or custom date range."""
     cid = _resolve(current_user, company_id)
-    
-    if start_date is None and days is not None:
-        start_date = datetime.now(timezone.utc) - timedelta(days=days)
-    elif start_date is None and days is None:
-        # fallback if neither provided
-        start_date = datetime.now(timezone.utc) - timedelta(days=7)
-
-    date_col = cast(Event.created_at, Date)
-    query = select(date_col.label("date"), func.count().label("count"))
-    query = _apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
-    query = query.group_by(date_col).order_by(date_col)
-    
-    rows = (await db.execute(query)).all()
-
-    return [{"date": str(r.date), "count": r.count} for r in rows]
+    return await dash_svc.get_events_by_day_payload(
+        db,
+        cid,
+        days=days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
 
 
 @router.get("/events-by-type")
@@ -126,19 +108,15 @@ async def events_by_type(
 ):
     """Event breakdown by event_type."""
     cid = _resolve(current_user, company_id)
-    
-    if start_date is None and days is not None:
-        start_date = datetime.now(timezone.utc) - timedelta(days=days)
-    elif start_date is None and days is None:
-        start_date = datetime.now(timezone.utc) - timedelta(days=30)
-
-    query = select(Event.event_type, func.count().label("count"))
-    query = _apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
-    query = query.group_by(Event.event_type).order_by(func.count().desc())
-    
-    rows = (await db.execute(query)).all()
-
-    return [{"event_type": r.event_type, "count": r.count} for r in rows]
+    return await dash_svc.get_events_by_type_payload(
+        db,
+        cid,
+        type_days=days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
 
 
 @router.get("/events-by-status")
@@ -153,11 +131,6 @@ async def events_by_status(
 ):
     """Event count by status (pending, handled, dismissed)."""
     cid = _resolve(current_user, company_id)
-
-    query = select(Event.status, func.count().label("count"))
-    query = _apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
-    query = query.group_by(Event.status)
-    
-    rows = (await db.execute(query)).all()
-
-    return [{"status": r.status, "count": r.count} for r in rows]
+    return await dash_svc.get_events_by_status_payload(
+        db, cid, start_date, end_date, pipeline_id, camera_id,
+    )

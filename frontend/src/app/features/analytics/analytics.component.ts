@@ -18,8 +18,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { EChartsOption } from 'echarts';
-import * as echarts from 'echarts';
+import type { EChartsOption } from 'echarts';
 import { TranslateModule } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin, finalize } from 'rxjs';
@@ -148,22 +147,20 @@ export class AnalyticsComponent implements OnInit {
     const filters = this.buildFilters();
 
     forkJoin({
-      summary: this.dashboardService.getSummary(companyId, filters),
-      eventsByDay: this.dashboardService.getEventsByDay(filters.days, companyId, filters),
-      eventsByType: this.dashboardService.getEventsByType(filters.days, companyId, filters),
-      eventsByStatus: this.dashboardService.getEventsByStatus(companyId, filters),
+      aggregates: this.dashboardService.getAggregates(companyId, filters),
     }).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: (res) => {
-        this.summary.set(res.summary);
-        this.dailyData.set(res.eventsByDay);
-        this.typeData.set(res.eventsByType);
-        this.statusData.set(res.eventsByStatus);
+        const a = res.aggregates;
+        this.summary.set(a.summary);
+        this.dailyData.set(a.events_by_day);
+        this.typeData.set(a.events_by_type);
+        this.statusData.set(a.events_by_status);
 
-        this.buildEventChart(res.eventsByDay);
-        this.buildEventTypeChart(res.eventsByType);
-        this.buildStatusChart(res.eventsByStatus);
+        this.buildEventChart(a.events_by_day);
+        this.buildEventTypeChart(a.events_by_type);
+        this.buildStatusChart(a.events_by_status);
       },
       error: (err) => {
         this.toastr.error('Failed to load analytics data', 'Error');
@@ -172,9 +169,11 @@ export class AnalyticsComponent implements OnInit {
     });
   }
 
-  exportPdfReport(): void {
+  async exportPdfReport(): Promise<void> {
     const sum = this.summary();
     if (!sum) return;
+
+    const { echarts } = await import('../../core/echarts/register-echarts');
 
     const dataRows = [
       ['Total Events', sum.total_events.toString()],
@@ -197,9 +196,9 @@ export class AnalyticsComponent implements OnInit {
 
     const reportTitle = `Analytics Report — ${this.datePipe.transform(new Date(), 'yyyy-MM-dd HH:mm')}`;
     const chartSnapshots = [
-      this._chartSnapshot('Events trend', this.chartTrendEl),
-      this._chartSnapshot('Event type distribution', this.chartTypeEl),
-      this._chartSnapshot('Event status distribution', this.chartStatusEl),
+      this._chartSnapshot(echarts, 'Events trend', this.chartTrendEl),
+      this._chartSnapshot(echarts, 'Event type distribution', this.chartTypeEl),
+      this._chartSnapshot(echarts, 'Event status distribution', this.chartStatusEl),
     ].filter((x): x is { label: string; dataUrl: string } => x != null);
 
     this.exportService.exportAnalyticsReportPdf({
@@ -279,6 +278,7 @@ export class AnalyticsComponent implements OnInit {
   }
 
   private _chartSnapshot(
+    echarts: typeof import('echarts/core'),
     label: string,
     host?: ElementRef<HTMLElement>,
   ): { label: string; dataUrl: string } | null {

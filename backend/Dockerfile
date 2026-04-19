@@ -31,6 +31,8 @@ RUN cat <<'EOT' > /docker-entrypoint-api.sh
 set -e
 mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/playground/pending
 chown -R appuser:appgroup /app/snapshots /app/clips /app/playground 2>/dev/null || true
+echo "=== Alembic: upgrade head (idempotent) ==="
+gosu appuser alembic upgrade head
 exec gosu appuser "$@"
 EOT
 RUN sed -i 's/\r$//' /docker-entrypoint-api.sh && chmod +x /docker-entrypoint-api.sh

@@ -10,7 +10,6 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideToastr } from 'ngx-toastr';
 import { provideEchartsCore } from 'ngx-echarts';
-import * as echarts from 'echarts';
 import { TranslateModule } from '@ngx-translate/core';
 import { TranslateHttpLoader, provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
@@ -32,7 +31,9 @@ export const appConfig: ApplicationConfig = {
       preventDuplicates: true,
       progressBar: true,
     }),
-    provideEchartsCore({ echarts }),
+    provideEchartsCore({
+      echarts: () => import('./core/echarts/register-echarts').then((m) => m.echarts),
+    }),
     importProvidersFrom(
       TranslateModule.forRoot({
         defaultLanguage: 'th',

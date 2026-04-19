@@ -14,21 +14,23 @@ All database and Redis operations MUST use async/await.
 
 Endpoints delegate to service functions. No business logic in routers.
 
-## Service Files Map (18 services)
+## Service Files Map (20+ services)
 
 - `user_service.py` -- User CRUD, auth, face image upload — **`FACE_ENROLL_ALWAYS_QUEUE`** หรือเมื่อ API ไม่มี InsightFace จะ **`enqueue_face_enroll_job`** → Redis **`ai_vision:face_enroll_queue`** (คืน `FaceEnrollQueued`); มิฉะนั้น `embedding_service` in-process; **`clear_face_embedding()`** + **`DELETE /users/{id}/face`**. **`GET /users`** — superadmin ต้องมี query **`company_id`**. **`list_users_platform()`** — **`GET /superadmin/users`** (ทุกบริษัท + optional filters, join **`Company.name`** → **`PlatformUserResponse.company_name`**). Responses use `UserResponse.from_user()` for `has_face_enrolled`
 - `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**, **`browser`** — สร้าง `browser://{uuid}` + **`RedisService.set_browser_feed_meta`**); **`list_ai_models`** — ถ้ายังไม่มีโมเดลประเภทใบหน้า จะสร้างแถว InsightFace **`buffalo_l`** อัตโนมัติครั้งแรก; **`save_uploaded_stream_file`**; create/update/delete accept optional **`redis`** for browser meta lifecycle
 - **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id); **`upload_floor_plan()`** → disk under **`FLOOR_PLAN_DIR`**, sets **`map_image_url`**
-- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin)
+- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin); list **`q`** filter ใช้ **`Event.payload_text.ilike`** (generated column)
 - `setting_service.py` -- Company notification/AI config; **`update_notification_settings`** merge **`notification_channels`** แทนการทับทั้งก้อน
 - `superadmin_service.py` -- Company management + global AI models
 - **`observability_service.py`** -- **`get_redis_observability()`** for **`GET /superadmin/observability`**
 - `redis_service.py` -- Pub/Sub, task queue, pipeline status cache, **browser ingest** (`push_browser_ingest_jpeg`, `browser_feed_meta_*`, list keys `ai_vision:browser_ingest:{feed_id}`)
 - `embedding_service.py` -- InsightFace face vector extraction (512-dim)
 - `notification_service.py` -- LINE, Webhook, Telegram, Discord, **Email (SMTP + `notification_channels.email`)**; แนบชื่อกล้องเมื่อมี `camera_id`
-- `event_consumer.py` -- Background task: subscribes Redis events, persists to DB (incl. clip_url), triggers notifications
+- `event_consumer.py` -- Background task: subscribes Redis **`ai_vision:events`** ด้วย **`app.state.redis` เดียวกับแอป** (ไม่สร้าง client ซ้ำ); ต่อข้อความใช้ **DB session เดียว** (persist event แล้ว `notify_event` บน session เดียวหลัง commit)
+- **`dashboard_service.py`** -- ฟิลเตอร์ร่วม + **`get_dashboard_aggregates()`** (summary + กราฟ 3 ชุด) + **แคช Redis สั้น** (`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`)
+- **`current_user_cache.py`** -- Redis แคชผลโหลด **`User`** ใน **`get_current_user`** (`CURRENT_USER_CACHE_TTL_SECONDS`, ตั้ง `0` = ปิด); **`invalidate_cached_user`** เมื่อ `user_service` อัปเดตผู้ใช้ / deactivate / face upload / clear face
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
 - `ai_studio_service.py` -- Playground: **enqueue + wait** (image bytes or video first-frame via `cv2` on API only), **`run_playground_inference_via_worker`** + Redis; Training job management (create, list, get, cancel, enqueue)
 - `dataset_service.py` -- Dataset CRUD + image upload management (YOLO folder structure: images/labels)
@@ -84,7 +86,7 @@ Use custom exceptions from `app.core.exceptions`.
 ## Security & Performance (Production-Ready)
 
 - **Rate Limiting**: `slowapi` on sensitive endpoints: login (5/min), register (10/min), user create (10/min), face upload (20/min), API key create (10/min), playground (30/min).
-- **Caching**: `fastapi-cache2` with Redis backend is used to cache frequently accessed, rarely changed data. E.g., `@cache(expire=3600)` on `GET /algorithms`.
+- **Caching**: `fastapi-cache2` with Redis backend is used to cache frequently accessed, rarely changed data. E.g., `@cache(expire=3600)` on `GET /algorithms`. **`get_current_user`** uses **`current_user_cache`** (TTL `CURRENT_USER_CACHE_TTL_SECONDS`). **`GET /dashboard/aggregates`** uses **`dashboard_service`** JSON cache (`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`).
 - **Data Cleanup**: `data_cleanup.py` runs as a background task to automatically delete old events and media files (snapshots/clips) older than 30 days (configurable via `DATA_RETENTION_DAYS`).
 - **Monitoring**: `prometheus-fastapi-instrumentator` exposes the `/metrics` endpoint for Prometheus scraping.
 

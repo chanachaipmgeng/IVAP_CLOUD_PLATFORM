@@ -45,7 +45,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception:
         logger.warning("Redis not available at startup")
 
-    consumer_task = await start_event_consumer()
+    consumer_task = await start_event_consumer(app.state.redis)
     logger.info("Event consumer background task started")
 
     cleanup_task = await start_data_cleanup_task()

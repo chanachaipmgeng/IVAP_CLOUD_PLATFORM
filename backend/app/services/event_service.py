@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import String, cast, func, or_, select, not_
+from sqlalchemy import func, or_, select, not_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException
@@ -85,10 +85,7 @@ async def list_events(
         count_query = count_query.where(Event.event_type == event_type)
     if q and q.strip():
         term = f"%{q.strip()}%"
-        kw = or_(
-            Event.event_type.ilike(term),
-            cast(Event.payload, String).ilike(term),
-        )
+        kw = or_(Event.event_type.ilike(term), Event.payload_text.ilike(term))
         query = query.where(kw)
         count_query = count_query.where(kw)
     if status:
