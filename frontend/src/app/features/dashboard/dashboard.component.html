@@ -1,13 +1,33 @@
 <div class="space-y-6">
   <!-- Header -->
-  <div class="flex items-center justify-between">
+  <div class="flex items-center justify-between flex-wrap gap-3">
     <div>
       <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Command Center</h1>
       <p class="text-sm mt-1" style="color: var(--text-muted);">Real-time system overview</p>
     </div>
-    <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--accent-green);">
-      <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
-      All Systems Operational
+    <div class="flex items-center gap-3">
+      <!-- Last refreshed -->
+      @if (lastRefreshedAt()) {
+        <span class="text-[11px] font-mono" style="color: var(--text-muted);">
+          อัปเดต {{ lastRefreshedAt() | date:'HH:mm:ss' }}
+        </span>
+      }
+      <!-- Manual refresh button -->
+      <button
+        mat-stroked-button
+        class="!rounded-xl !border-gray-700 !text-gray-400 !min-w-0 !px-3"
+        type="button"
+        (click)="refresh()"
+        [disabled]="refreshing()"
+        matTooltip="รีเฟรชข้อมูล"
+      >
+        <mat-icon class="!text-lg" [class.animate-spin]="refreshing()">refresh</mat-icon>
+      </button>
+      <!-- Status badge -->
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--accent-green);">
+        <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
+        All Systems Operational
+      </div>
     </div>
   </div>
 
@@ -34,7 +54,7 @@
       <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ cameraCount() }}</p>
       <p class="text-xs mt-1" style="color: var(--text-muted);">Connected Cameras</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
-        <div class="h-full rounded-full" style="width: 75%; background: var(--accent-cyan);"></div>
+        <div class="h-full rounded-full transition-all duration-700" [style.width.%]="cameraProgressPct()" style="background: var(--accent-cyan);"></div>
       </div>
     </div>
 
@@ -52,7 +72,7 @@
       <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ activePipelines() }}</p>
       <p class="text-xs mt-1" style="color: var(--text-muted);">Active Pipelines</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
-        <div class="h-full rounded-full" style="width: 60%; background: var(--accent-green);"></div>
+        <div class="h-full rounded-full transition-all duration-700" [style.width.%]="pipelineProgressPct()" style="background: var(--accent-green);"></div>
       </div>
     </div>
 
@@ -67,7 +87,7 @@
       <p class="text-3xl font-bold" style="color: var(--text-primary);">{{ eventsToday() }}</p>
       <p class="text-xs mt-1" style="color: var(--text-muted);">Total Events ({{ pendingEvents() }} pending)</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
-        <div class="h-full rounded-full" style="width: 45%; background: var(--accent-orange);"></div>
+        <div class="h-full rounded-full transition-all duration-700" [style.width.%]="pendingProgressPct()" style="background: var(--accent-orange);"></div>
       </div>
     </div>
 
@@ -83,7 +103,7 @@
       <p class="text-xs mt-1 leading-snug" style="color: var(--text-muted);">{{ 'DASHBOARD.FACE_EVENTS_24H' | translate }}</p>
       <p class="text-[10px] mt-0.5 leading-snug" style="color: var(--text-muted); opacity: 0.85;">{{ 'DASHBOARD.FACE_EVENTS_24H_HINT' | translate }}</p>
       <div class="mt-3 h-1 rounded-full overflow-hidden" style="background: var(--bg-input);">
-        <div class="h-full rounded-full" style="width: 40%; background: var(--accent-purple);"></div>
+        <div class="h-full rounded-full transition-all duration-700" [style.width.%]="faceProgressPct()" style="background: var(--accent-purple);"></div>
       </div>
     </div>
 

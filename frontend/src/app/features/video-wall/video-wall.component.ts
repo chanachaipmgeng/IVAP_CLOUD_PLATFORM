@@ -28,6 +28,7 @@ import { EventDetailDialogComponent } from '../events/event-detail-dialog.compon
 import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
 
 const MAX_EVENTS = 50;
+const WALL_SLOTS_KEY = 'ivap_video_wall_slots';
 
 export interface VideoWallEventItem {
   id: number;
@@ -83,6 +84,20 @@ export class VideoWallComponent implements OnInit {
   private subs: (Subscription | undefined)[] = [undefined, undefined, undefined, undefined];
   private nextEventId = 0;
 
+  private saveSlots(ids: string[]): void {
+    try { localStorage.setItem(WALL_SLOTS_KEY, JSON.stringify(ids)); } catch { /* quota exceeded */ }
+  }
+
+  private restoreSlots(): string[] {
+    try {
+      const raw = localStorage.getItem(WALL_SLOTS_KEY);
+      if (!raw) return ['', '', '', ''];
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === 4) return parsed.map(String);
+    } catch { /* parse error */ }
+    return ['', '', '', ''];
+  }
+
   imgId(i: number): string {
     return `video-wall-slot-${i}`;
   }
@@ -105,10 +120,16 @@ export class VideoWallComponent implements OnInit {
       /* no audio */
     }
 
+    // กู้คืน slot config จาก localStorage
+    const saved = this.restoreSlots();
+    this.slotIds.set(saved);
+
     this.pipelineService.list().subscribe({
       next: (rows) => {
         const list = Array.isArray(rows) ? rows : [];
         this.pipelines.set(list);
+        // เชื่อม stream สำหรับ slot ที่บันทึกไว้เดิม
+        saved.forEach((id, i) => { if (id?.trim()) this.onSlotChange(i); });
       },
     });
 
@@ -227,6 +248,7 @@ export class VideoWallComponent implements OnInit {
     const next = [...this.slotIds()];
     next[slot] = value ?? '';
     this.slotIds.set(next);
+    this.saveSlots(next);
     this.onSlotChange(slot);
   }
 
