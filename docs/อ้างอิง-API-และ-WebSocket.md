@@ -112,8 +112,8 @@
 
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/events` | รายการอีเวนต์ — query filters ตาม OpenAPI |
-| GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query: `company_id` (superadmin), `pipeline_id`, `status`, `start_date`, `end_date`, `skip`, `limit` |
+| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และข้อความ JSON ของ `payload`), `skip`, `limit` |
+| GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query เดียวกับด้านบน (รวม **`q`**) ยกเว้นไม่ต้องส่ง `event_type` (เซิร์ฟเวอร์บังคับประเภทใบหน้า) |
 | GET | `/events/pending-count` | จำนวนอีเวนต์ค้าง (badge แดชบอร์ด) |
 | GET | `/events/{event_id}` |
 | PUT | `/events/{event_id}/handle` | อัปเดตสถานะ handled/dismissed ฯลฯ |
@@ -150,8 +150,8 @@
 
 | Method | Path | สิทธิ์โดยสรุป |
 |--------|------|----------------|
-| POST | `/ai-studio/playground/image` | ล็อกอิน — รัน inference บนรูป |
-| POST | `/ai-studio/playground/video` | ล็อกอิน — อัปโหลดคลิปสั้น ๆ แล้วรัน inference (ใช้ทดสอบโมเดลแบบมีเฟรม) |
+| POST | `/ai-studio/playground/image` | ล็อกอิน — **API** เขียนเฟรมลง volume **`playground/pending/`** แล้ว **`RPUSH`** คิว Redis **`ai_vision:playground_queue`**; **Inference Worker** (`worker.playground_consumer`) รัน YOLO/InsightFace แล้วเขียนภาพ annotate + **`SET`** ผลที่ **`ai_vision:playground_result:{job_id}`**; API รอผล (timeout ตั้งจาก **`PLAYGROUND_JOB_TIMEOUT_SEC`** ใน env — ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) — ถ้าไม่มี worker หรือ volume ไม่แชร์ → **504**; inference error → **400** + `detail` |
+| POST | `/ai-studio/playground/video` | ล็อกอิน — API ถอดเฟรมแรกด้วย OpenCV แล้วใช้คิวเดียวกับ `/playground/image` |
 | POST | `/ai-studio/datasets` | admin+ |
 | GET | `/ai-studio/datasets` |
 | GET | `/ai-studio/datasets/{dataset_id}` |
@@ -187,6 +187,7 @@
 | GET | `/health/detailed` |
 | GET | `/metrics` | สำหรับ Prometheus |
 | (static) | `/floor-plans/*` | ไฟล์แผนชั้นที่อัปโหลดผ่าน `POST /locations/{id}/floor-plan` — mount จาก `FLOOR_PLAN_DIR` (ค่าเริ่มต้น `/app/floor_plans`) |
+| (static) | `/playground/*` | รูปผล **AI Studio Playground** (annotate) — volume **`playground`**; โฟลเดอร์ **`pending/`** ใช้ส่งงานระหว่าง API กับ worker (ไม่ควรเปิดสาธารณะโดยไม่มี auth ที่หน้า UI — ลิงก์มักโหลดหลังล็อกอิน) |
 
 ---
 

@@ -85,6 +85,8 @@ services:
       - snapshots:/app/snapshots
       - clips:/app/clips
       - camera_streams:/app/camera_streams
+      # Playground: API เขียน pending frame, worker เขียน annotated กลับ (โฟลเดอร์เดียวกับ api service)
+      - playground:/app/playground
     restart: unless-stopped
 
   # ── Database (PostgreSQL + pgvector) ──

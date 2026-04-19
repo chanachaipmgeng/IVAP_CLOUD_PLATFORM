@@ -26,6 +26,8 @@
 | `SMTP_USER` | (ว่าง) | ผู้ใช้ SMTP (login) |
 | `SMTP_PASSWORD` | (ว่าง) | รหัสผ่าน SMTP |
 | `SMTP_FROM` | (ว่าง = ใช้ `SMTP_USER`) | ค่า **From** ในจดหมาย |
+| `PLAYGROUND_JOB_TIMEOUT_SEC` | `120` | วินาทีที่ API รอผล Playground จาก Redis หลังคิวงานไป worker (ดู `app.core.config.Settings`) |
+| `PLAYGROUND_DIR` | `/app/playground` | โฟลเดอร์รูป pending + ผล annotate — ต้อง **mount เดียวกัน** บน **api** และ **worker** (Compose: volume `playground`) |
 
 ---
 
@@ -78,6 +80,8 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 | คีย์ / รูปแบบ | การใช้งาน |
 |---------------|-----------|
 | `ai_vision:task_queue` | คิวงาน Inference Worker (BLPOP) |
+| `ai_vision:playground_queue` | คิว **AI Studio Playground** — API `RPUSH` JSON (job_id, algorithm, confidence, model_path, pending_rel); worker **`playground_consumer`** `BLPOP` แล้วอ่านไฟล์จาก `PLAYGROUND_DIR/pending/` |
+| `ai_vision:playground_result:{job_id}` | ผล inference (JSON) — worker `SET` + TTL; API อ่านแล้ว `DELETE` |
 | `ai_vision:face_enroll_queue` | คิวงานประมวลผล embedding ลงทะเบียนใบหน้า (RPUSH จาก API — **Inference Worker** รัน `process_face_enroll_tasks` / `face_enroll_consumer`) |
 | `ai_vision:training_queue` | คิวงาน Training Worker |
 | `ai_vision:training_progress:{job_id}` | ความคืบหน้าฝึก (Redis key) |
@@ -126,7 +130,7 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 | (bind mount) | **`./models` → `/app/models_store`** บน **worker** และ **training-worker** — ไฟล์ `.pt` บนโฮสต์ (ไม่ใช่ named volume `ai_models`) |
 | `snapshots`, `clips` | ภาพและคลิปจากอีเวนต์ |
 | `datasets` | ชุดภาพ AI Studio |
-| `playground` | ไฟล์ชั่วคราว playground (ถ้ามี) |
+| `playground` | ไฟล์ Playground — **api** (เขียน pending + เสิร์ฟ `/playground/*`) และ **worker** (อ่าน pending + เขียนรูปผล) ต้อง mount **ชุดเดียวกัน** |
 | `floor_plans` | รูปแผนชั้น E-Map (`POST /locations/{id}/floor-plan`) |
 | `camera_streams` | ไฟล์วิดีโอที่อัปโหลดสำหรับกล้องแบบ `protocol=file` (แชร์ API + Worker) |
 | `prometheusdata`, `grafanadata` | monitoring |

@@ -9,6 +9,8 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
     REDIS_URL: str = "redis://localhost:6379/0"
+    """Max seconds API waits for worker playground result (shared Redis + playground volume)."""
+    PLAYGROUND_JOB_TIMEOUT_SEC: float = 120.0
 
     SECRET_KEY: str
     ALGORITHM: str = "HS256"

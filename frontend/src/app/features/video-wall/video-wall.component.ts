@@ -19,7 +19,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { Subscription } from 'rxjs';
+import { EMPTY, Subscription, TimeoutError, catchError, finalize, timeout } from 'rxjs';
 import { PipelineResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { TokenService } from '../../core/services/token.service';
@@ -30,6 +30,8 @@ import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
 
 const MAX_EVENTS = 50;
 const WALL_SLOTS_KEY = 'ivap_video_wall_slots';
+/** ถ้าไม่มีเฟรมแรกภายในเวลานี้ ให้ปิดสปินเนอร์ (สตรีมค้าง / ไม่ส่งรูป) */
+const STREAM_FIRST_FRAME_MS = 30_000;
 
 export interface VideoWallEventItem {
   id: number;
@@ -277,7 +279,23 @@ export class VideoWallComponent implements OnInit {
     const iid = this.imgId(slot);
     this.subs[slot] = this.wsService
       .connectStream(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        timeout({ first: STREAM_FIRST_FRAME_MS }),
+        catchError((err) => {
+          if (err instanceof TimeoutError) {
+            this.toastr.warning(
+              this.translate.instant('VIDEO_WALL.STREAM_TIMEOUT'),
+              '',
+              { timeOut: 6000, progressBar: true },
+            );
+          } else {
+            this.toastr.error(this.translate.instant('VIDEO_WALL.STREAM_ERROR'));
+          }
+          return EMPTY;
+        }),
+        finalize(() => this.patchSlotLoading(slot, false)),
+      )
       .subscribe({
         next: (blob: Blob) => {
           const canvas = document.getElementById(iid) as HTMLCanvasElement | null;
@@ -297,10 +315,6 @@ export class VideoWallComponent implements OnInit {
             this.patchSlotLoading(slot, false);
           };
           img.src = url;
-        },
-        error: () => {
-          this.patchSlotLoading(slot, false);
-          this.toastr.error(this.translate.instant('VIDEO_WALL.STREAM_ERROR'));
         },
       });
   }

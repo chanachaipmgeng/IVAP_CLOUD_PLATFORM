@@ -29,7 +29,7 @@ COPY . .
 RUN cat <<'EOT' > /docker-entrypoint-api.sh
 #!/bin/sh
 set -e
-mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/playground
+mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/playground/pending
 chown -R appuser:appgroup /app/snapshots /app/clips /app/playground 2>/dev/null || true
 exec gosu appuser "$@"
 EOT

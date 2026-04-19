@@ -144,6 +144,9 @@
                 [max]="playbackDurationSec() > 0 ? playbackDurationSec() : 1"
                 [step]="0.1"
                 [value]="playbackCurrentSec()"
+                (pointerdown)="onSeekPointerDown()"
+                (pointerup)="onSeekPointerUp()"
+                (pointercancel)="onSeekPointerUp()"
                 (input)="onSeekInput($event)"
                 aria-label="Seek video"
               />

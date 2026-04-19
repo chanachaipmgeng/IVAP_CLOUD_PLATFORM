@@ -59,9 +59,9 @@ loadData(): void {
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
 - **Advanced Analytics**: `/app/analytics` — `ngx-echarts`, ตัวกรองวัน/pipeline/camera — ปุ่ม **Export Excel** + **Export PDF** (สรุป + ภาพกราฟผ่าน `echarts.getInstanceByDom` + `ExportService`)
-- **Video Playback (NVR)**: Located at `/app/playback`. Features a sidebar with Camera/Date selection and a Timeline of recorded chunks. Uses native HTML5 `<video>` for `.mp4` playback.
+- **Video Playback (NVR)**: `/app/playback` — sidebar Camera/Date + chunk list; native `<video>`; **seek bar** (`input type="range"`) + ±5s / ±10s skip buttons (`ViewChild` video ref).
 - **Video Streaming / MJPEG Rendering (Critical)**: ALWAYS use `@ViewChild('<canvas>')` and `ctx.drawImage` with "Double-Buffering" (loading via an offscreen `new Image()`) when displaying high-speed WebSocket `blob` streams. NEVER use `URL.createObjectURL(blob)` directly on an `<img>` `[src]` binding as it causes severe screen flickering and rapid memory bloat.
-- **Backend media URLs (`/snapshots`, `/clips`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings.
+- **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings.
 
 ## File Organization
 
@@ -82,7 +82,7 @@ loadData(): void {
 
 - `environment.ts` -- Dev: **`apiUrl: '/api/v1'`**, `staticUrl: ''`, optional `apiMediaOrigin: ''`; **`wsUrl`** เป็น getter → `ws(s)://<current-host>/api/v1/ws` (same-origin กับ `ng serve` + proxy)
 - `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'`, `staticUrl: ''`, optional `apiMediaOrigin: ''` (empty = same origin; Nginx proxies `/snapshots/`, `/clips/`, `/api/`)
-- **`angular.json` `serve.options.proxyConfig`** -- `proxy.conf.json` forwards **`/api`** (รวม **WebSocket upgrade**) และ **`/snapshots`**, **`/clips`** to `http://localhost:8000` during `ng serve`
+- **`angular.json` `serve.options.proxyConfig`** -- `proxy.conf.json` forwards **`/api`** (รวม **WebSocket upgrade**), **`/snapshots`**, **`/clips`**, **`/playground`** to `http://localhost:8000` during `ng serve`
 - `staticUrl` remains useful for health/metrics/floor-plan style URLs where the codebase still prefixes manually (`system-logs`, `emap-location`)
 - `angular.json` production config has `fileReplacements` to swap environments
 - `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
@@ -94,11 +94,12 @@ loadData(): void {
 - `websocket.service` -- `connectStream` + `connectEvents` (auto-reconnect); **`connectCameraPreview(sessionId)`** — single WS, **no retry** (avoid hammering worker on bad URLs)
 - `export.service` -- **`exportToExcel` / `exportToPDF`** (generic); **`exportAnalyticsWorkbook`** (multi-sheet xlsx); **`exportAnalyticsReportPdf`** (KPI table + optional ECharts PNG snapshots)
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
-- `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** with optional **`model_path`** Form field), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
+- `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** + optional **`model_path`** — backend queues to worker; same `PlaygroundResult` JSON), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
+- **`chart-theme.service`** -- Shared ECharts colors/tooltip/axes for **Dashboard** + **Analytics**
 - **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin); **`listForCompany(companyId?)`** → **`GET /ai-models`** (tenant-scoped paths for pipeline dialog + Playground; superadmin passes `company_id` query)
 - **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
 - **`superadmin-platform.service`** -- **`listPlatformUsers()`** → **`GET /superadmin/users`**; `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
-- Others: auth, token, user, company, ai-model, location, pipeline, setting, **event** (video wall)
+- Others: auth, token, user, company, ai-model, location, pipeline, setting, **event** (`list` / `listFaces` with optional **`q`**; video wall)
 
 ## Real-time Alerts (Tenant Layout)
 
@@ -123,6 +124,7 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 
 ## Cameras page (`/app/cameras`)
 
+- **`CameraListComponent`** — **search** (name/description/stream URL) + **protocol** + **online/offline** filters (`computed` **filteredCameras**)
 - **`CameraListComponent`** — ปุ่ม **ROI / เขตตรวจจับ** (`crop_free`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id, openRoi: '1' } })` — ดู **`PipelineListComponent._openFromQueryParamsIfNeeded`**
 - **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; **card click does not open edit** (use pencil); table: `MatDialog` preview; `onViewModeChange` clears inline preview
 - **`CameraStreamPreviewComponent`** — shared preview UI + API/WS (`input()` for `streamUrl`, `protocol`, `companyId`, **`autoStartPreview`**); **`protocol=browser`** shows ingest hint (no RTSP preview start)
@@ -139,7 +141,7 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 ## AI Studio Pages
 
 3 new feature pages under `/app/ai-studio/`:
-- **Playground** (`/app/ai-studio/playground`) -- Upload image + select algorithm + optional **model path** (company `.pt` under `/app/models_store`) + run inference. Shows annotated result with detection count and processing time.
+- **Playground** (`/app/ai-studio/playground`) -- Upload image/video/webcam frame + algorithm + optional **model path**; API returns **`PlaygroundResult`** after worker completes (`demo_mode` / `demo_message` only if backend includes them — normally false/null)
 - **Dataset Manager** (`/app/ai-studio/datasets`) -- CRUD table for datasets. Create dialog + multi-file upload dialog. Delete with confirmation.
 - **Training Center** (`/app/ai-studio/training`) -- Table of training jobs with real-time progress bars (polls every 5s). Create dialog selects dataset + base model + epochs. Cancel running/queued jobs.
 

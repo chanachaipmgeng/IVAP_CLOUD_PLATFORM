@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { aiStudioFeatureGuard } from './core/guards/ai-studio-feature.guard';
 import { superadminGuard } from './core/guards/superadmin.guard';
 import { tenantGuard } from './core/guards/tenant.guard';
 
@@ -194,6 +195,7 @@ export const routes: Routes = [
       },
       {
         path: 'ai-studio/playground',
+        canActivate: [aiStudioFeatureGuard],
         loadComponent: () =>
           import('./features/ai-studio/playground/playground.component').then(
             (m) => m.PlaygroundComponent
@@ -201,6 +203,7 @@ export const routes: Routes = [
       },
       {
         path: 'ai-studio/datasets',
+        canActivate: [aiStudioFeatureGuard],
         loadComponent: () =>
           import('./features/ai-studio/datasets/dataset-list.component').then(
             (m) => m.DatasetListComponent
@@ -208,6 +211,7 @@ export const routes: Routes = [
       },
       {
         path: 'ai-studio/training',
+        canActivate: [aiStudioFeatureGuard],
         loadComponent: () =>
           import('./features/ai-studio/training/training-list.component').then(
             (m) => m.TrainingListComponent

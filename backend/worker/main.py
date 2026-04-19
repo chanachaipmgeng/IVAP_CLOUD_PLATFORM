@@ -10,6 +10,7 @@ import redis.asyncio as aioredis
 
 from worker.config import get_worker_settings
 from worker.face_enroll_consumer import process_face_enroll_tasks
+from worker.playground_consumer import process_playground_queue
 from worker.camera_preview_runner import run_camera_preview
 from worker.pipeline_runner import run_pipeline
 
@@ -234,14 +235,16 @@ async def main() -> None:
     task = asyncio.create_task(process_tasks(redis_client))
     heartbeat = asyncio.create_task(heartbeat_task(redis_client))
     face_enroll = asyncio.create_task(process_face_enroll_tasks(redis_client))
+    playground_q = asyncio.create_task(process_playground_queue(redis_client))
 
     await shutdown_event.wait()
 
     task.cancel()
     heartbeat.cancel()
     face_enroll.cancel()
+    playground_q.cancel()
     try:
-        await asyncio.gather(task, heartbeat, face_enroll, return_exceptions=True)
+        await asyncio.gather(task, heartbeat, face_enroll, playground_q, return_exceptions=True)
     except asyncio.CancelledError:
         pass
 

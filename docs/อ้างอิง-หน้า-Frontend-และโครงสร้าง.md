@@ -16,17 +16,17 @@
 | `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
 | `/superadmin/observability` | auth + superadmin | สรุปคิว/Redis (เรียก `GET /superadmin/observability`) |
-| `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`**; การ์ดสรุป **face events 24h** (`listFaces` + `start_date`); คลิกการ์ด → **`EventDetailDialogComponent`** (snapshot + clip + payload) |
-| `/app/analytics` | auth + tenant | **Advanced Analytics** — ตัวกรองวันที่ (7/30/90/กำหนดเอง) + Pipeline/Camera, กราฟ ECharts — **Export Excel** (หลายชีต) และ **Export PDF** (สรุป + snapshot กราฟ) |
-| `/app/playback` | auth + tenant | **Video Playback (NVR)** — ดูประวัติย้อนหลังผ่านรายการ Video Chunks พร้อมปฏิทินเลือกวันและรายชื่อกล้อง |
+| `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`**; การ์ดสรุป **face events 24h** (`listFaces` + `start_date`); คลิกการ์ด → **`EventDetailDialogComponent`** (snapshot + clip + payload); กราฟ ECharts ใช้ **`ChartThemeService`** (สี/แกน/tooltip ร่วมกับ Analytics) |
+| `/app/analytics` | auth + tenant | **Advanced Analytics** — ตัวกรองวันที่ (7/30/90/กำหนดเอง) + Pipeline/Camera, กราฟ ECharts (ธีมจาก **`ChartThemeService`**) — **Export Excel** (หลายชีต) และ **Export PDF** (สรุป + snapshot กราฟ) |
+| `/app/playback` | auth + tenant | **Video Playback (NVR)** — รายการ chunks + วิดีโอ; **ไทม์ไลน์ seek** (`input type="range"`) + กระโดด ±5s/±10s; รูปผล Playground ใช้ **`resolveApiMediaUrl()`** หากโหลดจาก `/playground/...` |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
-| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline / dialog; ปุ่ม **ตั้งค่า ROI** → `/app/pipelines?camera_id=...&openRoi=1` (เปิด pipeline ของกล้องหรือสร้างใหม่พร้อมเลือกกล้อง); โปรโตคอล **file** / **browser** ตามเดิม |
+| `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline / dialog; **แถบค้นหา + กรองโปรโตคอล + สถานะออนไลน์** (client-side); ปุ่ม **ตั้งค่า ROI** → `/app/pipelines?camera_id=...&openRoi=1`; โปรโตคอล **file** / **browser** ตามเดิม |
 | `/app/cameras/ingest/:feedId` | auth + tenant | **ส่งภาพจากกล้องเบราว์เซอร์** — `getUserMedia` + JPEG ทาง WebSocket ไป `/ws/browser-ingest/{feedId}` (`BrowserCameraIngestComponent`) |
-| `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; ปุ่ม **info** เปิด **`EventDetailDialogComponent`** (สร้าง `EventResponse` จาก payload WS + **`event-detail-from-live.ts`**); toast + เสียงในเพจ (tenant layout **ไม่**ยิง toast/เสียงซ้ำเมื่ออยู่ path นี้ — ยังนับ badge) |
+| `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + **สปินเนอร์โหลดต่อช่อง** จนได้เฟรมแรก; sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; ปุ่ม **info** เปิด **`EventDetailDialogComponent`**; toast + เสียงในเพจ (layout ไม่ซ้ำบน path นี้) |
 | `/app/pipelines` | auth + tenant | Pipeline — รองรับ query **`camera_id`** + **`openRoi=1`** (เปิด dialog แก้ ROI) หรือ **`newPipelineCamera`** (สร้าง pipeline พร้อมเลือกกล้อง) |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
-| `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** (`GET /events/faces`) + กรอง pipeline/status (ป้าย pipeline แสดง **กล้อง → โมเดล** จาก `PipelineResponse`) + คอลัมน์สรุปชื่อใบหน้า; รายละเอียดผ่าน **`EventDetailDialogComponent`** / **`EventDetailViewComponent`** (snapshot + **clip** + payload) |
+| `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** + กรอง pipeline/status + **ช่องค้นคำ (`q`)** debounce → API; รายละเอียดผ่าน **`EventDetailDialogComponent`** / **`EventDetailViewComponent`** |
 | `/app/users` | auth + tenant | จัดการผู้ใช้ — **superadmin** เข้าได้เมื่อ URL มี **`?company_id=`** (ดู `tenantGuard`); รองรับลงทะเบียนใบหน้า / **ล้าง embedding** (`DELETE /users/{id}/face`) |
 | `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม ngx-webcam) — superadmin ควรมี **`?company_id=`** เหมือนกัน |
 | `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า (สตรีม + log) |
@@ -47,10 +47,10 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — WebSoc
 | โฟลเดอร์ | หน้าที่ |
 |----------|--------|
 | `core/models/` | interface ข้อมูล (user, event, pipeline, ai-studio, …) |
-| `core/services/` | เรียก API, WebSocket, token, export — รวม **`api-key.service`**, **`superadmin-platform.service`** (feature flags + audit logs) |
+| `core/services/` | เรียก API, WebSocket, token, export — รวม **`chart-theme.service`** (ECharts สีร่วม Dashboard/Analytics), **`api-key.service`**, **`superadmin-platform.service`** |
 | `core/guards/` | `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin เข้า `/app/**` ได้เฉพาะเมื่อมี query **`company_id`** เป็น UUID ที่ถูกต้อง (มิฉะนั้น redirect ไป `/superadmin/companies`) |
 | `core/interceptors/` | แนบ JWT |
-| **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` จาก API ให้ชี้ origin ที่ถูก; บน **localhost + API คนละพอร์ตกับ ng serve** ใช้ **`location.origin`** เพื่อให้สื่อผ่าน **`proxy.conf.json`** (`/snapshots`, `/clips`) แบบ same-origin |
+| **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` / **`/playground/...`**; **`proxy.conf.json`** โปร็กซี่ **`/playground`** ไป API เหมือน `/snapshots`, `/clips` |
 | `core/base/` | `base.component` (ถ้าใช้ร่วม) |
 | `layouts/` | shell หน้า superadmin / tenant |
 | `features/` | โมดูลตามหน้าจอ (lazy load) — กล้อง: `camera-list`, `camera-dialog`, `camera-stream-preview`, `camera-preview-dialog`, **`browser-camera-ingest`** |
@@ -60,7 +60,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — WebSoc
 
 **Environment:** `environment.ts` (dev: **`apiUrl: '/api/v1'`**, `staticUrl` ว่าง, **`wsUrl`** ชี้ `ws(s)://<host ปัจจุบัน>/api/v1/ws`) / `environment.prod.ts` (path `/api/v1`, getter `wsUrl` ตาม origin) — **`apiMediaOrigin`** (ว่างได้) บังคับ origin สื่อเมื่อจำเป็น
 
-**Dev server:** `proxy.conf.json` — โปร็กซี **`/api`** (รวม WebSocket) และ **`/snapshots`**, **`/clips`** ไป `http://localhost:8000` เพื่อให้ REST + WS same-origin กับ `ng serve`
+**Dev server:** `proxy.conf.json` — โปร็กซี **`/api`** (รวม WebSocket), **`/snapshots`**, **`/clips`**, **`/playground`** ไป `http://localhost:8000`
 
 ---
 

@@ -227,7 +227,7 @@ npm install
 ng serve
 ```
 
-`ng serve` uses **`frontend/proxy.conf.json`**: proxies **`/api`** (REST + **WebSocket** `/api/v1/ws`) and **`/snapshots`**, **`/clips`** to `http://localhost:8000`. Dev **`environment.ts`** uses **`apiUrl: '/api/v1'`** and a dynamic **`wsUrl`** on the same origin as the dev server.
+`ng serve` uses **`frontend/proxy.conf.json`**: proxies **`/api`** (REST + **WebSocket** `/api/v1/ws`), **`/snapshots`**, **`/clips`**, and **`/playground`** to `http://localhost:8000`. Dev **`environment.ts`** uses **`apiUrl: '/api/v1'`** and a dynamic **`wsUrl`** on the same origin as the dev server.
 
 ### 4. Run Tests
 
@@ -247,17 +247,20 @@ pytest -v
 | `/superadmin/logs`            | auth + superadmin  | System Health            |
 | `/superadmin/audit-logs`    | auth + superadmin  | Audit logs (table + filters) |
 | `/superadmin/feature-flags` | auth + superadmin  | Feature flags toggles    |
-| `/app/dashboard`              | auth + tenant      | Dashboard (incl. face events 24h card) |
+| `/app/dashboard`              | auth + tenant      | Dashboard (face events 24h; ECharts via **`ChartThemeService`**) |
+| `/app/analytics`              | auth + tenant      | Advanced Analytics + Excel/PDF export |
+| `/app/playback`               | auth + tenant      | NVR playback + seek timeline |
+| `/app/video-wall`             | auth + tenant      | Multi-pipeline wall + per-slot loading |
 | `/app/locations`              | auth + tenant      | Location list            |
-| `/app/cameras`                | auth + tenant      | Camera list              |
+| `/app/cameras`                | auth + tenant      | Camera list (search / protocol / status filters) |
 | `/app/cameras/ingest/:feedId` | auth + tenant      | Browser camera JPEG → WS ingest |
 | `/app/pipelines`              | auth + tenant      | Pipeline list            |
 | `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
-| `/app/events`                 | auth + tenant      | Event history (All / Face recognition + filters) |
+| `/app/events`                 | auth + tenant      | Event history (All / Face + filters + **`q`** keyword) |
 | `/app/users`                  | auth + tenant      | User management (superadmin needs `?company_id=`) |
 | `/app/users/:id/face`         | auth + tenant      | Face enrollment (page; superadmin: add `?company_id=`) |
 | `/app/face-monitor`           | auth + tenant      | Face monitor (stream+log)|
-| `/app/ai-studio/playground`   | auth + tenant      | Model Playground (test AI)|
+| `/app/ai-studio/playground`   | auth + tenant      | Model Playground (API queues inference to **GPU worker**; shared **`playground`** volume) |
 | `/app/ai-studio/datasets`     | auth + tenant      | Dataset Manager          |
 | `/app/ai-studio/training`     | auth + tenant      | Training Center          |
 | `/app/settings`               | auth + tenant      | Company settings + API Keys tab |
@@ -329,13 +332,14 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 
 **Camera preview (no pipeline):** `POST /api/v1/cameras/preview/start` → WebSocket `/api/v1/ws/camera-preview/{session_id}?token=...` → `POST /api/v1/cameras/preview/{session_id}/stop` returns `{ "stopped": true, "preview_session_id": "..." }`. Requires inference **worker** running; stream URL must be reachable **from the worker** (not only from the browser). See `docs/กล้อง-พรีวิวและ-URL-สตรีม.md` (Thai).
 
-**Face events:** `GET /api/v1/events/faces` returns `face_recognition` only; optional query: `pipeline_id`, `status`, dates, pagination.
+**Events list:** `GET /api/v1/events` supports optional **`q`** (keyword on `event_type` + payload text). **`GET /api/v1/events/faces`** — same filters including **`q`** (face events only).
 
 ### AI Studio
 
 | Method | Endpoint                                  | Access     | Description                   |
 |--------|-------------------------------------------|------------|-------------------------------|
-| POST   | `/api/v1/ai-studio/playground/image`      | Any auth   | Run inference on uploaded image|
+| POST   | `/api/v1/ai-studio/playground/image`      | Any auth   | Queue image to **inference worker** (`ai_vision:playground_queue`); API polls Redis `ai_vision:playground_result:{id}` (timeout **`PLAYGROUND_JOB_TIMEOUT_SEC`**) |
+| POST   | `/api/v1/ai-studio/playground/video`     | Any auth   | Decode first video frame on API, then same worker queue as `/playground/image` |
 | POST   | `/api/v1/ai-studio/datasets`              | Admin+     | Create dataset                |
 | GET    | `/api/v1/ai-studio/datasets`              | Any auth   | List datasets                 |
 | GET    | `/api/v1/ai-studio/datasets/{id}`         | Any auth   | Dataset detail + images       |
@@ -383,10 +387,10 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Batch Camera Import** -- CSV upload to create multiple cameras at once via `POST /cameras/batch`
 - **Video Clip Recording** -- Worker records pre/post-event MP4 clips (configurable `clip_pre_seconds`/`clip_post_seconds`) via `FrameRingBuffer`
 - **Audit Log** -- Tracks user actions with `audit_logs` table; superadmin can query via `/superadmin/audit-logs`
-- **Dashboard Analytics** -- `/dashboard/summary`, events-by-day/type/status aggregate endpoints for charts
+- **Dashboard Analytics** -- `/dashboard/summary`, events-by-day/type/status aggregate endpoints for charts; **shared ECharts styling** via `ChartThemeService` (same tokens as Analytics)
 - **Advanced Analytics** -- Dedicated `/app/analytics` page with custom date ranges, multi-filter support (pipeline/camera), and detailed trend/distribution charts via ECharts
 - **Pipeline Scheduling** -- Time-based AI activation (days, start/end time) to reduce false alerts during business/off hours; validated via `schedule_config`
-- **Video Playback (NVR)** -- Timeline-based playback of recorded event clips (`.mp4`) with calendar picker and camera list
+- **Video Playback (NVR)** -- Recorded chunks (`.mp4`) with calendar + camera list; **seek bar** and skip ±5s/±10s controls
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
 - **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with Redis caching
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
@@ -401,7 +405,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **CRUD Dialogs** -- MatDialog forms for all entities (companies, locations, cameras, pipelines, users)
 - **Face Embedding** -- Auto-extracts 512-dim InsightFace vector via `embedding_service.py`
 - **Infrastructure Monitoring** -- Prometheus metrics endpoint + Grafana dashboard integrated in Docker Compose
-- **AI Studio: Model Playground** -- Upload image or use webcam to test AI models before deploying to cameras
+- **AI Studio: Model Playground** -- Upload image/video (or webcam frame); **inference runs on inference worker** (Redis queue + shared `playground` volume with API)
 - **AI Studio: Dataset Manager** -- Create datasets, upload training images with multi-file support
 - **AI Studio: Training Center** -- Launch YOLO fine-tuning jobs with progress tracking, cancel support, and auto-deployment of trained models
 - **Video Recordings** -- Automated recording of AI event clips with pre/post-buffer; accessible via **Playback** module

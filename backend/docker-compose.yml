@@ -14,6 +14,15 @@ services:
         condition: service_healthy
     volumes:
       - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./scripts:/app/scripts
+      - ../models:/app/models_store
+      - snapshots:/app/snapshots
+      - clips:/app/clips
+      - datasets:/app/datasets
+      - playground:/app/playground
+      - floor_plans:/app/floor_plans
+      - camera_streams:/app/camera_streams
     restart: unless-stopped
 
   worker:
@@ -31,6 +40,10 @@ services:
       - ./worker:/app/worker
       - ./app:/app/app
       - ../models:/app/models_store
+      - snapshots:/app/snapshots
+      - clips:/app/clips
+      - camera_streams:/app/camera_streams
+      - playground:/app/playground
     deploy:
       resources:
         reservations:
@@ -73,3 +86,9 @@ services:
 volumes:
   pgdata:
   redisdata:
+  snapshots:
+  clips:
+  datasets:
+  playground:
+  floor_plans:
+  camera_streams:

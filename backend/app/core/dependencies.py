@@ -2,7 +2,7 @@ from collections.abc import AsyncGenerator
 from typing import Annotated
 
 import redis.asyncio as aioredis
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +11,7 @@ from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import decode_access_token
 from app.db.session import AsyncSessionLocal
 from app.models.user import User
+from app.services.feature_flags import FeatureFlag, feature_flags
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -54,6 +55,15 @@ async def get_current_user(
         raise ForbiddenException(detail="User account is disabled")
 
     return user
+
+
+async def require_ai_studio_enabled() -> None:
+    """Router-level dependency: all ``/ai-studio`` routes return 403 when disabled."""
+    if not feature_flags.is_enabled(FeatureFlag.ENABLE_AI_STUDIO):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Feature {FeatureFlag.ENABLE_AI_STUDIO.value} is disabled",
+        )
 
 
 def require_role(*allowed_roles: str):

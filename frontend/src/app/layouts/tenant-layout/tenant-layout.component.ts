@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ChildrenOutletContexts,
@@ -16,6 +16,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
+import { FeatureFlagsService } from '../../core/services/feature-flags.service';
 import { EventService } from '../../core/services/event.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { UserResponse } from '../../core/models';
@@ -33,6 +34,7 @@ import { routeFadeAnimation } from '../../core/animations/route.animation';
 })
 export class TenantLayoutComponent implements OnInit {
   private authService = inject(AuthService);
+  private featureFlags = inject(FeatureFlagsService);
   private eventService = inject(EventService);
   private wsService = inject(WebSocketService);
   private toastr = inject(ToastrService);
@@ -47,7 +49,7 @@ export class TenantLayoutComponent implements OnInit {
   private readonly recentToastKeys: string[] = [];
   private readonly recentToastMax = 64;
 
-  navItems: { path: string; icon: string; labelKey: string; badge?: boolean }[] = [
+  private readonly allNavItems: { path: string; icon: string; labelKey: string; badge?: boolean }[] = [
     { path: '/app/dashboard', icon: 'dashboard', labelKey: 'NAV.DASHBOARD' },
     { path: '/app/analytics', icon: 'insights', labelKey: 'Analytics' },
     { path: '/app/locations', icon: 'location_on', labelKey: 'NAV.LOCATIONS' },
@@ -65,7 +67,23 @@ export class TenantLayoutComponent implements OnInit {
     { path: '/app/settings', icon: 'settings', labelKey: 'NAV.SETTINGS' },
   ];
 
+  /** โหลดจาก API แล้ว — ถ้ายัง null แสดงเมนูครบจนกว่าจะได้รับค่า (fail-open) */
+  private navFlags = signal<Record<string, boolean> | null>(null);
+
+  visibleNavItems = computed(() => {
+    const flags = this.navFlags();
+    if (flags !== null && flags['ENABLE_AI_STUDIO'] === false) {
+      return this.allNavItems.filter((i) => !i.path.startsWith('/app/ai-studio/'));
+    }
+    return this.allNavItems;
+  });
+
   ngOnInit(): void {
+    this.featureFlags.getFlags().subscribe({
+      next: (f) => this.navFlags.set(f),
+      error: () => this.navFlags.set(null),
+    });
+
     this.authService.getMe().subscribe({
       next: (user) => this.currentUser.set(user),
     });

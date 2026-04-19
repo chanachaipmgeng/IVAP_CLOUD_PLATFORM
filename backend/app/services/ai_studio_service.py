@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import time
@@ -5,10 +6,17 @@ import uuid as uuid_mod
 from datetime import datetime, timezone
 from uuid import UUID
 
-import numpy as np
+import redis.asyncio as aioredis
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.constants.playground_queue import (
+    PLAYGROUND_PENDING_SUBDIR,
+    PLAYGROUND_QUEUE_KEY,
+    playground_result_key,
+)
+from app.core.config import get_settings
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.ai_studio import TrainingJob
 from app.schemas.ai_studio_schema import TrainingJobCreate
@@ -16,114 +24,50 @@ from app.schemas.ai_studio_schema import TrainingJobCreate
 PLAYGROUND_DIR = os.environ.get("PLAYGROUND_DIR", "/app/playground")
 TRAINING_QUEUE_KEY = "ai_vision:training_queue"
 
-
-def _playground_yolo_device() -> str:
-    """API containers are usually CPU-only; worker uses GPU."""
-    try:
-        import torch
-
-        if torch.cuda.is_available():
-            return "cuda:0"
-    except ImportError:
-        pass
-    return "cpu"
-
-
-async def run_playground_inference(
-    image_bytes: bytes,
-    algorithm_code: str,
-    confidence: float,
-    model_path: str | None = None,
-) -> dict:
-    """Run single-image inference synchronously (lightweight, no queue)."""
-    start = time.monotonic()
-
-    import cv2
-
-    nparr = np.frombuffer(image_bytes, np.uint8)
-    frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-    if frame is None:
-        raise BadRequestException(detail="Invalid image file")
-
-    detections: list[dict] = []
-    annotated_url: str | None = None
-
-    try:
-        from worker.utils import draw_bounding_boxes
-
-        if algorithm_code in ("insightface", "face_recognition", "face"):
-            from worker.models.face_recognizer import FaceRecognizer
-
-            recognizer = FaceRecognizer(model_path=model_path or None, device="cpu")
-            recognizer.load()
-            detections = recognizer.predict(frame)
-            recognizer.unload()
-        else:
-            from worker.models.yolo_detector import YOLODetector
-
-            detector = YOLODetector(
-                model_path=model_path,
-                confidence=confidence,
-                device=_playground_yolo_device(),
-            )
-            detector.load()
-            detections = detector.predict(frame)
-            detector.unload()
-
-        annotated = draw_bounding_boxes(frame, detections)
-
-        os.makedirs(PLAYGROUND_DIR, exist_ok=True)
-        fname = f"pg_{uuid_mod.uuid4().hex[:8]}.jpg"
-        fpath = os.path.join(PLAYGROUND_DIR, fname)
-        cv2.imwrite(fpath, annotated)
-        annotated_url = f"/playground/{fname}"
-    except ImportError as exc:
-        # API image may lack torch/ultralytics/insightface — return demo boxes but still draw/save with OpenCV
-        detections = [{"label": "demo_object", "confidence": 0.95, "bbox": [100, 100, 300, 300]}]
-        demo_message = (
-            "Playground could not load ML dependencies in this API process "
-            f"(ImportError: {exc}). Showing placeholder detection."
-        )
-        try:
-            from worker.utils import draw_bounding_boxes
-
-            annotated = draw_bounding_boxes(frame, detections)
-            os.makedirs(PLAYGROUND_DIR, exist_ok=True)
-            fname = f"pg_{uuid_mod.uuid4().hex[:8]}.jpg"
-            fpath = os.path.join(PLAYGROUND_DIR, fname)
-            cv2.imwrite(fpath, annotated)
-            annotated_url = f"/playground/{fname}"
-        except Exception:
-            pass
-
-        elapsed = (time.monotonic() - start) * 1000
-        return {
-            "detections": detections,
-            "annotated_image_url": annotated_url,
-            "processing_time_ms": round(elapsed, 1),
-            "demo_mode": True,
-            "demo_message": demo_message,
-        }
-
-    elapsed = (time.monotonic() - start) * 1000
-    return {
-        "detections": detections,
-        "annotated_image_url": annotated_url,
-        "processing_time_ms": round(elapsed, 1),
-        "demo_mode": False,
-        "demo_message": None,
-    }
+_VIDEO_SUFFIX_BY_EXT = {
+    ".mp4",
+    ".webm",
+    ".mov",
+    ".mkv",
+    ".avi",
+    ".m4v",
+}
+_VIDEO_SUFFIX_BY_MIME = {
+    "video/mp4": ".mp4",
+    "video/webm": ".webm",
+    "video/quicktime": ".mov",
+    "video/x-msvideo": ".avi",
+    "video/x-matroska": ".mkv",
+    "video/x-m4v": ".m4v",
+}
 
 
-def extract_first_frame_jpeg_from_video(video_bytes: bytes) -> bytes:
-    """Decode first readable frame from video bytes; return JPEG bytes."""
+def _video_temp_suffix(filename: str | None, content_type: str | None) -> str:
+    if filename:
+        ext = os.path.splitext(filename)[1].lower()
+        if ext in _VIDEO_SUFFIX_BY_EXT:
+            return ext
+    if content_type:
+        mime = content_type.split(";", 1)[0].strip().lower()
+        if mime in _VIDEO_SUFFIX_BY_MIME:
+            return _VIDEO_SUFFIX_BY_MIME[mime]
+    return ".mp4"
+
+
+def extract_first_frame_jpeg_from_video(
+    video_bytes: bytes,
+    *,
+    filename: str | None = None,
+    content_type: str | None = None,
+) -> bytes:
+    """Decode first readable frame from video bytes; return JPEG bytes (API-only, lightweight OpenCV)."""
     import tempfile
 
     import cv2
 
     if len(video_bytes) > 80 * 1024 * 1024:
         raise BadRequestException(detail="Video file too large (max 80MB)")
-    suffix = ".mp4"
+    suffix = _video_temp_suffix(filename, content_type)
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(video_bytes)
         path = tmp.name
@@ -144,15 +88,94 @@ def extract_first_frame_jpeg_from_video(video_bytes: bytes) -> bytes:
             pass
 
 
-async def run_playground_inference_from_video(
-    video_bytes: bytes,
+async def _wait_playground_worker_result(
+    redis: aioredis.Redis,
+    job_id: str,
+    pending_full_path: str,
+    timeout_sec: float,
+) -> dict:
+    """Poll Redis for worker JSON result; delete pending file on timeout."""
+    rkey = playground_result_key(job_id)
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        raw = await redis.get(rkey)
+        if raw:
+            text = raw.decode("utf-8") if isinstance(raw, bytes) else raw
+            data = json.loads(text)
+            try:
+                await redis.delete(rkey)
+            except Exception:
+                pass
+            err = data.pop("error", None)
+            if err:
+                raise BadRequestException(detail=str(err))
+            return data
+        await asyncio.sleep(0.05)
+
+    try:
+        os.unlink(pending_full_path)
+    except OSError:
+        pass
+    raise HTTPException(
+        status_code=504,
+        detail=(
+            "Playground inference timed out. Ensure the AI worker is running, "
+            "can reach Redis, and has the same `playground` volume mounted as the API."
+        ),
+    )
+
+
+async def run_playground_inference_via_worker(
+    redis: aioredis.Redis,
+    image_bytes: bytes,
     algorithm_code: str,
     confidence: float,
     model_path: str | None = None,
 ) -> dict:
-    image_bytes = extract_first_frame_jpeg_from_video(video_bytes)
-    return await run_playground_inference(
-        image_bytes, algorithm_code, confidence, model_path=model_path
+    """
+    Enqueue image to the inference worker; block until PlaygroundResult dict is ready.
+    ML (YOLO / InsightFace) does not run in the API process.
+    """
+    settings = get_settings()
+    timeout_sec = max(5.0, float(settings.PLAYGROUND_JOB_TIMEOUT_SEC))
+
+    job_id = uuid_mod.uuid4().hex
+    pending_rel = f"{PLAYGROUND_PENDING_SUBDIR}/{job_id}.bin"
+    full_path = os.path.join(PLAYGROUND_DIR, pending_rel)
+    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+    with open(full_path, "wb") as f:
+        f.write(image_bytes)
+
+    payload = json.dumps(
+        {
+            "job_id": job_id,
+            "algorithm_code": algorithm_code,
+            "confidence": confidence,
+            "model_path": model_path,
+            "pending_rel": pending_rel,
+        }
+    )
+    await redis.rpush(PLAYGROUND_QUEUE_KEY, payload.encode("utf-8"))
+    return await _wait_playground_worker_result(redis, job_id, full_path, timeout_sec)
+
+
+async def run_playground_inference_from_video(
+    redis: aioredis.Redis,
+    video_bytes: bytes,
+    algorithm_code: str,
+    confidence: float,
+    model_path: str | None = None,
+    *,
+    original_filename: str | None = None,
+    content_type: str | None = None,
+) -> dict:
+    image_bytes = extract_first_frame_jpeg_from_video(
+        video_bytes,
+        filename=original_filename,
+        content_type=content_type,
+    )
+    return await run_playground_inference_via_worker(
+        redis, image_bytes, algorithm_code, confidence, model_path=model_path
     )
 
 

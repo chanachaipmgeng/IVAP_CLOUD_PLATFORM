@@ -54,6 +54,8 @@ export class PlaybackComponent implements OnInit {
   /** Current playback position (seconds) for timeline UI */
   playbackCurrentSec = signal(0);
   playbackDurationSec = signal(0);
+  /** กำลังลากแถบ seek — ไม่อัปเดตจาก timeupdate เพื่อไม่ให้แถบกระตุก */
+  seekDragging = signal(false);
 
   selectedChunk = signal<RecordingChunk | null>(null);
 
@@ -132,6 +134,7 @@ export class PlaybackComponent implements OnInit {
     this.selectedChunk.set(chunk);
     this.videoError.set(false);
     this.videoLoading.set(true);
+    this.seekDragging.set(false);
     this.playbackCurrentSec.set(0);
     this.playbackDurationSec.set(0);
   }
@@ -151,6 +154,7 @@ export class PlaybackComponent implements OnInit {
   }
 
   onVideoTimeUpdate(): void {
+    if (this.seekDragging()) return;
     const v = this.videoRef?.nativeElement;
     if (!v) return;
     this.playbackCurrentSec.set(v.currentTime);
@@ -161,6 +165,14 @@ export class PlaybackComponent implements OnInit {
     if (!v) return;
     const d = v.duration;
     this.playbackDurationSec.set(Number.isFinite(d) ? d : 0);
+  }
+
+  onSeekPointerDown(): void {
+    this.seekDragging.set(true);
+  }
+
+  onSeekPointerUp(): void {
+    this.seekDragging.set(false);
   }
 
   onSeekInput(ev: Event): void {

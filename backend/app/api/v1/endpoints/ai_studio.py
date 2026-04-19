@@ -2,7 +2,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
+from app.core.dependencies import (
+    CurrentUser,
+    DBSession,
+    RedisClient,
+    require_ai_studio_enabled,
+    require_role,
+)
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.ai_studio_schema import (
@@ -15,7 +21,11 @@ from app.schemas.ai_studio_schema import (
 )
 from app.services import ai_studio_service, dataset_service
 
-router = APIRouter(prefix="/ai-studio", tags=["AI Studio"])
+router = APIRouter(
+    prefix="/ai-studio",
+    tags=["AI Studio"],
+    dependencies=[Depends(require_ai_studio_enabled)],
+)
 
 
 def _resolve(user: User, company_id: UUID | None = None) -> UUID | None:
@@ -31,16 +41,20 @@ def _resolve(user: User, company_id: UUID | None = None) -> UUID | None:
 async def playground_image(
     request: Request,
     current_user: CurrentUser,
+    redis: RedisClient,
     file: UploadFile = File(...),
     algorithm_code: str = Form(default="yolov8"),
     confidence: float = Form(default=0.5),
     model_path: str | None = Form(default=None),
 ):
     image_bytes = await file.read()
-    result = await ai_studio_service.run_playground_inference(
-        image_bytes, algorithm_code, confidence, model_path=model_path or None
+    return await ai_studio_service.run_playground_inference_via_worker(
+        redis,
+        image_bytes,
+        algorithm_code,
+        confidence,
+        model_path=model_path or None,
     )
-    return result
 
 
 @router.post("/playground/video", response_model=PlaygroundResult)
@@ -48,6 +62,7 @@ async def playground_image(
 async def playground_video(
     request: Request,
     current_user: CurrentUser,
+    redis: RedisClient,
     file: UploadFile = File(...),
     algorithm_code: str = Form(default="yolov8"),
     confidence: float = Form(default=0.5),
@@ -55,10 +70,15 @@ async def playground_video(
 ):
     """Run playground on the first decoded frame from an uploaded video (mp4/webm/mov)."""
     raw = await file.read()
-    result = await ai_studio_service.run_playground_inference_from_video(
-        raw, algorithm_code, confidence, model_path=model_path or None
+    return await ai_studio_service.run_playground_inference_from_video(
+        redis,
+        raw,
+        algorithm_code,
+        confidence,
+        model_path=model_path or None,
+        original_filename=file.filename,
+        content_type=file.content_type,
     )
-    return result
 
 
 # ── Datasets ──

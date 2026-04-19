@@ -30,7 +30,7 @@ Endpoints delegate to service functions. No business logic in routers.
 - `notification_service.py` -- LINE, Webhook, Telegram, Discord, **Email (SMTP + `notification_channels.email`)**; แนบชื่อกล้องเมื่อมี `camera_id`
 - `event_consumer.py` -- Background task: subscribes Redis events, persists to DB (incl. clip_url), triggers notifications
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
-- `ai_studio_service.py` -- Playground inference (image + **video clip**; **`cv2` imported only inside** inference helpers so the API container does not require OpenCV at import time), Training job management (create, list, get, cancel, enqueue)
+- `ai_studio_service.py` -- Playground: **enqueue + wait** (image bytes or video first-frame via `cv2` on API only), **`run_playground_inference_via_worker`** + Redis; Training job management (create, list, get, cancel, enqueue)
 - `dataset_service.py` -- Dataset CRUD + image upload management (YOLO folder structure: images/labels)
 - `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
 - `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator; exposed via `GET/PUT /superadmin/feature-flags`
@@ -91,7 +91,7 @@ Use custom exceptions from `app.core.exceptions`.
 ## AI Studio Module
 
 New endpoint group `/ai-studio` with 3 sub-sections:
-- **Playground**: `POST /ai-studio/playground/image` runs synchronous inference on uploaded image; optional Form field **`model_path`** selects a company weight file (YOLO / face pipeline as implemented in `ai_studio_service`)
+- **Playground**: `POST /ai-studio/playground/image` (และ video) เขียนเฟรมลง `playground/pending` แล้วคิว Redis `ai_vision:playground_queue` — inference รันที่ **`worker.playground_consumer`** (`worker.playground_runner`); API รอผลที่คีย์ `ai_vision:playground_result:{job_id}` (timeout `PLAYGROUND_JOB_TIMEOUT_SEC`). Optional Form **`model_path`** เลือกน้ำหนักบริษัท
 - **Datasets**: CRUD for `datasets` table + multi-file image upload to `dataset_images` + storage in YOLO-compatible folder structure
 - **Training**: Create/list/get/cancel training jobs via `training_jobs` table. Jobs are enqueued to Redis `ai_vision:training_queue` for the Training Worker.
 - ORM models in `app/models/ai_studio.py`: `Dataset`, `DatasetImage`, `TrainingJob`

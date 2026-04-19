@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
+from app.services.feature_flags import feature_flags
 from app.core.limiter import limiter
 from app.models.user import User
 from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse
@@ -33,3 +34,9 @@ async def register(
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(current_user: CurrentUser):
     return UserResponse.from_user(current_user)
+
+
+@router.get("/feature-flags")
+async def get_feature_flags_public(_current_user: CurrentUser):
+    """Current feature toggles for UI (nav, guards). Same in-memory map as superadmin."""
+    return feature_flags.all_flags()

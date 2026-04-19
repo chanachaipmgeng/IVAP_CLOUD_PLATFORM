@@ -11,7 +11,7 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 
 - **Frontend**: Angular 21 + Angular Material + TailwindCSS v4 at `frontend/` (tenant sidebar labels via **`NAV.*`** + `ngx-translate`)
 - **Backend API**: FastAPI (Python 3.12, fully async) at `backend/app/` (Rate Limiting, Redis Caching, Prometheus metrics, middleware: request-id, structured logging, security headers, API version headers)
-- **AI Inference Worker**: Separate GPU process at `backend/worker/main.py` consuming Redis task queue (with Heartbeat, Frame Skipping, Auto-reconnect)
+- **AI Inference Worker**: Separate GPU process at `backend/worker/main.py` consuming Redis **`ai_vision:task_queue`** plus parallel **`process_playground_queue`** (**`ai_vision:playground_queue`** for AI Studio Playground — shared **`playground`** volume with API); Heartbeat, frame skipping, auto-reconnect
 - **AI Training Worker**: Separate GPU process at `backend/worker/training_worker.py` for YOLO model fine-tuning via `ai_vision:training_queue`
 - **Database**: PostgreSQL 16 + pgvector extension (face embeddings)
 - **Cache/Queue**: Redis 7 (Pub/Sub for video streaming incl. **camera preview** `ai_vision:stream:preview:{session_id}`; **browser camera** lists `ai_vision:browser_ingest:{feed_id}` + meta `ai_vision:browser_feed_meta:{feed_id}`; task queue for workers, FastAPI cache)
@@ -31,7 +31,7 @@ Worker detects event -> publishes to Redis `ai_vision:events` channel (payload �
 4. **Live UI** -- `/app/face-monitor` shows WebSocket video + real-time event log for `face_recognition` messages; **Dashboard** includes a **24h face events** summary card; **Events** face mode shows pipeline labels (camera → model).
 5. **Advanced Analytics** -- `/app/analytics`: กรองช่วงวัน / pipeline / camera, กราฟ ECharts — **Export Excel** (หลายชีต Meta/Summary/ByDay/ByType/ByStatus) และ **Export PDF** (ตาราง KPI + snapshot กราฟ) ผ่าน `ExportService.exportAnalyticsWorkbook` / `exportAnalyticsReportPdf`.
 6. **Pipeline Scheduling** -- Rule-set based AI activation patterns (days/times) configured per pipeline in `ai_config`.
-7. **Video Playback (NVR)** -- Chronological playback of recorded event clips via `/app/playback`.
+7. **Video Playback (NVR)** -- `/app/playback`: recorded chunks + **seek timeline** and skip controls.
 
 ## UI Theme (Cyber Dark SOC)
 
@@ -53,7 +53,7 @@ ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 
 ## Docker (Full-Stack)
 
-Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), and grafana (:3000). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d` (overrides both worker AND training-worker). Frontend Nginx proxies **`/api/*`**, **`/api/v1/ws/*`**, **`/snapshots/`**, and **`/clips/`** to backend. Shared volumes: **`snapshots`**, **`clips`**, **`datasets`**, **`floor_plans`** (E-Map), **`camera_streams`** (VOD `protocol=file`), Prometheus/Grafana data. Healthchecks on postgres, redis, api, frontend. Credentials via env vars (`${POSTGRES_PASSWORD}`, `${REDIS_PASSWORD}`, `${GRAFANA_PASSWORD}`) with `.env.example` at root.
+Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), and grafana (:3000). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d` (overrides both worker AND training-worker). Frontend Nginx proxies **`/api/*`**, **`/api/v1/ws/*`**, **`/snapshots/`**, **`/clips/`**, **`/playground/`** to backend. Shared volumes: **`snapshots`**, **`clips`**, **`datasets`**, **`playground`** (Playground pending + annotated — **api + worker**), **`floor_plans`** (E-Map), **`camera_streams`** (VOD `protocol=file`), Prometheus/Grafana data. Healthchecks on postgres, redis, api, frontend. Credentials via env vars (`${POSTGRES_PASSWORD}`, `${REDIS_PASSWORD}`, `${GRAFANA_PASSWORD}`) with `.env.example` at root.
 
 **Model weights on host:** `worker` and `training-worker` bind **`./models:/app/models_store`** (folder `models/` at repo root; `.pt` files gitignored). `AIModel.file_path` values such as `/app/models_store/smoking_detection.pt` resolve inside the container. (Legacy named Docker volume `ai_models` was replaced by this bind mount.)
 
@@ -69,10 +69,11 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
 - `frontend/src/app/core/` -- Models (7+), services (incl. user face enroll, ai-studio, **api-key.service**, **superadmin-platform.service**), `base/base.component.ts`, `services/base-crud.service.ts`, `services/error-handler.service.ts`, guards, interceptors
 - `frontend/src/app/shared/components/` -- skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
-- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, **`video-wall/`**, **`locations/emap-location`**, **cameras/** (ทางลัด **ROI** → `/app/pipelines?camera_id=&openRoi=1`; `browser-camera-ingest` route), **pipelines/** (deep-link จากกล้องเปิด dialog พร้อมโฟกัส ROI / สร้าง pipeline พร้อมเลือกกล้อง), AI Studio (Playground, Datasets, Training), **superadmin/** (`platform-users` → `/superadmin/users`, `audit-logs`, `feature-flags`, **`observability`**, companies, models, system-logs), **settings/** (notifications รวม **อีเมล** + LINE/Webhook, AI thresholds, **API Keys** tab + `api-key-created-dialog`)
+- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, **`video-wall/`** (per-slot loading overlay), **`locations/emap-location`**, **cameras/** (search + protocol/status filters; ROI deep-link), **pipelines/**, **playback/** (seek UI), **events/** (`q` keyword), dashboard + analytics (**`ChartThemeService`**), AI Studio (Playground → worker-backed API), **superadmin/**, **settings/**
 - `backend/app/` -- FastAPI (routers under `api/v1/endpoints/`, 18+ services, models incl. `ApiKey`)
 - `backend/app/middlewares/` -- RequestID, structured logging, API headers, security headers
-- `backend/worker/main.py` -- Inference Worker (multi-model cascading, face matching via `face_matcher.py`, snapshot/clip saving)
+- `backend/worker/main.py` -- Inference Worker (task queue + **playground queue** + face enroll consumer + heartbeat)
+- `backend/worker/playground_consumer.py` / **`playground_runner.py`** -- AI Studio Playground inference (YOLO / InsightFace) off the API process
 - `backend/worker/training_worker.py` -- Training Worker (YOLO fine-tuning with progress tracking)
 - `backend/Dockerfile` -- API image (python:3.12-slim)
 - `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128)
@@ -104,7 +105,7 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 - **Face enroll queue:** optional **`FACE_ENROLL_ALWAYS_QUEUE`** → API enqueue **`ai_vision:face_enroll_queue`**; **Inference Worker** (`face_enroll_consumer`) ประมวลผล embedding เมื่อ API ไม่รัน InsightFace in-process
 - Backend: 18 services (incl. algorithm_service, ai_studio_service, dataset_service, api_key_service, health_service), async everywhere, resource check before pipeline start
 - Frontend: standalone components with Signals, CRUD dialogs, alarm wall, **Video wall**, **E-Map**, popup/sound alerts (ยกเว้นซ้ำบน `/app/video-wall`), AI Algorithm Store page; **Settings → API Keys**; **Superadmin → Observability / Audit Logs / Feature Flags**
-- AI Studio: 3 sub-modules (Playground รูป+วิดีโอ, Dataset Manager, Training Center) with dedicated API endpoints, Redis queue, and Training Worker
+- AI Studio: Playground (image/video — **API enqueues to inference worker** + Redis result; volume **`playground`** on api+worker), Dataset Manager, Training Center (**training worker** queue)
 - Database: 14 tables include `users` (face_embedding), `events` (**`camera_id`**), `api_keys`, `audit_logs`, `datasets`, `dataset_images`, `training_jobs`; Alembic migrations **001–006** (รวม E-Map + `events.camera_id`)
 - Notifications: LINE Notify, Webhook, Telegram (bot API), Discord (webhook), **Email (SMTP)** via `notification_providers.EmailProvider` + `notification_channels.email` / env **`SMTP_*`**; `notify_event()` แนบชื่อกล้องเมื่อมี `camera_id`
 - Testing: **110+** pytest tests (SQLite mock + pgvector/ARRAY patches); รวม `test_pipeline_ai_config`, `test_worker_roi_filter`, `test_worker_smart_crop`, `test_cameras` (stream-upload), `test_superadmin` (observability), `test_notification_service`
