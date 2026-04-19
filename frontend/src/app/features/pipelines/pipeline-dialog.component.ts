@@ -43,6 +43,40 @@ import {
   PipelineResponse,
 } from '../../core/models';
 
+/** Dialog data: existing pipeline row, or wrapped payload for ROI shortcut / preselected camera. */
+export type PipelineDialogData =
+  | PipelineResponse
+  | null
+  | {
+      pipeline: PipelineResponse | null;
+      focusRoi?: boolean;
+      defaultCameraId?: string | null;
+    };
+
+function normalizePipelineDialogData(raw: PipelineDialogData): {
+  data: PipelineResponse | null;
+  focusRoiAfterOpen: boolean;
+  defaultCameraIdForCreate: string | null;
+} {
+  if (raw != null && typeof raw === 'object' && 'pipeline' in raw) {
+    const o = raw as {
+      pipeline: PipelineResponse | null;
+      focusRoi?: boolean;
+      defaultCameraId?: string | null;
+    };
+    return {
+      data: o.pipeline ?? null,
+      focusRoiAfterOpen: !!o.focusRoi,
+      defaultCameraIdForCreate: o.defaultCameraId?.trim() || null,
+    };
+  }
+  return {
+    data: raw as PipelineResponse | null,
+    focusRoiAfterOpen: false,
+    defaultCameraIdForCreate: null,
+  };
+}
+
 @Component({
   selector: 'app-pipeline-dialog',
   standalone: true,
@@ -77,7 +111,12 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   private authService = inject(AuthService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
-  data: PipelineResponse | null = inject(MAT_DIALOG_DATA);
+  private readonly _dialogPayload = normalizePipelineDialogData(
+    inject(MAT_DIALOG_DATA) as PipelineDialogData,
+  );
+  data: PipelineResponse | null = this._dialogPayload.data;
+  private readonly focusRoiAfterOpen = this._dialogPayload.focusRoiAfterOpen;
+  private readonly defaultCameraIdForCreate = this._dialogPayload.defaultCameraIdForCreate;
   saving = signal(false);
   cameras = signal<CameraResponse[]>([]);
   models = signal<AIModelResponse[]>([]);
@@ -172,6 +211,9 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     if (!this.data) {
       this.form.controls.camera_id.setValidators([Validators.required]);
       this.form.controls.model_id.setValidators([Validators.required]);
+      if (this.defaultCameraIdForCreate) {
+        this.form.patchValue({ camera_id: this.defaultCameraIdForCreate });
+      }
     }
 
     forkJoin({
@@ -219,6 +261,16 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   ngAfterViewInit(): void {
     setTimeout(() => this.redrawRoiCanvas(), 0);
     setTimeout(() => this.redrawRoiCanvas(), 200);
+    if (this.focusRoiAfterOpen) {
+      setTimeout(() => {
+        const el = typeof document !== 'undefined' ? document.getElementById('pipeline-roi-section') : null;
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (!this.form.controls.roi_enabled.value) {
+          this.form.patchValue({ roi_enabled: true });
+          setTimeout(() => this.redrawRoiCanvas(), 0);
+        }
+      }, 350);
+    }
   }
 
   @HostListener('window:resize')

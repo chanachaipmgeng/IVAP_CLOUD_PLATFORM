@@ -40,6 +40,23 @@
               </mat-form-field>
             </div>
 
+            <div class="flex items-center justify-between p-4 rounded-xl" style="background: var(--bg-input); border: 1px solid var(--border-color);">
+              <div>
+                <p class="text-sm font-medium" style="color: var(--text-primary);">Email alerts (SMTP)</p>
+                <p class="text-xs" style="color: var(--text-muted);">
+                  ใช้ SMTP จากตัวแปรสภาพแวดล้อมของแพลตฟอร์ม (SMTP_HOST, SMTP_USER, …) — ระบุอีเมลผู้รับด้านล่าง
+                </p>
+              </div>
+              <mat-slide-toggle formControlName="email_alerts_enabled"></mat-slide-toggle>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">Email recipients</label>
+              <mat-form-field appearance="outline" class="w-full">
+                <mat-icon matPrefix style="color: var(--accent-cyan);">mail</mat-icon>
+                <input matInput formControlName="email_recipients" placeholder="ops@company.com, security@company.com">
+              </mat-form-field>
+            </div>
+
             <button mat-flat-button type="submit" class="!rounded-xl !h-11 self-start !px-6"
                     style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
               <mat-icon class="mr-1 !text-lg">save</mat-icon> Save Notifications

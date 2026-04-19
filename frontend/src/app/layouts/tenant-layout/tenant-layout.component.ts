@@ -43,6 +43,9 @@ export class TenantLayoutComponent implements OnInit {
 
   currentUser = signal<UserResponse | null>(null);
   pendingAlarmCount = signal(0);
+  /** Dedupe rapid duplicate WS payloads (same pipeline + time + type). */
+  private readonly recentToastKeys: string[] = [];
+  private readonly recentToastMax = 64;
 
   navItems: { path: string; icon: string; labelKey: string; badge?: boolean }[] = [
     { path: '/app/dashboard', icon: 'dashboard', labelKey: 'NAV.DASHBOARD' },
@@ -80,8 +83,22 @@ export class TenantLayoutComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (event) => {
+        const eventType = (event['event_type'] as string) || '';
+        if (eventType.startsWith('PIPELINE_')) {
+          return;
+        }
+
         const status = event['status'] as string;
         if (status && status !== 'pending') return;
+
+        const dedupeKey = `${event['pipeline_id'] ?? ''}|${event['timestamp'] ?? ''}|${eventType}`;
+        if (this.recentToastKeys.includes(dedupeKey)) {
+          return;
+        }
+        this.recentToastKeys.push(dedupeKey);
+        if (this.recentToastKeys.length > this.recentToastMax) {
+          this.recentToastKeys.shift();
+        }
 
         this.pendingAlarmCount.update(c => c + 1);
 
@@ -90,12 +107,11 @@ export class TenantLayoutComponent implements OnInit {
           return;
         }
 
-        const eventType = (event['event_type'] as string) || 'Detection';
         const confidence = event['confidence'] as number;
         const confStr = confidence != null ? ` (${(confidence * 100).toFixed(0)}%)` : '';
 
         this.toastr.warning(
-          `${eventType}${confStr}`,
+          `${eventType || 'Detection'}${confStr}`,
           'AI Detection Alert',
           { timeOut: 6000, progressBar: true },
         );

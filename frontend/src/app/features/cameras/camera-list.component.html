@@ -92,6 +92,10 @@
                 {{ inlinePreviewCameraId() === cam.id ? 'expand_less' : 'play_circle' }}
               </mat-icon>
             </button>
+            <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5" title="ตั้งค่า ROI / เขตตรวจจับ"
+                    (click)="openRoiForCamera(cam, $event)">
+              <mat-icon class="!text-base" style="color: var(--accent-orange);">crop_free</mat-icon>
+            </button>
             <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5" (click)="openDialog(cam); $event.stopPropagation()">
               <mat-icon class="!text-base" style="color: var(--accent-cyan);">edit</mat-icon>
             </button>
@@ -147,6 +151,9 @@
           <td mat-cell *matCellDef="let row">
             <button mat-icon-button class="hover:!bg-white/5" title="พรีวิวสตรีม" (click)="openPreviewDialog(row, $event)">
               <mat-icon style="color: var(--accent-green);">play_circle</mat-icon>
+            </button>
+            <button mat-icon-button class="hover:!bg-white/5" title="ตั้งค่า ROI / เขตตรวจจับ" (click)="openRoiForCamera(row, $event)">
+              <mat-icon style="color: var(--accent-orange);">crop_free</mat-icon>
             </button>
             <button mat-icon-button class="hover:!bg-white/5" (click)="openDialog(row)"><mat-icon style="color: var(--accent-cyan);">edit</mat-icon></button>
             <button mat-icon-button class="hover:!bg-white/5" (click)="deleteCamera(row.id)"><mat-icon style="color: var(--accent-red);">delete_outline</mat-icon></button>

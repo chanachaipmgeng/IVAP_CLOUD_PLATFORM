@@ -12,6 +12,7 @@ import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { AIModelResponse, PlaygroundResult } from '../../../core/models';
+import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';
 
@@ -45,6 +46,11 @@ export class PlaygroundComponent implements OnInit {
   aiModels = signal<AIModelResponse[]>([]);
   loading = signal(false);
   result = signal<PlaygroundResult | null>(null);
+
+  /** Resolve `/playground/...` for ng serve + Docker (same pattern as snapshots/clips). */
+  playgroundResultImageUrl(url: string | null | undefined): string | null {
+    return resolveApiMediaUrl(url);
+  }
 
   webcamImage = signal<WebcamImage | null>(null);
   private webcamTrigger = new Subject<void>();

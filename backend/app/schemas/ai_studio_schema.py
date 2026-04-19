@@ -77,3 +77,5 @@ class PlaygroundResult(BaseModel):
     detections: list[dict[str, Any]]
     annotated_image_url: str | None = None
     processing_time_ms: float
+    demo_mode: bool = False
+    demo_message: str | None = None

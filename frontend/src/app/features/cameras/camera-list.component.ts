@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -29,6 +30,7 @@ export class CameraListComponent implements OnInit {
   private cameraService = inject(CameraService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private router = inject(Router);
   cameras = signal<CameraResponse[]>([]);
   viewMode = signal<'table' | 'grid'>('grid');
   displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
@@ -94,6 +96,15 @@ export class CameraListComponent implements OnInit {
       if (this.previewDialogRef === ref) {
         this.previewDialogRef = null;
       }
+    });
+  }
+
+  /** ไปหน้า Pipelines เพื่อตั้งค่า ROI ของ pipeline ที่ผูกกล้องนี้ (หรือสร้าง pipeline ใหม่) */
+  openRoiForCamera(cam: CameraResponse, ev: Event): void {
+    ev.stopPropagation();
+    ev.preventDefault();
+    void this.router.navigate(['/app/pipelines'], {
+      queryParams: { camera_id: cam.id, openRoi: '1' },
     });
   }
 

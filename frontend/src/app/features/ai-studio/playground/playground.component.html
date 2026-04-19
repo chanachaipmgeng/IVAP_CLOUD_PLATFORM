@@ -116,8 +116,16 @@
       <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Results</h3>
 
       @if (result(); as r) {
-        @if (r.annotated_image_url) {
-          <img [src]="r.annotated_image_url" alt="Result" class="w-full rounded-lg" />
+        @if (r.demo_mode) {
+          <div class="rounded-lg px-3 py-2 text-sm mb-3" style="background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.35); color: var(--text-primary);">
+            <p class="font-semibold text-amber-200/95">โหมดสาธิต (ไม่ใช่ผลจากโมเดลจริง)</p>
+            @if (r.demo_message) {
+              <p class="mt-1 text-xs font-mono opacity-90" style="color: var(--text-muted);">{{ r.demo_message }}</p>
+            }
+          </div>
+        }
+        @if (playgroundResultImageUrl(r.annotated_image_url); as imgUrl) {
+          <img [src]="imgUrl" alt="Result" class="w-full rounded-lg" />
         }
 
         <div class="flex items-center gap-4">

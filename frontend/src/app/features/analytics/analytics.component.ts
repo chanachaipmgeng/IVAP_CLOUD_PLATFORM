@@ -1,4 +1,12 @@
-import { Component, inject, OnInit, signal, effect, LOCALE_ID } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  LOCALE_ID,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -10,6 +18,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { EChartsOption } from 'echarts';
+import * as echarts from 'echarts';
 import { TranslateModule } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin, finalize } from 'rxjs';
@@ -34,6 +43,10 @@ import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader
   templateUrl: './analytics.component.html',
 })
 export class AnalyticsComponent implements OnInit {
+  @ViewChild('chartTrendEl', { read: ElementRef }) chartTrendEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartTypeEl', { read: ElementRef }) chartTypeEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartStatusEl', { read: ElementRef }) chartStatusEl?: ElementRef<HTMLElement>;
+
   private fb = inject(FormBuilder);
   private dashboardService = inject(DashboardService);
   private cameraService = inject(CameraService);
@@ -68,14 +81,6 @@ export class AnalyticsComponent implements OnInit {
     pipelineId: [''],
     cameraId: ['']
   });
-
-  constructor() {
-    // Reload when filters change (except for intermediate date picks)
-    effect(() => {
-      // This effect can be used for deep reactive changes, 
-      // but we will use direct subscription for form changes to control exactly when it fires.
-    });
-  }
 
   ngOnInit(): void {
     const companyId = this.tokenService.getCompanyId() ?? undefined;
@@ -158,7 +163,7 @@ export class AnalyticsComponent implements OnInit {
     });
   }
 
-  exportReport(): void {
+  exportPdfReport(): void {
     const sum = this.summary();
     if (!sum) return;
 
@@ -181,9 +186,107 @@ export class AnalyticsComponent implements OnInit {
       dataRows.push([d.status, d.count.toString()]);
     });
 
-    const reportTitle = `Analytics Report - ${this.datePipe.transform(new Date(), 'yyyy-MM-dd')}`;
-    this.exportService.exportToPDF(['Metric', 'Value'], dataRows, 'analytics_report', reportTitle);
-    this.toastr.success('Report successfully exported.', 'Success');
+    const reportTitle = `Analytics Report — ${this.datePipe.transform(new Date(), 'yyyy-MM-dd HH:mm')}`;
+    const chartSnapshots = [
+      this._chartSnapshot('Events trend', this.chartTrendEl),
+      this._chartSnapshot('Event type distribution', this.chartTypeEl),
+      this._chartSnapshot('Event status distribution', this.chartStatusEl),
+    ].filter((x): x is { label: string; dataUrl: string } => x != null);
+
+    this.exportService.exportAnalyticsReportPdf({
+      columns: ['Metric', 'Value'],
+      rows: dataRows,
+      filename: 'analytics_report',
+      title: reportTitle,
+      subtitleLines: this._exportSubtitleLines(),
+      chartSnapshots,
+    });
+    this.toastr.success('PDF exported.', 'Analytics');
+  }
+
+  exportExcelReport(): void {
+    const sum = this.summary();
+    if (!sum) return;
+    const camId = this.filterForm.get('cameraId')?.value;
+    const pipeId = this.filterForm.get('pipelineId')?.value;
+    const camRow = camId ? this.cameras().find((c) => c.id === camId) : undefined;
+    const camName = camRow?.name ?? (camId || 'All cameras');
+    const pipeLabel = (() => {
+      if (!pipeId) return 'All pipelines';
+      const p = this.pipelines().find((x) => x.id === pipeId);
+      return p ? `${p.camera_name ?? ''} → ${p.model_name ?? ''}`.trim() : pipeId;
+    })();
+
+    const summaryRows = [
+      { metric: 'Total events', value: sum.total_events },
+      { metric: 'Pending alarms', value: sum.pending_events },
+      { metric: 'Active cameras', value: sum.active_cameras },
+      { metric: 'Running pipelines', value: sum.running_pipelines },
+    ];
+    const metaRows = [
+      { key: 'Period', value: this._exportFilterPeriodLine() },
+      { key: 'Camera', value: camName },
+      { key: 'Pipeline', value: pipeLabel },
+      { key: 'Exported at', value: new Date().toISOString() },
+    ];
+    const byDay = this.dailyData().map((d) => ({ date: d.date, count: d.count }));
+    const byType = this.typeData().map((d) => ({ event_type: d.event_type, count: d.count }));
+    const byStatus = this.statusData().map((d) => ({ status: d.status, count: d.count }));
+
+    this.exportService.exportAnalyticsWorkbook(
+      [
+        { name: 'Meta', rows: metaRows },
+        { name: 'Summary', rows: summaryRows },
+        { name: 'EventsByDay', rows: byDay.length ? byDay : [{ date: '', count: 0 }] },
+        { name: 'EventsByType', rows: byType.length ? byType : [{ event_type: '', count: 0 }] },
+        { name: 'EventsByStatus', rows: byStatus.length ? byStatus : [{ status: '', count: 0 }] },
+      ],
+      `analytics_report_${this.datePipe.transform(new Date(), 'yyyy-MM-dd')}`,
+    );
+    this.toastr.success('Excel exported.', 'Analytics');
+  }
+
+  private _exportFilterPeriodLine(): string {
+    const vals = this.filterForm.value;
+    if (vals.dateRange === 'custom' && vals.startDate && vals.endDate) {
+      return `${this.datePipe.transform(vals.startDate, 'mediumDate')} — ${this.datePipe.transform(vals.endDate, 'mediumDate')}`;
+    }
+    const d = Number(vals.dateRange) || 30;
+    return `Last ${d} days`;
+  }
+
+  private _exportSubtitleLines(): string[] {
+    const vals = this.filterForm.value;
+    const camId = vals.cameraId;
+    const pipeId = vals.pipelineId;
+    const camPick = camId ? this.cameras().find((c) => c.id === camId) : undefined;
+    const cam = camPick?.name ?? (camId || 'All cameras');
+    let pipe = 'All pipelines';
+    if (pipeId) {
+      const p = this.pipelines().find((x) => x.id === pipeId);
+      pipe = p ? `${p.camera_name ?? ''} → ${p.model_name ?? ''}`.trim() : pipeId;
+    }
+    return [`Filters: ${this._exportFilterPeriodLine()}`, `Camera: ${cam}`, `Pipeline: ${pipe}`];
+  }
+
+  private _chartSnapshot(
+    label: string,
+    host?: ElementRef<HTMLElement>,
+  ): { label: string; dataUrl: string } | null {
+    const el = host?.nativeElement;
+    if (!el) return null;
+    const inst = echarts.getInstanceByDom(el);
+    if (!inst) return null;
+    try {
+      const dataUrl = inst.getDataURL({
+        type: 'png',
+        pixelRatio: 2,
+        backgroundColor: '#141b2d',
+      });
+      return dataUrl ? { label, dataUrl } : null;
+    } catch {
+      return null;
+    }
   }
 
   private buildEventChart(data: EventsByDay[]): void {

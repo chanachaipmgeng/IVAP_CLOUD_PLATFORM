@@ -10,7 +10,7 @@
 |--------|--------|---------|
 | 1 | [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) | ชั้นบริการ การไหลของข้อมูล (อีเวนต์ / ใบหน้า) WebSocket RBAC |
 | 2 | [การติดตั้งและดีพลอย.md](./การติดตั้งและดีพลอย.md) | Docker GPU/CPU db-init dev แยกส่วน checklist production |
-| 3 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | ลำดับงาน Superadmin / Company Admin |
+| 3 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | ลำดับงาน Superadmin / Company Admin — **ทางลัด ROI จากกล้อง**, การแจ้งเตือน (**อีเมล/SMTP**, LINE, Webhook, Telegram, Discord), **Export รายงาน Analytics** (Excel/PDF), พฤติกรรม WebSocket/toast |
 | 4 | [คู่มือ-Face-Recognition.md](./คู่มือ-Face-Recognition.md) | ลงทะเบียนใบหน้า ตั้งค่า pipeline threshold แจ้งเตือน production checklist |
 | 5 | [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) | อาการที่พบบ่อยและแนวตรวจสอบ (รวม snapshot ชี้พอร์ต 4200, พรีวิวกล้อง `browser`) |
 

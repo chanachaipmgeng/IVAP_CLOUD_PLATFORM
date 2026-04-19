@@ -22,12 +22,12 @@ Endpoints delegate to service functions. No business logic in routers.
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id); **`upload_floor_plan()`** → disk under **`FLOOR_PLAN_DIR`**, sets **`map_image_url`**
 - `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin)
-- `setting_service.py` -- Company notification/AI config settings
+- `setting_service.py` -- Company notification/AI config; **`update_notification_settings`** merge **`notification_channels`** แทนการทับทั้งก้อน
 - `superadmin_service.py` -- Company management + global AI models
 - **`observability_service.py`** -- **`get_redis_observability()`** for **`GET /superadmin/observability`**
 - `redis_service.py` -- Pub/Sub, task queue, pipeline status cache, **browser ingest** (`push_browser_ingest_jpeg`, `browser_feed_meta_*`, list keys `ai_vision:browser_ingest:{feed_id}`)
 - `embedding_service.py` -- InsightFace face vector extraction (512-dim)
-- `notification_service.py` -- LINE Notify + Webhook dispatch
+- `notification_service.py` -- LINE, Webhook, Telegram, Discord, **Email (SMTP + `notification_channels.email`)**; แนบชื่อกล้องเมื่อมี `camera_id`
 - `event_consumer.py` -- Background task: subscribes Redis events, persists to DB (incl. clip_url), triggers notifications
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
 - `ai_studio_service.py` -- Playground inference (image + **video clip**; **`cv2` imported only inside** inference helpers so the API container does not require OpenCV at import time), Training job management (create, list, get, cancel, enqueue)

@@ -227,6 +227,8 @@ npm install
 ng serve
 ```
 
+`ng serve` uses **`frontend/proxy.conf.json`**: proxies **`/api`** (REST + **WebSocket** `/api/v1/ws`) and **`/snapshots`**, **`/clips`** to `http://localhost:8000`. Dev **`environment.ts`** uses **`apiUrl: '/api/v1'`** and a dynamic **`wsUrl`** on the same origin as the dev server.
+
 ### 4. Run Tests
 
 ```bash
@@ -382,6 +384,9 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Video Clip Recording** -- Worker records pre/post-event MP4 clips (configurable `clip_pre_seconds`/`clip_post_seconds`) via `FrameRingBuffer`
 - **Audit Log** -- Tracks user actions with `audit_logs` table; superadmin can query via `/superadmin/audit-logs`
 - **Dashboard Analytics** -- `/dashboard/summary`, events-by-day/type/status aggregate endpoints for charts
+- **Advanced Analytics** -- Dedicated `/app/analytics` page with custom date ranges, multi-filter support (pipeline/camera), and detailed trend/distribution charts via ECharts
+- **Pipeline Scheduling** -- Time-based AI activation (days, start/end time) to reduce false alerts during business/off hours; validated via `schedule_config`
+- **Video Playback (NVR)** -- Timeline-based playback of recorded event clips (`.mp4`) with calendar picker and camera list
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
 - **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with Redis caching
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
@@ -391,7 +396,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators, Skeleton Loaders, Route Animations
 - **Internationalization** -- Thai and English via ngx-translate
 - **Webcam Capture** -- Face enrollment via webcam or file upload with InsightFace vector extraction
-- **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events and users
+- **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events, users, and analytics
 - **Dashboard Charts** -- ECharts bar/pie charts + per-camera online/offline status grid
 - **CRUD Dialogs** -- MatDialog forms for all entities (companies, locations, cameras, pipelines, users)
 - **Face Embedding** -- Auto-extracts 512-dim InsightFace vector via `embedding_service.py`
@@ -399,6 +404,8 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **AI Studio: Model Playground** -- Upload image or use webcam to test AI models before deploying to cameras
 - **AI Studio: Dataset Manager** -- Create datasets, upload training images with multi-file support
 - **AI Studio: Training Center** -- Launch YOLO fine-tuning jobs with progress tracking, cancel support, and auto-deployment of trained models
+- **Video Recordings** -- Automated recording of AI event clips with pre/post-buffer; accessible via **Playback** module
+- **NVR Management** -- Scans local disk storage for video chunks and presents them in a chronological timeline view
 
 ## UI Design System (Cyber Dark SOC)
 

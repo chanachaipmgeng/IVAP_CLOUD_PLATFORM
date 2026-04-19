@@ -34,4 +34,77 @@ export class ExportService {
 
     doc.save(`${filename}.pdf`);
   }
+
+  /** Multi-sheet workbook for executive analytics (one tab per dataset). */
+  exportAnalyticsWorkbook(
+    sheets: { name: string; rows: Record<string, unknown>[] }[],
+    filename: string,
+  ): void {
+    const workbook = XLSX.utils.book_new();
+    for (const sheet of sheets) {
+      const safe =
+        sheet.name.replace(/[[\]:*?/\\]/g, '_').slice(0, 31) || 'Sheet';
+      const rows = sheet.rows.length ? sheet.rows : [{ _note: 'No data' }];
+      const ws = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(workbook, ws, safe);
+    }
+    XLSX.writeFile(workbook, `${filename}.xlsx`);
+  }
+
+  /** KPI table plus optional chart snapshots (PNG data URLs) on following pages. */
+  exportAnalyticsReportPdf(opts: {
+    columns: string[];
+    rows: (string | number)[][];
+    filename: string;
+    title: string;
+    subtitleLines?: string[];
+    chartSnapshots?: { label: string; dataUrl: string }[];
+  }): void {
+    const doc = new jsPDF();
+    let y = 18;
+    doc.setFontSize(16);
+    doc.text(opts.title, 14, y);
+    y += 8;
+    doc.setFontSize(10);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, y);
+    y += 7;
+    for (const line of opts.subtitleLines ?? []) {
+      doc.text(line, 14, y);
+      y += 5;
+    }
+    doc.setTextColor(0, 0, 0);
+    y += 4;
+    autoTable(doc, {
+      head: [opts.columns],
+      body: opts.rows,
+      startY: y,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [99, 102, 241] },
+    });
+    const docExt = doc as { lastAutoTable?: { finalY: number } };
+    let cursorY = (docExt.lastAutoTable?.finalY ?? y + 30) + 14;
+    const pageW = doc.internal.pageSize.getWidth();
+    const imgW = pageW - 28;
+    const imgH = 72;
+    for (const snap of opts.chartSnapshots ?? []) {
+      if (!snap.dataUrl?.startsWith('data:image')) continue;
+      if (cursorY + imgH + 20 > doc.internal.pageSize.getHeight()) {
+        doc.addPage();
+        cursorY = 16;
+      }
+      doc.setFontSize(11);
+      doc.setTextColor(71, 85, 105);
+      doc.text(snap.label, 14, cursorY);
+      cursorY += 6;
+      doc.setTextColor(0, 0, 0);
+      try {
+        doc.addImage(snap.dataUrl, 'PNG', 14, cursorY, imgW, imgH, undefined, 'FAST');
+      } catch {
+        /* skip invalid image */
+      }
+      cursorY += imgH + 12;
+    }
+    doc.save(`${opts.filename}.pdf`);
+  }
 }

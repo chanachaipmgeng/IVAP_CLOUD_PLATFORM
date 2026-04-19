@@ -17,6 +17,18 @@ PLAYGROUND_DIR = os.environ.get("PLAYGROUND_DIR", "/app/playground")
 TRAINING_QUEUE_KEY = "ai_vision:training_queue"
 
 
+def _playground_yolo_device() -> str:
+    """API containers are usually CPU-only; worker uses GPU."""
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return "cuda:0"
+    except ImportError:
+        pass
+    return "cpu"
+
+
 async def run_playground_inference(
     image_bytes: bytes,
     algorithm_code: str,
@@ -49,7 +61,11 @@ async def run_playground_inference(
         else:
             from worker.models.yolo_detector import YOLODetector
 
-            detector = YOLODetector(model_path=model_path, confidence=confidence)
+            detector = YOLODetector(
+                model_path=model_path,
+                confidence=confidence,
+                device=_playground_yolo_device(),
+            )
             detector.load()
             detections = detector.predict(frame)
             detector.unload()
@@ -61,9 +77,13 @@ async def run_playground_inference(
         fpath = os.path.join(PLAYGROUND_DIR, fname)
         cv2.imwrite(fpath, annotated)
         annotated_url = f"/playground/{fname}"
-    except ImportError:
-        # API image often has no torch/ultralytics — return demo boxes but still draw/save with OpenCV
+    except ImportError as exc:
+        # API image may lack torch/ultralytics/insightface — return demo boxes but still draw/save with OpenCV
         detections = [{"label": "demo_object", "confidence": 0.95, "bbox": [100, 100, 300, 300]}]
+        demo_message = (
+            "Playground could not load ML dependencies in this API process "
+            f"(ImportError: {exc}). Showing placeholder detection."
+        )
         try:
             from worker.utils import draw_bounding_boxes
 
@@ -76,11 +96,22 @@ async def run_playground_inference(
         except Exception:
             pass
 
+        elapsed = (time.monotonic() - start) * 1000
+        return {
+            "detections": detections,
+            "annotated_image_url": annotated_url,
+            "processing_time_ms": round(elapsed, 1),
+            "demo_mode": True,
+            "demo_message": demo_message,
+        }
+
     elapsed = (time.monotonic() - start) * 1000
     return {
         "detections": detections,
         "annotated_image_url": annotated_url,
         "processing_time_ms": round(elapsed, 1),
+        "demo_mode": False,
+        "demo_message": None,
     }
 
 

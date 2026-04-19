@@ -58,6 +58,8 @@ export class SettingsComponent implements OnInit {
     line_notify_token: [''],
     webhook_url: [''],
     notification_enabled: [false],
+    email_alerts_enabled: [false],
+    email_recipients: [''],
   });
 
   aiConfigForm = this.fb.group({
@@ -85,10 +87,17 @@ export class SettingsComponent implements OnInit {
     this.settingService.get().subscribe({
       next: (data) => {
         this.settings.set(data);
+        const emailCh = (data.notification_channels?.['email'] ?? {}) as Record<string, unknown>;
+        const rawRcp = emailCh['recipients'];
+        const rcpStr = Array.isArray(rawRcp)
+          ? (rawRcp as string[]).map((s) => String(s).trim()).filter(Boolean).join(', ')
+          : String(rawRcp ?? '').trim();
         this.notificationForm.patchValue({
           line_notify_token: data.line_notify_token ?? '',
           webhook_url: data.webhook_url ?? '',
           notification_enabled: data.notification_enabled,
+          email_alerts_enabled: !!emailCh['enabled'],
+          email_recipients: rcpStr,
         });
         if (data.ai_default_config) {
           this.aiConfigForm.patchValue(data.ai_default_config as Record<string, number>);
@@ -163,13 +172,32 @@ export class SettingsComponent implements OnInit {
 
   saveNotifications(): void {
     const raw = this.notificationForm.getRawValue();
+    const cur = this.settings();
+    const prevCh = (cur?.notification_channels ?? {}) as Record<string, unknown>;
+    const prevEmail = (prevCh['email'] ?? {}) as Record<string, unknown>;
+    const recipients = String(raw.email_recipients ?? '')
+      .split(/[,;\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const notification_channels = {
+      ...prevCh,
+      email: {
+        ...prevEmail,
+        enabled: !!raw.email_alerts_enabled,
+        recipients: recipients.length ? recipients : prevEmail['recipients'] ?? [],
+      },
+    };
     const data = {
       line_notify_token: raw.line_notify_token || undefined,
       webhook_url: raw.webhook_url || undefined,
       notification_enabled: raw.notification_enabled ?? undefined,
+      notification_channels,
     };
     this.settingService.updateNotifications(data).subscribe({
-      next: () => this.toastr.success('Notification settings saved', 'Settings'),
+      next: (res) => {
+        this.settings.set(res);
+        this.toastr.success('Notification settings saved', 'Settings');
+      },
       error: () => this.toastr.error('Failed to save notification settings', 'Error'),
     });
   }

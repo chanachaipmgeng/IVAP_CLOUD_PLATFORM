@@ -21,6 +21,11 @@
 | `FACE_ENROLL_ALWAYS_QUEUE` | (ว่าง = ปิด) | ถ้าเป็น `1`/`true`/`yes` — **`user_service`** จะ enqueue งานลงทะเบียนใบหน้าเข้า **`ai_vision:face_enroll_queue`** เสมอ (ไม่รัน InsightFace บน API แม้มีไลบรารี) — ถ้าไม่ตั้ง ระบบจะรันบน API เมื่อ InsightFace พร้อม มิฉะนั้นจะ fallback ไปคิวเดียวกัน |
 | `FLOOR_PLAN_DIR` | `/app/floor_plans` | ที่เก็บไฟล์แผนชั้น E-Map — mount volume **`floor_plans`** ใน Compose |
 | `CAMERA_STREAMS_DIR` | `/app/camera_streams` | ที่เก็บไฟล์วิดีโอที่อัปโหลดสำหรับกล้อง `protocol=file` — mount **`camera_streams`** ทั้ง **api** และ **worker** |
+| `SMTP_HOST` | (ว่าง = ปิดการส่งอีเมลจาก API) | โฮสต์ SMTP — ใช้เมื่อ tenant เปิด **`notification_channels.email`** ใน Settings |
+| `SMTP_PORT` | `587` | พอร์ต SMTP |
+| `SMTP_USER` | (ว่าง) | ผู้ใช้ SMTP (login) |
+| `SMTP_PASSWORD` | (ว่าง) | รหัสผ่าน SMTP |
+| `SMTP_FROM` | (ว่าง = ใช้ `SMTP_USER`) | ค่า **From** ในจดหมาย |
 
 ---
 

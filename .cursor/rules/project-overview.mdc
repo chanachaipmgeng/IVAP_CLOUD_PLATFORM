@@ -19,7 +19,7 @@ Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated s
 
 ## Event Pipeline (Critical Data Flow)
 
-Worker detects event -> publishes to Redis `ai_vision:events` channel (payload รวม **`camera_id`** เมื่อ pipeline ผูกกล้อง) -> `event_consumer.py` (background task in FastAPI lifespan) subscribes and: (1) persists event to PostgreSQL via `create_event()`, (2) sends LINE/webhook alerts via `notify_event()`. Frontend receives events via WebSocket for real-time popup + sound alerts (บน **`/app/video-wall`** ใช้ toast/เสียงในเพจ — tenant layout ไม่ซ้ำ).
+Worker detects event -> publishes to Redis `ai_vision:events` channel (payload รวม **`camera_id`** เมื่อ pipeline ผูกกล้อง) -> `event_consumer.py` (background task in FastAPI lifespan) subscribes and: (1) persists event to PostgreSQL via `create_event()`, (2) sends alerts via `notify_event()` (**LINE**, webhook, **Telegram**, **Discord**, **อีเมล** เมื่อ tenant เปิด `notification_channels.email` และตั้งค่า **SMTP ระดับแพลตฟอร์ม** ใน `Settings` / env). Frontend receives events via WebSocket for real-time popup + sound alerts — **`TenantLayoutComponent`** กรอง **`event_type` ที่ขึ้นต้น `PIPELINE_`** และ dedupe สั้น ๆ; บน **`/app/video-wall`** ใช้ toast/เสียงในเพจ (layout ไม่ซ้ำ).
 
 **`event_type` (worker):** If any face-related detection exists, `event_type` is `face_recognition`. Otherwise the worker sets `event_type` from the strongest non-face detection’s `algorithm_code` when it is a safe identifier (e.g. `smoke_alarm`); fallback remains `yolov8_detection` (or `{model_type}_detection`) for legacy single-model rows (`primary` / missing code).
 
@@ -29,6 +29,9 @@ Worker detects event -> publishes to Redis `ai_vision:events` channel (payload �
 2. **Live matching (Worker)** -- Pipelines using InsightFace (`face_recognition` / `insightface` model type) produce face detections with embeddings. `worker/face_matcher.py` runs a sync pgvector query (`<=>` cosine distance) scoped by `company_id`; above-threshold matches set `matched_user`, `label` like `face:Full Name`, else `face:Unknown`. Bounding boxes: green (known), red (unknown) in `worker/utils.py`.
 3. **Events** -- Worker publishes `event_type: "face_recognition"` when face detections exist; embeddings are stripped from Redis payload. `GET /api/v1/events/faces` lists historical face events for dashboards.
 4. **Live UI** -- `/app/face-monitor` shows WebSocket video + real-time event log for `face_recognition` messages; **Dashboard** includes a **24h face events** summary card; **Events** face mode shows pipeline labels (camera → model).
+5. **Advanced Analytics** -- `/app/analytics`: กรองช่วงวัน / pipeline / camera, กราฟ ECharts — **Export Excel** (หลายชีต Meta/Summary/ByDay/ByType/ByStatus) และ **Export PDF** (ตาราง KPI + snapshot กราฟ) ผ่าน `ExportService.exportAnalyticsWorkbook` / `exportAnalyticsReportPdf`.
+6. **Pipeline Scheduling** -- Rule-set based AI activation patterns (days/times) configured per pipeline in `ai_config`.
+7. **Video Playback (NVR)** -- Chronological playback of recorded event clips via `/app/playback`.
 
 ## UI Theme (Cyber Dark SOC)
 
@@ -46,7 +49,7 @@ ECharts, HLS.js, ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
 - **TailwindCSS v4**: Configured via `.postcssrc.json` with `@tailwindcss/postcss`, import in separate `src/tailwind.css` (not in SCSS)
 - **Standalone components**: All feature components are standalone with lazy-loaded routes (incl. face-monitor, face-enroll-dialog, shared UI kit)
 - **i18n**: `ngx-translate` with `assets/i18n/en.json` + `th.json`. Default language is **`th`** (`app.config.ts` + `app.ts`); optional override via `localStorage` key `lang`.
-- **Environment**: `fileReplacements` in `angular.json` swaps `environment.prod.ts` (relative `/api/v1`, optional **`apiMediaOrigin`**) for Docker; **`ng serve`** uses **`proxy.conf.json`** to forward **`/snapshots`** and **`/clips`** to the API host during local dev; backend **`CORS_ORIGINS`** (e.g. in `backend/.env`) should list every dev origin (**`http://localhost:4200`**, **`http://localhost:4201`**, …) with correct **http/https** scheme
+- **Environment**: `fileReplacements` in `angular.json` swaps `environment.prod.ts` (relative `/api/v1`, optional **`apiMediaOrigin`**) for Docker; **`ng serve`**: `environment.ts` ใช้ **`apiUrl: '/api/v1'`** + **`wsUrl`** แบบ getter ไปที่ origin เดียวกับหน้าเว็บ; **`proxy.conf.json`** โปร็กซี **`/api`** (รวม **`ws: true`**) และ **`/snapshots`**, **`/clips`** ไป API host — WebSocket events จึงผ่านพอร์ต dev เดียวกับ Angular; backend **`CORS_ORIGINS`** ต้องครอบทุก origin ที่ใช้ทดสอบ
 
 ## Docker (Full-Stack)
 
@@ -66,7 +69,7 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
 - `frontend/src/app/core/` -- Models (7+), services (incl. user face enroll, ai-studio, **api-key.service**, **superadmin-platform.service**), `base/base.component.ts`, `services/base-crud.service.ts`, `services/error-handler.service.ts`, guards, interceptors
 - `frontend/src/app/shared/components/` -- skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
-- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, **`video-wall/`**, **`locations/emap-location`**, **cameras/** (`browser-camera-ingest` route), AI Studio (Playground, Datasets, Training), **superadmin/** (`platform-users` → `/superadmin/users`, `audit-logs`, `feature-flags`, **`observability`**, companies, models, system-logs), **settings/** (notifications, AI thresholds, **API Keys** tab + `api-key-created-dialog`)
+- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog), `face-monitor/`, **`video-wall/`**, **`locations/emap-location`**, **cameras/** (ทางลัด **ROI** → `/app/pipelines?camera_id=&openRoi=1`; `browser-camera-ingest` route), **pipelines/** (deep-link จากกล้องเปิด dialog พร้อมโฟกัส ROI / สร้าง pipeline พร้อมเลือกกล้อง), AI Studio (Playground, Datasets, Training), **superadmin/** (`platform-users` → `/superadmin/users`, `audit-logs`, `feature-flags`, **`observability`**, companies, models, system-logs), **settings/** (notifications รวม **อีเมล** + LINE/Webhook, AI thresholds, **API Keys** tab + `api-key-created-dialog`)
 - `backend/app/` -- FastAPI (routers under `api/v1/endpoints/`, 18+ services, models incl. `ApiKey`)
 - `backend/app/middlewares/` -- RequestID, structured logging, API headers, security headers
 - `backend/worker/main.py` -- Inference Worker (multi-model cascading, face matching via `face_matcher.py`, snapshot/clip saving)
@@ -75,7 +78,7 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128)
 - `backend/Dockerfile.worker.cpu` -- Worker CPU image (python:3.12-slim)
 - `backend/scripts/` -- seed.py, seed_mockup.py, seed_algorithms.py
-- `backend/tests/` -- Pytest suite (**108** tests; หลายไฟล์ `test_*.py`) covering auth, users (CRUD+create), cameras (รวม **stream-upload**), locations, pipelines (**`test_pipeline_ai_config.py`**: `models[]`, ROI polygon/rect, smart crop), **`test_worker_roi_filter`**, **`test_worker_smart_crop`**, events, settings, superadmin (**observability**), algorithms, AI studio, API keys, feature flags, health
+- `backend/tests/` -- Pytest suite (**110+** tests; หลายไฟล์ `test_*.py`) covering auth, users (CRUD+create), cameras (รวม **stream-upload**), locations, pipelines (**`test_pipeline_ai_config.py`**: `models[]`, ROI polygon/rect, smart crop), **`test_worker_roi_filter`**, **`test_worker_smart_crop`**, events, settings (รวม **`test_notification_service`**, merge **`notification_channels`**), superadmin (**observability**), algorithms, AI studio, API keys, feature flags, health
 
 ## Multi-Tenant Design
 
@@ -103,5 +106,5 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 - Frontend: standalone components with Signals, CRUD dialogs, alarm wall, **Video wall**, **E-Map**, popup/sound alerts (ยกเว้นซ้ำบน `/app/video-wall`), AI Algorithm Store page; **Settings → API Keys**; **Superadmin → Observability / Audit Logs / Feature Flags**
 - AI Studio: 3 sub-modules (Playground รูป+วิดีโอ, Dataset Manager, Training Center) with dedicated API endpoints, Redis queue, and Training Worker
 - Database: 14 tables include `users` (face_embedding), `events` (**`camera_id`**), `api_keys`, `audit_logs`, `datasets`, `dataset_images`, `training_jobs`; Alembic migrations **001–006** (รวม E-Map + `events.camera_id`)
-- Notifications: LINE Notify, Webhook, Telegram (bot API), Discord (webhook) via `notification_providers.py`
-- Testing: **108** pytest tests (SQLite mock + pgvector/ARRAY patches); รวม `test_pipeline_ai_config`, `test_worker_roi_filter`, `test_worker_smart_crop`, `test_cameras` (stream-upload), `test_superadmin` (observability)
+- Notifications: LINE Notify, Webhook, Telegram (bot API), Discord (webhook), **Email (SMTP)** via `notification_providers.EmailProvider` + `notification_channels.email` / env **`SMTP_*`**; `notify_event()` แนบชื่อกล้องเมื่อมี `camera_id`
+- Testing: **110+** pytest tests (SQLite mock + pgvector/ARRAY patches); รวม `test_pipeline_ai_config`, `test_worker_roi_filter`, `test_worker_smart_crop`, `test_cameras` (stream-upload), `test_superadmin` (observability), `test_notification_service`

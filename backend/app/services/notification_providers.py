@@ -25,16 +25,25 @@ class NotificationProvider:
 
 
 class EmailProvider(NotificationProvider):
-    def __init__(self, smtp_server: str, smtp_port: int, username: str, password: str):
+    def __init__(
+        self,
+        smtp_server: str,
+        smtp_port: int,
+        username: str,
+        password: str,
+        *,
+        from_email: str | None = None,
+    ):
         self.smtp_server = smtp_server
         self.smtp_port = smtp_port
         self.username = username
         self.password = password
+        self.from_email = from_email or username
 
     async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
         try:
             msg = MIMEMultipart("alternative")
-            msg["From"] = self.username
+            msg["From"] = kwargs.get("from_email") or self.from_email
             msg["To"] = recipient
             msg["Subject"] = subject
             msg.attach(MIMEText(message, "plain", "utf-8"))

@@ -6,11 +6,15 @@
         Comprehensive overview and dynamic reporting of AI Vision events
       </p>
     </div>
-    <div class="flex items-center gap-2">
-      <button mat-flat-button (click)="exportReport()" [disabled]="loading()"
+    <div class="flex items-center gap-2 flex-wrap">
+      <button mat-stroked-button type="button" (click)="exportExcelReport()" [disabled]="loading()"
+              class="!rounded-xl">
+        <mat-icon class="mr-1 !text-lg">table_chart</mat-icon> Export Excel
+      </button>
+      <button mat-flat-button type="button" (click)="exportPdfReport()" [disabled]="loading()"
               class="!rounded-xl !border-gray-700 !text-gray-900"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon> Export Report
+        <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon> Export PDF
       </button>
     </div>
   </div>
@@ -60,8 +64,8 @@
   </form>
 
   @if (loading()) {
-    <app-skeleton-loader [type]="'card'" count="4" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" />
-    <app-skeleton-loader [type]="'card'" class="w-full h-80 block" />
+    <app-skeleton-loader [type]="'card'" [count]="4" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" />
+    <app-skeleton-loader [type]="'card'" [count]="1" class="w-full h-80 block" />
   } @else {
     @if (summary()) {
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -133,7 +137,7 @@
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">trending_up</mat-icon>
         Events Trend
       </h3>
-      <div echarts [options]="eventChartOptions()" class="h-[300px] w-full"></div>
+      <div #chartTrendEl echarts [options]="eventChartOptions()" class="h-[300px] w-full"></div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -143,7 +147,7 @@
           <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">pie_chart</mat-icon>
           Event Type Distribution
         </h3>
-        <div echarts [options]="eventTypeChartOptions()" class="h-[250px] w-full"></div>
+        <div #chartTypeEl echarts [options]="eventTypeChartOptions()" class="h-[250px] w-full"></div>
       </div>
 
       <!-- Status Pie Chart -->
@@ -152,7 +156,7 @@
           <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-green);">donut_large</mat-icon>
           Event Status Distribution
         </h3>
-        <div echarts [options]="eventStatusChartOptions()" class="h-[250px] w-full"></div>
+        <div #chartStatusEl echarts [options]="eventStatusChartOptions()" class="h-[250px] w-full"></div>
       </div>
     </div>
   }

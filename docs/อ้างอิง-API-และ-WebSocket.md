@@ -88,6 +88,8 @@
 | POST | `/cameras/{camera_id}/stream-upload` | อัปโหลดไฟล์วิดีโอ (multipart) ไป volume **`camera_streams`** แล้วตั้ง `stream_url` เป็น path ที่ Worker อ่านได้ — ใช้คู่กับ `protocol=file` |
 | POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol` (รวมใน schema กับ `browser` แต่ **`protocol=browser` → 400** — ไม่รองรับ Worker/OpenCV; ใช้หน้า ingest); superadmin ต้องมี `?company_id=`; rate limit 15/min |
 | POST | `/cameras/preview/{session_id}/stop` | หยุด session — ตอบ **200** + JSON `{ "stopped": true, "preview_session_id": "..." }`; ไม่มี session → **404** |
+| GET | `/cameras/{camera_id}/recordings` | **NVR Playback** — รายการวิดีโอคลิป (`.mp4`) ที่บันทึกไว้ในพื้นที่จัดเก็บ; query: `date` (YYYY-MM-DD); คืนค่ารายการ **`RecordingChunk`** สำหรับเปรียบเทียบกับ timeline บน UI |
+
 
 รายละเอียดการเลือก URL (MediaMTX / RTSP / HLS / WebRTC) ดู **[กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)**
 
@@ -134,10 +136,10 @@
 
 ## 9. Settings (`/api/v1/settings`)
 
-| Method | Path |
-|--------|------|
-| GET | `/settings` | ตั้งค่าบริษัทรวม |
-| PUT | `/settings/notifications` | LINE / Webhook ฯลฯ |
+| Method | Path | คำอธิบาย |
+|--------|------|-----------|
+| GET | `/settings` | ตั้งค่าบริษัทรวม (รวม `notification_channels` JSONB — เช่น `telegram`, `email`, `discord_webhook_url`) |
+| PUT | `/settings/notifications` | เปิด/ปิดการแจ้งเตือน, LINE token, Webhook URL, และ **`notification_channels`** — ฟิลด์ **`notification_channels` merge กับของเดิมใน DB** — อีเมลอีเวนต์: `email: { "enabled": true, "recipients": ["a@x.com"] }` + SMTP ระดับแพลตฟอร์ม (`SMTP_*` ใน env ของ API — ดู `backend/.env.example`) |
 | PUT | `/settings/ai-config` | ค่า default AI / JSONB |
 
 รายละเอียด **API Keys** (รวมแท็บใน `/app/settings`) ดู **§13** เท่านั้น
@@ -171,7 +173,7 @@
 | `/ws/stream/{pipeline_id}` | สตรีมเฟรมวิดีโอ (ไบนารี) — ตรวจสิทธิ์ pipeline ตามบริษัท; เฉพาะ `role=superadmin` เท่านั้นที่ข้าม company check ได้ |
 | `/ws/camera-preview/{session_id}` | พรีวิวกล้อง (ไบนารี JPEG ต่อเนื่อง) — ตรวจ meta ใน Redis ตาม `company_id` ใน JWT; superadmin อนุญาตเมื่อ session ยังมี meta |
 | `/ws/browser-ingest/{feed_id}` | **ส่ง** JPEG จากเบราว์เซอร์เข้าคิว Redis (`ai_vision:browser_ingest:{feed_id}`) — รับเฉพาะ **binary**; ตรวจ JWT + meta `ai_vision:browser_feed_meta:{feed_id}` (`company_id`, `camera_id`); superadmin ผ่านได้; worker pipeline `protocol=browser` ใช้ `BRPOP` จากคิวนี้ |
-| `/ws/events` | อีเวนต์ JSON แบบเรียลไทม์ |
+| `/ws/events` | อีเวนต์ JSON แบบเรียลไทม์ — subscribe ช่อง Redis เดียวกับ worker; payload รวมทั้ง **อีเวนต์ detection** และข้อความสถานะ pipeline (`event_type` ขึ้นต้น `PIPELINE_`) — ฝั่ง **`TenantLayoutComponent`** กรอง `PIPELINE_*` ออกจาก toast |
 
 **หมายเหตุ:** `connectStream` ใน Angular มี auto-retry; **`connectCameraPreview`** ไม่ retry (กันยิง worker เมื่อ URL ผิด). หน้า ingest กล้องเบราว์เซอร์ใช้ **`WebSocket` แบบตรง** (ไม่ผ่าน `WebSocketService` retry) — ดู `BrowserCameraIngestComponent`
 
@@ -219,10 +221,11 @@
 
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/dashboard/summary` | สรุปรวม: total events, pending, active cameras, running pipelines |
-| GET | `/dashboard/events-by-day` | จำนวน event ต่อวัน (query: `days=7`) |
-| GET | `/dashboard/events-by-type` | แยกตาม event_type (query: `days=30`) |
-| GET | `/dashboard/events-by-status` | แยกตาม status (pending/handled/dismissed) |
+| GET | `/dashboard/summary` | สรุปรวม: total events, pending, active cameras, running pipelines; รองรับ query ตัวกรองเดียวกับ Analytics |
+| GET | `/dashboard/events-by-day` | จำนวน event ต่อวัน (query: `days=7`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) |
+| GET | `/dashboard/events-by-type` | แยกตาม event_type (query: `days=30`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) |
+| GET | `/dashboard/events-by-status` | แยกตาม status (pending/handled/dismissed); รองรับตัวกรองวันที่และตัวตน (pipeline/camera) |
+
 
 ---
 

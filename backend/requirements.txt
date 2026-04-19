@@ -35,6 +35,12 @@ pillow==11.1.0
 # AI Studio Playground decodes uploads with cv2; headless = no GUI deps in slim Docker image
 opencv-python-headless==4.10.0.84
 
+# AI Studio Playground — YOLO (CPU wheels; GPU if CUDA available). InsightFace stays on the worker only
+# (insightface has no reliable Windows wheel here; face mode on API falls back to demo until deps exist).
+torch==2.5.1
+torchvision==0.20.1
+ultralytics==8.3.57
+
 # Face enrollment: InsightFace runs on the inference worker; API queues via Redis (see face_enroll_queue).
 
 # HTTP Client

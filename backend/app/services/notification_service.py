@@ -6,9 +6,29 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings as get_app_settings
 from app.models.setting import CompanySetting
+from app.models.vision import Camera
 
 logger = logging.getLogger(__name__)
+
+
+async def _resolve_camera_name(
+    db: AsyncSession, company_id: UUID, camera_raw: object,
+) -> str | None:
+    if not camera_raw:
+        return None
+    try:
+        cam_id = UUID(str(camera_raw))
+    except (ValueError, TypeError):
+        return None
+    r = await db.execute(
+        select(Camera.name).where(
+            Camera.id == cam_id,
+            Camera.company_id == company_id,
+        )
+    )
+    return r.scalar_one_or_none()
 
 LINE_NOTIFY_URL = "https://notify-api.line.me/api/notify"
 
@@ -106,6 +126,9 @@ async def notify_event(
     if settings is None or not settings.notification_enabled:
         return
 
+    channels = settings.notification_channels or {}
+    cam_name = await _resolve_camera_name(db, company_id, event_data.get("camera_id"))
+
     matched_names = _extract_matched_names(event_data)
     snapshot_url = event_data.get("snapshot_url")
     snapshot_full = _build_snapshot_url(snapshot_url) if snapshot_url else None
@@ -130,6 +153,8 @@ async def notify_event(
         )
     if snapshot_full:
         message += f"\nSnapshot: {snapshot_full}"
+    if cam_name:
+        message += f"\nCamera: {cam_name}"
 
     if settings.line_notify_token:
         if snapshot_full:
@@ -148,7 +173,36 @@ async def notify_event(
             **event_data,
         })
 
-    channels = settings.notification_channels or {}
+    email_cfg = channels.get("email") if isinstance(channels.get("email"), dict) else {}
+    if email_cfg.get("enabled"):
+        raw_rcp = email_cfg.get("recipients") or []
+        if isinstance(raw_rcp, str):
+            recipients = [
+                p.strip() for p in raw_rcp.replace(";", ",").split(",") if p.strip()
+            ]
+        elif isinstance(raw_rcp, list):
+            recipients = [str(p).strip() for p in raw_rcp if str(p).strip()]
+        else:
+            recipients = []
+        app_cfg = get_app_settings()
+        if recipients and app_cfg.SMTP_HOST and app_cfg.SMTP_USER and app_cfg.SMTP_PASSWORD:
+            from app.services.notification_providers import EmailProvider
+
+            provider = EmailProvider(
+                app_cfg.SMTP_HOST,
+                int(app_cfg.SMTP_PORT or 587),
+                app_cfg.SMTP_USER,
+                app_cfg.SMTP_PASSWORD,
+                from_email=app_cfg.SMTP_FROM or app_cfg.SMTP_USER,
+            )
+            subject = f"[AI Vision] {event_type}"
+            html_body = f"<pre style='font-family:monospace'>{message}</pre>"
+            for rcp in recipients:
+                try:
+                    await provider.send(rcp, subject, message, html_body=html_body)
+                except Exception:
+                    logger.exception("Email notify failed for %s", rcp)
+
     telegram_config = channels.get("telegram")
     if telegram_config and telegram_config.get("bot_token") and telegram_config.get("chat_id"):
         from app.services.notification_providers import TelegramProvider

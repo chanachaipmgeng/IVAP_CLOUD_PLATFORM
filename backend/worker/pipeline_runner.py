@@ -26,6 +26,7 @@ from worker.utils import (
     offset_detection_bboxes,
     pick_best_bbox_for_crop,
     should_trigger_event,
+    is_within_schedule,
     FPSLimiter,
     FrameRingBuffer,
     write_clip,
@@ -342,7 +343,7 @@ async def run_pipeline(
                         continue
 
                     ran_ai = False
-                    if ai_fps_limiter.should_process():
+                    if ai_fps_limiter.should_process() and is_within_schedule(ai_config.get("schedule")):
                         last_detections = await _run_cascading_inference(
                             loaded_models, frame, frame_count, task=task
                         )
@@ -506,7 +507,7 @@ async def run_pipeline(
                         continue
 
                     ran_ai = False
-                    if ai_fps_limiter.should_process():
+                    if ai_fps_limiter.should_process() and is_within_schedule(ai_config.get("schedule")):
                         last_detections = await _run_cascading_inference(
                             loaded_models, frame, frame_count, task=task
                         )

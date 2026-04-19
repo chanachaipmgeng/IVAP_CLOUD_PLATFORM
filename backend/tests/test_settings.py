@@ -26,6 +26,37 @@ async def test_update_notifications(client: AsyncClient, company_admin_user: Use
 
 
 @pytest.mark.asyncio
+async def test_update_notifications_merges_notification_channels(
+    client: AsyncClient, company_admin_user: User,
+):
+    headers = get_auth_headers(company_admin_user)
+    r1 = await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={
+            "notification_channels": {
+                "telegram": {"bot_token": "t", "chat_id": "c"},
+            },
+        },
+    )
+    assert r1.status_code == 200
+    r2 = await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={
+            "notification_channels": {
+                "email": {"enabled": True, "recipients": ["a@b.com"]},
+            },
+        },
+    )
+    assert r2.status_code == 200
+    ch = r2.json().get("notification_channels") or {}
+    assert ch.get("telegram", {}).get("bot_token") == "t"
+    assert ch.get("email", {}).get("enabled") is True
+    assert "a@b.com" in (ch.get("email", {}).get("recipients") or [])
+
+
+@pytest.mark.asyncio
 async def test_update_ai_config(client: AsyncClient, company_admin_user: User):
     headers = get_auth_headers(company_admin_user)
     response = await client.put("/api/v1/settings/ai-config", headers=headers, json={

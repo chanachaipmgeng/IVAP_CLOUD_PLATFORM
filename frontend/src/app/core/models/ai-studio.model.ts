@@ -64,4 +64,6 @@ export interface PlaygroundResult {
   detections: PlaygroundDetection[];
   annotated_image_url: string | null;
   processing_time_ms: number;
+  demo_mode?: boolean;
+  demo_message?: string | null;
 }

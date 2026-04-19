@@ -18,7 +18,7 @@ Angular 21 standalone components + Zoneless Change Detection + Signals + Tailwin
 - **Subscribe handlers use `.set()` / `.update()`** -- never assign directly to class properties
 - **Templates read signals with `()`** -- `{{ count() }}`, `@if (items().length)`, `[dataSource]="items()"`
 - **FormGroup/FormBuilder are NOT signals** -- keep as regular properties
-- **MAT_DIALOG_DATA injection is NOT a signal** -- keep as regular property
+- **MAT_DIALOG_DATA injection is NOT a signal** -- keep as regular property; **`PipelineDialogComponent`** อาจได้รับ **`PipelineDialogData`**: `PipelineResponse | null | { pipeline, focusRoi?, defaultCameraId? }` (ทางลัด ROI / preselect กล้องตอนสร้าง)
 
 ### Signal Pattern Example
 
@@ -57,9 +57,11 @@ loadData(): void {
 - **Global Error Handling**: `GlobalErrorHandler` implements `ErrorHandler` to catch unhandled exceptions and show Toastr notifications. Registered in `app.config.ts`.
 - **WebSocket Auto-Reconnect**: `WebSocketService` uses RxJS `retry` with exponential backoff (1s, 2s, 4s... up to 30s) to automatically reconnect if the connection drops.
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
-- **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls (e.g., in `DashboardComponent`) instead of a blank screen or "0" values.
+- **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
+- **Advanced Analytics**: `/app/analytics` — `ngx-echarts`, ตัวกรองวัน/pipeline/camera — ปุ่ม **Export Excel** + **Export PDF** (สรุป + ภาพกราฟผ่าน `echarts.getInstanceByDom` + `ExportService`)
+- **Video Playback (NVR)**: Located at `/app/playback`. Features a sidebar with Camera/Date selection and a Timeline of recorded chunks. Uses native HTML5 `<video>` for `.mp4` playback.
 - **Video Streaming / MJPEG Rendering (Critical)**: ALWAYS use `@ViewChild('<canvas>')` and `ctx.drawImage` with "Double-Buffering" (loading via an offscreen `new Image()`) when displaying high-speed WebSocket `blob` streams. NEVER use `URL.createObjectURL(blob)` directly on an `<img>` `[src]` binding as it causes severe screen flickering and rapid memory bloat.
-- **Backend media URLs (`/snapshots`, `/clips`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** (and **`getApiOrigin()`** if needed) for `<img>` / `<video>` bindings — it prefers **`apiMediaOrigin`**, then **`staticUrl`**, then absolute **`apiUrl`** origin; on **localhost dev** when the SPA origin differs from the API host (e.g. `ng serve` :4200 vs API :8000), it uses **`location.origin`** so media hits **`proxy.conf.json`** (`/snapshots`, `/clips`) same-origin. Do **not** bind raw API paths to `[src]` without resolution (browser will hit the SPA origin). **`map_image_url`** / floor plans may still use **`environment.staticUrl`** where applicable (`emap-location`).
+- **Backend media URLs (`/snapshots`, `/clips`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings.
 
 ## File Organization
 
@@ -78,9 +80,9 @@ loadData(): void {
 
 ## Environment Handling
 
-- `environment.ts` -- Dev: `apiUrl: 'http://localhost:8000/api/v1'`, `staticUrl: 'http://localhost:8000'`, optional `apiMediaOrigin: ''`
+- `environment.ts` -- Dev: **`apiUrl: '/api/v1'`**, `staticUrl: ''`, optional `apiMediaOrigin: ''`; **`wsUrl`** เป็น getter → `ws(s)://<current-host>/api/v1/ws` (same-origin กับ `ng serve` + proxy)
 - `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'`, `staticUrl: ''`, optional `apiMediaOrigin: ''` (empty = same origin; Nginx proxies `/snapshots/`, `/clips/`, `/api/`)
-- **`angular.json` `serve.options.proxyConfig`** -- `proxy.conf.json` forwards **`/snapshots`** and **`/clips`** to `http://localhost:8000` during `ng serve`
+- **`angular.json` `serve.options.proxyConfig`** -- `proxy.conf.json` forwards **`/api`** (รวม **WebSocket upgrade**) และ **`/snapshots`**, **`/clips`** to `http://localhost:8000` during `ng serve`
 - `staticUrl` remains useful for health/metrics/floor-plan style URLs where the codebase still prefixes manually (`system-logs`, `emap-location`)
 - `angular.json` production config has `fileReplacements` to swap environments
 - `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
@@ -90,7 +92,7 @@ loadData(): void {
 - `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
 - `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`** (**`protocol=browser`** rejected by API with **400** — UI must not call for browser cameras); ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
 - `websocket.service` -- `connectStream` + `connectEvents` (auto-reconnect); **`connectCameraPreview(sessionId)`** — single WS, **no retry** (avoid hammering worker on bad URLs)
-- `export.service` -- Excel + PDF export
+- `export.service` -- **`exportToExcel` / `exportToPDF`** (generic); **`exportAnalyticsWorkbook`** (multi-sheet xlsx); **`exportAnalyticsReportPdf`** (KPI table + optional ECharts PNG snapshots)
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
 - `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** with optional **`model_path`** Form field), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
 - **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin); **`listForCompany(companyId?)`** → **`GET /ai-models`** (tenant-scoped paths for pipeline dialog + Playground; superadmin passes `company_id` query)
@@ -102,9 +104,11 @@ loadData(): void {
 
 `TenantLayoutComponent` uses Signals + `takeUntilDestroyed(destroyRef)`:
 1. `currentUser = signal<UserResponse | null>(null)` — loaded via `authService.getMe()`
-2. `pendingAlarmCount = signal(0)` — incremented via `.update(c => c + 1)` on WebSocket events
-3. Shows `ToastrService.warning()` popup + plays `alert.mp3` audio **ยกเว้น**เมื่อ URL มี **`/app/video-wall`** (หน้าวอลล์จัดการ toast/เสียงเอง)
-4. Badge displayed via `[matBadge]="pendingAlarmCount()"`
+2. `pendingAlarmCount = signal(0)` — incremented on WebSocket messages that pass filters below
+3. **Ignore** `event_type` values starting with **`PIPELINE_`** (lifecycle noise on same Redis channel as detections)
+4. **Dedupe** recent keys `pipeline_id|timestamp|event_type` (bounded queue) เพื่อลด toast ซ้ำ
+5. Shows `ToastrService.warning()` + `alert.mp3` **ยกเว้น**เมื่อ URL มี **`/app/video-wall`**
+6. Badge via `[matBadge]="pendingAlarmCount()"`; ยังคงกรอง `status !== 'pending'` เมื่อมีฟิลด์ `status` จาก API-style payloads
 
 ## Control Flow Syntax
 
@@ -119,6 +123,7 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 
 ## Cameras page (`/app/cameras`)
 
+- **`CameraListComponent`** — ปุ่ม **ROI / เขตตรวจจับ** (`crop_free`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id, openRoi: '1' } })` — ดู **`PipelineListComponent._openFromQueryParamsIfNeeded`**
 - **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; **card click does not open edit** (use pencil); table: `MatDialog` preview; `onViewModeChange` clears inline preview
 - **`CameraStreamPreviewComponent`** — shared preview UI + API/WS (`input()` for `streamUrl`, `protocol`, `companyId`, **`autoStartPreview`**); **`protocol=browser`** shows ingest hint (no RTSP preview start)
 - **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
@@ -159,3 +164,7 @@ Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin
 ## Settings — API Keys
 
 - **`SettingsComponent`**: third **mat-tab** (inside `@if (canManageApiKeys())`) for API key list + create form; `ApiKeyCreatedDialogComponent` shows raw key once with copy button; revoke uses **`ConfirmDialogComponent`**
+
+## Settings — Notifications (tenant)
+
+- แท็บ **Notifications**: LINE token, Webhook, **สลับอีเมล** + ช่อง **Email recipients** (หลายที่อยู่คั่นด้วย comma) — บันทึกผ่าน **`PUT /settings/notifications`** โดยรวม **`notification_channels`** (merge ฝั่ง backend); การส่งอีเมลจริงต้องตั้ง **`SMTP_*`** บน API (ดู `backend/.env.example`)

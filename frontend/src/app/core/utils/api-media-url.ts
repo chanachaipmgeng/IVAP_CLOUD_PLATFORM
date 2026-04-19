@@ -17,7 +17,7 @@ function originFromHttpBase(s: string | undefined): string | null {
 }
 
 /**
- * ng serve (หน้า localhost คนละพอร์ตกับ API) + proxy.conf ที่ส่ง `/clips` `/snapshots` ไป backend —
+ * ng serve (หน้า localhost คนละพอร์ตกับ API) + proxy.conf ที่ส่ง `/clips` `/snapshots` `/playground` ไป backend —
  * ใช้ origin เดียวกับแอปเพื่อให้สื่อโหลด same-origin (ลดปัญหา `<video>` / นโยบายข้าม origin)
  */
 function localDevProxiedMediaOrigin(env: { apiUrl?: string }): string | null {
@@ -39,7 +39,7 @@ function localDevProxiedMediaOrigin(env: { apiUrl?: string }): string | null {
 }
 
 /**
- * Origin ของ FastAPI สำหรับไฟล์ใต้ `/snapshots`, `/clips`
+ * Origin ของ FastAPI สำหรับไฟล์ใต้ `/snapshots`, `/clips`, `/playground`
  *
  * ลำดับ: `apiMediaOrigin` → (dev localhost + API คนละพอร์ต → `location.origin` ผ่าน proxy) →
  * `staticUrl` → `apiUrl` (ถ้าเป็น URL เต็ม) →
@@ -75,12 +75,16 @@ export function getApiOrigin(): string {
   return '';
 }
 
-function isSnapshotsOrClipsPath(pathname: string): boolean {
-  return pathname.startsWith('/snapshots/') || pathname.startsWith('/clips/');
+function isProxiedApiMediaPath(pathname: string): boolean {
+  return (
+    pathname.startsWith('/snapshots/') ||
+    pathname.startsWith('/clips/') ||
+    pathname.startsWith('/playground/')
+  );
 }
 
 /**
- * แปลง `snapshot_url` / `clip_url` จาก API ให้ `<img>` / `<video>` โหลดถูกที่
+ * แปลง `snapshot_url` / `clip_url` / `annotated_image_url` (playground) จาก API ให้ `<img>` / `<video>` โหลดถูกที่
  */
 export function resolveApiMediaUrl(url: string | null | undefined): string | null {
   if (url == null || typeof url !== 'string') return null;
@@ -97,7 +101,7 @@ export function resolveApiMediaUrl(url: string | null | undefined): string | nul
     } catch {
       return raw;
     }
-    if (!isSnapshotsOrClipsPath(parsed.pathname)) {
+    if (!isProxiedApiMediaPath(parsed.pathname)) {
       return raw;
     }
     const locOrigin =

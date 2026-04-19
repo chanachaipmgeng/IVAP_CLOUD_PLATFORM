@@ -43,4 +43,4 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **Worker helpers:** `test_worker_roi_filter.py`, `test_worker_smart_crop.py` — กรอง ROI / crop รอบ bbox
 - **กล้อง / Superadmin:** `test_cameras.py` (รวม `stream-upload`), `test_superadmin.py` (`/superadmin/observability`, **`GET /superadmin/users`**)
 
-ชุด pytest ปัจจุบันรวม **108** tests ในโมดูล `tests/test_*.py` หลายไฟล์
+ชุด pytest ปัจจุบันรวม **110+** tests ในโมดูล `tests/test_*.py` หลายไฟล์ (รวม `test_notification_service`, merge `notification_channels` ใน `test_settings`)

@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { SlicePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,7 +11,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { PipelineResponse } from '../../core/models';
-import { PipelineDialogComponent } from './pipeline-dialog.component';
+import { PipelineDialogComponent, PipelineDialogData } from './pipeline-dialog.component';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -32,6 +32,8 @@ export class PipelineListComponent implements OnInit {
   private pipelineService = inject(PipelineService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   pipelines = signal<PipelineResponse[]>([]);
   displayedColumns = ['pipeline', 'stream', 'location', 'status', 'actions'];
 
@@ -56,14 +58,67 @@ export class PipelineListComponent implements OnInit {
 
   loadPipelines(): void {
     this.pipelineService.list().subscribe({
-      next: (data) => this.pipelines.set(data),
+      next: (data) => {
+        this.pipelines.set(data);
+        this._openFromQueryParamsIfNeeded(data);
+      },
       error: (err) => this.toastr.error(err.error?.detail || 'Failed to load pipelines', 'Error'),
     });
   }
 
-  openDialog(pipeline?: PipelineResponse): void {
-    this.dialog.open(PipelineDialogComponent, { width: 'min(800px, 96vw)', maxWidth: '96vw', data: pipeline ?? null })
-      .afterClosed().subscribe((result) => { if (result) this.loadPipelines(); });
+  /** Deep-link from Cameras: ``/app/pipelines?camera_id=&openRoi=1`` or ``?newPipelineCamera=``. */
+  private _openFromQueryParamsIfNeeded(data: PipelineResponse[]): void {
+    const q = this.route.snapshot.queryParamMap;
+    const camId = q.get('camera_id')?.trim();
+    const openRoi = q.get('openRoi') === '1' || q.get('openRoi') === 'true';
+    const newCam = q.get('newPipelineCamera')?.trim();
+    if (!camId && !newCam) return;
+
+    const clearQs = () =>
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
+
+    if (camId) {
+      const pl = data.find((p) => p.camera_id === camId);
+      if (pl) {
+        clearQs();
+        this.openDialog(pl, { focusRoi: openRoi });
+      } else {
+        clearQs();
+        this.toastr.warning(
+          'ยังไม่มี pipeline สำหรับกล้องนี้ — สร้าง pipeline แล้วจึงตั้งค่า ROI ได้',
+          'ROI / Pipeline',
+        );
+        this.openDialog(undefined, { defaultCameraId: camId });
+      }
+      return;
+    }
+
+    if (newCam) {
+      clearQs();
+      this.openDialog(undefined, { defaultCameraId: newCam });
+    }
+  }
+
+  openDialog(
+    pipeline?: PipelineResponse,
+    opts?: { focusRoi?: boolean; defaultCameraId?: string | null },
+  ): void {
+    let data: PipelineDialogData = pipeline ?? null;
+    if (pipeline && opts?.focusRoi) {
+      data = { pipeline, focusRoi: true };
+    } else if (!pipeline && opts?.defaultCameraId) {
+      data = { pipeline: null, defaultCameraId: opts.defaultCameraId };
+    }
+    this.dialog
+      .open(PipelineDialogComponent, { width: 'min(800px, 96vw)', maxWidth: '96vw', data })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadPipelines();
+      });
   }
 
   startPipeline(id: string): void {
