@@ -22,12 +22,18 @@
           </div>
           <div class="aspect-video bg-black flex items-center justify-center relative">
             @if (slotIds()[i]) {
-              <canvas [id]="imgId(i)" class="w-full h-full object-contain"></canvas>
-              @if (slotLoading()[i]) {
-                <div class="absolute inset-0 flex items-center justify-center z-[2]" style="background: rgba(0,0,0,0.55);">
-                  <mat-progress-spinner mode="indeterminate" diameter="36" style="--mdc-circular-progress-active-indicator-color: var(--accent-cyan)" />
-                </div>
-              }
+              <app-media-player
+                variant="ws_canvas"
+                [kinds]="[MediaStreamKind.VideoWallSlot]"
+                [shellClass]="'absolute inset-0 w-full h-full'"
+                [hostBg]="'#000'"
+                [wsType]="'pipeline'"
+                [wsConnectionId]="slotIds()[i]"
+                [wsStreamTimeoutMs]="30000"
+                [wsSurfaceClass]="'relative w-full h-full flex items-center justify-center'"
+                [wsCanvasClass]="'w-full h-full object-contain'"
+                (streamTimedOut)="onWallSlotStreamTimedOut()"
+              />
             } @else {
               <mat-icon class="!text-4xl" style="color: var(--text-muted);">videocam_off</mat-icon>
             }

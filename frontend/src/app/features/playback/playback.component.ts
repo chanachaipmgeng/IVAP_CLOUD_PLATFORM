@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, inject, OnInit, signal, computed, ViewChild } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed, ViewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -19,6 +19,8 @@ import { CameraService, RecordingChunk } from '../../core/services/camera.servic
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse } from '../../core/models';
 import { environment } from '../../../environments/environment';
+import { MediaStreamKind } from '../../core/models/media-stream-kind';
+import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 
 @Component({
   selector: 'app-playback',
@@ -26,7 +28,7 @@ import { environment } from '../../../environments/environment';
   imports: [
     CommonModule, ReactiveFormsModule, MatCardModule, MatIconModule, MatButtonModule,
     MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatListModule, MatInputModule,
-    MatProgressSpinnerModule, TranslateModule,
+    MatProgressSpinnerModule, TranslateModule, MediaPlayerComponent,
   ],
   providers: [DatePipe],
   templateUrl: './playback.component.html',
@@ -37,7 +39,9 @@ import { environment } from '../../../environments/environment';
   `]
 })
 export class PlaybackComponent implements OnInit {
-  @ViewChild('videoPlayer') videoRef?: ElementRef<HTMLVideoElement>;
+  @ViewChild('videoSurface') videoSurface?: MediaPlayerComponent;
+
+  readonly playbackStreamKinds = [MediaStreamKind.Html5Recording];
 
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -153,15 +157,19 @@ export class PlaybackComponent implements OnInit {
     this.videoError.set(true);
   }
 
+  private videoEl(): HTMLVideoElement | null {
+    return this.videoSurface?.nativeVideo() ?? null;
+  }
+
   onVideoTimeUpdate(): void {
     if (this.seekDragging()) return;
-    const v = this.videoRef?.nativeElement;
+    const v = this.videoEl();
     if (!v) return;
     this.playbackCurrentSec.set(v.currentTime);
   }
 
   onVideoLoadedMetadata(): void {
-    const v = this.videoRef?.nativeElement;
+    const v = this.videoEl();
     if (!v) return;
     const d = v.duration;
     this.playbackDurationSec.set(Number.isFinite(d) ? d : 0);
@@ -178,7 +186,7 @@ export class PlaybackComponent implements OnInit {
   onSeekInput(ev: Event): void {
     const input = ev.target as HTMLInputElement;
     const t = Number(input.value);
-    const v = this.videoRef?.nativeElement;
+    const v = this.videoEl();
     if (v && Number.isFinite(t)) {
       v.currentTime = t;
       this.playbackCurrentSec.set(t);
@@ -186,7 +194,7 @@ export class PlaybackComponent implements OnInit {
   }
 
   skipPlaybackSec(delta: number): void {
-    const v = this.videoRef?.nativeElement;
+    const v = this.videoEl();
     if (!v) return;
     const dur = Number.isFinite(v.duration) ? v.duration : this.playbackDurationSec();
     const maxT = dur > 0 ? dur : v.currentTime + delta;

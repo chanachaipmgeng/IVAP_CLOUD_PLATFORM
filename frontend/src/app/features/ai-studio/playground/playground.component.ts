@@ -13,6 +13,8 @@ import { AIModelService } from '../../../core/services/ai-model.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { AIModelResponse, PlaygroundResult } from '../../../core/models';
 import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
+import { MediaStreamKind } from '../../../core/models/media-stream-kind';
+import { MediaPlayerComponent } from '../../../shared/components/media-player/media-player.component';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';
 
@@ -27,10 +29,15 @@ type PlaygroundInputTab = 'image' | 'video' | 'webcam';
     MatProgressBarModule,
     MatTabsModule,
     WebcamModule,
+    MediaPlayerComponent,
   ],
   templateUrl: './playground.component.html',
 })
 export class PlaygroundComponent implements OnInit {
+  readonly playgroundStreamKinds = [MediaStreamKind.Html5Playground];
+  readonly webcamStreamKinds = [MediaStreamKind.WebcamNgxCapture];
+  readonly playgroundResultKinds = [MediaStreamKind.PlaygroundResult];
+
   private studioService = inject(AIStudioService);
   private aiModelService = inject(AIModelService);
   private authService = inject(AuthService);

@@ -1,27 +1,30 @@
 import {
   Component,
+  computed,
   DestroyRef,
   ElementRef,
-  Injector,
   OnDestroy,
   OnInit,
   ViewChild,
-  afterNextRender,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DOCUMENT, UpperCasePipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Subject, Subscription, bufferTime, filter } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { PipelineResponse } from '../../core/models';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MediaStreamKind } from '../../core/models/media-stream-kind';
+import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 
 @Component({
   selector: 'app-live-stream',
@@ -33,24 +36,37 @@ import { MatSnackBar } from '@angular/material/snack-bar';
     TranslateModule,
     MatButtonModule,
     MatIconModule,
-    MatProgressSpinnerModule,
+    InlineBrowserWebcamPushComponent,
+    MediaPlayerComponent,
   ],
   templateUrl: './live-stream.component.html',
 })
 export class LiveStreamComponent implements OnInit, OnDestroy {
-  @ViewChild('streamCanvas') streamCanvas?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('videoContainer') videoContainer?: ElementRef<HTMLDivElement>;
+  @ViewChild('videoContainer') videoContainer?: MediaPlayerComponent;
+
+  constructor() {
+    const id = this.route.snapshot.paramMap.get('pipelineId');
+    if (id) {
+      this.pipelineId.set(id);
+    }
+  }
+
+  private ingestEncodeCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('ingestEncodeCanvas');
+
+  /** canvas ซ่อนสำหรับ browser ingest — ไม่ใช้ canvas สตรีมสด (จะได้ไม่ซ้อนสองวิดีโอ) */
+  ingestEncodeCanvasEl(): HTMLCanvasElement | null {
+    return this.ingestEncodeCanvasRef()?.nativeElement ?? null;
+  }
 
   private document = inject(DOCUMENT);
 
+  /** ใช้ใน constructor สำหรับ pipelineId จาก URL ก่อน CD แรก — ให้ WS สตรีมต่อทันที */
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
-  private injector = inject(Injector);
   private wsService = inject(WebSocketService);
   private pipelineService = inject(PipelineService);
   private snackBar = inject(MatSnackBar);
 
-  private streamSub: Subscription | null = null;
   private eventsSub: Subscription | null = null;
   private eventSubject = new Subject<Record<string, unknown>>();
 
@@ -59,6 +75,21 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   pipelineId = signal('');
   pipeline = signal<PipelineResponse | null>(null);
   pipelineLoadError = signal<string | null>(null);
+
+  /** ฟีด browser สำหรับฝังส่งเว็บแคม — ว่างถ้าไม่ใช่กล้อง browser */
+  browserIngestFeedId = computed(() => {
+    const p = this.pipeline();
+    if (!p || (p.camera_protocol ?? '').toLowerCase() !== 'browser') return '';
+    return parseBrowserFeedId(p.camera_stream_url) ?? '';
+  });
+
+  liveStreamKinds = computed(() => {
+    const kinds = [MediaStreamKind.PipelineWebSocket];
+    if (this.browserIngestFeedId()) {
+      kinds.push(MediaStreamKind.BrowserWebcamIngest);
+    }
+    return kinds;
+  });
 
   framesReceived = signal(0);
   lastFrameAt = signal<Date | null>(null);
@@ -103,14 +134,20 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       this.pipelineId.set(id);
       this.framesReceived.set(0);
       this.lastFrameAt.set(null);
-      this.streamPending.set(false);
-      this.disconnectStreamOnly();
+      this.streamPending.set(true);
       this.loadPipeline();
       setTimeout(() => {
-        this.connectWebSocket();
         this.connectEventsStream();
       }, 50);
     });
+  }
+
+  onStreamFrames(n: number): void {
+    this.framesReceived.set(n);
+    this.streamPending.set(n === 0);
+    if (n > 0) {
+      this.lastFrameAt.set(new Date());
+    }
   }
 
   private connectEventsStream(): void {
@@ -151,65 +188,12 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     });
   }
 
-  private connectWebSocket(): void {
-    this.streamSub?.unsubscribe();
-    this.streamPending.set(true);
-    this.streamSub = this.wsService.connectStream(this.pipelineId()).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const img = new Image();
-        
-        img.onload = () => {
-          const canvas = this.streamCanvas?.nativeElement;
-          if (canvas) {
-            const ctx = canvas.getContext('2d');
-            // Keep canvas resolution in sync with incoming frame
-            if (canvas.width !== img.width) canvas.width = img.width;
-            if (canvas.height !== img.height) canvas.height = img.height;
-            
-            ctx?.drawImage(img, 0, 0);
-          }
-          URL.revokeObjectURL(url);
-          this.framesReceived.update((n) => n + 1);
-          this.lastFrameAt.set(new Date());
-          this.streamPending.set(false);
-        };
-
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-        };
-
-        // Decode the image
-        img.src = url;
-      },
-      error: () => {
-        this.streamPending.set(false);
-        this.framesReceived.set(0);
-      },
-      complete: () => {
-        this.streamPending.set(false);
-      },
-    });
-  }
-
   hasLiveSignal(): boolean {
     return this.framesReceived() > 0;
   }
 
-  private disconnectStreamOnly(): void {
-    this.streamSub?.unsubscribe();
-    this.streamSub = null;
-    
-    // Clear canvas
-    const canvas = this.streamCanvas?.nativeElement;
-    if (canvas) {
-      const ctx = canvas.getContext('2d');
-      ctx?.clearRect(0, 0, canvas.width, canvas.height);
-    }
-  }
-
   captureScreenshot(): void {
-    const canvas = this.streamCanvas?.nativeElement;
+    const canvas = this.videoContainer?.nativeCanvas();
     if (!canvas || canvas.width === 0) return;
 
     const dataUrl = canvas.toDataURL('image/png');
@@ -221,18 +205,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   }
 
   toggleFullscreen(): void {
-    const el = this.videoContainer?.nativeElement;
-    if (!el) return;
-
-    if (!this.document.fullscreenElement) {
-      if (el.requestFullscreen) {
-        el.requestFullscreen().catch(() => {});
-      }
-    } else {
-      if (this.document.exitFullscreen) {
-        this.document.exitFullscreen();
-      }
-    }
+    this.videoContainer?.toggleFullscreen();
   }
 
   togglePipelineStatus(): void {
@@ -261,7 +234,6 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.disconnectStreamOnly();
     this.eventsSub?.unsubscribe();
   }
 }

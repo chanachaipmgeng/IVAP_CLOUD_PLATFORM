@@ -99,7 +99,8 @@
     "NEED_HTTPS": "For camera access in production, serve the app over HTTPS (getUserMedia requires a secure context except on localhost).",
     "CAMERA_DENIED": "Could not access the camera. Check permissions.",
     "NOT_LOGGED_IN": "You must be logged in to send the feed.",
-    "WS_FAILED": "Could not open ingest connection. Check network and token."
+    "WS_FAILED": "Could not open ingest connection. Check network and token.",
+    "INLINE_HINT": "Send your webcam to the pipeline from this page — keep it running while you use Live / Face monitor. If auto-start is blocked, press Start."
   },
   "PIPELINES": {
     "TITLE": "Pipelines",
@@ -299,6 +300,19 @@
     "PIPELINE_STATUS": "Pipeline status",
     "LATEST_ALERTS": "Latest events",
     "NO_ALERTS": "No events for this pipeline yet"
+  },
+  "MEDIA_STREAM_KIND": {
+    "html5_recording": "File / playback (HTML5)",
+    "html5_event_clip": "Event clip",
+    "event_snapshot": "Event snapshot",
+    "html5_playground": "AI Studio preview",
+    "playground_result": "Playground result",
+    "html5_face_enroll_webcam": "Webcam (face enroll)",
+    "pipeline_ws": "Pipeline stream (WebSocket)",
+    "camera_worker_preview": "Camera preview (worker + WS)",
+    "video_wall_slot": "Video wall slot",
+    "browser_webcam_ingest": "Browser webcam → worker",
+    "webcam_ngx_capture": "ngx-webcam (capture)"
   },
   "SUPERADMIN": {
     "PANEL": "Superadmin Panel",

@@ -9,11 +9,13 @@ import { ToastrService } from 'ngx-toastr';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
 import { UserResponse } from '../../core/models';
+import { MediaStreamKind } from '../../core/models/media-stream-kind';
+import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 
 @Component({
   selector: 'app-face-enroll-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatTabsModule, MatProgressBarModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatTabsModule, MatProgressBarModule, MediaPlayerComponent],
   template: `
     <h2 mat-dialog-title class="flex items-center gap-2">
       <mat-icon style="color: var(--accent-purple);">face</mat-icon>
@@ -45,7 +47,17 @@ import { UserResponse } from '../../core/models';
         <mat-tab label="ถ่ายรูปผ่านกล้อง">
           <div class="py-4 flex flex-col items-center gap-4">
             <div class="relative w-80 h-60 bg-gray-900 rounded-xl overflow-hidden">
-              <video #videoEl autoplay playsinline class="w-full h-full object-cover"></video>
+              <app-media-player
+                #enrollVideo
+                variant="html5"
+                [kinds]="enrollStreamKinds"
+                [shellClass]="'relative w-full h-full'"
+                [hostBg]="'transparent'"
+                [html5Controls]="false"
+                [html5Autoplay]="true"
+                [html5HostClass]="'w-full h-full'"
+                [html5VideoClass]="'w-full h-full object-cover'"
+              />
               <canvas #canvasEl class="hidden"></canvas>
               <!-- Face guide overlay -->
               <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -92,6 +104,8 @@ import { UserResponse } from '../../core/models';
   `,
 })
 export class FaceEnrollDialogComponent {
+  readonly enrollStreamKinds = [MediaStreamKind.Html5FaceEnrollWebcam];
+
   data: UserResponse = inject(MAT_DIALOG_DATA);
   private dialogRef = inject(MatDialogRef<FaceEnrollDialogComponent>);
   private userService = inject(UserService);
@@ -99,7 +113,7 @@ export class FaceEnrollDialogComponent {
   private router = inject(Router);
   private tokenService = inject(TokenService);
 
-  @ViewChild('videoEl') videoRef!: ElementRef<HTMLVideoElement>;
+  @ViewChild('enrollVideo') enrollVideo?: MediaPlayerComponent;
   @ViewChild('canvasEl') canvasRef!: ElementRef<HTMLCanvasElement>;
 
   previewUrl = signal<string | null>(null);
@@ -141,8 +155,9 @@ export class FaceEnrollDialogComponent {
   async startCamera(): Promise<void> {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
-      if (this.videoRef) {
-        this.videoRef.nativeElement.srcObject = this.stream;
+      const el = this.enrollVideo?.nativeVideo();
+      if (el) {
+        el.srcObject = this.stream;
       }
       this.cameraReady.set(true);
     } catch {
@@ -151,7 +166,8 @@ export class FaceEnrollDialogComponent {
   }
 
   capturePhoto(): void {
-    const video = this.videoRef.nativeElement;
+    const video = this.enrollVideo?.nativeVideo();
+    if (!video) return;
     const canvas = this.canvasRef.nativeElement;
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -229,6 +245,8 @@ export class FaceEnrollDialogComponent {
   }
 
   private stopCamera(): void {
+    const el = this.enrollVideo?.nativeVideo();
+    if (el) el.srcObject = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     this.cameraReady.set(false);

@@ -19,7 +19,16 @@
               (click)="imgInput.click()"
             >
               @if (inputTab() === 'image' && previewUrl()) {
-                <img [src]="previewUrl()!" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
+                <app-media-player
+                  variant="chrome_only"
+                  [kinds]="playgroundStreamKinds"
+                  [shellClass]="'relative w-full max-w-md mx-auto rounded-lg overflow-hidden'"
+                  [hostBg]="'transparent'"
+                >
+                  <div media-player-body class="flex justify-center p-1">
+                    <img [src]="previewUrl()!" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
+                  </div>
+                </app-media-player>
               } @else {
                 <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">cloud_upload</mat-icon>
                 <p class="text-sm" style="color: var(--text-muted);">Click to upload an image</p>
@@ -38,7 +47,17 @@
               (click)="vidInput.click()"
             >
               @if (inputTab() === 'video' && previewUrl()) {
-                <video [src]="previewUrl()!" controls class="max-h-56 mx-auto rounded-lg w-full"></video>
+                <app-media-player
+                  variant="html5"
+                  [kinds]="playgroundStreamKinds"
+                  [shellClass]="'relative w-full'"
+                  [hostBg]="'transparent'"
+                  [html5Src]="previewUrl()!"
+                  [html5Controls]="true"
+                  [html5HostClass]="'w-full'"
+                  [html5HostBg]="'transparent'"
+                  [html5VideoClass]="'max-h-56 mx-auto rounded-lg w-full object-contain bg-black'"
+                />
               } @else {
                 <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">movie</mat-icon>
                 <p class="text-sm" style="color: var(--text-muted);">Upload mp4 / webm / mov</p>
@@ -51,13 +70,20 @@
 
         <mat-tab label="Webcam">
           <div class="pt-4 space-y-3">
-            <div class="rounded-lg overflow-hidden bg-black max-h-72 flex justify-center">
-              <webcam
-                [trigger]="webcamTrigger$"
-                (imageCapture)="onWebcamImageCaptured($event)"
-                [videoOptions]="{ facingMode: 'user' }"
-              ></webcam>
-            </div>
+            <app-media-player
+              variant="chrome_only"
+              [kinds]="webcamStreamKinds"
+              [shellClass]="'rounded-lg overflow-hidden cyber-border relative flex flex-col max-h-72'"
+              [hostBg]="'#000'"
+            >
+              <div media-player-body class="flex justify-center items-center min-h-[200px] max-h-72 overflow-hidden">
+                <webcam
+                  [trigger]="webcamTrigger$"
+                  (imageCapture)="onWebcamImageCaptured($event)"
+                  [videoOptions]="{ facingMode: 'user' }"
+                ></webcam>
+              </div>
+            </app-media-player>
             <button mat-stroked-button type="button" class="w-full !rounded-lg" (click)="triggerWebcamCapture()">
               <mat-icon class="!text-lg">photo_camera</mat-icon>
               Capture frame
@@ -125,7 +151,16 @@
           </div>
         }
         @if (playgroundResultImageUrl(r.annotated_image_url); as imgUrl) {
-          <img [src]="imgUrl" alt="Result" class="w-full rounded-lg" />
+          <app-media-player
+            variant="chrome_only"
+            [kinds]="playgroundResultKinds"
+            [shellClass]="'relative w-full rounded-lg overflow-hidden'"
+            [hostBg]="'transparent'"
+          >
+            <div media-player-body class="flex justify-center">
+              <img [src]="imgUrl" alt="Result" class="w-full rounded-lg" />
+            </div>
+          </app-media-player>
         }
 
         <div class="flex items-center gap-4">

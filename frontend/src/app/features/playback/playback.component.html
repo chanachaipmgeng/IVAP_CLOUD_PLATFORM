@@ -101,34 +101,41 @@
               <p class="text-xs font-mono" style="color: var(--text-muted); opacity: 0.6;">{{ selectedChunk()?.filename }}</p>
             </div>
           }
-          <video
-            #videoPlayer
-            class="w-full h-full object-contain bg-black min-h-[320px]"
-            controls
-            autoplay
-            [src]="currentVideoUrl"
-            (loadstart)="onVideoLoadStart()"
-            (canplay)="onVideoCanPlay()"
-            (loadedmetadata)="onVideoLoadedMetadata()"
-            (timeupdate)="onVideoTimeUpdate()"
-            (error)="onVideoError()">
-            Your browser does not support HTML video.
-          </video>
-        <!-- Overlay Info -->
-        <div class="absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-black/80 to-transparent pointer-events-none flex justify-between items-start z-[1]">
-          <div>
-            <h2 class="text-lg font-bold text-white m-0 drop-shadow-md">
-              {{ selectedCameraName() }}
-            </h2>
-            <p class="text-cyan-400 text-sm m-0 font-medium tracking-wide drop-shadow-md">
-              {{ filterForm.value.date | date:'mediumDate' }}&nbsp; • &nbsp;{{ selectedChunk()?.start_time }}
-            </p>
-          </div>
-          <div class="bg-red-500/20 text-red-500 px-3 py-1 rounded-full border border-red-500/30 text-xs font-bold tracking-widest uppercase flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-            Playback
-          </div>
-        </div>
+          <app-media-player
+            #videoSurface
+            variant="html5"
+            [kinds]="playbackStreamKinds"
+            [shellClass]="'relative w-full h-full min-h-[320px]'"
+            [hostBg]="'#000'"
+            [html5Src]="currentVideoUrl"
+            [html5Controls]="true"
+            [html5Autoplay]="true"
+            [html5HostClass]="'w-full h-full min-h-[320px]'"
+            [html5VideoClass]="'w-full h-full object-contain bg-black min-h-[320px]'"
+            (html5Loadstart)="onVideoLoadStart()"
+            (html5Canplay)="onVideoCanPlay()"
+            (html5Loadedmetadata)="onVideoLoadedMetadata()"
+            (html5Timeupdate)="onVideoTimeUpdate()"
+            (html5Error)="onVideoError()"
+          >
+            <div
+              media-player-overlay
+              class="absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-black/80 to-transparent pointer-events-none flex justify-between items-start z-[1]"
+            >
+              <div>
+                <h2 class="text-lg font-bold text-white m-0 drop-shadow-md">
+                  {{ selectedCameraName() }}
+                </h2>
+                <p class="text-cyan-400 text-sm m-0 font-medium tracking-wide drop-shadow-md">
+                  {{ filterForm.value.date | date:'mediumDate' }}&nbsp; • &nbsp;{{ selectedChunk()?.start_time }}
+                </p>
+              </div>
+              <div class="bg-red-500/20 text-red-500 px-3 py-1 rounded-full border border-red-500/30 text-xs font-bold tracking-widest uppercase flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                Playback
+              </div>
+            </div>
+          </app-media-player>
         </div>
 
         <div class="shrink-0 px-3 py-2 border-t border-white/10 z-[5]" style="background: rgba(15, 23, 42, 0.95);">

@@ -3,8 +3,10 @@ import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { EventResponse } from '../../core/models';
+import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
+import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 
 /**
  * เนื้อหารายละเอียดอีเวนต์ (snapshot, clip, metadata, payload) — ใช้ซ้ำใน dialog หรือหน้าอื่น
@@ -12,7 +14,7 @@ import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
 @Component({
   selector: 'app-event-detail-view',
   standalone: true,
-  imports: [DatePipe, JsonPipe, MatIconModule, TranslateModule],
+  imports: [DatePipe, JsonPipe, MatIconModule, TranslateModule, MediaPlayerComponent],
   template: `
     <div class="space-y-4">
       <div>
@@ -20,9 +22,16 @@ import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
           {{ 'EVENTS.DETAIL_SNAPSHOT' | translate }}
         </p>
         @if (snapshotResolved()) {
-          <div class="rounded-xl overflow-hidden cyber-border" style="background: #000;">
-            <img [src]="snapshotResolved()!" alt="" class="w-full object-contain max-h-80" />
-          </div>
+          <app-media-player
+            variant="chrome_only"
+            [kinds]="snapshotStreamKinds"
+            [shellClass]="'relative rounded-xl overflow-hidden cyber-border'"
+            [hostBg]="'#000'"
+          >
+            <div media-player-body class="flex justify-center p-1">
+              <img [src]="snapshotResolved()!" alt="" class="w-full object-contain max-h-80" />
+            </div>
+          </app-media-player>
         } @else {
           <div
             class="rounded-xl p-6 flex flex-col items-center gap-2 cyber-border"
@@ -41,15 +50,16 @@ import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
           {{ 'EVENTS.DETAIL_CLIP' | translate }}
         </p>
         @if (clipResolved()) {
-          <div class="rounded-xl overflow-hidden cyber-border" style="background: #000;">
-            <video
-              [src]="clipResolved()!"
-              controls
-              playsinline
-              preload="metadata"
-              class="w-full max-h-72 object-contain bg-black"
-            ></video>
-          </div>
+          <app-media-player
+            variant="html5"
+            [kinds]="clipStreamKinds"
+            [shellClass]="'relative'"
+            [hostBg]="'transparent'"
+            [html5Src]="clipResolved()!"
+            [html5HostClass]="'rounded-xl overflow-hidden cyber-border'"
+            [html5HostBg]="'#000'"
+            [html5VideoClass]="'w-full max-h-72 object-contain bg-black'"
+          />
         } @else {
           <div
             class="rounded-xl p-6 flex flex-col items-center gap-2 cyber-border"
@@ -144,6 +154,9 @@ import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
   `,
 })
 export class EventDetailViewComponent {
+  readonly clipStreamKinds = [MediaStreamKind.Html5EventClip];
+  readonly snapshotStreamKinds = [MediaStreamKind.EventSnapshot];
+
   event = input.required<EventResponse>();
 
   snapshotResolved = computed(() => resolveApiMediaUrl(this.event().snapshot_url));

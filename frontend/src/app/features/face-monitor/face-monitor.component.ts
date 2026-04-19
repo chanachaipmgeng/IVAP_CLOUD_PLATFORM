@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { DatePipe, DOCUMENT } from '@angular/common';
+import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,12 +7,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
-import { RouterLink } from '@angular/router';
 import { PipelineResponse } from '../../core/models';
+import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 
 const FACE_MODEL_TYPES = new Set(['insightface', 'face_recognition', 'face']);
 
@@ -49,24 +50,53 @@ interface FaceEvent {
     FormsModule,
     DatePipe,
     TranslateModule,
-    RouterLink,
+    InlineBrowserWebcamPushComponent,
+    MediaPlayerComponent,
   ],
   templateUrl: './face-monitor.component.html',
 })
-export class FaceMonitorComponent implements OnInit {
+export class FaceMonitorComponent implements OnInit, OnDestroy {
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
+  private document = inject(DOCUMENT);
 
-  @ViewChild('streamCanvas') streamCanvas?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('faceMedia') faceMedia?: MediaPlayerComponent;
+
+  private ingestEncodeCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('ingestEncodeCanvas');
+
+  isFullscreen = signal(false);
+  framesReceived = signal(0);
+  lastFrameAt = signal<Date | null>(null);
+
+  hasFaceStreamSignal = computed(() => this.framesReceived() > 0);
 
   pipelines = signal<PipelineResponse[]>([]);
   facePipelines = computed(() => this.pipelines().filter(pipelineSupportsFace));
 
   selectedPipeline = '';
-  streaming = signal(false);
   faceEvents = signal<FaceEvent[]>([]);
+
+  /** id ไปป์ไลน์ที่เชื่อม WS ได้ (รองรับใบหน้า) — ว่างถ้าเลือกไม่ถูกต้อง */
+  faceStreamConnectionId = computed(() => {
+    const id = this.selectedPipeline?.trim();
+    if (!id) return '';
+    const p = this.pipelines().find((x) => x.id === id);
+    if (!p || !pipelineSupportsFace(p)) return '';
+    return id;
+  });
+
+  faceStreamKinds = computed(() => {
+    const kinds = [MediaStreamKind.PipelineWebSocket];
+    if (this.browserIngestFeedId()) {
+      kinds.push(MediaStreamKind.BrowserWebcamIngest);
+    }
+    return kinds;
+  });
+
+  /** แสดง overlay สด / สถิติ — มี WS หรือมี browser ingest */
+  faceShowOverlays = computed(() => !!this.faceStreamConnectionId() || !!this.browserIngestFeedId());
 
   /** จำนวน known ที่ detect ได้รวมทั้งหมด */
   totalKnown = computed(() => this.faceEvents().filter((e) => e.known).length);
@@ -74,11 +104,51 @@ export class FaceMonitorComponent implements OnInit {
   totalUnknown = computed(() => this.faceEvents().filter((e) => !e.known).length);
 
   private eventCounter = 0;
-  private streamSub?: Subscription;
+
+  private readonly onFullscreenChange = (): void => {
+    this.isFullscreen.set(!!this.document.fullscreenElement);
+  };
 
   ngOnInit(): void {
+    this.document.addEventListener('fullscreenchange', this.onFullscreenChange);
     this.loadPipelines();
     this.listenForFaceEvents();
+  }
+
+  ngOnDestroy(): void {
+    this.document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+  }
+
+  onStreamFrames(n: number): void {
+    this.framesReceived.set(n);
+    if (n > 0) {
+      this.lastFrameAt.set(new Date());
+    }
+  }
+
+  onFacePipelineSelection(value: string): void {
+    this.selectedPipeline = value;
+    this.framesReceived.set(0);
+    this.lastFrameAt.set(null);
+  }
+
+  ingestEncodeCanvasEl(): HTMLCanvasElement | null {
+    return this.ingestEncodeCanvasRef()?.nativeElement ?? null;
+  }
+
+  toggleFullscreen(): void {
+    this.faceMedia?.toggleFullscreen();
+  }
+
+  captureScreenshot(): void {
+    const canvas = this.faceMedia?.nativeCanvas();
+    if (!canvas || canvas.width === 0) return;
+    const dataUrl = canvas.toDataURL('image/png');
+    const link = this.document.createElement('a');
+    const id = this.selectedPipeline?.trim().slice(0, 8) || 'face';
+    link.href = dataUrl;
+    link.download = `face_monitor_${id}_${Date.now()}.png`;
+    link.click();
   }
 
   /** ไปป์ไลน์ที่เลือกเป็นกล้อง browser — worker รับเฟรมจากหน้า ingest เท่านั้น */
@@ -99,6 +169,11 @@ export class FaceMonitorComponent implements OnInit {
     if (!p) return false;
     if ((p.camera_protocol ?? '').toLowerCase() !== 'browser') return false;
     return parseBrowserFeedId(p.camera_stream_url) === null;
+  }
+
+  /** แสดง canvas เมื่อมี connection หรือเป็น pipeline browser */
+  showStreamCanvas(): boolean {
+    return !!this.faceStreamConnectionId() || !!this.browserIngestFeedId();
   }
 
   pipelineLabel(p: PipelineResponse): string {
@@ -122,48 +197,9 @@ export class FaceMonitorComponent implements OnInit {
         const face = list.filter(pipelineSupportsFace);
         if (face.length && !this.selectedPipeline) {
           this.selectedPipeline = face[0].id;
-          this.onPipelineChange();
         }
       },
     });
-  }
-
-  onPipelineChange(): void {
-    if (!this.selectedPipeline) return;
-    this.connectStream();
-  }
-
-  private connectStream(): void {
-    this.streamSub?.unsubscribe();
-    const p = this.pipelines().find((x) => x.id === this.selectedPipeline);
-    if (!p || !pipelineSupportsFace(p)) {
-      this.streaming.set(false);
-      return;
-    }
-    this.streaming.set(true);
-
-    this.streamSub = this.wsService
-      .connectStream(this.selectedPipeline)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (blob: Blob) => {
-          const canvas = this.streamCanvas?.nativeElement;
-          if (!canvas) return;
-          const objectUrl = URL.createObjectURL(blob);
-          const img = new Image();
-          img.onload = () => {
-            const ctx = canvas.getContext('2d');
-            if (canvas.width !== img.width) canvas.width = img.width;
-            if (canvas.height !== img.height) canvas.height = img.height;
-            ctx?.drawImage(img, 0, 0);
-            URL.revokeObjectURL(objectUrl);
-          };
-          img.onerror = () => URL.revokeObjectURL(objectUrl);
-          img.src = objectUrl;
-        },
-        error: () => this.streaming.set(false),
-        complete: () => this.streaming.set(false),
-      });
   }
 
   private listenForFaceEvents(): void {

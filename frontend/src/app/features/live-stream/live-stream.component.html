@@ -93,61 +93,59 @@
     }
   }
 
-  <!-- Video -->
-  <div
+  <app-media-player
     #videoContainer
-    class="rounded-xl overflow-hidden cyber-border relative shadow-lg"
-    style="background: #000; min-height: min(72vh, 820px);"
+    variant="ws_canvas"
+    [kinds]="liveStreamKinds()"
+    [minHeight]="'min(72vh, 820px)'"
+    [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
+    [wsConnectionId]="pipelineId()"
+    [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
+    (framesTick)="onStreamFrames($event)"
+    (streamError)="streamPending.set(false)"
   >
-    <div class="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2 rounded-tl z-10 pointer-events-none" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
-    <div class="absolute top-2 right-2 w-6 h-6 border-t-2 border-r-2 rounded-tr z-10 pointer-events-none" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
-    <div class="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2 rounded-bl z-10 pointer-events-none" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
-    <div class="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 rounded-br z-10 pointer-events-none" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
-
-    @if (hasLiveSignal()) {
-      <div class="absolute top-3 right-3 z-20 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239, 68, 68, 0.85);">
-        <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-        <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
+    @if (browserIngestFeedId()) {
+      <div media-player-browser-ingest class="px-2 py-2 border-b border-white/10">
+        <!-- canvas ซ่อน: วาดเฟรมส่ง ingest — ไม่ทับ canvas สตรีม pipeline ด้านล่าง -->
+        <canvas
+          #ingestEncodeCanvas
+          class="fixed w-px h-px opacity-0 pointer-events-none -z-10 overflow-hidden"
+          aria-hidden="true"
+        ></canvas>
+        <app-inline-browser-webcam-push
+          [feedId]="browserIngestFeedId()"
+          [autoStart]="true"
+          [compact]="true"
+          [drawTarget]="ingestEncodeCanvasEl()"
+        />
       </div>
     }
 
-    <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
-      <div class="px-2 py-1 rounded text-[10px] font-mono max-w-[85%]" style="background: rgba(0, 0, 0, 0.75); color: var(--accent-cyan);">
-        @if (lastFrameAt(); as t) {
-          {{ 'LIVE_VIEW.LAST_FRAME' | translate }} {{ t | date : 'HH:mm:ss.SSS' }}
-        } @else {
-          {{ 'LIVE_VIEW.NO_FRAMES_YET' | translate }}
-        }
-        · {{ 'LIVE_VIEW.FRAMES' | translate:{ n: framesReceived() } }}
-      </div>
-    </div>
+    <div media-player-overlay class="absolute inset-0 pointer-events-none z-[5]">
+      <div class="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2 rounded-tl" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+      <div class="absolute top-2 right-2 w-6 h-6 border-t-2 border-r-2 rounded-tr" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+      <div class="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2 rounded-bl" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+      <div class="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 rounded-br" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
 
-    <div class="relative w-full h-[min(72vh,820px)] flex items-center justify-center">
-      <canvas
-        #streamCanvas
-        class="w-full h-full object-contain select-none"
-      ></canvas>
-
-      @if (!hasLiveSignal()) {
-        <div
-          class="absolute inset-0 z-10 flex flex-col items-center justify-center px-6"
-          style="background: rgba(10, 14, 23, 0.92);"
-        >
-          @if (streamPending()) {
-            <mat-progress-spinner mode="indeterminate" diameter="48" style="--mdc-circular-progress-active-indicator-color: var(--accent-cyan);" />
-            <p class="text-sm mt-4 text-center" style="color: var(--text-muted);">
-              {{ 'LIVE_VIEW.CONNECTING' | translate }}
-            </p>
-          } @else {
-            <mat-icon class="!text-6xl !w-16 !h-16 mb-3" style="color: var(--text-muted);">videocam_off</mat-icon>
-            <p class="text-sm text-center max-w-md" style="color: var(--text-muted);">
-              {{ 'LIVE_VIEW.NO_STREAM' | translate }}
-            </p>
-          }
+      @if (hasLiveSignal()) {
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239, 68, 68, 0.85);">
+          <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+          <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
         </div>
       }
+
+      <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2">
+        <div class="px-2 py-1 rounded text-[10px] font-mono max-w-[85%]" style="background: rgba(0, 0, 0, 0.75); color: var(--accent-cyan);">
+          @if (lastFrameAt(); as t) {
+            {{ 'LIVE_VIEW.LAST_FRAME' | translate }} {{ t | date : 'HH:mm:ss.SSS' }}
+          } @else {
+            {{ 'LIVE_VIEW.NO_FRAMES_YET' | translate }}
+          }
+          · {{ 'LIVE_VIEW.FRAMES' | translate:{ n: framesReceived() } }}
+        </div>
+      </div>
     </div>
-  </div>
+  </app-media-player>
 
   <!-- Stats row -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

@@ -488,17 +488,34 @@ async def run_pipeline(
                 error_count = 0
                 last_detections = []
 
+                # RTSP/RTMP: ลดคิวบัฟเฟอร์ + warm read — OpenCV มักคืน ret=False หลายครั้งก่อน keyframe
+                url_l = (rtsp_url or "").lower()
+                proto_l = str(task.get("camera_protocol") or "").lower()
+                if url_l.startswith(("rtsp://", "rtmp://")) or proto_l in ("rtsp", "rtmp"):
+                    try:
+                        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                    except Exception:
+                        pass
+                    prime_deadline = time.monotonic() + 10.0
+                    while time.monotonic() < prime_deadline and not stop_event.is_set():
+                        ret_pr, _fr = cap.read()
+                        if ret_pr:
+                            break
+                        await asyncio.sleep(0.02)
+
                 while not stop_event.is_set():
                     ret, frame = cap.read()
                     if not ret:
                         error_count += 1
-                        if error_count > 30:
+                        if error_count > 120:
                             logger.warning(
                                 "Too many read errors for pipeline %s, reconnecting...",
                                 pipeline_id,
                             )
                             break
-                        await asyncio.sleep(0.1)
+                        # RTSP รอ keyframe นานกว่าไฟล์ — โพลถี่ช่วงต้น แล้วค่อยถี่น้อยลง
+                        delay = 0.03 if error_count < 90 else 0.1
+                        await asyncio.sleep(delay)
                         continue
 
                     error_count = 0

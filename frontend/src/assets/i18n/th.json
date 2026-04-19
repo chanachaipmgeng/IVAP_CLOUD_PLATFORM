@@ -99,7 +99,8 @@
     "NEED_HTTPS": "ใน production ควรใช้ HTTPS เพื่อให้เบราว์เซอร์อนุญาตกล้อง (ยกเว้น localhost)",
     "CAMERA_DENIED": "เข้าถึงกล้องไม่ได้ ตรวจสอบสิทธิ์",
     "NOT_LOGGED_IN": "ต้องล็อกอินก่อนจึงจะส่งฟีดได้",
-    "WS_FAILED": "เชื่อมต่อ ingest ไม่ได้ ตรวจสอบเครือข่ายหรือโทเคน"
+    "WS_FAILED": "เชื่อมต่อ ingest ไม่ได้ ตรวจสอบเครือข่ายหรือโทเคน",
+    "INLINE_HINT": "ส่งภาพเว็บแคมจากหน้านี้เข้าไปป์ไลน์ — เปิดค้างไว้ขณะใช้ Live / Face monitor ถ้าเบราว์เซอร์ไม่ให้เริ่มอัตโนมัติ ให้กดปุ่มเริ่มส่งภาพ"
   },
   "PIPELINES": {
     "TITLE": "ไปป์ไลน์",
@@ -299,6 +300,19 @@
     "PIPELINE_STATUS": "สถานะไปป์ไลน์",
     "LATEST_ALERTS": "อีเวนต์ล่าสุด",
     "NO_ALERTS": "ยังไม่มีอีเวนต์ของไปป์ไลน์นี้"
+  },
+  "MEDIA_STREAM_KIND": {
+    "html5_recording": "ไฟล์วิดีโอ / Playback",
+    "html5_event_clip": "คลิปเหตุการณ์",
+    "event_snapshot": "Snapshot เหตุการณ์",
+    "html5_playground": "พรีวิว AI Studio",
+    "playground_result": "ผลลัพธ์ Playground",
+    "html5_face_enroll_webcam": "กล้อง (ลงทะเบียนใบหน้า)",
+    "pipeline_ws": "สตรีมไปป์ไลน์ (WebSocket)",
+    "camera_worker_preview": "พรีวิวกล้อง (Worker + WS)",
+    "video_wall_slot": "ช่องวิดีโอวอลล์",
+    "browser_webcam_ingest": "เว็บแคมฝังเบราว์เซอร์ → Worker",
+    "webcam_ngx_capture": "กล้อง ngx-webcam (จับภาพ)"
   },
   "SUPERADMIN": {
     "PANEL": "แผงควบคุมผู้ดูแลระบบ",

@@ -16,22 +16,20 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { EMPTY, Subscription, TimeoutError, catchError, finalize, timeout } from 'rxjs';
 import { PipelineResponse } from '../../core/models';
+import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { TokenService } from '../../core/services/token.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
+import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 
 const MAX_EVENTS = 50;
 const WALL_SLOTS_KEY = 'ivap_video_wall_slots';
-/** ถ้าไม่มีเฟรมแรกภายในเวลานี้ ให้ปิดสปินเนอร์ (สตรีมค้าง / ไม่ส่งรูป) */
-const STREAM_FIRST_FRAME_MS = 30_000;
 
 export interface VideoWallEventItem {
   id: number;
@@ -62,11 +60,13 @@ export interface VideoWallEventItem {
     MatButtonModule,
     MatButtonToggleModule,
     MatTooltipModule,
-    MatProgressSpinnerModule,
+    MediaPlayerComponent,
   ],
   templateUrl: './video-wall.component.html',
 })
 export class VideoWallComponent implements OnInit {
+  protected readonly MediaStreamKind = MediaStreamKind;
+
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
@@ -80,14 +80,11 @@ export class VideoWallComponent implements OnInit {
 
   pipelines = signal<PipelineResponse[]>([]);
   slotIds = signal<string[]>(['', '', '', '']);
-  /** True while waiting for first decoded frame on that slot after pipeline selection. */
-  slotLoading = signal<boolean[]>([false, false, false, false]);
   eventFilter = signal<'wall' | 'all'>('wall');
   wallEvents = signal<VideoWallEventItem[]>([]);
 
   activeSlotCount = computed(() => this.slotIds().filter((s) => s && String(s).trim()).length);
 
-  private subs: (Subscription | undefined)[] = [undefined, undefined, undefined, undefined];
   private nextEventId = 0;
 
   private saveSlots(ids: string[]): void {
@@ -102,10 +99,6 @@ export class VideoWallComponent implements OnInit {
       if (Array.isArray(parsed) && parsed.length === 4) return parsed.map(String);
     } catch { /* parse error */ }
     return ['', '', '', ''];
-  }
-
-  imgId(i: number): string {
-    return `video-wall-slot-${i}`;
   }
 
   /** Slot dropdown: human-readable label + status. */
@@ -135,7 +128,6 @@ export class VideoWallComponent implements OnInit {
         const list = Array.isArray(rows) ? rows : [];
         this.pipelines.set(list);
         // เชื่อม stream สำหรับ slot ที่บันทึกไว้เดิม
-        saved.forEach((id, i) => { if (id?.trim()) this.onSlotChange(i); });
       },
     });
 
@@ -260,68 +252,14 @@ export class VideoWallComponent implements OnInit {
     next[slot] = value ?? '';
     this.slotIds.set(next);
     this.saveSlots(next);
-    if (!next[slot]?.trim()) {
-      this.patchSlotLoading(slot, false);
-    }
-    this.onSlotChange(slot);
   }
 
-  private patchSlotLoading(slot: number, loading: boolean): void {
-    const cur = [...this.slotLoading()];
-    cur[slot] = loading;
-    this.slotLoading.set(cur);
-  }
-
-  onSlotChange(slot: number): void {
-    this.subs[slot]?.unsubscribe();
-    this.subs[slot] = undefined;
-    const id = this.slotIds()[slot]?.trim();
-    if (!id) {
-      this.patchSlotLoading(slot, false);
-      return;
-    }
-    this.patchSlotLoading(slot, true);
-    const iid = this.imgId(slot);
-    this.subs[slot] = this.wsService
-      .connectStream(id)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        timeout({ first: STREAM_FIRST_FRAME_MS }),
-        catchError((err) => {
-          if (err instanceof TimeoutError) {
-            this.toastr.warning(
-              this.translate.instant('VIDEO_WALL.STREAM_TIMEOUT'),
-              '',
-              { timeOut: 6000, progressBar: true },
-            );
-          } else {
-            this.toastr.error(this.translate.instant('VIDEO_WALL.STREAM_ERROR'));
-          }
-          return EMPTY;
-        }),
-        finalize(() => this.patchSlotLoading(slot, false)),
-      )
-      .subscribe({
-        next: (blob: Blob) => {
-          const canvas = document.getElementById(iid) as HTMLCanvasElement | null;
-          if (!canvas) return;
-          const url = URL.createObjectURL(blob);
-          const img = new Image();
-          img.onload = () => {
-            const ctx = canvas.getContext('2d');
-            if (canvas.width !== img.width) canvas.width = img.width;
-            if (canvas.height !== img.height) canvas.height = img.height;
-            ctx?.drawImage(img, 0, 0);
-            URL.revokeObjectURL(url);
-            this.patchSlotLoading(slot, false);
-          };
-          img.onerror = () => {
-            URL.revokeObjectURL(url);
-            this.patchSlotLoading(slot, false);
-          };
-          img.src = url;
-        },
-      });
+  onWallSlotStreamTimedOut(): void {
+    this.toastr.warning(
+      this.translate.instant('VIDEO_WALL.STREAM_TIMEOUT'),
+      '',
+      { timeOut: 6000, progressBar: true },
+    );
   }
 
   private notifyDetection(ev: Record<string, unknown>): void {

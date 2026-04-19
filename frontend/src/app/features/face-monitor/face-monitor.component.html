@@ -1,21 +1,43 @@
-<div class="space-y-4">
-  <div class="flex items-center justify-between flex-wrap gap-4">
-    <div>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">
+<div class="space-y-4 max-w-[1600px] mx-auto">
+  <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+    <div class="min-w-0 flex-1">
+      <h1 class="text-xl sm:text-2xl font-bold" style="color: var(--text-primary);">
         {{ 'FACE_MONITOR.TITLE' | translate }}
       </h1>
       <p class="text-sm mt-1" style="color: var(--text-muted);">
         {{ 'FACE_MONITOR.SUBTITLE' | translate }}
       </p>
     </div>
-    <mat-form-field appearance="outline" class="!w-72">
-      <mat-label>{{ 'FACE_MONITOR.SELECT_PIPELINE' | translate }}</mat-label>
-      <mat-select [(value)]="selectedPipeline" (selectionChange)="onPipelineChange()">
-        @for (p of facePipelines(); track p.id) {
-          <mat-option [value]="p.id">{{ pipelineLabel(p) }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+    <div class="flex flex-wrap items-end gap-2 shrink-0">
+      <mat-form-field appearance="outline" class="!w-72 min-w-0 flex-1 sm:flex-none">
+        <mat-label>{{ 'FACE_MONITOR.SELECT_PIPELINE' | translate }}</mat-label>
+        <mat-select [value]="selectedPipeline" (selectionChange)="onFacePipelineSelection($event.value)">
+          @for (p of facePipelines(); track p.id) {
+            <mat-option [value]="p.id">{{ pipelineLabel(p) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button
+        mat-stroked-button
+        class="!rounded-xl !border-gray-700 !text-gray-300 !min-h-10"
+        type="button"
+        (click)="toggleFullscreen()"
+        [disabled]="!showStreamCanvas()"
+      >
+        <mat-icon class="mr-1 !text-lg">{{ isFullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+        {{ isFullscreen() ? ('LIVE_VIEW.EXIT_FULLSCREEN' | translate) : ('LIVE_VIEW.FULLSCREEN' | translate) }}
+      </button>
+      <button
+        mat-stroked-button
+        class="!rounded-xl !border-gray-700 !text-gray-300 !min-h-10"
+        type="button"
+        (click)="captureScreenshot()"
+        [disabled]="!hasFaceStreamSignal()"
+      >
+        <mat-icon class="mr-1 !text-lg">photo_camera</mat-icon>
+        {{ 'LIVE_VIEW.SCREENSHOT' | translate }}
+      </button>
+    </div>
   </div>
 
   @if (!facePipelines().length) {
@@ -33,63 +55,83 @@
       <mat-icon class="!text-amber-400 flex-shrink-0">warning</mat-icon>
       <p class="m-0 leading-relaxed">{{ 'FACE_MONITOR.BROWSER_FEED_MISSING' | translate }}</p>
     </div>
-  } @else if (browserIngestFeedId(); as feedId) {
-    <div
-      class="rounded-xl cyber-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 text-sm"
-      style="background: rgba(6, 182, 212, 0.08); border-color: rgba(6, 182, 212, 0.35); color: var(--text-secondary);"
-    >
-      <mat-icon class="!text-cyan-400 flex-shrink-0">browser_updated</mat-icon>
-      <p class="m-0 flex-1 leading-relaxed">{{ 'FACE_MONITOR.BROWSER_INGEST_HINT' | translate }}</p>
-      <a
-        mat-stroked-button
-        class="!shrink-0 !rounded-lg"
-        style="border-color: rgba(6, 182, 212, 0.5);"
-        [routerLink]="['/app/cameras/ingest', feedId]"
-        [queryParams]="{ autostart: '1' }"
-      >
-        <mat-icon class="!text-base mr-1">open_in_new</mat-icon>
-        {{ 'FACE_MONITOR.OPEN_BROWSER_INGEST' | translate }}
-      </a>
-    </div>
   }
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <!-- Video Stream -->
-    <div class="lg:col-span-2">
-      <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
-        <div class="aspect-video bg-black flex items-center justify-center relative">
-          @if (streaming()) {
-            <canvas #streamCanvas class="w-full h-full object-contain"></canvas>
-          } @else {
+    <div class="lg:col-span-2 space-y-3">
+      @if (showStreamCanvas()) {
+        <app-media-player
+          #faceMedia
+          variant="ws_canvas"
+          [kinds]="faceStreamKinds()"
+          [minHeight]="'min(72vh, 820px)'"
+          [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
+          [hostBg]="'#000'"
+          [wsConnectionId]="faceStreamConnectionId()"
+          [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
+          [wsCanvasClass]="'w-full h-full object-contain'"
+          (framesTick)="onStreamFrames($event)"
+        >
+          @if (browserIngestFeedId(); as feedId) {
+            <div media-player-browser-ingest class="px-2 py-2 border-b border-white/10">
+              <canvas
+                #ingestEncodeCanvas
+                class="fixed w-px h-px opacity-0 pointer-events-none -z-10 overflow-hidden"
+                aria-hidden="true"
+              ></canvas>
+              <app-inline-browser-webcam-push
+                [feedId]="feedId"
+                [autoStart]="true"
+                [compact]="true"
+                [drawTarget]="ingestEncodeCanvasEl()"
+              />
+            </div>
+          }
+          <div media-player-overlay class="absolute inset-0 pointer-events-none z-[5]">
+            <div class="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2 rounded-tl" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+            <div class="absolute top-2 right-2 w-6 h-6 border-t-2 border-r-2 rounded-tr" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+            <div class="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2 rounded-bl" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+            <div class="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 rounded-br" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+
+            @if (hasFaceStreamSignal()) {
+              <div class="absolute top-3 right-3 z-20 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239, 68, 68, 0.85);">
+                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
+              </div>
+            }
+
+            <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2">
+              <div class="px-2 py-1 rounded text-[10px] font-mono max-w-[55%]" style="background: rgba(0, 0, 0, 0.75); color: var(--accent-cyan);">
+                @if (lastFrameAt(); as t) {
+                  {{ 'LIVE_VIEW.LAST_FRAME' | translate }} {{ t | date : 'HH:mm:ss.SSS' }}
+                } @else {
+                  {{ 'LIVE_VIEW.NO_FRAMES_YET' | translate }}
+                }
+                · {{ 'LIVE_VIEW.FRAMES' | translate:{ n: framesReceived() } }}
+              </div>
+              @if (faceShowOverlays()) {
+                <div
+                  class="flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-mono shrink-0"
+                  style="background: rgba(0, 0, 0, 0.75); color: var(--accent-cyan);"
+                >
+                  <mat-icon class="!text-sm !w-4 !h-4">face</mat-icon>
+                  {{ totalKnown() }} known · {{ totalUnknown() }} unknown
+                </div>
+              }
+            </div>
+          </div>
+        </app-media-player>
+      } @else {
+        <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
+          <div class="aspect-video bg-black flex items-center justify-center relative">
             <div class="text-center" style="color: var(--text-muted);">
               <mat-icon class="!text-5xl !w-12 !h-12 mb-2">videocam_off</mat-icon>
               <p>{{ 'FACE_MONITOR.SELECT_TO_STREAM' | translate }}</p>
             </div>
-          }
-
-          <!-- LIVE badge -->
-          @if (streaming()) {
-            <div
-              class="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-              style="background: rgba(239,68,68,0.8); color: white;"
-            >
-              <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-              {{ 'FACE_MONITOR.LIVE' | translate }}
-            </div>
-          }
-
-          <!-- Stats overlay -->
-          @if (streaming()) {
-            <div
-              class="absolute bottom-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono"
-              style="background: rgba(0,0,0,0.7); color: var(--accent-cyan);"
-            >
-              <mat-icon class="!text-sm">face</mat-icon>
-              {{ totalKnown() }} known · {{ totalUnknown() }} unknown
-            </div>
-          }
+          </div>
         </div>
-      </div>
+      }
     </div>
 
     <!-- Event Log -->
