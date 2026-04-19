@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import String, cast, func, or_, select, not_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException
@@ -73,6 +73,10 @@ async def list_events(
         query = query.where(Event.company_id == company_id)
         count_query = count_query.where(Event.company_id == company_id)
 
+    # ซ่อนสถานะไปป์ไลน์จาก UI (แถวเก่าที่เคยถูกบันทึกก่อนมีกฎนี้)
+    query = query.where(not_(Event.event_type.startswith("PIPELINE_")))
+    count_query = count_query.where(not_(Event.event_type.startswith("PIPELINE_")))
+
     if pipeline_id:
         query = query.where(Event.pipeline_id == pipeline_id)
         count_query = count_query.where(Event.pipeline_id == pipeline_id)
@@ -108,7 +112,10 @@ async def list_events(
 
 
 async def count_pending_events(db: AsyncSession, company_id: UUID | None) -> int:
-    stmt = select(func.count()).select_from(Event).where(Event.status == "pending")
+    stmt = select(func.count()).select_from(Event).where(
+        Event.status == "pending",
+        not_(Event.event_type.startswith("PIPELINE_")),
+    )
     if company_id is not None:
         stmt = stmt.where(Event.company_id == company_id)
     result = await db.execute(stmt)

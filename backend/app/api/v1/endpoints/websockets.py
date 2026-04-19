@@ -10,7 +10,7 @@ from app.core.dependencies import get_db
 from app.core.security import decode_access_token
 from app.models.user import UserRole
 from app.models.vision import Camera, Pipeline
-from app.services import camera_preview_service
+from app.services import camera_preview_service, camera_service
 from app.services.redis_service import RedisService
 
 logger = logging.getLogger(__name__)
@@ -81,6 +81,18 @@ async def browser_ingest_frames(websocket: WebSocket, feed_id: UUID):
     allowed = await _verify_browser_feed_access(
         redis_client, feed_id, company_id, role
     )
+    if not allowed:
+        try:
+            async for db in get_db():
+                await camera_service.restore_browser_feed_meta_if_missing(
+                    db, redis_client, str(feed_id), company_id, role
+                )
+                break
+        except Exception:
+            logger.exception("browser-ingest: failed to restore feed meta from DB")
+        allowed = await _verify_browser_feed_access(
+            redis_client, feed_id, company_id, role
+        )
     if not allowed:
         await websocket.close(code=4003, reason="Invalid or unknown browser feed")
         return

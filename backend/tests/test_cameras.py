@@ -1,7 +1,15 @@
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import uuid4
 
-from app.models.user import User
+from app.main import app
+from app.models.user import User, UserRole
+from app.models.vision import Camera
+from app.models.tenant import Company
+from app.services.camera_service import restore_browser_feed_meta_if_missing
+from app.services.redis_service import RedisService, browser_feed_meta_key
+from app.utils.browser_feed import format_browser_stream_url
 from tests.conftest import get_auth_headers
 
 
@@ -251,3 +259,37 @@ async def test_create_browser_camera(
     data = response.json()
     assert data["protocol"] == "browser"
     assert data["stream_url"].startswith("browser://")
+
+
+@pytest.mark.asyncio
+async def test_restore_browser_feed_meta_when_redis_missing(
+    db_session: AsyncSession,
+    test_company: Company,
+):
+    """เมตา Redis หาย — กู้จาก DB แล้ว ingest WS ตรวจ meta ได้"""
+    fid = uuid4()
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Browser restore",
+        stream_url=format_browser_stream_url(fid),
+        protocol="browser",
+    )
+    db_session.add(cam)
+    await db_session.commit()
+
+    redis = app.state.redis
+    await redis.delete(browser_feed_meta_key(str(fid)))
+
+    ok = await restore_browser_feed_meta_if_missing(
+        db_session,
+        redis,
+        str(fid),
+        str(test_company.id),
+        UserRole.COMPANY_ADMIN.value,
+    )
+    assert ok is True
+    meta = await RedisService(redis).get_browser_feed_meta(str(fid))
+    assert meta is not None
+    assert meta["company_id"] == str(test_company.id)
+    assert meta["camera_id"] == str(cam.id)

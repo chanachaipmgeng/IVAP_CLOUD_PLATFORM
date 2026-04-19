@@ -40,6 +40,10 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                     logger.warning("Event missing pipeline_id or company_id, skipping")
                     continue
 
+                # Lifecycle บนช่องเดียวกับ detection — ส่งต่อทาง WebSocket ได้ แต่ไม่เก็บ DB / แจ้งเตือน
+                if isinstance(event_type, str) and event_type.startswith("PIPELINE_"):
+                    continue
+
                 camera_id = None
                 if cam_raw:
                     try:

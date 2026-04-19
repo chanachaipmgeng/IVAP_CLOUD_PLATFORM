@@ -157,6 +157,9 @@ class _FakeRedis:
         for k in keys:
             self._data.pop(k, None)
 
+    async def expire(self, key, seconds):
+        return True
+
     async def publish(self, channel, message):
         pass
 

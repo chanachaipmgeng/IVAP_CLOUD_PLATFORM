@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
@@ -76,11 +77,22 @@ export class BrowserCameraIngestComponent implements OnDestroy {
   private readonly minIntervalMs = 180;
 
   constructor() {
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
-      const id = pm.get('feedId') ?? '';
-      this.feedId.set(id);
-      this.stop();
-    });
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(
+        map(([pm, qm]) => ({
+          id: pm.get('feedId') ?? '',
+          autostart: qm.get('autostart') === '1' || qm.get('autostart') === 'true',
+        })),
+        distinctUntilChanged((a, b) => a.id === b.id && a.autostart === b.autostart),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ id, autostart }) => {
+        this.feedId.set(id);
+        this.stop();
+        if (id && autostart) {
+          queueMicrotask(() => void this.start());
+        }
+      });
   }
 
   ngOnDestroy(): void {
@@ -107,7 +119,8 @@ export class BrowserCameraIngestComponent implements OnDestroy {
     let openedWs: WebSocket | null = null;
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        /* โน้ตบุ๊กส่วนใหญ่มีแค่กล้องหน้า — ideal environment มักไม่เหมาะ */
+        video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
       video.srcObject = this.stream;

@@ -205,6 +205,11 @@ export class VideoWallComponent implements OnInit {
     const pid = String(ev['pipeline_id'] ?? '').trim();
     if (!pid) return;
 
+    const eventType = String(ev['event_type'] ?? '');
+    if (eventType.startsWith('PIPELINE_')) {
+      return;
+    }
+
     const slots = this.slotIds().map((s) => String(s).trim()).filter(Boolean);
     const onWall = slots.includes(pid);
 
@@ -223,7 +228,7 @@ export class VideoWallComponent implements OnInit {
 
     const row: VideoWallEventItem = {
       id: ++this.nextEventId,
-      event_type: String(ev['event_type'] ?? 'event'),
+      event_type: eventType || 'event',
       pipeline_id: pid,
       confidence: typeof ev['confidence'] === 'number' ? ev['confidence'] : null,
       snapshot_url: (ev['snapshot_url'] as string | null) ?? null,

@@ -266,7 +266,10 @@
     "NO_FACE_PIPELINES": "No face pipelines yet — create a pipeline using an InsightFace model and start it",
     "UNKNOWN_PERSON": "Unknown person",
     "CONFIDENCE": "Confidence",
-    "EMPTY_EVENTS": "No face detections yet"
+    "EMPTY_EVENTS": "No face detections yet",
+    "BROWSER_INGEST_HINT": "This pipeline uses a browser / laptop webcam. The worker only receives frames while this tab (or another) is open on the «Send browser feed» page and streaming is started — otherwise Face Monitor stays black.",
+    "OPEN_BROWSER_INGEST": "Open send-feed page",
+    "BROWSER_FEED_MISSING": "This camera is set to browser protocol but has no browser:// feed URL. Edit the camera in Cameras and save again so the server assigns a feed id."
   },
   "LOCATIONS": {
     "TITLE": "Locations",

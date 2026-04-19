@@ -8,9 +8,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { PipelineResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
+import { parseBrowserFeedId } from '../../core/utils/browser-feed';
 
 const FACE_MODEL_TYPES = new Set(['insightface', 'face_recognition', 'face']);
 
@@ -47,6 +49,7 @@ interface FaceEvent {
     FormsModule,
     DatePipe,
     TranslateModule,
+    RouterLink,
   ],
   templateUrl: './face-monitor.component.html',
 })
@@ -76,6 +79,26 @@ export class FaceMonitorComponent implements OnInit {
   ngOnInit(): void {
     this.loadPipelines();
     this.listenForFaceEvents();
+  }
+
+  /** ไปป์ไลน์ที่เลือกเป็นกล้อง browser — worker รับเฟรมจากหน้า ingest เท่านั้น */
+  browserIngestFeedId(): string | null {
+    const id = this.selectedPipeline;
+    if (!id) return null;
+    const p = this.pipelines().find((x) => x.id === id);
+    if (!p) return null;
+    if ((p.camera_protocol ?? '').toLowerCase() !== 'browser') return null;
+    return parseBrowserFeedId(p.camera_stream_url);
+  }
+
+  /** โปรโตคอล browser แต่ไม่มี ``browser://`` ใน stream_url */
+  browserPipelineMissingFeed(): boolean {
+    const id = this.selectedPipeline;
+    if (!id) return false;
+    const p = this.pipelines().find((x) => x.id === id);
+    if (!p) return false;
+    if ((p.camera_protocol ?? '').toLowerCase() !== 'browser') return false;
+    return parseBrowserFeedId(p.camera_stream_url) === null;
   }
 
   pipelineLabel(p: PipelineResponse): string {

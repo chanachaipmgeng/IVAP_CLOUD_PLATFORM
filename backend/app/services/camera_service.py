@@ -165,6 +165,44 @@ async def update_camera(
     return camera
 
 
+async def restore_browser_feed_meta_if_missing(
+    db: AsyncSession,
+    redis: aioredis.Redis,
+    feed_id: str,
+    jwt_company_id: str | None,
+    role: str | None,
+) -> bool:
+    """
+    If Redis lost ``browser_feed_meta`` (flush / TTL / รีสตาร์ท) แต่กล้องยังอยู่ใน DB —
+    เขียน meta ใหม่เพื่อให้ ``/ws/browser-ingest`` ผ่านการตรวจสิทธิ์ได้
+    """
+    fid = (feed_id or "").strip()
+    if not fid:
+        return False
+
+    stmt = select(Camera).where(Camera.protocol == "browser")
+    if role != UserRole.SUPERADMIN.value:
+        if jwt_company_id is None:
+            return False
+        try:
+            cid = UUID(str(jwt_company_id))
+        except (ValueError, TypeError):
+            return False
+        stmt = stmt.where(Camera.company_id == cid)
+
+    result = await db.execute(stmt)
+    svc = RedisService(redis)
+    for cam in result.scalars().all():
+        parsed = parse_browser_feed_id(cam.stream_url)
+        if not parsed:
+            continue
+        if parsed.lower() != fid.lower():
+            continue
+        await svc.set_browser_feed_meta(parsed, str(cam.company_id), str(cam.id))
+        return True
+    return False
+
+
 async def delete_camera(
     db: AsyncSession,
     camera_id: UUID,

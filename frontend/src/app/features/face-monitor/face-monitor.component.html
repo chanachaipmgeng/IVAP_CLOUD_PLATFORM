@@ -25,6 +25,34 @@
     </div>
   }
 
+  @if (browserPipelineMissingFeed()) {
+    <div
+      class="rounded-xl cyber-border p-4 flex gap-3 items-start text-sm"
+      style="background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.35); color: var(--text-secondary);"
+    >
+      <mat-icon class="!text-amber-400 flex-shrink-0">warning</mat-icon>
+      <p class="m-0 leading-relaxed">{{ 'FACE_MONITOR.BROWSER_FEED_MISSING' | translate }}</p>
+    </div>
+  } @else if (browserIngestFeedId(); as feedId) {
+    <div
+      class="rounded-xl cyber-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 text-sm"
+      style="background: rgba(6, 182, 212, 0.08); border-color: rgba(6, 182, 212, 0.35); color: var(--text-secondary);"
+    >
+      <mat-icon class="!text-cyan-400 flex-shrink-0">browser_updated</mat-icon>
+      <p class="m-0 flex-1 leading-relaxed">{{ 'FACE_MONITOR.BROWSER_INGEST_HINT' | translate }}</p>
+      <a
+        mat-stroked-button
+        class="!shrink-0 !rounded-lg"
+        style="border-color: rgba(6, 182, 212, 0.5);"
+        [routerLink]="['/app/cameras/ingest', feedId]"
+        [queryParams]="{ autostart: '1' }"
+      >
+        <mat-icon class="!text-base mr-1">open_in_new</mat-icon>
+        {{ 'FACE_MONITOR.OPEN_BROWSER_INGEST' | translate }}
+      </a>
+    </div>
+  }
+
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <!-- Video Stream -->
     <div class="lg:col-span-2">
