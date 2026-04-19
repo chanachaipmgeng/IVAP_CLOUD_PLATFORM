@@ -61,6 +61,12 @@
         <mat-option value="dismissed">dismissed</mat-option>
       </mat-select>
     </mat-form-field>
+
+    <mat-form-field appearance="outline" class="w-full lg:flex-1 min-w-0 lg:min-w-[220px]">
+      <mat-label>ค้นหา (ประเภท / payload)</mat-label>
+      <input matInput type="search" [formControl]="searchControl" placeholder="เช่น person, license_plate, ชื่อใบหน้า…" autocomplete="off" />
+      <mat-icon matSuffix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+    </mat-form-field>
   </div>
 
   <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">

@@ -25,6 +25,8 @@ export interface EventFilter {
   status?: string;
   start_date?: string;
   end_date?: string;
+  /** Keyword: server matches event_type or JSON payload text (ilike). */
+  q?: string;
   company_id?: string;
   skip?: number;
   limit?: number;
@@ -36,6 +38,7 @@ export interface FaceEventFilter {
   status?: string;
   start_date?: string;
   end_date?: string;
+  q?: string;
   company_id?: string;
   skip?: number;
   limit?: number;

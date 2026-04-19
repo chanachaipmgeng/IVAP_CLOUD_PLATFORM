@@ -21,6 +21,7 @@ import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { TranslateModule } from '@ngx-translate/core';
+import { ChartThemeService } from '../../core/services/chart-theme.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -47,6 +48,7 @@ export class DashboardComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
   private dialog = inject(MatDialog);
+  private chartTheme = inject(ChartThemeService);
 
   // Loading states
   loading = signal(true);       // initial skeleton load
@@ -167,29 +169,17 @@ export class DashboardComponent implements OnInit {
   }
 
   private buildEventChart(data: { date: string; count: number }[]): void {
+    const t = this.chartTheme;
     this.eventChartOptions.set({
-      tooltip: { trigger: 'axis', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
-      xAxis: {
-        type: 'category',
-        data: data.map(d => d.date.slice(5)),
-        axisLine: { lineStyle: { color: '#1e293b' } },
-        axisLabel: { color: '#64748b' },
-      },
-      yAxis: {
-        type: 'value', name: 'Events',
-        axisLine: { lineStyle: { color: '#1e293b' } },
-        axisLabel: { color: '#64748b' },
-        splitLine: { lineStyle: { color: '#1e293b', type: 'dashed' } },
-        nameTextStyle: { color: '#64748b' },
-      },
+      tooltip: t.tooltipAxis(),
+      xAxis: t.xAxisCategory(data.map((d) => d.date.slice(5))),
+      yAxis: t.yAxisValue('Events'),
       series: [{
         name: 'Detections',
         type: 'bar',
         data: data.map(d => d.count),
         itemStyle: {
-          color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
-            { offset: 0, color: '#06b6d4' }, { offset: 1, color: '#8b5cf6' },
-          ]},
+          color: t.barGradient,
           borderRadius: [4, 4, 0, 0],
         },
         barWidth: '50%',
@@ -199,9 +189,11 @@ export class DashboardComponent implements OnInit {
   }
 
   private buildEventTypeChart(data: { event_type: string; count: number }[]): void {
-    const colors = ['#06b6d4', '#8b5cf6', '#f59e0b', '#10b981', '#ef4444', '#ec4899'];
+    const t = this.chartTheme;
+    const colors = [...t.palette];
+    const pieChrome = t.pieSeriesChrome();
     this.eventTypeChartOptions.set({
-      tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
+      tooltip: t.tooltipItem(),
       series: [{
         type: 'pie',
         radius: ['45%', '70%'],
@@ -210,18 +202,20 @@ export class DashboardComponent implements OnInit {
           name: d.event_type,
           itemStyle: { color: colors[i % colors.length] },
         })),
-        label: { show: true, formatter: '{b}: {c}', color: '#94a3b8', fontSize: 10 },
-        emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
+        label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },
+        emphasis: pieChrome.emphasis,
       }],
     });
   }
 
   private buildPipelineChart(data: { status: string; count: number }[]): void {
+    const t = this.chartTheme;
     const statusColors: Record<string, string> = {
       pending: '#f59e0b', handled: '#10b981', dismissed: '#64748b',
     };
+    const pieChrome = t.pieSeriesChrome();
     this.pipelineChartOptions.set({
-      tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
+      tooltip: t.tooltipItem(),
       series: [{
         type: 'pie',
         radius: ['55%', '75%'],
@@ -230,8 +224,8 @@ export class DashboardComponent implements OnInit {
           name: d.status,
           itemStyle: { color: statusColors[d.status] || '#334155' },
         })),
-        label: { show: true, formatter: '{b}: {c}', color: '#94a3b8', fontSize: 11 },
-        emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
+        label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },
+        emphasis: pieChrome.emphasis,
       }],
     });
   }

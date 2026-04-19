@@ -27,6 +27,7 @@ async def list_events(
     status: str | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
     end_date: datetime | None = Query(default=None),
+    q: str | None = Query(default=None, description="Keyword: matches event_type or payload (JSON) text"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
 ):
@@ -35,6 +36,7 @@ async def list_events(
         db, company_id=resolved, pipeline_id=pipeline_id,
         event_type=event_type, status=status,
         start_date=start_date, end_date=end_date,
+        q=q,
         skip=skip, limit=limit,
     )
     return EventListResponse(items=events, total=total)
@@ -49,6 +51,7 @@ async def list_face_events(
     status: str | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
     end_date: datetime | None = Query(default=None),
+    q: str | None = Query(default=None, description="Keyword: matches event_type or payload text"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
 ):
@@ -62,6 +65,7 @@ async def list_face_events(
         status=status,
         start_date=start_date,
         end_date=end_date,
+        q=q,
         skip=skip,
         limit=limit,
     )

@@ -1,10 +1,13 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { CameraService } from '../../core/services/camera.service';
@@ -22,6 +25,9 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
     MatIconModule,
     MatChipsModule,
     MatButtonToggleModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
     CameraStreamPreviewComponent,
   ],
   templateUrl: './camera-list.component.html',
@@ -32,6 +38,40 @@ export class CameraListComponent implements OnInit {
   private toastr = inject(ToastrService);
   private router = inject(Router);
   cameras = signal<CameraResponse[]>([]);
+  /** Client-side search / filter (name, description, stream URL, protocol, online status). */
+  cameraSearchQuery = signal('');
+  cameraProtocolFilter = signal<string>('');
+  cameraStatusFilter = signal<'all' | 'active' | 'inactive'>('all');
+
+  protocolOptions = computed(() => {
+    const set = new Set(this.cameras().map((c) => c.protocol));
+    return [...set].sort();
+  });
+
+  filteredCameras = computed(() => {
+    let rows = this.cameras();
+    const q = this.cameraSearchQuery().trim().toLowerCase();
+    if (q) {
+      rows = rows.filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          (c.description ?? '').toLowerCase().includes(q) ||
+          c.stream_url.toLowerCase().includes(q),
+      );
+    }
+    const proto = this.cameraProtocolFilter();
+    if (proto) {
+      rows = rows.filter((c) => c.protocol === proto);
+    }
+    const st = this.cameraStatusFilter();
+    if (st === 'active') {
+      rows = rows.filter((c) => c.is_active);
+    } else if (st === 'inactive') {
+      rows = rows.filter((c) => !c.is_active);
+    }
+    return rows;
+  });
+
   viewMode = signal<'table' | 'grid'>('grid');
   displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
   /** การ์ดที่กำลังแสดงพรีวิวแบบ inline (grid) — ทีละใบ */
@@ -61,6 +101,10 @@ export class CameraListComponent implements OnInit {
   onViewModeChange(ev: { value: string }): void {
     this.viewMode.set(ev.value as 'table' | 'grid');
     this.inlinePreviewCameraId.set(null);
+  }
+
+  onCameraSearchInput(ev: Event): void {
+    this.cameraSearchQuery.set((ev.target as HTMLInputElement).value);
   }
 
   toggleInlinePreview(cam: CameraResponse, ev: Event): void {

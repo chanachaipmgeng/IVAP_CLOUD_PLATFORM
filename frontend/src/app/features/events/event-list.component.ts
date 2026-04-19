@@ -1,4 +1,7 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +11,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatInputModule } from '@angular/material/input';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
@@ -38,6 +42,8 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatButtonToggleModule,
     MatFormFieldModule,
     MatSelectModule,
+    MatInputModule,
+    ReactiveFormsModule,
     DatePipe,
     SlicePipe,
     TranslateModule,
@@ -50,6 +56,10 @@ export class EventListComponent implements OnInit {
   private pipelineService = inject(PipelineService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private destroyRef = inject(DestroyRef);
+
+  /** Keyword search (server: event_type + payload text). */
+  searchControl = new FormControl('', { nonNullable: true });
 
   events = signal<EventResponse[]>([]);
   total = signal(0);
@@ -74,6 +84,13 @@ export class EventListComponent implements OnInit {
         this.pipelines.set(rows.map((p) => ({ id: p.id, label: pipelineSelectLabel(p) }))),
       error: () => this.pipelines.set([]),
     });
+    this.searchControl.valueChanges
+      .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.currentSkip = 0;
+        this.pageIndex.set(0);
+        this.loadEvents(0);
+      });
     this.loadEvents(0);
   }
 
@@ -101,11 +118,12 @@ export class EventListComponent implements OnInit {
     const limit = this.pageSize;
     const pipelineId = this.filterPipelineId() || undefined;
     const status = this.filterStatus() || undefined;
+    const q = this.searchControl.value.trim() || undefined;
 
     const req =
       this.viewMode() === 'faces'
-        ? this.eventService.listFaces({ skip, limit, pipeline_id: pipelineId, status })
-        : this.eventService.list({ skip, limit, pipeline_id: pipelineId, status });
+        ? this.eventService.listFaces({ skip, limit, pipeline_id: pipelineId, status, q })
+        : this.eventService.list({ skip, limit, pipeline_id: pipelineId, status, q });
 
     req.subscribe({
       next: (data) => {

@@ -16,6 +16,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
@@ -59,6 +60,7 @@ export interface VideoWallEventItem {
     MatButtonModule,
     MatButtonToggleModule,
     MatTooltipModule,
+    MatProgressSpinnerModule,
   ],
   templateUrl: './video-wall.component.html',
 })
@@ -76,6 +78,8 @@ export class VideoWallComponent implements OnInit {
 
   pipelines = signal<PipelineResponse[]>([]);
   slotIds = signal<string[]>(['', '', '', '']);
+  /** True while waiting for first decoded frame on that slot after pipeline selection. */
+  slotLoading = signal<boolean[]>([false, false, false, false]);
   eventFilter = signal<'wall' | 'all'>('wall');
   wallEvents = signal<VideoWallEventItem[]>([]);
 
@@ -249,14 +253,27 @@ export class VideoWallComponent implements OnInit {
     next[slot] = value ?? '';
     this.slotIds.set(next);
     this.saveSlots(next);
+    if (!next[slot]?.trim()) {
+      this.patchSlotLoading(slot, false);
+    }
     this.onSlotChange(slot);
+  }
+
+  private patchSlotLoading(slot: number, loading: boolean): void {
+    const cur = [...this.slotLoading()];
+    cur[slot] = loading;
+    this.slotLoading.set(cur);
   }
 
   onSlotChange(slot: number): void {
     this.subs[slot]?.unsubscribe();
     this.subs[slot] = undefined;
     const id = this.slotIds()[slot]?.trim();
-    if (!id) return;
+    if (!id) {
+      this.patchSlotLoading(slot, false);
+      return;
+    }
+    this.patchSlotLoading(slot, true);
     const iid = this.imgId(slot);
     this.subs[slot] = this.wsService
       .connectStream(id)
@@ -273,9 +290,17 @@ export class VideoWallComponent implements OnInit {
             if (canvas.height !== img.height) canvas.height = img.height;
             ctx?.drawImage(img, 0, 0);
             URL.revokeObjectURL(url);
+            this.patchSlotLoading(slot, false);
           };
-          img.onerror = () => URL.revokeObjectURL(url);
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            this.patchSlotLoading(slot, false);
+          };
           img.src = url;
+        },
+        error: () => {
+          this.patchSlotLoading(slot, false);
+          this.toastr.error(this.translate.instant('VIDEO_WALL.STREAM_ERROR'));
         },
       });
   }

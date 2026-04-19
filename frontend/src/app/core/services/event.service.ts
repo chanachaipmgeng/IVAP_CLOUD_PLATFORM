@@ -23,6 +23,7 @@ export class EventService {
     if (filters.status) params = params.set('status', filters.status);
     if (filters.start_date) params = params.set('start_date', filters.start_date);
     if (filters.end_date) params = params.set('end_date', filters.end_date);
+    if (filters.q?.trim()) params = params.set('q', filters.q.trim());
     if (filters.skip != null) params = params.set('skip', filters.skip);
     if (filters.limit != null) params = params.set('limit', filters.limit);
     return this.http.get<EventListResponse>(this.baseUrl, { params });
@@ -35,6 +36,7 @@ export class EventService {
     if (filters.status) params = params.set('status', filters.status);
     if (filters.start_date) params = params.set('start_date', filters.start_date);
     if (filters.end_date) params = params.set('end_date', filters.end_date);
+    if (filters.q?.trim()) params = params.set('q', filters.q.trim());
     if (filters.skip != null) params = params.set('skip', String(filters.skip));
     if (filters.limit != null) params = params.set('limit', String(filters.limit));
     return this.http.get<EventListResponse>(`${this.baseUrl}/faces`, { params });

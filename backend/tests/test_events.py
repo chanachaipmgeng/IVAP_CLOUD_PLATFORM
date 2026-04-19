@@ -1,7 +1,11 @@
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import uuid4
 
+from app.models.event import Event
 from app.models.user import User
+from app.models.vision import AIModel, Camera, Pipeline
 from tests.conftest import get_auth_headers
 
 
@@ -26,3 +30,63 @@ async def test_get_event_not_found(client: AsyncClient, company_admin_user: User
     headers = get_auth_headers(company_admin_user)
     response = await client.get("/api/v1/events/00000000-0000-0000-0000-000000000000", headers=headers)
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_list_events_keyword_q(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Gate",
+        stream_url="rtsp://192.168.0.1/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Yolo",
+        model_type="yolo",
+        file_path="y.pt",
+        version="1.0",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config={"target_fps": 5},
+        status="stopped",
+        is_active=False,
+    )
+    ev = Event(
+        pipeline_id=pipe.id,
+        camera_id=cam.id,
+        company_id=test_company.id,
+        event_type="line_cross",
+        payload={"note": "golden_ticket_marker"},
+        status="pending",
+    )
+    db_session.add(cam)
+    db_session.add(mdl)
+    db_session.add(pipe)
+    db_session.add(ev)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    r_miss = await client.get("/api/v1/events", headers=headers, params={"q": "no_such_token_xyz"})
+    assert r_miss.status_code == 200
+    assert r_miss.json()["total"] == 0
+
+    r_type = await client.get("/api/v1/events", headers=headers, params={"q": "line_cross"})
+    assert r_type.status_code == 200
+    assert r_type.json()["total"] == 1
+
+    r_payload = await client.get("/api/v1/events", headers=headers, params={"q": "golden_ticket"})
+    assert r_payload.status_code == 200
+    assert r_payload.json()["total"] == 1

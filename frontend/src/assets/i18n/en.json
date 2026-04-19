@@ -15,7 +15,8 @@
     "CLICK_LIVE_HINT": "Click a row to open full-screen live view for that pipeline. Thumbnail opens snapshot in a new tab. Use the info button for snapshot, clip, and payload.",
     "OPEN_DETAIL": "Event details",
     "DETAIL_NO_COMPANY": "Cannot open details without company context.",
-    "ALERT_TITLE": "AI detection (video wall)"
+    "ALERT_TITLE": "AI detection (video wall)",
+    "STREAM_ERROR": "Could not connect to this slot's stream"
   },
   "NAV": {
     "DASHBOARD": "Dashboard",

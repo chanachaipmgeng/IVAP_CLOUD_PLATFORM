@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnInit, signal, computed, ViewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -37,6 +37,8 @@ import { environment } from '../../../environments/environment';
   `]
 })
 export class PlaybackComponent implements OnInit {
+  @ViewChild('videoPlayer') videoRef?: ElementRef<HTMLVideoElement>;
+
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
   private cameraService = inject(CameraService);
@@ -49,6 +51,9 @@ export class PlaybackComponent implements OnInit {
   loading = signal(false);
   videoError = signal(false);
   videoLoading = signal(false);
+  /** Current playback position (seconds) for timeline UI */
+  playbackCurrentSec = signal(0);
+  playbackDurationSec = signal(0);
 
   selectedChunk = signal<RecordingChunk | null>(null);
 
@@ -127,6 +132,8 @@ export class PlaybackComponent implements OnInit {
     this.selectedChunk.set(chunk);
     this.videoError.set(false);
     this.videoLoading.set(true);
+    this.playbackCurrentSec.set(0);
+    this.playbackDurationSec.set(0);
   }
 
   onVideoLoadStart(): void {
@@ -141,6 +148,46 @@ export class PlaybackComponent implements OnInit {
   onVideoError(): void {
     this.videoLoading.set(false);
     this.videoError.set(true);
+  }
+
+  onVideoTimeUpdate(): void {
+    const v = this.videoRef?.nativeElement;
+    if (!v) return;
+    this.playbackCurrentSec.set(v.currentTime);
+  }
+
+  onVideoLoadedMetadata(): void {
+    const v = this.videoRef?.nativeElement;
+    if (!v) return;
+    const d = v.duration;
+    this.playbackDurationSec.set(Number.isFinite(d) ? d : 0);
+  }
+
+  onSeekInput(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const t = Number(input.value);
+    const v = this.videoRef?.nativeElement;
+    if (v && Number.isFinite(t)) {
+      v.currentTime = t;
+      this.playbackCurrentSec.set(t);
+    }
+  }
+
+  skipPlaybackSec(delta: number): void {
+    const v = this.videoRef?.nativeElement;
+    if (!v) return;
+    const dur = Number.isFinite(v.duration) ? v.duration : this.playbackDurationSec();
+    const maxT = dur > 0 ? dur : v.currentTime + delta;
+    const next = Math.max(0, Math.min(maxT, v.currentTime + delta));
+    v.currentTime = next;
+    this.playbackCurrentSec.set(next);
+  }
+
+  formatPlaybackTime(sec: number): string {
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
   formatBytes(bytes?: number): string {

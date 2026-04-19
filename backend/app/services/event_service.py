@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException
@@ -62,6 +62,7 @@ async def list_events(
     status: str | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
+    q: str | None = None,
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[Event], int]:
@@ -78,6 +79,14 @@ async def list_events(
     if event_type:
         query = query.where(Event.event_type == event_type)
         count_query = count_query.where(Event.event_type == event_type)
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        kw = or_(
+            Event.event_type.ilike(term),
+            cast(Event.payload, String).ilike(term),
+        )
+        query = query.where(kw)
+        count_query = count_query.where(kw)
     if status:
         query = query.where(Event.status == status)
         count_query = count_query.where(Event.status == status)

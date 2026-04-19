@@ -20,9 +20,14 @@
               </mat-select>
             </mat-form-field>
           </div>
-          <div class="aspect-video bg-black flex items-center justify-center">
+          <div class="aspect-video bg-black flex items-center justify-center relative">
             @if (slotIds()[i]) {
               <canvas [id]="imgId(i)" class="w-full h-full object-contain"></canvas>
+              @if (slotLoading()[i]) {
+                <div class="absolute inset-0 flex items-center justify-center z-[2]" style="background: rgba(0,0,0,0.55);">
+                  <mat-progress-spinner mode="indeterminate" diameter="36" style="--mdc-circular-progress-active-indicator-color: var(--accent-cyan)" />
+                </div>
+              }
             } @else {
               <mat-icon class="!text-4xl" style="color: var(--text-muted);">videocam_off</mat-icon>
             }

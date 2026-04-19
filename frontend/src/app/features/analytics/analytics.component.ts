@@ -32,6 +32,7 @@ import { ExportService } from '../../core/services/export.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, PipelineResponse } from '../../core/models';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { ChartThemeService } from '../../core/services/chart-theme.service';
 
 @Component({
   selector: 'app-analytics',
@@ -58,6 +59,7 @@ export class AnalyticsComponent implements OnInit {
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
   private datePipe = inject(DatePipe);
+  private chartTheme = inject(ChartThemeService);
 
   loading = signal(true);
   
@@ -288,7 +290,7 @@ export class AnalyticsComponent implements OnInit {
       const dataUrl = inst.getDataURL({
         type: 'png',
         pixelRatio: 2,
-        backgroundColor: '#141b2d',
+        backgroundColor: this.chartTheme.tooltipBg,
       });
       return dataUrl ? { label, dataUrl } : null;
     } catch {
@@ -297,27 +299,18 @@ export class AnalyticsComponent implements OnInit {
   }
 
   private buildEventChart(data: EventsByDay[]): void {
+    const t = this.chartTheme;
+    const cyan = t.seriesCyan;
     this.eventChartOptions.set({
-      tooltip: { trigger: 'axis', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
-      xAxis: {
-        type: 'category',
-        data: data.map(d => d.date),
-        axisLine: { lineStyle: { color: '#1e293b' } },
-        axisLabel: { color: '#64748b' },
-      },
-      yAxis: {
-        type: 'value', name: 'Events',
-        axisLine: { lineStyle: { color: '#1e293b' } },
-        axisLabel: { color: '#64748b' },
-        splitLine: { lineStyle: { color: '#1e293b', type: 'dashed' } },
-        nameTextStyle: { color: '#64748b' },
-      },
+      tooltip: t.tooltipAxis(),
+      xAxis: t.xAxisCategory(data.map((d) => d.date)),
+      yAxis: t.yAxisValue('Events'),
       series: [{
         name: 'Events',
         type: 'line',
         smooth: true,
         data: data.map(d => d.count),
-        itemStyle: { color: '#06b6d4' },
+        itemStyle: { color: cyan },
         areaStyle: {
           color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
             { offset: 0, color: 'rgba(6, 182, 212, 0.4)' }, { offset: 1, color: 'rgba(6, 182, 212, 0)' },
@@ -329,9 +322,11 @@ export class AnalyticsComponent implements OnInit {
   }
 
   private buildEventTypeChart(data: EventsByType[]): void {
-    const colors = ['#06b6d4', '#8b5cf6', '#f59e0b', '#10b981', '#ef4444', '#ec4899'];
+    const t = this.chartTheme;
+    const colors = [...t.palette];
+    const pieChrome = t.pieSeriesChrome();
     this.eventTypeChartOptions.set({
-      tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
+      tooltip: t.tooltipItem(),
       series: [{
         type: 'pie',
         radius: ['45%', '70%'],
@@ -340,18 +335,20 @@ export class AnalyticsComponent implements OnInit {
           name: d.event_type,
           itemStyle: { color: colors[i % colors.length] },
         })),
-        label: { show: true, formatter: '{b}: {c} ({d}%)', color: '#94a3b8', fontSize: 10 },
-        emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
+        label: { show: true, formatter: '{b}: {c} ({d}%)', ...pieChrome.label },
+        emphasis: pieChrome.emphasis,
       }],
     });
   }
 
   private buildStatusChart(data: EventsByStatus[]): void {
+    const t = this.chartTheme;
     const statusColors: Record<string, string> = {
       pending: '#f59e0b', handled: '#10b981', dismissed: '#64748b',
     };
+    const pieChrome = t.pieSeriesChrome();
     this.eventStatusChartOptions.set({
-      tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
+      tooltip: t.tooltipItem(),
       series: [{
         type: 'pie',
         radius: ['45%', '70%'],
@@ -360,8 +357,8 @@ export class AnalyticsComponent implements OnInit {
           name: d.status,
           itemStyle: { color: statusColors[d.status] || '#334155' },
         })),
-        label: { show: true, formatter: '{b}: {c}', color: '#94a3b8', fontSize: 11 },
-        emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
+        label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },
+        emphasis: pieChrome.emphasis,
       }],
     });
   }
