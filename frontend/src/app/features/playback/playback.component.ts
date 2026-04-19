@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -9,8 +9,11 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatListModule } from '@angular/material/list';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 import { CameraService, RecordingChunk } from '../../core/services/camera.service';
 import { TokenService } from '../../core/services/token.service';
@@ -23,7 +26,7 @@ import { environment } from '../../../environments/environment';
   imports: [
     CommonModule, ReactiveFormsModule, MatCardModule, MatIconModule, MatButtonModule,
     MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatListModule, MatInputModule,
-    TranslateModule
+    MatProgressSpinnerModule, TranslateModule,
   ],
   providers: [DatePipe],
   templateUrl: './playback.component.html',
@@ -35,6 +38,7 @@ import { environment } from '../../../environments/environment';
 })
 export class PlaybackComponent implements OnInit {
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
   private cameraService = inject(CameraService);
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
@@ -43,8 +47,17 @@ export class PlaybackComponent implements OnInit {
   cameras = signal<CameraResponse[]>([]);
   chunks = signal<RecordingChunk[]>([]);
   loading = signal(false);
-  
+  videoError = signal(false);
+  videoLoading = signal(false);
+
   selectedChunk = signal<RecordingChunk | null>(null);
+
+  /** ชื่อกล้องที่เลือกอยู่ (แสดงใน overlay แทน UUID) */
+  selectedCameraName = computed(() => {
+    const cameraId = this.filterForm.value.cameraId;
+    if (!cameraId) return 'Camera';
+    return this.cameras().find((c) => c.id === cameraId)?.name ?? 'Camera';
+  });
 
   filterForm = this.fb.group({
     cameraId: [''],
@@ -70,7 +83,12 @@ export class PlaybackComponent implements OnInit {
       error: () => this.toastr.error('Failed to load cameras')
     });
 
-    this.filterForm.valueChanges.subscribe(() => {
+    // debounce form changes — หลีกเลี่ยง API call ซ้ำ + cleanup อัตโนมัติเมื่อ destroy
+    this.filterForm.valueChanges.pipe(
+      debounceTime(300),
+      distinctUntilChanged((a, b) => a.cameraId === b.cameraId && a.date?.toDateString() === b.date?.toDateString()),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => {
       this.loadRecordings();
     });
   }
@@ -88,6 +106,7 @@ export class PlaybackComponent implements OnInit {
     this.loading.set(true);
     this.chunks.set([]);
     this.selectedChunk.set(null);
+    this.videoError.set(false);
 
     this.cameraService.getRecordings(vals.cameraId, dateStr, companyId).subscribe({
       next: (data) => {
@@ -106,6 +125,22 @@ export class PlaybackComponent implements OnInit {
 
   selectChunk(chunk: RecordingChunk): void {
     this.selectedChunk.set(chunk);
+    this.videoError.set(false);
+    this.videoLoading.set(true);
+  }
+
+  onVideoLoadStart(): void {
+    this.videoLoading.set(true);
+    this.videoError.set(false);
+  }
+
+  onVideoCanPlay(): void {
+    this.videoLoading.set(false);
+  }
+
+  onVideoError(): void {
+    this.videoLoading.set(false);
+    this.videoError.set(true);
   }
 
   formatBytes(bytes?: number): string {

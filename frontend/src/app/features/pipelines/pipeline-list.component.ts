@@ -12,6 +12,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { PipelineResponse } from '../../core/models';
 import { PipelineDialogComponent, PipelineDialogData } from './pipeline-dialog.component';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -136,10 +137,22 @@ export class PipelineListComponent implements OnInit {
   }
 
   deletePipeline(id: string): void {
-    if (!confirm('Are you sure you want to delete this pipeline?')) return;
-    this.pipelineService.update(id, { is_active: false } as any).subscribe({
-      next: () => { this.toastr.success('Pipeline removed', 'Success'); this.loadPipelines(); },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to delete pipeline', 'Error'),
-    });
+    const data: ConfirmDialogData = {
+      title: 'ลบ Pipeline',
+      message: 'คุณแน่ใจหรือไม่ว่าต้องการลบ Pipeline นี้? การกระทำนี้ไม่สามารถยกเลิกได้',
+      confirmText: 'ลบ',
+      cancelText: 'ยกเลิก',
+      color: 'warn',
+      icon: 'delete_forever',
+    };
+    this.dialog.open(ConfirmDialogComponent, { width: '400px', data })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.pipelineService.update(id, { is_active: false } as any).subscribe({
+          next: () => { this.toastr.success('Pipeline removed', 'Success'); this.loadPipelines(); },
+          error: (err) => this.toastr.error(err.error?.detail || 'Failed to delete pipeline', 'Error'),
+        });
+      });
   }
 }

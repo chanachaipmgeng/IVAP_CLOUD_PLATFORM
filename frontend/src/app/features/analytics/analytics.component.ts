@@ -1,12 +1,13 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   OnInit,
   signal,
-  LOCALE_ID,
   ViewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -22,6 +23,7 @@ import * as echarts from 'echarts';
 import { TranslateModule } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin, finalize } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 import { DashboardService, DashboardFilterOptions, EventsByDay, EventsByType, EventsByStatus, DashboardSummary } from '../../core/services/dashboard.service';
 import { CameraService } from '../../core/services/camera.service';
@@ -48,6 +50,7 @@ export class AnalyticsComponent implements OnInit {
   @ViewChild('chartStatusEl', { read: ElementRef }) chartStatusEl?: ElementRef<HTMLElement>;
 
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
   private dashboardService = inject(DashboardService);
   private cameraService = inject(CameraService);
   private pipelineService = inject(PipelineService);
@@ -98,7 +101,11 @@ export class AnalyticsComponent implements OnInit {
 
     this.loadAnalyticsData();
 
-    this.filterForm.valueChanges.subscribe((vals) => {
+    this.filterForm.valueChanges.pipe(
+      debounceTime(400),
+      distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((vals) => {
       // If dateRange is 'custom', wait for both start and end date
       if (vals.dateRange === 'custom') {
         if (!vals.startDate || !vals.endDate) return;
