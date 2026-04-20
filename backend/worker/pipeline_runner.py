@@ -445,7 +445,10 @@ async def run_pipeline(
                             clip_url = f"/clips/{clip_filename}"
                         else:
                             logger.warning(
-                                "Failed to write video clip for pipeline %s", pipeline_id
+                                "Failed to write video clip for pipeline %s (frames=%d path=%s)",
+                                pipeline_id,
+                                len(all_clip_frames),
+                                clip_path,
                             )
 
                         has_face = any(
@@ -648,7 +651,10 @@ async def run_pipeline(
                             clip_url = f"/clips/{clip_filename}"
                         else:
                             logger.warning(
-                                "Failed to write video clip for pipeline %s", pipeline_id
+                                "Failed to write video clip for pipeline %s (frames=%d path=%s)",
+                                pipeline_id,
+                                len(all_clip_frames),
+                                clip_path,
                             )
 
                         has_face = any(

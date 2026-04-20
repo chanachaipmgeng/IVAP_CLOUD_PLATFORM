@@ -33,6 +33,7 @@ services:
       - .env
     environment:
       WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
+      NO_ALBUMENTATIONS_UPDATE: "1"
     depends_on:
       postgres:
         condition: service_healthy

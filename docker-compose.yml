@@ -67,6 +67,8 @@ services:
       WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
       # ต้องตรงกับ API — กล้อง protocol=file ใช้ path ภายใต้โฟลเดอร์นี้ใน worker (volume camera_streams)
       CAMERA_STREAMS_DIR: /app/camera_streams
+      # ปิดการโทร HTTPS เช็กเวอร์ชัน albumentations (ultralytics) — ลด SSL: CERTIFICATE_VERIFY_FAILED ในคอนเทนเนอร์
+      NO_ALBUMENTATIONS_UPDATE: "1"
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
     deploy:

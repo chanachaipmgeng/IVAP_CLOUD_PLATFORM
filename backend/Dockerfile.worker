@@ -16,6 +16,7 @@ RUN apt-get update && \
         gcc g++ libpq-dev \
         libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 \
         libgl1 libgles2 \
+        ffmpeg \
         gosu \
     && ln -sf /usr/bin/python3 /usr/bin/python \
     && rm -rf /var/lib/apt/lists/*
@@ -54,6 +55,8 @@ RUN sed -i 's/\r$//' /docker-entrypoint-worker.sh && chmod +x /docker-entrypoint
 
 ENV HOME=/app
 ENV PYTHONUNBUFFERED=1
+# ultralytics → albumentations: อย่าเช็กอัปเดตผ่าน HTTPS (มัก SSL verify fail ใน image ที่ไม่มี CA เต็ม)
+ENV NO_ALBUMENTATIONS_UPDATE=1
 
 USER root
 
