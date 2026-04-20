@@ -545,6 +545,27 @@
                 <mat-option value="known_only">{{ 'PIPELINES.DIALOG.FACE_KNOWN' | translate }}</mat-option>
               </mat-select>
             </mat-form-field>
+            <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+              <mat-label>{{ 'PIPELINES.DIALOG.LABEL_EVENT_LABEL_MODE' | translate }}</mat-label>
+              <mat-select formControlName="event_label_mode">
+                <mat-option value="any">{{ 'PIPELINES.DIALOG.EVENT_LABEL_ANY' | translate }}</mat-option>
+                <mat-option value="include">{{ 'PIPELINES.DIALOG.EVENT_LABEL_INCLUDE' | translate }}</mat-option>
+                <mat-option value="exclude">{{ 'PIPELINES.DIALOG.EVENT_LABEL_EXCLUDE' | translate }}</mat-option>
+              </mat-select>
+              <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_EVENT_LABEL_MODE' | translate }}</mat-hint>
+            </mat-form-field>
+            @if (advancedGroup.get('event_label_mode')?.value === 'include' || advancedGroup.get('event_label_mode')?.value === 'exclude') {
+              <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+                <mat-label>{{ 'PIPELINES.DIALOG.LABEL_EVENT_LABELS' | translate }}</mat-label>
+                <textarea
+                  matInput
+                  formControlName="event_labels_text"
+                  rows="4"
+                  [placeholder]="'PIPELINES.DIALOG.PH_EVENT_LABELS' | translate"
+                ></textarea>
+                <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_EVENT_LABELS' | translate }}</mat-hint>
+              </mat-form-field>
+            }
             <mat-form-field appearance="outline" class="w-full dense-field">
               <mat-label>{{ 'PIPELINES.DIALOG.LABEL_GLOBAL_EVT' | translate }}</mat-label>
               <input matInput type="number" formControlName="event_threshold" min="0" max="1" step="0.05" />

@@ -219,6 +219,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         event_cooldown_seconds: [
           this.cfg()['event_cooldown_seconds'] != null ? Number(this.cfg()['event_cooldown_seconds']) : 30,
         ],
+        event_label_mode: [this._initialEventLabelMode()],
+        event_labels_text: [this._eventLabelsTextFromCfg()],
         roi_enabled: [this._hasAnyRoi()],
         roi_kind: [this._initialRoiKind()],
         roi_x: [this._roiRectVal('x', 0)],
@@ -287,6 +289,32 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     if (r && typeof r[key] === 'number') return Number(r[key]);
     if (r && r[key] != null && !Number.isNaN(Number(r[key]))) return Number(r[key]);
     return fallback;
+  }
+
+  private _initialEventLabelMode(): 'any' | 'include' | 'exclude' {
+    const m = String(this.cfg()['event_label_mode'] ?? 'any').toLowerCase();
+    if (m === 'include' || m === 'exclude' || m === 'any') {
+      return m;
+    }
+    return 'any';
+  }
+
+  private _eventLabelsTextFromCfg(): string {
+    const raw = this.cfg()['event_labels'];
+    if (!Array.isArray(raw)) return '';
+    return raw
+      .map((s) => String(s).trim())
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  /** Split like backend: newlines or commas, max 50, trim. */
+  private _parseEventLabelsText(s: string): string[] {
+    return s
+      .split(/[\n,]+/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .slice(0, 50);
   }
 
   get cascadeRows(): FormArray<FormGroup> {
@@ -638,6 +666,23 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       } else {
         delete base['schedule'];
       }
+    }
+
+    delete base['event_label_mode'];
+    delete base['event_labels'];
+    const elMode = String(raw['event_label_mode'] ?? 'any').toLowerCase();
+    if (elMode === 'include' || elMode === 'exclude') {
+      const labels = this._parseEventLabelsText(String(raw['event_labels_text'] ?? ''));
+      if (!labels.length) {
+        this.saving.set(false);
+        this.toastr.warning(
+          this.translate.instant('PIPELINES.DIALOG.ERR_EVENT_LABELS_REQUIRED'),
+          this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_ERR'),
+        );
+        return;
+      }
+      base['event_label_mode'] = elMode;
+      base['event_labels'] = labels;
     }
 
     const aiConfig: Record<string, unknown> = {

@@ -109,7 +109,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── pipeline_runner.py        # RTSP capture + inference + face matching hooks
 │   │   ├── face_matcher.py           #   pgvector user match (psycopg2)
 │   │   ├── config.py                 # Worker-specific settings
-│   │   ├── utils.py                  # Frame encoding, bounding box
+│   │   ├── utils.py                  # Frame encoding, `draw_bounding_boxes` (scaled text + outline, label above/below)
 │   │   └── models/                   # AI model wrappers
 │   │       ├── yolo_detector.py      #   YOLO (ultralytics)
 │   │       └── face_recognizer.py    #   InsightFace
@@ -118,7 +118,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── seed.py                   #   Interactive superadmin creation
 │   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
 │   │   └── seed_algorithms.py        #   119 algorithm definitions
-│   ├── tests/                        # Pytest test suite (**~134** tests; รวม `test_model_files` / ROI / smart crop / pipeline health / settings test-notification / cameras list `{items,total}` ฯลฯ)
+│   ├── tests/                        # Pytest test suite (**~139** tests; รวม `test_model_files` / `event_label_mode`+`event_labels` / ROI / smart crop / pipeline health / settings test-notification / cameras list `{items,total}` ฯลฯ)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
 │   ├── Dockerfile.worker.cpu         # Worker CPU image (python:3.12-slim, no CUDA)

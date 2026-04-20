@@ -69,7 +69,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — อี
 - สถานะ mutable ใน component ใช้ **`signal()`** — หลัง subscribe ต้อง `.set()` / `.update()`
 - WebSocket: **`WebSocketService`** — reconnect แบบ exponential backoff สำหรับ pipeline stream; **`connectEvents()`** ใช้สาย events เดียว (กรอง `pipeline_id` ที่ client); **พรีวิวกล้อง** ใช้ `connectCameraPreview()` **ไม่ retry**
 - **สื่อ:** ใช้ **`app-media-player`** เป็นจุดรวม (`ws_canvas` / `html5` / `chrome_only`); พรีวิวกล้องรวมใน **`CameraStreamPreviewComponent`** (ห่อ media player); อย่าเปิด `blob:` บน `<img [src]>` สำหรับสตรีมความถี่สูง — ใช้ path ผ่าน **`drawBlobToCanvas`**
-- **Pipeline dialog**: ROI สี่เหลี่ยม / **polygon** + cascade `ai_config.models[]` + **smart crop** — รองรับ **`MAT_DIALOG_DATA`** แบบห่อ `{ pipeline, focusRoi?, defaultCameraId? }` เพื่อโฟกัสส่วน ROI หรือสร้าง pipeline พร้อมเลือกกล้อง
+- **Pipeline dialog**: ROI สี่เหลี่ยม / **polygon** + cascade `ai_config.models[]` + **smart crop** + ขั้น **Alerts** (`face_alert_mode`, **`event_label_mode` / `event_labels`**, เกณฑ์, cooldown, **ตารางเวลา schedule**) — รองรับ **`MAT_DIALOG_DATA`** แบบห่อ `{ pipeline, focusRoi?, defaultCameraId? }` เพื่อโฟกัสส่วน ROI หรือสร้าง pipeline พร้อมเลือกกล้อง
 - ข้อผิดพลาดทั่วโลก: **`GlobalErrorHandler`** + Toastr
 - เสียงแจ้งเตือน: `assets/sounds/` (เช่น `alert.mp3`)
 

@@ -185,7 +185,7 @@ retry({
 แสดงจำนวน pending events แบบ real-time ผ่าน WebSocket แทนการ poll ทุก 60s
 
 ### F4. Pipeline — Scheduler / Time-window Config
-ปัจจุบัน `ai_config` มี field `schedule` แต่ UI ยังไม่มีหน้าจอตั้งเวลาเปิด/ปิดอัตโนมัติ
+`ai_config` รองรับ `schedule` และ **Pipeline dialog ขั้น 3 (Alerts & schedule)** ตั้งวัน/เวลาได้; นอกจากนี้ยังมี **`event_label_mode` / `event_labels`** กรอง class วัตถุ (PPE) ก่อน `should_trigger_event` ฝั่ง worker
 
 ### F5. Camera — Status Indicator (Online/Offline)
 ไม่มีการแสดงสถานะ RTSP stream ว่า online หรือ offline ใน camera list

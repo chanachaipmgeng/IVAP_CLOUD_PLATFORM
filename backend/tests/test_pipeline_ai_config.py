@@ -147,3 +147,89 @@ def test_should_trigger_event_global_threshold_blocks() -> None:
         [{"label": "smoke", "confidence": 0.6, "algorithm_code": "smoke_alarm"}],
         {"event_threshold": 0.7, "models": [{"algorithm_code": "smoke_alarm"}]},
     )
+
+
+def test_should_trigger_event_include_labels() -> None:
+    cfg = {
+        "event_threshold": 0.3,
+        "event_label_mode": "include",
+        "event_labels": ["no_helmet", "no_vest"],
+    }
+    assert not should_trigger_event(
+        [{"label": "person", "confidence": 0.9, "algorithm_code": "ppe"}],
+        cfg,
+    )
+    assert should_trigger_event(
+        [{"label": "no_helmet", "confidence": 0.8, "algorithm_code": "ppe"}],
+        cfg,
+    )
+    assert should_trigger_event(
+        [{"label": "NO_VEST", "confidence": 0.8, "algorithm_code": "ppe"}],
+        cfg,
+    )
+    # Face path ignores object label list
+    assert should_trigger_event(
+        [
+            {
+                "label": "face:Unknown",
+                "confidence": 0.9,
+                "algorithm_code": "face",
+            },
+        ],
+        cfg,
+    )
+
+
+def test_should_trigger_event_exclude_labels() -> None:
+    cfg = {
+        "event_threshold": 0.3,
+        "event_label_mode": "exclude",
+        "event_labels": ["person", "helmet"],
+    }
+    assert not should_trigger_event(
+        [
+            {"label": "person", "confidence": 0.9, "algorithm_code": "ppe"},
+            {"label": "helmet", "confidence": 0.85, "algorithm_code": "ppe"},
+        ],
+        cfg,
+    )
+    assert should_trigger_event(
+        [{"label": "no_helmet", "confidence": 0.8, "algorithm_code": "ppe"}],
+        cfg,
+    )
+
+
+def test_validate_event_label_filter_include_needs_list() -> None:
+    with pytest.raises(BadRequestException) as exc:
+        validate_pipeline_ai_config(
+            {
+                "event_label_mode": "include",
+            },
+        )
+    assert "event_labels" in exc.value.detail
+
+
+def test_validate_event_label_filter_ok() -> None:
+    validate_pipeline_ai_config(
+        {
+            "event_label_mode": "include",
+            "event_labels": ["a", "b"],
+        },
+    )
+    validate_pipeline_ai_config(
+        {
+            "event_label_mode": "any",
+            "event_labels": [],
+        },
+    )
+
+
+def test_validate_event_label_filter_duplicate_rejected() -> None:
+    with pytest.raises(BadRequestException) as exc:
+        validate_pipeline_ai_config(
+            {
+                "event_label_mode": "include",
+                "event_labels": ["no_helmet", "No_Helmet"],
+            },
+        )
+    assert "duplicate" in exc.value.detail.lower()

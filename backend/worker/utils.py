@@ -300,6 +300,53 @@ def filter_detections_by_roi(
     return detections
 
 
+def _event_label_key(raw: str) -> str:
+    """Case-insensitive key for YOLO / PPE class names; strip whitespace."""
+    return (raw or "").strip().casefold()
+
+
+def _event_label_filter(
+    config: dict[str, Any],
+) -> tuple[str, set[str] | None]:
+    """
+    Returns (mode, set_or_none). ``set_or None`` is None = no object-label filtering (``any``).
+    ``include`` / ``exclude`` use a non-empty set of casefolded keys.
+    """
+    mode = str(config.get("event_label_mode") or "any").lower()
+    if mode not in ("include", "exclude"):
+        return ("any", None)
+    raw = config.get("event_labels")
+    if not isinstance(raw, list) or not raw:
+        return ("any", None)
+    keys: set[str] = set()
+    for item in raw:
+        if isinstance(item, str) and item.strip():
+            keys.add(_event_label_key(item))
+    if not keys:
+        return ("any", None)
+    return (mode, keys)
+
+
+def _object_label_allows_event(
+    raw_label: str,
+    mode: str,
+    keys: set[str] | None,
+) -> bool:
+    """For non-``face*`` detections: apply ``event_label_mode`` + ``event_labels`` when set."""
+    if mode == "any" or keys is None:
+        return True
+    k = _event_label_key(str(raw_label))
+    if not k and mode == "include":
+        return False
+    if not k and mode == "exclude":
+        return True
+    if mode == "include":
+        return k in keys
+    if mode == "exclude":
+        return k not in keys
+    return True
+
+
 def should_trigger_event(
     detections: list[dict[str, Any]],
     ai_config: dict[str, Any] | None,
@@ -311,6 +358,7 @@ def should_trigger_event(
     default_threshold = float(config.get("event_threshold", 0.5))
     per_algo = _per_algorithm_event_thresholds(config)
     alert_mode = config.get("face_alert_mode", "all")
+    label_mode, label_keys = _event_label_filter(config)
 
     for det in detections:
         conf = det.get("confidence", 0)
@@ -322,13 +370,15 @@ def should_trigger_event(
             continue
 
         label = det.get("label", "")
-        if label.startswith("face"):
+        if str(label).startswith("face"):
             if alert_mode == "unknown_only" and det.get("matched_user"):
                 continue
             if alert_mode == "known_only" and not det.get("matched_user"):
                 continue
             return True
 
+        if not _object_label_allows_event(str(label), label_mode, label_keys):
+            continue
         return True
 
     return False

@@ -108,6 +108,8 @@
 | POST | `/pipelines/{pipeline_id}/start` | ตรวจทรัพยากรแล้ว enqueue ไป worker |
 | POST | `/pipelines/{pipeline_id}/stop` |
 
+**`ai_config` ตอนสร้าง/อัปเดต (สรุป):** ตรวจโดย `validate_pipeline_ai_config` — รวม `models[]` (cascade), `roi_rect` / `roi_polygon`, `schedule`, **`event_label_mode`** (`any` / `include` / `exclude`) + **`event_labels`** (array, กรอง class วัตถุ/PPE ก่อน `should_trigger_event` ฝั่ง worker; ใบหน้าใช้ `face_alert_mode` แยก; จับคู่แบบ case-insensitive)
+
 ---
 
 ## 7. Events (`/api/v1/events`)

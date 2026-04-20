@@ -23,6 +23,10 @@ ALLOWED_CONDITIONS = frozenset({"run_only_if_person_detected"})
 
 MAX_ROI_POLYGON_POINTS = 32
 
+ALLOWED_EVENT_LABEL_MODES = frozenset({"any", "include", "exclude"})
+MAX_EVENT_LABELS = 50
+MAX_EVENT_LABEL_LEN = 128
+
 
 def _validate_roi_config(ai_config: dict[str, Any]) -> None:
     """Optional ``roi_polygon`` or ``roi_rect`` (normalized 0–1); mutually exclusive."""
@@ -113,6 +117,52 @@ def _validate_schedule_config(ai_config: dict[str, Any]) -> None:
             raise BadRequestException(detail=f"ai_config.schedule.{k} must be HH:MM format")
 
 
+def _validate_event_label_filter(ai_config: dict[str, Any]) -> None:
+    """
+    Optional per-pipeline event filter for **non-face** YOLO / object labels.
+
+    - ``event_label_mode`` = ``any`` (default if absent): same as before — any
+      non-face detection over threshold can trigger.
+    - ``include``: only those labels in ``event_labels`` can trigger.
+    - ``exclude``: any non-face label *not* in ``event_labels`` can trigger.
+    """
+    mode = ai_config.get("event_label_mode")
+    if mode is None:
+        return
+    if not isinstance(mode, str) or mode not in ALLOWED_EVENT_LABEL_MODES:
+        raise BadRequestException(
+            detail=f"ai_config.event_label_mode must be one of: {', '.join(sorted(ALLOWED_EVENT_LABEL_MODES))}",
+        )
+    if mode == "any":
+        return
+    raw = ai_config.get("event_labels")
+    if not isinstance(raw, list) or not raw:
+        raise BadRequestException(
+            detail="ai_config.event_labels is required and must be a non-empty array when event_label_mode is 'include' or 'exclude'",
+        )
+    if len(raw) > MAX_EVENT_LABELS:
+        raise BadRequestException(
+            detail=f"ai_config.event_labels cannot have more than {MAX_EVENT_LABELS} entries",
+        )
+    seen: set[str] = set()
+    for i, item in enumerate(raw):
+        if not isinstance(item, str) or not item.strip():
+            raise BadRequestException(
+                detail=f"ai_config.event_labels[{i}] must be a non-empty string",
+            )
+        s = item.strip()
+        if len(s) > MAX_EVENT_LABEL_LEN:
+            raise BadRequestException(
+                detail=f"ai_config.event_labels[{i}] exceeds maximum length {MAX_EVENT_LABEL_LEN}",
+            )
+        key = s.casefold()
+        if key in seen:
+            raise BadRequestException(
+                detail=f"ai_config.event_labels: duplicate after case-insensitive match: {s!r}",
+            )
+        seen.add(key)
+
+
 def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     """
     Raise ``BadRequestException`` if ``ai_config`` is structurally invalid.
@@ -124,6 +174,7 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
 
     _validate_roi_config(ai_config)
     _validate_schedule_config(ai_config)
+    _validate_event_label_filter(ai_config)
 
     models = ai_config.get("models")
     if models is None:

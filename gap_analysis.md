@@ -1,8 +1,8 @@
 # AI Vision Platform — Gap Analysis & Improvement Roadmap
 
-> วิเคราะห์ ณ วันที่ 2026-04-21 | Docker build ✅ สำเร็จ  
-> **Sync กับโค้ด:** อัปเดต 2026-04-21 (รอบ superadmin + AI model list + seed น้ำหนัก)  
-> **Backend tests:** รัน `cd backend && pytest tests` — ชุดปัจจุบัน **~134** tests ผ่าน (รวม `test_model_files`, settings test-notification, pipeline health, AI model stats, superadmin company usage, `GET /cameras` = `{items,total}`)
+> วิเคราะห์ ณ วันที่ 2026-04-20 | Docker build ✅ สำเร็จ  
+> **Sync กับโค้ด:** อัปเดต 2026-04-20 (superadmin/seed; **Worker** overlay; **Pipeline** `event_label_mode`+`event_labels` สำหรับ PPE/หลาย class)  
+> **Backend tests:** รัน `cd backend && pytest tests` — ชุดปัจจุบัน **~139** tests ผ่าน (รวม `test_model_files`, `event_label` filter, settings test-notification, pipeline health, AI model stats, superadmin company usage, `GET /cameras` = `{items,total}`)
 
 ---
 
@@ -22,6 +22,8 @@
 | Cameras | มุมมองการ์ด: **http/https** เล่นใน `<video>` พร้อมกันทุกใบ (`isDirectHttpPlayableStream`); **HLS `.m3u8`** ผ่าน **`hls.js`** ใน **`Html5VideoSurfaceComponent`** (`hlsMode` auto/force/off, ส่งต่อจาก **`MediaPlayerComponent`** `html5HlsMode`); RTSP บนการ์ด — แตะเปิดพรีวิว worker + ปุ่มหยุด |
 | AI / Seed | **Seed** — สร้าง `AIModel` สำหรับ **ทุกไฟล์น้ำหนัก** ใน `models/` ที่ catalog ยังไม่รวม (label อัตโนมัติ); แถวที่ชี้ไฟล์หาย = **ไม่แสดง** ใน `GET /ai-models` + `GET /superadmin/models` ผ่าน `model_files.is_ai_model_visible_in_ui` |
 | Superadmin | **POST** `/api/v1/superadmin/models` — `company_id` ไม่ส่ง/ว่าง = สร้าง **หลายแถว (ทุก company)**; แปลง `/models/…` → `/app/models_store/…`; ตอบ **201 + array**; หน้า **Global models** เลือก *All companies* หรือ company เดียว |
+| Worker / UI | สตรีม + Playground: **`draw_bounding_boxes`** (`worker/utils.py`) — ตัวหนังสือบนเฟรม**สเกลกับขนาดเฟรม** (ไม่ใช้ 0.6 คงที่), **เส้นขอบดำ + ตัวอักษรขาว**, ป้าย**เหนือหรือใต้**กรอบกันตัดขอบ; ใช้กับ live + snapshot/Playground ที่ worker วาดทับ |
+| Pipelines / Worker | **หลายคลาส (PPE):** `ai_config.event_label_mode` = `any` / `include` / `exclude` + `event_labels` — กรอง**เฉพาะ** detection แบบวัตถุ (non-`face*`) ก่อน `should_trigger_event`; ใบหน้าใช้ `face_alert_mode` — UI แก้ไขที่ Pipeline **ขั้น 3 Alerts** |
 
 ---
 

@@ -51,7 +51,7 @@ Middlewares in `app/middlewares/` are registered in `main.py` (outermost first):
 ## Utils
 
 Utility modules in `app/utils/`:
-- **`pipeline_ai_config.py`** -- Validates **`ai_config.models[]`** + top-level ROI (**`roi_rect`** xor **`roi_polygon`**), smart crop fields (**`crop_from_previous`**, `crop_padding`, …) for API + worker consistency
+- **`pipeline_ai_config.py`** -- Validates **`ai_config.models[]`** + top-level ROI (**`roi_rect`** xor **`roi_polygon`**), smart crop fields (**`crop_from_previous`**, `crop_padding`, …), **`event_label_mode`** + **`event_labels`** (include/exclude สำหรับ class วัตถุ; ใบหน้าใช้ `face_alert_mode` ฝั่ง worker) for API + worker consistency
 - `logging.py` -- JSON structured formatter + log helpers (log_request, log_response, log_error)
 - `metrics.py` -- Prometheus metric definitions (HTTP, DB, AI, WebSocket, pipeline gauges) + tracking helpers
 - `transaction.py` -- Async context managers for DB transactions and savepoints
