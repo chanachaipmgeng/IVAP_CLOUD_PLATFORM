@@ -1,12 +1,16 @@
 import csv
 import io
+import os
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+from sqlalchemy import select
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
+from app.models.event import Event
 from app.models.user import User, UserRole
 from app.schemas.vision_schema import (
     CameraCreate,
@@ -15,6 +19,7 @@ from app.schemas.vision_schema import (
     CameraPreviewStopResponse,
     CameraResponse,
     CameraUpdate,
+    RecordingChunk,
 )
 from app.services import camera_preview_service, camera_service
 
@@ -185,8 +190,16 @@ async def delete_camera(
     )
 
 
-import os
-from app.schemas.vision_schema import RecordingChunk
+def _clip_disk_path(clips_dir: str, clip_url: str) -> str | None:
+    """Map ``/clips/...`` URL to on-disk path under *clips_dir* (no path traversal)."""
+    u = (clip_url or "").strip()
+    if not u.startswith("/clips/"):
+        return None
+    rel = u.removeprefix("/clips/").lstrip("/")
+    if not rel or ".." in rel.split("/"):
+        return None
+    return os.path.normpath(os.path.join(clips_dir, rel))
+
 
 @router.get("/{camera_id}/recordings", response_model=list[RecordingChunk])
 async def get_camera_recordings(
@@ -196,14 +209,26 @@ async def get_camera_recordings(
     date: str = Query(..., description="Date in YYYY-MM-DD format"),
     company_id: UUID | None = None,
 ):
-    """Retrieve available video recordings for playback on a specific date."""
+    """Retrieve available video recordings for playback on a specific date.
+
+    Includes (1) files under ``{CLIPS_DIR}/{camera_id}/{date}/`` and (2) event clips
+    for that camera whose ``created_at`` falls on the given **UTC** calendar day —
+    worker stores event MP4s as ``/clips/{{pipeline_id}}_{{hash}}.mp4`` at repo root.
+    """
     # Verify camera exists and user has access
     await camera_service.get_camera(db, camera_id, _resolve(current_user, company_id))
-    
+
+    try:
+        day = datetime.strptime(date, "%Y-%m-%d").date()
+    except ValueError:
+        raise BadRequestException(detail="Invalid date format; use YYYY-MM-DD") from None
+
     clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
     target_dir = os.path.join(clips_dir, str(camera_id), date)
-    
-    chunks = []
+
+    chunks: list[RecordingChunk] = []
+    seen_paths: set[str] = set()
+
     if os.path.isdir(target_dir):
         for f in os.listdir(target_dir):
             if f.endswith((".mp4", ".ts", ".webm", ".mkv")):
@@ -212,22 +237,57 @@ async def get_camera_recordings(
                 try:
                     # In production, files might be named like "HH_MM_SS.mp4"
                     start_time_str = f.split(".")[0].replace("_", ":")
-                    if len(start_time_str) == 8: # Assuming HH:MM:SS
+                    if len(start_time_str) == 8:  # Assuming HH:MM:SS
                         pass
                     else:
-                        start_time_str = "00:00:00" # Fallback
+                        start_time_str = "00:00:00"  # Fallback
                 except Exception:
                     start_time_str = "00:00:00"
-                    
+
+                rel_path = f"/clips/{camera_id}/{date}/{f}"
                 chunks.append(
                     RecordingChunk(
                         filename=f,
-                        path=f"/clips/{camera_id}/{date}/{f}",
+                        path=rel_path,
                         start_time=start_time_str,
-                        size_bytes=path_stat.st_size
+                        size_bytes=path_stat.st_size,
                     )
                 )
-    
-    # Sort chunks by start time
-    chunks.sort(key=lambda x: x.start_time)
+                seen_paths.add(rel_path)
+
+    # Event clips (flat /clips/... written by worker)
+    start_dt = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+    end_dt = start_dt + timedelta(days=1)
+    ev_stmt = (
+        select(Event)
+        .where(Event.camera_id == camera_id)
+        .where(Event.clip_url.isnot(None))
+        .where(Event.created_at >= start_dt)
+        .where(Event.created_at < end_dt)
+        .order_by(Event.created_at)
+    )
+    ev_result = await db.execute(ev_stmt)
+    for ev in ev_result.scalars().all():
+        url = (ev.clip_url or "").strip()
+        if not url.startswith("/clips/"):
+            continue
+        if url in seen_paths:
+            continue
+        filename = url.rsplit("/", 1)[-1]
+        disk = _clip_disk_path(clips_dir, url)
+        size_b: int | None = None
+        if disk and os.path.isfile(disk):
+            size_b = os.path.getsize(disk)
+        start_time_str = ev.created_at.strftime("%H:%M:%S")
+        chunks.append(
+            RecordingChunk(
+                filename=filename,
+                path=url,
+                start_time=start_time_str,
+                size_bytes=size_b,
+            )
+        )
+        seen_paths.add(url)
+
+    chunks.sort(key=lambda x: (x.start_time, x.filename))
     return chunks

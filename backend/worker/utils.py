@@ -559,7 +559,10 @@ def write_clip(frames: list[np.ndarray], path: str, fps: int = 10) -> bool:
         except OSError:
             pass
         return False
-    logger.debug("write_clip: ok path=%s fourcc=%s frames=%d", path, opened_with, len(normalized))
+    if opened_with is None:
+        logger.info("write_clip: ok (ffmpeg) path=%s frames=%d fps=%d", path, len(normalized), fps)
+    else:
+        logger.debug("write_clip: ok path=%s fourcc=%s frames=%d", path, opened_with, len(normalized))
     return True
 
 
