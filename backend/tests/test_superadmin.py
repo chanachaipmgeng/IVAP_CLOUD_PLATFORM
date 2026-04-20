@@ -44,6 +44,28 @@ async def test_company_admin_cannot_access_superadmin(client: AsyncClient, compa
 
 
 @pytest.mark.asyncio
+async def test_get_company_usage_stats(client: AsyncClient, superadmin_user: User, company_admin_user: User):
+    headers = get_auth_headers(superadmin_user)
+    cid = str(company_admin_user.company_id)
+    response = await client.get(f"/api/v1/superadmin/companies/{cid}/usage", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["company_id"] == cid
+    assert "camera_count" in data
+    assert "pipeline_count" in data
+    assert "events_last_30d" in data
+    assert isinstance(data["camera_count"], int)
+
+
+@pytest.mark.asyncio
+async def test_get_company_usage_stats_not_found(client: AsyncClient, superadmin_user: User):
+    headers = get_auth_headers(superadmin_user)
+    fake = "00000000-0000-0000-0000-000000000099"
+    response = await client.get(f"/api/v1/superadmin/companies/{fake}/usage", headers=headers)
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
 async def test_list_platform_users(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
     response = await client.get("/api/v1/superadmin/users", headers=headers)

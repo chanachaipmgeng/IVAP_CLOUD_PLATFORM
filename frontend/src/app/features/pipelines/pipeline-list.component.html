@@ -146,17 +146,38 @@
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef>{{ 'PIPELINES.COL_STATUS' | translate }}</th>
           <td mat-cell *matCellDef="let row">
-            <span
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-              [class]="row.status === 'running' ? 'status-live' : 'status-offline'"
-            >
+            <div class="flex flex-col gap-1.5 items-start">
               <span
-                class="w-1.5 h-1.5 rounded-full"
-                [class]="row.status === 'running' ? 'animate-pulse-glow' : ''"
-                [style.background]="row.status === 'running' ? 'var(--accent-green)' : 'var(--accent-red)'"
-              ></span>
-              {{ row.status === 'running' ? ('PIPELINES.RUNNING' | translate) : ('PIPELINES.STOPPED' | translate) }}
-            </span>
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                [class]="row.status === 'running' ? 'status-live' : 'status-offline'"
+              >
+                <span
+                  class="w-1.5 h-1.5 rounded-full"
+                  [class]="row.status === 'running' ? 'animate-pulse-glow' : ''"
+                  [style.background]="row.status === 'running' ? 'var(--accent-green)' : 'var(--accent-red)'"
+                ></span>
+                {{ row.status === 'running' ? ('PIPELINES.RUNNING' | translate) : ('PIPELINES.STOPPED' | translate) }}
+              </span>
+              @if (row.status === 'running') {
+                @if (workerHealthy(row) === undefined) {
+                  <span class="text-[10px] px-2 py-0.5 rounded-md" style="color: var(--text-muted); background: rgba(148,163,184,0.12);">
+                    {{ 'PIPELINES.WORKER_CHECK' | translate }}
+                  </span>
+                } @else if (workerHealthy(row)) {
+                  <span class="text-[10px] px-2 py-0.5 rounded-md" style="color: var(--accent-green); background: rgba(34,197,94,0.12);">
+                    {{ 'PIPELINES.WORKER_OK' | translate }}
+                  </span>
+                } @else {
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded-md"
+                    style="color: var(--accent-orange); background: rgba(245,158,11,0.15);"
+                    [matTooltip]="'PIPELINES.WORKER_WARN' | translate"
+                  >
+                    {{ 'PIPELINES.WORKER_WARN' | translate }}
+                  </span>
+                }
+              }
+            </div>
           </td>
         </ng-container>
         <ng-container matColumnDef="actions">

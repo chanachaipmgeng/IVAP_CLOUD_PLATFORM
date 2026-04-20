@@ -58,8 +58,8 @@ loadData(): void {
 - **WebSocket Auto-Reconnect**: `WebSocketService` uses RxJS `retry` with exponential backoff (1s, 2s, 4s... up to 30s) to automatically reconnect if the connection drops.
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
-- **Advanced Analytics**: `/app/analytics` — `ngx-echarts` (**tree-shake** จาก `core/echarts/register-echarts.ts` + lazy `import()` ใน `provideEchartsCore` / export PDF), ตัวกรองวัน/pipeline/camera — โหลดสรุป **`DashboardService.getAggregates()`**; ปุ่ม **Export Excel** + **Export PDF** (`ExportService`)
-- **Playback**: `/app/playback` — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`**; **`mat-paginator`**; i18n **`PLAYBACK.*`**; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`).
+- **Advanced Analytics**: `/app/analytics` — `ngx-echarts` (**tree-shake** จาก `core/echarts/register-echarts.ts` + lazy `import()` ใน `provideEchartsCore` / export PDF + **per-chart PNG** จาก `echarts.getInstanceByDom().getDataURL()`), ตัวกรองวัน/pipeline/camera — โหลดสรุป **`DashboardService.getAggregates()`**; ปุ่ม **Export Excel** + **Export PDF** + **Export charts (PNG)** (`ExportService` / dynamic import `register-echarts`)
+- **Playback**: `/app/playback` — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`**; **`mat-paginator`**; i18n **`PLAYBACK.*`**; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`); **heatmap-style bar** ใต้ seek bar จาก events ในวันเดียวกัน
 - **Video Streaming / MJPEG Rendering (Critical)**: สตรีม pipeline / พรีวิว worker ใช้ **`app-media-player`** + **`app-ws-blob-canvas`** — ถอด JPEG ด้วย **`drawBlobToCanvas()`** (`URL.createObjectURL` + `Image` ใน util) ไม่ผูก `blob:` กับ `<img [src]>` โดยตรง (กระพริบ/รั่วหน่วยความจำ). กล้อง **browser** บนหน้า **Live** / **Face Monitor**: canvas ซ่อน + **`[drawTarget]`** ให้ `app-inline-browser-webcam-push` เพื่อเข้ารหัส JPEG โดยไม่ทับ canvas สตรีมหลัก
 - **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings (dashboard, event detail, **playback**, playground).
 
@@ -99,6 +99,7 @@ loadData(): void {
 - **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin); **`listForCompany(companyId?)`** → **`GET /ai-models`** (tenant-scoped paths for pipeline dialog + Playground; superadmin passes `company_id` query)
 - **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
 - **`superadmin-platform.service`** -- **`listPlatformUsers()`** → **`GET /superadmin/users`**; `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
+- **`setting.service`** — **`get()`**, **`testNotification()`** → **`POST /settings/test-notification`**
 - Others: auth, token, user, company, ai-model, location, pipeline, setting, **event** (`list` / `listFaces` with optional **`q`**; video wall)
 
 ## Real-time Alerts (Tenant Layout)
@@ -111,6 +112,10 @@ loadData(): void {
 5. Shows `ToastrService.warning()` + `alert.mp3` **ยกเว้น**เมื่อ URL มี **`/app/video-wall`**
 6. Badge via `[matBadge]="pendingAlarmCount()"`; ยังคงกรอง `status !== 'pending'` เมื่อมีฟิลด์ `status` จาก API-style payloads
 
+## Dashboard page (`/app/dashboard`)
+
+- **`DashboardComponent`** — subscribe **`WebSocketService.connectEvents()`**; **toastr + เสียง** (`HTMLAudioElement` / `alert.mp3`) ตาม **`detectionAlertsEnabled()`** + **`localStorage`**; ปุ่ม bell ใน header (i18n **`DASHBOARD.TOOLTIP_*`**)
+
 ## Control Flow Syntax
 
 All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
@@ -120,7 +125,7 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. **`EventDetailViewComponent`** — reusable event body (snapshot + **`<video>` clip** + metadata + payload via **`resolveApiMediaUrl()`**); opened via **`EventDetailDialogComponent`** from **event list**, **dashboard** (Alarm wall card click), and **video wall** (sidebar info button; uses **`eventResponseFromLivePayload()`** in **`event-detail-from-live.ts`** when the row came from WebSocket). CompanyDialog, LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`** except when protocol **`browser`**; **file/VOD** + **`browser`** hint + copy ingest link; **`core/utils/browser-feed`**), **`CameraPreviewDialogComponent`**, **`PipelineDialogComponent`** (cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval + **smart crop**; **ROI** สี่เหลี่ยม + **polygon canvas**; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. **`EventDetailViewComponent`** — reusable event body (snapshot + **`<video>` clip** + metadata + payload via **`resolveApiMediaUrl()`**); opened via **`EventDetailDialogComponent`** from **event list**, **dashboard** (Alarm wall card click), and **video wall** (sidebar info button; uses **`eventResponseFromLivePayload()`** in **`event-detail-from-live.ts`** when the row came from WebSocket). CompanyDialog, **`CompanyUsageDialogComponent`** (superadmin tenant usage from **`CompanyService.getUsage()`**), LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`** except when protocol **`browser`**; **file/VOD** + **`browser`** hint + copy ingest link; **`core/utils/browser-feed`**), **`CameraPreviewDialogComponent`** (also opened from **`EmapLocationComponent`** marker click), **`PipelineDialogComponent`** (inference confidence **`MatSliderModule`** + optional company default from **`SettingService.get()`** `ai_default_config`; cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval + **smart crop**; **ROI** สี่เหลี่ยม + **polygon canvas**; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (**`USERS.FACE_ENROLL_SCOPE_HINT`**; webcam or file upload for face enrollment).
 
 ## Cameras page (`/app/cameras`)
 

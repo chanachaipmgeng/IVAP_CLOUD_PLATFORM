@@ -1,7 +1,11 @@
 {
   "VIDEO_WALL": {
     "TITLE": "Video wall",
-    "SUBTITLE": "Up to 4 live streams (running pipelines only). Live events on the right — filter to wall slots or all company events.",
+    "SUBTITLE": "Choose 1×1, 2×2, or 3×3 layout (running pipelines only). Live events on the right — filter to wall slots or all company events.",
+    "LAYOUT": "Layout",
+    "LAYOUT_1x1": "1 × 1",
+    "LAYOUT_2x2": "2 × 2",
+    "LAYOUT_3x3": "3 × 3",
     "SLOT": "Pipeline {{n}}",
     "OFF": "Off",
     "EVENTS": "Live events",
@@ -102,13 +106,26 @@
     "NAME": "Name",
     "SEARCH": "Search",
     "CONFIRM": "Confirm",
-    "LOADING": "Loading..."
+    "LOADING": "Loading...",
+    "CLOSE": "Close",
+    "ERROR": "Error"
+  },
+  "ANALYTICS_PAGE": {
+    "EXPORT_PNG": "Export charts (PNG)",
+    "EXPORT_PNG_SUCCESS": "Downloaded {{count}} chart image(s).",
+    "EXPORT_PNG_EMPTY": "Charts are not ready yet. Wait for data to load.",
+    "LOAD_ERR": "Failed to load analytics.",
+    "EXPORT_PDF_SUCCESS": "PDF report generated.",
+    "EXPORT_EXCEL_SUCCESS": "Excel workbook exported."
   },
   "DASHBOARD": {
     "TITLE": "Dashboard",
     "SUBTITLE": "Overview of cameras, pipelines, events, and charts for your workspace.",
     "LAST_UPDATE": "Updated {{time}}",
     "TOOLTIP_REFRESH": "Refresh data",
+    "TOOLTIP_DETECTION_ALERTS_ON": "Detection toasts and sound: on",
+    "TOOLTIP_DETECTION_ALERTS_OFF": "Detection toasts and sound: off",
+    "ALERT_DETECTION_TITLE": "New detection",
     "BADGE_DATA_OK": "Data ready",
     "BADGE_LOAD_FAILED": "Load failed",
     "BANNER_LOAD_FAIL": "Some dashboard data could not be loaded. Check the network and try refresh.",
@@ -246,6 +263,9 @@
     "STOP": "Stop",
     "RUNNING": "Running",
     "STOPPED": "Stopped",
+    "WORKER_OK": "Worker OK",
+    "WORKER_WARN": "No worker heartbeat",
+    "WORKER_CHECK": "Checking worker…",
     "DIALOG": {
       "TITLE_CREATE": "Create pipeline",
       "TITLE_EDIT": "Edit pipeline",
@@ -262,6 +282,7 @@
       "ERR_REQUIRED_MODEL": "Select a primary model",
       "ERR_REQUIRED_ALGORITHM": "Select an algorithm for this step",
       "LABEL_INFERENCE_CONF": "Inference confidence",
+      "DEFAULT_COMPANY_CONF": "Company default (Settings → AI): {{v}}% — align the slider with this if you want tenant-wide consistency.",
       "LABEL_TARGET_FPS": "Target FPS (stream)",
       "RANGE_01": "0–1",
       "RANGE_FPS": "1–60",
@@ -392,6 +413,9 @@
   },
   "EVENTS": {
     "TITLE": "Events",
+    "LIVE_NEW_BANNER": "{{count}} new event(s) — click Refresh to load from server",
+    "LIVE_MODE": "Live prepend (add new rows at top)",
+    "REFRESH_NEW": "Refresh",
     "PLAYBACK_FILTER_HINT": "Filtered from Playback (camera and time range). Clear to see all events again.",
     "CLEAR_PLAYBACK_FILTER": "Clear playback filter",
     "FILTER_ALL_PIPELINES": "All pipelines",
@@ -418,7 +442,8 @@
     "ROLE": "Role",
     "FACE_ENROLLMENT": "Face Enrollment",
     "UPLOAD_FACE": "Upload Face Image",
-    "CAPTURE": "Capture"
+    "CAPTURE": "Capture",
+    "FACE_ENROLL_SCOPE_HINT": "Face data enrolled here is stored for this user account only. A separate “person library” for people who are not platform users would need a new data model and permissions."
   },
   "SETTINGS": {
     "TITLE": "Settings",
@@ -501,6 +526,12 @@
     "GLOBAL_MODELS": "Global AI Models",
     "UPLOAD_MODEL": "Upload Model",
     "OPEN_COMPANY_DASHBOARD": "Open company dashboard",
-    "MANAGE_MEMBERS": "Manage members / face data"
+    "MANAGE_MEMBERS": "Manage members / face data",
+    "MENU_USAGE": "Usage statistics",
+    "COMPANY_USAGE_TITLE": "Tenant usage",
+    "USAGE_CAMERAS": "Cameras",
+    "USAGE_PIPELINES": "Pipelines",
+    "USAGE_EVENTS_30D": "Events (30 days)",
+    "USAGE_LOAD_ERR": "Could not load usage statistics."
   }
 }

@@ -1,12 +1,31 @@
-<div class="flex flex-col xl:flex-row gap-4 xl:items-start">
+<div class="flex flex-col xl:flex-row gap-4 xl:items-start px-2 sm:px-0">
   <div class="flex-1 min-w-0 space-y-4">
-    <div>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'VIDEO_WALL.TITLE' | translate }}</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">{{ 'VIDEO_WALL.SUBTITLE' | translate }}</p>
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'VIDEO_WALL.TITLE' | translate }}</h1>
+        <p class="text-sm mt-1" style="color: var(--text-muted);">{{ 'VIDEO_WALL.SUBTITLE' | translate }}</p>
+      </div>
+      <div class="flex flex-col gap-1 shrink-0">
+        <span class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">
+          {{ 'VIDEO_WALL.LAYOUT' | translate }}
+        </span>
+        <mat-button-toggle-group
+          class="!rounded-lg"
+          [value]="layoutMode()"
+          (change)="setLayoutMode($event.value)"
+        >
+          <mat-button-toggle value="1x1">{{ 'VIDEO_WALL.LAYOUT_1x1' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="2x2">{{ 'VIDEO_WALL.LAYOUT_2x2' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="3x3">{{ 'VIDEO_WALL.LAYOUT_3x3' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      @for (i of [0, 1, 2, 3]; track i) {
-        <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
+    <div [class]="gridClass()">
+      @for (i of wallSlotIndices(); track i) {
+        <div
+          class="rounded-xl overflow-hidden cyber-border"
+          [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'rgba(15, 23, 42, 0.92)' : 'var(--bg-card)'"
+        >
           <div class="p-2 border-b border-gray-800">
             <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
               <mat-label>{{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}</mat-label>
@@ -44,8 +63,8 @@
   </div>
 
   <aside
-    class="w-full xl:w-80 shrink-0 rounded-xl cyber-border flex flex-col overflow-hidden"
-    style="background: var(--bg-card); max-height: min(85vh, 900px);"
+    class="w-full xl:w-80 shrink-0 rounded-xl cyber-border flex flex-col overflow-hidden max-xl:max-h-[min(52vh,560px)] xl:max-h-[min(85vh,900px)]"
+    style="background: var(--bg-card);"
   >
     <div class="p-3 border-b border-gray-800 flex flex-wrap items-center gap-2 justify-between">
       <div class="min-w-0">

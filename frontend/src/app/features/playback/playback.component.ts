@@ -28,6 +28,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 import { CameraService, RecordingChunk } from '../../core/services/camera.service';
+import { EventService } from '../../core/services/event.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse } from '../../core/models';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
@@ -83,6 +84,7 @@ export class PlaybackComponent implements OnInit {
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
   private cameraService = inject(CameraService);
+  private eventService = inject(EventService);
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
   private datePipe = inject(DatePipe);
@@ -98,6 +100,8 @@ export class PlaybackComponent implements OnInit {
   playbackCurrentSec = signal(0);
   playbackDurationSec = signal(0);
   seekDragging = signal(false);
+  /** CSS linear-gradient under the seek bar (event density for current clip window). */
+  heatmapGradient = signal('transparent');
 
   /** true เมื่อ auto-play next clip ถูก enable */
   autoPlayNext = signal(true);
@@ -393,6 +397,7 @@ export class PlaybackComponent implements OnInit {
     this.seekDragging.set(false);
     this.playbackCurrentSec.set(0);
     this.playbackDurationSec.set(0);
+    this.heatmapGradient.set('transparent');
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -429,6 +434,64 @@ export class PlaybackComponent implements OnInit {
     if (!v) return;
     const d = v.duration;
     this.playbackDurationSec.set(Number.isFinite(d) ? d : 0);
+    this._loadSeekHeatmap();
+  }
+
+  /** Map same-day events into seek-bar buckets for the current clip duration. */
+  private _loadSeekHeatmap(): void {
+    const chunk = this.selectedChunk();
+    const camId = this.filterForm.value.cameraId;
+    const dateVal = this.filterForm.value.date as Date | null | undefined;
+    const dur = this.playbackDurationSec();
+    if (!chunk || !camId || !dateVal || !Number.isFinite(dur) || dur < 1) {
+      this.heatmapGradient.set('transparent');
+      return;
+    }
+    const clipStartMs = new Date(chunk.created_at || chunk.start_time).getTime();
+    if (!Number.isFinite(clipStartMs)) {
+      this.heatmapGradient.set('transparent');
+      return;
+    }
+    const clipEndMs = clipStartMs + dur * 1000;
+    const start = new Date(dateVal.getFullYear(), dateVal.getMonth(), dateVal.getDate(), 0, 0, 0, 0);
+    const end = new Date(dateVal.getFullYear(), dateVal.getMonth(), dateVal.getDate() + 1, 0, 0, 0, 0);
+
+    this.eventService
+      .list({
+        camera_id: camId,
+        start_date: start.toISOString(),
+        end_date: end.toISOString(),
+        skip: 0,
+        limit: 500,
+      })
+      .subscribe({
+        next: (res) => {
+          const span = clipEndMs - clipStartMs;
+          if (span <= 0) {
+            this.heatmapGradient.set('transparent');
+            return;
+          }
+          const n = Math.min(96, Math.max(24, Math.ceil(dur)));
+          const buckets = new Array<number>(n).fill(0);
+          for (const ev of res.items) {
+            const t = new Date(ev.created_at).getTime();
+            if (!Number.isFinite(t) || t < clipStartMs || t > clipEndMs) continue;
+            const idx = Math.min(n - 1, Math.floor(((t - clipStartMs) / span) * n));
+            buckets[idx] += 1;
+          }
+          const max = Math.max(1, ...buckets);
+          const parts: string[] = [];
+          for (let i = 0; i < n; i++) {
+            const c = buckets[i];
+            const p0 = (i / n) * 100;
+            const p1 = ((i + 1) / n) * 100;
+            const alpha = 0.08 + 0.72 * (c / max);
+            parts.push(`rgba(239,68,68,${alpha.toFixed(3)}) ${p0}% ${p1}%`);
+          }
+          this.heatmapGradient.set(`linear-gradient(to right, ${parts.join(', ')})`);
+        },
+        error: () => this.heatmapGradient.set('transparent'),
+      });
   }
 
   onSeekPointerDown(): void {

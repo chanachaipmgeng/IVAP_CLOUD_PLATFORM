@@ -20,3 +20,16 @@ export interface CompanySettingResponse {
   created_at: string;
   updated_at: string;
 }
+
+export type NotificationTestChannel = 'line' | 'webhook' | 'email' | 'telegram' | 'discord';
+
+export interface TestNotificationRequest {
+  channel: NotificationTestChannel;
+}
+
+export interface TestNotificationResponse {
+  success: boolean;
+  channel: string;
+  latency_ms: number;
+  detail: string | null;
+}

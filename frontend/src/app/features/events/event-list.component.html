@@ -37,6 +37,23 @@
     </div>
   }
 
+  @if (pendingNewCount() > 0) {
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
+      style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: var(--text-primary);"
+    >
+      <span>{{ 'EVENTS.LIVE_NEW_BANNER' | translate: { count: pendingNewCount() } }}</span>
+      <div class="flex flex-wrap items-center gap-3">
+        <mat-slide-toggle [checked]="livePrepend()" (change)="toggleLivePrepend($event.checked)">
+          {{ 'EVENTS.LIVE_MODE' | translate }}
+        </mat-slide-toggle>
+        <button mat-flat-button type="button" class="!rounded-lg shrink-0" (click)="refreshNewFromServer()">
+          {{ 'EVENTS.REFRESH_NEW' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+
   <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-4">
     <mat-button-toggle-group
       [value]="viewMode()"

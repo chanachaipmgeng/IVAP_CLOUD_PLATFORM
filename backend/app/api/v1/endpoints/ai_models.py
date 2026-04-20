@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, Query
 from app.core.dependencies import DBSession, require_role
 from app.core.exceptions import BadRequestException
 from app.models.user import User, UserRole
-from app.schemas.vision_schema import AIModelResponse
-from app.services import camera_service
+from app.schemas.vision_schema import AIModelResponse, AIModelStatsResponse
+from app.services import ai_model_stats_service, camera_service
 
 router = APIRouter(prefix="/ai-models", tags=["AI Models"])
 
@@ -32,3 +32,15 @@ async def list_company_ai_models(
     cid = _resolve_company_id(current_user, company_id)
     models = await camera_service.list_ai_models(db, cid)
     return models
+
+
+@router.get("/{model_id}/stats", response_model=AIModelStatsResponse)
+async def get_ai_model_stats(
+    model_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+    days: int = Query(default=30, ge=1, le=365),
+):
+    cid = _resolve_company_id(current_user, company_id)
+    return await ai_model_stats_service.get_ai_model_stats(db, cid, model_id, days=days)

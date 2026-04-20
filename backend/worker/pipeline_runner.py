@@ -318,6 +318,22 @@ async def run_pipeline(
 
     stream_channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
     frame_count = 0
+
+    async def _heartbeat_periodic() -> None:
+        """Refresh Redis key even when no frames publish (browser idle, RTSP reconnect, FPS skip)."""
+        hb_key = f"ai_vision:pipeline_heartbeat:{pipeline_id}"
+        try:
+            while not stop_event.is_set():
+                try:
+                    await redis_client.set(hb_key, "1", ex=90)
+                except Exception:
+                    logger.exception("Pipeline heartbeat Redis set failed for %s", pipeline_id)
+                await asyncio.sleep(25)
+        except asyncio.CancelledError:
+            raise
+
+    hb_task: asyncio.Task[None] | None = None
+
     reconnect_attempts = 0
     max_reconnect_attempts = 10
 
@@ -333,6 +349,7 @@ async def run_pipeline(
         return cv2.imdecode(np.frombuffer(b, dtype=np.uint8), cv2.IMREAD_COLOR)
 
     try:
+        hb_task = asyncio.create_task(_heartbeat_periodic())
         if is_browser:
             feed_id = parse_browser_feed_id(rtsp_url)
             if not feed_id:
@@ -704,6 +721,10 @@ async def run_pipeline(
     except asyncio.CancelledError:
         logger.info("Pipeline %s cancelled", pipeline_id)
     finally:
+        if hb_task is not None:
+            hb_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await hb_task
         if cap is not None and cap.isOpened():
             cap.release()
         if loaded_models is not None:

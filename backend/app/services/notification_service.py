@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 from uuid import UUID
 
 import httpx
@@ -7,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings as get_app_settings
+from app.core.exceptions import BadRequestException
 from app.models.setting import CompanySetting
 from app.models.vision import Camera
 
@@ -217,3 +219,150 @@ async def notify_event(
         from app.services.notification_providers import DiscordProvider
         dc = DiscordProvider()
         await dc.send(discord_url, f"[AI Vision] {event_type}", message, image_url=snapshot_full)
+
+
+_TEST_MESSAGE = (
+    "[AI Vision] Test notification\n"
+    "This is a connectivity test from your company settings.\n"
+    "If you received this, the channel is configured correctly."
+)
+
+
+async def test_notification_channel(
+    db: AsyncSession,
+    company_id: UUID,
+    channel: str,
+) -> dict[str, object]:
+    """
+    Send a single test message on the requested channel using stored company settings.
+    Raises BadRequestException when the channel is not configured.
+    """
+    ch = (channel or "").strip().lower()
+    if ch not in {"line", "webhook", "email", "telegram", "discord"}:
+        raise BadRequestException(detail=f"Unsupported test channel: {channel!r}")
+
+    from app.services import setting_service
+
+    settings = await setting_service.get_settings(db, company_id)
+    channels = settings.notification_channels or {}
+
+    t0 = time.perf_counter()
+    latency_ms = 0.0
+
+    if ch == "line":
+        token = (settings.line_notify_token or "").strip()
+        if not token:
+            raise BadRequestException(detail="LINE Notify token is not set")
+        ok = await send_line_notify(token, _TEST_MESSAGE)
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        return {
+            "success": ok,
+            "channel": ch,
+            "latency_ms": round(latency_ms, 2),
+            "detail": None if ok else "LINE Notify API returned non-200",
+        }
+
+    if ch == "webhook":
+        url = (settings.webhook_url or "").strip()
+        if not url:
+            raise BadRequestException(detail="Webhook URL is not set")
+        ok = await send_webhook(url, {
+            "source": "ai_vision_test",
+            "message": _TEST_MESSAGE,
+            "company_id": str(company_id),
+        })
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        return {
+            "success": ok,
+            "channel": ch,
+            "latency_ms": round(latency_ms, 2),
+            "detail": None if ok else "Webhook POST did not return 2xx",
+        }
+
+    if ch == "email":
+        email_cfg = channels.get("email") if isinstance(channels.get("email"), dict) else {}
+        if not email_cfg.get("enabled"):
+            raise BadRequestException(detail="Email alerts are not enabled in notification channels")
+        raw_rcp = email_cfg.get("recipients") or []
+        if isinstance(raw_rcp, str):
+            recipients = [
+                p.strip() for p in raw_rcp.replace(";", ",").split(",") if p.strip()
+            ]
+        elif isinstance(raw_rcp, list):
+            recipients = [str(p).strip() for p in raw_rcp if str(p).strip()]
+        else:
+            recipients = []
+        if not recipients:
+            raise BadRequestException(detail="No email recipients configured")
+        app_cfg = get_app_settings()
+        if not (
+            app_cfg.SMTP_HOST
+            and app_cfg.SMTP_USER
+            and app_cfg.SMTP_PASSWORD
+        ):
+            raise BadRequestException(
+                detail="SMTP is not configured on the server (SMTP_HOST / SMTP_USER / SMTP_PASSWORD)",
+            )
+        from app.services.notification_providers import EmailProvider
+
+        provider = EmailProvider(
+            app_cfg.SMTP_HOST,
+            int(app_cfg.SMTP_PORT or 587),
+            app_cfg.SMTP_USER,
+            app_cfg.SMTP_PASSWORD,
+            from_email=app_cfg.SMTP_FROM or app_cfg.SMTP_USER,
+        )
+        r = await provider.send(
+            recipients[0],
+            "[AI Vision] Test notification",
+            _TEST_MESSAGE,
+            html_body=f"<pre>{_TEST_MESSAGE}</pre>",
+        )
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        ok = bool(r.get("success"))
+        return {
+            "success": ok,
+            "channel": ch,
+            "latency_ms": round(latency_ms, 2),
+            "detail": None if ok else str(r.get("error") or "email send failed"),
+        }
+
+    if ch == "telegram":
+        telegram_config = channels.get("telegram")
+        if not isinstance(telegram_config, dict):
+            raise BadRequestException(detail="Telegram is not configured in notification channels")
+        bot_token = telegram_config.get("bot_token")
+        chat_id = telegram_config.get("chat_id")
+        if not bot_token or not chat_id:
+            raise BadRequestException(detail="Telegram bot_token or chat_id is missing")
+        from app.services.notification_providers import TelegramProvider
+
+        tg = TelegramProvider(str(bot_token), str(chat_id))
+        r = await tg.send(str(chat_id), "[AI Vision] Test", _TEST_MESSAGE)
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        ok = bool(r.get("success"))
+        return {
+            "success": ok,
+            "channel": ch,
+            "latency_ms": round(latency_ms, 2),
+            "detail": None if ok else str(r.get("error") or "telegram API error"),
+        }
+
+    if ch == "discord":
+        discord_url = channels.get("discord_webhook_url")
+        if not discord_url or not str(discord_url).strip():
+            raise BadRequestException(detail="Discord webhook URL is not set in notification channels")
+        from app.services.notification_providers import DiscordProvider
+
+        dc = DiscordProvider()
+        r = await dc.send(str(discord_url).strip(), "[AI Vision] Test", _TEST_MESSAGE)
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        ok = bool(r.get("success"))
+        return {
+            "success": ok,
+            "channel": ch,
+            "latency_ms": round(latency_ms, 2),
+            "detail": None if ok else str(r.get("error") or "discord webhook error"),
+        }
+
+    raise BadRequestException(detail="Unsupported channel")

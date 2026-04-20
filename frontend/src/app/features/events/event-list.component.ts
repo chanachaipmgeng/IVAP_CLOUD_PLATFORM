@@ -14,6 +14,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
@@ -24,6 +25,8 @@ import { EventResponse, PipelineResponse } from '../../core/models';
 import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
 import { EventDetailDialogComponent } from './event-detail-dialog.component';
 import { TranslateModule } from '@ngx-translate/core';
+import { WebSocketService } from '../../core/services/websocket.service';
+import { TokenService } from '../../core/services/token.service';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
 function pipelineSelectLabel(p: PipelineResponse): string {
@@ -47,6 +50,7 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatSelectModule,
     MatInputModule,
     MatCheckboxModule,
+    MatSlideToggleModule,
     MatTooltipModule,
     ReactiveFormsModule,
     DatePipe,
@@ -64,6 +68,8 @@ export class EventListComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private wsService = inject(WebSocketService);
+  private tokenService = inject(TokenService);
 
   /** มี query จาก Playback — ใช้แสดงแถบแจ้ง + ปุ่มล้าง */
   playbackQueryActive = signal(false);
@@ -81,6 +87,11 @@ export class EventListComponent implements OnInit {
   filterStatus = signal<string>('');
   pipelines = signal<{ id: string; label: string }[]>([]);
   pageIndex = signal(0);
+
+  /** New detection events while this page is open (WS), matching current filters */
+  pendingNewCount = signal(0);
+  /** When on, prepend synthetic rows from WS (still increment pendingNewCount for awareness) */
+  livePrepend = signal(false);
 
   // ─── Bulk Selection ───────────────────────────────────────────────────────
   /** IDs ที่ผู้ใช้เลือก (checkbox) */
@@ -131,6 +142,113 @@ export class EventListComponent implements OnInit {
         this.pageIndex.set(0);
         this.loadEvents(0);
       });
+
+    this.wsService
+      .connectEvents()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (ev) => this._onWsEvent(ev),
+      });
+  }
+
+  refreshNewFromServer(): void {
+    this.pendingNewCount.set(0);
+    this.loadEvents(this.currentSkip);
+  }
+
+  toggleLivePrepend(checked: boolean): void {
+    this.livePrepend.set(!!checked);
+  }
+
+  private _onWsEvent(ev: Record<string, unknown>): void {
+    if (!this._wsMatchesFilters(ev)) return;
+    this.pendingNewCount.update((n) => n + 1);
+    if (this.livePrepend()) {
+      const row = this._eventFromWs(ev);
+      if (row) {
+        this.events.update((list) => {
+          const next = [row, ...list];
+          return next.slice(0, this.pageSize);
+        });
+        this.total.update((t) => t + 1);
+      }
+    }
+  }
+
+  private _wsMatchesFilters(ev: Record<string, unknown>): boolean {
+    const myCo = this.tokenService.getCompanyId();
+    const co = ev['company_id'] != null ? String(ev['company_id']).trim() : '';
+    if (myCo && co && co !== myCo) return false;
+
+    const eventType = String(ev['event_type'] ?? '');
+    if (!eventType || eventType.startsWith('PIPELINE_')) return false;
+
+    if (this.viewMode() === 'faces' && eventType !== 'face_recognition') return false;
+
+    const fp = this.filterPipelineId().trim();
+    const pid = String(ev['pipeline_id'] ?? '').trim();
+    if (fp && pid !== fp) return false;
+
+    const st = this.filterStatus().trim();
+    if (st) {
+      const rowSt = String(ev['status'] ?? 'pending').trim();
+      if (rowSt !== st) return false;
+    }
+
+    const qm = this.route.snapshot.queryParamMap;
+    const camQ = qm.get('camera_id')?.trim();
+    const camEv = ev['camera_id'] != null ? String(ev['camera_id']).trim() : '';
+    if (camQ && camEv && camEv !== camQ) return false;
+
+    const q = this.searchControl.value.trim().toLowerCase();
+    if (q) {
+      const et = eventType.toLowerCase();
+      const payload = ev['payload'];
+      let blob = et;
+      try {
+        if (payload != null && typeof payload === 'object') {
+          blob += JSON.stringify(payload).toLowerCase();
+        }
+      } catch {
+        /* ignore */
+      }
+      if (!blob.includes(q)) return false;
+    }
+
+    return true;
+  }
+
+  private _eventFromWs(ev: Record<string, unknown>): EventResponse | null {
+    const myCo = this.tokenService.getCompanyId() ?? '';
+    const pid = String(ev['pipeline_id'] ?? '').trim();
+    if (!pid) return null;
+    const ts =
+      typeof ev['timestamp'] === 'string'
+        ? (ev['timestamp'] as string)
+        : new Date().toISOString();
+    const id = `ws-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    const confRaw = ev['confidence'];
+    const confidence =
+      typeof confRaw === 'number' ? confRaw : typeof confRaw === 'string' ? Number(confRaw) : null;
+    const cam = ev['camera_id'] != null ? String(ev['camera_id']).trim() : '';
+    const pl = ev['payload'];
+    const payload =
+      pl != null && typeof pl === 'object' ? (pl as Record<string, unknown>) : null;
+    return {
+      id,
+      pipeline_id: pid,
+      camera_id: cam || null,
+      company_id: String(ev['company_id'] ?? myCo),
+      event_type: String(ev['event_type'] ?? 'event'),
+      payload,
+      snapshot_url: (ev['snapshot_url'] as string | null) ?? null,
+      clip_url: (ev['clip_url'] as string | null) ?? null,
+      confidence: Number.isFinite(confidence as number) ? (confidence as number) : null,
+      status: String(ev['status'] ?? 'pending'),
+      handled_by: null,
+      handled_at: null,
+      created_at: ts,
+    };
   }
 
   clearPlaybackQueryParams(): void {
@@ -196,6 +314,7 @@ export class EventListComponent implements OnInit {
       next: (data) => {
         this.events.set(data.items);
         this.total.set(data.total);
+        this.pendingNewCount.set(0);
         // ล้าง selection เมื่อโหลดข้อมูลใหม่
         this.selectedIds.set(new Set());
       },

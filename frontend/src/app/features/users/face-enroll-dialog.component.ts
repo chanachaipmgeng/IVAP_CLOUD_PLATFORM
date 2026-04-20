@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule } from '@ngx-translate/core';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
 import { UserResponse } from '../../core/models';
@@ -15,7 +16,15 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
 @Component({
   selector: 'app-face-enroll-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatTabsModule, MatProgressBarModule, MediaPlayerComponent],
+  imports: [
+    MatDialogModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTabsModule,
+    MatProgressBarModule,
+    MediaPlayerComponent,
+    TranslateModule,
+  ],
   template: `
     <h2 mat-dialog-title class="flex items-center gap-2">
       <mat-icon style="color: var(--accent-purple);">face</mat-icon>
@@ -23,6 +32,12 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
     </h2>
 
     <mat-dialog-content class="!min-w-[500px]">
+      <p
+        class="text-[11px] leading-relaxed rounded-lg px-3 py-2 mb-3 cyber-border"
+        style="color: var(--text-muted); background: rgba(139, 92, 246, 0.06);"
+      >
+        {{ 'USERS.FACE_ENROLL_SCOPE_HINT' | translate }}
+      </p>
       <mat-tab-group (selectedIndexChange)="onTabChange($event)">
         <!-- Tab 1: Upload -->
         <mat-tab label="อัปโหลดรูปภาพ">

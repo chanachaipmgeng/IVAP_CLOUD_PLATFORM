@@ -93,6 +93,10 @@
               <mat-icon style="color: var(--accent-purple);">groups</mat-icon>
               {{ 'SUPERADMIN.MANAGE_MEMBERS' | translate }}
             </button>
+            <button mat-menu-item type="button" (click)="openUsageDialog(row)">
+              <mat-icon style="color: var(--accent-green);">analytics</mat-icon>
+              {{ 'SUPERADMIN.MENU_USAGE' | translate }}
+            </button>
             <button mat-menu-item (click)="openDialog(row)">
               <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon> View Details
             </button>

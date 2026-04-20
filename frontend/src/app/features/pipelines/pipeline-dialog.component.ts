@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   Component,
@@ -29,14 +30,16 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
+import { MatSliderModule } from '@angular/material/slider';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { CameraService } from '../../core/services/camera.service';
 import { AIModelService } from '../../core/services/ai-model.service';
 import { AlgorithmService } from '../../core/services/algorithm.service';
 import { AuthService } from '../../core/services/auth.service';
+import { SettingService } from '../../core/services/setting.service';
 import {
   AlgorithmDefinition,
   AIModelResponse,
@@ -122,6 +125,7 @@ function advancedRoiRectCrossValidator(group: AbstractControl): ValidationErrors
   selector: 'app-pipeline-dialog',
   standalone: true,
   imports: [
+    CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -133,6 +137,7 @@ function advancedRoiRectCrossValidator(group: AbstractControl): ValidationErrors
     MatSlideToggleModule,
     MatButtonToggleModule,
     MatStepperModule,
+    MatSliderModule,
     TranslateModule,
   ],
   templateUrl: './pipeline-dialog.component.html',
@@ -160,6 +165,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   private aiModelService = inject(AIModelService);
   private algorithmService = inject(AlgorithmService);
   private authService = inject(AuthService);
+  private settingService = inject(SettingService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
   private readonly _dialogPayload = normalizePipelineDialogData(
@@ -173,6 +179,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   cameras = signal<CameraResponse[]>([]);
   models = signal<AIModelResponse[]>([]);
   algorithms = signal<AlgorithmDefinition[]>([]);
+  /** From Settings → company AI defaults (`ai_default_config.confidence_threshold`). */
+  defaultCompanyInferenceConfidence = signal<number | null>(null);
 
   @ViewChild('roiCanvasWrap') roiCanvasWrapRef?: ElementRef<HTMLDivElement>;
   @ViewChild('roiCanvas') roiCanvasRef?: ElementRef<HTMLCanvasElement>;
@@ -184,6 +192,9 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   private cfg(): Record<string, unknown> {
     return (this.data?.ai_config as Record<string, unknown> | null) ?? {};
   }
+
+  readonly formatConfidencePercent = (v: number): string =>
+    `${Math.round((Number.isFinite(v) ? v : 0) * 100)}%`;
 
   /** Nested groups for linear ``mat-stepper`` (``[stepControl]`` per step). */
   form = this.fb.group({
@@ -295,10 +306,19 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       me: this.authService.getMe(),
       cams: this.cameraService.list(),
       algs: this.algorithmService.list({ is_active: true }),
+      companySettings: this.settingService.get().pipe(catchError(() => of(null))),
     }).subscribe({
-      next: ({ me, cams, algs }) => {
+      next: ({ me, cams, algs, companySettings }) => {
         this.cameras.set(cams);
         this.algorithms.set(algs);
+        const cfg = companySettings?.ai_default_config as Record<string, unknown> | null | undefined;
+        const raw = cfg?.['confidence_threshold'];
+        if (typeof raw === 'number' && Number.isFinite(raw)) {
+          this.defaultCompanyInferenceConfidence.set(raw);
+        } else if (raw != null) {
+          const n = Number(raw);
+          if (!Number.isNaN(n)) this.defaultCompanyInferenceConfidence.set(n);
+        }
         const companyId = me.company_id ?? undefined;
         this.aiModelService.listForCompany(companyId).subscribe({
           next: (m) => this.models.set(m),

@@ -98,6 +98,26 @@ export interface AIModelResponse {
   updated_at: string;
 }
 
+export interface AIModelStatsTypeRow {
+  event_type: string;
+  count: number;
+}
+
+export interface AIModelStatsDayRow {
+  date: string;
+  count: number;
+}
+
+export interface AIModelStatsResponse {
+  model_id: string;
+  company_id: string;
+  days: number;
+  total_events: number;
+  avg_confidence: number | null;
+  events_by_day: AIModelStatsDayRow[];
+  top_event_types: AIModelStatsTypeRow[];
+}
+
 // ── Pipeline ──
 
 export interface PipelineCreate {
@@ -133,5 +153,12 @@ export interface PipelineResponse {
 export interface PipelineListResponse {
   items: PipelineResponse[];
   total: number;
+}
+
+export interface PipelineHealthResponse {
+  pipeline_id: string;
+  db_status: string;
+  worker_heartbeat: boolean;
+  healthy: boolean;
 }
 

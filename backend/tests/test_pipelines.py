@@ -16,7 +16,9 @@ async def test_list_pipelines_empty(client: AsyncClient, company_admin_user: Use
     headers = get_auth_headers(company_admin_user)
     response = await client.get("/api/v1/pipelines", headers=headers)
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+    body = response.json()
+    assert isinstance(body, dict) and body.get("items") == []
+    assert body.get("total") == 0
 
 
 @pytest.mark.asyncio
@@ -87,7 +89,7 @@ async def test_list_pipelines_includes_model_type(
     headers = get_auth_headers(company_admin_user)
     response = await client.get("/api/v1/pipelines", headers=headers)
     assert response.status_code == 200
-    rows = response.json()
+    rows = response.json()["items"]
     match = next((r for r in rows if r["id"] == str(pipe.id)), None)
     assert match is not None
     assert match.get("model_type") == "insightface"
@@ -167,3 +169,152 @@ async def test_start_pipeline_injects_company_face_threshold(
     payload = json.loads(raw)
     assert payload["action"] == "start"
     assert payload["ai_config"].get("face_threshold") == 0.77
+
+
+@pytest.mark.asyncio
+async def test_get_pipeline_health_stopped(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    from tests import conftest as conf
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="H1",
+        stream_url="rtsp://x/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="M1",
+        model_type="yolov8",
+        file_path="/tmp/x.pt",
+        version="1",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config=None,
+        status="stopped",
+        is_active=False,
+    )
+    db_session.add(cam)
+    db_session.add(mdl)
+    db_session.add(pipe)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.get(f"/api/v1/pipelines/{pipe.id}/health", headers=headers)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["db_status"] == "stopped"
+    assert data["worker_heartbeat"] is False
+    assert data["healthy"] is True
+    await conf._fake_redis.delete(f"ai_vision:pipeline_heartbeat:{pipe.id}")
+
+
+@pytest.mark.asyncio
+async def test_get_pipeline_health_running_with_redis_heartbeat(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    from tests import conftest as conf
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="H2",
+        stream_url="rtsp://x/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="M2",
+        model_type="yolov8",
+        file_path="/tmp/y.pt",
+        version="1",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config=None,
+        status="running",
+        is_active=True,
+    )
+    db_session.add(cam)
+    db_session.add(mdl)
+    db_session.add(pipe)
+    await db_session.commit()
+
+    await conf._fake_redis.set(f"ai_vision:pipeline_heartbeat:{pipe.id}", b"1")
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.get(f"/api/v1/pipelines/{pipe.id}/health", headers=headers)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["db_status"] == "running"
+    assert data["worker_heartbeat"] is True
+    assert data["healthy"] is True
+    await conf._fake_redis.delete(f"ai_vision:pipeline_heartbeat:{pipe.id}")
+
+
+@pytest.mark.asyncio
+async def test_get_pipeline_health_running_missing_heartbeat(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    from tests import conftest as conf
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="H3",
+        stream_url="rtsp://x/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="M3",
+        model_type="yolov8",
+        file_path="/tmp/z.pt",
+        version="1",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config=None,
+        status="running",
+        is_active=True,
+    )
+    db_session.add(cam)
+    db_session.add(mdl)
+    db_session.add(pipe)
+    await db_session.commit()
+
+    await conf._fake_redis.delete(f"ai_vision:pipeline_heartbeat:{pipe.id}")
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.get(f"/api/v1/pipelines/{pipe.id}/health", headers=headers)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["healthy"] is False
+    assert data["worker_heartbeat"] is False

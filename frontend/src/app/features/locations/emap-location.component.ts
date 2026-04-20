@@ -3,7 +3,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatDialog } from '@angular/material/dialog';
 import { forkJoin } from 'rxjs';
+import { CameraPreviewDialogComponent } from '../cameras/camera-preview-dialog.component';
 import { CameraResponse, LocationResponse, PipelineResponse } from '../../core/models';
 import { LocationService } from '../../core/services/location.service';
 import { CameraService } from '../../core/services/camera.service';
@@ -42,14 +44,17 @@ import { environment } from '../../../environments/environment';
         >
           <img [src]="planUrl()" alt="Floor plan" class="absolute inset-0 w-full h-full object-contain" />
           @for (cam of camerasWithPos(); track cam.id) {
-            <span
-              class="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-white shadow-lg pointer-events-none"
+            <button
+              type="button"
+              class="absolute z-10 w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white shadow-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/80 hover:scale-110 transition-transform"
               [class.animate-pulse]="highlightedCameraId() === cam.id"
               [style.left.%]="cam.map_pos_x!"
               [style.top.%]="cam.map_pos_y!"
               [style.background]="highlightedCameraId() === cam.id ? 'var(--accent-red)' : 'var(--accent-cyan)'"
               [attr.title]="cam.name"
-            ></span>
+              [attr.aria-label]="'Open preview: ' + cam.name"
+              (click)="openCameraPreview(cam); $event.stopPropagation()"
+            ></button>
           }
         </div>
       }
@@ -64,6 +69,7 @@ export class EmapLocationComponent implements OnInit {
   private authService = inject(AuthService);
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
+  private dialog = inject(MatDialog);
 
   location = signal<LocationResponse | null>(null);
   camerasWithPos = signal<CameraResponse[]>([]);
@@ -122,5 +128,13 @@ export class EmapLocationComponent implements OnInit {
           setTimeout(() => this.highlightedCameraId.set(null), 4000);
         },
       });
+  }
+
+  openCameraPreview(cam: CameraResponse): void {
+    this.dialog.open(CameraPreviewDialogComponent, {
+      width: '720px',
+      maxWidth: '96vw',
+      data: cam,
+    });
   }
 }

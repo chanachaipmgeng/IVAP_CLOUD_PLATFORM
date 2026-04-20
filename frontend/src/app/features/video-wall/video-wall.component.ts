@@ -29,7 +29,11 @@ import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 
 const MAX_EVENTS = 50;
-const WALL_SLOTS_KEY = 'ivap_video_wall_slots';
+const WALL_STATE_KEY = 'ivap_video_wall_state';
+/** Legacy: JSON array of 4 slot pipeline ids */
+const WALL_SLOTS_KEY_LEGACY = 'ivap_video_wall_slots';
+
+export type WallLayoutMode = '1x1' | '2x2' | '3x3';
 
 export interface VideoWallEventItem {
   id: number;
@@ -79,26 +83,88 @@ export class VideoWallComponent implements OnInit {
   private alertSound: HTMLAudioElement | null = null;
 
   pipelines = signal<PipelineResponse[]>([]);
+  layoutMode = signal<WallLayoutMode>('2x2');
   slotIds = signal<string[]>(['', '', '', '']);
   eventFilter = signal<'wall' | 'all'>('wall');
   wallEvents = signal<VideoWallEventItem[]>([]);
 
   activeSlotCount = computed(() => this.slotIds().filter((s) => s && String(s).trim()).length);
 
+  slotCount = computed(() => this._slotCountForLayout(this.layoutMode()));
+
+  wallSlotIndices = computed(() =>
+    Array.from({ length: this.slotCount() }, (_, i) => i),
+  );
+
+  gridClass = computed(() => {
+    switch (this.layoutMode()) {
+      case '1x1':
+        return 'grid grid-cols-1 gap-4 max-w-5xl mx-auto w-full';
+      case '3x3':
+        return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+      default:
+        return 'grid grid-cols-1 md:grid-cols-2 gap-4';
+    }
+  });
+
   private nextEventId = 0;
 
-  private saveSlots(ids: string[]): void {
-    try { localStorage.setItem(WALL_SLOTS_KEY, JSON.stringify(ids)); } catch { /* quota exceeded */ }
+  private _slotCountForLayout(m: WallLayoutMode): number {
+    if (m === '1x1') return 1;
+    if (m === '3x3') return 9;
+    return 4;
   }
 
-  private restoreSlots(): string[] {
+  private saveState(layout: WallLayoutMode, slots: string[]): void {
     try {
-      const raw = localStorage.getItem(WALL_SLOTS_KEY);
-      if (!raw) return ['', '', '', ''];
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length === 4) return parsed.map(String);
-    } catch { /* parse error */ }
-    return ['', '', '', ''];
+      localStorage.setItem(WALL_STATE_KEY, JSON.stringify({ layout, slots }));
+    } catch {
+      /* quota */
+    }
+  }
+
+  private restoreState(): { layout: WallLayoutMode; slots: string[] } {
+    try {
+      const raw = localStorage.getItem(WALL_STATE_KEY);
+      if (raw) {
+        const o = JSON.parse(raw) as { layout?: string; slots?: unknown };
+        const layout: WallLayoutMode =
+          o?.layout === '1x1' || o?.layout === '3x3' ? o.layout : '2x2';
+        const need = this._slotCountForLayout(layout);
+        let slots = Array.isArray(o?.slots) ? (o.slots as unknown[]).map((x) => String(x ?? '')) : [];
+        if (slots.length < need) {
+          slots = [...slots, ...Array(need - slots.length).fill('')];
+        }
+        if (slots.length > need) slots = slots.slice(0, need);
+        return { layout, slots };
+      }
+    } catch {
+      /* parse */
+    }
+    try {
+      const raw = localStorage.getItem(WALL_SLOTS_KEY_LEGACY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const s = parsed.map((x: unknown) => String(x ?? ''));
+          const four = [...s, '', '', '', ''].slice(0, 4);
+          return { layout: '2x2', slots: four };
+        }
+      }
+    } catch {
+      /* */
+    }
+    return { layout: '2x2', slots: ['', '', '', ''] };
+  }
+
+  setLayoutMode(mode: WallLayoutMode): void {
+    const need = this._slotCountForLayout(mode);
+    const prev = this.slotIds();
+    const next = prev.slice(0, need);
+    while (next.length < need) next.push('');
+    this.layoutMode.set(mode);
+    this.slotIds.set(next);
+    this.saveState(mode, next);
   }
 
   /** Slot dropdown: human-readable label + status. */
@@ -119,9 +185,9 @@ export class VideoWallComponent implements OnInit {
       /* no audio */
     }
 
-    // กู้คืน slot config จาก localStorage
-    const saved = this.restoreSlots();
-    this.slotIds.set(saved);
+    const st = this.restoreState();
+    this.layoutMode.set(st.layout);
+    this.slotIds.set(st.slots);
 
     this.pipelineService.list().subscribe({
       next: (rows) => {
@@ -251,7 +317,7 @@ export class VideoWallComponent implements OnInit {
     const next = [...this.slotIds()];
     next[slot] = value ?? '';
     this.slotIds.set(next);
-    this.saveSlots(next);
+    this.saveState(this.layoutMode(), next);
   }
 
   onWallSlotStreamTimedOut(): void {

@@ -1,13 +1,21 @@
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictException, NotFoundException
+from app.models.event import Event
 from app.models.setting import CompanySetting
 from app.models.tenant import Company
-from app.models.vision import AIModel
-from app.schemas.vision_schema import AIModelCreate, AIModelUpdate, CompanyCreate, CompanyUpdate
+from app.models.vision import AIModel, Camera, Pipeline
+from app.schemas.vision_schema import (
+    AIModelCreate,
+    AIModelUpdate,
+    CompanyCreate,
+    CompanyUpdate,
+    CompanyUsageStatsResponse,
+)
 
 
 async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
@@ -41,6 +49,36 @@ async def get_company(db: AsyncSession, company_id: UUID) -> Company:
     if company is None:
         raise NotFoundException(detail="Company not found")
     return company
+
+
+async def get_company_usage_stats(
+    db: AsyncSession, company_id: UUID
+) -> CompanyUsageStatsResponse:
+    await get_company(db, company_id)
+    cam_row = await db.execute(
+        select(func.count()).select_from(Camera).where(Camera.company_id == company_id)
+    )
+    camera_count = int(cam_row.scalar_one() or 0)
+    pipe_row = await db.execute(
+        select(func.count())
+        .select_from(Pipeline)
+        .join(Camera, Camera.id == Pipeline.camera_id)
+        .where(Camera.company_id == company_id)
+    )
+    pipeline_count = int(pipe_row.scalar_one() or 0)
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    ev_row = await db.execute(
+        select(func.count())
+        .select_from(Event)
+        .where(Event.company_id == company_id, Event.created_at >= since)
+    )
+    events_last_30d = int(ev_row.scalar_one() or 0)
+    return CompanyUsageStatsResponse(
+        company_id=company_id,
+        camera_count=camera_count,
+        pipeline_count=pipeline_count,
+        events_last_30d=events_last_30d,
+    )
 
 
 async def list_companies(

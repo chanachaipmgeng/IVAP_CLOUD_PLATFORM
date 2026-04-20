@@ -174,7 +174,10 @@ export class AnalyticsComponent implements OnInit {
         this.rebuildAnalyticsCharts();
       },
       error: (err) => {
-        this.toastr.error('Failed to load analytics data', 'Error');
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('ANALYTICS_PAGE.LOAD_ERR'),
+          this.translate.instant('COMMON.ERROR'),
+        );
         console.error(err);
       }
     });
@@ -220,7 +223,47 @@ export class AnalyticsComponent implements OnInit {
       subtitleLines: this._exportSubtitleLines(),
       chartSnapshots,
     });
-    this.toastr.success('PDF exported.', 'Analytics');
+    this.toastr.success(
+      this.translate.instant('ANALYTICS_PAGE.EXPORT_PDF_SUCCESS'),
+      this.translate.instant('NAV.ANALYTICS'),
+    );
+  }
+
+  async exportChartsPng(): Promise<void> {
+    const { echarts } = await import('../../core/echarts/register-echarts');
+    const stamp = this.datePipe.transform(new Date(), 'yyyyMMdd_HHmm') ?? 'export';
+    const targets: { label: string; host?: ElementRef<HTMLElement>; file: string }[] = [
+      { label: 'trend', host: this.chartTrendEl, file: `analytics_trend_${stamp}.png` },
+      { label: 'type', host: this.chartTypeEl, file: `analytics_event_type_${stamp}.png` },
+      { label: 'status', host: this.chartStatusEl, file: `analytics_event_status_${stamp}.png` },
+    ];
+    let n = 0;
+    for (const t of targets) {
+      const shot = this._chartSnapshot(echarts, t.label, t.host);
+      if (shot?.dataUrl) {
+        this._downloadDataUrl(shot.dataUrl, t.file);
+        n++;
+      }
+    }
+    if (n === 0) {
+      this.toastr.warning(
+        this.translate.instant('ANALYTICS_PAGE.EXPORT_PNG_EMPTY'),
+        this.translate.instant('NAV.ANALYTICS'),
+      );
+    } else {
+      this.toastr.success(
+        this.translate.instant('ANALYTICS_PAGE.EXPORT_PNG_SUCCESS', { count: n }),
+        this.translate.instant('NAV.ANALYTICS'),
+      );
+    }
+  }
+
+  private _downloadDataUrl(dataUrl: string, filename: string): void {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    a.rel = 'noopener';
+    a.click();
   }
 
   exportExcelReport(): void {
@@ -262,7 +305,10 @@ export class AnalyticsComponent implements OnInit {
       ],
       `analytics_report_${this.datePipe.transform(new Date(), 'yyyy-MM-dd')}`,
     );
-    this.toastr.success('Excel exported.', 'Analytics');
+    this.toastr.success(
+      this.translate.instant('ANALYTICS_PAGE.EXPORT_EXCEL_SUCCESS'),
+      this.translate.instant('NAV.ANALYTICS'),
+    );
   }
 
   private _exportFilterPeriodLine(): string {

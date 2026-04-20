@@ -4,7 +4,13 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
 from app.models.user import User, UserRole
-from app.schemas.vision_schema import PipelineCreate, PipelineListResponse, PipelineResponse, PipelineUpdate
+from app.schemas.vision_schema import (
+    PipelineCreate,
+    PipelineHealthResponse,
+    PipelineListResponse,
+    PipelineResponse,
+    PipelineUpdate,
+)
 
 from app.services import vision_service
 from app.services.redis_service import RedisService
@@ -41,6 +47,30 @@ async def list_pipelines(
     )
     return PipelineListResponse(items=items, total=total)
 
+
+
+@router.get("/{pipeline_id}/health", response_model=PipelineHealthResponse)
+async def get_pipeline_health(
+    pipeline_id: UUID,
+    db: DBSession,
+    redis_client: RedisClient,
+    current_user: CurrentUser,
+    company_id: UUID | None = None,
+):
+    p = await vision_service.get_pipeline(
+        db, pipeline_id, _resolve(current_user, company_id),
+    )
+    key = f"ai_vision:pipeline_heartbeat:{pipeline_id}"
+    raw = await redis_client.get(key)
+    worker_hb = raw is not None
+    st = p.status
+    healthy = st != "running" or worker_hb
+    return PipelineHealthResponse(
+        pipeline_id=pipeline_id,
+        db_status=st,
+        worker_heartbeat=worker_hb,
+        healthy=healthy,
+    )
 
 
 @router.get("/{pipeline_id}", response_model=PipelineResponse)

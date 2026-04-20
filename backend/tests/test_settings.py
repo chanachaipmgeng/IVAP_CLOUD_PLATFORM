@@ -1,3 +1,5 @@
+from unittest.mock import AsyncMock, patch
+
 import pytest
 from httpx import AsyncClient
 
@@ -98,3 +100,64 @@ async def test_normal_user_cannot_access_settings(client: AsyncClient, normal_us
     headers = get_auth_headers(normal_user)
     response = await client.get("/api/v1/settings", headers=headers)
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_test_notification_line_requires_token(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    r = await client.post(
+        "/api/v1/settings/test-notification",
+        headers=headers,
+        json={"channel": "line"},
+    )
+    assert r.status_code == 400
+    assert "LINE" in r.json().get("detail", "")
+
+
+@pytest.mark.asyncio
+async def test_test_notification_line_success(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={"line_notify_token": "dummy-line-token"},
+    )
+    with patch(
+        "app.services.notification_service.send_line_notify",
+        new_callable=AsyncMock,
+        return_value=True,
+    ) as mock_line:
+        r = await client.post(
+            "/api/v1/settings/test-notification",
+            headers=headers,
+            json={"channel": "line"},
+        )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["success"] is True
+    assert data["channel"] == "line"
+    assert "latency_ms" in data
+    mock_line.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_test_notification_webhook_success(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={"webhook_url": "https://hooks.example.com/x"},
+    )
+    with patch(
+        "app.services.notification_service.send_webhook",
+        new_callable=AsyncMock,
+        return_value=True,
+    ) as mock_wh:
+        r = await client.post(
+            "/api/v1/settings/test-notification",
+            headers=headers,
+            json={"channel": "webhook"},
+        )
+    assert r.status_code == 200
+    assert r.json()["success"] is True
+    mock_wh.assert_awaited_once()

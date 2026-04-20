@@ -25,6 +25,8 @@ import { ChartThemeService } from '../../core/services/chart-theme.service';
 import { ToastrService } from 'ngx-toastr';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
 
+const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -54,6 +56,11 @@ export class DashboardComponent implements OnInit {
   private chartTheme = inject(ChartThemeService);
   private translate = inject(TranslateService);
   private toastr = inject(ToastrService);
+
+  private alertSound: HTMLAudioElement | null = null;
+
+  /** Toasts + sound on new detection events (persisted). */
+  detectionAlertsEnabled = signal(true);
 
   /** true เมื่อได้รับ PIPELINE_* event ผ่าน WebSocket */
   wsLive = signal(false);
@@ -103,6 +110,19 @@ export class DashboardComponent implements OnInit {
   faceProgressPct = computed(() => Math.min(100, Math.round((this.faceEvents24h() / 200) * 100)));
 
   ngOnInit(): void {
+    try {
+      const raw = localStorage.getItem(DASH_DETECTION_ALERTS_KEY);
+      if (raw === '0') this.detectionAlertsEnabled.set(false);
+    } catch {
+      /* ignore */
+    }
+    try {
+      this.alertSound = new Audio('assets/sounds/alert.mp3');
+      this.alertSound.volume = 0.45;
+    } catch {
+      this.alertSound = null;
+    }
+
     this.loadData(true);
     interval(60_000)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -138,6 +158,7 @@ export class DashboardComponent implements OnInit {
             // Detection event from Worker — increment event counters real-time
             this.eventsToday.update((n) => n + 1);
             this.pendingEvents.update((n) => n + 1);
+            this._notifyLiveDetection(event);
           }
         },
         error: () => this.wsLive.set(false),
@@ -147,6 +168,16 @@ export class DashboardComponent implements OnInit {
 
   refresh(): void {
     this.loadData(false);
+  }
+
+  toggleDetectionAlerts(): void {
+    const next = !this.detectionAlertsEnabled();
+    this.detectionAlertsEnabled.set(next);
+    try {
+      localStorage.setItem(DASH_DETECTION_ALERTS_KEY, next ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
   }
 
   private loadData(isInitial: boolean): void {
@@ -288,6 +319,27 @@ export class DashboardComponent implements OnInit {
         },
       ],
     });
+  }
+
+  private _notifyLiveDetection(ev: Record<string, unknown>): void {
+    if (!this.detectionAlertsEnabled()) return;
+    const status = ev['status'] as string | undefined;
+    if (status && status !== 'pending') return;
+
+    const rawType = String(ev['event_type'] ?? 'event');
+    const label = translateEventType(this.translate, rawType);
+    const confidence = ev['confidence'] as number | undefined;
+    const confStr = confidence != null ? ` (${(confidence * 100).toFixed(0)}%)` : '';
+    this.toastr.warning(
+      `${label}${confStr}`,
+      this.translate.instant('DASHBOARD.ALERT_DETECTION_TITLE'),
+      { timeOut: 5500, progressBar: true },
+    );
+    try {
+      void this.alertSound?.play();
+    } catch {
+      /* autoplay blocked */
+    }
   }
 
   private buildPipelineChart(data: { status: string; count: number }[]): void {

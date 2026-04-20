@@ -61,6 +61,35 @@
                     style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
               <mat-icon class="mr-1 !text-lg">save</mat-icon> Save Notifications
             </button>
+
+            <div class="rounded-xl p-4 space-y-3" style="background: var(--bg-input); border: 1px solid var(--border-color);">
+              <p class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+                Test channels
+              </p>
+              <p class="text-xs m-0" style="color: var(--text-muted);">
+                Sends a sample message using saved settings (save first if you changed tokens). Telegram / Discord use values in <code class="text-[10px]">notification_channels</code> via API merge.
+              </p>
+              <div class="flex flex-wrap gap-2 items-center">
+                @if (testNotifying()) {
+                  <mat-spinner diameter="22" />
+                }
+                <button mat-stroked-button type="button" class="!rounded-lg"
+                        [disabled]="!!testNotifying()"
+                        (click)="testNotificationChannel('line')">Test LINE</button>
+                <button mat-stroked-button type="button" class="!rounded-lg"
+                        [disabled]="!!testNotifying()"
+                        (click)="testNotificationChannel('webhook')">Test Webhook</button>
+                <button mat-stroked-button type="button" class="!rounded-lg"
+                        [disabled]="!!testNotifying()"
+                        (click)="testNotificationChannel('email')">Test Email</button>
+                <button mat-stroked-button type="button" class="!rounded-lg"
+                        [disabled]="!!testNotifying()"
+                        (click)="testNotificationChannel('telegram')">Test Telegram</button>
+                <button mat-stroked-button type="button" class="!rounded-lg"
+                        [disabled]="!!testNotifying()"
+                        (click)="testNotificationChannel('discord')">Test Discord</button>
+              </div>
+            </div>
           </form>
         </div>
       </mat-tab>

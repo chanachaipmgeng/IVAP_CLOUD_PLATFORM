@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,13 +11,18 @@ import { MatTableModule } from '@angular/material/table';
 import { MatDialog } from '@angular/material/dialog';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingService } from '../../core/services/setting.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
-import { CompanySettingResponse, UserResponse } from '../../core/models';
+import {
+  CompanySettingResponse,
+  NotificationTestChannel,
+  UserResponse,
+} from '../../core/models';
 import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
@@ -34,6 +40,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
     MatTableModule,
     MatChipsModule,
     MatTooltipModule,
+    MatProgressSpinnerModule,
     DatePipe,
     TranslateModule,
   ],
@@ -49,6 +56,8 @@ export class SettingsComponent implements OnInit {
 
   settings = signal<CompanySettingResponse | null>(null);
   canManageApiKeys = signal(false);
+  /** Which notification test channel is currently running, or null */
+  testNotifying = signal<NotificationTestChannel | null>(null);
 
   apiKeys = signal<ApiKeyRow[]>([]);
   apiKeysLoading = signal(false);
@@ -210,6 +219,33 @@ export class SettingsComponent implements OnInit {
       .subscribe({
         next: () => this.toastr.success('AI config saved', 'Settings'),
         error: () => this.toastr.error('Failed to save AI config', 'Error'),
+      });
+  }
+
+  testNotificationChannel(channel: NotificationTestChannel): void {
+    if (this.testNotifying()) return;
+    this.testNotifying.set(channel);
+    this.settingService
+      .testNotification({ channel })
+      .pipe(finalize(() => this.testNotifying.set(null)))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.toastr.success(
+              `${res.channel}: OK (${res.latency_ms.toFixed(0)} ms)`,
+              'Test notification',
+            );
+          } else {
+            this.toastr.warning(
+              `${res.channel}: failed — ${res.detail ?? 'unknown'}`,
+              'Test notification',
+            );
+          }
+        },
+        error: (err) => {
+          const d = err.error?.detail;
+          this.toastr.error(typeof d === 'string' ? d : 'Test failed', 'Test notification');
+        },
       });
   }
 }

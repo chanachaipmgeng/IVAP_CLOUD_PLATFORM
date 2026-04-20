@@ -35,6 +35,15 @@ class CompanyResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class CompanyUsageStatsResponse(BaseModel):
+    """Aggregated tenant usage for superadmin dashboards."""
+
+    company_id: UUID
+    camera_count: int
+    pipeline_count: int
+    events_last_30d: int
+
+
 # ── Location ──
 
 class LocationCreate(BaseModel):
@@ -204,6 +213,26 @@ class AIModelResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AIModelStatsTypeRow(BaseModel):
+    event_type: str
+    count: int
+
+
+class AIModelStatsDayRow(BaseModel):
+    date: str
+    count: int
+
+
+class AIModelStatsResponse(BaseModel):
+    model_id: UUID
+    company_id: UUID
+    days: int
+    total_events: int
+    avg_confidence: float | None = None
+    events_by_day: list[AIModelStatsDayRow]
+    top_event_types: list[AIModelStatsTypeRow]
+
+
 # ── Pipeline ──
 
 class PipelineCreate(BaseModel):
@@ -240,3 +269,12 @@ class PipelineListResponse(BaseModel):
     """Paginated pipeline list — items + total count for frontend pagination."""
     items: list[PipelineResponse]
     total: int
+
+
+class PipelineHealthResponse(BaseModel):
+    """Worker liveness for a pipeline (Redis TTL key refreshed by inference loop)."""
+
+    pipeline_id: UUID
+    db_status: str
+    worker_heartbeat: bool
+    healthy: bool

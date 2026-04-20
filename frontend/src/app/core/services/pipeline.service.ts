@@ -3,7 +3,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { PipelineCreate, PipelineListResponse, PipelineResponse, PipelineUpdate } from '../models';
+import {
+  PipelineCreate,
+  PipelineHealthResponse,
+  PipelineListResponse,
+  PipelineResponse,
+  PipelineUpdate,
+} from '../models';
 
 
 @Injectable({ providedIn: 'root' })
@@ -40,6 +46,12 @@ export class PipelineService {
     let params = new HttpParams();
     if (companyId) params = params.set('company_id', companyId);
     return this.http.get<PipelineResponse>(`${this.baseUrl}/${id}`, { params });
+  }
+
+  getHealth(id: string, companyId?: string): Observable<PipelineHealthResponse> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<PipelineHealthResponse>(`${this.baseUrl}/${id}/health`, { params });
   }
 
   update(id: string, data: PipelineUpdate, companyId?: string): Observable<PipelineResponse> {

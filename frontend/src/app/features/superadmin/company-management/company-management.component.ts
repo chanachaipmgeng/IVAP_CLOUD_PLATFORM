@@ -12,6 +12,7 @@ import { ToastrService } from 'ngx-toastr';
 import { CompanyService } from '../../../core/services/company.service';
 import { CompanyResponse } from '../../../core/models';
 import { CompanyDialogComponent } from './company-dialog.component';
+import { CompanyUsageDialogComponent } from './company-usage-dialog.component';
 import { DatePipe } from '@angular/common';
 
 @Component({
@@ -62,6 +63,14 @@ export class CompanyManagementComponent implements OnInit {
 
   goTenantDashboard(companyId: string): void {
     void this.router.navigate(['/app', 'dashboard'], { queryParams: { company_id: companyId } });
+  }
+
+  openUsageDialog(company: CompanyResponse): void {
+    this.dialog.open(CompanyUsageDialogComponent, {
+      width: '520px',
+      maxWidth: '95vw',
+      data: { companyId: company.id, companyName: company.name },
+    });
   }
 
   toggleActive(company: CompanyResponse): void {

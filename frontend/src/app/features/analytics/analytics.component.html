@@ -1,4 +1,4 @@
-<div class="space-y-6">
+<div class="space-y-6 px-3 sm:px-0">
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
       <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Advanced Analytics</h1>
@@ -15,6 +15,11 @@
               class="!rounded-xl !border-gray-700 !text-gray-900"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
         <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon> Export PDF
+      </button>
+      <button mat-stroked-button type="button" (click)="exportChartsPng()" [disabled]="loading()"
+              class="!rounded-xl">
+        <mat-icon class="mr-1 !text-lg">image</mat-icon>
+        {{ 'ANALYTICS_PAGE.EXPORT_PNG' | translate }}
       </button>
     </div>
   </div>

@@ -10,10 +10,12 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
-import { filter } from 'rxjs/operators';
+import { forkJoin, interval, of } from 'rxjs';
+import { catchError, filter } from 'rxjs/operators';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
-import { PipelineResponse } from '../../core/models';
+import { PipelineHealthResponse, PipelineResponse } from '../../core/models';
+import { TokenService } from '../../core/services/token.service';
 import { PipelineDialogComponent, PipelineDialogData } from './pipeline-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
@@ -40,8 +42,11 @@ export class PipelineListComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private tokenService = inject(TokenService);
 
   pipelines = signal<PipelineResponse[]>([]);
+  /** healthy flag from GET /pipelines/{id}/health (running pipelines only) */
+  healthById = signal<Record<string, boolean>>({});
   displayedColumns = ['pipeline', 'stream', 'location', 'status', 'actions'];
 
   /** true เมื่อ WebSocket events กำลัง active — ใช้แสดง real-time indicator ใน UI */
@@ -70,6 +75,9 @@ export class PipelineListComponent implements OnInit {
   ngOnInit(): void {
     this.loadPipelines();
     this._subscribeRealtimeStatus();
+    interval(45_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshHealthForRunning(this.pipelines()));
   }
 
   /**
@@ -101,6 +109,7 @@ export class PipelineListComponent implements OnInit {
               p.id === pipelineId ? { ...p, status: newStatus } : p,
             ),
           );
+          this.refreshHealthForRunning(this.pipelines());
         },
         error: () => {
           // WebSocket หมด retry (max 10) — fallback ด้วย HTTP reload ครั้งเดียว
@@ -115,8 +124,44 @@ export class PipelineListComponent implements OnInit {
       next: (data) => {
         this.pipelines.set(data);
         this._openFromQueryParamsIfNeeded(data);
+        this.refreshHealthForRunning(data);
       },
       error: (err) => this.toastr.error(err.error?.detail || 'Failed to load pipelines', 'Error'),
+    });
+  }
+
+  workerHealthy(row: PipelineResponse): boolean | undefined {
+    if (row.status !== 'running') return undefined;
+    const m = this.healthById();
+    return m[row.id];
+  }
+
+  private refreshHealthForRunning(rows: PipelineResponse[]): void {
+    const running = rows.filter((p) => p.status === 'running');
+    if (!running.length) {
+      this.healthById.set({});
+      return;
+    }
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    forkJoin(
+      running.map((p) =>
+        this.pipelineService.getHealth(p.id, companyId).pipe(
+          catchError(() =>
+            of<PipelineHealthResponse>({
+              pipeline_id: p.id,
+              db_status: 'running',
+              worker_heartbeat: false,
+              healthy: false,
+            }),
+          ),
+        ),
+      ),
+    ).subscribe((list) => {
+      const m: Record<string, boolean> = {};
+      for (const h of list) {
+        m[String(h.pipeline_id)] = h.healthy;
+      }
+      this.healthById.set(m);
     });
   }
 

@@ -13,6 +13,7 @@ from app.schemas.vision_schema import (
     CompanyCreate,
     CompanyResponse,
     CompanyUpdate,
+    CompanyUsageStatsResponse,
 )
 from app.services import observability_service, superadmin_service, user_service
 from app.services.feature_flags import FeatureFlag, feature_flags
@@ -50,6 +51,16 @@ async def get_company(
     _: User = Depends(require_role("superadmin")),
 ):
     return await superadmin_service.get_company(db, company_id)
+
+
+@router.get("/companies/{company_id}/usage", response_model=CompanyUsageStatsResponse)
+async def get_company_usage(
+    company_id: UUID,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    """Cameras, pipelines (via cameras), and event volume in the last 30 days."""
+    return await superadmin_service.get_company_usage_stats(db, company_id)
 
 
 @router.put("/companies/{company_id}", response_model=CompanyResponse)
