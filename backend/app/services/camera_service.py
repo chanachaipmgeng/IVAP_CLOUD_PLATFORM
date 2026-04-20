@@ -22,6 +22,7 @@ from app.utils.browser_feed import (
     is_browser_protocol,
     parse_browser_feed_id,
 )
+from app.utils.model_files import is_ai_model_visible_in_ui
 
 
 def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
@@ -305,7 +306,7 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
         .where(AIModel.company_id == company_id)
         .order_by(AIModel.created_at.desc())
     )
-    models = list(result.scalars().all())
+    models = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
     if not any((m.model_type or "").lower() in _FACE_MODEL_TYPES for m in models):
         db.add(
             AIModel(
@@ -323,7 +324,7 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
             .where(AIModel.company_id == company_id)
             .order_by(AIModel.created_at.desc())
         )
-        models = list(result.scalars().all())
+        models = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
     return models
 
 

@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.utils.browser_feed import parse_browser_feed_id
 
@@ -181,13 +181,39 @@ class RecordingListResponse(BaseModel):
 
 # ── AI Model ──
 
+def _normalize_model_weight_path(p: str | None) -> str | None:
+    """
+    แมป /models/foo.pt เป็น /app/models_store/foo.pt ให้สอดคล้องกับ mount Docker.
+    ค่าใน DB มิฉะนั้น worker จะมอง path ดิบไม่เจอ
+    """
+    if p is None:
+        return None
+    s = p.strip().replace("\\", "/")
+    if s.startswith("/models/") and not s.startswith("/app/models_store"):
+        s = f"/app/models_store/{s.removeprefix('/models/').lstrip('/')}"
+    return s if s else None
+
+
 class AIModelCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     model_type: str = Field(min_length=1, max_length=50)
     file_path: str | None = None
     version: str | None = None
     config: dict[str, Any] | None = None
-    company_id: UUID
+    # None / ละ field = superadmin สร้างให้ทุก company; กำหนด = company เดียว
+    company_id: UUID | None = None
+
+    @field_validator("company_id", mode="before")
+    @classmethod
+    def _coerce_empty_company_id(cls, v) -> None | str | UUID:  # noqa: ANN001
+        if v is None or (isinstance(v, str) and v.strip() == ""):
+            return None
+        return v
+
+    @field_validator("file_path", mode="after")
+    @classmethod
+    def _normalize_path(cls, v: str | None) -> str | None:
+        return _normalize_model_weight_path(v)
 
 
 class AIModelUpdate(BaseModel):

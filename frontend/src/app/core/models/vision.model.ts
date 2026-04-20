@@ -74,7 +74,8 @@ export interface AIModelCreate {
   file_path?: string;
   version?: string;
   config?: Record<string, unknown>;
-  company_id: string;
+  /** ไม่ส่ง หรือ `null` = สร้างโมเดลให้ทุกบริษัท (superadmin) */
+  company_id?: string | null;
 }
 
 export interface AIModelUpdate {

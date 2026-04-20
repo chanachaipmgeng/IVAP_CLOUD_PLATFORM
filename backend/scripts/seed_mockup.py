@@ -13,7 +13,7 @@ Creates:
   - 4 Regular Users (2 per company)
   - 6 Locations (3 per company)
   - 8 Cameras (4 per company, mixed protocols)
-  - AI Models: YOLO weights only for files present in repo ../models; InsightFace buffalo_l; optional future weights listed in catalog but skipped until present
+  - AI Models: ทุกน้ำหนัก (`.pt`/`.pth`/`.onnx`/`.engine`) ที่มีจริงใต้ `../models/` สร้าง 1 แถว/ไฟล์; รายชื่อ **catalog** มอบ label งามเมื่อ `fname` ตรง; ไม่มีบน disc = ไม่ seed (UI กรองแถวที่ไม่มีไฟล์)
   - 8 Pipelines (4 per company; includes running face_recognition pipeline)
   - 24+ Events (incl. face_recognition samples for Events UI)
 """
@@ -71,10 +71,18 @@ _YOLO_MODEL_CATALOG: list[tuple[str, str, str, str, dict]] = [
 
 
 def _yolo_seed_rows_for_repo(existing: set[str]) -> list[tuple[str, str, str, str, dict]]:
+    """Catalog ก่อน (สวย) แล้วต่อด้วยไฟล์ใน `models/` ที่ยังไม่อยู่ใน catalog."""
     rows: list[tuple[str, str, str, str, dict]] = []
+    used: set[str] = set()
     for name, mtype, fname, ver, cfg in _YOLO_MODEL_CATALOG:
         if fname in existing:
             rows.append((name, mtype, _models_store_path(fname), ver, cfg))
+            used.add(fname)
+    for fname in sorted(existing - used):
+        suf = Path(fname).suffix.lower()
+        if suf in _MODEL_WEIGHT_SUFFIXES:
+            label = Path(fname).stem.replace("_", " ").replace("-", " ").title()
+            rows.append((f"{label} ({fname})", "yolov8", _models_store_path(fname), "1.0", {"source_file": fname}))
     return rows
 
 

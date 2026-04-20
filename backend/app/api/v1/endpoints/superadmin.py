@@ -115,7 +115,7 @@ async def get_platform_observability(
 
 # ── Global AI Model Management ──
 
-@router.post("/models", response_model=AIModelResponse, status_code=201)
+@router.post("/models", response_model=list[AIModelResponse], status_code=201)
 async def create_global_ai_model(
     data: AIModelCreate,
     db: DBSession,

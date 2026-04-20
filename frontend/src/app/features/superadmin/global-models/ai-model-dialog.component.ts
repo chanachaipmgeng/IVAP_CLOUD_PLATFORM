@@ -8,7 +8,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { AIModelService } from '../../../core/services/ai-model.service';
-import { AIModelResponse, AIModelStatsResponse } from '../../../core/models';
+import { CompanyService } from '../../../core/services/company.service';
+import { AIModelResponse, AIModelStatsResponse, CompanyResponse } from '../../../core/models';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 @Component({
@@ -41,11 +42,31 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
               <mat-option value="custom">Custom</mat-option>
             </mat-select>
           </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full">
+            <mat-label>Assign to</mat-label>
+            <mat-select formControlName="assign_company_id">
+              <mat-option [value]="''">All companies (replicate to each tenant)</mat-option>
+              @for (c of companies(); track c.id) {
+                <mat-option [value]="c.id">{{ c.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>Leave “All” to add one model row for every company.</mat-hint>
+          </mat-form-field>
         }
         <mat-form-field appearance="outline">
           <mat-label>File Path</mat-label>
-          <input matInput formControlName="file_path" placeholder="/models/model.pt" />
+          <input
+            matInput
+            formControlName="file_path"
+            placeholder="/app/models_store/fall_detection.pt"
+          />
         </mat-form-field>
+        @if (!data) {
+          <p class="text-xs m-0 -mt-2" style="color: var(--text-secondary);">
+            ใน Docker โฟลเดอร์ <code>models</code> ฝั่ง host mount ที่ <code>/app/models_store</code> ใน API/worker
+            — ใส่ <code class="text-[11px]">/models/xxx.pt</code> ก็จะแปลงอัตโนมัติ
+          </p>
+        }
         <mat-form-field appearance="outline">
           <mat-label>Version</mat-label>
           <input matInput formControlName="version" placeholder="1.0.0" />
@@ -94,15 +115,25 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 export class AIModelDialogComponent implements OnInit {
   private fb = inject(FormBuilder);
   private aiModelService = inject(AIModelService);
+  private companyService = inject(CompanyService);
   private dialogRef = inject(MatDialogRef<AIModelDialogComponent>);
   private toastr = inject(ToastrService);
   data: AIModelResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
   stats = signal<AIModelStatsResponse | null>(null);
   statsLoading = signal(false);
+  companies = signal<CompanyResponse[]>([]);
 
   ngOnInit(): void {
-    if (!this.data) return;
+    if (!this.data) {
+      this.companyService.list({ limit: 500, is_active: true }).subscribe({
+        next: (list) => this.companies.set(list),
+        error: () => {
+          this.companies.set([]);
+        },
+      });
+      return;
+    }
     this.statsLoading.set(true);
     this.aiModelService.getStats(this.data.id, this.data.company_id, 30).subscribe({
       next: (s) => {
@@ -118,6 +149,7 @@ export class AIModelDialogComponent implements OnInit {
   form = this.fb.nonNullable.group({
     name: [this.data?.name ?? '', Validators.required],
     model_type: [this.data?.model_type ?? 'yolov8', Validators.required],
+    assign_company_id: ['' as string],
     file_path: [this.data?.file_path ?? ''],
     version: [this.data?.version ?? ''],
     is_active: [this.data?.is_active ?? true],
@@ -127,13 +159,48 @@ export class AIModelDialogComponent implements OnInit {
     this.saving.set(true);
     const val = this.form.getRawValue();
 
-    const obs = this.data
-      ? this.aiModelService.update(this.data.id, { name: val.name, file_path: val.file_path || undefined, version: val.version || undefined, is_active: val.is_active })
-      : this.aiModelService.create({ name: val.name, model_type: val.model_type, file_path: val.file_path || undefined, version: val.version || undefined, company_id: '' });
+    if (this.data) {
+      this.aiModelService
+        .update(this.data.id, {
+          name: val.name,
+          file_path: val.file_path || undefined,
+          version: val.version || undefined,
+          is_active: val.is_active,
+        })
+        .subscribe({
+          next: () => {
+            this.toastr.success('Model updated', 'Success');
+            this.dialogRef.close(true);
+          },
+          error: (err: { error?: { detail?: string } }) => {
+            this.saving.set(false);
+            this.toastr.error(err.error?.detail || 'Failed to save model', 'Error');
+          },
+        });
+      return;
+    }
 
-    obs.subscribe({
-      next: () => { this.toastr.success(this.data ? 'Model updated' : 'Model created', 'Success'); this.dialogRef.close(true); },
-      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed to save model', 'Error'); },
-    });
+    this.aiModelService
+      .create({
+        name: val.name,
+        model_type: val.model_type,
+        file_path: val.file_path || undefined,
+        version: val.version || undefined,
+        company_id: val.assign_company_id?.trim() || undefined,
+      })
+      .subscribe({
+        next: (rows) => {
+          const n = rows.length;
+          this.toastr.success(
+            n > 1 ? `Created ${n} model rows (one per company).` : 'Model created',
+            'Success',
+          );
+          this.dialogRef.close(true);
+        },
+        error: (err: { error?: { detail?: string } }) => {
+          this.saving.set(false);
+          this.toastr.error(err.error?.detail || 'Failed to save model', 'Error');
+        },
+      });
   }
 }

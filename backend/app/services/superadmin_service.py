@@ -4,11 +4,12 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictException, NotFoundException
+from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
 from app.models.event import Event
 from app.models.setting import CompanySetting
 from app.models.tenant import Company
 from app.models.vision import AIModel, Camera, Pipeline
+from app.utils.model_files import is_ai_model_visible_in_ui
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelUpdate,
@@ -116,19 +117,44 @@ async def update_company(
     return company
 
 
-async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> AIModel:
-    model = AIModel(
-        company_id=data.company_id,
-        name=data.name,
-        model_type=data.model_type,
-        file_path=data.file_path,
-        version=data.version,
-        config=data.config,
-    )
-    db.add(model)
+async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> list[AIModel]:
+    """สร้าง 1 แถว (ระบุ ``company_id``) หรือหลายแถว — 1 รายต่อ 1 บริษัท เมื่อ ``company_id`` ไม่ระบุ."""
+    if data.company_id is not None:
+        m = AIModel(
+            company_id=data.company_id,
+            name=data.name,
+            model_type=data.model_type,
+            file_path=data.file_path,
+            version=data.version,
+            config=data.config,
+        )
+        db.add(m)
+        await db.flush()
+        await db.refresh(m)
+        return [m]
+
+    result = await db.execute(select(Company).order_by(Company.name))
+    companies = list(result.scalars().all())
+    if not companies:
+        raise BadRequestException(
+            detail="No companies in database. Create a company or pass company_id.",
+        )
+    out: list[AIModel] = []
+    for c in companies:
+        m = AIModel(
+            company_id=c.id,
+            name=data.name,
+            model_type=data.model_type,
+            file_path=data.file_path,
+            version=data.version,
+            config=data.config,
+        )
+        db.add(m)
+        out.append(m)
     await db.flush()
-    await db.refresh(model)
-    return model
+    for m in out:
+        await db.refresh(m)
+    return out
 
 
 async def list_all_ai_models(
@@ -137,12 +163,10 @@ async def list_all_ai_models(
     limit: int = 50,
 ) -> list[AIModel]:
     result = await db.execute(
-        select(AIModel)
-        .order_by(AIModel.created_at.desc())
-        .offset(skip)
-        .limit(limit)
+        select(AIModel).order_by(AIModel.created_at.desc())
     )
-    return list(result.scalars().all())
+    all_visible = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
+    return all_visible[skip : skip + limit]
 
 
 async def update_global_ai_model(

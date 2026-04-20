@@ -2,7 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AIModelCreate, AIModelResponse, AIModelStatsResponse, AIModelUpdate } from '../models';
+import {
+  AIModelCreate,
+  AIModelResponse,
+  AIModelStatsResponse,
+  AIModelUpdate,
+} from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class AIModelService {
@@ -25,8 +30,19 @@ export class AIModelService {
     return this.http.get<AIModelResponse[]>(this.tenantBase, { params });
   }
 
-  create(data: AIModelCreate): Observable<AIModelResponse> {
-    return this.http.post<AIModelResponse>(this.superadminBase, data);
+  /** คืน 1 รายการเมื่อส่ง `company_id` หรือ N รายการเมื่อไม่ส่ง (ทุก company) */
+  create(data: AIModelCreate): Observable<AIModelResponse[]> {
+    const body: Record<string, unknown> = {
+      name: data.name,
+      model_type: data.model_type,
+      file_path: data.file_path,
+      version: data.version,
+      config: data.config,
+    };
+    if (data.company_id != null && data.company_id !== '') {
+      body['company_id'] = data.company_id;
+    }
+    return this.http.post<AIModelResponse[]>(this.superadminBase, body);
   }
 
   update(id: string, data: AIModelUpdate): Observable<AIModelResponse> {
