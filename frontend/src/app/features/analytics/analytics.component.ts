@@ -19,7 +19,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsOption } from 'echarts';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin, finalize } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -32,6 +32,7 @@ import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, PipelineResponse } from '../../core/models';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
+import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
 
 @Component({
   selector: 'app-analytics',
@@ -59,6 +60,7 @@ export class AnalyticsComponent implements OnInit {
   private toastr = inject(ToastrService);
   private datePipe = inject(DatePipe);
   private chartTheme = inject(ChartThemeService);
+  private translate = inject(TranslateService);
 
   loading = signal(true);
   
@@ -113,6 +115,17 @@ export class AnalyticsComponent implements OnInit {
       }
       this.loadAnalyticsData();
     });
+
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.rebuildAnalyticsCharts();
+    });
+  }
+
+  /** Rebuilds ECharts options from cached filter results (used after language change). */
+  private rebuildAnalyticsCharts(): void {
+    this.buildEventChart(this.dailyData());
+    this.buildEventTypeChart(this.typeData());
+    this.buildStatusChart(this.statusData());
   }
 
   get isCustomDateRange(): boolean {
@@ -158,9 +171,7 @@ export class AnalyticsComponent implements OnInit {
         this.typeData.set(a.events_by_type);
         this.statusData.set(a.events_by_status);
 
-        this.buildEventChart(a.events_by_day);
-        this.buildEventTypeChart(a.events_by_type);
-        this.buildStatusChart(a.events_by_status);
+        this.rebuildAnalyticsCharts();
       },
       error: (err) => {
         this.toastr.error('Failed to load analytics data', 'Error');
@@ -301,12 +312,14 @@ export class AnalyticsComponent implements OnInit {
   private buildEventChart(data: EventsByDay[]): void {
     const t = this.chartTheme;
     const cyan = t.seriesCyan;
+    const yName = this.translate.instant('DASHBOARD.CHART_Y_EVENTS');
+    const seriesName = this.translate.instant('DASHBOARD.CHART_TREND_SERIES');
     this.eventChartOptions.set({
       tooltip: t.tooltipAxis(),
       xAxis: t.xAxisCategory(data.map((d) => d.date)),
-      yAxis: t.yAxisValue('Events'),
+      yAxis: t.yAxisValue(yName),
       series: [{
-        name: 'Events',
+        name: seriesName,
         type: 'line',
         smooth: true,
         data: data.map(d => d.count),
@@ -332,7 +345,7 @@ export class AnalyticsComponent implements OnInit {
         radius: ['45%', '70%'],
         data: data.map((d, i) => ({
           value: d.count,
-          name: d.event_type,
+          name: translateEventType(this.translate, d.event_type),
           itemStyle: { color: colors[i % colors.length] },
         })),
         label: { show: true, formatter: '{b}: {c} ({d}%)', ...pieChrome.label },
@@ -352,9 +365,9 @@ export class AnalyticsComponent implements OnInit {
       series: [{
         type: 'pie',
         radius: ['45%', '70%'],
-        data: data.map(d => ({
+        data: data.map((d) => ({
           value: d.count,
-          name: d.status,
+          name: translateEventStatus(this.translate, d.status),
           itemStyle: { color: statusColors[d.status] || '#334155' },
         })),
         label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },

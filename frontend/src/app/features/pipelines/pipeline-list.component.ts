@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
@@ -37,6 +37,9 @@ export class PipelineListComponent implements OnInit {
   private router = inject(Router);
   pipelines = signal<PipelineResponse[]>([]);
   displayedColumns = ['pipeline', 'stream', 'location', 'status', 'actions'];
+
+  runningCount = computed(() => this.pipelines().filter((p) => p.status === 'running').length);
+  stoppedCount = computed(() => this.pipelines().filter((p) => p.status !== 'running').length);
 
   /** Main title: camera → model, or short id if names missing. */
   primaryLabel(row: PipelineResponse): string {
@@ -102,6 +105,12 @@ export class PipelineListComponent implements OnInit {
       clearQs();
       this.openDialog(undefined, { defaultCameraId: newCam });
     }
+  }
+
+  /** Row click opens live only for running pipelines (actions column stops propagation). */
+  onPipelineRowClick(row: PipelineResponse): void {
+    if (row.status !== 'running') return;
+    void this.router.navigate(['/app', 'live', row.id], { queryParamsHandling: 'merge' });
   }
 
   openDialog(

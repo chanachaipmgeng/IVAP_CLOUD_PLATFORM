@@ -28,6 +28,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
@@ -77,6 +78,46 @@ function normalizePipelineDialogData(raw: PipelineDialogData): {
   };
 }
 
+/** Parse normalized ROI scalar from control; empty → NaN (matches save() Number coercion). */
+function _parseRoiScalar(ctrl: AbstractControl | null): number {
+  if (!ctrl) return Number.NaN;
+  const v = ctrl.value;
+  if (v === '' || v === null || v === undefined) return Number.NaN;
+  if (typeof v === 'number') return v;
+  const n = Number(String(v).trim().replace(',', '.'));
+  return n;
+}
+
+/**
+ * Cross-field ROI rectangle rules aligned with ``validate_pipeline_ai_config`` / ``_validate_roi_config``:
+ * when ROI is on and shape is rect, x,y,w,h must be numbers in [0,1], w and h strictly positive,
+ * and x+w ≤ 1, y+h ≤ 1 (same epsilon spirit as API).
+ */
+function advancedRoiRectCrossValidator(group: AbstractControl): ValidationErrors | null {
+  const g = group as FormGroup;
+  if (!g.get('roi_enabled')?.value || g.get('roi_kind')?.value !== 'rect') {
+    return null;
+  }
+  const x = _parseRoiScalar(g.get('roi_x'));
+  const y = _parseRoiScalar(g.get('roi_y'));
+  const w = _parseRoiScalar(g.get('roi_w'));
+  const h = _parseRoiScalar(g.get('roi_h'));
+  if ([x, y, w, h].some((n) => Number.isNaN(n))) {
+    return { roiRectNan: true };
+  }
+  const eps = 1e-9;
+  if (x < -eps || x > 1 + eps || y < -eps || y > 1 + eps || w < -eps || w > 1 + eps || h < -eps || h > 1 + eps) {
+    return { roiRectComponentRange: true };
+  }
+  if (w <= 0 || h <= 0) {
+    return { roiRectSize: true };
+  }
+  if (x + w > 1 + 1e-6 || y + h > 1 + 1e-6) {
+    return { roiRectOverflow: true };
+  }
+  return null;
+}
+
 @Component({
   selector: 'app-pipeline-dialog',
   standalone: true,
@@ -91,12 +132,22 @@ function normalizePipelineDialogData(raw: PipelineDialogData): {
     MatTooltipModule,
     MatSlideToggleModule,
     MatButtonToggleModule,
+    MatStepperModule,
     TranslateModule,
   ],
   templateUrl: './pipeline-dialog.component.html',
   styles: `
     :host ::ng-deep .dense-field .mat-mdc-form-field-infix {
       width: 100%;
+    }
+    :host ::ng-deep .pipeline-vertical-stepper.mat-stepper-vertical {
+      background: transparent;
+    }
+    :host ::ng-deep .pipeline-vertical-stepper .mat-step-header {
+      padding: 0.5rem 0;
+    }
+    :host ::ng-deep .pipeline-vertical-stepper .mat-stepper-vertical-line::before {
+      border-color: rgba(148, 163, 184, 0.25);
     }
   `,
 })
@@ -115,7 +166,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     inject(MAT_DIALOG_DATA) as PipelineDialogData,
   );
   data: PipelineResponse | null = this._dialogPayload.data;
-  private readonly focusRoiAfterOpen = this._dialogPayload.focusRoiAfterOpen;
+  /** Exposed for template (accordion + ROI deep-link). */
+  readonly focusRoiAfterOpen = this._dialogPayload.focusRoiAfterOpen;
   private readonly defaultCameraIdForCreate = this._dialogPayload.defaultCameraIdForCreate;
   saving = signal(false);
   cameras = signal<CameraResponse[]>([]);
@@ -124,6 +176,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
 
   @ViewChild('roiCanvasWrap') roiCanvasWrapRef?: ElementRef<HTMLDivElement>;
   @ViewChild('roiCanvas') roiCanvasRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('pipelineStepper') pipelineStepper?: MatStepper;
 
   /** Normalized vertices (0–1) for ``ai_config.roi_polygon``; max 32 (API limit). */
   roiPolygonPoints = signal<{ x: number; y: number }[]>(this._loadInitialPolygon());
@@ -132,33 +185,55 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     return (this.data?.ai_config as Record<string, unknown> | null) ?? {};
   }
 
+  /** Nested groups for linear ``mat-stepper`` (``[stepControl]`` per step). */
   form = this.fb.group({
-    camera_id: [this.data?.camera_id ?? ''],
-    model_id: [this.data?.model_id ?? ''],
-    confidence_threshold: [Number(this.cfg()['confidence_threshold']) || 0.5],
-    target_fps: [Number(this.cfg()['target_fps']) || 15],
-    face_alert_mode: [
-      (['all', 'unknown_only', 'known_only'].includes(String(this.cfg()['face_alert_mode']))
-        ? String(this.cfg()['face_alert_mode'])
-        : 'all') as 'all' | 'unknown_only' | 'known_only',
-    ],
-    event_threshold: [this.cfg()['event_threshold'] != null ? Number(this.cfg()['event_threshold']) : 0.5],
-    face_threshold: [this.cfg()['face_threshold'] != null ? Number(this.cfg()['face_threshold']) : 0.6],
-    event_cooldown_seconds: [
-      this.cfg()['event_cooldown_seconds'] != null ? Number(this.cfg()['event_cooldown_seconds']) : 30,
-    ],
-    roi_enabled: [this._hasAnyRoi()],
-    roi_kind: [this._initialRoiKind()],
-    roi_x: [this._roiRectVal('x', 0)],
-    roi_y: [this._roiRectVal('y', 0)],
-    roi_w: [this._roiRectVal('w', 1)],
-    roi_h: [this._roiRectVal('h', 1)],
-    schedule_enabled: [this._cfgSchedule('enabled', false)],
-    schedule_days: [this._cfgSchedule('days', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])],
-    schedule_time_start: [this._cfgSchedule('time_start', '00:00')],
-    schedule_time_end: [this._cfgSchedule('time_end', '23:59')],
-    cascadeRows: this.fb.array<FormGroup>([]),
+    stream: this.fb.group({
+      camera_id: [this.data?.camera_id ?? ''],
+      model_id: [this.data?.model_id ?? ''],
+      confidence_threshold: [Number(this.cfg()['confidence_threshold']) || 0.5],
+      target_fps: [Number(this.cfg()['target_fps']) || 15],
+    }),
+    detection: this.fb.group({
+      cascadeRows: this.fb.array<FormGroup>([]),
+    }),
+    advanced: this.fb.group(
+      {
+        face_alert_mode: [
+          (['all', 'unknown_only', 'known_only'].includes(String(this.cfg()['face_alert_mode']))
+            ? String(this.cfg()['face_alert_mode'])
+            : 'all') as 'all' | 'unknown_only' | 'known_only',
+        ],
+        event_threshold: [this.cfg()['event_threshold'] != null ? Number(this.cfg()['event_threshold']) : 0.5],
+        face_threshold: [this.cfg()['face_threshold'] != null ? Number(this.cfg()['face_threshold']) : 0.6],
+        event_cooldown_seconds: [
+          this.cfg()['event_cooldown_seconds'] != null ? Number(this.cfg()['event_cooldown_seconds']) : 30,
+        ],
+        roi_enabled: [this._hasAnyRoi()],
+        roi_kind: [this._initialRoiKind()],
+        roi_x: [this._roiRectVal('x', 0)],
+        roi_y: [this._roiRectVal('y', 0)],
+        roi_w: [this._roiRectVal('w', 1)],
+        roi_h: [this._roiRectVal('h', 1)],
+        schedule_enabled: [this._cfgSchedule('enabled', false)],
+        schedule_days: [this._cfgSchedule('days', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])],
+        schedule_time_start: [this._cfgSchedule('time_start', '00:00')],
+        schedule_time_end: [this._cfgSchedule('time_end', '23:59')],
+      },
+      { validators: [advancedRoiRectCrossValidator] },
+    ),
   });
+
+  get streamGroup(): FormGroup {
+    return this.form.get('stream') as FormGroup;
+  }
+
+  get detectionGroup(): FormGroup {
+    return this.form.get('detection') as FormGroup;
+  }
+
+  get advancedGroup(): FormGroup {
+    return this.form.get('advanced') as FormGroup;
+  }
 
   private _cfgSchedule(key: string, fallback: any): any {
     const s = this.cfg()['schedule'] as Record<string, unknown> | undefined;
@@ -204,15 +279,15 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   }
 
   get cascadeRows(): FormArray<FormGroup> {
-    return this.form.get('cascadeRows') as FormArray<FormGroup>;
+    return this.detectionGroup.get('cascadeRows') as FormArray<FormGroup>;
   }
 
   ngOnInit(): void {
     if (!this.data) {
-      this.form.controls.camera_id.setValidators([Validators.required]);
-      this.form.controls.model_id.setValidators([Validators.required]);
+      this.streamGroup.controls['camera_id'].setValidators([Validators.required]);
+      this.streamGroup.controls['model_id'].setValidators([Validators.required]);
       if (this.defaultCameraIdForCreate) {
-        this.form.patchValue({ camera_id: this.defaultCameraIdForCreate });
+        this.streamGroup.patchValue({ camera_id: this.defaultCameraIdForCreate });
       }
     }
 
@@ -250,10 +325,10 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       }
     }
 
-    this.form.controls.roi_enabled.valueChanges
+    this.advancedGroup.controls['roi_enabled'].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => setTimeout(() => this.redrawRoiCanvas(), 0));
-    this.form.controls.roi_kind.valueChanges
+    this.advancedGroup.controls['roi_kind'].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => setTimeout(() => this.redrawRoiCanvas(), 0));
   }
@@ -263,10 +338,13 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     setTimeout(() => this.redrawRoiCanvas(), 200);
     if (this.focusRoiAfterOpen) {
       setTimeout(() => {
+        if (this.pipelineStepper) {
+          this.pipelineStepper.selectedIndex = 2;
+        }
         const el = typeof document !== 'undefined' ? document.getElementById('pipeline-roi-section') : null;
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (!this.form.controls.roi_enabled.value) {
-          this.form.patchValue({ roi_enabled: true });
+        if (!this.advancedGroup.controls['roi_enabled'].value) {
+          this.advancedGroup.patchValue({ roi_enabled: true });
           setTimeout(() => this.redrawRoiCanvas(), 0);
         }
       }, 350);
@@ -279,7 +357,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   }
 
   onRoiCanvasClick(ev: MouseEvent): void {
-    if (!this.form.get('roi_enabled')?.value || this.form.get('roi_kind')?.value !== 'polygon') {
+    if (!this.advancedGroup.controls['roi_enabled'].value || this.advancedGroup.controls['roi_kind'].value !== 'polygon') {
       return;
     }
     const pts = this.roiPolygonPoints();
@@ -384,7 +462,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     const et = m?.['event_threshold'];
     const fb = m?.['crop_fallback'] === 'skip_step' ? 'skip_step' : 'full_frame';
     return this.fb.group({
-      algorithm_code: [String(m?.['algorithm_code'] ?? '')],
+      algorithm_code: [String(m?.['algorithm_code'] ?? '').trim(), Validators.required],
       model_type: [String(m?.['model_type'] ?? 'yolov8'), Validators.required],
       model_path: [String(m?.['model_path'] ?? '')],
       confidence: [
@@ -430,9 +508,28 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   }
 
   save(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.toastr.warning(
+        this.translate.instant('PIPELINES.DIALOG.FORM_INVALID'),
+        this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_ERR'),
+      );
+      return;
+    }
     this.saving.set(true);
-    const raw = this.form.getRawValue();
+    const nested = this.form.getRawValue() as {
+      stream: {
+        camera_id: string;
+        model_id: string;
+        confidence_threshold: number;
+        target_fps: number;
+      };
+      advanced: Record<string, unknown>;
+    };
+    const raw = {
+      ...nested.stream,
+      ...nested.advanced,
+    } as Record<string, unknown>;
     const base: Record<string, unknown> = { ...this.cfg() };
 
     const modelsPayload = this.cascadeRows.controls
@@ -486,8 +583,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
 
     delete base['roi_rect'];
     delete base['roi_polygon'];
-    if (raw.roi_enabled) {
-      if (raw.roi_kind === 'polygon') {
+    if (raw['roi_enabled']) {
+      if (raw['roi_kind'] === 'polygon') {
         const poly = this.roiPolygonPoints();
         if (poly.length < 3) {
           this.saving.set(false);
@@ -499,10 +596,10 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         }
         base['roi_polygon'] = poly.map((p) => ({ x: p.x, y: p.y }));
       } else {
-        const x = Number(raw.roi_x);
-        const y = Number(raw.roi_y);
-        const w = Number(raw.roi_w);
-        const h = Number(raw.roi_h);
+        const x = Number(raw['roi_x']);
+        const y = Number(raw['roi_y']);
+        const w = Number(raw['roi_w']);
+        const h = Number(raw['roi_h']);
         if ([x, y, w, h].every((n) => !Number.isNaN(n)) && w > 0 && h > 0 && x + w <= 1.0001 && y + h <= 1.0001) {
           base['roi_rect'] = { x, y, w, h };
         }
@@ -510,13 +607,13 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     }
     
     // Save Schedule
-    if (raw.schedule_enabled !== null && raw.schedule_enabled !== undefined) {
-      if (raw.schedule_enabled) {
+    if (raw['schedule_enabled'] !== null && raw['schedule_enabled'] !== undefined) {
+      if (raw['schedule_enabled']) {
         base['schedule'] = {
           enabled: true,
-          days: raw.schedule_days || [],
-          time_start: raw.schedule_time_start || '00:00',
-          time_end: raw.schedule_time_end || '23:59'
+          days: raw['schedule_days'] || [],
+          time_start: raw['schedule_time_start'] || '00:00',
+          time_end: raw['schedule_time_end'] || '23:59',
         };
       } else {
         delete base['schedule'];
@@ -525,19 +622,19 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
 
     const aiConfig: Record<string, unknown> = {
       ...base,
-      confidence_threshold: raw.confidence_threshold,
-      target_fps: raw.target_fps,
-      face_alert_mode: raw.face_alert_mode,
-      event_threshold: raw.event_threshold,
-      face_threshold: raw.face_threshold,
-      event_cooldown_seconds: raw.event_cooldown_seconds,
+      confidence_threshold: raw['confidence_threshold'],
+      target_fps: raw['target_fps'],
+      face_alert_mode: raw['face_alert_mode'],
+      event_threshold: raw['event_threshold'],
+      face_threshold: raw['face_threshold'],
+      event_cooldown_seconds: raw['event_cooldown_seconds'],
     };
 
     const obs = this.data
       ? this.pipelineService.update(this.data.id, { ai_config: aiConfig })
       : this.pipelineService.create({
-          camera_id: String(raw.camera_id),
-          model_id: String(raw.model_id),
+          camera_id: String(raw['camera_id']),
+          model_id: String(raw['model_id']),
           ai_config: aiConfig,
         });
 
