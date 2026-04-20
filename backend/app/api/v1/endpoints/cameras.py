@@ -1,6 +1,7 @@
 import csv
 import io
 import os
+from datetime import date as date_cls
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -20,6 +21,7 @@ from app.schemas.vision_schema import (
     CameraResponse,
     CameraUpdate,
     RecordingChunk,
+    RecordingListResponse,
 )
 from app.services import camera_preview_service, camera_service
 
@@ -190,6 +192,19 @@ async def delete_camera(
     )
 
 
+def _filesystem_chunk_sort_dt(day: date_cls, start_time_str: str) -> datetime:
+    """ใช้เรียงลำดับคลิปในโฟลเดอร์วัน — รวมวันจาก path กับเวลาจากชื่อไฟล์."""
+    try:
+        parts = start_time_str.split(":")
+        if len(parts) >= 3:
+            h, mi, sec_part = int(parts[0]), int(parts[1]), parts[2]
+            s = int(sec_part.split(".")[0])
+            return datetime(day.year, day.month, day.day, h, mi, s, tzinfo=timezone.utc)
+    except (ValueError, IndexError):
+        pass
+    return datetime(day.year, day.month, day.day, 0, 0, 0, tzinfo=timezone.utc)
+
+
 def _clip_disk_path(clips_dir: str, clip_url: str) -> str | None:
     """Map ``/clips/...`` URL to on-disk path under *clips_dir* (no path traversal)."""
     u = (clip_url or "").strip()
@@ -201,20 +216,28 @@ def _clip_disk_path(clips_dir: str, clip_url: str) -> str | None:
     return os.path.normpath(os.path.join(clips_dir, rel))
 
 
-@router.get("/{camera_id}/recordings", response_model=list[RecordingChunk])
+@router.get("/{camera_id}/recordings", response_model=RecordingListResponse)
 async def get_camera_recordings(
     camera_id: UUID,
     db: DBSession,
     current_user: CurrentUser,
-    date: str = Query(..., description="Date in YYYY-MM-DD format"),
+    date: str = Query(
+        ...,
+        description="YYYY-MM-DD — ใช้เป็นโฟลเดอร์วันสำหรับคลิป filesystem; กรอง event ตาม UTC day ถ้าไม่ส่ง start_date/end_date",
+    ),
+    start_date: datetime | None = Query(
+        default=None,
+        description="เริ่มช่วงเวลา (รวม) สำหรับคลิปจาก event — ต้องคู่กับ end_date",
+    ),
+    end_date: datetime | None = Query(
+        default=None,
+        description="สิ้นสุดช่วงเวลา (ไม่รวม) สำหรับคลิปจาก event — ต้องคู่กับ start_date",
+    ),
+    skip: int = Query(0, ge=0, description="Offset หลังรวมรายการและเรียงแล้ว"),
+    limit: int = Query(50, ge=1, le=500, description="จำนวนรายการต่อหน้า"),
     company_id: UUID | None = None,
 ):
-    """Retrieve available video recordings for playback on a specific date.
-
-    Includes (1) files under ``{CLIPS_DIR}/{camera_id}/{date}/`` and (2) event clips
-    for that camera whose ``created_at`` falls on the given **UTC** calendar day —
-    worker stores event MP4s as ``/clips/{{pipeline_id}}_{{hash}}.mp4`` at repo root.
-    """
+    """รายการคลิปสำหรับ Playback: ไฟล์ในโฟลเดอร์วัน + คลิปจาก events (รองรับช่วงเวลาจาก client)."""
     # Verify camera exists and user has access
     await camera_service.get_camera(db, camera_id, _resolve(current_user, company_id))
 
@@ -223,10 +246,21 @@ async def get_camera_recordings(
     except ValueError:
         raise BadRequestException(detail="Invalid date format; use YYYY-MM-DD") from None
 
+    if (start_date is None) ^ (end_date is None):
+        raise BadRequestException(detail="start_date and end_date must be sent together")
+
+    if start_date is not None and end_date is not None:
+        if end_date <= start_date:
+            raise BadRequestException(detail="end_date must be after start_date")
+        ev_start, ev_end = start_date, end_date
+    else:
+        ev_start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+        ev_end = ev_start + timedelta(days=1)
+
     clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
     target_dir = os.path.join(clips_dir, str(camera_id), date)
 
-    chunks: list[RecordingChunk] = []
+    rows: list[tuple[datetime, RecordingChunk]] = []
     seen_paths: set[str] = set()
 
     if os.path.isdir(target_dir):
@@ -235,35 +269,31 @@ async def get_camera_recordings(
                 file_path = os.path.join(target_dir, f)
                 path_stat = os.stat(file_path)
                 try:
-                    # In production, files might be named like "HH_MM_SS.mp4"
                     start_time_str = f.split(".")[0].replace("_", ":")
-                    if len(start_time_str) == 8:  # Assuming HH:MM:SS
-                        pass
-                    else:
-                        start_time_str = "00:00:00"  # Fallback
+                    if len(start_time_str) != 8:
+                        start_time_str = "00:00:00"
                 except Exception:
                     start_time_str = "00:00:00"
 
                 rel_path = f"/clips/{camera_id}/{date}/{f}"
-                chunks.append(
-                    RecordingChunk(
-                        filename=f,
-                        path=rel_path,
-                        start_time=start_time_str,
-                        size_bytes=path_stat.st_size,
-                    )
+                sort_dt = _filesystem_chunk_sort_dt(day, start_time_str)
+                chunk = RecordingChunk(
+                    filename=f,
+                    path=rel_path,
+                    start_time=start_time_str,
+                    size_bytes=path_stat.st_size,
+                    source="filesystem",
+                    created_at=None,
                 )
+                rows.append((sort_dt, chunk))
                 seen_paths.add(rel_path)
 
-    # Event clips (flat /clips/... written by worker)
-    start_dt = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
-    end_dt = start_dt + timedelta(days=1)
     ev_stmt = (
         select(Event)
         .where(Event.camera_id == camera_id)
         .where(Event.clip_url.isnot(None))
-        .where(Event.created_at >= start_dt)
-        .where(Event.created_at < end_dt)
+        .where(Event.created_at >= ev_start)
+        .where(Event.created_at < ev_end)
         .order_by(Event.created_at)
     )
     ev_result = await db.execute(ev_stmt)
@@ -279,15 +309,21 @@ async def get_camera_recordings(
         if disk and os.path.isfile(disk):
             size_b = os.path.getsize(disk)
         start_time_str = ev.created_at.strftime("%H:%M:%S")
-        chunks.append(
-            RecordingChunk(
-                filename=filename,
-                path=url,
-                start_time=start_time_str,
-                size_bytes=size_b,
-            )
+        chunk = RecordingChunk(
+            filename=filename,
+            path=url,
+            start_time=start_time_str,
+            size_bytes=size_b,
+            source="event",
+            event_id=ev.id,
+            event_type=ev.event_type,
+            created_at=ev.created_at,
         )
+        rows.append((ev.created_at, chunk))
         seen_paths.add(url)
 
-    chunks.sort(key=lambda x: (x.start_time, x.filename))
-    return chunks
+    rows.sort(key=lambda t: (t[0], t[1].filename))
+    chunks = [c for _, c in rows]
+    total = len(chunks)
+    page = chunks[skip : skip + limit]
+    return RecordingListResponse(items=page, total=total)

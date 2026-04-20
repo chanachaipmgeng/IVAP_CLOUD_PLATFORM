@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Self
+from typing import Any, Literal, Self
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
@@ -151,6 +151,17 @@ class RecordingChunk(BaseModel):
     end_time: str | None = None
     duration_seconds: float | None = None
     size_bytes: int | None = None
+    #: ``filesystem`` = ไฟล์ใต้ ``{camera_id}/{date}/`` — ``event`` = คลิปจากเหตุการณ์ (worker แบบ flat ``/clips/...``)
+    source: Literal["filesystem", "event"] = "filesystem"
+    event_id: UUID | None = None
+    event_type: str | None = None
+    created_at: datetime | None = None
+
+
+class RecordingListResponse(BaseModel):
+    """Paginated list for playback UI."""
+    items: list[RecordingChunk]
+    total: int
 
 
 # ── AI Model ──

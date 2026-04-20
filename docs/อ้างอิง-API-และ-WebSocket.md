@@ -90,7 +90,7 @@
 | POST | `/cameras/{camera_id}/stream-upload` | อัปโหลดไฟล์วิดีโอ (multipart) ไป volume **`camera_streams`** แล้วตั้ง `stream_url` เป็น path ที่ Worker อ่านได้ — ใช้คู่กับ `protocol=file` |
 | POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol` (รวมใน schema กับ `browser` แต่ **`protocol=browser` → 400** — ไม่รองรับ Worker/OpenCV; ใช้หน้า ingest); superadmin ต้องมี `?company_id=`; rate limit 15/min |
 | POST | `/cameras/preview/{session_id}/stop` | หยุด session — ตอบ **200** + JSON `{ "stopped": true, "preview_session_id": "..." }`; ไม่มี session → **404** |
-| GET | `/cameras/{camera_id}/recordings` | **NVR Playback** — รายการวิดีโอคลิป (`.mp4`) ที่บันทึกไว้ในพื้นที่จัดเก็บ; query: `date` (YYYY-MM-DD); คืนค่ารายการ **`RecordingChunk`** สำหรับเปรียบเทียบกับ timeline บน UI |
+| GET | `/cameras/{camera_id}/recordings` | **Playback** — คืน **`RecordingListResponse`** (`items`: `RecordingChunk[]`, `total`); query บังคับ `date` (YYYY-MM-DD สำหรับโฟลเดอร์ไฟล์); ทางเลือก `start_date` + `end_date` (ISO 8601 คู่กัน) กรองคลิปจาก event ให้ตรงกับปฏิทินเครื่อง; `skip`, `limit` (1–500); แต่ละรายการมี `source` (`filesystem` \| `event`), `event_id`, `event_type`, `created_at` (เมื่อเป็น event) |
 
 
 รายละเอียดการเลือก URL (MediaMTX / RTSP / HLS / WebRTC) ดู **[กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)**
@@ -114,8 +114,8 @@
 
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** ที่ DB สร้างจาก `payload` แบบ persisted; ลดการ `cast(payload)` ต่อแถว — migration **007** + ดัชนี `pg_trgm`), `skip`, `limit` |
-| GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query เดียวกับด้านบน (รวม **`q`**) ยกเว้นไม่ต้องส่ง `event_type` (เซิร์ฟเวอร์บังคับประเภทใบหน้า) |
+| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, **`camera_id`** (UUID), `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** ที่ DB สร้างจาก `payload` แบบ persisted; ลดการ `cast(payload)` ต่อแถว — migration **007** + ดัชนี `pg_trgm`), `skip`, `limit` |
+| GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query เดียวกับด้านบน (รวม **`camera_id`**, **`q`**) ยกเว้นไม่ต้องส่ง `event_type` (เซิร์ฟเวอร์บังคับประเภทใบหน้า) |
 | GET | `/events/pending-count` | จำนวนอีเวนต์ค้าง (badge แดชบอร์ด) |
 | GET | `/events/{event_id}` |
 | PUT | `/events/{event_id}/handle` | อัปเดตสถานะ handled/dismissed ฯลฯ |

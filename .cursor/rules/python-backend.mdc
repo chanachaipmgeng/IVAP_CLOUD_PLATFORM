@@ -21,7 +21,7 @@ Endpoints delegate to service functions. No business logic in routers.
 - **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id); **`upload_floor_plan()`** → disk under **`FLOOR_PLAN_DIR`**, sets **`map_image_url`**
-- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin); list **`q`** filter ใช้ **`Event.payload_text.ilike`** (generated column)
+- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin); **`list_events`** — optional **`camera_id`** UUID, **`q`** filter ใช้ **`Event.payload_text.ilike`** (generated column)
 - `setting_service.py` -- Company notification/AI config; **`update_notification_settings`** merge **`notification_channels`** แทนการทับทั้งก้อน
 - `superadmin_service.py` -- Company management + global AI models
 - **`observability_service.py`** -- **`get_redis_observability()`** for **`GET /superadmin/observability`**
@@ -70,6 +70,8 @@ Utility modules in `app/utils/`:
 ## Camera Model
 
 Camera uses `stream_url` + `protocol` (**rtsp/rtmp/http/gb28181/file/browser** — Pydantic patterns in `vision_schema.py`). **`app/utils/browser_feed.py`** parses `browser://` URLs. Batch import via `POST /cameras/batch` accepts CSV.
+
+**Playback recordings:** `GET /cameras/{camera_id}/recordings` in **`api/v1/endpoints/cameras.py`** — response **`RecordingListResponse`** (`items` + `total`); **`RecordingChunk`** includes **`source`** (`filesystem` \| `event`), **`event_id`**, **`event_type`**, **`created_at`**; query **`date`** (folder day), optional paired **`start_date`/`end_date`** (ISO) for event clip time window, **`skip`/`limit`** (1–500).
 
 ## Event Model
 

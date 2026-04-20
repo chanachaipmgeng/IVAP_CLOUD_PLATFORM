@@ -73,13 +73,14 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
 │   │   │   ├── cameras/              #   Camera management + grid preview (`embedInCard`), `file`/`browser` ingest `/app/cameras/ingest/:feedId`
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop (ROI polygon + cascade smart crop in dialog)
-│   │   │   ├── events/               #   Event history + Excel/PDF export
+│   │   │   ├── events/               #   Event history + `q` / optional `camera_id` + date query from Playback + Excel/PDF export
 │   │   │   ├── users/                #   User management + face enroll dialog + face-enrollment page
 │   │   │   ├── face-monitor/         #   Pipeline WS via `app-media-player` + face event log (UI chrome aligned with Live)
 │   │   │   ├── live-stream/          #   `/app/live/:pipelineId` — `app-media-player` WS + route snapshot id + browser offscreen ingest
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys tab (+ api-key-created dialog)
 │   │   │   ├── video-wall/           #   Multi-pipeline grid + realtime event sidebar
+│   │   │   ├── playback/             #   `GET /cameras/.../recordings`, `resolveApiMediaUrl`, i18n `PLAYBACK.*`, paginator, link to `/app/events`
 │   │   │   └── ai-studio/            #   AI Studio (Playground image+video, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4
 │   ├── Dockerfile                    # Angular build + Nginx serve
@@ -249,14 +250,14 @@ pytest -v
 | `/superadmin/feature-flags` | auth + superadmin  | Feature flags toggles    |
 | `/app/dashboard`              | auth + tenant      | Dashboard (face events 24h; ECharts via **`ChartThemeService`**) |
 | `/app/analytics`              | auth + tenant      | Advanced Analytics + Excel/PDF export |
-| `/app/playback`               | auth + tenant      | NVR playback + seek timeline |
+| `/app/playback`               | auth + tenant      | Playback — `GET /cameras/{id}/recordings` (`RecordingListResponse`), local-day `start_date`/`end_date`, paginator, **`resolveApiMediaUrl`** for clips, i18n `PLAYBACK.*`, links to `/app/events` + download |
 | `/app/video-wall`             | auth + tenant      | Multi-pipeline wall + per-slot loading |
 | `/app/locations`              | auth + tenant      | Location list            |
 | `/app/cameras`                | auth + tenant      | Camera list (search / protocol / status filters) |
 | `/app/cameras/ingest/:feedId` | auth + tenant      | Browser camera JPEG → WS ingest |
 | `/app/pipelines`              | auth + tenant      | Pipeline list            |
 | `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
-| `/app/events`                 | auth + tenant      | Event history (All / Face + filters + **`q`** keyword) |
+| `/app/events`                 | auth + tenant      | Event history (All / Face + filters + **`q`**); optional URL query **`camera_id`**, **`start_date`**, **`end_date`** (from Playback) |
 | `/app/users`                  | auth + tenant      | User management (superadmin needs `?company_id=`) |
 | `/app/users/:id/face`         | auth + tenant      | Face enrollment (page; superadmin: add `?company_id=`) |
 | `/app/face-monitor`           | auth + tenant      | Face monitor (stream+log)|
@@ -332,7 +333,9 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 
 **Camera preview (no pipeline):** `POST /api/v1/cameras/preview/start` → WebSocket `/api/v1/ws/camera-preview/{session_id}?token=...` → `POST /api/v1/cameras/preview/{session_id}/stop` returns `{ "stopped": true, "preview_session_id": "..." }`. Requires inference **worker** running; stream URL must be reachable **from the worker** (not only from the browser). See `docs/กล้อง-พรีวิวและ-URL-สตรีม.md` (Thai).
 
-**Events list:** `GET /api/v1/events` supports optional **`q`** (keyword on `event_type` + payload text). **`GET /api/v1/events/faces`** — same filters including **`q`** (face events only).
+**Playback clips:** `GET /api/v1/cameras/{camera_id}/recordings` returns **`RecordingListResponse`** (`items`, `total`). Query: required **`date`** (YYYY-MM-DD, filesystem folder day); optional paired **`start_date`** / **`end_date`** (ISO 8601) to align **event** clips with the browser calendar day; **`skip`**, **`limit`** (1–500). Each **`RecordingChunk`** may include **`source`** (`filesystem` \| `event`), **`event_id`**, **`event_type`**, **`created_at`**.
+
+**Events list:** `GET /api/v1/events` supports optional **`camera_id`** (UUID), **`q`** (keyword on `event_type` + **`payload_text`**), and date range filters. **`GET /api/v1/events/faces`** — same filters including **`camera_id`** and **`q`** (face events only).
 
 ### AI Studio
 
@@ -390,7 +393,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Dashboard Analytics** -- `/dashboard/summary`, events-by-day/type/status aggregate endpoints for charts; **shared ECharts styling** via `ChartThemeService` (same tokens as Analytics)
 - **Advanced Analytics** -- Dedicated `/app/analytics` page with custom date ranges, multi-filter support (pipeline/camera), and detailed trend/distribution charts via ECharts
 - **Pipeline Scheduling** -- Time-based AI activation (days, start/end time) to reduce false alerts during business/off hours; validated via `schedule_config`
-- **Video Playback (NVR)** -- Recorded chunks (`.mp4`) with calendar + camera list; **seek bar** and skip ±5s/±10s controls
+- **Playback** -- Calendar + camera list; lists **filesystem** chunks under `{clips}/{camera_id}/{date}/` plus **event** clips (`/clips/...`) in the selected time window; **`resolveApiMediaUrl`** for `<video>`; **seek** + ±5s/±10s; paginator; deep-link to **Events** with query params
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
 - **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with Redis caching
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
@@ -408,8 +411,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **AI Studio: Model Playground** -- Upload image/video (or webcam frame); **inference runs on inference worker** (Redis queue + shared `playground` volume with API)
 - **AI Studio: Dataset Manager** -- Create datasets, upload training images with multi-file support
 - **AI Studio: Training Center** -- Launch YOLO fine-tuning jobs with progress tracking, cancel support, and auto-deployment of trained models
-- **Video Recordings** -- Automated recording of AI event clips with pre/post-buffer; accessible via **Playback** module
-- **NVR Management** -- Scans local disk storage for video chunks and presents them in a chronological timeline view
+- **Event clip files** -- Worker writes pre/post-buffer MP4s for detections (`clip_pre_seconds` / `clip_post_seconds`); paths stored on **`events.clip_url`**; listed on **Playback** together with any manual/VOD files under the per-day folder
 
 ## UI Design System (Cyber Dark SOC)
 

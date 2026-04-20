@@ -58,6 +58,7 @@ async def list_events(
     db: AsyncSession,
     company_id: UUID | None,
     pipeline_id: UUID | None = None,
+    camera_id: UUID | None = None,
     event_type: str | None = None,
     status: str | None = None,
     start_date: datetime | None = None,
@@ -77,6 +78,9 @@ async def list_events(
     query = query.where(not_(Event.event_type.startswith("PIPELINE_")))
     count_query = count_query.where(not_(Event.event_type.startswith("PIPELINE_")))
 
+    if camera_id:
+        query = query.where(Event.camera_id == camera_id)
+        count_query = count_query.where(Event.camera_id == camera_id)
     if pipeline_id:
         query = query.where(Event.pipeline_id == pipeline_id)
         count_query = count_query.where(Event.pipeline_id == pipeline_id)

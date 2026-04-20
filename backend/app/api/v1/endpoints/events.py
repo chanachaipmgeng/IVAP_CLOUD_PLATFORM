@@ -23,6 +23,7 @@ async def list_events(
     current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
     pipeline_id: UUID | None = Query(default=None),
+    camera_id: UUID | None = Query(default=None, description="Filter by camera UUID"),
     event_type: str | None = Query(default=None),
     status: str | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
@@ -33,11 +34,17 @@ async def list_events(
 ):
     resolved = _resolve(current_user, company_id)
     events, total = await event_service.list_events(
-        db, company_id=resolved, pipeline_id=pipeline_id,
-        event_type=event_type, status=status,
-        start_date=start_date, end_date=end_date,
+        db,
+        company_id=resolved,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+        event_type=event_type,
+        status=status,
+        start_date=start_date,
+        end_date=end_date,
         q=q,
-        skip=skip, limit=limit,
+        skip=skip,
+        limit=limit,
     )
     return EventListResponse(items=events, total=total)
 
@@ -48,6 +55,7 @@ async def list_face_events(
     current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
     pipeline_id: UUID | None = Query(default=None),
+    camera_id: UUID | None = Query(default=None, description="Filter by camera UUID"),
     status: str | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
     end_date: datetime | None = Query(default=None),
@@ -61,6 +69,7 @@ async def list_face_events(
         db,
         company_id=resolved,
         pipeline_id=pipeline_id,
+        camera_id=camera_id,
         event_type="face_recognition",
         status=status,
         start_date=start_date,

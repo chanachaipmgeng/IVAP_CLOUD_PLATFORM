@@ -1,4 +1,12 @@
-import { Component, DestroyRef, inject, OnInit, signal, computed, ViewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+  computed,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -10,6 +18,8 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatListModule } from '@angular/material/list';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,30 +28,54 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CameraService, RecordingChunk } from '../../core/services/camera.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse } from '../../core/models';
-import { environment } from '../../../environments/environment';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 
 @Component({
   selector: 'app-playback',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule, MatCardModule, MatIconModule, MatButtonModule,
-    MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatListModule, MatInputModule,
-    MatProgressSpinnerModule, TranslateModule, MediaPlayerComponent,
+    CommonModule,
+    ReactiveFormsModule,
+    MatCardModule,
+    MatIconModule,
+    MatButtonModule,
+    MatSelectModule,
+    MatDatepickerModule,
+    MatNativeDateModule,
+    MatListModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    MatPaginatorModule,
+    RouterLink,
+    TranslateModule,
+    MediaPlayerComponent,
   ],
   providers: [DatePipe],
   templateUrl: './playback.component.html',
-  styles: [`
-    .chunk-item { cursor: pointer; transition: all 0.2s; }
-    .chunk-item:hover { background: rgba(59, 130, 246, 0.1); }
-    .chunk-item.active { background: rgba(59, 130, 246, 0.2); border-left: 3px solid var(--accent-blue); }
-  `]
+  styles: [
+    `
+      .chunk-item {
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .chunk-item:hover {
+        background: rgba(59, 130, 246, 0.1);
+      }
+      .chunk-item.active {
+        background: rgba(59, 130, 246, 0.2);
+        border-left: 3px solid var(--accent-blue);
+      }
+    `,
+  ],
 })
 export class PlaybackComponent implements OnInit {
   @ViewChild('videoSurface') videoSurface?: MediaPlayerComponent;
 
   readonly playbackStreamKinds = [MediaStreamKind.Html5Recording];
+  readonly defaultRecordingsPageSize = 25;
+  recordingsPageSize = signal(25);
 
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -52,34 +86,49 @@ export class PlaybackComponent implements OnInit {
 
   cameras = signal<CameraResponse[]>([]);
   chunks = signal<RecordingChunk[]>([]);
+  recordingsTotal = signal(0);
+  recordingsSkip = signal(0);
   loading = signal(false);
+  recordingsLoadError = signal(false);
   videoError = signal(false);
   videoLoading = signal(false);
-  /** Current playback position (seconds) for timeline UI */
   playbackCurrentSec = signal(0);
   playbackDurationSec = signal(0);
-  /** กำลังลากแถบ seek — ไม่อัปเดตจาก timeupdate เพื่อไม่ให้แถบกระตุก */
   seekDragging = signal(false);
 
   selectedChunk = signal<RecordingChunk | null>(null);
 
-  /** ชื่อกล้องที่เลือกอยู่ (แสดงใน overlay แทน UUID) */
   selectedCameraName = computed(() => {
     const cameraId = this.filterForm.value.cameraId;
     if (!cameraId) return 'Camera';
     return this.cameras().find((c) => c.id === cameraId)?.name ?? 'Camera';
   });
 
-  filterForm = this.fb.group({
-    cameraId: [''],
-    date: [new Date()]
+  /** URL สำหรับ <video> — ใช้ logic เดียวกับหน้า events (proxy / same-origin) */
+  resolvedVideoUrl = computed(() => {
+    const chunk = this.selectedChunk();
+    if (!chunk?.path) return null;
+    return resolveApiMediaUrl(chunk.path);
   });
 
-  get currentVideoUrl(): string | null {
-    const chunk = this.selectedChunk();
-    if (!chunk) return null;
-    return `${environment.apiUrl.replace('/api/v1', '')}${chunk.path}`;
-  }
+  /** Query ไปหน้า events ให้ตรงกับช่วงวันที่ในปฏิทินเครื่อง */
+  eventsQueryParams = computed(() => {
+    const date = this.filterForm.value.date as Date | null | undefined;
+    const cam = this.filterForm.value.cameraId;
+    if (!date || !cam) return null;
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+    const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 0, 0, 0, 0);
+    return {
+      camera_id: cam,
+      start_date: start.toISOString(),
+      end_date: end.toISOString(),
+    };
+  });
+
+  filterForm = this.fb.group({
+    cameraId: [''],
+    date: [new Date()],
+  });
 
   ngOnInit(): void {
     const companyId = this.tokenService.getCompanyId() ?? undefined;
@@ -87,51 +136,98 @@ export class PlaybackComponent implements OnInit {
       next: (cams) => {
         this.cameras.set(cams);
         if (cams.length > 0) {
-          this.filterForm.patchValue({ cameraId: cams[0].id });
+          this.filterForm.patchValue({ cameraId: cams[0].id }, { emitEvent: false });
+          this.recordingsSkip.set(0);
           this.loadRecordings();
         }
       },
-      error: () => this.toastr.error('Failed to load cameras')
+      error: () => this.toastr.error('Failed to load cameras'),
     });
 
-    // debounce form changes — หลีกเลี่ยง API call ซ้ำ + cleanup อัตโนมัติเมื่อ destroy
-    this.filterForm.valueChanges.pipe(
-      debounceTime(300),
-      distinctUntilChanged((a, b) => a.cameraId === b.cameraId && a.date?.toDateString() === b.date?.toDateString()),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => {
-      this.loadRecordings();
-    });
+    this.filterForm.valueChanges
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(
+          (a, b) => a.cameraId === b.cameraId && a.date?.toDateString() === b.date?.toDateString(),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.recordingsSkip.set(0);
+        this.recordingsPageSize.set(this.defaultRecordingsPageSize);
+        this.loadRecordings();
+      });
   }
 
   loadRecordings(): void {
     const vals = this.filterForm.value;
     if (!vals.cameraId || !vals.date) {
       this.chunks.set([]);
+      this.recordingsTotal.set(0);
       return;
     }
 
     const companyId = this.tokenService.getCompanyId() ?? undefined;
     const dateStr = this.datePipe.transform(vals.date, 'yyyy-MM-dd')!;
+    const d = vals.date as Date;
+    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+    const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0);
 
     this.loading.set(true);
+    this.recordingsLoadError.set(false);
+    const preservePath = this.selectedChunk()?.path;
     this.chunks.set([]);
     this.selectedChunk.set(null);
     this.videoError.set(false);
 
-    this.cameraService.getRecordings(vals.cameraId, dateStr, companyId).subscribe({
-      next: (data) => {
-        this.chunks.set(data);
-        if (data.length > 0) {
-          this.selectedChunk.set(data[0]);
-        }
-        this.loading.set(false);
-      },
-      error: () => {
-        this.toastr.error('Failed to load recordings');
-        this.loading.set(false);
-      }
-    });
+    this.cameraService
+      .getRecordings(vals.cameraId, dateStr, companyId, {
+        startDateISO: start.toISOString(),
+        endDateISO: end.toISOString(),
+        skip: this.recordingsSkip(),
+        limit: this.recordingsPageSize(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.chunks.set(res.items);
+          this.recordingsTotal.set(res.total);
+          this.loading.set(false);
+          if (!res.items.length) {
+            this.selectedChunk.set(null);
+            return;
+          }
+          const match = preservePath ? res.items.find((i) => i.path === preservePath) : undefined;
+          this.selectedChunk.set(match ?? res.items[0]);
+        },
+        error: () => {
+          this.toastr.error('Failed to load recordings');
+          this.recordingsLoadError.set(true);
+          this.loading.set(false);
+          this.chunks.set([]);
+          this.recordingsTotal.set(0);
+          this.selectedChunk.set(null);
+        },
+      });
+  }
+
+  onRecordingsPage(ev: PageEvent): void {
+    if (ev.pageSize !== this.recordingsPageSize()) {
+      this.recordingsPageSize.set(ev.pageSize);
+      this.recordingsSkip.set(0);
+    } else {
+      this.recordingsSkip.set(ev.pageIndex * ev.pageSize);
+    }
+    this.loadRecordings();
+  }
+
+  recordingsPageIndex(): number {
+    const ps = this.recordingsPageSize();
+    return ps ? Math.floor(this.recordingsSkip() / ps) : 0;
+  }
+
+  isChunkSelected(chunk: RecordingChunk): boolean {
+    const s = this.selectedChunk();
+    return !!s && s.path === chunk.path;
   }
 
   selectChunk(chunk: RecordingChunk): void {
@@ -210,8 +306,8 @@ export class PlaybackComponent implements OnInit {
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
-  formatBytes(bytes?: number): string {
-    if (!bytes) return '0 B';
+  formatBytes(bytes?: number | null): string {
+    if (bytes == null) return '—';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));

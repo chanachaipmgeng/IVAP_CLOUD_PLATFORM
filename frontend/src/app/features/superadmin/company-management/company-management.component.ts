@@ -5,7 +5,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
+import { TranslateModule } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { CompanyService } from '../../../core/services/company.service';
 import { CompanyResponse } from '../../../core/models';
@@ -15,7 +17,16 @@ import { DatePipe } from '@angular/common';
 @Component({
   selector: 'app-company-management',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule, DatePipe],
+  imports: [
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatMenuModule,
+    MatTooltipModule,
+    TranslateModule,
+    DatePipe,
+  ],
   templateUrl: './company-management.component.html',
 })
 export class CompanyManagementComponent implements OnInit {
@@ -47,6 +58,10 @@ export class CompanyManagementComponent implements OnInit {
 
   goTenantUsers(companyId: string): void {
     void this.router.navigate(['/app', 'users'], { queryParams: { company_id: companyId } });
+  }
+
+  goTenantDashboard(companyId: string): void {
+    void this.router.navigate(['/app', 'dashboard'], { queryParams: { company_id: companyId } });
   }
 
   toggleActive(company: CompanyResponse): void {

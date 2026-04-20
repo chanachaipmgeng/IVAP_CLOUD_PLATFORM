@@ -19,6 +19,7 @@ export class EventService {
     let params = new HttpParams();
     if (filters.company_id) params = params.set('company_id', filters.company_id);
     if (filters.pipeline_id) params = params.set('pipeline_id', filters.pipeline_id);
+    if (filters.camera_id) params = params.set('camera_id', filters.camera_id);
     if (filters.event_type) params = params.set('event_type', filters.event_type);
     if (filters.status) params = params.set('status', filters.status);
     if (filters.start_date) params = params.set('start_date', filters.start_date);
@@ -33,6 +34,7 @@ export class EventService {
     let params = new HttpParams();
     if (filters.company_id) params = params.set('company_id', filters.company_id);
     if (filters.pipeline_id) params = params.set('pipeline_id', filters.pipeline_id);
+    if (filters.camera_id) params = params.set('camera_id', filters.camera_id);
     if (filters.status) params = params.set('status', filters.status);
     if (filters.start_date) params = params.set('start_date', filters.start_date);
     if (filters.end_date) params = params.set('end_date', filters.end_date);

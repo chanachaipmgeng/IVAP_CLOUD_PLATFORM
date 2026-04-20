@@ -57,3 +57,7 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+## This repository (AI VISION / IVAP)
+
+Domain-specific routes (Playback, Events deep-links, `resolveApiMediaUrl` for `/clips`), proxy setup, and full API tables live in the **[repository README](../../README.md)** at the repo root and in **`docs/อ้างอิง-หน้า-Frontend-และโครงสร้าง.md`** (Thai).

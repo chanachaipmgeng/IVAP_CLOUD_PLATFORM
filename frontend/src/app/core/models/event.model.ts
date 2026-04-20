@@ -21,6 +21,8 @@ export interface EventListResponse {
 
 export interface EventFilter {
   pipeline_id?: string;
+  /** Filter by camera UUID (matches ``Event.camera_id``). */
+  camera_id?: string;
   event_type?: string;
   status?: string;
   start_date?: string;
@@ -35,6 +37,7 @@ export interface EventFilter {
 /** Query params for `GET /events/faces` (event_type fixed to face_recognition server-side). */
 export interface FaceEventFilter {
   pipeline_id?: string;
+  camera_id?: string;
   status?: string;
   start_date?: string;
   end_date?: string;

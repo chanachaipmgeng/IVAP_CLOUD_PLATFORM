@@ -1,75 +1,146 @@
 <div class="flex flex-col lg:flex-row gap-6 h-full min-h-[calc(100vh-120px)]">
-  
-  <!-- Sidebar: Filters & Playlist -->
   <div class="w-full lg:w-80 flex flex-col gap-4">
     <div class="p-4 rounded-xl cyber-border" style="background: var(--bg-card);">
-      <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
+      <h3
+        class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2"
+        style="color: var(--text-secondary);"
+      >
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-blue);">filter_alt</mat-icon>
-        Playback Filters
+        {{ 'PLAYBACK.FILTERS_TITLE' | translate }}
       </h3>
-      
+
       <form [formGroup]="filterForm" class="flex flex-col gap-2">
         <mat-form-field appearance="outline" class="w-full dense-field">
-          <mat-label>Select Camera</mat-label>
+          <mat-label>{{ 'PLAYBACK.SELECT_CAMERA' | translate }}</mat-label>
           <mat-select formControlName="cameraId">
             @for (c of cameras(); track c.id) {
               <mat-option [value]="c.id">{{ c.name }}</mat-option>
             }
             @if (cameras().length === 0) {
-              <mat-option disabled>No cameras found</mat-option>
+              <mat-option disabled>{{ 'PLAYBACK.NO_CAMERAS' | translate }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
-        
+
         <mat-form-field appearance="outline" class="w-full dense-field">
-          <mat-label>Select Date</mat-label>
-          <input matInput [matDatepicker]="picker" formControlName="date">
+          <mat-label>{{ 'PLAYBACK.SELECT_DATE' | translate }}</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="date" />
           <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
           <mat-datepicker #picker></mat-datepicker>
         </mat-form-field>
       </form>
+      <p class="text-xs mt-2 m-0 leading-relaxed" style="color: var(--text-muted);">
+        {{ 'PLAYBACK.DATE_RANGE_HINT' | translate }}
+      </p>
     </div>
 
-    <!-- Playlist / Chunks -->
-    <div class="flex-1 rounded-xl cyber-border flex flex-col overflow-hidden" style="background: var(--bg-card); min-height: 300px;">
-      <div class="p-4 border-b" style="border-color: rgba(148, 163, 184, 0.1);">
-        <h3 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
-          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">history</mat-icon>
-          Recordings ({{ chunks().length }})
-        </h3>
+    <div
+      class="flex-1 rounded-xl cyber-border flex flex-col overflow-hidden"
+      style="background: var(--bg-card); min-height: 300px;"
+    >
+      <div class="p-4 border-b shrink-0" style="border-color: rgba(148, 163, 184, 0.1);">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3
+            class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2"
+            style="color: var(--text-secondary);"
+          >
+            <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">history</mat-icon>
+            {{ 'PLAYBACK.LIST_TITLE' | translate: { count: recordingsTotal() } }}
+          </h3>
+          @if (eventsQueryParams(); as eq) {
+            <a mat-stroked-button [routerLink]="['/app/events']" [queryParams]="eq" class="!text-xs !min-h-8 !rounded-lg shrink-0">
+              {{ 'PLAYBACK.OPEN_EVENTS' | translate }}
+            </a>
+          }
+        </div>
       </div>
-      
-      <div class="flex-1 overflow-y-auto p-2 layout-scrollbar">
+
+      <div class="flex-1 overflow-y-auto p-2 layout-scrollbar min-h-0">
         @if (loading()) {
           <div class="p-4 text-center text-sm" style="color: var(--text-muted);">
-            <mat-icon class="animate-spin mb-2">autorenew</mat-icon><br>
-            Loading recordings...
+            <mat-icon class="animate-spin mb-2">autorenew</mat-icon><br />
+            {{ 'PLAYBACK.LOADING_LIST' | translate }}
+          </div>
+        } @else if (recordingsLoadError()) {
+          <div class="p-8 text-center" style="color: var(--text-muted);">
+            <mat-icon class="mb-2" style="color: var(--accent-red);">error_outline</mat-icon>
+            <p class="text-sm m-0">{{ 'PLAYBACK.LOAD_ERROR' | translate }}</p>
+          </div>
+        } @else if (cameras().length === 0) {
+          <div class="p-8 text-center" style="color: var(--text-muted);">
+            <mat-icon class="mb-2">videocam_off</mat-icon>
+            <p class="text-sm m-0">{{ 'PLAYBACK.EMPTY_NO_CAMERAS' | translate }}</p>
           </div>
         } @else if (chunks().length === 0) {
           <div class="p-8 text-center" style="color: var(--text-muted);">
-            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full mb-3" style="background: rgba(148, 163, 184, 0.1);">
+            <div
+              class="inline-flex items-center justify-center w-12 h-12 rounded-full mb-3"
+              style="background: rgba(148, 163, 184, 0.1);"
+            >
               <mat-icon>videocam_off</mat-icon>
             </div>
-            <p class="text-sm m-0">No recordings found for this date.</p>
+            <p class="text-sm m-0">{{ 'PLAYBACK.EMPTY_NO_CLIPS' | translate }}</p>
+            @if (eventsQueryParams(); as eq) {
+              <a
+                mat-button
+                color="primary"
+                class="!mt-3 !text-xs"
+                [routerLink]="['/app/events']"
+                [queryParams]="eq"
+              >
+                {{ 'PLAYBACK.OPEN_EVENTS' | translate }}
+              </a>
+            }
           </div>
         } @else {
           <mat-nav-list class="!pt-0">
-            @for (chunk of chunks(); track chunk.filename) {
-              <a mat-list-item 
-                 class="chunk-item !h-auto !py-2 !mb-1 rounded-lg" 
-                 [class.active]="selectedChunk() === chunk"
-                 (click)="selectChunk(chunk)">
+            @for (chunk of chunks(); track chunk.path) {
+              <a
+                mat-list-item
+                class="chunk-item !h-auto !py-2 !mb-1 rounded-lg"
+                [class.active]="isChunkSelected(chunk)"
+                (click)="selectChunk(chunk)"
+              >
                 <div class="flex items-center gap-3 w-full">
-                  <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
-                       style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);">
+                  <div
+                    class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                    style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);"
+                  >
                     <mat-icon class="!text-[20px]">play_circle</mat-icon>
                   </div>
                   <div class="min-w-0 flex-1">
-                    <div class="text-sm font-medium truncate" style="color: var(--text-primary);">{{ chunk.start_time }}</div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-sm font-medium truncate" style="color: var(--text-primary);">
+                        @if (chunk.created_at) {
+                          {{ chunk.created_at | date: 'medium' }}
+                        } @else {
+                          {{ chunk.start_time }}
+                        }
+                      </span>
+                      @if (chunk.source === 'event') {
+                        <span
+                          class="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded"
+                          style="background: rgba(59, 130, 246, 0.2); color: var(--accent-blue);"
+                        >
+                          {{ 'PLAYBACK.SOURCE_EVENT' | translate }}
+                        </span>
+                      } @else if (chunk.source === 'filesystem') {
+                        <span
+                          class="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded"
+                          style="background: rgba(148, 163, 184, 0.15); color: var(--text-muted);"
+                        >
+                          {{ 'PLAYBACK.SOURCE_FILE' | translate }}
+                        </span>
+                      }
+                    </div>
                     <div class="text-xs truncate flex items-center gap-2 mt-0.5" style="color: var(--text-muted);">
                       <span>{{ formatBytes(chunk.size_bytes) }}</span>
+                      @if (chunk.event_type) {
+                        <span class="w-1 h-1 rounded-full bg-slate-600"></span>
+                        <span class="truncate">{{ chunk.event_type }}</span>
+                      }
                       <span class="w-1 h-1 rounded-full bg-slate-600"></span>
-                      <span>{{ chunk.filename }}</span>
+                      <span class="truncate font-mono">{{ chunk.filename }}</span>
                     </div>
                   </div>
                 </div>
@@ -78,27 +149,52 @@
           </mat-nav-list>
         }
       </div>
+      @if (!loading() && !recordingsLoadError() && recordingsTotal() > 0) {
+        <mat-paginator
+          class="!border-t shrink-0"
+          style="border-color: rgba(148, 163, 184, 0.12); background: transparent;"
+          [length]="recordingsTotal()"
+          [pageSize]="recordingsPageSize()"
+          [pageIndex]="recordingsPageIndex()"
+          [pageSizeOptions]="[10, 25, 50]"
+          (page)="onRecordingsPage($event)"
+          showFirstLastButtons
+        />
+      }
     </div>
   </div>
 
-  <!-- Main Video Player Area -->
   <div class="flex-1 flex flex-col gap-4">
-    <div class="rounded-xl cyber-border overflow-hidden flex flex-col relative" style="background: #000; min-height: 480px; height: 100%;">
-      @if (currentVideoUrl) {
-        <!-- Video Player with loading/error states -->
+    <div
+      class="rounded-xl cyber-border overflow-hidden flex flex-col relative"
+      style="background: #000; min-height: 480px; height: 100%;"
+    >
+      @if (resolvedVideoUrl(); as videoUrl) {
         <div class="relative w-full flex-1 min-h-[360px]">
           @if (videoLoading()) {
             <div class="absolute inset-0 z-10 flex items-center justify-center" style="background: rgba(0,0,0,0.7);">
-              <mat-progress-spinner mode="indeterminate" diameter="40" style="--mdc-circular-progress-active-indicator-color: var(--accent-cyan)"/>
+              <mat-progress-spinner
+                mode="indeterminate"
+                diameter="40"
+                style="--mdc-circular-progress-active-indicator-color: var(--accent-cyan)"
+              />
             </div>
           }
           @if (videoError()) {
-            <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3" style="background: rgba(0,0,0,0.85);">
-              <div class="w-14 h-14 rounded-full flex items-center justify-center" style="background: rgba(239,68,68,0.15);">
+            <div
+              class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3"
+              style="background: rgba(0,0,0,0.85);"
+            >
+              <div
+                class="w-14 h-14 rounded-full flex items-center justify-center"
+                style="background: rgba(239,68,68,0.15);"
+              >
                 <mat-icon style="color: var(--accent-red); font-size: 32px; width: 32px; height: 32px;">broken_image</mat-icon>
               </div>
-              <p class="text-sm" style="color: var(--text-muted);">ไม่สามารถโหลดไฟล์วีดีโอนี้ได้</p>
-              <p class="text-xs font-mono" style="color: var(--text-muted); opacity: 0.6;">{{ selectedChunk()?.filename }}</p>
+              <p class="text-sm" style="color: var(--text-muted);">{{ 'PLAYBACK.VIDEO_ERROR' | translate }}</p>
+              <p class="text-xs font-mono" style="color: var(--text-muted); opacity: 0.6;">
+                {{ selectedChunk()?.filename }}
+              </p>
             </div>
           }
           <app-media-player
@@ -107,9 +203,9 @@
             [kinds]="playbackStreamKinds"
             [shellClass]="'relative w-full h-full min-h-[320px]'"
             [hostBg]="'#000'"
-            [html5Src]="currentVideoUrl"
+            [html5Src]="videoUrl"
             [html5Controls]="true"
-            [html5Autoplay]="true"
+            [html5Autoplay]="false"
             [html5HostClass]="'w-full h-full min-h-[320px]'"
             [html5VideoClass]="'w-full h-full object-contain bg-black min-h-[320px]'"
             (html5Loadstart)="onVideoLoadStart()"
@@ -127,18 +223,51 @@
                   {{ selectedCameraName() }}
                 </h2>
                 <p class="text-cyan-400 text-sm m-0 font-medium tracking-wide drop-shadow-md">
-                  {{ filterForm.value.date | date:'mediumDate' }}&nbsp; • &nbsp;{{ selectedChunk()?.start_time }}
+                  {{ filterForm.value.date | date: 'mediumDate' }}&nbsp; • &nbsp;{{
+                    selectedChunk()?.created_at
+                      ? (selectedChunk()?.created_at | date: 'shortTime')
+                      : selectedChunk()?.start_time
+                  }}
                 </p>
               </div>
-              <div class="bg-red-500/20 text-red-500 px-3 py-1 rounded-full border border-red-500/30 text-xs font-bold tracking-widest uppercase flex items-center gap-1">
+              <div
+                class="bg-red-500/20 text-red-500 px-3 py-1 rounded-full border border-red-500/30 text-xs font-bold tracking-widest uppercase flex items-center gap-1"
+              >
                 <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                Playback
+                {{ 'PLAYBACK.BADGE' | translate }}
               </div>
             </div>
           </app-media-player>
         </div>
 
         <div class="shrink-0 px-3 py-2 border-t border-white/10 z-[5]" style="background: rgba(15, 23, 42, 0.95);">
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-2">
+            @if (eventsQueryParams(); as evq) {
+              <a
+                mat-stroked-button
+                class="!min-h-8 !text-xs !rounded-lg"
+                [routerLink]="['/app/events']"
+                [queryParams]="evq"
+              >
+                {{ 'PLAYBACK.OPEN_EVENT_LOG' | translate }}
+              </a>
+            }
+            <a
+              mat-stroked-button
+              class="!min-h-8 !text-xs !rounded-lg"
+              [href]="videoUrl"
+              download
+              target="_blank"
+              rel="noopener"
+            >
+              <mat-icon class="!text-base align-middle">download</mat-icon>
+              {{ 'PLAYBACK.DOWNLOAD_CLIP' | translate }}
+            </a>
+            <a mat-stroked-button class="!min-h-8 !text-xs !rounded-lg" [href]="videoUrl" target="_blank" rel="noopener">
+              <mat-icon class="!text-base align-middle">open_in_new</mat-icon>
+              {{ 'PLAYBACK.OPEN_NEW_TAB' | translate }}
+            </a>
+          </div>
           <div class="flex items-center gap-2 mb-1.5">
             <span class="text-[11px] font-mono tabular-nums shrink-0" style="color: var(--text-muted);">
               {{ formatPlaybackTime(playbackCurrentSec()) }} / {{ formatPlaybackTime(playbackDurationSec()) }}
@@ -155,7 +284,7 @@
                 (pointerup)="onSeekPointerUp()"
                 (pointercancel)="onSeekPointerUp()"
                 (input)="onSeekInput($event)"
-                aria-label="Seek video"
+                [attr.aria-label]="'PLAYBACK.SEEK_ARIA' | translate"
               />
             </div>
           </div>
@@ -179,7 +308,7 @@
       } @else {
         <div class="flex flex-col items-center justify-center h-full text-slate-500">
           <mat-icon class="!w-16 !h-16 !text-[64px] mb-4 opacity-20">movie</mat-icon>
-          <p class="text-lg">Select a recording to play</p>
+          <p class="text-lg">{{ 'PLAYBACK.SELECT_CLIP' | translate }}</p>
         </div>
       }
     </div>

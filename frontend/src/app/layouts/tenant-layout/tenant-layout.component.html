@@ -1,42 +1,81 @@
-<div class="flex h-screen" style="background: var(--bg-primary);">
+<div class="flex h-screen min-w-0" style="background: var(--bg-primary);">
   <!-- Sidebar -->
-  <aside class="w-64 flex flex-col border-r" style="background: var(--bg-sidebar); border-color: var(--border-color);">
+  <aside
+    class="w-64 flex flex-col border-r shrink-0"
+    style="background: var(--bg-sidebar); border-color: var(--border-color);"
+  >
     <!-- Logo -->
-    <div class="p-5 border-b" style="border-color: var(--border-color);">
+    <div class="p-5 border-b shrink-0" style="border-color: var(--border-color);">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));">
+        <div
+          class="w-10 h-10 rounded-xl flex items-center justify-center"
+          style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));"
+        >
           <mat-icon class="!text-white !text-xl">visibility</mat-icon>
         </div>
-        <div>
+        <div class="min-w-0">
           <h1 class="text-sm font-bold tracking-wider" style="color: var(--text-primary);">IVAP VISION</h1>
           @if (currentUser()) {
-            <span class="text-[10px] uppercase tracking-widest" style="color: var(--accent-cyan);">{{ currentUser()!.role }}</span>
+            <span class="text-[10px] uppercase tracking-widest" style="color: var(--accent-cyan);">{{
+              currentUser()!.role
+            }}</span>
           }
         </div>
       </div>
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 py-4 px-3 space-y-1">
-      @for (item of visibleNavItems(); track item.path) {
-        <a [routerLink]="item.path"
-           routerLinkActive="nav-active"
-           class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all duration-200 group"
-           style="color: var(--text-secondary);"
-           [class]="'hover:bg-[#1a2338]'">
-          <mat-icon class="!text-lg group-hover:!text-cyan-400" style="color: var(--text-muted);"
-                   [matBadge]="item.badge && pendingAlarmCount() > 0 ? pendingAlarmCount() : null"
-                   matBadgeColor="warn" matBadgeSize="small">{{ item.icon }}</mat-icon>
-          <span class="group-hover:text-white">{{ item.labelKey | translate }}</span>
-        </a>
+    <nav class="flex-1 overflow-y-auto py-4 px-3 layout-scrollbar min-h-0">
+      @for (group of visibleNavGroups(); track group.titleKey) {
+        <p
+          class="px-3 pt-2 pb-1 m-0 text-[10px] font-semibold uppercase tracking-wider"
+          style="color: var(--text-muted); opacity: 0.9;"
+        >
+          {{ group.titleKey | translate }}
+        </p>
+        <div class="space-y-0.5 mb-2">
+          @for (item of group.items; track item.path; let i = $index) {
+            @if (showAiStudioLabel(group, i, item)) {
+              <p
+                class="px-3 pt-1 pb-0.5 m-0 text-[10px] font-semibold uppercase tracking-wider"
+                style="color: var(--text-muted); opacity: 0.85;"
+              >
+                {{ 'TENANT_NAV.AI_STUDIO_LABEL' | translate }}
+              </p>
+            }
+            <a
+              [routerLink]="item.path"
+              queryParamsHandling="merge"
+              routerLinkActive="nav-active"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group hover:bg-[#1a2338]"
+              [class.ml-2]="item.nested"
+              [class.pl-2]="item.nested"
+              [class.border-l-2]="item.nested"
+              [style.border-left-color]="item.nested ? 'rgba(34, 211, 238, 0.22)' : 'transparent'"
+              style="color: var(--text-secondary);"
+            >
+              <mat-icon
+                class="!text-lg shrink-0 group-hover:!text-cyan-400"
+                style="color: var(--text-muted);"
+                [matBadge]="item.badge && pendingAlarmCount() > 0 ? pendingAlarmCount() : null"
+                matBadgeColor="warn"
+                matBadgeSize="small"
+              >{{ item.icon }}</mat-icon>
+              <span class="group-hover:text-white leading-snug">{{ item.labelKey | translate }}</span>
+            </a>
+          }
+        </div>
       }
     </nav>
 
     <!-- User Info Footer -->
-    <div class="p-4 border-t" style="border-color: var(--border-color);">
+    <div class="p-4 border-t shrink-0" style="border-color: var(--border-color);">
       @if (currentUser(); as user) {
         <div class="flex items-center gap-3 mb-3">
-          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: white;">
+          <div
+            class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shrink-0"
+            style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: white;"
+          >
             {{ user.full_name.charAt(0) }}
           </div>
           <div class="flex-1 min-w-0">
@@ -45,7 +84,12 @@
           </div>
         </div>
       }
-      <button mat-stroked-button class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400" (click)="logout()">
+      <button
+        mat-stroked-button
+        class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400"
+        type="button"
+        (click)="logout()"
+      >
         <mat-icon class="mr-1 !text-base">logout</mat-icon>
         {{ 'NAV.LOGOUT' | translate }}
       </button>
@@ -53,23 +97,31 @@
   </aside>
 
   <!-- Main Content -->
-  <main class="flex-1 flex flex-col overflow-hidden">
+  <main class="flex-1 flex flex-col overflow-hidden min-w-0">
     <!-- Top Bar -->
-    <header class="h-14 flex items-center px-6 border-b" style="background: var(--bg-secondary); border-color: var(--border-color);">
-      <div class="flex items-center gap-2">
-        <mat-icon class="!text-base" style="color: var(--accent-cyan);">smart_display</mat-icon>
-        <span class="text-sm font-medium" style="color: var(--text-secondary);">AI Camera Vision Platform</span>
+    <header
+      class="h-14 flex items-center px-6 border-b shrink-0"
+      style="background: var(--bg-secondary); border-color: var(--border-color);"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <mat-icon class="!text-base shrink-0" style="color: var(--accent-cyan);">smart_display</mat-icon>
+        <span class="text-sm font-medium truncate" style="color: var(--text-secondary);">{{
+          'TENANT_NAV.HEADER_TITLE' | translate
+        }}</span>
       </div>
-      <div class="ml-auto flex items-center gap-3">
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: var(--bg-card); border: 1px solid var(--border-color);">
+      <div class="ml-auto flex items-center gap-3 shrink-0">
+        <div
+          class="flex items-center gap-2 px-3 py-1.5 rounded-lg"
+          style="background: var(--bg-card); border: 1px solid var(--border-color);"
+        >
           <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
-          <span class="text-xs" style="color: var(--text-muted);">System Online</span>
+          <span class="text-xs" style="color: var(--text-muted);">{{ 'TENANT_NAV.STATUS_ONLINE' | translate }}</span>
         </div>
       </div>
     </header>
 
     <!-- Content Area -->
-    <div class="flex-1 overflow-auto p-6 grid-scanline" [@routeAnimation]="getRouteAnimationData()">
+    <div class="flex-1 overflow-auto p-6 grid-scanline min-h-0" [@routeAnimation]="getRouteAnimationData()">
       <router-outlet />
     </div>
   </main>

@@ -180,6 +180,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'live',
+        loadComponent: () =>
+          import('./features/live-hub/live-hub.component').then((m) => m.LiveHubComponent),
+      },
+      {
         path: 'live/:pipelineId',
         loadComponent: () =>
           import('./features/live-stream/live-stream.component').then(

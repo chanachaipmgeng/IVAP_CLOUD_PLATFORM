@@ -18,7 +18,7 @@
 | `/superadmin/observability` | auth + superadmin | สรุปคิว/Redis (เรียก `GET /superadmin/observability`) |
 | `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`**; การ์ดสรุป **face events 24h** (`listFaces` + `start_date`); คลิกการ์ด → **`EventDetailDialogComponent`** (snapshot + clip + payload); กราฟ ECharts ใช้ **`ChartThemeService`** (สี/แกน/tooltip ร่วมกับ Analytics) |
 | `/app/analytics` | auth + tenant | **Advanced Analytics** — ตัวกรองวันที่ (7/30/90/กำหนดเอง) + Pipeline/Camera; โหลดสรุป **`DashboardService.getAggregates()`** → **`GET /dashboard/aggregates`**; กราฟ ECharts แบบ **tree-shake** (`core/echarts/register-echarts.ts` + **`provideEchartsCore`** lazy import); ธีมจาก **`ChartThemeService`** — **Export Excel** และ **Export PDF** (snapshot กราฟโหลด ECharts แบบ dynamic เมื่อ export) |
-| `/app/playback` | auth + tenant | **Video Playback (NVR)** — รายการ chunks + วิดีโอ; **ไทม์ไลน์ seek** (`input type="range"`) + กระโดด ±5s/±10s; รูปผล Playground ใช้ **`resolveApiMediaUrl()`** หากโหลดจาก `/playground/...` |
+| `/app/playback` | auth + tenant | **Playback** — โหลดรายการจาก **`GET /cameras/{id}/recordings`** (`RecordingListResponse`: `items` + `total`); ส่ง **`start_date` / `end_date` (ISO)** ตามปฏิทินเครื่อง + **`skip`/`limit`** + **`mat-paginator`**; คลิปเล่นผ่าน **`app-media-player`** + URL จาก **`resolveApiMediaUrl(path)`**; ป้าย **`source`** (event / filesystem), ลิงก์ **ดาวน์โหลด / แท็บใหม่** และ **`/app/events`** พร้อม query (`camera_id`, `start_date`, `end_date`); ข้อความ i18n คีย์ **`PLAYBACK.*`** |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
 | `/app/cameras` | auth + tenant | กล้อง — พรีวิว inline / dialog; **แถบค้นหา + กรองโปรโตคอล + สถานะออนไลน์** (client-side); บน **grid** พรีวิวส่ง **`[embedInCard]="true"`** ให้ `CameraStreamPreviewComponent` (กรอบเดียวกับการ์ด); ปุ่ม **ตั้งค่า ROI** → `/app/pipelines?camera_id=...&openRoi=1`; โปรโตคอล **file** / **browser** ตามเดิม |
@@ -26,7 +26,7 @@
 | `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + **สปินเนอร์โหลดต่อช่อง** จนได้เฟรมแรก; sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; ปุ่ม **info** เปิด **`EventDetailDialogComponent`**; toast + เสียงในเพจ (layout ไม่ซ้ำบน path นี้) |
 | `/app/pipelines` | auth + tenant | Pipeline — รองรับ query **`camera_id`** + **`openRoi=1`** (เปิด dialog แก้ ROI) หรือ **`newPipelineCamera`** (สร้าง pipeline พร้อมเลือกกล้อง) |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
-| `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** + กรอง pipeline/status + **ช่องค้นคำ (`q`)** debounce → API; รายละเอียดผ่าน **`EventDetailDialogComponent`** / **`EventDetailViewComponent`** |
+| `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** + กรอง pipeline/status + **ช่องค้นคำ (`q`)** debounce → API; รองรับ query **`camera_id`**, **`start_date`**, **`end_date`** (จากหน้า Playback — แถบแจ้ง +ปุ่มล้างตัวกรอง); รายละเอียดผ่าน **`EventDetailDialogComponent`** / **`EventDetailViewComponent`** |
 | `/app/users` | auth + tenant | จัดการผู้ใช้ — **superadmin** เข้าได้เมื่อ URL มี **`?company_id=`** (ดู `tenantGuard`); รองรับลงทะเบียนใบหน้า / **ล้าง embedding** (`DELETE /users/{id}/face`) |
 | `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม ngx-webcam) — superadmin ควรมี **`?company_id=`** เหมือนกัน |
 | `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า — **`app-media-player`** (`ws_canvas`) โครง overlay เดียวกับหน้า Live (มุม cyan, REC, เวลาเฟรมล่าสุด/นับเฟรม, เต็มจอ/แคป); log `face_recognition`; กล้อง browser ใช้ canvas ซ่อน + `drawTarget` สำหรับ ingest |
@@ -50,7 +50,7 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — อี
 | `core/services/` | เรียก API, WebSocket, token, export — รวม **`dashboard.service`** (`getAggregates`), **`chart-theme.service`**, **`api-key.service`**, **`superadmin-platform.service`**; ECharts ลงทะเบียนโมดูลที่ **`core/echarts/register-echarts.ts`** |
 | `core/guards/` | `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin เข้า `/app/**` ได้เฉพาะเมื่อมี query **`company_id`** เป็น UUID ที่ถูกต้อง (มิฉะนั้น redirect ไป `/superadmin/companies`) |
 | `core/interceptors/` | แนบ JWT |
-| **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` / **`/playground/...`**; **`proxy.conf.json`** โปร็กซี่ **`/playground`** ไป API เหมือน `/snapshots`, `/clips` |
+| **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` / path ใต้ **`/clips/...`** (รวมหน้า **Playback**) / **`/playground/...`**; **`proxy.conf.json`** โปร็กซี่ **`/playground`** ไป API เหมือน `/snapshots`, `/clips` |
 | `core/base/` | `base.component` (ถ้าใช้ร่วม) |
 | `layouts/` | shell หน้า superadmin / tenant |
 | `features/` | โมดูลตามหน้าจอ (lazy load) — กล้อง: `camera-list`, `camera-dialog`, `camera-stream-preview`, `camera-preview-dialog`, **`browser-camera-ingest`** |

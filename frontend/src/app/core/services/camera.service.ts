@@ -81,12 +81,28 @@ export class CameraService {
     );
   }
 
-  getRecordings(cameraId: string, date: string, companyId?: string): Observable<RecordingChunk[]> {
+  getRecordings(
+    cameraId: string,
+    date: string,
+    companyId?: string,
+    opts?: {
+      startDateISO?: string;
+      endDateISO?: string;
+      skip?: number;
+      limit?: number;
+    },
+  ): Observable<RecordingListResponse> {
     let params = new HttpParams().set('date', date);
     if (companyId) params = params.set('company_id', companyId);
-    return this.http.get<RecordingChunk[]>(`${this.baseUrl}/${cameraId}/recordings`, { params });
+    if (opts?.startDateISO) params = params.set('start_date', opts.startDateISO);
+    if (opts?.endDateISO) params = params.set('end_date', opts.endDateISO);
+    if (opts?.skip != null) params = params.set('skip', String(opts.skip));
+    if (opts?.limit != null) params = params.set('limit', String(opts.limit));
+    return this.http.get<RecordingListResponse>(`${this.baseUrl}/${cameraId}/recordings`, { params });
   }
 }
+
+export type RecordingChunkSource = 'filesystem' | 'event';
 
 export interface RecordingChunk {
   filename: string;
@@ -95,4 +111,13 @@ export interface RecordingChunk {
   end_time?: string;
   duration_seconds?: number;
   size_bytes?: number;
+  source?: RecordingChunkSource;
+  event_id?: string | null;
+  event_type?: string | null;
+  created_at?: string | null;
+}
+
+export interface RecordingListResponse {
+  items: RecordingChunk[];
+  total: number;
 }

@@ -1,5 +1,6 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { DatePipe, SlicePipe } from '@angular/common';
@@ -57,6 +58,11 @@ export class EventListComponent implements OnInit {
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
+  /** มี query จาก Playback — ใช้แสดงแถบแจ้ง + ปุ่มล้าง */
+  playbackQueryActive = signal(false);
 
   /** Keyword search (server: event_type + payload text). */
   searchControl = new FormControl('', { nonNullable: true });
@@ -79,6 +85,14 @@ export class EventListComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((qm) => {
+      this.playbackQueryActive.set(
+        !!(qm.get('camera_id')?.trim() || qm.get('start_date')?.trim()),
+      );
+      this.currentSkip = 0;
+      this.pageIndex.set(0);
+      this.loadEvents(0);
+    });
     this.pipelineService.list().subscribe({
       next: (rows) =>
         this.pipelines.set(rows.map((p) => ({ id: p.id, label: pipelineSelectLabel(p) }))),
@@ -91,7 +105,10 @@ export class EventListComponent implements OnInit {
         this.pageIndex.set(0);
         this.loadEvents(0);
       });
-    this.loadEvents(0);
+  }
+
+  clearPlaybackQueryParams(): void {
+    void this.router.navigate(['/app/events'], { queryParams: {} });
   }
 
   setViewMode(mode: 'all' | 'faces'): void {
@@ -119,11 +136,33 @@ export class EventListComponent implements OnInit {
     const pipelineId = this.filterPipelineId() || undefined;
     const status = this.filterStatus() || undefined;
     const q = this.searchControl.value.trim() || undefined;
+    const qm = this.route.snapshot.queryParamMap;
+    const cameraId = qm.get('camera_id')?.trim() || undefined;
+    const startDate = qm.get('start_date')?.trim() || undefined;
+    const endDate = qm.get('end_date')?.trim() || undefined;
 
     const req =
       this.viewMode() === 'faces'
-        ? this.eventService.listFaces({ skip, limit, pipeline_id: pipelineId, status, q })
-        : this.eventService.list({ skip, limit, pipeline_id: pipelineId, status, q });
+        ? this.eventService.listFaces({
+            skip,
+            limit,
+            pipeline_id: pipelineId,
+            camera_id: cameraId,
+            status,
+            q,
+            start_date: startDate,
+            end_date: endDate,
+          })
+        : this.eventService.list({
+            skip,
+            limit,
+            pipeline_id: pipelineId,
+            camera_id: cameraId,
+            status,
+            q,
+            start_date: startDate,
+            end_date: endDate,
+          });
 
     req.subscribe({
       next: (data) => {

@@ -21,8 +21,11 @@
   },
   "NAV": {
     "DASHBOARD": "Dashboard",
+    "ANALYTICS": "Analytics",
+    "LIVE_MONITOR": "Live & monitor",
     "LOCATIONS": "Locations",
     "VIDEO_WALL": "Video wall",
+    "PLAYBACK": "Playback",
     "CAMERAS": "Cameras",
     "PIPELINES": "Pipelines",
     "ALGORITHMS": "AI Algorithms",
@@ -37,6 +40,42 @@
     "AI_MODELS": "AI Models",
     "SYSTEM_LOGS": "System Logs",
     "LOGOUT": "Logout"
+  },
+  "TENANT_NAV": {
+    "GROUP_OVERVIEW": "Overview",
+    "GROUP_STRUCTURE": "Structure & data sources",
+    "GROUP_LIVE_PLAYBACK": "Live & playback",
+    "GROUP_AI": "AI",
+    "AI_STUDIO_LABEL": "AI Studio",
+    "GROUP_ORG": "Organization",
+    "HEADER_TITLE": "AI Camera Vision Platform",
+    "STATUS_ONLINE": "System online"
+  },
+  "LIVE_HUB": {
+    "TITLE": "Live & monitor",
+    "SUBTITLE": "Open the multi-stream video wall, or pick a pipeline to open its full-screen live view.",
+    "CARD_WALL_TITLE": "Video wall",
+    "CARD_WALL_DESC": "Up to four running pipelines, live events, and quick drill-down.",
+    "CARD_PIPELINES_TITLE": "Pipelines",
+    "CARD_PIPELINES_DESC": "Click a pipeline row to open live (running) or edit (stopped); use the eye icon in Actions for live anytime the row is running."
+  },
+  "SUPERADMIN_NAV": {
+    "BRANDING_SUBTITLE": "Superadmin",
+    "HEADER_TITLE": "Platform administration",
+    "STATUS_OK": "All systems operational",
+    "ONLINE": "Online",
+    "TENANT_ENTRY_TITLE": "Company (tenant) app",
+    "TENANT_ENTRY_HINT": "Open Companies, then row Actions → company dashboard, users, or the dashboard icon (adds company_id). Inside /app, use Live & monitor for video wall or pipelines. Superadmin cannot open /app without a company context.",
+    "GROUP_TENANTS": "Tenants & access",
+    "GROUP_MODELS": "AI models",
+    "GROUP_OPS": "Platform operations",
+    "COMPANIES": "Companies",
+    "ALL_USERS": "All users",
+    "AI_MODELS": "Global AI models",
+    "OBSERVABILITY": "Observability",
+    "SYSTEM_LOGS": "System logs",
+    "AUDIT_LOGS": "Audit logs",
+    "FEATURE_FLAGS": "Feature flags"
   },
   "AUTH": {
     "LOGIN": "Sign In",
@@ -105,6 +144,7 @@
   "PIPELINES": {
     "TITLE": "Pipelines",
     "SUBTITLE_LIST": "Each row links one camera to one primary AI model. Start a pipeline to stream to Live / Video wall.",
+    "ROW_CLICK_HINT": "Click a row: open live when running, or open edit when stopped.",
     "ADD": "New Pipeline",
     "COL_PIPELINE": "Pipeline",
     "COL_STREAM": "Stream",
@@ -213,8 +253,32 @@
       "TOAST_ERR_FALLBACK": "Something went wrong"
     }
   },
+  "PLAYBACK": {
+    "FILTERS_TITLE": "Playback filters",
+    "SELECT_CAMERA": "Camera",
+    "SELECT_DATE": "Date",
+    "NO_CAMERAS": "No cameras found",
+    "DATE_RANGE_HINT": "Clips are listed for the calendar day you select (local time). The list includes continuous recordings under that day folder and event clips whose timestamp falls in the same local midnight–midnight range.",
+    "LIST_TITLE": "Clips ({{count}})",
+    "LOADING_LIST": "Loading clips…",
+    "LOAD_ERROR": "Could not load the clip list. Check your connection and try again.",
+    "EMPTY_NO_CAMERAS": "No cameras are available. Add a camera first.",
+    "EMPTY_NO_CLIPS": "No clips for this camera and date.",
+    "OPEN_EVENTS": "Open event log",
+    "OPEN_EVENT_LOG": "Event log (same day)",
+    "SOURCE_EVENT": "Event",
+    "SOURCE_FILE": "File",
+    "VIDEO_ERROR": "Could not load this video file.",
+    "BADGE": "Playback",
+    "DOWNLOAD_CLIP": "Download",
+    "OPEN_NEW_TAB": "New tab",
+    "SELECT_CLIP": "Select a clip to play",
+    "SEEK_ARIA": "Seek video"
+  },
   "EVENTS": {
     "TITLE": "Events",
+    "PLAYBACK_FILTER_HINT": "Filtered from Playback (camera and time range). Clear to see all events again.",
+    "CLEAR_PLAYBACK_FILTER": "Clear playback filter",
     "FILTER_ALL_PIPELINES": "All pipelines",
     "TYPE": "Type",
     "CONFIDENCE": "Confidence",
@@ -320,6 +384,8 @@
     "COMPANY_MANAGEMENT": "Company Management",
     "NEW_COMPANY": "New Company",
     "GLOBAL_MODELS": "Global AI Models",
-    "UPLOAD_MODEL": "Upload Model"
+    "UPLOAD_MODEL": "Upload Model",
+    "OPEN_COMPANY_DASHBOARD": "Open company dashboard",
+    "MANAGE_MEMBERS": "Manage members / face data"
   }
 }

@@ -20,9 +20,9 @@
 
 | เอกสาร | ใช้เมื่อต้องการ |
 |--------|------------------|
-| [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) | รายการ endpoint REST + WS ทุกกลุ่ม |
+| [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) | รายการ endpoint REST + WS ทุกกลุ่ม (รวม **`GET /cameras/.../recordings`** แบบ `RecordingListResponse`, **`GET /events`** + `camera_id`) |
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิวไม่มี pipeline, WebSocket, MediaMTX / RTSP / HLS, **`protocol=browser`** (ingest มือถือ/เว็บแคม) |
-| [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, โฟลเดอร์ Angular, nginx |
+| [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, โฟลเดอร์ Angular, nginx — **Playback** + **Events** (query จาก Playback) |
 | [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง 14 ตาราง (รวม audit_logs), migrations **001–006** (E-Map, `events.camera_id`), tenant, seed |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, worker settings, คีย์ Redis, พอร์ต, volumes |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, rate limit, backup, upgrade, scale |

@@ -59,9 +59,9 @@ loadData(): void {
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
 - **Advanced Analytics**: `/app/analytics` — `ngx-echarts` (**tree-shake** จาก `core/echarts/register-echarts.ts` + lazy `import()` ใน `provideEchartsCore` / export PDF), ตัวกรองวัน/pipeline/camera — โหลดสรุป **`DashboardService.getAggregates()`**; ปุ่ม **Export Excel** + **Export PDF** (`ExportService`)
-- **Video Playback (NVR)**: `/app/playback` — sidebar Camera/Date + chunk list; native `<video>`; **seek bar** (`input type="range"`) + ±5s / ±10s skip buttons (`ViewChild` video ref).
+- **Playback**: `/app/playback` — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`**; **`mat-paginator`**; i18n **`PLAYBACK.*`**; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`).
 - **Video Streaming / MJPEG Rendering (Critical)**: สตรีม pipeline / พรีวิว worker ใช้ **`app-media-player`** + **`app-ws-blob-canvas`** — ถอด JPEG ด้วย **`drawBlobToCanvas()`** (`URL.createObjectURL` + `Image` ใน util) ไม่ผูก `blob:` กับ `<img [src]>` โดยตรง (กระพริบ/รั่วหน่วยความจำ). กล้อง **browser** บนหน้า **Live** / **Face Monitor**: canvas ซ่อน + **`[drawTarget]`** ให้ `app-inline-browser-webcam-push` เพื่อเข้ารหัส JPEG โดยไม่ทับ canvas สตรีมหลัก
-- **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings.
+- **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings (dashboard, event detail, **playback**, playground).
 
 ## File Organization
 
