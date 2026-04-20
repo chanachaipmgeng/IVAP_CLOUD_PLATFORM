@@ -5,7 +5,13 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DBSession, require_role
 from app.models.user import User, UserRole
-from app.schemas.event_schema import EventHandleRequest, EventListResponse, EventResponse
+from app.schemas.event_schema import (
+    BulkHandleRequest,
+    BulkHandleResponse,
+    EventHandleRequest,
+    EventListResponse,
+    EventResponse,
+)
 from app.services import event_service
 
 router = APIRouter(prefix="/events", tags=["Events"])
@@ -86,6 +92,21 @@ async def get_pending_count(db: DBSession, current_user: CurrentUser):
     resolved = _resolve(current_user)
     count = await event_service.count_pending_events(db, resolved)
     return {"count": count}
+
+
+@router.post("/bulk-handle", response_model=BulkHandleResponse)
+async def bulk_handle_events(
+    data: BulkHandleRequest,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Bulk update status ของ events หลายรายการพร้อมกัน (เฉพาะ pending events เท่านั้น)."""
+    resolved = _resolve(current_user, company_id)
+    updated = await event_service.bulk_handle_events(
+        db, data.event_ids, data.status, resolved, current_user,
+    )
+    return BulkHandleResponse(updated=updated, status=data.status)
 
 
 @router.get("/{event_id}", response_model=EventResponse)

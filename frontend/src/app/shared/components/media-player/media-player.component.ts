@@ -88,6 +88,7 @@ import { WsBlobCanvasComponent, WsBlobCanvasWsType } from '../ws-blob-canvas/ws-
               (loadedmetadata)="html5Loadedmetadata.emit($event)"
               (timeupdate)="html5Timeupdate.emit($event)"
               (error)="html5Error.emit($event)"
+              (ended)="html5Ended.emit()"
             />
           }
           @case ('chrome_only') {
@@ -153,6 +154,8 @@ export class MediaPlayerComponent {
   html5Loadedmetadata = output<Event>();
   html5Timeupdate = output<Event>();
   html5Error = output<Event>();
+  /** Emitted เมื่อ video เล่นจบ — ใช้สำหรับ auto-play next clip */
+  html5Ended = output<void>();
 
   framesTick = output<number>();
   firstFrame = output<void>();

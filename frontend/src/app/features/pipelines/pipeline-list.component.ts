@@ -10,7 +10,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
+import { filter } from 'rxjs/operators';
 import { PipelineService } from '../../core/services/pipeline.service';
+import { WebSocketService } from '../../core/services/websocket.service';
 import { PipelineResponse } from '../../core/models';
 import { PipelineDialogComponent, PipelineDialogData } from './pipeline-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -32,13 +34,18 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
 })
 export class PipelineListComponent implements OnInit {
   private pipelineService = inject(PipelineService);
+  private wsService = inject(WebSocketService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+
   pipelines = signal<PipelineResponse[]>([]);
   displayedColumns = ['pipeline', 'stream', 'location', 'status', 'actions'];
+
+  /** true เมื่อ WebSocket events กำลัง active — ใช้แสดง real-time indicator ใน UI */
+  wsConnected = signal(false);
 
   runningCount = computed(() => this.pipelines().filter((p) => p.status === 'running').length);
   stoppedCount = computed(() => this.pipelines().filter((p) => p.status !== 'running').length);
@@ -57,10 +64,51 @@ export class PipelineListComponent implements OnInit {
     if (!url) return '—';
     const t = url.trim();
     if (t.length <= max) return t;
-    return `${t.slice(0, max)}…`;
+    return `${t.slice(0, max)}\u2026`;
   }
 
-  ngOnInit(): void { this.loadPipelines(); }
+  ngOnInit(): void {
+    this.loadPipelines();
+    this._subscribeRealtimeStatus();
+  }
+
+  /**
+   * Subscribe WebSocket `/events` shared stream
+   * กรองเฉพาะ event_type ที่ขึ้นต้นด้วย "PIPELINE_"
+   * อัปเดต status ของ pipeline ใน signal ใน-place (ไม่ reload ทั้งหน้า)
+   */
+  private _subscribeRealtimeStatus(): void {
+    this.wsService
+      .connectEvents()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        filter(
+          (e) =>
+            typeof e['event_type'] === 'string' &&
+            (e['event_type'] as string).startsWith('PIPELINE_'),
+        ),
+      )
+      .subscribe({
+        next: (event) => {
+          this.wsConnected.set(true);
+          const pipelineId = event['pipeline_id'] as string | undefined;
+          const newStatus = event['status'] as string | undefined;
+          if (!pipelineId || !newStatus) return;
+
+          // อัปเดต status ใน-place ไม่ต้อง reload ทั้ง list
+          this.pipelines.update((list) =>
+            list.map((p) =>
+              p.id === pipelineId ? { ...p, status: newStatus } : p,
+            ),
+          );
+        },
+        error: () => {
+          // WebSocket หมด retry (max 10) — fallback ด้วย HTTP reload ครั้งเดียว
+          this.wsConnected.set(false);
+          this.loadPipelines();
+        },
+      });
+  }
 
   loadPipelines(): void {
     this.pipelineService.list().subscribe({
@@ -95,7 +143,7 @@ export class PipelineListComponent implements OnInit {
       } else {
         clearQs();
         this.toastr.warning(
-          'ยังไม่มี pipeline สำหรับกล้องนี้ — สร้าง pipeline แล้วจึงตั้งค่า ROI ได้',
+          '\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35 pipeline \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e01\u0e25\u0e49\u0e2d\u0e07\u0e19\u0e35\u0e49 \u2014 \u0e2a\u0e23\u0e49\u0e32\u0e07 pipeline \u0e41\u0e25\u0e49\u0e27\u0e08\u0e36\u0e07\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 ROI \u0e44\u0e14\u0e49',
           'ROI / Pipeline',
         );
         this.openDialog(undefined, { defaultCameraId: camId });
@@ -150,12 +198,12 @@ export class PipelineListComponent implements OnInit {
   deletePipeline(pipeline: PipelineResponse): void {
     const isRunning = pipeline.status === 'running';
     const data: ConfirmDialogData = {
-      title: 'ลบ Pipeline',
+      title: '\u0e25\u0e1a Pipeline',
       message: isRunning
-        ? `Pipeline นี้กำลัง Running อยู่ — ระบบจะหยุด Worker โดยอัตโนมัติก่อนลบ\n\nคุณแน่ใจหรือไม่?`
-        : 'คุณแน่ใจหรือไม่ว่าต้องการลบ Pipeline นี้? การกระทำนี้ไม่สามารถยกเลิกได้',
-      confirmText: 'ลบ',
-      cancelText: 'ยกเลิก',
+        ? `Pipeline \u0e19\u0e35\u0e49\u0e01\u0e33\u0e25\u0e31\u0e07 Running \u0e2d\u0e22\u0e39\u0e48 \u2014 \u0e23\u0e30\u0e1a\u0e1a\u0e08\u0e30\u0e2b\u0e22\u0e38\u0e14 Worker \u0e42\u0e14\u0e22\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34\u0e01\u0e48\u0e2d\u0e19\u0e25\u0e1a\n\n\u0e04\u0e38\u0e13\u0e41\u0e19\u0e48\u0e43\u0e08\u0e2b\u0e23\u0e37\u0e2d\u0e44\u0e21\u0e48?`
+        : '\u0e04\u0e38\u0e13\u0e41\u0e19\u0e48\u0e43\u0e08\u0e2b\u0e23\u0e37\u0e2d\u0e44\u0e21\u0e48\u0e27\u0e48\u0e32\u0e15\u0e49\u0e2d\u0e07\u0e01\u0e32\u0e23\u0e25\u0e1a Pipeline \u0e19\u0e35\u0e49? \u0e01\u0e32\u0e23\u0e01\u0e23\u0e30\u0e17\u0e33\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e22\u0e01\u0e40\u0e25\u0e34\u0e01\u0e44\u0e14\u0e49',
+      confirmText: '\u0e25\u0e1a',
+      cancelText: '\u0e22\u0e01\u0e40\u0e25\u0e34\u0e01',
       color: 'warn',
       icon: 'delete_forever',
     };
@@ -167,7 +215,7 @@ export class PipelineListComponent implements OnInit {
         if (!confirmed) return;
         this.pipelineService.delete(pipeline.id).subscribe({
           next: () => {
-            this.toastr.success('Pipeline ถูกลบเรียบร้อยแล้ว', 'Success');
+            this.toastr.success('Pipeline \u0e16\u0e39\u0e01\u0e25\u0e1a\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22\u0e41\u0e25\u0e49\u0e27', 'Success');
             this.loadPipelines();
           },
           error: (err) => this.toastr.error(err.error?.detail || 'Failed to delete pipeline', 'Error'),

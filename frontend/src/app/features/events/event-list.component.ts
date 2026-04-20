@@ -13,6 +13,8 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
@@ -44,6 +46,8 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatFormFieldModule,
     MatSelectModule,
     MatInputModule,
+    MatCheckboxModule,
+    MatTooltipModule,
     ReactiveFormsModule,
     DatePipe,
     SlicePipe,
@@ -78,10 +82,32 @@ export class EventListComponent implements OnInit {
   pipelines = signal<{ id: string; label: string }[]>([]);
   pageIndex = signal(0);
 
+  // ─── Bulk Selection ───────────────────────────────────────────────────────
+  /** IDs ที่ผู้ใช้เลือก (checkbox) */
+  selectedIds = signal<Set<string>>(new Set());
+  bulkLoading = signal(false);
+
+  /** true ถ้า select all ในหน้าปัจจุบัน */
+  isAllSelected = computed(() => {
+    const ids = this.selectedIds();
+    const pending = this.events().filter((e) => e.status === 'pending');
+    return pending.length > 0 && pending.every((e) => ids.has(e.id.toString()));
+  });
+
+  /** true ถ้าเลือกบางส่วน (สำหรับ indeterminate state) */
+  isIndeterminate = computed(() => {
+    const ids = this.selectedIds();
+    const pending = this.events().filter((e) => e.status === 'pending');
+    const selected = pending.filter((e) => ids.has(e.id.toString())).length;
+    return selected > 0 && selected < pending.length;
+  });
+
+  selectedCount = computed(() => this.selectedIds().size);
+
   displayedColumns = computed(() =>
     this.viewMode() === 'faces'
-      ? ['face_matches', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions']
-      : ['event_type', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions'],
+      ? ['select', 'face_matches', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions']
+      : ['select', 'event_type', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions'],
   );
 
   ngOnInit(): void {
@@ -116,12 +142,14 @@ export class EventListComponent implements OnInit {
     this.viewMode.set(mode);
     this.currentSkip = 0;
     this.pageIndex.set(0);
+    this.selectedIds.set(new Set());
     this.loadEvents(0);
   }
 
   onFilterChange(): void {
     this.currentSkip = 0;
     this.pageIndex.set(0);
+    this.selectedIds.set(new Set());
     this.loadEvents(0);
   }
 
@@ -168,10 +196,69 @@ export class EventListComponent implements OnInit {
       next: (data) => {
         this.events.set(data.items);
         this.total.set(data.total);
+        // ล้าง selection เมื่อโหลดข้อมูลใหม่
+        this.selectedIds.set(new Set());
       },
       error: (err) => this.toastr.error(err.error?.detail || 'Failed to load events', 'Error'),
     });
   }
+
+  // ─── Bulk Selection Methods ───────────────────────────────────────────────
+
+  toggleSelectAll(): void {
+    const pending = this.events().filter((e) => e.status === 'pending');
+    if (this.isAllSelected()) {
+      this.selectedIds.set(new Set());
+    } else {
+      this.selectedIds.set(new Set(pending.map((e) => e.id.toString())));
+    }
+  }
+
+  toggleSelectRow(id: string): void {
+    this.selectedIds.update((set) => {
+      const next = new Set(set);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  isRowSelected(id: string): boolean {
+    return this.selectedIds().has(id);
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  // ─── Bulk Actions ─────────────────────────────────────────────────────────
+
+  bulkHandleSelected(status: 'handled' | 'dismissed'): void {
+    const ids = [...this.selectedIds()];
+    if (!ids.length) return;
+
+    this.bulkLoading.set(true);
+    this.eventService.bulkHandle(ids, status).subscribe({
+      next: (res) => {
+        this.bulkLoading.set(false);
+        this.toastr.success(
+          `อัปเดต ${res.updated} events เป็น "${res.status}" สำเร็จ`,
+          'Bulk Update',
+        );
+        this.selectedIds.set(new Set());
+        this.loadEvents(this.currentSkip);
+      },
+      error: (err) => {
+        this.bulkLoading.set(false);
+        this.toastr.error(err.error?.detail || 'Bulk update failed', 'Error');
+      },
+    });
+  }
+
+  // ─── Single-row Actions ───────────────────────────────────────────────────
 
   handleEvent(id: string, status: 'handled' | 'dismissed'): void {
     this.eventService.handle(id, { status }).subscribe({
@@ -196,6 +283,8 @@ export class EventListComponent implements OnInit {
       autoFocus: false,
     });
   }
+
+  // ─── Export ───────────────────────────────────────────────────────────────
 
   exportExcel(): void {
     const isFace = this.viewMode() === 'faces';

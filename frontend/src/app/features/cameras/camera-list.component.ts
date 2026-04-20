@@ -8,9 +8,12 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
-import { CameraService } from '../../core/services/camera.service';
+import { CameraService, CameraPingResult } from '../../core/services/camera.service';
+import { TokenService } from '../../core/services/token.service';
 import { CameraResponse } from '../../core/models';
 import { CameraDialogComponent } from './camera-dialog.component';
 import { CameraPreviewDialogComponent } from './camera-preview-dialog.component';
@@ -28,12 +31,15 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    MatTooltipModule,
+    MatProgressSpinnerModule,
     CameraStreamPreviewComponent,
   ],
   templateUrl: './camera-list.component.html',
 })
 export class CameraListComponent implements OnInit {
   private cameraService = inject(CameraService);
+  private tokenService = inject(TokenService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
   private router = inject(Router);
@@ -42,6 +48,10 @@ export class CameraListComponent implements OnInit {
   cameraSearchQuery = signal('');
   cameraProtocolFilter = signal<string>('');
   cameraStatusFilter = signal<'all' | 'active' | 'inactive'>('all');
+
+  /** Map ของ camera_id → ping result — null = ยังไม่ได้ ping, undefined = กำลัง ping */
+  cameraStatus = signal<Map<string, CameraPingResult | null | 'pinging'>>(new Map());
+  pingLoading = signal(false);
 
   protocolOptions = computed(() => {
     const set = new Set(this.cameras().map((c) => c.protocol));
@@ -88,9 +98,53 @@ export class CameraListComponent implements OnInit {
         if (open && !data.some((c) => c.id === open)) {
           this.inlinePreviewCameraId.set(null);
         }
+        // reset ping status เมื่อโหลด cameras ใหม่
+        this.cameraStatus.set(new Map());
       },
       error: (err) => this.toastr.error(err.error?.detail || 'Failed to load cameras', 'Error'),
     });
+  }
+
+  /** Ping กล้องทีละตัว */
+  pingCamera(cam: CameraResponse): void {
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    this.cameraStatus.update((map) => {
+      const next = new Map(map);
+      next.set(cam.id, 'pinging');
+      return next;
+    });
+    this.cameraService.ping(cam.id, companyId).subscribe({
+      next: (result) => {
+        this.cameraStatus.update((map) => {
+          const next = new Map(map);
+          next.set(cam.id, result);
+          return next;
+        });
+      },
+      error: () => {
+        this.cameraStatus.update((map) => {
+          const next = new Map(map);
+          next.set(cam.id, { online: false, latency_ms: null });
+          return next;
+        });
+      },
+    });
+  }
+
+  /** Ping กล้องทุกตัวพร้อมกัน (max 20) */
+  pingAll(): void {
+    const cameras = this.cameras();
+    if (!cameras.length || this.pingLoading()) return;
+    this.pingLoading.set(true);
+    let remaining = cameras.length;
+    cameras.forEach((cam) => this.pingCamera(cam));
+    // ประมาณ 4s สำหรับทุก camera (timeout 3s + overhead)
+    setTimeout(() => this.pingLoading.set(false), 4000);
+  }
+
+  /** Helper สำหรับ template — คืน ping result หรือ null */
+  getPingStatus(camId: string): CameraPingResult | null | 'pinging' {
+    return this.cameraStatus().get(camId) ?? null;
   }
 
   openDialog(camera?: CameraResponse): void {

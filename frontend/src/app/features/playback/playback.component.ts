@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  HostListener,
   inject,
   OnInit,
   signal,
@@ -19,6 +20,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
@@ -48,6 +50,7 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
     MatInputModule,
     MatProgressSpinnerModule,
     MatPaginatorModule,
+    MatTooltipModule,
     RouterLink,
     TranslateModule,
     MediaPlayerComponent,
@@ -96,6 +99,9 @@ export class PlaybackComponent implements OnInit {
   playbackDurationSec = signal(0);
   seekDragging = signal(false);
 
+  /** true เมื่อ auto-play next clip ถูก enable */
+  autoPlayNext = signal(true);
+
   selectedChunk = signal<RecordingChunk | null>(null);
 
   selectedCameraName = computed(() => {
@@ -110,6 +116,22 @@ export class PlaybackComponent implements OnInit {
     if (!chunk?.path) return null;
     return resolveApiMediaUrl(chunk.path);
   });
+
+  /** index ของ selectedChunk ใน chunks list (ใช้สำหรับ prev/next nav) */
+  currentChunkIndex = computed(() => {
+    const cur = this.selectedChunk();
+    if (!cur) return -1;
+    return this.chunks().findIndex((c) => c.path === cur.path);
+  });
+
+  /** มี clip ถัดไปหรือไม่ */
+  hasNextChunk = computed(() => {
+    const idx = this.currentChunkIndex();
+    return idx >= 0 && idx < this.chunks().length - 1;
+  });
+
+  /** มี clip ก่อนหน้าหรือไม่ */
+  hasPrevChunk = computed(() => this.currentChunkIndex() > 0);
 
   /** Query ไปหน้า events ให้ตรงกับช่วงวันที่ในปฏิทินเครื่อง */
   eventsQueryParams = computed(() => {
@@ -158,6 +180,140 @@ export class PlaybackComponent implements OnInit {
         this.loadRecordings();
       });
   }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Keyboard Shortcuts
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Global keyboard shortcuts สำหรับ Playback:
+   * - **Space** — play / pause
+   * - **← / →** — skip -10s / +10s
+   * - **F** — toggle fullscreen
+   * - **M** — toggle mute
+   * - **N** — play next clip
+   * - **P** — play previous clip
+   */
+  @HostListener('document:keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement;
+    // ไม่ intercept เมื่อพิมพ์ใน input/textarea/select
+    if (['INPUT', 'TEXTAREA', 'SELECT', 'MAT-SELECT'].includes(target.tagName)) return;
+
+    switch (event.key) {
+      case ' ':
+      case 'Spacebar':
+        event.preventDefault();
+        this.togglePlayPause();
+        break;
+
+      case 'ArrowLeft':
+        event.preventDefault();
+        this.skipPlaybackSec(-10);
+        this.toastr.info('-10s', '', { timeOut: 800, positionClass: 'toast-bottom-center', toastClass: 'toast-mini' });
+        break;
+
+      case 'ArrowRight':
+        event.preventDefault();
+        this.skipPlaybackSec(10);
+        this.toastr.info('+10s', '', { timeOut: 800, positionClass: 'toast-bottom-center', toastClass: 'toast-mini' });
+        break;
+
+      case 'f':
+      case 'F':
+        event.preventDefault();
+        this.toggleFullscreen();
+        break;
+
+      case 'm':
+      case 'M':
+        event.preventDefault();
+        this.toggleMute();
+        break;
+
+      case 'n':
+      case 'N':
+        event.preventDefault();
+        this.playNextChunk();
+        break;
+
+      case 'p':
+      case 'P':
+        event.preventDefault();
+        this.playPrevChunk();
+        break;
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Playback Controls
+  // ─────────────────────────────────────────────────────────────────────────
+
+  togglePlayPause(): void {
+    const v = this.videoEl();
+    if (!v) return;
+    if (v.paused) {
+      v.play();
+    } else {
+      v.pause();
+    }
+  }
+
+  toggleMute(): void {
+    const v = this.videoEl();
+    if (!v) return;
+    v.muted = !v.muted;
+  }
+
+  toggleFullscreen(): void {
+    const v = this.videoEl();
+    if (!v) return;
+    const parent = v.closest('.video-wrapper') ?? v;
+    if (!document.fullscreenElement) {
+      parent.requestFullscreen().catch(() => {
+        // fallback: fullscreen บน video element โดยตรง
+        v.requestFullscreen?.().catch(() => {});
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  /** เล่น clip ถัดไปในรายการ */
+  playNextChunk(): void {
+    const idx = this.currentChunkIndex();
+    const list = this.chunks();
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectChunk(list[idx + 1]);
+    }
+  }
+
+  /** เล่น clip ก่อนหน้าในรายการ */
+  playPrevChunk(): void {
+    const idx = this.currentChunkIndex();
+    const list = this.chunks();
+    if (idx > 0) {
+      this.selectChunk(list[idx - 1]);
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Auto-play Next
+  // ─────────────────────────────────────────────────────────────────────────
+
+  onVideoEnded(): void {
+    if (this.autoPlayNext() && this.hasNextChunk()) {
+      this.playNextChunk();
+    }
+  }
+
+  toggleAutoPlayNext(): void {
+    this.autoPlayNext.update((v) => !v);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Data Loading
+  // ─────────────────────────────────────────────────────────────────────────
 
   loadRecordings(): void {
     const vals = this.filterForm.value;
@@ -238,6 +394,10 @@ export class PlaybackComponent implements OnInit {
     this.playbackCurrentSec.set(0);
     this.playbackDurationSec.set(0);
   }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Video Events
+  // ─────────────────────────────────────────────────────────────────────────
 
   onVideoLoadStart(): void {
     this.videoLoading.set(true);

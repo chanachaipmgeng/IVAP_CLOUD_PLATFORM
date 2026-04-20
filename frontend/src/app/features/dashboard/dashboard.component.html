@@ -103,10 +103,24 @@
             <mat-icon style="color: var(--accent-green);">account_tree</mat-icon>
           </div>
           <div class="flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></span>
-            <span class="text-[10px] font-semibold uppercase tracking-wide" style="color: var(--accent-green);">{{
-              'DASHBOARD.STAT_PIPELINES_BADGE' | translate
-            }}</span>
+            @if (wsLive()) {
+              <!-- Real-time active: cyan LIVE pulse -->
+              <span
+                class="w-1.5 h-1.5 rounded-full animate-pulse"
+                style="background: var(--accent-cyan);"
+              ></span>
+              <span
+                class="text-[10px] font-semibold uppercase tracking-wide"
+                style="color: var(--accent-cyan);"
+                [matTooltip]="'Real-time update active'"
+              >LIVE</span>
+            } @else {
+              <!-- Polling fallback: green ACTIVE static -->
+              <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></span>
+              <span class="text-[10px] font-semibold uppercase tracking-wide" style="color: var(--accent-green);">{{
+                'DASHBOARD.STAT_PIPELINES_BADGE' | translate
+              }}</span>
+            }
           </div>
         </div>
         <p class="text-3xl font-bold tabular-nums" style="color: var(--text-primary);">{{ activePipelines() }}</p>
@@ -115,6 +129,7 @@
           <div class="h-full rounded-full transition-all duration-700" [style.width.%]="pipelineProgressPct()" style="background: var(--accent-green);"></div>
         </div>
       </a>
+
 
       <a
         routerLink="/app/events"

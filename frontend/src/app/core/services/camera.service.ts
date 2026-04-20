@@ -117,6 +117,13 @@ export class CameraService {
     if (opts?.limit != null) params = params.set('limit', String(opts.limit));
     return this.http.get<RecordingListResponse>(`${this.baseUrl}/${cameraId}/recordings`, { params });
   }
+
+  /** TCP connectivity check สำหรับ RTSP stream URL (timeout 3s บน backend) */
+  ping(cameraId: string, companyId?: string): Observable<CameraPingResult> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<CameraPingResult>(`${this.baseUrl}/${cameraId}/ping`, { params });
+  }
 }
 
 export type RecordingChunkSource = 'filesystem' | 'event';
@@ -142,5 +149,11 @@ export interface RecordingListResponse {
 export interface CameraListResponse {
   items: CameraResponse[];
   total: number;
+}
+
+export interface CameraPingResult {
+  online: boolean;
+  latency_ms: number | null;
+  error?: string;
 }
 

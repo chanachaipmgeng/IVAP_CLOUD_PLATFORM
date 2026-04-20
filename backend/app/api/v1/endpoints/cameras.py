@@ -158,6 +158,46 @@ async def get_camera(
     )
 
 
+@router.get("/{camera_id}/ping")
+async def ping_camera(
+    camera_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = None,
+):
+    """TCP connectivity check สำหรับ RTSP stream URL ของกล้อง (timeout 3s).
+    คืน `{ online, latency_ms }` — ไม่ throw error แม้กล้องจะ offline.
+    """
+    import asyncio
+    import time
+    from urllib.parse import urlparse
+
+    camera = await camera_service.get_camera(
+        db, camera_id, _resolve(current_user, company_id)
+    )
+
+    url = camera.stream_url or ""
+    parsed = urlparse(url)
+    host = parsed.hostname or ""
+    port = parsed.port or (554 if parsed.scheme in ("rtsp", "rtsps") else 80)
+
+    if not host:
+        return {"online": False, "latency_ms": None, "error": "invalid_url"}
+
+    try:
+        t0 = time.monotonic()
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(host, port),
+            timeout=3.0,
+        )
+        latency_ms = round((time.monotonic() - t0) * 1000, 1)
+        writer.close()
+        await asyncio.wait_for(writer.wait_closed(), timeout=1.0)
+        return {"online": True, "latency_ms": latency_ms}
+    except (OSError, asyncio.TimeoutError):
+        return {"online": False, "latency_ms": None}
+
+
 @router.post("/{camera_id}/stream-upload", response_model=CameraResponse)
 @limiter.limit("10/minute")
 async def upload_camera_stream_file(

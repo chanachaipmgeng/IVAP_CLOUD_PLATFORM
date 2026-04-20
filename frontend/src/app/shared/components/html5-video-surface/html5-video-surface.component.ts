@@ -23,6 +23,7 @@ import { Component, ElementRef, input, output, viewChild } from '@angular/core';
         (loadedmetadata)="loadedmetadata.emit($event)"
         (timeupdate)="timeupdate.emit($event)"
         (error)="error.emit($event)"
+        (ended)="ended.emit()"
       >
         Your browser does not support HTML video.
       </video>
@@ -49,6 +50,8 @@ export class Html5VideoSurfaceComponent {
   loadedmetadata = output<Event>();
   timeupdate = output<Event>();
   error = output<Event>();
+  /** Fired เมื่อ <video> เล่นจบ — ภายนอกใช้สำหรับ auto-play next */
+  ended = output<void>();
 
   nativeVideo(): HTMLVideoElement | null {
     return this.videoEl()?.nativeElement ?? null;

@@ -16,6 +16,7 @@ import { EventService } from '../../core/services/event.service';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { WebSocketService } from '../../core/services/websocket.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
@@ -47,11 +48,15 @@ export class DashboardComponent implements OnInit {
   private userService = inject(UserService);
   private dashboardService = inject(DashboardService);
   private tokenService = inject(TokenService);
+  private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
   private dialog = inject(MatDialog);
   private chartTheme = inject(ChartThemeService);
   private translate = inject(TranslateService);
   private toastr = inject(ToastrService);
+
+  /** true เมื่อได้รับ PIPELINE_* event ผ่าน WebSocket */
+  wsLive = signal(false);
 
   loading = signal(true);
   refreshing = signal(false);
@@ -106,7 +111,39 @@ export class DashboardComponent implements OnInit {
     this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.rebuildChartsFromCachedSources();
     });
+
+    this._subscribeRealtimeEvents();
   }
+
+  /**
+   * Subscribe WebSocket events stream — รับ PIPELINE_STARTED/STOPPED + detection events
+   * เพื่ออัปเดต activePipelines counter และ pending events แบบ real-time
+   */
+  private _subscribeRealtimeEvents(): void {
+    this.wsService
+      .connectEvents()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (event) => {
+          this.wsLive.set(true);
+          const eventType = event['event_type'] as string | undefined;
+          if (!eventType) return;
+
+          // Pipeline lifecycle counters
+          if (eventType === 'PIPELINE_STARTED') {
+            this.activePipelines.update((n) => n + 1);
+          } else if (eventType === 'PIPELINE_STOPPED' || eventType === 'PIPELINE_ERROR') {
+            this.activePipelines.update((n) => Math.max(0, n - 1));
+          } else if (!eventType.startsWith('PIPELINE_')) {
+            // Detection event from Worker — increment event counters real-time
+            this.eventsToday.update((n) => n + 1);
+            this.pendingEvents.update((n) => n + 1);
+          }
+        },
+        error: () => this.wsLive.set(false),
+      });
+  }
+
 
   refresh(): void {
     this.loadData(false);

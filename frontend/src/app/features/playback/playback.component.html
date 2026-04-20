@@ -213,6 +213,7 @@
             (html5Loadedmetadata)="onVideoLoadedMetadata()"
             (html5Timeupdate)="onVideoTimeUpdate()"
             (html5Error)="onVideoError()"
+            (html5Ended)="onVideoEnded()"
           >
             <div
               media-player-overlay
@@ -240,7 +241,7 @@
           </app-media-player>
         </div>
 
-        <div class="shrink-0 px-3 py-2 border-t border-white/10 z-[5]" style="background: rgba(15, 23, 42, 0.95);">
+          <!-- Clip Navigation + Auto-play toggle -->
           <div class="flex flex-wrap items-center justify-center gap-2 mb-2">
             @if (eventsQueryParams(); as evq) {
               <a
@@ -288,7 +289,20 @@
               />
             </div>
           </div>
+          <!-- Skip + Prev/Next + Auto-play -->
           <div class="flex flex-wrap items-center justify-center gap-2">
+            <!-- Prev clip -->
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="!hasPrevChunk()"
+              (click)="playPrevChunk()"
+              matTooltip="Previous clip (P)"
+              class="!w-8 !h-8"
+            >
+              <mat-icon class="!text-base">skip_previous</mat-icon>
+            </button>
+
             <button mat-stroked-button type="button" class="!min-h-8 !text-xs !rounded-lg" (click)="skipPlaybackSec(-10)">
               <mat-icon class="!text-base align-middle">replay_10</mat-icon>
               −10s
@@ -303,8 +317,53 @@
               +10s
               <mat-icon class="!text-base align-middle">forward_10</mat-icon>
             </button>
+
+            <!-- Next clip -->
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="!hasNextChunk()"
+              (click)="playNextChunk()"
+              matTooltip="Next clip (N)"
+              class="!w-8 !h-8"
+            >
+              <mat-icon class="!text-base">skip_next</mat-icon>
+            </button>
+
+            <!-- Auto-play toggle -->
+            <button
+              mat-icon-button
+              type="button"
+              (click)="toggleAutoPlayNext()"
+              [matTooltip]="autoPlayNext() ? 'Auto-play Next: ON' : 'Auto-play Next: OFF'"
+              class="!w-8 !h-8"
+              [style.color]="autoPlayNext() ? 'var(--accent-cyan)' : 'var(--text-muted)'"
+            >
+              <mat-icon class="!text-base">playlist_play</mat-icon>
+            </button>
+
+            <!-- Fullscreen shortcut info -->
+            <button
+              mat-icon-button
+              type="button"
+              (click)="toggleFullscreen()"
+              matTooltip="Fullscreen (F)"
+              class="!w-8 !h-8"
+              style="color: var(--text-muted);"
+            >
+              <mat-icon class="!text-base">fullscreen</mat-icon>
+            </button>
+
+            <!-- Keyboard hint -->
+            <span
+              class="text-[10px] px-2 py-0.5 rounded-md ml-1"
+              style="background: rgba(148,163,184,0.08); color: var(--text-muted);"
+              matTooltip="Space: play/pause | ←→: -/+10s | F: fullscreen | M: mute | N/P: next/prev clip"
+            >
+              ⌨ Hotkeys
+            </span>
           </div>
-        </div>
+
       } @else {
         <div class="flex flex-col items-center justify-center h-full text-slate-500">
           <mat-icon class="!w-16 !h-16 !text-[64px] mb-4 opacity-20">movie</mat-icon>

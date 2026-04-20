@@ -54,6 +54,17 @@ export class EventService {
     return this.http.put<EventResponse>(`${this.baseUrl}/${id}/handle`, data);
   }
 
+  /** Bulk update status ของ events หลายรายการพร้อมกัน (เฉพาะ pending events) */
+  bulkHandle(
+    eventIds: string[],
+    status: 'handled' | 'dismissed',
+  ): Observable<{ updated: number; status: string }> {
+    return this.http.post<{ updated: number; status: string }>(
+      `${this.baseUrl}/bulk-handle`,
+      { event_ids: eventIds, status },
+    );
+  }
+
   getPendingCount(): Observable<{ count: number }> {
     return this.http.get<{ count: number }>(`${this.baseUrl}/pending-count`);
   }

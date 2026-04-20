@@ -184,6 +184,15 @@ async def start_pipeline(
     pipeline.status = "running"
     pipeline.is_active = True
     await db.flush()
+
+    # Publish PIPELINE_STARTED event → WebSocket subscribers receive real-time status
+    event_msg = json.dumps({
+        "event_type": "PIPELINE_STARTED",
+        "pipeline_id": str(pipeline.id),
+        "status": "running",
+    })
+    await redis_service.publish_event(event_msg)
+
     return await _pipeline_for_api_response(db, pipeline.id)
 
 
@@ -207,6 +216,15 @@ async def stop_pipeline(
     pipeline.status = "stopped"
     pipeline.is_active = False
     await db.flush()
+
+    # Publish PIPELINE_STOPPED event → WebSocket subscribers receive real-time status
+    event_msg = json.dumps({
+        "event_type": "PIPELINE_STOPPED",
+        "pipeline_id": str(pipeline.id),
+        "status": "stopped",
+    })
+    await redis_service.publish_event(event_msg)
+
     return await _pipeline_for_api_response(db, pipeline.id)
 
 

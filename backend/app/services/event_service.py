@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import func, or_, select, not_
+from sqlalchemy import func, or_, select, not_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException
@@ -121,3 +121,30 @@ async def count_pending_events(db: AsyncSession, company_id: UUID | None) -> int
         stmt = stmt.where(Event.company_id == company_id)
     result = await db.execute(stmt)
     return result.scalar_one()
+
+
+async def bulk_handle_events(
+    db: AsyncSession,
+    event_ids: list[UUID],
+    status: str,
+    company_id: UUID | None,
+    user: User,
+) -> int:
+    """อัปเดต status ของ events หลายรายการพร้อมกัน — คืนจำนวน rows ที่อัปเดต."""
+    if not event_ids:
+        return 0
+    stmt = (
+        update(Event)
+        .where(Event.id.in_(event_ids))
+        .where(Event.status == "pending")  # เฉพาะ pending เท่านั้น
+        .values(
+            status=status,
+            handled_by=user.id,
+            handled_at=datetime.now(timezone.utc),
+        )
+    )
+    if company_id is not None:
+        stmt = stmt.where(Event.company_id == company_id)
+    result = await db.execute(stmt)
+    await db.flush()
+    return result.rowcount  # type: ignore[return-value]

@@ -24,8 +24,32 @@
             <mat-icon class="!text-base !w-4 !h-4">pause_circle</mat-icon>
             {{ 'PIPELINES.STAT_STOPPED' | translate: { n: stoppedCount() } }}
           </span>
+          <!-- Real-time WebSocket indicator -->
+          @if (wsConnected()) {
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+              style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);"
+              matTooltip="Status อัปเดต Real-time ผ่าน WebSocket"
+            >
+              <span
+                class="w-2 h-2 rounded-full animate-pulse"
+                style="background: var(--accent-cyan);"
+              ></span>
+              LIVE
+            </span>
+          } @else {
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+              style="background: rgba(148, 163, 184, 0.08); color: var(--text-muted); opacity: 0.6;"
+              matTooltip="WebSocket ไม่ได้เชื่อมต่อ — รอ event แรก"
+            >
+              <span class="w-2 h-2 rounded-full" style="background: var(--text-muted);"></span>
+              Connecting…
+            </span>
+          }
         </div>
       }
+
     </div>
     <button
       mat-flat-button
