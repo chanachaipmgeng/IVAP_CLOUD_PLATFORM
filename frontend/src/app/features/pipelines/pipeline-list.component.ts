@@ -1,4 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SlicePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
@@ -35,6 +36,7 @@ export class PipelineListComponent implements OnInit {
   private toastr = inject(ToastrService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   pipelines = signal<PipelineResponse[]>([]);
   displayedColumns = ['pipeline', 'stream', 'location', 'status', 'actions'];
 
@@ -145,21 +147,29 @@ export class PipelineListComponent implements OnInit {
     });
   }
 
-  deletePipeline(id: string): void {
+  deletePipeline(pipeline: PipelineResponse): void {
+    const isRunning = pipeline.status === 'running';
     const data: ConfirmDialogData = {
       title: 'ลบ Pipeline',
-      message: 'คุณแน่ใจหรือไม่ว่าต้องการลบ Pipeline นี้? การกระทำนี้ไม่สามารถยกเลิกได้',
+      message: isRunning
+        ? `Pipeline นี้กำลัง Running อยู่ — ระบบจะหยุด Worker โดยอัตโนมัติก่อนลบ\n\nคุณแน่ใจหรือไม่?`
+        : 'คุณแน่ใจหรือไม่ว่าต้องการลบ Pipeline นี้? การกระทำนี้ไม่สามารถยกเลิกได้',
       confirmText: 'ลบ',
       cancelText: 'ยกเลิก',
       color: 'warn',
       icon: 'delete_forever',
     };
-    this.dialog.open(ConfirmDialogComponent, { width: '400px', data })
+    this.dialog
+      .open(ConfirmDialogComponent, { width: '400px', data })
       .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.pipelineService.update(id, { is_active: false } as any).subscribe({
-          next: () => { this.toastr.success('Pipeline removed', 'Success'); this.loadPipelines(); },
+        this.pipelineService.delete(pipeline.id).subscribe({
+          next: () => {
+            this.toastr.success('Pipeline ถูกลบเรียบร้อยแล้ว', 'Success');
+            this.loadPipelines();
+          },
           error: (err) => this.toastr.error(err.error?.detail || 'Failed to delete pipeline', 'Error'),
         });
       });

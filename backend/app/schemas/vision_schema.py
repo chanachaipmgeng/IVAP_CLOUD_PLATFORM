@@ -143,6 +143,12 @@ class CameraResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class CameraListResponse(BaseModel):
+    """Paginated camera list — items + total count for frontend pagination."""
+    items: list[CameraResponse]
+    total: int
+
+
 class RecordingChunk(BaseModel):
     """Represents a single recorded video chunk for a camera on a specific date."""
     filename: str
@@ -228,3 +234,9 @@ class PipelineResponse(BaseModel):
     location_name: str | None = None
 
     model_config = {"from_attributes": True}
+
+
+class PipelineListResponse(BaseModel):
+    """Paginated pipeline list — items + total count for frontend pagination."""
+    items: list[PipelineResponse]
+    total: int

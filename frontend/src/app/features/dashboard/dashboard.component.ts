@@ -61,6 +61,8 @@ export class DashboardComponent implements OnInit {
 
   cameraCount = signal(0);
   cameras = signal<CameraResponse[]>([]);
+  /** จำนวนกล้องทั้งหมดในระบบ (ใช้เปรียบกับ active_cameras เพื่อ progress bar) */
+  totalCameras = signal(0);
   latestAlarms = signal<EventResponse[]>([]);
   activePipelines = signal(0);
   eventsToday = signal(0);
@@ -78,8 +80,9 @@ export class DashboardComponent implements OnInit {
   private chartSourceEventsByStatus = signal<{ status: string; count: number }[] | undefined>(undefined);
 
   cameraProgressPct = computed(() => {
-    const total = this.cameras().length;
-    return total > 0 ? Math.round((this.cameraCount() / total) * 100) : 0;
+    const total = this.totalCameras();
+    // active_cameras (กล้องที่ is_active=true ใน DB) / จำนวนกล้องทั้งหมด
+    return total > 0 ? Math.min(100, Math.round((this.cameraCount() / total) * 100)) : 0;
   });
 
   pipelineProgressPct = computed(() => {
@@ -142,6 +145,8 @@ export class DashboardComponent implements OnInit {
           this.userCount.set(res.users.total);
           this.faceEvents24h.set(res.face24h.total);
           this.cameras.set(res.cameras);
+          // ใช้จำนวนกล้องจาก API list เป็น total สำหรับ progress bar
+          this.totalCameras.set(res.cameras.length);
           this.latestAlarms.set(res.alarms.items);
           this.lastRefreshedAt.set(new Date());
           this.loadOk.set(true);

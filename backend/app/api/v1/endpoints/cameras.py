@@ -1,5 +1,7 @@
 import csv
+import hashlib
 import io
+import json as _json
 import os
 from datetime import date as date_cls
 from datetime import datetime, timedelta, timezone
@@ -15,6 +17,7 @@ from app.models.event import Event
 from app.models.user import User, UserRole
 from app.schemas.vision_schema import (
     CameraCreate,
+    CameraListResponse,
     CameraPreviewSessionResponse,
     CameraPreviewStartRequest,
     CameraPreviewStopResponse,
@@ -82,13 +85,19 @@ async def batch_import_cameras(
     return cameras
 
 
-@router.get("", response_model=list[CameraResponse])
+@router.get("", response_model=CameraListResponse)
 async def list_cameras(
     db: DBSession,
     current_user: CurrentUser,
     company_id: UUID | None = None,
+    skip: int = Query(default=0, ge=0, description="Offset"),
+    limit: int | None = Query(default=None, ge=1, le=500, description="Page size (omit = all)"),
 ):
-    return await camera_service.list_cameras(db, _resolve(current_user, company_id))
+    """Paginated camera list with total count. Omit limit to return all records."""
+    items, total = await camera_service.list_cameras(
+        db, _resolve(current_user, company_id), skip=skip, limit=limit
+    )
+    return CameraListResponse(items=items, total=total)
 
 
 @router.post(
@@ -220,6 +229,7 @@ def _clip_disk_path(clips_dir: str, clip_url: str) -> str | None:
 async def get_camera_recordings(
     camera_id: UUID,
     db: DBSession,
+    redis: RedisClient,
     current_user: CurrentUser,
     date: str = Query(
         ...,
@@ -237,7 +247,10 @@ async def get_camera_recordings(
     limit: int = Query(50, ge=1, le=500, description="จำนวนรายการต่อหน้า"),
     company_id: UUID | None = None,
 ):
-    """รายการคลิปสำหรับ Playback: ไฟล์ในโฟลเดอร์วัน + คลิปจาก events (รองรับช่วงเวลาจาก client)."""
+    """รายการคลิปสำหรับ Playback: ไฟล์ในโฟลเดอร์วัน + คลิปจาก events.
+
+    ใช้ Redis cache TTL 30s สำหรับรายการ chunks ก่อน paginate เพื่อลด filesystem I/O และ DB query ซ้ำ.
+    """
     # Verify camera exists and user has access
     await camera_service.get_camera(db, camera_id, _resolve(current_user, company_id))
 
@@ -259,6 +272,22 @@ async def get_camera_recordings(
 
     clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
     target_dir = os.path.join(clips_dir, str(camera_id), date)
+
+    # ── Redis cache: hash key unique per camera+date+time-range (TTL 30s) ──
+    _CACHE_TTL = 30
+    _ck_raw = f"rec:{camera_id}:{date}:{ev_start.isoformat()}:{ev_end.isoformat()}"
+    _cache_key = "ai_vision:recordings:" + hashlib.sha256(_ck_raw.encode()).hexdigest()[:32]
+
+    try:
+        cached = await redis.get(_cache_key)
+        if cached:
+            raw = _json.loads(cached if isinstance(cached, str) else cached.decode())
+            all_chunks = [RecordingChunk.model_validate(c) for c in raw]
+            return RecordingListResponse(
+                items=all_chunks[skip: skip + limit], total=len(all_chunks)
+            )
+    except Exception:
+        pass  # cache miss or Redis error → build fresh
 
     rows: list[tuple[datetime, RecordingChunk]] = []
     seen_paths: set[str] = set()
@@ -323,7 +352,21 @@ async def get_camera_recordings(
         seen_paths.add(url)
 
     rows.sort(key=lambda t: (t[0], t[1].filename))
-    chunks = [c for _, c in rows]
-    total = len(chunks)
-    page = chunks[skip : skip + limit]
-    return RecordingListResponse(items=page, total=total)
+    all_chunks = [c for _, c in rows]
+
+    # Write to cache — fire-and-forget, Redis error must not affect response
+    try:
+        await redis.set(
+            _cache_key,
+            _json.dumps(
+                [c.model_dump(mode="json") for c in all_chunks],
+                separators=(",", ":"),
+            ),
+            ex=_CACHE_TTL,
+        )
+    except Exception:
+        pass
+
+    return RecordingListResponse(
+        items=all_chunks[skip: skip + limit], total=len(all_chunks)
+    )

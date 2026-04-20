@@ -196,26 +196,27 @@ async def stream_events(websocket: WebSocket):
 
     company_id = payload.get("company_id")
     pipeline_id = websocket.query_params.get("pipeline_id")
-    
-    await websocket.accept()
 
+    # ✅ ตรวจ Redis ก่อน accept() — เหมือนกับ /ws/stream/ และ /ws/camera-preview/
     redis_client = getattr(websocket.app.state, "redis", None)
     if redis_client is None:
         await websocket.close(code=4002, reason="Redis unavailable")
         return
+
+    await websocket.accept()
 
     try:
         redis_svc = RedisService(redis_client)
         async for event_data in redis_svc.subscribe_events():
             try:
                 event = json.loads(event_data)
-                
+
                 if company_id and event.get("company_id") != company_id:
                     continue
-                    
+
                 if pipeline_id and str(event.get("pipeline_id")) != str(pipeline_id):
                     continue
-                    
+
                 await websocket.send_text(event_data)
 
             except WebSocketDisconnect:
@@ -224,3 +225,4 @@ async def stream_events(websocket: WebSocket):
                 continue
     except WebSocketDisconnect:
         pass
+

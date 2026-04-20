@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
 import { environment } from '../../../environments/environment';
 import { CameraCreate, CameraResponse, CameraUpdate } from '../models';
 
@@ -12,8 +14,23 @@ export class CameraService {
   list(companyId?: string): Observable<CameraResponse[]> {
     let params = new HttpParams();
     if (companyId) params = params.set('company_id', companyId);
-    return this.http.get<CameraResponse[]>(this.baseUrl, { params });
+    // API ส่ง CameraListResponse — แปลงเป็น CameraResponse[] เพื่อ backward-compat
+    return this.http
+      .get<CameraListResponse>(this.baseUrl, { params })
+      .pipe(map((r) => r.items));
   }
+
+  /** Paginated list — คืน CameraListResponse พร้อม total count */
+  listPaged(
+    opts?: { companyId?: string; skip?: number; limit?: number },
+  ): Observable<CameraListResponse> {
+    let params = new HttpParams();
+    if (opts?.companyId) params = params.set('company_id', opts.companyId);
+    if (opts?.skip != null) params = params.set('skip', String(opts.skip));
+    if (opts?.limit != null) params = params.set('limit', String(opts.limit));
+    return this.http.get<CameraListResponse>(this.baseUrl, { params });
+  }
+
 
   create(data: CameraCreate): Observable<CameraResponse> {
     return this.http.post<CameraResponse>(this.baseUrl, data);
@@ -121,3 +138,9 @@ export interface RecordingListResponse {
   items: RecordingChunk[];
   total: number;
 }
+
+export interface CameraListResponse {
+  items: CameraResponse[];
+  total: number;
+}
+

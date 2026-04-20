@@ -91,8 +91,23 @@ async def get_pipeline(
     return pipeline
 
 
-async def list_pipelines(db: AsyncSession, company_id: UUID) -> list[Pipeline]:
-    result = await db.execute(
+async def list_pipelines(
+    db: AsyncSession,
+    company_id: UUID,
+    skip: int = 0,
+    limit: int | None = None,
+) -> tuple[list[Pipeline], int]:
+    """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด."""
+    from sqlalchemy import func as sa_func
+    count_q = (
+        select(sa_func.count())
+        .select_from(Pipeline)
+        .join(Camera)
+        .where(Camera.company_id == company_id)
+    )
+    total = (await db.execute(count_q)).scalar_one()
+
+    q = (
         select(Pipeline)
         .options(
             selectinload(Pipeline.ai_model),
@@ -101,8 +116,13 @@ async def list_pipelines(db: AsyncSession, company_id: UUID) -> list[Pipeline]:
         .join(Camera)
         .where(Camera.company_id == company_id)
         .order_by(Pipeline.created_at.desc())
+        .offset(skip)
     )
-    return list(result.scalars().all())
+    if limit is not None:
+        q = q.limit(limit)
+    result = await db.execute(q)
+    return list(result.scalars().all()), total
+
 
 
 async def update_pipeline(
@@ -188,3 +208,24 @@ async def stop_pipeline(
     pipeline.is_active = False
     await db.flush()
     return await _pipeline_for_api_response(db, pipeline.id)
+
+
+async def delete_pipeline(
+    db: AsyncSession,
+    pipeline_id: UUID,
+    company_id: UUID,
+    redis_service: RedisService,
+) -> None:
+    """ลบ pipeline — ถ้ากำลัง running จะส่งคำสั่ง stop ให้ Worker ก่อนแล้วจึงลบ."""
+    pipeline = await get_pipeline(db, pipeline_id, company_id)
+
+    if pipeline.status == "running":
+        # หยุด Worker ก่อนเสมอ เพื่อไม่ให้ Worker หลุดค้าง
+        stop_payload = {
+            "action": "stop",
+            "pipeline_id": str(pipeline.id),
+        }
+        await redis_service.enqueue_task(json.dumps(stop_payload))
+
+    await db.delete(pipeline)
+    await db.flush()

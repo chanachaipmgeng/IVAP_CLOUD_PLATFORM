@@ -1,10 +1,11 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
 from app.models.user import User, UserRole
-from app.schemas.vision_schema import PipelineCreate, PipelineResponse, PipelineUpdate
+from app.schemas.vision_schema import PipelineCreate, PipelineListResponse, PipelineResponse, PipelineUpdate
+
 from app.services import vision_service
 from app.services.redis_service import RedisService
 
@@ -26,13 +27,20 @@ async def create_pipeline(
     return await vision_service.create_pipeline(db, data, current_user)
 
 
-@router.get("", response_model=list[PipelineResponse])
+@router.get("", response_model=PipelineListResponse)
 async def list_pipelines(
     db: DBSession,
     current_user: CurrentUser,
     company_id: UUID | None = None,
+    skip: int = Query(default=0, ge=0, description="Offset"),
+    limit: int | None = Query(default=None, ge=1, le=500, description="Page size (none = all)"),
 ):
-    return await vision_service.list_pipelines(db, _resolve(current_user, company_id))
+    """รายการ pipeline พร้อม total count — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด."""
+    items, total = await vision_service.list_pipelines(
+        db, _resolve(current_user, company_id), skip=skip, limit=limit
+    )
+    return PipelineListResponse(items=items, total=total)
+
 
 
 @router.get("/{pipeline_id}", response_model=PipelineResponse)
@@ -86,3 +94,22 @@ async def stop_pipeline(
     return await vision_service.stop_pipeline(
         db, pipeline_id, _resolve(current_user, company_id), redis_svc
     )
+
+
+@router.delete("/{pipeline_id}", status_code=204)
+async def delete_pipeline(
+    pipeline_id: UUID,
+    db: DBSession,
+    redis_client: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """
+    ลบ Pipeline ออกจากระบบ — ถ้า pipeline กำลัง running จะส่งคำสั่ง stop ให้ Worker
+    ผ่าน Redis ก่อน จากนั้นจึงลบ record ออกจาก DB (cascade ลบ events ด้วย).
+    """
+    redis_svc = RedisService(redis_client)
+    await vision_service.delete_pipeline(
+        db, pipeline_id, _resolve(current_user, company_id), redis_svc
+    )
+

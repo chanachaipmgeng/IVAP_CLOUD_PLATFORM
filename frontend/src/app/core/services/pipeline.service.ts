@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { PipelineCreate, PipelineResponse, PipelineUpdate } from '../models';
+import { PipelineCreate, PipelineListResponse, PipelineResponse, PipelineUpdate } from '../models';
+
 
 @Injectable({ providedIn: 'root' })
 export class PipelineService {
@@ -12,8 +14,23 @@ export class PipelineService {
   list(companyId?: string): Observable<PipelineResponse[]> {
     let params = new HttpParams();
     if (companyId) params = params.set('company_id', companyId);
-    return this.http.get<PipelineResponse[]>(this.baseUrl, { params });
+    // API ส่ง PipelineListResponse — แปลงเป็น PipelineResponse[] เพื่อ backward-compat
+    return this.http
+      .get<PipelineListResponse>(this.baseUrl, { params })
+      .pipe(map((r) => r.items));
   }
+
+  /** Paginated list — คืน PipelineListResponse พร้อม total count */
+  listPaged(
+    opts?: { companyId?: string; skip?: number; limit?: number },
+  ): Observable<PipelineListResponse> {
+    let params = new HttpParams();
+    if (opts?.companyId) params = params.set('company_id', opts.companyId);
+    if (opts?.skip != null) params = params.set('skip', String(opts.skip));
+    if (opts?.limit != null) params = params.set('limit', String(opts.limit));
+    return this.http.get<PipelineListResponse>(this.baseUrl, { params });
+  }
+
 
   create(data: PipelineCreate): Observable<PipelineResponse> {
     return this.http.post<PipelineResponse>(this.baseUrl, data);
@@ -42,4 +59,11 @@ export class PipelineService {
     if (companyId) params = params.set('company_id', companyId);
     return this.http.post<PipelineResponse>(`${this.baseUrl}/${id}/stop`, null, { params });
   }
+
+  delete(id: string, companyId?: string): Observable<void> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.delete<void>(`${this.baseUrl}/${id}`, { params });
+  }
 }
+

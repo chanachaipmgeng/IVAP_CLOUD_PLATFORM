@@ -105,13 +105,26 @@ async def get_camera(db: AsyncSession, camera_id: UUID, company_id: UUID) -> Cam
     return camera
 
 
-async def list_cameras(db: AsyncSession, company_id: UUID) -> list[Camera]:
-    result = await db.execute(
-        select(Camera)
-        .where(Camera.company_id == company_id)
-        .order_by(Camera.created_at.desc())
+async def list_cameras(
+    db: AsyncSession,
+    company_id: UUID,
+    skip: int = 0,
+    limit: int | None = None,
+) -> tuple[list[Camera], int]:
+    """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด (backward-compat)."""
+    from sqlalchemy import func as sa_func
+    base_where = Camera.company_id == company_id
+    count_result = await db.execute(
+        select(sa_func.count()).select_from(Camera).where(base_where)
     )
-    return list(result.scalars().all())
+    total = count_result.scalar_one()
+
+    q = select(Camera).where(base_where).order_by(Camera.created_at.desc()).offset(skip)
+    if limit is not None:
+        q = q.limit(limit)
+    result = await db.execute(q)
+    return list(result.scalars().all()), total
+
 
 
 async def update_camera(

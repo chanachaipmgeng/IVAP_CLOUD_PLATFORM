@@ -129,3 +129,9 @@ export interface PipelineResponse {
   model_name?: string | null;
   location_name?: string | null;
 }
+
+export interface PipelineListResponse {
+  items: PipelineResponse[];
+  total: number;
+}
+

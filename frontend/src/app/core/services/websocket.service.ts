@@ -49,12 +49,13 @@ export class WebSocketService {
       };
     }).pipe(
       retry({
+        count: 10,  // สูงสุด 10 ครั้ง — ป้องกัน infinite retry loop
         delay: (error: any, retryCount: number) => {
-          console.log(`WebSocket retry attempt ${retryCount}...`);
+          console.warn(`WebSocket retry ${retryCount}/10 after error:`, error?.message ?? error);
           // Exponential backoff: 1s, 2s, 4s, 8s, 16s, max 30s
           const delayMs = Math.min(Math.pow(2, retryCount - 1) * 1000, 30000);
           return timer(delayMs);
-        }
+        },
       })
     );
   }
