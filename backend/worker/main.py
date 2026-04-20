@@ -9,6 +9,7 @@ import time
 import redis.asyncio as aioredis
 
 from worker.config import get_worker_settings
+from worker.model_cache import release_warmup_holds, warm_models_on_startup
 from worker.face_enroll_consumer import process_face_enroll_tasks
 from worker.playground_consumer import process_playground_queue
 from worker.camera_preview_runner import run_camera_preview
@@ -204,6 +205,8 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
     if tasks:
         await asyncio.gather(*tasks, return_exceptions=True)
 
+    release_warmup_holds()
+
     await redis_client.aclose()
     logger.info("Worker shutdown complete")
 
@@ -219,6 +222,12 @@ async def main() -> None:
     except Exception:
         logger.exception("Failed to connect to Redis")
         sys.exit(1)
+
+    if settings.WORKER_MODEL_WARMUP.strip():
+        try:
+            await asyncio.to_thread(warm_models_on_startup, settings)
+        except Exception:
+            logger.exception("WORKER_MODEL_WARMUP failed — continuing without warmup")
 
     loop = asyncio.get_event_loop()
     shutdown_event = asyncio.Event()

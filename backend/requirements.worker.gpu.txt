@@ -1,4 +1,4 @@
-# GPU worker deps — torch + torchvision ติดตั้งแยกใน Dockerfile (nightly cu128)
+# GPU worker deps — torch + torchvision + torchaudio ติดตั้งใน Dockerfile.worker (nightly cu128, --pre)
 ultralytics==8.3.57
 insightface==0.7.3
 onnxruntime-gpu==1.20.1

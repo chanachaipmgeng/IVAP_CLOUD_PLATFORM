@@ -31,6 +31,8 @@ services:
       dockerfile: Dockerfile.worker
     env_file:
       - .env
+    environment:
+      WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,6 +46,8 @@ services:
       - clips:/app/clips
       - camera_streams:/app/camera_streams
       - playground:/app/playground
+      - insightface_models:/app/.insightface
+      - yolo_weights:/app/.cache/yolo
     deploy:
       resources:
         reservations:
@@ -92,3 +96,5 @@ volumes:
   playground:
   floor_plans:
   camera_streams:
+  insightface_models:
+  yolo_weights:

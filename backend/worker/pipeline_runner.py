@@ -1,9 +1,11 @@
 import asyncio
+import contextlib
 import json
 import logging
 import os
 import time
 from datetime import datetime, timezone
+from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
 
@@ -15,8 +17,9 @@ from app.utils.browser_feed import parse_browser_feed_id
 
 from worker.config import get_worker_settings
 from worker.face_matcher import match_face, match_face_async
+from worker.model_cache import acquire_face, acquire_yolo
+from worker.model_path_utils import insightface_bundle_name, resolve_model_path
 from worker.models.yolo_detector import YOLODetector
-from worker.models.face_recognizer import FaceRecognizer
 from worker.utils import (
     crop_frame_around_bbox,
     derive_non_face_event_type,
@@ -39,46 +42,9 @@ EVENT_CHANNEL = "ai_vision:events"
 BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
 
 
-def resolve_model_path(model_path: str | None) -> str | None:
-    """Map legacy DB paths to the worker volume (Compose: ./models -> MODELS_DIR)."""
-    if model_path is None:
-        return None
-    raw = str(model_path).strip()
-    if not raw:
-        return None
-    settings = get_worker_settings()
-    base = settings.MODELS_DIR.rstrip("/")
-    if raw.startswith("/models/"):
-        rel = raw.removeprefix("/models/").lstrip("/")
-        return os.path.join(base, rel) if rel else base
-    if raw.startswith("/app/models/") and not raw.startswith(f"{base}/"):
-        rel = raw.removeprefix("/app/models/").lstrip("/")
-        return os.path.join(base, rel) if rel else base
-    return raw
-
-
-def insightface_bundle_name(model_path: str | None) -> str | None:
-    """
-    InsightFace ``FaceAnalysis(name=...)`` expects a **bundle name** (e.g. buffalo_l), not a YOLO
-    weights path. If DB/UI mistakenly stored ``/models/buffalo_l``, use the basename so the
-    library still resolves models via its own cache (e.g. ~/.insightface/models/).
-    """
-    if model_path is None:
-        return None
-    raw = str(model_path).strip()
-    if not raw:
-        return None
-    if raw.startswith("/models/") or raw.startswith("/app/models/"):
-        leaf = raw.rstrip("/").split("/")[-1]
-        return leaf if leaf else None
-    if os.path.isabs(raw):
-        leaf = os.path.basename(raw.rstrip("/"))
-        return leaf if leaf else None
-    return raw
-
-
 def open_video_capture(stream_url: str, protocol: str | None) -> cv2.VideoCapture:
-    """Open RTSP/HTTP/file-like sources; ``protocol=file`` uses filesystem path inside the worker."""
+    """Open RTSP/HTTP/file-like sources; ``protocol=file`` uses a path visible in the worker
+    (typically under ``CAMERA_STREAMS_DIR`` / shared ``camera_streams`` volume with the API)."""
     proto = (protocol or "rtsp").lower()
     if proto == "file" or (stream_url.startswith("/") and os.path.isfile(stream_url)):
         cap = cv2.VideoCapture(stream_url, cv2.CAP_FFMPEG)
@@ -95,39 +61,66 @@ def open_video_capture(stream_url: str, protocol: str | None) -> cv2.VideoCaptur
     return cv2.VideoCapture(stream_url)
 
 
+def _sync_open_capture_prime(
+    stream_url: str,
+    protocol: str | None,
+    prime_timeout_sec: float,
+    stop_requested: Callable[[], bool],
+) -> cv2.VideoCapture | None:
+    """Open capture and (for RTSP/RTMP) drain buffered frames until first decode or timeout.
+    Runs in a worker thread — use ``time.sleep``, not ``asyncio.sleep``."""
+    cap = open_video_capture(stream_url, protocol)
+    if not cap.isOpened():
+        return None
+    url_l = (stream_url or "").lower()
+    proto_l = str(protocol or "").lower()
+    if url_l.startswith(("rtsp://", "rtmp://")) or proto_l in ("rtsp", "rtmp"):
+        with contextlib.suppress(Exception):
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        deadline = time.monotonic() + max(0.5, prime_timeout_sec)
+        while time.monotonic() < deadline:
+            if stop_requested():
+                cap.release()
+                return None
+            ret_pr, _fr = cap.read()
+            if ret_pr:
+                break
+            time.sleep(0.02)
+    return cap
+
+
+def _release_capture_safely(obj: Any) -> None:
+    if obj is None or isinstance(obj, BaseException):
+        return
+    cap = obj
+    if hasattr(cap, "isOpened") and cap.isOpened():
+        with contextlib.suppress(Exception):
+            cap.release()
+
+
 def _load_single_model(
     model_type: str,
     model_path: str | None,
     confidence: float = 0.5,
     nms: float = 0.4,
     device: str | None = None,
-):
+) -> tuple[Any, Callable[[], None] | None]:
     settings = get_worker_settings()
     dev = device or settings.WORKER_DEVICE
     resolved = resolve_model_path(model_path)
     if resolved != model_path and model_path:
         logger.info("Resolved model path %s -> %s", model_path, resolved)
     if model_type in ("yolov8", "yolo", "object_detection", "yolov8_pose"):
-        detector = YOLODetector(
-            model_path=resolved,
-            confidence=confidence,
-            nms_threshold=nms,
-            device=dev,
-        )
-        detector.load()
-        return detector
-    elif model_type in ("insightface", "face_recognition", "face"):
-        recognizer = FaceRecognizer(
-            model_path=insightface_bundle_name(model_path),
-            device=dev,
-        )
-        recognizer.load()
-        return recognizer
-    elif model_type == "custom_logic":
-        return None
-    else:
-        logger.warning("Unknown model type: %s, skipping", model_type)
-        return None
+        det, rel = acquire_yolo(dev, resolved)
+        return det, rel
+    if model_type in ("insightface", "face_recognition", "face"):
+        bundle = insightface_bundle_name(model_path)
+        rec, rel = acquire_face(dev, bundle, (640, 640))
+        return rec, rel
+    if model_type == "custom_logic":
+        return None, None
+    logger.warning("Unknown model type: %s, skipping", model_type)
+    return None, None
 
 
 def _load_models(task: dict[str, Any]) -> dict[str, Any]:
@@ -145,24 +138,28 @@ def _load_models(task: dict[str, Any]) -> dict[str, Any]:
             mpath = mcfg.get("model_path", task.get("model_path"))
             conf = mcfg.get("confidence", settings.DEFAULT_CONFIDENCE_THRESHOLD)
             nms = mcfg.get("nms_threshold", settings.DEFAULT_NMS_THRESHOLD)
-            model = _load_single_model(mtype, mpath, conf, nms, device=dev)
-            loaded[code] = {"model": model, "config": mcfg}
+            model, release = _load_single_model(mtype, mpath, conf, nms, device=dev)
+            loaded[code] = {"model": model, "config": mcfg, "_release": release}
         return loaded
 
     model_type = task.get("model_type", "yolov8")
     confidence = ai_config.get("confidence_threshold", settings.DEFAULT_CONFIDENCE_THRESHOLD)
     nms = ai_config.get("nms_threshold", settings.DEFAULT_NMS_THRESHOLD)
-    model = _load_single_model(model_type, task.get("model_path"), confidence, nms, device=dev)
-    return {"primary": {"model": model, "config": ai_config}}
+    model, release = _load_single_model(model_type, task.get("model_path"), confidence, nms, device=dev)
+    return {"primary": {"model": model, "config": ai_config, "_release": release}}
 
 
-async def _run_cascading_inference(
+def _video_capture_read(cap: cv2.VideoCapture) -> tuple[bool, Any]:
+    """Sync wrapper so ``cap.read()`` can run in ``asyncio.to_thread`` (does not block other pipelines)."""
+    return cap.read()
+
+
+def _sync_cascade_detections_only(
     loaded_models: dict[str, Any],
-    frame,
+    frame: Any,
     frame_count: int,
-    task: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Run multi-model cascading inference on a single frame."""
+    """YOLO / InsightFace ``predict`` only — runs in a worker thread; DB face match stays async."""
     all_detections: list[dict[str, Any]] = []
     codes = list(loaded_models.keys())
 
@@ -209,13 +206,37 @@ async def _run_cascading_inference(
                     work_frame = cropped
 
         try:
-            detections = model.predict(work_frame)
+            if isinstance(model, YOLODetector):
+                pred_conf = mcfg.get("confidence")
+                if pred_conf is None:
+                    pred_conf = mcfg.get("confidence_threshold")
+                pred_iou = mcfg.get("nms_threshold")
+                detections = model.predict(work_frame, conf=pred_conf, iou=pred_iou)
+            else:
+                detections = model.predict(work_frame)
             offset_detection_bboxes(detections, off_x, off_y)
             for d in detections:
                 d["algorithm_code"] = code
             all_detections.extend(detections)
         except Exception:
             logger.exception("Inference error for algorithm %s", code)
+
+    return all_detections
+
+
+async def _run_cascading_inference(
+    loaded_models: dict[str, Any],
+    frame,
+    frame_count: int,
+    task: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Run multi-model cascading inference on a single frame."""
+    all_detections = await asyncio.to_thread(
+        _sync_cascade_detections_only,
+        loaded_models,
+        frame,
+        frame_count,
+    )
 
     if task:
         company_id = task.get("company_id")
@@ -276,15 +297,8 @@ async def run_pipeline(
 
     await _publish_status("PIPELINE_STARTED")
 
-    try:
-        loaded_models = _load_models(task)
-    except Exception:
-        logger.exception(
-            "Pipeline %s failed to load models (model_path=%s)",
-            pipeline_id,
-            task.get("model_path"),
-        )
-        return
+    load_task = asyncio.create_task(asyncio.to_thread(_load_models, task))
+    loaded_models: dict[str, Any] | None = None
 
     target_fps = ai_config.get("target_fps", 15)
     ai_fps = ai_config.get("ai_fps", 5)  # Run AI at lower FPS to save GPU
@@ -300,6 +314,7 @@ async def run_pipeline(
 
     event_cooldown = ai_config.get("event_cooldown_seconds", 30)
     last_event_times: dict[str, float] = {}
+    rtsp_prime_timeout_sec = float(ai_config.get("rtsp_prime_timeout_sec", 8.0))
 
     stream_channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
     frame_count = 0
@@ -321,9 +336,21 @@ async def run_pipeline(
         if is_browser:
             feed_id = parse_browser_feed_id(rtsp_url)
             if not feed_id:
+                load_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await load_task
                 logger.error("Pipeline %s invalid browser stream_url", pipeline_id)
                 await _publish_status("PIPELINE_ERROR")
             else:
+                try:
+                    loaded_models = await load_task
+                except Exception:
+                    logger.exception(
+                        "Pipeline %s failed to load models (model_path=%s)",
+                        pipeline_id,
+                        task.get("model_path"),
+                    )
+                    return
                 qkey = f"{BROWSER_INGEST_QUEUE_PREFIX}{feed_id}"
                 logger.info("Pipeline %s browser ingest from %s", pipeline_id, qkey)
                 idle_since = time.monotonic()
@@ -462,9 +489,46 @@ async def run_pipeline(
                     await asyncio.sleep(0)
         else:
             while not stop_event.is_set():
-                cap = open_video_capture(rtsp_url, task.get("camera_protocol"))
-                if not cap.isOpened():
+                cap_result, lm_result = await asyncio.gather(
+                    asyncio.to_thread(
+                        _sync_open_capture_prime,
+                        rtsp_url,
+                        task.get("camera_protocol"),
+                        rtsp_prime_timeout_sec,
+                        stop_event.is_set,
+                    ),
+                    load_task,
+                    return_exceptions=True,
+                )
+
+                if isinstance(lm_result, BaseException):
+                    _release_capture_safely(cap_result)
+                    logger.exception(
+                        "Pipeline %s failed to load models (model_path=%s)",
+                        pipeline_id,
+                        task.get("model_path"),
+                        exc_info=lm_result,
+                    )
+                    await _publish_status("PIPELINE_ERROR")
+                    return
+
+                loaded_models = lm_result
+
+                cap: cv2.VideoCapture | None = None
+                if isinstance(cap_result, BaseException):
+                    logger.exception(
+                        "Pipeline %s error while opening stream",
+                        pipeline_id,
+                        exc_info=cap_result,
+                    )
+                elif cap_result is not None and cap_result.isOpened():
+                    cap = cap_result
+                else:
+                    if cap_result is not None:
+                        _release_capture_safely(cap_result)
                     logger.error("Failed to open video stream: %s", rtsp_url)
+
+                if cap is None:
                     reconnect_attempts += 1
                     if reconnect_attempts >= max_reconnect_attempts:
                         logger.error(
@@ -488,23 +552,8 @@ async def run_pipeline(
                 error_count = 0
                 last_detections = []
 
-                # RTSP/RTMP: ลดคิวบัฟเฟอร์ + warm read — OpenCV มักคืน ret=False หลายครั้งก่อน keyframe
-                url_l = (rtsp_url or "").lower()
-                proto_l = str(task.get("camera_protocol") or "").lower()
-                if url_l.startswith(("rtsp://", "rtmp://")) or proto_l in ("rtsp", "rtmp"):
-                    try:
-                        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-                    except Exception:
-                        pass
-                    prime_deadline = time.monotonic() + 10.0
-                    while time.monotonic() < prime_deadline and not stop_event.is_set():
-                        ret_pr, _fr = cap.read()
-                        if ret_pr:
-                            break
-                        await asyncio.sleep(0.02)
-
                 while not stop_event.is_set():
-                    ret, frame = cap.read()
+                    ret, frame = await asyncio.to_thread(_video_capture_read, cap)
                     if not ret:
                         error_count += 1
                         if error_count > 120:
@@ -584,7 +633,7 @@ async def run_pipeline(
                         for _ in range(post_frames_needed):
                             if stop_event.is_set():
                                 break
-                            ret_p, frame_p = cap.read()
+                            ret_p, frame_p = await asyncio.to_thread(_video_capture_read, cap)
                             if not ret_p:
                                 break
                             ann_p = draw_bounding_boxes(frame_p, last_detections)
@@ -651,9 +700,14 @@ async def run_pipeline(
     finally:
         if cap is not None and cap.isOpened():
             cap.release()
-        for entry in loaded_models.values():
-            m = entry.get("model")
-            if m and hasattr(m, "unload"):
-                m.unload()
+        if loaded_models is not None:
+            for entry in loaded_models.values():
+                rel = entry.get("_release")
+                if rel is not None:
+                    rel()
+                else:
+                    m = entry.get("model")
+                    if m and hasattr(m, "unload"):
+                        m.unload()
         await _publish_status("PIPELINE_STOPPED")
         logger.info("Pipeline %s stopped after %d frames", pipeline_id, frame_count)

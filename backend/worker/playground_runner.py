@@ -12,6 +12,8 @@ import uuid as uuid_mod
 import numpy as np
 
 from worker.config import get_worker_settings
+from worker.model_cache import acquire_face, acquire_yolo
+from worker.model_path_utils import insightface_bundle_name, resolve_model_path
 
 logger = logging.getLogger(__name__)
 
@@ -44,23 +46,24 @@ def run_playground_inference_sync(
     from worker.utils import draw_bounding_boxes
 
     if algorithm_code in ("insightface", "face_recognition", "face"):
-        from worker.models.face_recognizer import FaceRecognizer
-
-        recognizer = FaceRecognizer(model_path=model_path or None, device="cpu")
-        recognizer.load()
-        detections = recognizer.predict(frame)
-        recognizer.unload()
+        bundle = insightface_bundle_name(model_path)
+        recognizer, rel_fr = acquire_face("cpu", bundle, (640, 640))
+        try:
+            detections = recognizer.predict(frame)
+        finally:
+            rel_fr()
     else:
-        from worker.models.yolo_detector import YOLODetector
-
-        detector = YOLODetector(
-            model_path=model_path,
-            confidence=confidence,
-            device=_yolo_device(),
-        )
-        detector.load()
-        detections = detector.predict(frame)
-        detector.unload()
+        settings = get_worker_settings()
+        resolved = resolve_model_path(model_path)
+        detector, rel_y = acquire_yolo(_yolo_device(), resolved)
+        try:
+            detections = detector.predict(
+                frame,
+                conf=confidence,
+                iou=settings.DEFAULT_NMS_THRESHOLD,
+            )
+        finally:
+            rel_y()
 
     annotated = draw_bounding_boxes(frame, detections)
     os.makedirs(PLAYGROUND_DIR, exist_ok=True)

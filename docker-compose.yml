@@ -63,6 +63,10 @@ services:
       - ./backend/.env
     environment:
       WORKER_DEVICE: cuda:0
+      # ค่าเริ่มต้น: warm ทั้ง InsightFace + YOLO — ตั้ง WORKER_MODEL_WARMUP= ว่างเพื่อปิด
+      WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
+      # ต้องตรงกับ API — กล้อง protocol=file ใช้ path ภายใต้โฟลเดอร์นี้ใน worker (volume camera_streams)
+      CAMERA_STREAMS_DIR: /app/camera_streams
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
     deploy:
@@ -87,6 +91,10 @@ services:
       - camera_streams:/app/camera_streams
       # Playground: API เขียน pending frame, worker เขียน annotated กลับ (โฟลเดอร์เดียวกับ api service)
       - playground:/app/playground
+      # แคช InsightFace (buffalo_l ฯลฯ) — ไม่ต้องดาวน์โหลดใหม่ทุกครั้งที่รีสร้างคอนเทนเนอร์
+      - insightface_models:/app/.insightface
+      # น้ำหนัก YOLO nano ค่าเริ่มต้น (warmup + pipeline ใช้ path เดียวกัน)
+      - yolo_weights:/app/.cache/yolo
     restart: unless-stopped
 
   # ── Database (PostgreSQL + pgvector) ──
@@ -222,5 +230,7 @@ volumes:
   playground:
   floor_plans:
   camera_streams:
+  insightface_models:
+  yolo_weights:
   prometheusdata:
   grafanadata:

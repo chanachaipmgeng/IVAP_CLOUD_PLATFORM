@@ -11,7 +11,7 @@ import redis.asyncio as aioredis
 from app.core.queue_keys import FACE_ENROLL_QUEUE_KEY
 from worker.config import get_worker_settings
 from worker.face_matcher import _get_pool
-from worker.models.face_recognizer import FaceRecognizer
+from worker.model_cache import acquire_face
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +41,11 @@ def process_face_enroll_sync(task: dict, database_url: str, device: str) -> None
             _safe_unlink(path)
             return
 
-        fr = FaceRecognizer(device=device)
-        fr.load()
+        fr, rel = acquire_face(device, None, (640, 640))
         try:
             emb = fr.get_embedding(frame)
         finally:
-            fr.unload()
+            rel()
     except Exception:
         logger.exception("Face enroll extraction failed job=%s", job_id)
 

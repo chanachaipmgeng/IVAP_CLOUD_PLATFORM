@@ -1,5 +1,10 @@
+"""
+Ultralytics YOLO wrapper (PyTorch). When the installed Torch wheel lacks the host GPU's
+compute capability, ``model_cache.acquire_yolo`` resolves the device via ``torch_device.effective_yolo_device``.
+For GPU inference without compatible Torch, a future option is ONNX + onnxruntime-gpu.
+"""
+
 import logging
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -30,14 +35,20 @@ class YOLODetector:
         self._model.to(self._device)
         logger.info("YOLO model loaded successfully")
 
-    def predict(self, frame: np.ndarray) -> list[dict[str, Any]]:
+    def predict(
+        self,
+        frame: np.ndarray,
+        *,
+        conf: float | None = None,
+        iou: float | None = None,
+    ) -> list[dict[str, Any]]:
         if self._model is None:
             raise RuntimeError("Model not loaded. Call load() first.")
 
         results = self._model.predict(
             frame,
-            conf=self._confidence,
-            iou=self._nms_threshold,
+            conf=self._confidence if conf is None else conf,
+            iou=self._nms_threshold if iou is None else iou,
             verbose=False,
         )
 
