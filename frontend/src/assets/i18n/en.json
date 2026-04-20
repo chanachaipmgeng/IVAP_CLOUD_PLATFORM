@@ -1,7 +1,7 @@
 {
   "VIDEO_WALL": {
     "TITLE": "Video wall",
-    "SUBTITLE": "Choose 1×1, 2×2, or 3×3 layout (running pipelines only). Live events on the right — filter to wall slots or all company events.",
+    "SUBTITLE": "Choose 1×1, 2×2, or 3×3 layout (running pipelines only). Browser/webcam pipelines embed send-feed controls like Live view. Live events on the right — filter to wall slots or all company events.",
     "LAYOUT": "Layout",
     "LAYOUT_1x1": "1 × 1",
     "LAYOUT_2x2": "2 × 2",

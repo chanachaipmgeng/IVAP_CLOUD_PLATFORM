@@ -23,56 +23,68 @@ import { TokenService } from '../../core/services/token.service';
   standalone: true,
   imports: [MatButtonModule, MatIconModule, TranslateModule],
   template: `
-    <div
-      class="rounded-xl cyber-border space-y-3"
-      [class]="compact() ? 'p-3' : 'p-4'"
-      style="background: var(--bg-card); border-color: rgba(6, 182, 212, 0.35);"
-    >
-      <div class="flex items-start gap-2">
-        <mat-icon class="!text-cyan-400 flex-shrink-0" [class]="compact() ? '!text-lg' : '!text-xl'">
-          videocam
-        </mat-icon>
-        <p class="text-xs m-0 leading-relaxed flex-1" style="color: var(--text-secondary);">
-          {{ 'BROWSER_INGEST.INLINE_HINT' | translate }}
-        </p>
-      </div>
-      @if (httpsHint()) {
-        <p class="text-[11px] rounded-lg p-2 border border-amber-800/40 m-0" style="color: var(--text-muted);">
-          {{ 'BROWSER_INGEST.NEED_HTTPS' | translate }}
-        </p>
-      }
-      @if (error()) {
-        <p class="text-xs text-red-400 m-0">{{ error()! | translate }}</p>
-      }
-      <video #video playsinline muted class="hidden"></video>
-      @if (!drawTarget()) {
-        <canvas
-          #canvas
-          class="w-full rounded-lg border border-cyan-900/40 bg-black/40"
-          [class.max-h-36]="compact()"
-          [class.max-h-48]="!compact()"
-        ></canvas>
-      }
-      <div class="flex flex-wrap gap-2">
-        @if (!running()) {
-          <button
-            mat-flat-button
-            type="button"
-            class="!rounded-lg"
-            (click)="start()"
-            [disabled]="starting() || !feedId().trim()"
-          >
-            <mat-icon class="!text-base mr-1 align-middle">play_arrow</mat-icon>
-            {{ 'BROWSER_INGEST.START' | translate }}
-          </button>
-        } @else {
-          <button mat-stroked-button type="button" class="!rounded-lg" (click)="stop()">
-            <mat-icon class="!text-base mr-1 align-middle">stop</mat-icon>
-            {{ 'BROWSER_INGEST.STOP' | translate }}
-          </button>
+    @if (chromeless()) {
+      <div class="m-0 p-0 border-0 bg-transparent">
+        <video #video playsinline muted class="hidden"></video>
+        @if (!drawTarget()) {
+          <canvas
+            #canvas
+            class="w-full max-h-48 rounded-lg border border-cyan-900/40 bg-black/40"
+          ></canvas>
         }
       </div>
-    </div>
+    } @else {
+      <div
+        class="rounded-xl cyber-border space-y-3"
+        [class]="compact() ? 'p-3' : 'p-4'"
+        style="background: var(--bg-card); border-color: rgba(6, 182, 212, 0.35);"
+      >
+        <div class="flex items-start gap-2">
+          <mat-icon class="!text-cyan-400 flex-shrink-0" [class]="compact() ? '!text-lg' : '!text-xl'">
+            videocam
+          </mat-icon>
+          <p class="text-xs m-0 leading-relaxed flex-1" style="color: var(--text-secondary);">
+            {{ 'BROWSER_INGEST.INLINE_HINT' | translate }}
+          </p>
+        </div>
+        @if (httpsHint()) {
+          <p class="text-[11px] rounded-lg p-2 border border-amber-800/40 m-0" style="color: var(--text-muted);">
+            {{ 'BROWSER_INGEST.NEED_HTTPS' | translate }}
+          </p>
+        }
+        @if (error()) {
+          <p class="text-xs text-red-400 m-0">{{ error()! | translate }}</p>
+        }
+        <video #video playsinline muted class="hidden"></video>
+        @if (!drawTarget()) {
+          <canvas
+            #canvas
+            class="w-full rounded-lg border border-cyan-900/40 bg-black/40"
+            [class.max-h-36]="compact()"
+            [class.max-h-48]="!compact()"
+          ></canvas>
+        }
+        <div class="flex flex-wrap gap-2">
+          @if (!running()) {
+            <button
+              mat-flat-button
+              type="button"
+              class="!rounded-lg"
+              (click)="start()"
+              [disabled]="starting() || !feedId().trim()"
+            >
+              <mat-icon class="!text-base mr-1 align-middle">play_arrow</mat-icon>
+              {{ 'BROWSER_INGEST.START' | translate }}
+            </button>
+          } @else {
+            <button mat-stroked-button type="button" class="!rounded-lg" (click)="stop()">
+              <mat-icon class="!text-base mr-1 align-middle">stop</mat-icon>
+              {{ 'BROWSER_INGEST.STOP' | translate }}
+            </button>
+          }
+        </div>
+      </div>
+    }
   `,
 })
 export class InlineBrowserWebcamPushComponent implements OnDestroy {
@@ -84,6 +96,8 @@ export class InlineBrowserWebcamPushComponent implements OnDestroy {
   autoStart = input(false);
   /** UI แคบ (มอนิเตอร์ / การ์ด) */
   compact = input(true);
+  /** ไม่แสดงคำอธิบาย/ปุ่ม — ใช้กับ video wall + autoStart + drawTarget */
+  chromeless = input(false);
   /** ถ้ามี — วาดพรีวิว/เฟรมส่งออกที่ canvas นี้แทน canvas ย่อยในแผง (เช่น canvas สตรีมหลัก Face Monitor) */
   drawTarget = input<HTMLCanvasElement | null>(null);
 

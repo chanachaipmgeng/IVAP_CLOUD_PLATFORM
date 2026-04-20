@@ -19,11 +19,11 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { PipelineResponse } from '../../core/models';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { TokenService } from '../../core/services/token.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { WallSlotPlayerComponent } from './wall-slot-player.component';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
@@ -64,13 +64,11 @@ export interface VideoWallEventItem {
     MatButtonModule,
     MatButtonToggleModule,
     MatTooltipModule,
-    MediaPlayerComponent,
+    WallSlotPlayerComponent,
   ],
   templateUrl: './video-wall.component.html',
 })
 export class VideoWallComponent implements OnInit {
-  protected readonly MediaStreamKind = MediaStreamKind;
-
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
@@ -175,6 +173,11 @@ export class VideoWallComponent implements OnInit {
         : p.camera_name || p.model_name || p.id.slice(0, 8);
     const st = p.status === 'running' ? this.translate.instant('PIPELINES.RUNNING') : this.translate.instant('PIPELINES.STOPPED');
     return `${name} · ${st}`;
+  }
+
+  /** กล้อง browser — worker รับเฟรมจาก Redis เมื่อมีแท็บส่งฟีดเปิดอยู่ */
+  pipelineById(pipelineId: string): PipelineResponse | undefined {
+    return this.pipelines().find((x) => x.id === pipelineId);
   }
 
   ngOnInit(): void {

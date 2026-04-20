@@ -42,7 +42,7 @@ import { WsBlobCanvasComponent, WsBlobCanvasWsType } from '../ws-blob-canvas/ws-
       [style.background]="hostBg()"
       [style.min-height]="minHeight() ?? null"
     >
-      @if (kinds().length) {
+      @if (showKindBadge() && kinds().length) {
         <div class="absolute top-3 left-3 z-30 pointer-events-none max-w-[min(100%,480px)]">
           <app-media-stream-kind-badge [kinds]="kinds()" />
         </div>
@@ -126,6 +126,8 @@ export class MediaPlayerComponent {
 
   variant = input<'ws_canvas' | 'html5' | 'chrome_only'>('ws_canvas');
   kinds = input<MediaStreamKind[]>([]);
+  /** ปิดมุมซ้ายบน (เช่น video wall ต้องการเฟรมเต็มไม่มีป้าย) */
+  showKindBadge = input(true);
   shellClass = input(
     'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg',
   );
