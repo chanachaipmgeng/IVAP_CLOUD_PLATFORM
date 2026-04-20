@@ -118,7 +118,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── seed.py                   #   Interactive superadmin creation
 │   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
 │   │   └── seed_algorithms.py        #   119 algorithm definitions
-│   ├── tests/                        # Pytest test suite (**~131** tests; ROI / smart crop / pipeline health / settings test-notification / cameras list `{items,total}` ฯลฯ)
+│   ├── tests/                        # Pytest test suite (**~134** tests; รวม `test_model_files` / ROI / smart crop / pipeline health / settings test-notification / cameras list `{items,total}` ฯลฯ)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
 │   ├── Dockerfile.worker.cpu         # Worker CPU image (python:3.12-slim, no CUDA)
@@ -288,8 +288,8 @@ pytest -v
 | GET    | `/api/v1/superadmin/companies/{id}`| Company detail           |
 | PUT    | `/api/v1/superadmin/companies/{id}`| Update company           |
 | GET    | `/api/v1/superadmin/users`         | List all users (optional `company_id`, `role`, `q`, pagination); includes `company_name` |
-| POST   | `/api/v1/superadmin/models`        | Upload global AI model   |
-| GET    | `/api/v1/superadmin/models`        | List all AI models       |
+| POST   | `/api/v1/superadmin/models`        | สร้างโมเดล: `company_id` optional; ไม่ส่ง/ว่าง = หลายแถว (ทุก company) → **201 + array**; แนวทาง `file_path` normalize `/models/…` → `/app/models_store/…` |
+| GET    | `/api/v1/superadmin/models`        | List global AI models (กรอง `model_files` คล้าย `GET /ai-models`) |
 | PUT    | `/api/v1/superadmin/models/{id}`   | Update AI model          |
 | GET    | `/api/v1/superadmin/feature-flags` | View all feature flags   |
 | PUT    | `/api/v1/superadmin/feature-flags/{name}` | Toggle feature flag |

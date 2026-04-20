@@ -57,7 +57,7 @@ Root `docker-compose.yml` runs 9 services: frontend (Angular+Nginx :4200), api (
 
 **Model weights on host:** `worker` and `training-worker` bind **`./models:/app/models_store`** (folder `models/` at repo root; `.pt` files gitignored). `AIModel.file_path` values such as `/app/models_store/smoking_detection.pt` resolve inside the container. (Legacy named Docker volume `ai_models` was replaced by this bind mount.)
 
-Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras; **YOLO `AIModel` rows are created only for `.pt` files present** in repo `models/` → `/app/models_store` in container; catalog entries without files are skipped; InsightFace `buffalo_l` still seeded; pipelines adapt cascade paths to existing weights), `seed_algorithms.py` (119 algorithms).
+Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras; **YOLO `AIModel` — 1 แถวต่อไฟล์** `.pt` / `.pth` / `.onnx` / `.engine` ใต้ repo `models/`; catalog กำหนดชื่อสวยเฉพาะ `fname` ตรง; ไฟล์เพิ่มที่**ไม่อยู่ใน** catalog ยัง seed อัตโนมัติ; InsightFace `buffalo_l` ต่อบริษัท; แสดงใน UI: **`camera_service.list_ai_models`** + **`list_all_ai_models`** กรองด้วย `app.utils.model_files.is_ai_model_visible_in_ui` ไม่โชว์ yolov8 ที่ `file_path` หาไฟล์ไม่เจอ; pipelines adapt cascade ต่อน้ำหนักที่มีจริง), `seed_algorithms.py` (119 algorithms).
 
 CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector+redis services, Frontend build, Docker image builds on main. Backup/restore scripts at `scripts/backup.sh` and `scripts/restore.sh`.
 
@@ -79,7 +79,7 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 - `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128)
 - `backend/Dockerfile.worker.cpu` -- Worker CPU image (python:3.12-slim)
 - `backend/scripts/` -- seed.py, seed_mockup.py, seed_algorithms.py
-- `backend/tests/` -- Pytest suite (**~131** tests; หลายไฟล์ `test_*.py`) covering auth, users (CRUD+create), cameras (รวม **stream-upload**; list response **`{items,total}`**), locations, pipelines (**`test_pipeline_ai_config.py`**: `models[]`, ROI polygon/rect, smart crop; **`test_pipelines`** health), **`test_worker_roi_filter`**, **`test_worker_smart_crop`**, events, settings (รวม **`test_notification_service`**, **`test_settings`** `test-notification`, merge **`notification_channels`**), superadmin (**observability**, **company usage**), **`test_ai_model_stats`**, algorithms, AI studio, API keys, feature flags, health
+- `backend/tests/` -- Pytest suite (**~134** tests; รวม **`test_model_files`**, หลายไฟล์ `test_*.py`) covering auth, users (CRUD+create), cameras (รวม **stream-upload**; list response **`{items,total}`**), locations, pipelines (**`test_pipeline_ai_config.py`**: `models[]`, ROI polygon/rect, smart crop; **`test_pipelines`** health), **`test_worker_roi_filter`**, **`test_worker_smart_crop`**, events, settings (รวม **`test_notification_service`**, **`test_settings`** `test-notification`, merge **`notification_channels`**), superadmin (**observability**, **company usage**), **`test_ai_model_stats`**, algorithms, AI studio, API keys, feature flags, health
 
 ## Multi-Tenant Design
 
@@ -108,4 +108,4 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 - AI Studio: Playground (image/video — **API enqueues to inference worker** + Redis result; volume **`playground`** on api+worker), Dataset Manager, Training Center (**training worker** queue)
 - Database: 14 tables include `users` (face_embedding), `events` (**`camera_id`**, **`payload_text`** generated สำหรับค้นหา), `api_keys`, `audit_logs`, `datasets`, `dataset_images`, `training_jobs`; Alembic migrations **001–007** (รวม **007** `pg_trgm` + ดัชนี list/search บน `events`)
 - Notifications: LINE Notify, Webhook, Telegram (bot API), Discord (webhook), **Email (SMTP)** via `notification_providers.EmailProvider` + `notification_channels.email` / env **`SMTP_*`**; `notify_event()` แนบชื่อกล้องเมื่อมี `camera_id`; **`POST /settings/test-notification`** ส่งข้อความทดสอบต่อ channel (latency ใน response)
-- Testing: **~131** pytest tests (SQLite mock + pgvector/ARRAY patches); รวม `test_pipeline_ai_config`, `test_worker_roi_filter`, `test_worker_smart_crop`, `test_cameras` (stream-upload), `test_superadmin` (observability + company usage), `test_notification_service`, `test_ai_model_stats`
+- Testing: **~134** pytest tests (SQLite mock + pgvector/ARRAY patches); รวม `test_model_files`, `test_pipeline_ai_config`, `test_worker_roi_filter`, `test_worker_smart_crop`, `test_cameras` (stream-upload), `test_superadmin` (observability + company usage), `test_notification_service`, `test_ai_model_stats`

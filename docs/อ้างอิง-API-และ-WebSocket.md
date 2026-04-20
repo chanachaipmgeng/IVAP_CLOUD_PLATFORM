@@ -28,8 +28,8 @@
 | PUT | `/superadmin/companies/{company_id}` | แก้ไขบริษัท |
 | GET | `/superadmin/users` | **superadmin** — รายการผู้ใช้ทั้งแพลตฟอร์ม (ทุกบริษัท + บัญชีแพลตฟอร์มที่ไม่มี tenant); query: `company_id` (กรองบริษัท), `role`, `q` (ค้นใน email / ชื่อเต็ม), `skip`, `limit` (สูงสุด 200); คืน **`PlatformUserListResponse`** (ฟิลด์ **`company_name`** จาก join `companies`) — ดู `user_service.list_users_platform` |
 | GET | `/superadmin/observability` | สรุป Redis / คิว (สำหรับหน้า Superadmin — ดู `observability_service`) |
-| POST | `/superadmin/models` | อัปโหลดโมเดล AI ระดับแพลตฟอร์ม |
-| GET | `/superadmin/models` | รายการโมเดลทั้งหมด |
+| POST | `/superadmin/models` | สร้าง `AIModel` ระดับแพลตฟอร์ม — body `company_id` **optional**; ไม่ส่ง / ว่าง = สร้าง**หลายแถว** (ทุก `Company`); ตอบ **201 + array**; `file_path` แนว normalize `/models/…` → `/app/models_store/…` |
+| GET | `/superadmin/models` | รายการโมเดล (กรอง `model_files.is_ai_model_visible_in_ui` คล้าย `GET /ai-models` ก่อน paginate) |
 | PUT | `/superadmin/models/{model_id}` | แก้ไขโมเดล |
 
 **Feature flags** และ **Audit logs** อยู่ภายใต้ prefix เดียวกัน — รายละเอียด endpoint, query, response schema และหน้า UI ดู **§14** และ **§16** (แหล่งเดียว ไม่ซ้ำในตารางนี้)
@@ -58,9 +58,9 @@
 
 | Method | Path | สิทธิ์ | คำอธิบาย |
 |--------|------|--------|-----------|
-| GET | `/ai-models` | company_admin / superadmin | รายการ `AIModel` ของบริษัท — superadmin ต้องมี query **`company_id`**; ถ้ายังไม่มีโมเดลประเภทใบหน้า (`insightface` / `face_recognition` / `face`) ระบบจะสร้างแถว **InsightFace Recognizer** (`buffalo_l`) อัตโนมัติครั้งแรกที่เรียก list (ดู `camera_service.list_ai_models`) |
+| GET | `/ai-models` | company_admin / superadmin | รายการ `AIModel` ของบริษัท — superadmin ต้องมี query **`company_id`**; รายการที่ออก**กรอง**ด้วย `model_files` (น้ำหนัก yolov8 ฯลฯ ต้องมีไฟล์บน `models/` / mount); ถ้ายังไม่มีโมเดลประเภทใบหน้า (`insightface` / `face_recognition` / `face`) ระบบอาจสร้างแถว **InsightFace** (`buffalo_l`) อัตโนมัติ (ดู `camera_service.list_ai_models`) |
 
-โมเดลระดับแพลตฟอร์มทั้งหมด (รวมสร้างด้วย superadmin) อยู่ที่ **`GET /superadmin/models`** — แต่ละแถวยังผูก `company_id` ตาม schema
+โมเดลสำหรับ superadmin: **`GET /superadmin/models`** คือ global list — แต่ละแถวยังผูก `company_id` ตาม schema; **`POST`** อาจสร้างหลายแถวเมื่อสร้าง “ทุกบริษัท”
 
 ---
 

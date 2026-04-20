@@ -11,7 +11,7 @@
 | `/login` | — | เข้าสู่ระบบ |
 | `/superadmin/companies` | auth + superadmin | จัดการบริษัท — เมนูแถว **Manage members / face data** เรียก **`Router.navigate`** ไป **`/app/users?company_id=`** (หลีกเลี่ยงปัญหา `routerLink` ใน `mat-menu`) |
 | `/superadmin/users` | auth + superadmin | **ผู้ใช้ทั้งระบบ** — ตาราง + กรองบริษัท / role / ค้นหา + paginator; เรียก **`GET /superadmin/users`** ผ่าน **`SuperadminPlatformService.listPlatformUsers`**; เปิดจัดการต่อใน tenant ได้ที่ **`/app/users?company_id=`** |
-| `/superadmin/models` | auth + superadmin | โมเดล AI ระดับแพลตฟอร์ม |
+| `/superadmin/models` | auth + superadmin | **Global models** — `GlobalModelsComponent` + `AIModelDialogComponent`; สร้าง/แก้ไข; เลือก *ทุกบริษัท* หรือ company เดียว (สอดคล้อง `POST /superadmin/models`) |
 | `/superadmin/logs` | auth + superadmin | System Health (รวม proxy `/health/detailed`) |
 | `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |

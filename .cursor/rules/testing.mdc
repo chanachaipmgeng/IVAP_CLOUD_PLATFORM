@@ -45,4 +45,4 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **Settings / แจ้งเตือน:** `test_settings.py` (merge `notification_channels`, **`POST /settings/test-notification`**), `test_notification_service.py`
 - **Pipeline / โมเดล:** `test_pipelines.py` (รวม **`GET /pipelines/{id}/health`**), `test_ai_model_stats.py`
 
-ชุด pytest ปัจจุบันรวม **~131** tests ในโมดูล `tests/test_*.py` หลายไฟล์ (อัปเดตเมื่อรัน `pytest tests` เต็มชุด)
+ชุด pytest ปัจจุบันรวม **~134** tests ในโมดูล `tests/test_*.py` หลายไฟล์ (อัปเดตเมื่อรัน `pytest tests` เต็มชุด; รวม `test_model_files` ฯลฯ)

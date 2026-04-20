@@ -1,8 +1,8 @@
 # AI Vision Platform — Gap Analysis & Improvement Roadmap
 
-> วิเคราะห์ ณ วันที่ 2026-04-20 | Docker build ✅ สำเร็จ  
-> **Sync กับโค้ด:** อัปเดต 2026-04-20 (รอบหลัง camera grid + HLS + docs/rules)  
-> **Backend tests:** รัน `cd backend && pytest tests` — ชุดปัจจุบัน **~131** tests ผ่าน (รวม settings test-notification, pipeline health, AI model stats, superadmin company usage, assertion `GET /cameras` = `{items,total}`)
+> วิเคราะห์ ณ วันที่ 2026-04-21 | Docker build ✅ สำเร็จ  
+> **Sync กับโค้ด:** อัปเดต 2026-04-21 (รอบ superadmin + AI model list + seed น้ำหนัก)  
+> **Backend tests:** รัน `cd backend && pytest tests` — ชุดปัจจุบัน **~134** tests ผ่าน (รวม `test_model_files`, settings test-notification, pipeline health, AI model stats, superadmin company usage, `GET /cameras` = `{items,total}`)
 
 ---
 
@@ -20,6 +20,8 @@
 | UI / Ops | AI model — **`GET /ai-models/{id}/stats`** + แผงใน model detail; Playback — **heatmap scrubber**; Analytics — export PNG / E-map / confidence / responsive |
 | UI / Ops | Superadmin — **company usage** dialog; Face enroll — ขอบเขต user vs person library ใน copy |
 | Cameras | มุมมองการ์ด: **http/https** เล่นใน `<video>` พร้อมกันทุกใบ (`isDirectHttpPlayableStream`); **HLS `.m3u8`** ผ่าน **`hls.js`** ใน **`Html5VideoSurfaceComponent`** (`hlsMode` auto/force/off, ส่งต่อจาก **`MediaPlayerComponent`** `html5HlsMode`); RTSP บนการ์ด — แตะเปิดพรีวิว worker + ปุ่มหยุด |
+| AI / Seed | **Seed** — สร้าง `AIModel` สำหรับ **ทุกไฟล์น้ำหนัก** ใน `models/` ที่ catalog ยังไม่รวม (label อัตโนมัติ); แถวที่ชี้ไฟล์หาย = **ไม่แสดง** ใน `GET /ai-models` + `GET /superadmin/models` ผ่าน `model_files.is_ai_model_visible_in_ui` |
+| Superadmin | **POST** `/api/v1/superadmin/models` — `company_id` ไม่ส่ง/ว่าง = สร้าง **หลายแถว (ทุก company)**; แปลง `/models/…` → `/app/models_store/…`; ตอบ **201 + array**; หน้า **Global models** เลือก *All companies* หรือ company เดียว |
 
 ---
 

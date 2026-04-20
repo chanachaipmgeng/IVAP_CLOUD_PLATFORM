@@ -35,6 +35,22 @@ def _pick_box_color(det: dict[str, Any], default: tuple[int, int, int]) -> tuple
     return (0, 0, 220)       # red – unknown
 
 
+def _annotation_font(
+    frame_h: int,
+    frame_w: int,
+) -> tuple[float, int, int]:
+    """
+    Scale label font with frame size. Fixed 0.6 is unreadable on 1080p+;
+    also bump stroke so thin anti-aliased text stays legible.
+    """
+    m = min(frame_h, frame_w) if frame_h > 0 and frame_w > 0 else 640
+    scale = 0.38 * (m / 256.0)
+    font_scale = max(0.55, min(1.25, float(scale)))
+    font_thickness = max(1, min(3, int(round(font_scale * 1.6))))
+    pad = max(4, int(3 + font_scale * 2))
+    return font_scale, font_thickness, pad
+
+
 def draw_bounding_boxes(
     frame: np.ndarray,
     detections: list[dict[str, Any]],
@@ -42,14 +58,19 @@ def draw_bounding_boxes(
     thickness: int = 2,
 ) -> np.ndarray:
     annotated = frame.copy()
+    fh, fw = int(frame.shape[0]), int(frame.shape[1])
+    font_scale, font_thickness, vpad = _annotation_font(fh, fw)
+    line_type = cv2.LINE_AA
+
     for det in detections:
         bbox = det.get("bbox", [])
         if len(bbox) != 4:
             continue
 
         x1, y1, x2, y2 = [int(c) for c in bbox]
+        x1, y1, x2, y2 = max(0, x1), max(0, y1), min(fw - 1, x2), min(fh - 1, y2)
         color = _pick_box_color(det, box_color)
-        cv2.rectangle(annotated, (x1, y1), (x2, y2), color, thickness)
+        cv2.rectangle(annotated, (x1, y1), (x2, y2), color, thickness, lineType=line_type)
 
         label = det.get("label", "")
         confidence = det.get("confidence")
@@ -57,15 +78,35 @@ def draw_bounding_boxes(
             label = f"{label} {confidence:.0%}" if label else f"{confidence:.0%}"
 
         if label:
-            font_scale = 0.6
-            font_thickness = 1
             (tw, th), _ = cv2.getTextSize(
                 label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, font_thickness
             )
-            cv2.rectangle(annotated, (x1, y1 - th - 8), (x1 + tw + 4, y1), color, -1)
+            label_h = th + vpad * 2
+            # ป้ายเหนือกรอบถ้าพอ; ไม่เช่นนั้นใต้กรอบ (อ่านชัด, ไม่ติดขอบบน)
+            if y1 >= label_h:
+                bg_y1, bg_y2 = y1 - label_h, y1
+                # putText: y คือ baseline; กระชับกับพื้นหลัง (สูตรเดิม ~ y1-4 สำหรับ th เล็ก ๆ)
+                text_baseline = y1 - vpad
+            else:
+                bg_y1, bg_y2 = y2, y2 + label_h
+                text_baseline = y2 + th + vpad
+            x_text = min(max(0, x1 + 2), max(0, fw - 3))
+            bg_x2 = min(fw - 1, x1 + tw + 2 * vpad)
+            bg_y1 = max(0, min(bg_y1, fh - 1))
+            bg_y2 = max(0, min(bg_y2, fh - 1))
+            if bg_y2 < bg_y1:
+                bg_y1, bg_y2 = bg_y2, bg_y1
+            cv2.rectangle(annotated, (x1, bg_y1), (bg_x2, bg_y2), color, -1, lineType=line_type)
+            for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                cv2.putText(
+                    annotated, label, (x_text + ox, int(text_baseline) + oy),
+                    cv2.FONT_HERSHEY_SIMPLEX, font_scale, (0, 0, 0), font_thickness + 1,
+                    lineType=line_type,
+                )
             cv2.putText(
-                annotated, label, (x1 + 2, y1 - 4),
+                annotated, label, (x_text, int(text_baseline)),
                 cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), font_thickness,
+                lineType=line_type,
             )
 
     return annotated

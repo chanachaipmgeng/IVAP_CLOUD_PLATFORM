@@ -19,7 +19,7 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 - `tenant.py` -- `Company`, `Location` (optional **`map_image_url`** for E-Map floor plan)
 - `user.py` -- `User` with optional `face_embedding = Vector(512)` (pgvector); enrollment via API + `embedding_service`
-- `vision.py` -- `Camera` (`stream_url` + **`protocol`** รวม **`browser`** → `browser://{uuid}`; **`map_pos_x` / `map_pos_y`**), `AIModel`, `Pipeline`
+- `vision.py` -- `Camera` (`stream_url` + **`protocol`** รวม **`browser`** → `browser://{uuid}`; **`map_pos_x` / `map_pos_y`**), `AIModel` (บรรทัด DB; **รายการที่ API ส่งออก**กรองฝั่ง service ด้วย **`model_files.is_ai_model_visible_in_ui`** — แถว yolov8 ที่ `file_path` หาไฟล์บน `models/` / mount ไม่เจอจะไม่แสดง), `Pipeline`
 - `event.py` -- `Event` (optional **`camera_id`** FK → `cameras`; **`payload_text`** generated สำหรับค้นหา)
 - `setting.py` -- `CompanySetting`
 - `algorithm.py` -- `AlgorithmDefinition` (algorithm storehouse)

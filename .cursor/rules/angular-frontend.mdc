@@ -97,7 +97,7 @@ loadData(): void {
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
 - `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** + optional **`model_path`** — backend queues to worker; same `PlaygroundResult` JSON), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
 - **`chart-theme.service`** -- Shared ECharts colors/tooltip/axes for **Dashboard** + **Analytics**
-- **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin); **`listForCompany(companyId?)`** → **`GET /ai-models`** (tenant-scoped paths for pipeline dialog + Playground; superadmin passes `company_id` query)
+- **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin; **รายการกรอง**คล้าย `GET /ai-models` ฝั่ง backend); **`listForCompany(companyId?)`** → **`GET /ai-models`** (pipeline dialog + Playground; superadmin ส่ง `company_id` query). **`create()`** — ไม่ส่ง `company_id` ใน body เมื่อเลือก *ทุกบริษัท*; **`update()`** แยก path; รองรับ **`POST` 201 + `AIModel[]`**
 - **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
 - **`superadmin-platform.service`** -- **`listPlatformUsers()`** → **`GET /superadmin/users`**; `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
 - **`setting.service`** — **`get()`**, **`testNotification()`** → **`POST /settings/test-notification`**
@@ -168,6 +168,7 @@ Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin
 ## Superadmin ops UI
 
 - **`/superadmin/users`** -- `PlatformUsersComponent`: cross-tenant user table + filters + `mat-paginator`; **`SuperadminPlatformService.listPlatformUsers()`**; **Companies** menu **Manage members** uses **`Router.navigate(['/app','users'], { queryParams: { company_id } })`** (not `routerLink` inside `mat-menu`)
+- **`/superadmin/models`** (Global models) -- **`GlobalModelsComponent`** + **`AIModelDialogComponent`**: สร้าง/แก้ไข; เลือก *All companies* หรือ company เดียว — สอดคล้อง `POST` superadmin (หลายแถว vs แถวเดียว)
 - **`/superadmin/audit-logs`** -- `AuditLogsComponent`: filters + `mat-table` + `mat-paginator`; calls `superadmin-platform.service.listAuditLogs()`
 - **`/superadmin/feature-flags`** -- `FeatureFlagsComponent`: `mat-slide-toggle` per flag; `PUT` with body `{ enabled }`
 - Sidebar nav in `SuperadminLayoutComponent.navItems` includes Companies, AI Models, System Logs, **Observability**, Audit Logs, Feature Flags
