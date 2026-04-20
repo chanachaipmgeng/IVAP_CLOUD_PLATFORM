@@ -23,9 +23,13 @@
 
 | ตำแหน่ง | พฤติกรรม |
 |---------|----------|
-| **มุมมองการ์ด** | พรีวิว **inline** — คลิกพื้นที่ play / ไอคอน play; **ไม่**เปิด dialog แก้ไขเมื่อคลิกการ์ดทั้งใบ (แก้ไขด้วยปุ่มดินสอ); เปิดพรีวิวแล้ว **`autoStartPreview`** เริ่ม session ทันที (ไม่ต้องกดปุ่มรอง) |
+| **มุมมองการ์ด** | พรีวิว **ฝังทุกการ์ดพร้อมกัน** — สตรีม **`http://` / `https://`** เล่นในเบราว์เซอร์ด้วย **`app-media-player` html5** (รวม **HLS `.m3u8`** ผ่าน **hls.js** ใน `Html5VideoSurfaceComponent`); **RTSP / แหล่งที่ต้องใช้ Worker** — แตะกรอบ “พรีวิวผ่าน Worker” แล้วค่อยเรียก `preview/start` + มีปุ่มหยุด; **`autoStartPreview`** บนการ์ด = `true` เฉพาะกล้อง http(s) เพื่อไม่เปิด session worker ทุกใบพร้อมกัน; **ไม่**เปิด dialog แก้ไขเมื่อคลิกการ์ดทั้งใบ (แก้ไขด้วยปุ่มดินสอ) |
 | **มุมมองตาราง** | ปุ่ม play เปิด **dialog พรีวิว** — เริ่มพรีวิวอัตโนมัติเช่นกัน |
 | **Add / Edit กล้อง** | บล็อกทดสอบพรีวิวใน dialog — `CameraStreamPreviewComponent`; ซ่อนเมื่อ protocol **`browser`** (ไม่ใช้ Worker RTSP preview) |
+
+**หมายเหตุ HLS บนการ์ด:** ต้องไม่ถูกบล็อกด้วย **CORS** จากโดเมนสตรีม; ถ้า URL ไม่ลงท้าย `.m3u8` แต่เป็น HLS จริง สามารถส่ง **`html5HlsMode='force'`** ที่ `app-media-player` ได้ (ดู `.cursor/rules/angular-frontend.mdc`)
+
+**Video wall / Live กับกล้อง `browser`:** ฝังส่งฟีดในแอปด้วย **`inline-browser-webcam-push`** + canvas encode (ไม่บังคับไปหน้า Ingest อย่างเดียว); รายละเอียด ingest URL ยังอ้างอิงข้อ **4** ด้านล่าง
 
 ---
 

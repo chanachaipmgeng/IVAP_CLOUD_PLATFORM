@@ -8,6 +8,8 @@
 
 **เอกสารภาษาไทย (ชุดครบ):** [docs/README.md](docs/README.md) — สถาปัตยกรรม ติดตั้ง/ดีพลอย คู่มือผู้ดูแล แก้ปัญหา **+ อ้างอิง API/WebSocket ฉบับเต็ม หน้า Frontend ฐานข้อมูล Env/Redis Worker ความปลอดภัย/Ops และแผนที่ repo**
 
+**Sync กับโค้ดล่าสุด (EN/สรุป roadmap):** [gap_analysis.md](gap_analysis.md) — สถานะฟีเจอร์ที่ทำแล้ว / ช่องว่าง / priority matrix (อัปเดตเดียวกับ `.cursor/rules/project-overview.mdc` + `angular-frontend.mdc`)
+
 ## Architecture
 
 ```
@@ -36,7 +38,7 @@
 | Reactivity  | Angular Signals + Zoneless Change Detection (no zone.js) |
 | UX/UI       | Cyber Dark (SOC-style), Route Animations, Skeleton Loaders |
 | Charts      | ECharts (ngx-echarts)                          |
-| Video       | HLS.js + WebSocket binary stream (Auto-reconnect) |
+| Video       | **HLS.js** ใน `Html5VideoSurface` (`.m3u8` + `html5HlsMode`) + WebSocket binary JPEG (pipeline / camera preview; auto-reconnect) |
 | Export      | xlsx (Excel) + jsPDF (PDF reports)             |
 | Webcam      | ngx-webcam (face enrollment capture)           |
 | i18n        | ngx-translate (Thai / English)                 |
@@ -71,7 +73,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── dashboard/            #   Command center with ECharts
 │   │   │   ├── superadmin/           #   Companies, **platform-users**, global models, system health, observability, audit-logs, feature-flags
 │   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
-│   │   │   ├── cameras/              #   Camera management + grid preview (`embedInCard`), `file`/`browser` ingest `/app/cameras/ingest/:feedId`
+│   │   │   ├── cameras/              #   Camera management; **grid** — พรีวิวทุกการ์ด: **http(s)** + **HLS** (hls.js) เล่นพร้อมกัน, RTSP แตะเปิด worker preview; `file`/`browser`; ingest `/app/cameras/ingest/:feedId`
 │   │   │   ├── pipelines/            #   Pipeline management + start/stop (ROI polygon + cascade smart crop in dialog)
 │   │   │   ├── events/               #   Event history + `q` / optional `camera_id` + date query from Playback + Excel/PDF export
 │   │   │   ├── users/                #   User management + face enroll dialog + face-enrollment page
@@ -79,7 +81,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── live-stream/          #   `/app/live/:pipelineId` — `app-media-player` WS + route snapshot id + browser offscreen ingest
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys tab (+ api-key-created dialog)
-│   │   │   ├── video-wall/           #   Multi-pipeline grid + realtime event sidebar
+│   │   │   ├── video-wall/           #   Layout 1×1 / 2×2 / 3×3 + `WallSlotPlayerComponent` (WS เหมือน Live + browser `chromeless` ในช่อง)
 │   │   │   ├── playback/             #   `GET /cameras/.../recordings`, `resolveApiMediaUrl`, i18n `PLAYBACK.*`, paginator, link to `/app/events`
 │   │   │   └── ai-studio/            #   AI Studio (Playground image+video, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4
@@ -116,7 +118,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── seed.py                   #   Interactive superadmin creation
 │   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
 │   │   └── seed_algorithms.py        #   119 algorithm definitions
-│   ├── tests/                        # Pytest test suite (108 tests; ROI / smart crop / pipeline ai_config / cameras upload ฯลฯ)
+│   ├── tests/                        # Pytest test suite (**~131** tests; ROI / smart crop / pipeline health / settings test-notification / cameras list `{items,total}` ฯลฯ)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
 │   ├── Dockerfile.worker.cpu         # Worker CPU image (python:3.12-slim, no CUDA)
@@ -251,9 +253,9 @@ pytest -v
 | `/app/dashboard`              | auth + tenant      | Dashboard (face events 24h; ECharts via **`ChartThemeService`**) |
 | `/app/analytics`              | auth + tenant      | Advanced Analytics + Excel/PDF export |
 | `/app/playback`               | auth + tenant      | Playback — `GET /cameras/{id}/recordings` (`RecordingListResponse`), local-day `start_date`/`end_date`, paginator, **`resolveApiMediaUrl`** for clips, i18n `PLAYBACK.*`, links to `/app/events` + download |
-| `/app/video-wall`             | auth + tenant      | Multi-pipeline wall + per-slot loading |
+| `/app/video-wall`             | auth + tenant      | Multi-pipeline wall (layout + slots) + events sidebar; browser ingest ฝังในช่อง |
 | `/app/locations`              | auth + tenant      | Location list            |
-| `/app/cameras`                | auth + tenant      | Camera list (search / protocol / status filters) |
+| `/app/cameras`                | auth + tenant      | Camera list (search / protocol / status); **grid** = พรีวิวหลายการ์ด (http/HLS ในเบราว์เซอร์, RTSP ผ่าน worker เมื่อแตะ) |
 | `/app/cameras/ingest/:feedId` | auth + tenant      | Browser camera JPEG → WS ingest |
 | `/app/pipelines`              | auth + tenant      | Pipeline list            |
 | `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
@@ -331,7 +333,7 @@ User list/detail responses include **`has_face_enrolled`** (boolean).
 
 Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs.
 
-**Camera preview (no pipeline):** `POST /api/v1/cameras/preview/start` → WebSocket `/api/v1/ws/camera-preview/{session_id}?token=...` → `POST /api/v1/cameras/preview/{session_id}/stop` returns `{ "stopped": true, "preview_session_id": "..." }`. Requires inference **worker** running; stream URL must be reachable **from the worker** (not only from the browser). See `docs/กล้อง-พรีวิวและ-URL-สตรีม.md` (Thai).
+**Camera preview (no pipeline, worker path):** `POST /api/v1/cameras/preview/start` → WebSocket `/api/v1/ws/camera-preview/{session_id}?token=...` → `POST /api/v1/cameras/preview/{session_id}/stop` returns `{ "stopped": true, "preview_session_id": "..." }`. Requires inference **worker** running; stream URL must be reachable **from the worker**. **สตรีม http(s) / HLS บนการ์ดรายการกล้อง** — UI ใช้ **`app-media-player` html5** + **hls.js** โดยไม่เรียก endpoint นี้ (เล่นในเบราว์เซอร์; ต้อง CORS จากโดเมนสตรีม). See `docs/กล้อง-พรีวิวและ-URL-สตรีม.md` (Thai).
 
 **Playback clips:** `GET /api/v1/cameras/{camera_id}/recordings` returns **`RecordingListResponse`** (`items`, `total`). Query: required **`date`** (YYYY-MM-DD, filesystem folder day); optional paired **`start_date`** / **`end_date`** (ISO 8601) to align **event** clips with the browser calendar day; **`skip`**, **`limit`** (1–500). Each **`RecordingChunk`** may include **`source`** (`filesystem` \| `event`), **`event_id`**, **`event_type`**, **`created_at`**.
 
@@ -376,7 +378,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Dynamic AI Pipeline** -- Pair any camera + AI model with custom JSONB configuration
 - **Face Recognition** -- pgvector `Vector(512)` for InsightFace embeddings; API enrollment; worker **`face_matcher`** matches live frames to enrolled users (`ai_config.face_threshold`, default `0.6` similarity)
 - **RBAC & Security** -- Superadmin > Company Admin > User hierarchy, JWT enforcement, Rate Limiting (slowapi)
-- **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub and Auto-reconnect
+- **Real-time Streaming** -- WebSocket JPEG (pipeline / camera preview) + Redis Pub/Sub + auto-reconnect; **HLS / progressive** ในเบราว์เซอร์ผ่าน **hls.js** + `Html5VideoSurface` (การ์ดกล้อง, Playback, ฯลฯ)
 - **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N` with Heartbeat monitoring
 - **Notification System** -- LINE Notify + Webhook + Telegram + Discord alerts, auto-triggered by `event_consumer.py` background task
 - **Data Retention** -- Automated background cleanup of old events and media files (>30 days)
@@ -432,7 +434,7 @@ The frontend uses a unified dark theme inspired by Security Operation Centers:
 | Live stream         | Corner brackets, REC badge, timestamp overlay, metadata panel |
 | CRUD dialogs        | MatDialog with labeled fields, save/cancel, toastr feedback |
 | Event detail        | Snapshot image viewer + JSON payload display in dialog     |
-| Camera grid         | Grid: inline preview on card (one at a time) + play actions; table: preview dialog; Add/Edit: `CameraStreamPreviewComponent` |
+| Camera grid         | Grid: **พรีวิวทุกการ์ด** — http(s)/HLS เล่นพร้อมกันใน `<video>`; RTSP แตะกรอบเพื่อ worker preview + หยุด; table: preview dialog; Add/Edit: `CameraStreamPreviewComponent` |
 
 Color accents by context: cyan (general), purple (admin/AI), green (active/success), orange (warnings), red (errors/stop).
 

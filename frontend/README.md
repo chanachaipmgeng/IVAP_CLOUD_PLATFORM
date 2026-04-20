@@ -60,4 +60,6 @@ For more information on using the Angular CLI, including detailed command refere
 
 ## This repository (AI VISION / IVAP)
 
-Domain-specific routes (Playback, Events deep-links, `resolveApiMediaUrl` for `/clips`), proxy setup, and full API tables live in the **[repository README](../../README.md)** at the repo root and in **`docs/อ้างอิง-หน้า-Frontend-และโครงสร้าง.md`** (Thai).
+Domain-specific routes (Playback, Events deep-links, `resolveApiMediaUrl` for `/clips`), proxy setup (`proxy.conf.json` — `/api` รวม WS, `/snapshots`, `/clips`, `/playground`), and full API tables live in the **[repository README](../../README.md)** at the repo root and in **`docs/อ้างอิง-หน้า-Frontend-และโครงสร้าง.md`** (Thai).
+
+**Sync กับโค้ดล่าสุด:** ดู **[gap_analysis.md](../../gap_analysis.md)** (roadmap + สถานะฟีเจอร์) และ **`.cursor/rules/angular-frontend.mdc`** — สรุปสำคัญ: **`Html5VideoSurfaceComponent`** + **hls.js** สำหรับ `.m3u8` (`hlsMode` / `MediaPlayerComponent.html5HlsMode`); การ์ดกล้อง **http(s)/HLS** เล่นพร้อมกัน; **Video wall** — `WallSlotPlayerComponent` + browser **`chromeless`**; pipeline **per-slot health** / heartbeat Redis

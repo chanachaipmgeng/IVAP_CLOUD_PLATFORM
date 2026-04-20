@@ -18,6 +18,7 @@ import { CameraResponse } from '../../core/models';
 import { CameraDialogComponent } from './camera-dialog.component';
 import { CameraPreviewDialogComponent } from './camera-preview-dialog.component';
 import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
 
 @Component({
   selector: 'app-camera-list',
@@ -84,8 +85,6 @@ export class CameraListComponent implements OnInit {
 
   viewMode = signal<'table' | 'grid'>('grid');
   displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
-  /** การ์ดที่กำลังแสดงพรีวิวแบบ inline (grid) — ทีละใบ */
-  inlinePreviewCameraId = signal<string | null>(null);
   private previewDialogRef: MatDialogRef<CameraPreviewDialogComponent> | null = null;
 
   ngOnInit(): void { this.loadCameras(); }
@@ -94,10 +93,6 @@ export class CameraListComponent implements OnInit {
     this.cameraService.list().subscribe({
       next: (data) => {
         this.cameras.set(data);
-        const open = this.inlinePreviewCameraId();
-        if (open && !data.some((c) => c.id === open)) {
-          this.inlinePreviewCameraId.set(null);
-        }
         // reset ping status เมื่อโหลด cameras ใหม่
         this.cameraStatus.set(new Map());
       },
@@ -154,34 +149,21 @@ export class CameraListComponent implements OnInit {
 
   onViewModeChange(ev: { value: string }): void {
     this.viewMode.set(ev.value as 'table' | 'grid');
-    this.inlinePreviewCameraId.set(null);
+  }
+
+  /** สตรีม http(s) เล่นในการ์ดพร้อมกันได้ — เปิด auto พรีวิวเฉพาะกรณีนี้ (ไม่ยิง worker ทุกใบ) */
+  isDirectHttpCamera(cam: CameraResponse): boolean {
+    return isDirectHttpPlayableStream(cam.stream_url, cam.protocol);
   }
 
   onCameraSearchInput(ev: Event): void {
     this.cameraSearchQuery.set((ev.target as HTMLInputElement).value);
   }
 
-  toggleInlinePreview(cam: CameraResponse, ev: Event): void {
-    ev.stopPropagation();
-    ev.preventDefault();
-    if (this.inlinePreviewCameraId() === cam.id) {
-      this.inlinePreviewCameraId.set(null);
-    } else {
-      this.inlinePreviewCameraId.set(cam.id);
-    }
-  }
-
-  collapseInlinePreview(ev: Event): void {
-    ev.stopPropagation();
-    ev.preventDefault();
-    this.inlinePreviewCameraId.set(null);
-  }
-
   /** มุมมองตาราง: เปิด dialog พรีวิว — ถ้ามี dialog ค้างอยู่จะปิดก่อน */
   openPreviewDialog(cam: CameraResponse, ev: Event): void {
     ev.stopPropagation();
     ev.preventDefault();
-    this.inlinePreviewCameraId.set(null);
     this.previewDialogRef?.close();
     const ref = this.dialog.open(CameraPreviewDialogComponent, {
       width: 'min(560px, 96vw)',

@@ -1,8 +1,18 @@
-import { Component, ElementRef, input, output, viewChild } from '@angular/core';
+import {
+  Component,
+  effect,
+  ElementRef,
+  input,
+  output,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import Hls from 'hls.js';
+import { isHlsManifestUrl } from '../../../core/utils/hls-url';
 
 /**
- * ตัวเล่น HTML5 `<video>` ชุดเดียวกันทั้งแอป — wrapper + class มาตรฐาน และ forward events
- * สำหรับควบคุม seek/รับ stream ใช้ `nativeVideo()` จาก parent
+ * ตัวเล่น HTML5 `<video>` — รองรับ progressive (src ตรง) และ **HLS (.m3u8)** ผ่าน hls.js
+ * (Chrome/Firefox/Edge); Safari ใช้ native HLS เมื่อรองรับ
  */
 @Component({
   selector: 'app-html5-video-surface',
@@ -11,7 +21,6 @@ import { Component, ElementRef, input, output, viewChild } from '@angular/core';
     <div [class]="hostClass()" [style.background]="hostBg() ?? null">
       <video
         #videoEl
-        [attr.src]="src() || null"
         [attr.controls]="controls() ? '' : null"
         [attr.autoplay]="autoplay() ? '' : null"
         [muted]="muted()"
@@ -45,15 +54,97 @@ export class Html5VideoSurfaceComponent {
   /** class บนแท็ก `<video>` */
   videoClass = input('w-full max-h-72 object-contain bg-black');
 
+  /**
+   * auto: ใช้ hls.js เมื่อ URL ลงท้าย .m3u8 (และเบราว์เซอร์รองรับ)
+   * force: พยายามใช้ hls.js แม้ไม่มี .m3u8 (กรณี URL พิเศษ)
+   * off: ไม่ใช้ hls.js — พึ่ง native เท่านั้น (เช่น Safari กับ m3u8)
+   */
+  hlsMode = input<'auto' | 'force' | 'off'>('auto');
+
   loadstart = output<Event>();
   canplay = output<Event>();
   loadedmetadata = output<Event>();
   timeupdate = output<Event>();
   error = output<Event>();
-  /** Fired เมื่อ <video> เล่นจบ — ภายนอกใช้สำหรับ auto-play next */
   ended = output<void>();
+
+  private hls: Hls | null = null;
+
+  constructor() {
+    effect((onCleanup) => {
+      const url = (this.src() ?? '').trim();
+      const mode = this.hlsMode();
+      const ref = this.videoEl();
+      onCleanup(() => this.detachHls());
+      if (!ref) return;
+      const video = ref.nativeElement;
+      untracked(() => this.applySource(video, url, mode));
+    });
+  }
 
   nativeVideo(): HTMLVideoElement | null {
     return this.videoEl()?.nativeElement ?? null;
+  }
+
+  private detachHls(): void {
+    if (this.hls) {
+      try {
+        this.hls.destroy();
+      } catch {
+        /* ignore */
+      }
+      this.hls = null;
+    }
+  }
+
+  private applySource(video: HTMLVideoElement, url: string, mode: 'auto' | 'force' | 'off'): void {
+    this.detachHls();
+    video.removeAttribute('src');
+
+    if (!url) {
+      video.load();
+      return;
+    }
+
+    const wantHls =
+      mode !== 'off' && (mode === 'force' || (mode === 'auto' && isHlsManifestUrl(url)));
+
+    if (wantHls && Hls.isSupported()) {
+      this.hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: false,
+        // ลดโอกาสแตกเมื่อหลายการ์ดเปิดพร้อมกัน
+        maxBufferLength: 20,
+        maxMaxBufferLength: 40,
+      });
+      this.hls.on(Hls.Events.ERROR, (_ev, data) => {
+        if (!data.fatal) return;
+        this.detachHls();
+        this.error.emit(new Event('error'));
+      });
+      this.hls.loadSource(url);
+      this.hls.attachMedia(video);
+      this.hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (this.autoplay()) {
+          void video.play().catch(() => {});
+        }
+      });
+      return;
+    }
+
+    if (wantHls && video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = url;
+      video.load();
+      if (this.autoplay()) {
+        void video.play().catch(() => {});
+      }
+      return;
+    }
+
+    video.src = url;
+    video.load();
+    if (this.autoplay()) {
+      void video.play().catch(() => {});
+    }
   }
 }

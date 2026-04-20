@@ -59,8 +59,9 @@ loadData(): void {
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
 - **Advanced Analytics**: `/app/analytics` — `ngx-echarts` (**tree-shake** จาก `core/echarts/register-echarts.ts` + lazy `import()` ใน `provideEchartsCore` / export PDF + **per-chart PNG** จาก `echarts.getInstanceByDom().getDataURL()`), ตัวกรองวัน/pipeline/camera — โหลดสรุป **`DashboardService.getAggregates()`**; ปุ่ม **Export Excel** + **Export PDF** + **Export charts (PNG)** (`ExportService` / dynamic import `register-echarts`)
-- **Playback**: `/app/playback` — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`**; **`mat-paginator`**; i18n **`PLAYBACK.*`**; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`); **heatmap-style bar** ใต้ seek bar จาก events ในวันเดียวกัน
-- **Video Streaming / MJPEG Rendering (Critical)**: สตรีม pipeline / พรีวิว worker ใช้ **`app-media-player`** + **`app-ws-blob-canvas`** — ถอด JPEG ด้วย **`drawBlobToCanvas()`** (`URL.createObjectURL` + `Image` ใน util) ไม่ผูก `blob:` กับ `<img [src]>` โดยตรง (กระพริบ/รั่วหน่วยความจำ). กล้อง **browser** บนหน้า **Live** / **Face Monitor**: canvas ซ่อน + **`[drawTarget]`** ให้ `app-inline-browser-webcam-push` เพื่อเข้ารหัส JPEG โดยไม่ทับ canvas สตรีมหลัก
+- **Playback**: `/app/playback` — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`** — HLS ใช้ **`Html5VideoSurfaceComponent`** (`hlsMode` / `MediaPlayerComponent.html5HlsMode`); **`mat-paginator`**; i18n **`PLAYBACK.*`**; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`); **heatmap-style bar** ใต้ seek bar จาก events ในวันเดียวกัน
+- **Video Streaming / MJPEG Rendering (Critical)**: สตรีม pipeline / พรีวิว worker ใช้ **`app-media-player`** + **`app-ws-blob-canvas`** — ถอด JPEG ด้วย **`drawBlobToCanvas()`** (`URL.createObjectURL` + `Image` ใน util) ไม่ผูก `blob:` กับ `<img [src]>` โดยตรง (กระพริบ/รั่วหน่วยความจำ). กล้อง **browser** บนหน้า **Live** / **Face Monitor** / **Video wall**: canvas ซ่อน + **`[drawTarget]`** ให้ `app-inline-browser-webcam-push` (บน wall ใช้ **`chromeless`** + `showKindBadge` ปิด) เพื่อเข้ารหัส JPEG โดยไม่ทับ canvas สตรีมหลัก
+- **HTML5 + HLS**: **`shared/components/html5-video-surface`** — `src` + `hlsMode` (`auto` = ใช้ **hls.js** เมื่อ URL ลงท้าย **`.m3u8`**; `force` / `off`); จัดการ `src` ใน `effect` (ไม่ bind `src` ที่ template เมื่อใช้ hls.js). **`MediaPlayerComponent`** ส่งต่อ **`html5HlsMode`** (ค่าเริ่ม `auto`) + **`showKindBadge`** (เช่น video wall ปิด). **`core/utils/hls-url.ts`** — `isHlsManifestUrl()`
 - **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings (dashboard, event detail, **playback**, playground).
 
 ## File Organization
@@ -70,7 +71,7 @@ loadData(): void {
 - `core/base/base.component.ts` -- Optional base for shared lifecycle/helpers
 - `core/services/base-crud.service.ts` -- Generic list/get/create/update/delete patterns
 - `core/services/error-handler.service.ts` -- Centralized HTTP/toast error handling
-- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
+- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500); **`html5-video-surface`** (progressive + **HLS**); **`media-player`**, **`ws-blob-canvas`**
 - `core/guards/` -- `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin may enter **`/app/**`** only when the URL has a valid **`company_id`** query (UUID); otherwise redirect to **`/superadmin/companies`**. Tenant **Users** / **face enroll** flows pass **`company_id`** for superadmin (`UserDialogData`, full-page enroll route).
 - `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
 - `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
@@ -131,9 +132,10 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 
 - **`CameraListComponent`** — **search** (name/description/stream URL) + **protocol** + **online/offline** filters (`computed` **filteredCameras**)
 - **`CameraListComponent`** — ปุ่ม **ROI / เขตตรวจจับ** (`crop_free`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id, openRoi: '1' } })` — ดู **`PipelineListComponent._openFromQueryParamsIfNeeded`**
-- **`CameraListComponent`** — grid: **`inlinePreviewCameraId`** signal for one inline `CameraStreamPreviewComponent` per card; **card click does not open edit** (use pencil); table: `MatDialog` preview; `onViewModeChange` clears inline preview — บนการ์ดส่ง **`[embedInCard]="true"`** ให้พรีวิว (ตัด `cyber-border` ซ้ำกับการ์ด)
-- **`CameraStreamPreviewComponent`** — ห่อ **`app-media-player`**; `input()` รวม **`embedInCard`** (ค่าเริ่ม `false`) — ใช้ `true` เมื่ออยู่ในการ์ดที่มีกรอบแล้ว; **`protocol=browser`** แสดง ingest ผ่าน media player (`chrome_only` + inline push); RTSP/อื่น: `ws_canvas` + `camera_preview` session
+- **`CameraListComponent`** — **grid**: พรีวิว **`CameraStreamPreviewComponent`** ฝัง **ทุกการ์ด** พร้อมกัน — **`[embedInCard]="true"`**; **`[autoStartPreview]="isDirectHttpCamera(cam)"`** (`isDirectHttpPlayableStream` ใน `core/utils/camera-stream.ts`) เพื่อไม่ยิง worker preview ทุกใบ; **http(s)** เล่นผ่าน **`app-media-player` `html5`** (รวม **HLS `.m3u8`** ผ่าน hls.js ใน **`Html5VideoSurfaceComponent`**); RTSP — แตะกรอบ “พรีวิวผ่าน Worker” + ปุ่ม **หยุดพรีวิว** เมื่อรัน; **table**: `MatDialog` + **`CameraPreviewDialogComponent`**
+- **`CameraStreamPreviewComponent`** — ห่อ **`app-media-player`**; `input()` **`embedInCard`**, **`autoStartPreview`**, **`sectionTitle`**; **`protocol=browser`**: `chrome_only` + inline push; **direct http(s)**: `html5` + autoplay muted; **RTSP**: `ws_canvas` + `camera_preview` session; toastr พรีวิวสงวนเมื่อ `embedInCard`
 - **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
+- **`InlineBrowserWebcamPushComponent`** — `input()` **`chromeless`** (video wall / การ์ดที่ไม่ต้องการปุ่ม+คำอธิบาย)
 
 ## Design System
 
@@ -154,6 +156,10 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 
 - **`LiveStreamComponent`** (`/app/live/:pipelineId`): **`app-media-player`** `variant="ws_canvas"`, **`[wsConnectionId]="pipelineId()"`** — ตั้ง **`pipelineId` จาก `route.snapshot`** ใน constructor ควบคู่ `paramMap` เพื่อต่อ WS เร็วขึ้น; **`(framesTick)`** อัปเดต badge/แถบล่าง; browser: **`#ingestEncodeCanvas`** + **`ingestEncodeCanvasEl()`** → **`[drawTarget]`** บน inline push
 - **`FaceMonitorComponent`** (`/app/face-monitor`): เลือก pipeline ด้วย **`mat-select`** `[value]` + **`(selectionChange)`** (รีเซ็ตตัวนับเฟรมเมื่อเปลี่ยน pipeline); สตรีมผ่าน **`app-media-player`** เช่นเดียวกับ Live (มุมมองมอนิเตอร์ + REC + สถิติเฟรม + known/unknown); Events: **`connectEvents()`** แบบไม่กรอง pipeline ใน service — กรอง `face_recognition` + `pipeline_id` ใน component; ไม่เปิด raw `WebSocket` สำหรับสตรีม (ใช้ media player ภายใน)
+
+## Video wall (`/app/video-wall`)
+
+- **`VideoWallComponent`** — layout + grid; ช่องละ **`WallSlotPlayerComponent`**: **`app-media-player`** `ws_canvas` + `wsType` `pipeline` + **`[showKindBadge]="false"`**; พื้นที่วิดีโอ **`object-cover`**; browser pipeline: `media-player-browser-ingest` ซ่อน + **`inline-browser-webcam-push`** **`[chromeless]="true"`** + canvas encode 1px (เหมือน Live แต่ไม่มีปุ่ม/คำอธิบาย)
 
 ## Routing
 

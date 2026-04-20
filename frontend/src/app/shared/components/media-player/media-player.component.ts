@@ -76,6 +76,7 @@ import { WsBlobCanvasComponent, WsBlobCanvasWsType } from '../ws-blob-canvas/ws-
             <app-html5-video-surface
               #html5
               [src]="html5Src()"
+              [hlsMode]="html5HlsMode()"
               [controls]="html5Controls()"
               [autoplay]="html5Autoplay()"
               [muted]="html5Muted()"
@@ -143,6 +144,8 @@ export class MediaPlayerComponent {
   wsCanvasClass = input('w-full h-full object-contain select-none');
 
   html5Src = input<string | null>(null);
+  /** HLS: auto = ใช้ hls.js เมื่อ URL เป็น .m3u8; force/off ดูที่ Html5VideoSurface */
+  html5HlsMode = input<'auto' | 'force' | 'off'>('auto');
   html5Controls = input(true);
   html5Autoplay = input(false);
   html5Muted = input(false);

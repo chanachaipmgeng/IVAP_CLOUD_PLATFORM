@@ -5,9 +5,10 @@
       <p class="text-sm mt-1" style="color: var(--text-muted);">RTSP camera sources connected to the platform</p>
       <p class="text-xs mt-2 max-w-2xl leading-relaxed" style="color: var(--text-secondary);">
         <mat-icon class="!text-sm align-middle mr-0.5" style="color: var(--accent-cyan);">info</mat-icon>
-        <strong class="font-medium" style="color: var(--text-primary);">มุมมองการ์ด:</strong> แตะพื้นที่พรีวิว (ไอคอน play) เพื่อเปิดพรีวิวสดทันที — แก้ไขกล้องใช้ปุ่มดินสอ
-        · <strong class="font-medium" style="color: var(--text-primary);">ตาราง:</strong> ปุ่ม play เปิดหน้าต่างพรีวิว (เริ่มอัตโนมัติ)
-        · ต้องมี Inference Worker และ Worker ต้องเข้าถึง URL กล้องได้ (ยกเว้นโหมดเบราว์เซอร์)
+        <strong class="font-medium" style="color: var(--text-primary);">มุมมองการ์ด:</strong> สตรีม <strong>http/https</strong> ที่เบราว์เซอร์เล่นได้จะเริ่มเล่นบนการ์ดพร้อมกันทุกใบ (muted autoplay)
+        · สตรีม RTSP / อื่น ๆ แตะกรอบพรีวิวเพื่อเปิดผ่าน Worker
+        · <strong class="font-medium" style="color: var(--text-primary);">ตาราง:</strong> ปุ่ม play เปิดหน้าต่างพรีวิว
+        · โหมดเบราว์เซอร์ใช้ปุ่มเริ่มส่งในพรีวิว
       </p>
     </div>
     <div class="flex items-center gap-2">
@@ -111,38 +112,16 @@
             </div>
           </div>
 
-          @if (inlinePreviewCameraId() === cam.id) {
-            <div class="mb-3 -mx-0.5" (click)="$event.stopPropagation()">
-              <div class="flex items-center justify-between gap-2 mb-1 px-0.5">
-                <span class="text-[10px] font-medium uppercase tracking-wider" style="color: var(--text-secondary);">พรีวิวบนการ์ด</span>
-                <button mat-button type="button" class="!min-h-8 !px-2 !text-xs" (click)="collapseInlinePreview($event)">
-                  <mat-icon class="!text-base mr-0.5 align-middle">expand_less</mat-icon>
-                  ปิดพรีวิว
-                </button>
-              </div>
-              <app-camera-stream-preview
-                [streamUrl]="cam.stream_url"
-                [protocol]="cam.protocol"
-                [companyId]="cam.company_id"
-                [autoStartPreview]="true"
-                [embedInCard]="true"
-                sectionTitle="พรีวิวสด"
-              />
-            </div>
-          } @else {
-            <div class="rounded-lg mb-3 flex items-center justify-center h-32 relative overflow-hidden cursor-pointer group transition-opacity hover:opacity-95"
-                 style="background: #000;"
-                 (click)="toggleInlinePreview(cam, $event)"
-                 (keydown.enter)="toggleInlinePreview(cam, $event)"
-                 tabindex="0"
-                 role="button"
-                 [attr.aria-label]="'พรีวิว ' + cam.name">
-              <mat-icon class="transition-colors group-hover:opacity-100 opacity-70"
-                        style="color: var(--accent-cyan); font-size: 48px; width: 48px; height: 48px;">play_circle</mat-icon>
-              <span class="absolute bottom-1.5 left-0 right-0 text-center text-[10px] font-medium pointer-events-none"
-                    style="color: var(--text-muted);">แตะเพื่อเปิดพรีวิวสด</span>
-            </div>
-          }
+          <div class="mb-3 -mx-0.5" (click)="$event.stopPropagation()">
+            <app-camera-stream-preview
+              [streamUrl]="cam.stream_url"
+              [protocol]="cam.protocol"
+              [companyId]="cam.company_id"
+              [autoStartPreview]="isDirectHttpCamera(cam)"
+              [embedInCard]="true"
+              sectionTitle="พรีวิวสด"
+            />
+          </div>
 
           <div class="flex items-center gap-1 mb-1">
             <span class="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold" style="background: rgba(139,92,246,0.15); color: var(--accent-purple);">{{ cam.protocol }}</span>
@@ -157,13 +136,6 @@
                     matTooltip="Ping กล้องนี้"
                     (click)="pingCamera(cam); $event.stopPropagation()">
               <mat-icon class="!text-base" style="color: var(--accent-blue);">wifi_find</mat-icon>
-            </button>
-            <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5"
-                    [title]="inlinePreviewCameraId() === cam.id ? 'ปิดพรีวิวบนการ์ด' : 'พรีวิวบนการ์ด'"
-                    (click)="toggleInlinePreview(cam, $event)">
-              <mat-icon class="!text-base" [style.color]="inlinePreviewCameraId() === cam.id ? 'var(--accent-cyan)' : 'var(--accent-green)'">
-                {{ inlinePreviewCameraId() === cam.id ? 'expand_less' : 'play_circle' }}
-              </mat-icon>
             </button>
             <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5" title="ตั้งค่า ROI / เขตตรวจจับ"
                     (click)="openRoiForCamera(cam, $event)">

@@ -21,7 +21,7 @@
 | เอกสาร | ใช้เมื่อต้องการ |
 |--------|------------------|
 | [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) | รายการ endpoint REST + WS ทุกกลุ่ม (รวม **`GET /cameras/.../recordings`** แบบ `RecordingListResponse`, **`GET /events`** + `camera_id`) |
-| [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิวไม่มี pipeline, WebSocket, MediaMTX / RTSP / HLS, **`protocol=browser`** (ingest มือถือ/เว็บแคม) |
+| [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิว worker, WebSocket, MediaMTX / RTSP / HLS; **การ์ดกล้อง** — http(s) + **hls.js** ในเบราว์เซอร์; **`protocol=browser`** (ingest + ฝังบน Live / video wall) |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, โฟลเดอร์ Angular, nginx — **Playback** + **Events** (query จาก Playback) |
 | [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง 14 ตาราง (รวม audit_logs), migrations **001–006** (E-Map, `events.camera_id`), tenant, seed |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, worker settings, คีย์ Redis, พอร์ต, volumes |
@@ -36,10 +36,11 @@
 | เอกสาร | ใช้เมื่อต้องการ |
 |--------|------------------|
 | [แผนพัฒนาระบบ.md](./แผนพัฒนาระบบ.md) | Roadmap 6 เฟส ✅ ดำเนินการเสร็จทั้งหมด — บั๊ก, ประสิทธิภาพ, ฟีเจอร์, production, testing, enhancement |
+| [gap_analysis.md](../gap_analysis.md) (ราก repo, EN+ตารางไทย) | **Sync กับโค้ดล่าสุด** — ฟีเจอร์ที่ทำแล้ว (video wall slot player, การ์ดกล้อง+HLS, pipeline heartbeat, ฯลฯ) / ช่องว่างที่เหลือ / priority matrix |
 
 ---
 
 ## เอกสารภาษาอังกฤษและกฎสำหรับผู้พัฒนา
 
-- [README.md](../README.md) ที่รากโปรเจ็กต์ — Quick start, ตาราง API/route แบบย่อ (EN)
-- โฟลเดอร์ `.cursor/rules/` — มาตรฐานโค้ดและบริบทสำหรับ IDE/AI
+- [README.md](../README.md) ที่รากโปรเจ็กต์ — Quick start, ตาราง API/route แบบย่อ (EN); อ้างอิง **gap_analysis.md** สำหรับสถานะฟีเจอร์ล่าสุด
+- โฟลเดอร์ `.cursor/rules/` — มาตรฐานโค้ดและบริบทสำหรับ IDE/AI (**`project-overview.mdc`**, **`angular-frontend.mdc`**)
