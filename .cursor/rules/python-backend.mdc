@@ -33,7 +33,7 @@ Endpoints delegate to service functions. No business logic in routers.
 - **`current_user_cache.py`** -- Redis แคชผลโหลด **`User`** ใน **`get_current_user`** (`CURRENT_USER_CACHE_TTL_SECONDS`, ตั้ง `0` = ปิด); **`invalidate_cached_user`** เมื่อ `user_service` อัปเดตผู้ใช้ / deactivate / face upload / clear face
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
 - `ai_studio_service.py` -- Playground: **enqueue + wait** (image bytes or video first-frame via `cv2` on API only), **`run_playground_inference_via_worker`** + Redis; Training job management (create, list, get, cancel, enqueue)
-- `dataset_service.py` -- Dataset CRUD + image upload management (YOLO folder structure: images/labels)
+- `dataset_service.py` -- Dataset CRUD + image upload + YOLO ZIP; storage under env **`DATASETS_DIR`** (default `/app/datasets`) — Docker: same named volume **`datasets:/app/datasets`** on **api**, **worker**, and **training-worker**
 - `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
 - `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator; exposed via `GET/PUT /superadmin/feature-flags`
 - `health_service.py` -- Enhanced health checks (DB, Redis, GPU) with parallel `asyncio.gather`; `/health/detailed` injects real DB session via `AsyncSessionLocal`

@@ -10,6 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { forkJoin, interval, of } from 'rxjs';
 import { catchError, filter } from 'rxjs/operators';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
@@ -31,6 +32,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
     MatIconModule,
     MatChipsModule,
     MatTooltipModule,
+    MatPaginatorModule,
     TranslateModule,
   ],
   templateUrl: './pipeline-list.component.html',
@@ -49,6 +51,10 @@ export class PipelineListComponent implements OnInit {
   /** healthy flag from GET /pipelines/{id}/health (running pipelines only) */
   healthById = signal<Record<string, boolean>>({});
   displayedColumns = ['pipeline', 'stream', 'location', 'status', 'actions'];
+
+  totalPipelines = signal(0);
+  pageIndex = signal(0);
+  pageSize = signal(20);
 
   /** true เมื่อ WebSocket events กำลัง active — ใช้แสดง real-time indicator ใน UI */
   wsConnected = signal(false);
@@ -121,11 +127,15 @@ export class PipelineListComponent implements OnInit {
   }
 
   loadPipelines(): void {
-    this.pipelineService.list().subscribe({
+    this.pipelineService.listPaged({
+      skip: this.pageIndex() * this.pageSize(),
+      limit: this.pageSize()
+    }).subscribe({
       next: (data) => {
-        this.pipelines.set(data);
-        this._openFromQueryParamsIfNeeded(data);
-        this.refreshHealthForRunning(data);
+        this.pipelines.set(data.items);
+        this.totalPipelines.set(data.total);
+        this._openFromQueryParamsIfNeeded(data.items);
+        this.refreshHealthForRunning(data.items);
       },
       error: (err) => this.toastr.error(err.error?.detail || 'Failed to load pipelines', 'Error'),
     });
@@ -135,6 +145,12 @@ export class PipelineListComponent implements OnInit {
     if (row.status !== 'running') return undefined;
     const m = this.healthById();
     return m[row.id];
+  }
+
+  onPageChange(ev: PageEvent): void {
+    this.pageIndex.set(ev.pageIndex);
+    this.pageSize.set(ev.pageSize);
+    this.loadPipelines();
   }
 
   private refreshHealthForRunning(rows: PipelineResponse[]): void {

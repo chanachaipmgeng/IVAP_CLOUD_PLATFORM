@@ -158,6 +158,8 @@ services:
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
       DATASETS_DIR: /app/datasets
+    # PyTorch DataLoader (workers>0) ใช้ /dev/shm — ค่าเริ่มต้น Docker ~64MB มักทำให้ OSError / shm No space left on device
+    shm_size: "1gb"
     deploy:
       resources:
         reservations:

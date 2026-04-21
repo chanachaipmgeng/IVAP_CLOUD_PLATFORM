@@ -42,12 +42,25 @@ class DatasetDetailResponse(DatasetResponse):
     images: list[DatasetImageResponse] = []
 
 
+class DatasetZipUploadResponse(BaseModel):
+    """YOLO / Roboflow-style dataset archive extracted to dataset storage."""
+
+    extracted_files: int = Field(ge=0)
+    image_count: int = Field(ge=0)
+
+
 class TrainingJobCreate(BaseModel):
     dataset_id: UUID
     base_model: str = "yolov8n.pt"
-    config: dict[str, Any] | None = Field(default_factory=lambda: {
-        "epochs": 50, "batch_size": 16, "imgsz": 640
-    })
+    # epochs, batch_size, imgsz — พื้นฐาน; ตัวเลือกเพิ่ม: device (override WORKER_DEVICE),
+    # workers, patience, warmup_epochs, lr0, optimizer, cache, rect, cos_lr, amp, seed, … (ดู sanitize_train_extras ใน worker)
+    config: dict[str, Any] | None = Field(
+        default_factory=lambda: {
+            "epochs": 50,
+            "batch_size": 16,
+            "imgsz": 640,
+        }
+    )
 
 
 class TrainingJobResponse(BaseModel):

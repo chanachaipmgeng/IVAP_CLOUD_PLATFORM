@@ -133,6 +133,12 @@ export class DashboardComponent implements OnInit {
       this.rebuildChartsFromCachedSources();
     });
 
+    this.wsService.wsReconnected$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.loadOk() && !this.refreshing()) {
+        this.loadData(false);
+      }
+    });
+
     this._subscribeRealtimeEvents();
   }
 

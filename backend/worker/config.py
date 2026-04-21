@@ -14,6 +14,8 @@ class WorkerSettings(BaseSettings):
     DEFAULT_NMS_THRESHOLD: float = 0.4
 
     MODELS_DIR: str = "/app/models_store"
+    # ต้องตรงกับ API (`dataset_service`) และ volume Compose `datasets:/app/datasets`
+    DATASETS_DIR: str = "/app/datasets"
     # Default YOLO nano weights (stable path so warmup + pipelines share one cache + one download)
     YOLO_CACHE_DIR: str = "/app/.cache/yolo"
     # Inference device: "cpu" or "cuda:0" (Docker Compose defaults to cpu).

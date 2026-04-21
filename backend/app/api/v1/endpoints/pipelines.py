@@ -38,12 +38,13 @@ async def list_pipelines(
     db: DBSession,
     current_user: CurrentUser,
     company_id: UUID | None = None,
+    q: str | None = Query(default=None, description="Search by camera or model name"),
     skip: int = Query(default=0, ge=0, description="Offset"),
     limit: int | None = Query(default=None, ge=1, le=500, description="Page size (none = all)"),
 ):
     """รายการ pipeline พร้อม total count — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด."""
     items, total = await vision_service.list_pipelines(
-        db, _resolve(current_user, company_id), skip=skip, limit=limit
+        db, _resolve(current_user, company_id), skip=skip, limit=limit, q=q
     )
     return PipelineListResponse(items=items, total=total)
 

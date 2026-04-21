@@ -22,12 +22,15 @@ export class CameraService {
 
   /** Paginated list — คืน CameraListResponse พร้อม total count */
   listPaged(
-    opts?: { companyId?: string; skip?: number; limit?: number },
+    opts?: { companyId?: string; skip?: number; limit?: number; q?: string; protocol?: string; is_active?: boolean },
   ): Observable<CameraListResponse> {
     let params = new HttpParams();
     if (opts?.companyId) params = params.set('company_id', opts.companyId);
     if (opts?.skip != null) params = params.set('skip', String(opts.skip));
     if (opts?.limit != null) params = params.set('limit', String(opts.limit));
+    if (opts?.q) params = params.set('q', opts.q);
+    if (opts?.protocol) params = params.set('protocol', opts.protocol);
+    if (opts?.is_active != null) params = params.set('is_active', String(opts.is_active));
     return this.http.get<CameraListResponse>(this.baseUrl, { params });
   }
 

@@ -135,7 +135,12 @@
     "TRAIN_YOLO_N": "YOLOv8 Nano (fastest)",
     "TRAIN_YOLO_S": "YOLOv8 Small",
     "TRAIN_YOLO_M": "YOLOv8 Medium",
-    "TRAIN_YOLO_L": "YOLOv8 Large (most accurate)"
+    "TRAIN_YOLO_L": "YOLOv8 Large (most accurate)",
+    "TRAIN_IMGSZ": "Image size (imgsz)",
+    "TRAIN_WORKERS": "DataLoader workers (optional)",
+    "TRAIN_PATIENCE": "Early stopping patience (optional)",
+    "TRAIN_DEVICE": "Device override (optional)",
+    "TRAIN_DEVICE_HINT": "e.g. cpu, 0, cuda:0 — leave empty for server default"
   },
   "SUPERADMIN_NAV": {
     "BRANDING_SUBTITLE": "Superadmin",

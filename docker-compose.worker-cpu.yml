@@ -19,6 +19,7 @@ services:
       dockerfile: Dockerfile.worker.cpu
     environment:
       WORKER_DEVICE: cpu
+    shm_size: "1gb"
     deploy:
       resources:
         reservations:
