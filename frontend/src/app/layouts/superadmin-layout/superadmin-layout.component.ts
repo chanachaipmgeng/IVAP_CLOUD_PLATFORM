@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import {
   ChildrenOutletContexts,
   RouterLink,
@@ -45,6 +45,7 @@ export type SuperadminNavGroup = {
 export class SuperadminLayoutComponent {
   private authService = inject(AuthService);
   private contexts = inject(ChildrenOutletContexts);
+  isMobileMenuOpen = signal(false);
 
   readonly navGroups: SuperadminNavGroup[] = [
     {
@@ -77,5 +78,9 @@ export class SuperadminLayoutComponent {
 
   logout(): void {
     this.authService.logout();
+  }
+
+  closeMobileMenu(): void {
+    this.isMobileMenuOpen.set(false);
   }
 }
