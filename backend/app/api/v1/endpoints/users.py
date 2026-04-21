@@ -39,6 +39,7 @@ async def list_users(
     db: DBSession,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
     company_id: UUID | None = Query(default=None),
+    q: str | None = Query(default=None, description="Search users by name or email"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
 ):
@@ -50,7 +51,7 @@ async def list_users(
         raise BadRequestException(detail="company_id is required for superadmin")
 
     users, total = await user_service.get_users_by_company(
-        db, resolved_company_id, skip, limit
+        db, resolved_company_id, skip, limit, q
     )
     return UserListResponse(
         items=[UserResponse.from_user(u) for u in users],

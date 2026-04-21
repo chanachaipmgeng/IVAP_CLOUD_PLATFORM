@@ -12,12 +12,26 @@
       <h1 class="text-2xl font-bold" style="color: var(--text-primary);">User Management</h1>
       <p class="text-sm mt-1" style="color: var(--text-muted);">Manage team members and access permissions</p>
     </div>
+    
+    <div class="flex-1 w-full sm:w-auto sm:max-w-xs">
+      <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
+        <mat-label>Search users...</mat-label>
+        <mat-icon matPrefix style="color: var(--text-muted);">search</mat-icon>
+        <input matInput [formControl]="searchControl" placeholder="Name or Email" />
+        @if (searchControl.value) {
+          <button mat-icon-button matSuffix (click)="searchControl.setValue('')" aria-label="Clear">
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+    </div>
+
     <div class="flex items-center gap-2">
       <button mat-flat-button class="!rounded-xl !px-5 !h-10" (click)="openDialog()"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
         <mat-icon class="!text-lg mr-1">person_add</mat-icon> Add User
       </button>
-      <button mat-stroked-button [matMenuTriggerFor]="exportMenu" class="!rounded-xl !border-gray-700 !text-gray-400">
+      <button mat-stroked-button [matMenuTriggerFor]="exportMenu" class="!rounded-xl !border-gray-700 !text-gray-400 !h-10">
         <mat-icon class="mr-1 !text-lg">download</mat-icon> Export
       </button>
       <mat-menu #exportMenu="matMenu">
@@ -113,5 +127,16 @@
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
     </table>
+    
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="pageSize"
+      [pageIndex]="pageIndex()"
+      [pageSizeOptions]="[10, 20, 50, 100]"
+      (page)="onPage($event)"
+      showFirstLastButtons
+      class="border-t border-gray-800"
+      style="background: var(--bg-card); color: var(--text-secondary);"
+    ></mat-paginator>
   </div>
 </div>

@@ -13,11 +13,12 @@ export class UserService {
     return this.http.post<UserResponse>(this.baseUrl, data);
   }
 
-  list(params: { company_id?: string; skip?: number; limit?: number } = {}): Observable<UserListResponse> {
+  list(params: { company_id?: string; skip?: number; limit?: number; q?: string } = {}): Observable<UserListResponse> {
     let httpParams = new HttpParams();
     if (params.company_id) httpParams = httpParams.set('company_id', params.company_id);
     if (params.skip != null) httpParams = httpParams.set('skip', params.skip);
     if (params.limit != null) httpParams = httpParams.set('limit', params.limit);
+    if (params.q?.trim()) httpParams = httpParams.set('q', params.q.trim());
     return this.http.get<UserListResponse>(this.baseUrl, { params: httpParams });
   }
 
