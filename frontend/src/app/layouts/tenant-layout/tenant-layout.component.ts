@@ -66,6 +66,7 @@ export class TenantLayoutComponent implements OnInit {
 
   currentUser = signal<UserResponse | null>(null);
   pendingAlarmCount = signal(0);
+  isMobileMenuOpen = signal(false);
   /** Dedupe rapid duplicate WS payloads (same pipeline + time + type). */
   private readonly recentToastKeys: string[] = [];
   private readonly recentToastMax = 64;
@@ -211,5 +212,9 @@ export class TenantLayoutComponent implements OnInit {
 
   logout(): void {
     this.authService.logout();
+  }
+
+  closeMobileMenu(): void {
+    this.isMobileMenuOpen.set(false);
   }
 }

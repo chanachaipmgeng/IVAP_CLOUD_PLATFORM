@@ -142,8 +142,8 @@
     </div>
   }
 
-  <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
-    <table mat-table [dataSource]="events()" class="w-full">
+  <div class="rounded-xl overflow-x-auto cyber-border" style="background: var(--bg-card);">
+    <table mat-table [dataSource]="events()" class="w-full min-w-[800px]">
 
       <!-- Select All Checkbox Column -->
       <ng-container matColumnDef="select">
