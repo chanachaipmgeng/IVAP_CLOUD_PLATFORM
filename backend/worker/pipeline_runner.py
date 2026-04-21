@@ -194,8 +194,6 @@ def _sync_cascade_detections_only(
         if interval and frame_count % interval != 0:
             continue
 
-        work_frame = frame
-        off_x, off_y = 0.0, 0.0
         if mcfg.get("crop_from_previous") and idx > 0:
             raw_labels = mcfg.get("crop_target_labels")
             if isinstance(raw_labels, list) and raw_labels:
@@ -208,27 +206,62 @@ def _sync_cascade_detections_only(
             else:
                 prev = codes[idx - 1]
                 pool = [d for d in all_detections if d.get("algorithm_code") == prev]
-            bbox = pick_best_bbox_for_crop(pool, labels)
+            
+            bboxes = []
+            for d in pool:
+                lab = str(d.get("label") or "")
+                if lab in labels:
+                    b = d.get("bbox")
+                    if isinstance(b, (list, tuple)) and len(b) == 4:
+                        bboxes.append([float(x) for x in b])
+                        
             padding = float(mcfg.get("crop_padding", 0.08))
             fallback = str(mcfg.get("crop_fallback", "full_frame"))
-            if bbox is None:
+            if not bboxes:
                 if fallback == "skip_step":
                     continue
-            else:
-                cropped, (off_x, off_y) = crop_frame_around_bbox(frame, bbox, padding)
-                if cropped is not None and cropped.size > 0 and cropped.shape[0] > 3 and cropped.shape[1] > 3:
-                    work_frame = cropped
+                else:
+                    bboxes = [None] # ใช้เฟรมเต็ม
+                    
+            algo_detections = []
+            for bbox in bboxes:
+                work_frame = frame
+                off_x, off_y = 0.0, 0.0
+                if bbox is not None:
+                    cropped, (off_x, off_y) = crop_frame_around_bbox(frame, bbox, padding)
+                    if cropped is not None and cropped.size > 0 and cropped.shape[0] > 3 and cropped.shape[1] > 3:
+                        work_frame = cropped
+                    else:
+                        continue
+                try:
+                    if isinstance(model, YOLODetector):
+                        pred_conf = mcfg.get("confidence")
+                        if pred_conf is None:
+                            pred_conf = mcfg.get("confidence_threshold")
+                        pred_iou = mcfg.get("nms_threshold")
+                        detections = model.predict(work_frame, conf=pred_conf, iou=pred_iou)
+                    else:
+                        detections = model.predict(work_frame)
+                    offset_detection_bboxes(detections, off_x, off_y)
+                    for d in detections:
+                        d["algorithm_code"] = code
+                    algo_detections.extend(detections)
+                except Exception:
+                    logger.exception("Inference error for algorithm %s", code)
+                    
+            all_detections.extend(algo_detections)
+            continue
 
+        # กรณีไม่ใช่ crop_from_previous (ประมวลผลทั้งเฟรมตามปกติ)
         try:
             if isinstance(model, YOLODetector):
                 pred_conf = mcfg.get("confidence")
                 if pred_conf is None:
                     pred_conf = mcfg.get("confidence_threshold")
                 pred_iou = mcfg.get("nms_threshold")
-                detections = model.predict(work_frame, conf=pred_conf, iou=pred_iou)
+                detections = model.predict(frame, conf=pred_conf, iou=pred_iou)
             else:
-                detections = model.predict(work_frame)
-            offset_detection_bboxes(detections, off_x, off_y)
+                detections = model.predict(frame)
             for d in detections:
                 d["algorithm_code"] = code
             all_detections.extend(detections)
