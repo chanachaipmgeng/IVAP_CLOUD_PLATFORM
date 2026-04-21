@@ -128,59 +128,85 @@ def draw_bounding_boxes(
     box_color: tuple[int, int, int] = (0, 255, 0),
     thickness: int = 2,
 ) -> np.ndarray:
-    annotated = frame.copy()
+    if not detections:
+        return frame.copy()
+        
     fh, fw = int(frame.shape[0]), int(frame.shape[1])
-    font_scale, font_thickness, vpad = _annotation_font(fh, fw)
+    font_scale, _, vpad = _annotation_font(fh, fw)
+    
+    # วาดเฉพาะกรอบด้วย cv2 เพราะเร็วและเส้นคมชัดกว่า
+    annotated = frame.copy()
     line_type = cv2.LINE_AA
-
     for det in detections:
         bbox = det.get("bbox", [])
         if len(bbox) != 4:
             continue
-
         x1, y1, x2, y2 = [int(c) for c in bbox]
         x1, y1, x2, y2 = max(0, x1), max(0, y1), min(fw - 1, x2), min(fh - 1, y2)
         color = _box_color_for_det(det, box_color)
         cv2.rectangle(annotated, (x1, y1), (x2, y2), color, thickness, lineType=line_type)
 
+    # เปลี่ยน array เป็น PIL Image (RGB) เพื่อใช้วาด Text ภาษาไทย
+    image = Image.fromarray(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB))
+    draw = ImageDraw.Draw(image)
+    
+    # โหลดฟอนต์ (ขนาดประมาณ 14-24 ตามขนาด frame)
+    font_size = max(14, int(22 * font_scale))
+    font_path = os.path.join(os.path.dirname(__file__), "NotoSansThai-Regular.ttf")
+    try:
+        font = ImageFont.truetype(font_path, font_size)
+    except Exception:
+        # Fallback to default
+        font = ImageFont.load_default()
+
+    for det in detections:
         label = det.get("label", "")
         confidence = det.get("confidence")
         if confidence is not None:
             label = f"{label} {confidence:.0%}" if label else f"{confidence:.0%}"
 
-        if label:
-            (tw, th), _ = cv2.getTextSize(
-                label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, font_thickness
-            )
-            label_h = th + vpad * 2
-            # ป้ายเหนือกรอบถ้าพอ; ไม่เช่นนั้นใต้กรอบ (อ่านชัด, ไม่ติดขอบบน)
-            if y1 >= label_h:
-                bg_y1, bg_y2 = y1 - label_h, y1
-                # putText: y คือ baseline; กระชับกับพื้นหลัง (สูตรเดิม ~ y1-4 สำหรับ th เล็ก ๆ)
-                text_baseline = y1 - vpad
-            else:
-                bg_y1, bg_y2 = y2, y2 + label_h
-                text_baseline = y2 + th + vpad
-            x_text = min(max(0, x1 + 2), max(0, fw - 3))
-            bg_x2 = min(fw - 1, x1 + tw + 2 * vpad)
-            bg_y1 = max(0, min(bg_y1, fh - 1))
-            bg_y2 = max(0, min(bg_y2, fh - 1))
-            if bg_y2 < bg_y1:
-                bg_y1, bg_y2 = bg_y2, bg_y1
-            cv2.rectangle(annotated, (x1, bg_y1), (bg_x2, bg_y2), color, -1, lineType=line_type)
-            for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-                cv2.putText(
-                    annotated, label, (x_text + ox, int(text_baseline) + oy),
-                    cv2.FONT_HERSHEY_SIMPLEX, font_scale, (0, 0, 0), font_thickness + 1,
-                    lineType=line_type,
-                )
-            cv2.putText(
-                annotated, label, (x_text, int(text_baseline)),
-                cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), font_thickness,
-                lineType=line_type,
-            )
+        if not label:
+            continue
+            
+        bbox = det.get("bbox", [])
+        if len(bbox) != 4:
+            continue
+        x1, y1, x2, y2 = [int(c) for c in bbox]
+        x1, y1, x2, y2 = max(0, x1), max(0, y1), min(fw - 1, x2), min(fh - 1, y2)
+        color = _box_color_for_det(det, box_color)
+        
+        # PIL ใช้สีแบบ RGB (โค้ดเดิม cv2 ใช้ BGR)
+        color_rgb = (color[2], color[1], color[0])
+        
+        text_bbox = draw.textbbox((0, 0), label, font=font)
+        tw = text_bbox[2] - text_bbox[0]
+        th = text_bbox[3] - text_bbox[1]
+        
+        label_h = th + vpad * 2
+        if y1 >= label_h:
+            bg_y1, bg_y2 = y1 - label_h, y1
+            text_y = y1 - th - vpad + 1  # ขยับลงมา 1px ให้พอดีกรอบ
+        else:
+            bg_y1, bg_y2 = y2, y2 + label_h
+            text_y = y2 + vpad - 1
+            
+        x_text = min(max(0, x1 + 2), max(0, fw - 3))
+        bg_x2 = min(fw - 1, x1 + tw + 2 * vpad)
+        bg_y1 = max(0, min(bg_y1, fh - 1))
+        bg_y2 = max(0, min(bg_y2, fh - 1))
+        
+        if bg_y2 < bg_y1:
+            bg_y1, bg_y2 = bg_y2, bg_y1
+            
+        # วาดพื้นหลังป้าย
+        draw.rectangle([x1, bg_y1, bg_x2, bg_y2], fill=color_rgb)
+        
+        # วาดขอบดำบางๆ รอบตัวหนังสือ (Stroke text)
+        for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            draw.text((x_text + ox, text_y + oy), label, fill=(0, 0, 0), font=font)
+        draw.text((x_text, text_y), label, fill=(255, 255, 255), font=font)
 
-    return annotated
+    return cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
 
 
 _EVENT_TYPE_CODE_DENY = frozenset({"primary", "unknown"})
