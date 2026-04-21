@@ -1,12 +1,16 @@
 import { DatePipe, JsonPipe } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { EventResponse } from '../../core/models';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
+import { TokenService } from '../../core/services/token.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
+import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { EventFaceAssignDialogComponent } from './event-face-assign-dialog.component';
 
 /**
  * เนื้อหารายละเอียดอีเวนต์ (snapshot, clip, metadata, payload) — ใช้ซ้ำใน dialog หรือหน้าอื่น
@@ -14,7 +18,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
 @Component({
   selector: 'app-event-detail-view',
   standalone: true,
-  imports: [DatePipe, JsonPipe, MatIconModule, TranslateModule, MediaPlayerComponent],
+  imports: [DatePipe, JsonPipe, MatIconModule, MatButtonModule, TranslateModule, MediaPlayerComponent],
   template: `
     <div class="space-y-4">
       <div>
@@ -80,6 +84,18 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
           </p>
           <p class="text-sm" style="color: var(--text-primary);">{{ faceSummaryLine() }}</p>
         </div>
+      }
+
+      @if (showFaceAssignEntry()) {
+        <button
+          mat-stroked-button
+          type="button"
+          class="w-full !rounded-xl"
+          style="border-color: rgba(34, 197, 94, 0.45); color: var(--accent-green);"
+          (click)="openFaceAssignDialog()"
+        >
+          {{ 'EVENTS.FACE_ASSIGN_OPEN_BUTTON' | translate }}
+        </button>
       }
 
       <div class="grid grid-cols-2 gap-3">
@@ -157,9 +173,34 @@ export class EventDetailViewComponent {
   readonly clipStreamKinds = [MediaStreamKind.Html5EventClip];
   readonly snapshotStreamKinds = [MediaStreamKind.EventSnapshot];
 
+  private dialog = inject(MatDialog);
+  private tokenService = inject(TokenService);
+
   event = input.required<EventResponse>();
 
   snapshotResolved = computed(() => resolveApiMediaUrl(this.event().snapshot_url));
   clipResolved = computed(() => resolveApiMediaUrl(this.event().clip_url));
   faceSummaryLine = computed(() => faceMatchesSummary(this.event().payload));
+
+  private canManageFaceEnrollment = computed(() => {
+    const r = this.tokenService.getRole();
+    return r === 'company_admin' || r === 'superadmin';
+  });
+
+  /** แสดงปุ่มเปิด dialog ลงทะเบียนใบหน้า (เงื่อนไขเดิมกับบล็อก inline เดิม) */
+  showFaceAssignEntry = computed(() => {
+    const e = this.event();
+    if (e.event_type !== 'face_recognition') return false;
+    if (!this.canManageFaceEnrollment()) return false;
+    if (!this.snapshotResolved()) return false;
+    return hasUnknownFaceDetection(e.payload);
+  });
+
+  openFaceAssignDialog(): void {
+    this.dialog.open(EventFaceAssignDialogComponent, {
+      width: 'min(520px, 94vw)',
+      maxHeight: '90vh',
+      data: { event: this.event() },
+    });
+  }
 }
