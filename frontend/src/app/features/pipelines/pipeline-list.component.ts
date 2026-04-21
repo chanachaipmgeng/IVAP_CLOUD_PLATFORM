@@ -12,6 +12,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin, interval, of } from 'rxjs';
 import { catchError, filter } from 'rxjs/operators';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { PipelineHealthResponse, PipelineResponse } from '../../core/models';
@@ -219,7 +220,7 @@ export class PipelineListComponent implements OnInit {
       data = { pipeline: null, defaultCameraId: opts.defaultCameraId };
     }
     this.dialog
-      .open(PipelineDialogComponent, { width: 'min(800px, 96vw)', maxWidth: '96vw', data })
+      .open(PipelineDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadPipelines();
@@ -253,7 +254,7 @@ export class PipelineListComponent implements OnInit {
       icon: 'delete_forever',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { width: '400px', data })
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed) => {

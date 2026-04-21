@@ -19,6 +19,7 @@ import { DashboardService } from '../../core/services/dashboard.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
@@ -240,10 +241,8 @@ export class DashboardComponent implements OnInit {
 
   openEventDetail(alarm: EventResponse): void {
     this.dialog.open(EventDetailDialogComponent, {
-      width: 'min(720px, 96vw)',
-      maxHeight: '90vh',
+      ...APP_DIALOG_DEFAULTS,
       data: alarm,
-      autoFocus: false,
     });
   }
 

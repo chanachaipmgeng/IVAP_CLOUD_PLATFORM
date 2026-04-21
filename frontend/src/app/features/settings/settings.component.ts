@@ -15,6 +15,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { SettingService } from '../../core/services/setting.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
@@ -145,7 +146,7 @@ export class SettingsComponent implements OnInit {
         this.newKeyForm.patchValue({ name: '', scopesText: '' });
         this.loadApiKeys();
         this.dialog.open(ApiKeyCreatedDialogComponent, {
-          width: '520px',
+          ...APP_DIALOG_DEFAULTS,
           disableClose: true,
           data: created,
         });
@@ -157,7 +158,7 @@ export class SettingsComponent implements OnInit {
   revokeApiKey(row: ApiKeyRow): void {
     this.dialog
       .open(ConfirmDialogComponent, {
-        width: '400px',
+        ...APP_DIALOG_DEFAULTS,
         data: {
           title: 'Revoke API key',
           message: `Revoke "${row.name}"? Clients using this key will stop working.`,

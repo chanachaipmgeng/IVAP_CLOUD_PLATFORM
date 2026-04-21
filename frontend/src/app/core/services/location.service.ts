@@ -9,8 +9,10 @@ export class LocationService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/locations`;
 
-  list(): Observable<LocationResponse[]> {
-    return this.http.get<LocationResponse[]>(this.baseUrl);
+  list(companyId?: string): Observable<LocationResponse[]> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<LocationResponse[]>(this.baseUrl, { params });
   }
 
   create(data: LocationCreate): Observable<LocationResponse> {

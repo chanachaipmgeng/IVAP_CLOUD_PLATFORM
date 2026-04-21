@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { forkJoin } from 'rxjs';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraPreviewDialogComponent } from '../cameras/camera-preview-dialog.component';
 import { CameraResponse, LocationResponse, PipelineResponse } from '../../core/models';
 import { LocationService } from '../../core/services/location.service';
@@ -132,8 +133,7 @@ export class EmapLocationComponent implements OnInit {
 
   openCameraPreview(cam: CameraResponse): void {
     this.dialog.open(CameraPreviewDialogComponent, {
-      width: '720px',
-      maxWidth: '96vw',
+      ...APP_DIALOG_DEFAULTS,
       data: cam,
     });
   }

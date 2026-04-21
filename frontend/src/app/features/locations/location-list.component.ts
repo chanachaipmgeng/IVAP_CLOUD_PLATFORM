@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { LocationService } from '../../core/services/location.service';
 import { LocationResponse } from '../../core/models';
@@ -33,7 +34,7 @@ export class LocationListComponent implements OnInit {
   }
 
   openDialog(location?: LocationResponse): void {
-    this.dialog.open(LocationDialogComponent, { width: '500px', data: location ?? null })
+    this.dialog.open(LocationDialogComponent, { ...APP_DIALOG_DEFAULTS, data: location ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadLocations(); });
   }
 

@@ -6,6 +6,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDialog } from '@angular/material/dialog';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { FormsModule } from '@angular/forms';
 import { AlgorithmService } from '../../core/services/algorithm.service';
 import { AlgorithmCategory, AlgorithmDefinition } from '../../core/models';
@@ -75,6 +76,6 @@ export class AlgorithmStoreComponent implements OnInit {
   }
 
   openDetail(algo: AlgorithmDefinition): void {
-    this.dialog.open(AlgorithmDetailDialogComponent, { width: '600px', data: algo });
+    this.dialog.open(AlgorithmDetailDialogComponent, { ...APP_DIALOG_DEFAULTS, data: algo });
   }
 }

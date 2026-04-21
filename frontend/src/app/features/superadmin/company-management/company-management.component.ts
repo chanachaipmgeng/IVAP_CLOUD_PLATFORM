@@ -8,6 +8,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule } from '@ngx-translate/core';
+import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { CompanyService } from '../../../core/services/company.service';
 import { CompanyResponse } from '../../../core/models';
@@ -53,7 +54,7 @@ export class CompanyManagementComponent implements OnInit {
   }
 
   openDialog(company?: CompanyResponse): void {
-    this.dialog.open(CompanyDialogComponent, { width: '500px', data: company ?? null })
+    this.dialog.open(CompanyDialogComponent, { ...APP_DIALOG_DEFAULTS, data: company ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadCompanies(); });
   }
 
@@ -67,8 +68,7 @@ export class CompanyManagementComponent implements OnInit {
 
   openUsageDialog(company: CompanyResponse): void {
     this.dialog.open(CompanyUsageDialogComponent, {
-      width: '520px',
-      maxWidth: '95vw',
+      ...APP_DIALOG_DEFAULTS,
       data: { companyId: company.id, companyName: company.name },
     });
   }

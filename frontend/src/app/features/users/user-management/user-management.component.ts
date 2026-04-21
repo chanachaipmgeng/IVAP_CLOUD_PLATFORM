@@ -9,6 +9,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
+import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { UserService } from '../../../core/services/user.service';
 import { ExportService } from '../../../core/services/export.service';
 import { UserResponse } from '../../../core/models';
@@ -80,7 +81,7 @@ export class UserManagementComponent implements OnInit {
   openDialog(user?: UserResponse): void {
     this.dialog
       .open(UserDialogComponent, {
-        width: '500px',
+        ...APP_DIALOG_DEFAULTS,
         data: { user: user ?? null, companyId: this.companyContextId() ?? null },
       })
       .afterClosed()
@@ -90,7 +91,7 @@ export class UserManagementComponent implements OnInit {
   }
 
   openFaceEnroll(user: UserResponse): void {
-    this.dialog.open(FaceEnrollDialogComponent, { width: '600px', data: user })
+    this.dialog.open(FaceEnrollDialogComponent, { ...APP_DIALOG_DEFAULTS, data: user })
       .afterClosed().subscribe((result) => { if (result) this.loadUsers(); });
   }
 

@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { AIModelResponse } from '../../../core/models';
@@ -32,7 +33,7 @@ export class GlobalModelsComponent implements OnInit {
   }
 
   openDialog(model?: AIModelResponse): void {
-    this.dialog.open(AIModelDialogComponent, { width: '500px', data: model ?? null })
+    this.dialog.open(AIModelDialogComponent, { ...APP_DIALOG_DEFAULTS, data: model ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadModels(); });
   }
 }

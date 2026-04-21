@@ -28,6 +28,7 @@
 | `SMTP_FROM` | (ว่าง = ใช้ `SMTP_USER`) | ค่า **From** ในจดหมาย |
 | `PLAYGROUND_JOB_TIMEOUT_SEC` | `120` | วินาทีที่ API รอผล Playground จาก Redis หลังคิวงานไป worker (ดู `app.core.config.Settings`) |
 | `PLAYGROUND_DIR` | `/app/playground` | โฟลเดอร์รูป pending + ผล annotate — ต้อง **mount เดียวกัน** บน **api** และ **worker** (Compose: volume `playground`) |
+| `DATASETS_DIR` | `/app/datasets` | ที่เก็บชุดข้อมูล AI Studio (`dataset_service`) — ต้อง **mount เดียวกัน** บน **api**, **worker**, และ **training-worker** (Compose: volume `datasets`) |
 | `CURRENT_USER_CACHE_TTL_SECONDS` | `120` | อายุแคช Redis **`ai_vision:current_user:{user_id}`** ที่ใช้ลดการอ่าน `users` ซ้ำใน **`get_current_user`** |
 | `DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS` | `30` | อายุแคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** สำหรับ **`GET /dashboard/aggregates`** |
 
@@ -48,6 +49,7 @@
 | `DEFAULT_CONFIDENCE_THRESHOLD` | `0.5` | threshold detection |
 | `DEFAULT_NMS_THRESHOLD` | `0.4` | NMS |
 | `MODELS_DIR` | `/app/models_store` | ที่เก็บไฟล์โมเดล |
+| `DATASETS_DIR` | `/app/datasets` | ต้องตรงกับ API — อ่านชุดข้อมูลเทรนจากดิสก์ (path ใน DB ใต้โฟลเดอร์นี้) |
 | `WORKER_DEVICE` | `cuda:0` | `cpu` หรือ `cuda:0` — Compose override ใน `docker-compose.worker-cpu.yml` |
 
 ---

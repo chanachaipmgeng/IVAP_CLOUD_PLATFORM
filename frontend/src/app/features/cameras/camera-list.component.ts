@@ -12,6 +12,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraService, CameraPingResult } from '../../core/services/camera.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse } from '../../core/models';
@@ -143,7 +144,7 @@ export class CameraListComponent implements OnInit {
   }
 
   openDialog(camera?: CameraResponse): void {
-    this.dialog.open(CameraDialogComponent, { width: '550px', data: camera ?? null })
+    this.dialog.open(CameraDialogComponent, { ...APP_DIALOG_DEFAULTS, data: camera ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadCameras(); });
   }
 
@@ -166,10 +167,8 @@ export class CameraListComponent implements OnInit {
     ev.preventDefault();
     this.previewDialogRef?.close();
     const ref = this.dialog.open(CameraPreviewDialogComponent, {
-      width: 'min(560px, 96vw)',
-      maxHeight: '90vh',
+      ...APP_DIALOG_DEFAULTS,
       data: cam,
-      autoFocus: false,
     });
     this.previewDialogRef = ref;
     ref.afterClosed().subscribe(() => {

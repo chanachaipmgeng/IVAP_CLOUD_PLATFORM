@@ -23,6 +23,7 @@ import { ExportService } from '../../core/services/export.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { EventResponse, PipelineResponse } from '../../core/models';
 import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from './event-detail-dialog.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
@@ -396,10 +397,8 @@ export class EventListComponent implements OnInit {
 
   viewDetail(event: EventResponse): void {
     this.dialog.open(EventDetailDialogComponent, {
-      width: 'min(720px, 96vw)',
-      maxHeight: '90vh',
+      ...APP_DIALOG_DEFAULTS,
       data: event,
-      autoFocus: false,
     });
   }
 

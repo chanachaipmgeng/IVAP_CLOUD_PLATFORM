@@ -13,6 +13,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
+import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { CompanyService } from '../../../core/services/company.service';
 import { SuperadminPlatformService } from '../../../core/services/superadmin-platform.service';
 import { UserService } from '../../../core/services/user.service';
@@ -130,7 +131,7 @@ export class PlatformUsersComponent implements OnInit {
     }
     const data: UserDialogData = { user: user ?? null, companyId };
     this.dialog
-      .open(UserDialogComponent, { width: '500px', data })
+      .open(UserDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.fetch();
@@ -139,7 +140,7 @@ export class PlatformUsersComponent implements OnInit {
 
   openFaceEnroll(user: PlatformUserResponse): void {
     this.dialog
-      .open(FaceEnrollDialogComponent, { width: '600px', data: user })
+      .open(FaceEnrollDialogComponent, { ...APP_DIALOG_DEFAULTS, data: user })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.fetch();

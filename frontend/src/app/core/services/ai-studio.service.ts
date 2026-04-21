@@ -65,6 +65,18 @@ export class AIStudioService {
     return this.http.post<{ uploaded: number }>(`${this.baseUrl}/datasets/${datasetId}/images`, formData);
   }
 
+  uploadYoloZip(
+    datasetId: string,
+    file: File,
+  ): Observable<{ extracted_files: number; image_count: number }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ extracted_files: number; image_count: number }>(
+      `${this.baseUrl}/datasets/${datasetId}/yolo-zip`,
+      formData,
+    );
+  }
+
   deleteDataset(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/datasets/${id}`);
   }

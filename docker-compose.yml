@@ -34,6 +34,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    environment:
+      # ต้องตรงกับ volume `datasets` และกับ worker / training-worker (AI Studio เก็บชุดข้อมูล + ZIP YOLO)
+      DATASETS_DIR: /app/datasets
     volumes:
       - ./backend/app:/app/app
       - ./backend/alembic:/app/alembic
@@ -67,6 +70,8 @@ services:
       WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
       # ต้องตรงกับ API — กล้อง protocol=file ใช้ path ภายใต้โฟลเดอร์นี้ใน worker (volume camera_streams)
       CAMERA_STREAMS_DIR: /app/camera_streams
+      # ต้องตรงกับ API + volume `datasets` — เทรนหรืออ่านชุดข้อมูลจากดิสก์ภายหลัง
+      DATASETS_DIR: /app/datasets
       # ปิดการโทร HTTPS เช็กเวอร์ชัน albumentations (ultralytics) — ลด SSL: CERTIFICATE_VERIFY_FAILED ในคอนเทนเนอร์
       NO_ALBUMENTATIONS_UPDATE: "1"
       NVIDIA_VISIBLE_DEVICES: all
@@ -90,6 +95,7 @@ services:
       - ./models:/app/models_store
       - snapshots:/app/snapshots
       - clips:/app/clips
+      - datasets:/app/datasets
       - camera_streams:/app/camera_streams
       # Playground: API เขียน pending frame, worker เขียน annotated กลับ (โฟลเดอร์เดียวกับ api service)
       - playground:/app/playground
@@ -151,6 +157,7 @@ services:
       WORKER_DEVICE: cuda:0
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      DATASETS_DIR: /app/datasets
     deploy:
       resources:
         reservations:
