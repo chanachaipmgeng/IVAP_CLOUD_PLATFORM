@@ -35,6 +35,77 @@ def _pick_box_color(det: dict[str, Any], default: tuple[int, int, int]) -> tuple
     return (0, 0, 220)       # red – unknown
 
 
+def _box_color_for_det(
+    det: dict[str, Any], default: tuple[int, int, int],
+) -> tuple[int, int, int]:
+    """
+    Face detections always use known/unknown face colors. Other classes may use
+    ``_override_bgr`` from ``apply_annotation_overrides`` / ``annotation_style``.
+    """
+    label = str(det.get("label") or "")
+    if label.startswith("face"):
+        return _pick_box_color(det, default)
+    ob = det.get("_override_bgr")
+    if ob is not None and isinstance(ob, (list, tuple)) and len(ob) == 3:
+        try:
+            return (int(ob[0]), int(ob[1]), int(ob[2]))
+        except (TypeError, ValueError):
+            pass
+    return _pick_box_color(det, default)
+
+
+def apply_annotation_overrides(
+    detections: list[dict[str, Any]], ai_config: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """
+    Copy detections and apply ``ai_config.annotation_style`` (by_algorithm_code, by_label).
+    Face-tagged detections are unchanged (worker keeps face color logic).
+    """
+    if not detections:
+        return []
+    if not ai_config:
+        return [dict(d) for d in detections]
+    style = ai_config.get("annotation_style")
+    if not style or not isinstance(style, dict):
+        return [dict(d) for d in detections]
+    by_label = style.get("by_label") or {}
+    by_code = style.get("by_algorithm_code") or {}
+    if not isinstance(by_label, dict):
+        by_label = {}
+    if not isinstance(by_code, dict):
+        by_code = {}
+    by_label_ci: dict[str, Any] = {
+        k.casefold(): v for k, v in by_label.items() if isinstance(k, str) and k.strip()
+    }
+    out: list[dict[str, Any]] = []
+    for d in detections:
+        d2 = dict(d)
+        label = str(d2.get("label") or "")
+        if label.startswith("face"):
+            out.append(d2)
+            continue
+        spec = None
+        ac = d2.get("algorithm_code")
+        if isinstance(ac, str) and ac in by_code:
+            spec = by_code[ac]
+        elif label and label in by_label:
+            spec = by_label[label]
+        elif label:
+            spec = by_label_ci.get(label.casefold())
+        if spec and isinstance(spec, dict):
+            lab = spec.get("label")
+            if isinstance(lab, str) and lab:
+                d2["label"] = lab
+            bgr = spec.get("bgr")
+            if isinstance(bgr, (list, tuple)) and len(bgr) == 3:
+                try:
+                    d2["_override_bgr"] = (int(bgr[0]), int(bgr[1]), int(bgr[2]))
+                except (TypeError, ValueError):
+                    pass
+        out.append(d2)
+    return out
+
+
 def _annotation_font(
     frame_h: int,
     frame_w: int,
@@ -69,7 +140,7 @@ def draw_bounding_boxes(
 
         x1, y1, x2, y2 = [int(c) for c in bbox]
         x1, y1, x2, y2 = max(0, x1), max(0, y1), min(fw - 1, x2), min(fh - 1, y2)
-        color = _pick_box_color(det, box_color)
+        color = _box_color_for_det(det, box_color)
         cv2.rectangle(annotated, (x1, y1), (x2, y2), color, thickness, lineType=line_type)
 
         label = det.get("label", "")

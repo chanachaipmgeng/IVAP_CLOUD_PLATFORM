@@ -6,9 +6,10 @@ from uuid import UUID
 import redis.asyncio as aioredis
 
 from app.db.session import AsyncSessionLocal
+from app.models.vision import Pipeline
+from app.schemas.event_schema import EventCreate
 from app.services.event_service import create_event
 from app.services.notification_service import notify_event
-from app.schemas.event_schema import EventCreate
 
 logger = logging.getLogger(__name__)
 
@@ -75,8 +76,20 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                         continue
 
                     try:
+                        pl = await db.get(
+                            Pipeline, UUID(str(pipeline_id)),
+                        )
+                        pipeline_notify = None
+                        if pl and pl.ai_config and isinstance(pl.ai_config, dict):
+                            n = pl.ai_config.get("notify")
+                            if isinstance(n, dict):
+                                pipeline_notify = n
                         await notify_event(
-                            db, UUID(company_id), event_type, event_data,
+                            db,
+                            UUID(company_id),
+                            event_type,
+                            event_data,
+                            pipeline_notify=pipeline_notify,
                         )
                     except Exception:
                         logger.exception("Failed to send notification for event")

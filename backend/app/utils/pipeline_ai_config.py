@@ -27,6 +27,140 @@ ALLOWED_EVENT_LABEL_MODES = frozenset({"any", "include", "exclude"})
 MAX_EVENT_LABELS = 50
 MAX_EVENT_LABEL_LEN = 128
 
+ALLOWED_NOTIFY_CHANNEL_KEYS = frozenset(
+    {"line", "webhook", "email", "telegram", "discord"},
+)
+MAX_EVENT_TYPES_IN_NOTIFY = 50
+MAX_EVENT_TYPE_STR_LEN = 128
+MAX_ANNOTATION_STYLE_KEYS = 50
+MAX_ANNOTATION_LABEL_LEN = 128
+
+
+def _validate_event_media(ai_config: dict[str, Any]) -> None:
+    em = ai_config.get("event_media")
+    if em is None:
+        return
+    if not isinstance(em, dict):
+        raise BadRequestException(detail="ai_config.event_media must be an object")
+    for k in ("record_snapshot", "record_clip"):
+        v = em.get(k)
+        if v is None:
+            continue
+        if not isinstance(v, bool):
+            raise BadRequestException(
+                detail=f"ai_config.event_media.{k} must be a boolean if set",
+            )
+
+
+def _validate_notify_config(ai_config: dict[str, Any]) -> None:
+    n = ai_config.get("notify")
+    if n is None:
+        return
+    if not isinstance(n, dict):
+        raise BadRequestException(detail="ai_config.notify must be an object")
+    en = n.get("enabled")
+    if en is not None and not isinstance(en, bool):
+        raise BadRequestException(detail="ai_config.notify.enabled must be a boolean if set")
+    et = n.get("for_event_types")
+    if et is not None:
+        if not isinstance(et, list):
+            raise BadRequestException(
+                detail="ai_config.notify.for_event_types must be an array of strings",
+            )
+        if len(et) > MAX_EVENT_TYPES_IN_NOTIFY:
+            raise BadRequestException(
+                detail=f"ai_config.notify.for_event_types cannot have more than {MAX_EVENT_TYPES_IN_NOTIFY} entries",
+            )
+        seen: set[str] = set()
+        for i, item in enumerate(et):
+            if not isinstance(item, str) or not item.strip():
+                raise BadRequestException(
+                    detail=f"ai_config.notify.for_event_types[{i}] must be a non-empty string",
+                )
+            s = item.strip()
+            if len(s) > MAX_EVENT_TYPE_STR_LEN:
+                raise BadRequestException(
+                    detail=f"ai_config.notify.for_event_types[{i}] exceeds maximum length {MAX_EVENT_TYPE_STR_LEN}",
+                )
+            key = s.casefold()
+            if key in seen:
+                raise BadRequestException(
+                    detail=f"ai_config.notify.for_event_types: duplicate after case-insensitive match: {s!r}",
+                )
+            seen.add(key)
+    cs = n.get("channel_subset")
+    if cs is not None:
+        if not isinstance(cs, list):
+            raise BadRequestException(
+                detail="ai_config.notify.channel_subset must be an array of channel keys",
+            )
+        for i, ch in enumerate(cs):
+            if not isinstance(ch, str) or not ch.strip():
+                raise BadRequestException(
+                    detail=f"ai_config.notify.channel_subset[{i}] must be a non-empty string",
+                )
+            c = ch.strip().lower()
+            if c not in ALLOWED_NOTIFY_CHANNEL_KEYS:
+                raise BadRequestException(
+                    detail=f"ai_config.notify.channel_subset[{i}] has unsupported value: {ch!r}",
+                )
+
+
+def _validate_annotation_style(ai_config: dict[str, Any]) -> None:
+    a = ai_config.get("annotation_style")
+    if a is None:
+        return
+    if not isinstance(a, dict):
+        raise BadRequestException(detail="ai_config.annotation_style must be an object")
+    for group_name in ("by_label", "by_algorithm_code"):
+        m = a.get(group_name)
+        if m is None:
+            continue
+        if not isinstance(m, dict):
+            raise BadRequestException(
+                detail=f"ai_config.annotation_style.{group_name} must be an object",
+            )
+        if len(m) > MAX_ANNOTATION_STYLE_KEYS:
+            raise BadRequestException(
+                detail=f"ai_config.annotation_style.{group_name} cannot have more than {MAX_ANNOTATION_STYLE_KEYS} keys",
+            )
+        for k, v in m.items():
+            if not isinstance(k, str) or not k.strip():
+                raise BadRequestException(
+                    detail=f"ai_config.annotation_style.{group_name} has invalid key",
+                )
+            if not isinstance(v, dict):
+                raise BadRequestException(
+                    detail=f"ai_config.annotation_style.{group_name}[{k!r}] must be an object",
+                )
+            lab = v.get("label")
+            if lab is not None:
+                if not isinstance(lab, str):
+                    raise BadRequestException(
+                        detail=f"ai_config.annotation_style.{group_name}[{k!r}].label must be a string if set",
+                    )
+                if len(lab) > MAX_ANNOTATION_LABEL_LEN:
+                    raise BadRequestException(
+                        detail=f"ai_config.annotation_style.{group_name}[{k!r}].label exceeds maximum length {MAX_ANNOTATION_LABEL_LEN}",
+                    )
+            bgr = v.get("bgr")
+            if bgr is not None:
+                if not isinstance(bgr, (list, tuple)) or len(bgr) != 3:
+                    raise BadRequestException(
+                        detail=f"ai_config.annotation_style.{group_name}[{k!r}].bgr must be an array of 3 numbers (BGR)",
+                    )
+                for j, c in enumerate(bgr):
+                    try:
+                        n = int(c)  # type: ignore[arg-type]
+                    except (TypeError, ValueError):
+                        raise BadRequestException(
+                            detail=f"ai_config.annotation_style.{group_name}[{k!r}].bgr[{j}] must be an integer 0–255",
+                        ) from None
+                    if not 0 <= n <= 255:
+                        raise BadRequestException(
+                            detail=f"ai_config.annotation_style.{group_name}[{k!r}].bgr[{j}] must be between 0 and 255",
+                        )
+
 
 def _validate_roi_config(ai_config: dict[str, Any]) -> None:
     """Optional ``roi_polygon`` or ``roi_rect`` (normalized 0–1); mutually exclusive."""
@@ -175,6 +309,9 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     _validate_roi_config(ai_config)
     _validate_schedule_config(ai_config)
     _validate_event_label_filter(ai_config)
+    _validate_event_media(ai_config)
+    _validate_notify_config(ai_config)
+    _validate_annotation_style(ai_config)
 
     models = ai_config.get("models")
     if models is None:

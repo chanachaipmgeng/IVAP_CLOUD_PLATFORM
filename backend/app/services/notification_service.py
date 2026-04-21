@@ -1,6 +1,7 @@
 import logging
 import os
 import time
+from typing import Any
 from uuid import UUID
 
 import httpx
@@ -56,6 +57,41 @@ def _build_snapshot_url(relative_path: str) -> str:
     """Build a full URL for the snapshot accessible from outside."""
     base = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000")
     return f"{base}{relative_path}"
+
+
+def _channel_allowed(
+    ch: str,
+    pipeline_notify: dict[str, Any] | None,
+) -> bool:
+    """Respect per-pipeline ``ai_config.notify.channel_subset``; empty list = no channels."""
+    if not pipeline_notify or not isinstance(pipeline_notify, dict):
+        return True
+    cs = pipeline_notify.get("channel_subset")
+    if cs is None:
+        return True
+    if not isinstance(cs, list):
+        return True
+    allowed = {str(x).strip().lower() for x in cs if str(x).strip()}
+    if not allowed:
+        return False
+    return ch in allowed
+
+
+def _pipeline_notify_allows(
+    pipeline_notify: dict[str, Any] | None, event_type: str,
+) -> bool:
+    """Respect per-pipeline ``ai_config.notify.enabled`` and ``for_event_types``."""
+    if not pipeline_notify or not isinstance(pipeline_notify, dict):
+        return True
+    if pipeline_notify.get("enabled") is False:
+        return False
+    et = pipeline_notify.get("for_event_types")
+    if not et or not isinstance(et, list):
+        return True
+    allowed = {str(x).strip().casefold() for x in et if isinstance(x, str) and str(x).strip()}
+    if not allowed:
+        return True
+    return str(event_type).strip().casefold() in allowed
 
 
 async def send_line_notify(token: str, message: str) -> bool:
@@ -119,6 +155,7 @@ async def notify_event(
     company_id: UUID,
     event_type: str,
     event_data: dict,
+    pipeline_notify: dict[str, Any] | None = None,
 ) -> None:
     result = await db.execute(
         select(CompanySetting).where(CompanySetting.company_id == company_id)
@@ -126,6 +163,8 @@ async def notify_event(
     settings = result.scalar_one_or_none()
 
     if settings is None or not settings.notification_enabled:
+        return
+    if not _pipeline_notify_allows(pipeline_notify, event_type):
         return
 
     channels = settings.notification_channels or {}
@@ -158,7 +197,7 @@ async def notify_event(
     if cam_name:
         message += f"\nCamera: {cam_name}"
 
-    if settings.line_notify_token:
+    if settings.line_notify_token and _channel_allowed("line", pipeline_notify):
         if snapshot_full:
             await send_line_notify_with_image(
                 settings.line_notify_token, message, snapshot_full,
@@ -166,7 +205,7 @@ async def notify_event(
         else:
             await send_line_notify(settings.line_notify_token, message)
 
-    if settings.webhook_url:
+    if settings.webhook_url and _channel_allowed("webhook", pipeline_notify):
         await send_webhook(settings.webhook_url, {
             "event_type": event_type,
             "company_id": str(company_id),
@@ -176,7 +215,7 @@ async def notify_event(
         })
 
     email_cfg = channels.get("email") if isinstance(channels.get("email"), dict) else {}
-    if email_cfg.get("enabled"):
+    if email_cfg.get("enabled") and _channel_allowed("email", pipeline_notify):
         raw_rcp = email_cfg.get("recipients") or []
         if isinstance(raw_rcp, str):
             recipients = [
@@ -206,7 +245,12 @@ async def notify_event(
                     logger.exception("Email notify failed for %s", rcp)
 
     telegram_config = channels.get("telegram")
-    if telegram_config and telegram_config.get("bot_token") and telegram_config.get("chat_id"):
+    if (
+        _channel_allowed("telegram", pipeline_notify)
+        and telegram_config
+        and telegram_config.get("bot_token")
+        and telegram_config.get("chat_id")
+    ):
         from app.services.notification_providers import TelegramProvider
         tg = TelegramProvider(telegram_config["bot_token"], telegram_config["chat_id"])
         if snapshot_full:
@@ -215,7 +259,7 @@ async def notify_event(
             await tg.send(telegram_config["chat_id"], f"[AI Vision] {event_type}", message)
 
     discord_url = channels.get("discord_webhook_url")
-    if discord_url:
+    if discord_url and _channel_allowed("discord", pipeline_notify):
         from app.services.notification_providers import DiscordProvider
         dc = DiscordProvider()
         await dc.send(discord_url, f"[AI Vision] {event_type}", message, image_url=snapshot_full)

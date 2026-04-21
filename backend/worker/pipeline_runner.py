@@ -21,6 +21,7 @@ from worker.model_cache import acquire_face, acquire_yolo
 from worker.model_path_utils import insightface_bundle_name, resolve_model_path
 from worker.models.yolo_detector import YOLODetector
 from worker.utils import (
+    apply_annotation_overrides,
     crop_frame_around_bbox,
     derive_non_face_event_type,
     draw_bounding_boxes,
@@ -40,6 +41,19 @@ logger = logging.getLogger(__name__)
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 EVENT_CHANNEL = "ai_vision:events"
 BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
+
+
+def _event_media_flags(ai_config: dict[str, Any]) -> tuple[bool, bool]:
+    """(record_snapshot, record_clip) — default both True for legacy configs."""
+    em = ai_config.get("event_media")
+    if not em or not isinstance(em, dict):
+        return True, True
+    rs = em.get("record_snapshot", True)
+    rc = em.get("record_clip", True)
+    return (
+        bool(rs) if isinstance(rs, bool) else True,
+        bool(rc) if isinstance(rc, bool) else True,
+    )
 
 
 def open_video_capture(stream_url: str, protocol: str | None) -> cv2.VideoCapture:
@@ -396,7 +410,10 @@ async def run_pipeline(
                         )
                         ran_ai = True
 
-                    annotated = draw_bounding_boxes(frame, last_detections)
+                    dets_draw = apply_annotation_overrides(
+                        last_detections, ai_config,
+                    )
+                    annotated = draw_bounding_boxes(frame, dets_draw)
                     frame_bytes = frame_to_bytes(annotated)
 
                     if clip_fps_limiter.should_process():
@@ -425,48 +442,51 @@ async def run_pipeline(
                         for k in new_identities:
                             last_event_times[k] = now
 
+                        record_snapshot, record_clip = _event_media_flags(ai_config)
                         snapshot_url = None
                         clip_url = None
 
-                        snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
-                        os.makedirs(snapshots_dir, exist_ok=True)
-                        snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
-                        snap_path = os.path.join(snapshots_dir, snap_filename)
-                        cv2.imwrite(snap_path, annotated)
-                        snapshot_url = f"/snapshots/{snap_filename}"
+                        if record_snapshot:
+                            snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
+                            os.makedirs(snapshots_dir, exist_ok=True)
+                            snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
+                            snap_path = os.path.join(snapshots_dir, snap_filename)
+                            cv2.imwrite(snap_path, annotated)
+                            snapshot_url = f"/snapshots/{snap_filename}"
 
-                        clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-                        os.makedirs(clips_dir, exist_ok=True)
-                        clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
-                        clip_path = os.path.join(clips_dir, clip_filename)
+                        if record_clip:
+                            clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+                            os.makedirs(clips_dir, exist_ok=True)
+                            clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
+                            clip_path = os.path.join(clips_dir, clip_filename)
 
-                        pre_frames = clip_buffer.get_frames()
-                        post_frames_needed = int(clip_post_seconds * clip_fps)
-                        post_frames: list[np.ndarray] = []
+                            pre_frames = clip_buffer.get_frames()
+                            post_frames_needed = int(clip_post_seconds * clip_fps)
+                            post_frames: list[np.ndarray] = []
 
-                        for _ in range(post_frames_needed):
-                            if stop_event.is_set():
-                                break
-                            frame_p = await _decode_browser_brpop(qkey, timeout=2)
-                            if frame_p is None:
-                                break
-                            ann_p = draw_bounding_boxes(frame_p, last_detections)
-                            post_frames.append(ann_p)
-                            await redis_client.publish(
-                                stream_channel, frame_to_bytes(ann_p)
-                            )
-                            await asyncio.sleep(1.0 / clip_fps)
+                            for _ in range(post_frames_needed):
+                                if stop_event.is_set():
+                                    break
+                                frame_p = await _decode_browser_brpop(qkey, timeout=2)
+                                if frame_p is None:
+                                    break
+                                ann_p = draw_bounding_boxes(frame_p, dets_draw)
+                                post_frames.append(ann_p)
+                                await redis_client.publish(
+                                    stream_channel, frame_to_bytes(ann_p)
+                                )
+                                await asyncio.sleep(1.0 / clip_fps)
 
-                        all_clip_frames = pre_frames + post_frames
-                        if write_clip(all_clip_frames, clip_path, fps=clip_fps):
-                            clip_url = f"/clips/{clip_filename}"
-                        else:
-                            logger.warning(
-                                "Failed to write video clip for pipeline %s (frames=%d path=%s)",
-                                pipeline_id,
-                                len(all_clip_frames),
-                                clip_path,
-                            )
+                            all_clip_frames = pre_frames + post_frames
+                            if write_clip(all_clip_frames, clip_path, fps=clip_fps):
+                                clip_url = f"/clips/{clip_filename}"
+                            else:
+                                logger.warning(
+                                    "Failed to write video clip for pipeline %s (frames=%d path=%s)",
+                                    pipeline_id,
+                                    len(all_clip_frames),
+                                    clip_path,
+                                )
 
                         has_face = any(
                             d.get("algorithm_code")
@@ -481,7 +501,11 @@ async def run_pipeline(
                         )
 
                         clean_dets = [
-                            {k: v for k, v in d.items() if k != "embedding"}
+                            {
+                                k: v
+                                for k, v in d.items()
+                                if k not in ("embedding", "_override_bgr")
+                            }
                             for d in last_detections
                         ]
 
@@ -602,7 +626,10 @@ async def run_pipeline(
                         )
                         ran_ai = True
 
-                    annotated = draw_bounding_boxes(frame, last_detections)
+                    dets_draw = apply_annotation_overrides(
+                        last_detections, ai_config,
+                    )
+                    annotated = draw_bounding_boxes(frame, dets_draw)
                     frame_bytes = frame_to_bytes(annotated)
 
                     if clip_fps_limiter.should_process():
@@ -631,48 +658,51 @@ async def run_pipeline(
                         for k in new_identities:
                             last_event_times[k] = now
 
+                        record_snapshot, record_clip = _event_media_flags(ai_config)
                         snapshot_url = None
                         clip_url = None
 
-                        snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
-                        os.makedirs(snapshots_dir, exist_ok=True)
-                        snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
-                        snap_path = os.path.join(snapshots_dir, snap_filename)
-                        cv2.imwrite(snap_path, annotated)
-                        snapshot_url = f"/snapshots/{snap_filename}"
+                        if record_snapshot:
+                            snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
+                            os.makedirs(snapshots_dir, exist_ok=True)
+                            snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
+                            snap_path = os.path.join(snapshots_dir, snap_filename)
+                            cv2.imwrite(snap_path, annotated)
+                            snapshot_url = f"/snapshots/{snap_filename}"
 
-                        clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-                        os.makedirs(clips_dir, exist_ok=True)
-                        clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
-                        clip_path = os.path.join(clips_dir, clip_filename)
+                        if record_clip:
+                            clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+                            os.makedirs(clips_dir, exist_ok=True)
+                            clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
+                            clip_path = os.path.join(clips_dir, clip_filename)
 
-                        pre_frames = clip_buffer.get_frames()
-                        post_frames_needed = int(clip_post_seconds * clip_fps)
-                        post_frames: list[np.ndarray] = []
+                            pre_frames = clip_buffer.get_frames()
+                            post_frames_needed = int(clip_post_seconds * clip_fps)
+                            post_frames: list[np.ndarray] = []
 
-                        for _ in range(post_frames_needed):
-                            if stop_event.is_set():
-                                break
-                            ret_p, frame_p = await asyncio.to_thread(_video_capture_read, cap)
-                            if not ret_p:
-                                break
-                            ann_p = draw_bounding_boxes(frame_p, last_detections)
-                            post_frames.append(ann_p)
-                            await redis_client.publish(
-                                stream_channel, frame_to_bytes(ann_p)
-                            )
-                            await asyncio.sleep(1.0 / clip_fps)
+                            for _ in range(post_frames_needed):
+                                if stop_event.is_set():
+                                    break
+                                ret_p, frame_p = await asyncio.to_thread(_video_capture_read, cap)
+                                if not ret_p:
+                                    break
+                                ann_p = draw_bounding_boxes(frame_p, dets_draw)
+                                post_frames.append(ann_p)
+                                await redis_client.publish(
+                                    stream_channel, frame_to_bytes(ann_p)
+                                )
+                                await asyncio.sleep(1.0 / clip_fps)
 
-                        all_clip_frames = pre_frames + post_frames
-                        if write_clip(all_clip_frames, clip_path, fps=clip_fps):
-                            clip_url = f"/clips/{clip_filename}"
-                        else:
-                            logger.warning(
-                                "Failed to write video clip for pipeline %s (frames=%d path=%s)",
-                                pipeline_id,
-                                len(all_clip_frames),
-                                clip_path,
-                            )
+                            all_clip_frames = pre_frames + post_frames
+                            if write_clip(all_clip_frames, clip_path, fps=clip_fps):
+                                clip_url = f"/clips/{clip_filename}"
+                            else:
+                                logger.warning(
+                                    "Failed to write video clip for pipeline %s (frames=%d path=%s)",
+                                    pipeline_id,
+                                    len(all_clip_frames),
+                                    clip_path,
+                                )
 
                         has_face = any(
                             d.get("algorithm_code")
@@ -687,7 +717,11 @@ async def run_pipeline(
                         )
 
                         clean_dets = [
-                            {k: v for k, v in d.items() if k != "embedding"}
+                            {
+                                k: v
+                                for k, v in d.items()
+                                if k not in ("embedding", "_override_bgr")
+                            }
                             for d in last_detections
                         ]
 

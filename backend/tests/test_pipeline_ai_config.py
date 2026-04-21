@@ -4,7 +4,11 @@ import pytest
 
 from app.core.exceptions import BadRequestException
 from app.utils.pipeline_ai_config import validate_pipeline_ai_config
-from worker.utils import derive_non_face_event_type, should_trigger_event
+from worker.utils import (
+    apply_annotation_overrides,
+    derive_non_face_event_type,
+    should_trigger_event,
+)
 
 
 def test_validate_pipeline_ai_config_empty() -> None:
@@ -233,3 +237,91 @@ def test_validate_event_label_filter_duplicate_rejected() -> None:
             },
         )
     assert "duplicate" in exc.value.detail.lower()
+
+
+def test_validate_event_media_ok() -> None:
+    validate_pipeline_ai_config(
+        {
+            "event_media": {
+                "record_snapshot": True,
+                "record_clip": False,
+            },
+        },
+    )
+
+
+def test_validate_event_media_bad_type() -> None:
+    with pytest.raises(BadRequestException) as exc:
+        validate_pipeline_ai_config({"event_media": {"record_clip": 1}})
+    assert "event_media" in exc.value.detail
+
+
+def test_validate_notify_ok() -> None:
+    validate_pipeline_ai_config(
+        {
+            "notify": {
+                "enabled": True,
+                "for_event_types": ["face_recognition", "smoke_alarm"],
+                "channel_subset": ["line", "webhook"],
+            },
+        },
+    )
+
+
+def test_validate_notify_bad_channel() -> None:
+    with pytest.raises(BadRequestException) as exc:
+        validate_pipeline_ai_config({"notify": {"channel_subset": ["sms"]}})
+    assert "channel_subset" in exc.value.detail
+
+
+def test_validate_annotation_style_ok() -> None:
+    validate_pipeline_ai_config(
+        {
+            "annotation_style": {
+                "by_label": {
+                    "no_helmet": {"bgr": [0, 0, 255], "label": "ฝาปิดหมวก"},
+                },
+                "by_algorithm_code": {
+                    "ppe_1": {"bgr": [10, 20, 30]},
+                },
+            },
+        },
+    )
+
+
+def test_apply_annotation_overrides_respects_face() -> None:
+    dets = [
+        {
+            "label": "face:Unknown",
+            "algorithm_code": "insightface",
+            "bbox": [0, 0, 1, 1],
+        },
+    ]
+    out = apply_annotation_overrides(
+        dets,
+        {
+            "annotation_style": {
+                "by_algorithm_code": {
+                    "insightface": {"bgr": [1, 2, 3], "label": "X"},
+                },
+            },
+        },
+    )
+    assert out[0].get("label", "").startswith("face")
+    assert "_override_bgr" not in out[0]
+
+
+def test_apply_annotation_overrides_by_label() -> None:
+    dets = [
+        {"label": "no_helmet", "algorithm_code": "ppe", "bbox": [0, 0, 1, 1]},
+    ]
+    out = apply_annotation_overrides(
+        dets,
+        {
+            "annotation_style": {
+                "by_label": {"no_helmet": {"bgr": [0, 0, 200], "label": "A"}},
+            },
+        },
+    )
+    assert out[0]["label"] == "A"
+    assert out[0].get("_override_bgr") == (0, 0, 200)

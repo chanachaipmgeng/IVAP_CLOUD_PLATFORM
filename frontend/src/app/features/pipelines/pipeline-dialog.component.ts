@@ -28,6 +28,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { MatSliderModule } from '@angular/material/slider';
@@ -135,6 +136,7 @@ function advancedRoiRectCrossValidator(group: AbstractControl): ValidationErrors
     MatIconModule,
     MatTooltipModule,
     MatSlideToggleModule,
+    MatCheckboxModule,
     MatButtonToggleModule,
     MatStepperModule,
     MatSliderModule,
@@ -221,6 +223,16 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         ],
         event_label_mode: [this._initialEventLabelMode()],
         event_labels_text: [this._eventLabelsTextFromCfg()],
+        record_snapshot: [this._eventMediaFlag('record_snapshot', true)],
+        record_clip: [this._eventMediaFlag('record_clip', true)],
+        notify_enabled: [this._initialNotifyEnabled()],
+        notify_for_event_types_text: [this._initialNotifyForEventTypesText()],
+        notify_ch_line: [this._initialNotifyChannel('line')],
+        notify_ch_webhook: [this._initialNotifyChannel('webhook')],
+        notify_ch_email: [this._initialNotifyChannel('email')],
+        notify_ch_telegram: [this._initialNotifyChannel('telegram')],
+        notify_ch_discord: [this._initialNotifyChannel('discord')],
+        annotationMapRows: this.fb.array<FormGroup>([]),
         roi_enabled: [this._hasAnyRoi()],
         roi_kind: [this._initialRoiKind()],
         roi_x: [this._roiRectVal('x', 0)],
@@ -246,6 +258,10 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
 
   get advancedGroup(): FormGroup {
     return this.form.get('advanced') as FormGroup;
+  }
+
+  get annotationMapRows(): FormArray<FormGroup> {
+    return this.advancedGroup.get('annotationMapRows') as FormArray<FormGroup>;
   }
 
   private _cfgSchedule(key: string, fallback: any): any {
@@ -317,6 +333,134 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       .slice(0, 50);
   }
 
+  private _eventMediaFlag(
+    k: 'record_snapshot' | 'record_clip',
+    whenMissing: boolean,
+  ): boolean {
+    const em = this.cfg()['event_media'] as Record<string, unknown> | undefined;
+    if (!em || typeof em !== 'object' || em[k] === undefined) {
+      return whenMissing;
+    }
+    return em[k] !== false;
+  }
+
+  private _initialNotifyEnabled(): boolean {
+    const n = this.cfg()['notify'] as { enabled?: boolean } | null | undefined;
+    if (n == null) return true;
+    return n.enabled !== false;
+  }
+
+  private _initialNotifyForEventTypesText(): string {
+    const n = this.cfg()['notify'] as { for_event_types?: string[] } | null | undefined;
+    const t = n?.['for_event_types'];
+    if (!Array.isArray(t) || t.length === 0) {
+      return '';
+    }
+    return t.map((x) => String(x).trim()).filter(Boolean).join('\n');
+  }
+
+  private _initialNotifyChannel(
+    ch: 'line' | 'webhook' | 'email' | 'telegram' | 'discord',
+  ): boolean {
+    const n = this.cfg()['notify'] as
+      | { channel_subset?: string[] }
+      | null
+      | undefined;
+    if (!n || n['channel_subset'] === undefined) {
+      return true;
+    }
+    const cs = n['channel_subset'] as string[];
+    if (!Array.isArray(cs) || cs.length === 0) {
+      return false;
+    }
+    return cs
+      .map((c) => String(c).toLowerCase().trim())
+      .includes(ch);
+  }
+
+  private _parseEventTypesText(s: string): string[] {
+    return s
+      .split(/[\n,]+/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .slice(0, 50);
+  }
+
+  newAnnotationRow(m?: {
+    map: 'by_label' | 'by_code';
+    key: string;
+    b: number;
+    g: number;
+    r: number;
+    label: string;
+  }): FormGroup {
+    return this.fb.group({
+      map: [m?.map === 'by_code' ? 'by_code' : 'by_label', Validators.required],
+      key: [m?.key ?? ''],
+      b: [m?.b ?? 0, [Validators.min(0), Validators.max(255)]],
+      g: [m?.g ?? 0, [Validators.min(0), Validators.max(255)]],
+      r: [m?.r ?? 255, [Validators.min(0), Validators.max(255)]],
+      displayLabel: [m?.label ?? ''],
+    });
+  }
+
+  addAnnotationRow(): void {
+    this.annotationMapRows.push(this.newAnnotationRow());
+  }
+
+  removeAnnotationRow(i: number): void {
+    this.annotationMapRows.removeAt(i);
+    if (this.annotationMapRows.length === 0) {
+      this.annotationMapRows.push(this.newAnnotationRow());
+    }
+  }
+
+  private _loadAnnotationRows(): void {
+    const a = this.cfg()['annotation_style'] as Record<string, unknown> | undefined;
+    if (!a || typeof a !== 'object') {
+      this.annotationMapRows.push(this.newAnnotationRow());
+      return;
+    }
+    const bl = a['by_label'] as Record<string, unknown> | undefined;
+    const ba = a['by_algorithm_code'] as Record<string, unknown> | undefined;
+    if (bl && typeof bl === 'object') {
+      for (const [key, v] of Object.entries(bl)) {
+        this._pushAnnotationFromStyle('by_label', key, v);
+      }
+    }
+    if (ba && typeof ba === 'object') {
+      for (const [key, v] of Object.entries(ba)) {
+        this._pushAnnotationFromStyle('by_code', key, v);
+      }
+    }
+    if (this.annotationMapRows.length === 0) {
+      this.annotationMapRows.push(this.newAnnotationRow());
+    }
+  }
+
+  private _pushAnnotationFromStyle(
+    map: 'by_label' | 'by_code',
+    key: string,
+    v: unknown,
+  ): void {
+    if (!v || typeof v !== 'object') {
+      return;
+    }
+    const o = v as { bgr?: number[]; label?: string | null };
+    const bgr = o.bgr;
+    const b = bgr && bgr.length > 0 ? Math.round(Number(bgr[0])) : 0;
+    const g0 = bgr && bgr.length > 1 ? Math.round(Number(bgr[1])) : 0;
+    const r0 = bgr && bgr.length > 2 ? Math.round(Number(bgr[2])) : 255;
+    this.annotationMapRows.push(
+      this.newAnnotationRow({
+        map: map === 'by_code' ? 'by_code' : 'by_label',
+        key,
+        b, g: g0, r: r0,
+        label: o.label != null && o.label !== '' ? String(o.label) : '',
+      }),
+    );
+  }
+
   get cascadeRows(): FormArray<FormGroup> {
     return this.detectionGroup.get('cascadeRows') as FormArray<FormGroup>;
   }
@@ -372,6 +516,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         }
       }
     }
+
+    this._loadAnnotationRows();
 
     this.advancedGroup.controls['roi_enabled'].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -683,6 +829,72 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       }
       base['event_label_mode'] = elMode;
       base['event_labels'] = labels;
+    }
+
+    delete base['event_media'];
+    base['event_media'] = {
+      record_snapshot: !!raw['record_snapshot'],
+      record_clip: !!raw['record_clip'],
+    };
+
+    delete base['notify'];
+    if (!raw['notify_enabled']) {
+      base['notify'] = { enabled: false };
+    } else {
+      const nbuild: Record<string, unknown> = { enabled: true };
+      const ets = this._parseEventTypesText(
+        String(raw['notify_for_event_types_text'] ?? ''),
+      );
+      if (ets.length) {
+        nbuild['for_event_types'] = ets;
+      }
+      const chAll = ['line', 'webhook', 'email', 'telegram', 'discord'] as const;
+      const chSel = chAll.filter((c) => raw['notify_ch_' + c] === true);
+      if (chSel.length < chAll.length) {
+        nbuild['channel_subset'] = chSel;
+      }
+      base['notify'] = nbuild;
+    }
+
+    delete base['annotation_style'];
+    const byAl: Record<string, { bgr: number[]; label?: string }> = {};
+    const byAc: Record<string, { bgr: number[]; label?: string }> = {};
+    for (const c of this.annotationMapRows.controls) {
+      const gr = c.getRawValue() as {
+        map: string;
+        key: string;
+        b: string | number;
+        g: string | number;
+        r: string | number;
+        displayLabel: string;
+      };
+      const keyTrim = (gr['key'] ?? '').toString().trim();
+      if (!keyTrim) {
+        continue;
+      }
+      const b = Math.max(0, Math.min(255, Math.round(Number(gr['b']) || 0)));
+      const g0 = Math.max(0, Math.min(255, Math.round(Number(gr['g']) || 0)));
+      const r0 = Math.max(0, Math.min(255, Math.round(Number(gr['r']) || 0)));
+      const o: { bgr: number[]; label?: string } = { bgr: [b, g0, r0] };
+      const dlab = (gr['displayLabel'] ?? '').toString().trim();
+      if (dlab) {
+        o['label'] = dlab;
+      }
+      if (gr['map'] === 'by_code') {
+        byAc[keyTrim] = o;
+      } else {
+        byAl[keyTrim] = o;
+      }
+    }
+    if (Object.keys(byAl).length > 0 || Object.keys(byAc).length > 0) {
+      const ast: Record<string, unknown> = {};
+      if (Object.keys(byAl).length) {
+        ast['by_label'] = byAl;
+      }
+      if (Object.keys(byAc).length) {
+        ast['by_algorithm_code'] = byAc;
+      }
+      base['annotation_style'] = ast;
     }
 
     const aiConfig: Record<string, unknown> = {
