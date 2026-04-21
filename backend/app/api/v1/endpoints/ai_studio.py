@@ -9,12 +9,14 @@ from app.core.dependencies import (
     require_ai_studio_enabled,
     require_role,
 )
+from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.ai_studio_schema import (
     DatasetCreate,
     DatasetDetailResponse,
     DatasetResponse,
+    DatasetZipUploadResponse,
     PlaygroundResult,
     TrainingJobCreate,
     TrainingJobResponse,
@@ -125,6 +127,32 @@ async def upload_dataset_images(
     resolved = _resolve(current_user, company_id)
     images = await dataset_service.add_images_to_dataset(db, dataset_id, resolved, files)
     return {"uploaded": len(images)}
+
+
+@router.post(
+    "/datasets/{dataset_id}/yolo-zip",
+    response_model=DatasetZipUploadResponse,
+    status_code=201,
+)
+@limiter.limit("5/minute")
+async def upload_dataset_yolo_zip(
+    request: Request,
+    dataset_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    file: UploadFile = File(...),
+    company_id: UUID | None = Query(default=None),
+):
+    """Upload a ZIP (YOLO / Roboflow layout: data.yaml, train|valid|test, images+labels). Replaces prior files in dataset storage."""
+    fn = (file.filename or "").lower()
+    if not fn.endswith(".zip"):
+        raise BadRequestException(detail="File must be a .zip archive")
+    resolved = _resolve(current_user, company_id)
+    raw = await file.read()
+    extracted, image_count = await dataset_service.add_yolo_zip_to_dataset(
+        db, dataset_id, resolved, raw
+    )
+    return DatasetZipUploadResponse(extracted_files=extracted, image_count=image_count)
 
 
 @router.delete("/datasets/{dataset_id}", status_code=204)

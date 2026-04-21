@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, timer } from 'rxjs';
+import { Observable, timer, Subject } from 'rxjs';
 import { filter, retry, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { TokenService } from './token.service';
@@ -11,11 +11,21 @@ export class WebSocketService {
   /** สาย `/events` เดียวต่อแอป — subscriber หลายตัวแชร์ WebSocket เดียว (กรอง pipeline ฝั่ง client) */
   private sharedCompanyEvents$: Observable<Record<string, unknown>> | null = null;
 
+  public readonly wsReconnected$ = new Subject<void>();
+  private _wasDisconnected = false;
+
   private createWebSocketObservable<T>(urlFactory: () => string, binaryType?: BinaryType): Observable<T> {
     return new Observable<T>((subscriber: any) => {
       const url = urlFactory();
       const ws = new WebSocket(url);
       if (binaryType) ws.binaryType = binaryType;
+
+      ws.onopen = () => {
+        if (this._wasDisconnected) {
+          this.wsReconnected$.next();
+        }
+        this._wasDisconnected = false;
+      };
 
       ws.onmessage = (event) => {
         if (binaryType === 'blob') {
@@ -35,6 +45,7 @@ export class WebSocketService {
       };
       
       ws.onclose = (event) => {
+        this._wasDisconnected = true;
         if (!event.wasClean) {
            subscriber.error(new Error(`WebSocket closed unexpectedly: ${event.code} ${event.reason}`));
         } else {

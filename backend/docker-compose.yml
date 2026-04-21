@@ -7,6 +7,8 @@ services:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      DATASETS_DIR: /app/datasets
     depends_on:
       postgres:
         condition: service_healthy
@@ -34,6 +36,7 @@ services:
     environment:
       WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
       NO_ALBUMENTATIONS_UPDATE: "1"
+      DATASETS_DIR: /app/datasets
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,6 +48,7 @@ services:
       - ../models:/app/models_store
       - snapshots:/app/snapshots
       - clips:/app/clips
+      - datasets:/app/datasets
       - camera_streams:/app/camera_streams
       - playground:/app/playground
       - insightface_models:/app/.insightface

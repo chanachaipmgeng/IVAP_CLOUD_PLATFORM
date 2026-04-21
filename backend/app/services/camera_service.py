@@ -111,19 +111,37 @@ async def list_cameras(
     company_id: UUID,
     skip: int = 0,
     limit: int | None = None,
+    q: str | None = None,
+    protocol: str | None = None,
+    is_active: bool | None = None,
 ) -> tuple[list[Camera], int]:
     """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด (backward-compat)."""
-    from sqlalchemy import func as sa_func
+    from sqlalchemy import func as sa_func, or_, and_
     base_where = Camera.company_id == company_id
+    
+    conds = [base_where]
+    if protocol:
+        conds.append(Camera.protocol == protocol)
+    if is_active is not None:
+        conds.append(Camera.is_active == is_active)
+    if q:
+        q_lower = q.lower()
+        conds.append(or_(
+            sa_func.lower(Camera.name).contains(q_lower),
+            sa_func.lower(Camera.stream_url).contains(q_lower)
+        ))
+        
+    final_where = and_(*conds) if len(conds) > 1 else conds[0]
+
     count_result = await db.execute(
-        select(sa_func.count()).select_from(Camera).where(base_where)
+        select(sa_func.count()).select_from(Camera).where(final_where)
     )
     total = count_result.scalar_one()
 
-    q = select(Camera).where(base_where).order_by(Camera.created_at.desc()).offset(skip)
+    query = select(Camera).where(final_where).order_by(Camera.created_at.desc()).offset(skip)
     if limit is not None:
-        q = q.limit(limit)
-    result = await db.execute(q)
+        query = query.limit(limit)
+    result = await db.execute(query)
     return list(result.scalars().all()), total
 
 

@@ -96,31 +96,45 @@ async def list_pipelines(
     company_id: UUID,
     skip: int = 0,
     limit: int | None = None,
+    q: str | None = None,
 ) -> tuple[list[Pipeline], int]:
     """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด."""
-    from sqlalchemy import func as sa_func
+    from sqlalchemy import func as sa_func, or_, and_
+
+    conds = [Camera.company_id == company_id]
+    if q:
+        q_lower = q.lower()
+        conds.append(or_(
+            sa_func.lower(Camera.name).contains(q_lower),
+            sa_func.lower(AIModel.name).contains(q_lower)
+        ))
+
+    final_where = and_(*conds) if len(conds) > 1 else conds[0]
+
     count_q = (
         select(sa_func.count())
         .select_from(Pipeline)
-        .join(Camera)
-        .where(Camera.company_id == company_id)
+        .join(Camera, Pipeline.camera_id == Camera.id)
+        .join(AIModel, Pipeline.model_id == AIModel.id)
+        .where(final_where)
     )
     total = (await db.execute(count_q)).scalar_one()
 
-    q = (
+    query = (
         select(Pipeline)
         .options(
             selectinload(Pipeline.ai_model),
             selectinload(Pipeline.camera).selectinload(Camera.location),
         )
-        .join(Camera)
-        .where(Camera.company_id == company_id)
+        .join(Camera, Pipeline.camera_id == Camera.id)
+        .join(AIModel, Pipeline.model_id == AIModel.id)
+        .where(final_where)
         .order_by(Pipeline.created_at.desc())
         .offset(skip)
     )
     if limit is not None:
-        q = q.limit(limit)
-    result = await db.execute(q)
+        query = query.limit(limit)
+    result = await db.execute(query)
     return list(result.scalars().all()), total
 
 

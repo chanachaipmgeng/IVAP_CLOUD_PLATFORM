@@ -51,6 +51,22 @@ import { DatasetResponse } from '../../../core/models';
           <mat-label>{{ 'AI_STUDIO.TRAIN_BATCH' | translate }}</mat-label>
           <input matInput type="number" formControlName="batch_size" />
         </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'AI_STUDIO.TRAIN_IMGSZ' | translate }}</mat-label>
+          <input matInput type="number" formControlName="imgsz" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'AI_STUDIO.TRAIN_WORKERS' | translate }}</mat-label>
+          <input matInput type="number" formControlName="workers" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'AI_STUDIO.TRAIN_PATIENCE' | translate }}</mat-label>
+          <input matInput type="number" formControlName="patience" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'AI_STUDIO.TRAIN_DEVICE' | translate }}</mat-label>
+          <input matInput type="text" formControlName="device" [placeholder]="'AI_STUDIO.TRAIN_DEVICE_HINT' | translate" />
+        </mat-form-field>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -71,11 +87,15 @@ export class TrainingCreateDialogComponent implements OnInit {
   datasets = signal<DatasetResponse[]>([]);
   saving = signal(false);
 
-  form = this.fb.nonNullable.group({
+  form = this.fb.group({
     dataset_id: ['', Validators.required],
     base_model: ['yolov8n.pt'],
     epochs: [50, [Validators.required, Validators.min(1)]],
     batch_size: [16, [Validators.required, Validators.min(1)]],
+    imgsz: [640, [Validators.required, Validators.min(32), Validators.max(1280)]],
+    workers: [''],
+    patience: [''],
+    device: [''],
   });
 
   ngOnInit(): void {
@@ -87,10 +107,33 @@ export class TrainingCreateDialogComponent implements OnInit {
   save(): void {
     this.saving.set(true);
     const val = this.form.getRawValue();
+    const config: Record<string, string | number> = {
+      epochs: Number(val.epochs),
+      batch_size: Number(val.batch_size),
+      imgsz: Number(val.imgsz),
+    };
+    const w = String(val.workers ?? '').trim();
+    if (w !== '') {
+      const n = parseInt(w, 10);
+      if (!Number.isNaN(n) && n >= 0) {
+        config['workers'] = n;
+      }
+    }
+    const p = String(val.patience ?? '').trim();
+    if (p !== '') {
+      const n = parseInt(p, 10);
+      if (!Number.isNaN(n) && n >= 0) {
+        config['patience'] = n;
+      }
+    }
+    const dev = String(val.device ?? '').trim();
+    if (dev) {
+      config['device'] = dev;
+    }
     this.studioService.createTrainingJob({
-      dataset_id: val.dataset_id,
-      base_model: val.base_model,
-      config: { epochs: val.epochs, batch_size: val.batch_size, imgsz: 640 },
+      dataset_id: val.dataset_id as string,
+      base_model: val.base_model as string,
+      config,
     }).subscribe({
       next: () => { this.toastr.success('Training job started', 'Success'); this.dialogRef.close(true); },
       error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },

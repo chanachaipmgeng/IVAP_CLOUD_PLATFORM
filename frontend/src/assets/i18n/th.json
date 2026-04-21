@@ -135,7 +135,12 @@
     "TRAIN_YOLO_N": "YOLOv8 Nano (เร็วสุด)",
     "TRAIN_YOLO_S": "YOLOv8 Small",
     "TRAIN_YOLO_M": "YOLOv8 Medium",
-    "TRAIN_YOLO_L": "YOLOv8 Large (แม่นสุด)"
+    "TRAIN_YOLO_L": "YOLOv8 Large (แม่นสุด)",
+    "TRAIN_IMGSZ": "ขนาดภาพ (imgsz)",
+    "TRAIN_WORKERS": "จำนวน workers โหลดข้อมูล (ไม่บังคับ)",
+    "TRAIN_PATIENCE": "ทนรอเมตริกไม่ดีขึ้นกี่ epoch (ไม่บังคับ)",
+    "TRAIN_DEVICE": "กำหนด device เอง (ไม่บังคับ)",
+    "TRAIN_DEVICE_HINT": "เช่น cpu, 0, cuda:0 — เว้นว่างใช้ค่าเริ่มต้นของเซิร์ฟเวอร์"
   },
   "SUPERADMIN_NAV": {
     "BRANDING_SUBTITLE": "ซูเปอร์แอดมิน",

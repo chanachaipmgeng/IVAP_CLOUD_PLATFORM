@@ -90,12 +90,15 @@ async def list_cameras(
     db: DBSession,
     current_user: CurrentUser,
     company_id: UUID | None = None,
+    q: str | None = Query(default=None, description="Search term"),
+    protocol: str | None = Query(default=None),
+    is_active: bool | None = Query(default=None),
     skip: int = Query(default=0, ge=0, description="Offset"),
     limit: int | None = Query(default=None, ge=1, le=500, description="Page size (omit = all)"),
 ):
     """Paginated camera list with total count. Omit limit to return all records."""
     items, total = await camera_service.list_cameras(
-        db, _resolve(current_user, company_id), skip=skip, limit=limit
+        db, _resolve(current_user, company_id), skip=skip, limit=limit, q=q, protocol=protocol, is_active=is_active
     )
     return CameraListResponse(items=items, total=total)
 
@@ -333,29 +336,35 @@ async def get_camera_recordings(
     seen_paths: set[str] = set()
 
     if os.path.isdir(target_dir):
-        for f in os.listdir(target_dir):
-            if f.endswith((".mp4", ".ts", ".webm", ".mkv")):
-                file_path = os.path.join(target_dir, f)
-                path_stat = os.stat(file_path)
-                try:
-                    start_time_str = f.split(".")[0].replace("_", ":")
-                    if len(start_time_str) != 8:
+        with os.scandir(target_dir) as it:
+            for entry in it:
+                if entry.is_file() and entry.name.endswith((".mp4", ".ts", ".webm", ".mkv")):
+                    try:
+                        path_stat = entry.stat()
+                        size_b = path_stat.st_size
+                    except Exception:
+                        size_b = 0
+                        
+                    f = entry.name
+                    try:
+                        start_time_str = f.split(".")[0].replace("_", ":")
+                        if len(start_time_str) != 8:
+                            start_time_str = "00:00:00"
+                    except Exception:
                         start_time_str = "00:00:00"
-                except Exception:
-                    start_time_str = "00:00:00"
-
-                rel_path = f"/clips/{camera_id}/{date}/{f}"
-                sort_dt = _filesystem_chunk_sort_dt(day, start_time_str)
-                chunk = RecordingChunk(
-                    filename=f,
-                    path=rel_path,
-                    start_time=start_time_str,
-                    size_bytes=path_stat.st_size,
-                    source="filesystem",
-                    created_at=None,
-                )
-                rows.append((sort_dt, chunk))
-                seen_paths.add(rel_path)
+    
+                    rel_path = f"/clips/{camera_id}/{date}/{f}"
+                    sort_dt = _filesystem_chunk_sort_dt(day, start_time_str)
+                    chunk = RecordingChunk(
+                        filename=f,
+                        path=rel_path,
+                        start_time=start_time_str,
+                        size_bytes=size_b,
+                        source="filesystem",
+                        created_at=None,
+                    )
+                    rows.append((sort_dt, chunk))
+                    seen_paths.add(rel_path)
 
     ev_stmt = (
         select(Event)

@@ -10,6 +10,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
@@ -35,6 +38,7 @@ import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
     MatSelectModule,
     MatTooltipModule,
     MatProgressSpinnerModule,
+    MatPaginatorModule,
     CameraStreamPreviewComponent,
   ],
   templateUrl: './camera-list.component.html',
@@ -46,54 +50,56 @@ export class CameraListComponent implements OnInit {
   private toastr = inject(ToastrService);
   private router = inject(Router);
   cameras = signal<CameraResponse[]>([]);
-  /** Client-side search / filter (name, description, stream URL, protocol, online status). */
   cameraSearchQuery = signal('');
   cameraProtocolFilter = signal<string>('');
   cameraStatusFilter = signal<'all' | 'active' | 'inactive'>('all');
+
+  totalCameras = signal(0);
+  pageIndex = signal(0);
+  pageSize = signal(20);
+
+  private searchSubject = new Subject<string>();
 
   /** Map ของ camera_id → ping result — null = ยังไม่ได้ ping, undefined = กำลัง ping */
   cameraStatus = signal<Map<string, CameraPingResult | null | 'pinging'>>(new Map());
   pingLoading = signal(false);
 
-  protocolOptions = computed(() => {
-    const set = new Set(this.cameras().map((c) => c.protocol));
-    return [...set].sort();
-  });
+  protocolOptions = ['rtsp', 'rtmp', 'http', 'gb28181', 'browser', 'file'];
 
-  filteredCameras = computed(() => {
-    let rows = this.cameras();
-    const q = this.cameraSearchQuery().trim().toLowerCase();
-    if (q) {
-      rows = rows.filter(
-        (c) =>
-          c.name.toLowerCase().includes(q) ||
-          (c.description ?? '').toLowerCase().includes(q) ||
-          c.stream_url.toLowerCase().includes(q),
-      );
-    }
-    const proto = this.cameraProtocolFilter();
-    if (proto) {
-      rows = rows.filter((c) => c.protocol === proto);
-    }
-    const st = this.cameraStatusFilter();
-    if (st === 'active') {
-      rows = rows.filter((c) => c.is_active);
-    } else if (st === 'inactive') {
-      rows = rows.filter((c) => !c.is_active);
-    }
-    return rows;
-  });
+  filteredCameras = computed(() => this.cameras());
 
   viewMode = signal<'table' | 'grid'>('grid');
   displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
   private previewDialogRef: MatDialogRef<CameraPreviewDialogComponent> | null = null;
 
-  ngOnInit(): void { this.loadCameras(); }
+  ngOnInit(): void {
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged()
+    ).subscribe(q => {
+      this.cameraSearchQuery.set(q);
+      this.pageIndex.set(0);
+      this.loadCameras();
+    });
+    this.loadCameras();
+  }
 
   loadCameras(): void {
-    this.cameraService.list().subscribe({
+    const q = this.cameraSearchQuery().trim();
+    const proto = this.cameraProtocolFilter();
+    const st = this.cameraStatusFilter();
+    const isActive = st === 'active' ? true : st === 'inactive' ? false : undefined;
+
+    this.cameraService.listPaged({
+      skip: this.pageIndex() * this.pageSize(),
+      limit: this.pageSize(),
+      q: q || undefined,
+      protocol: proto || undefined,
+      is_active: isActive
+    }).subscribe({
       next: (data) => {
-        this.cameras.set(data);
+        this.cameras.set(data.items);
+        this.totalCameras.set(data.total);
         // reset ping status เมื่อโหลด cameras ใหม่
         this.cameraStatus.set(new Map());
       },
@@ -158,7 +164,18 @@ export class CameraListComponent implements OnInit {
   }
 
   onCameraSearchInput(ev: Event): void {
-    this.cameraSearchQuery.set((ev.target as HTMLInputElement).value);
+    this.searchSubject.next((ev.target as HTMLInputElement).value);
+  }
+
+  onFilterChange(): void {
+    this.pageIndex.set(0);
+    this.loadCameras();
+  }
+
+  onPageChange(ev: PageEvent): void {
+    this.pageIndex.set(ev.pageIndex);
+    this.pageSize.set(ev.pageSize);
+    this.loadCameras();
   }
 
   /** มุมมองตาราง: เปิด dialog พรีวิว — ถ้ามี dialog ค้างอยู่จะปิดก่อน */
