@@ -77,7 +77,7 @@
         } @else {
           <div class="space-y-4 max-h-[min(60vh,640px)] overflow-y-auto pr-1">
             @for (g of cameraPipelineGroups(); track g.cameraId + g.cameraName) {
-              <div class="rounded-xl border p-3" style="border-color: var(--border-color); background: var(--bg-input);">
+              <div class="rounded-xl border p-3 transition-colors hover:border-cyan-500/30" style="border-color: var(--border-color); background: var(--bg-input);">
                 <p class="text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-muted);">
                   {{ g.cameraName }}
                   @if (g.cameraId) {
@@ -86,7 +86,7 @@
                 </p>
                 <ul class="space-y-2 m-0 p-0 list-none">
                   @for (p of g.pipelines; track p.id) {
-                    <li class="flex flex-wrap items-center gap-2 justify-between">
+                    <li class="flex flex-wrap items-center gap-2 justify-between group rounded-lg p-1 -mx-1 hover:bg-slate-800/30 transition-colors">
                       <span class="text-sm min-w-0" style="color: var(--text-primary);">
                         <span class="font-medium" style="color: var(--accent-purple);">{{ p.model_name || p.model_type || '—' }}</span>
                         <span class="text-[10px] ml-2 px-1.5 py-0.5 rounded" [class]="p.status === 'running' ? 'status-live' : ''" style="color: var(--text-muted);">
@@ -96,7 +96,7 @@
                       <button
                         mat-stroked-button
                         type="button"
-                        class="!rounded-lg !min-h-8 !text-xs shrink-0"
+                        class="!rounded-lg !min-h-8 !text-xs shrink-0 opacity-0 md:opacity-100 group-hover:opacity-100 transition-opacity"
                         [disabled]="p.status !== 'running'"
                         (click)="openLivePipeline(p.id)"
                       >
@@ -124,24 +124,27 @@
           <div class="space-y-2 overflow-y-auto max-h-[min(60vh,640px)] pr-1">
             @for (ev of hubEvents(); track ev.id) {
               <div
-                class="rounded-lg px-3 py-2 border text-xs"
-                style="border-color: var(--border-color); background: rgba(0,0,0,0.2);"
+                class="rounded-lg px-3 py-2 border text-xs transform transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] hover:border-cyan-500/40 animate-slide-in-right cursor-default"
+                style="border-color: var(--border-color); background: rgba(0,0,0,0.2); animation-fill-mode: both;"
               >
-                <div class="flex flex-wrap justify-between gap-1 gap-y-1">
-                  <span class="font-semibold" style="color: var(--accent-cyan);">{{ ev.event_type }}</span>
-                  <span style="color: var(--text-muted);">{{ ev.at | date: 'mediumTime' }}</span>
+                <div class="flex flex-wrap justify-between gap-1 gap-y-1 items-center">
+                  <span class="font-semibold flex items-center gap-1.5" style="color: var(--accent-cyan);">
+                    <div class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></div>
+                    {{ ev.event_type }}
+                  </span>
+                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded" style="background: rgba(148, 163, 184, 0.1); color: var(--text-muted);">{{ ev.at | date: 'mediumTime' }}</span>
                 </div>
-                <div class="mt-1 font-mono text-[10px] break-all" style="color: var(--text-secondary);">
+                <div class="mt-1.5 font-mono text-[10px] break-all border-t pt-1.5" style="border-color: rgba(255,255,255,0.05); color: var(--text-secondary);">
                   {{ 'LIVE_HUB.CAMERA' | translate }}:
-                  {{ ev.camera_name || ('LIVE_HUB.UNKNOWN_CAMERA' | translate) }}
+                  <span class="text-gray-300">{{ ev.camera_name || ('LIVE_HUB.UNKNOWN_CAMERA' | translate) }}</span>
                   @if (ev.camera_id) {
-                    <span class="opacity-70">({{ ev.camera_id | slice: 0 : 8 }}…)</span>
+                    <span class="opacity-50">({{ ev.camera_id | slice: 0 : 8 }}…)</span>
                   }
                 </div>
-                <div class="mt-0.5 font-mono text-[10px] opacity-80" style="color: var(--text-muted);">
-                  pipeline {{ ev.pipeline_id | slice: 0 : 8 }}…
+                <div class="mt-0.5 font-mono text-[10px] opacity-80 flex justify-between" style="color: var(--text-muted);">
+                  <span>pipeline {{ ev.pipeline_id | slice: 0 : 8 }}…</span>
                   @if (ev.confidence != null) {
-                    · {{ (ev.confidence * 100).toFixed(0) }}%
+                    <span class="text-cyan-400 font-bold tracking-wider">{{ (ev.confidence * 100).toFixed(0) }}%</span>
                   }
                 </div>
               </div>

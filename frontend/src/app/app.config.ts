@@ -30,6 +30,10 @@ export const appConfig: ApplicationConfig = {
       timeOut: 4000,
       preventDuplicates: true,
       progressBar: true,
+      enableHtml: true,
+      toastClass: 'ngx-toastr cyber-toast',
+      titleClass: 'cyber-toast-title',
+      messageClass: 'cyber-toast-message',
     }),
     provideEchartsCore({
       echarts: () => import('./core/echarts/register-echarts').then((m) => m.echarts),

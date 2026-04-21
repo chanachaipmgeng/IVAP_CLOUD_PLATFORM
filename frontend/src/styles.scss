@@ -229,3 +229,117 @@ body {
   0% { transform: translateY(-100%); }
   100% { transform: translateY(100vh); }
 }
+
+.animate-slide-in-right {
+  animation: slideInRight 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+// ── Custom Ngx-Toastr (Cyber Theme) ──
+#toast-container > .cyber-toast {
+  background-color: rgba(20, 27, 45, 0.65) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-left: 4px solid var(--text-muted);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255,255,255,0.05);
+  color: var(--text-primary);
+  border-radius: 12px;
+  padding: 16px 16px 16px 56px;
+  margin-bottom: 12px;
+  background-image: none !important; /* Remove default icon */
+  position: relative;
+  overflow: hidden;
+  opacity: 1 !important;
+  animation: slideInRight 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+#toast-container > .cyber-toast:hover {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+/* Material Icons via Pseudo-element */
+#toast-container > .cyber-toast::before {
+  font-family: "Material Icons";
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 26px;
+  line-height: 1;
+}
+
+/* Base Types */
+#toast-container > .toast-success {
+  border-left-color: var(--accent-green);
+  box-shadow: var(--glow-green), 0 16px 32px rgba(0, 0, 0, 0.5);
+}
+#toast-container > .toast-success::before {
+  content: "check_circle";
+  color: var(--accent-green);
+}
+#toast-container > .toast-success .toast-progress { background-color: var(--accent-green) !important; }
+
+#toast-container > .toast-warning {
+  border-left-color: var(--accent-orange);
+  box-shadow: 0 0 20px rgba(245,158,11,0.2), 0 16px 32px rgba(0, 0, 0, 0.5);
+}
+#toast-container > .toast-warning::before {
+  content: "warning_amber";
+  color: var(--accent-orange);
+  animation: pulse-glow-warning 2s infinite;
+}
+#toast-container > .toast-warning .toast-progress { background-color: var(--accent-orange) !important; }
+
+#toast-container > .toast-error {
+  border-left-color: var(--accent-red);
+  box-shadow: var(--glow-red), 0 16px 32px rgba(0, 0, 0, 0.5);
+}
+#toast-container > .toast-error::before {
+  content: "error_outline";
+  color: var(--accent-red);
+}
+#toast-container > .toast-error .toast-progress { background-color: var(--accent-red) !important; }
+
+#toast-container > .toast-info {
+  border-left-color: var(--accent-cyan);
+  box-shadow: var(--glow-cyan), 0 16px 32px rgba(0, 0, 0, 0.5);
+}
+#toast-container > .toast-info::before {
+  content: "info";
+  color: var(--accent-cyan);
+}
+#toast-container > .toast-info .toast-progress { background-color: var(--accent-cyan) !important; }
+
+/* Custom Progress Bar Override */
+#toast-container > .cyber-toast .toast-progress {
+  bottom: 0;
+  height: 3px;
+  opacity: 0.8;
+  border-radius: 0 0 12px 12px;
+}
+
+/* Titles and Messages */
+.cyber-toast-title {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.cyber-toast-message {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(120%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes pulse-glow-warning {
+  0% { text-shadow: 0 0 5px rgba(245,158,11,0.2); transform: translateY(-50%) scale(1); }
+  50% { text-shadow: 0 0 15px rgba(245,158,11,0.8); transform: translateY(-50%) scale(1.1); }
+  100% { text-shadow: 0 0 5px rgba(245,158,11,0.2); transform: translateY(-50%) scale(1); }
+}

@@ -13,6 +13,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatBadgeModule } from '@angular/material/badge';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
@@ -49,6 +50,7 @@ export type TenantNavGroup = {
     MatIconModule,
     MatButtonModule,
     MatBadgeModule,
+    MatTooltipModule,
   ],
   templateUrl: './tenant-layout.component.html',
   animations: [routeFadeAnimation],
@@ -67,6 +69,7 @@ export class TenantLayoutComponent implements OnInit {
   currentUser = signal<UserResponse | null>(null);
   pendingAlarmCount = signal(0);
   isMobileMenuOpen = signal(false);
+  isDesktopCollapsed = signal(false);
   /** Dedupe rapid duplicate WS payloads (same pipeline + time + type). */
   private readonly recentToastKeys: string[] = [];
   private readonly recentToastMax = 64;
@@ -212,6 +215,14 @@ export class TenantLayoutComponent implements OnInit {
 
   logout(): void {
     this.authService.logout();
+  }
+
+  toggleSidebar(): void {
+    if (window.innerWidth < 768) {
+      this.isMobileMenuOpen.update((v) => !v);
+    } else {
+      this.isDesktopCollapsed.update((v) => !v);
+    }
   }
 
   closeMobileMenu(): void {
