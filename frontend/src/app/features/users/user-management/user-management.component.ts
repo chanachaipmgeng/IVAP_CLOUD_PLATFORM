@@ -10,6 +10,11 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { UserService } from '../../../core/services/user.service';
 import { ExportService } from '../../../core/services/export.service';
 import { UserResponse } from '../../../core/models';
@@ -20,7 +25,18 @@ import { FaceEnrollDialogComponent } from '../face-enroll-dialog.component';
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatMenuModule, MatTooltipModule],
+  imports: [
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatMenuModule,
+    MatTooltipModule,
+    MatPaginatorModule,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule
+  ],
   templateUrl: './user-management.component.html',
 })
 export class UserManagementComponent implements OnInit {
@@ -36,8 +52,14 @@ export class UserManagementComponent implements OnInit {
   /** Tenant scope: company_admin uses JWT; superadmin uses ``?company_id=`` from Companies. */
   companyContextId = signal<string | undefined>(undefined);
 
+  searchControl = new FormControl('', { nonNullable: true });
+
   users = signal<UserResponse[]>([]);
   total = signal(0);
+  pageSize = 20;
+  currentSkip = 0;
+  pageIndex = signal(0);
+  
   displayedColumns = ['full_name', 'email', 'role', 'face_status', 'is_active', 'actions'];
 
   ngOnInit(): void {
@@ -50,24 +72,49 @@ export class UserManagementComponent implements OnInit {
           ? q || undefined
           : fromToken ?? (q || undefined);
       this.companyContextId.set(id);
-      this.loadUsers();
+      this.currentSkip = 0;
+      this.pageIndex.set(0);
+      this.loadUsers(0);
     });
+
+    this.searchControl.valueChanges
+      .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.currentSkip = 0;
+        this.pageIndex.set(0);
+        this.loadUsers(0);
+      });
   }
 
-  loadUsers(): void {
+  loadUsers(skip: number = this.currentSkip): void {
+    this.currentSkip = skip;
+    this.pageIndex.set(this.pageSize ? Math.floor(skip / this.pageSize) : 0);
     const companyId = this.companyContextId();
     if (!companyId) {
       this.users.set([]);
       this.total.set(0);
       return;
     }
-    this.userService.list({ company_id: companyId }).subscribe({
+    
+    const term = this.searchControl.value.trim() || undefined;
+    
+    this.userService.list({ 
+        company_id: companyId,
+        skip: this.currentSkip,
+        limit: this.pageSize,
+        q: term
+    }).subscribe({
       next: (data) => {
         this.users.set(data.items);
         this.total.set(data.total);
       },
       error: (err) => this.toastr.error(err.error?.detail || 'Failed to load users', 'Error'),
     });
+  }
+
+  onPage(event: PageEvent): void {
+    this.pageSize = event.pageSize;
+    this.loadUsers(event.pageIndex * event.pageSize);
   }
 
   deactivateUser(id: string): void {
