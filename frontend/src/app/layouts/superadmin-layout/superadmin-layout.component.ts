@@ -10,6 +10,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
@@ -38,6 +39,7 @@ export type SuperadminNavGroup = {
     MatListModule,
     MatIconModule,
     MatButtonModule,
+    MatTooltipModule,
   ],
   templateUrl: './superadmin-layout.component.html',
   animations: [routeFadeAnimation],
@@ -46,6 +48,7 @@ export class SuperadminLayoutComponent {
   private authService = inject(AuthService);
   private contexts = inject(ChildrenOutletContexts);
   isMobileMenuOpen = signal(false);
+  isDesktopCollapsed = signal(false);
 
   readonly navGroups: SuperadminNavGroup[] = [
     {
@@ -78,6 +81,14 @@ export class SuperadminLayoutComponent {
 
   logout(): void {
     this.authService.logout();
+  }
+
+  toggleSidebar(): void {
+    if (window.innerWidth < 768) {
+      this.isMobileMenuOpen.update((v) => !v);
+    } else {
+      this.isDesktopCollapsed.update((v) => !v);
+    }
   }
 
   closeMobileMenu(): void {

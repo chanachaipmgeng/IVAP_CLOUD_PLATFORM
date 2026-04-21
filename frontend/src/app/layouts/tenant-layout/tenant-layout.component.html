@@ -6,36 +6,37 @@
 
   <!-- Sidebar -->
   <aside
-    class="w-64 flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 transform md:relative md:transform-none transition-transform duration-300 h-full"
+    class="flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
+    [class.w-64]="true"
+    [class.md:!w-[72px]]="isDesktopCollapsed()"
     [class.-translate-x-full]="!isMobileMenuOpen()"
     [class.translate-x-0]="isMobileMenuOpen()"
     style="background: var(--bg-sidebar); border-color: var(--border-color);"
   >
     <!-- Logo -->
-    <div class="p-5 border-b shrink-0" style="border-color: var(--border-color);">
-      <div class="flex items-center gap-3">
+    <div class="p-5 border-b shrink-0 flex items-center gap-3 overflow-hidden" style="border-color: var(--border-color);">
         <div
-          class="w-10 h-10 rounded-xl flex items-center justify-center"
+          class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
           style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));"
         >
           <mat-icon class="!text-white !text-xl">visibility</mat-icon>
         </div>
-        <div class="min-w-0">
-          <h1 class="text-sm font-bold tracking-wider" style="color: var(--text-primary);">IVAP VISION</h1>
+        <div class="min-w-0 transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()" [class.md:invisible]="isDesktopCollapsed()">
+          <h1 class="text-sm font-bold tracking-wider m-0" style="color: var(--text-primary);">IVAP VISION</h1>
           @if (currentUser()) {
-            <span class="text-[10px] uppercase tracking-widest" style="color: var(--accent-cyan);">{{
+            <span class="text-[10px] uppercase tracking-widest block leading-none" style="color: var(--accent-cyan);">{{
               currentUser()!.role
             }}</span>
           }
         </div>
-      </div>
     </div>
 
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto py-4 px-3 layout-scrollbar min-h-0">
       @for (group of visibleNavGroups(); track group.titleKey) {
         <p
-          class="px-3 pt-2 pb-1 m-0 text-[10px] font-semibold uppercase tracking-wider"
+          class="px-3 pt-2 pb-1 m-0 text-[10px] font-semibold uppercase tracking-wider transition-opacity duration-300"
+          [class.md:opacity-0]="isDesktopCollapsed()"
           style="color: var(--text-muted); opacity: 0.9;"
         >
           {{ group.titleKey | translate }}
@@ -44,7 +45,8 @@
           @for (item of group.items; track item.path; let i = $index) {
             @if (showAiStudioLabel(group, i, item)) {
               <p
-                class="px-3 pt-1 pb-0.5 m-0 text-[10px] font-semibold uppercase tracking-wider"
+                class="px-3 pt-1 pb-0.5 m-0 text-[10px] font-semibold uppercase tracking-wider transition-opacity duration-300"
+                [class.md:opacity-0]="isDesktopCollapsed()"
                 style="color: var(--text-muted); opacity: 0.85;"
               >
                 {{ 'TENANT_NAV.AI_STUDIO_LABEL' | translate }}
@@ -56,11 +58,13 @@
               routerLinkActive="nav-active"
               (click)="closeMobileMenu()"
               class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group hover:bg-[#1a2338]"
-              [class.ml-2]="item.nested"
-              [class.pl-2]="item.nested"
-              [class.border-l-2]="item.nested"
-              [style.border-left-color]="item.nested ? 'rgba(34, 211, 238, 0.22)' : 'transparent'"
+              [class.ml-2]="item.nested && !isDesktopCollapsed()"
+              [class.pl-2]="item.nested && !isDesktopCollapsed()"
+              [class.border-l-2]="item.nested && !isDesktopCollapsed()"
+              [style.border-left-color]="item.nested && !isDesktopCollapsed() ? 'rgba(34, 211, 238, 0.22)' : 'transparent'"
               style="color: var(--text-secondary);"
+              [matTooltip]="isDesktopCollapsed() ? (item.labelKey | translate) : ''"
+              matTooltipPosition="right"
             >
               <mat-icon
                 class="!text-lg shrink-0 group-hover:!text-cyan-400"
@@ -69,7 +73,7 @@
                 matBadgeColor="warn"
                 matBadgeSize="small"
               >{{ item.icon }}</mat-icon>
-              <span class="group-hover:text-white leading-snug">{{ item.labelKey | translate }}</span>
+              <span class="group-hover:text-white leading-snug transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()">{{ item.labelKey | translate }}</span>
             </a>
           }
         </div>
@@ -77,7 +81,7 @@
     </nav>
 
     <!-- User Info Footer -->
-    <div class="p-4 border-t shrink-0" style="border-color: var(--border-color);">
+    <div class="p-3 border-t shrink-0 overflow-hidden" style="border-color: var(--border-color);">
       @if (currentUser(); as user) {
         <div class="flex items-center gap-3 mb-3">
           <div
@@ -86,20 +90,22 @@
           >
             {{ user.full_name.charAt(0) }}
           </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-xs font-medium truncate" style="color: var(--text-primary);">{{ user.full_name }}</p>
-            <p class="text-[10px] truncate" style="color: var(--text-muted);">{{ user.email }}</p>
+          <div class="flex-1 min-w-0 transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()">
+            <p class="text-xs font-medium truncate m-0" style="color: var(--text-primary);">{{ user.full_name }}</p>
+            <p class="text-[10px] truncate m-0" style="color: var(--text-muted);">{{ user.email }}</p>
           </div>
         </div>
       }
       <button
         mat-stroked-button
-        class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400"
+        class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400 !px-0"
         type="button"
         (click)="logout()"
+        [matTooltip]="isDesktopCollapsed() ? ('NAV.LOGOUT' | translate) : ''"
+        matTooltipPosition="right"
       >
         <mat-icon class="mr-1 !text-base">logout</mat-icon>
-        {{ 'NAV.LOGOUT' | translate }}
+        <span class="transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()"><span class="ml-1">{{ 'NAV.LOGOUT' | translate }}</span></span>
       </button>
     </div>
   </aside>
@@ -111,7 +117,7 @@
       class="h-14 flex items-center px-4 sm:px-6 border-b shrink-0"
       style="background: var(--bg-secondary); border-color: var(--border-color);"
     >
-      <button mat-icon-button class="md:hidden mr-2 shrink-0" (click)="isMobileMenuOpen.set(true)" style="color: var(--text-primary);">
+      <button mat-icon-button class="mr-2 shrink-0" (click)="toggleSidebar()" style="color: var(--text-primary);">
         <mat-icon>menu</mat-icon>
       </button>
       <div class="flex items-center gap-2 min-w-0">
