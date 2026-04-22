@@ -23,7 +23,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
@@ -88,6 +88,7 @@ export class PlaybackComponent implements OnInit {
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
   private datePipe = inject(DatePipe);
+  private translate = inject(TranslateService);
 
   cameras = signal<CameraResponse[]>([]);
   chunks = signal<RecordingChunk[]>([]);
@@ -105,6 +106,10 @@ export class PlaybackComponent implements OnInit {
 
   /** true เมื่อ auto-play next clip ถูก enable */
   autoPlayNext = signal(true);
+
+  /** Playback speed rate */
+  playbackSpeed = signal(1);
+  readonly speedOptions = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 
   selectedChunk = signal<RecordingChunk | null>(null);
 
@@ -167,7 +172,7 @@ export class PlaybackComponent implements OnInit {
           this.loadRecordings();
         }
       },
-      error: () => this.toastr.error('Failed to load cameras'),
+      error: () => this.toastr.error(this.translate.instant('TOAST.CAMERA_LOAD_FAIL')),
     });
 
     this.filterForm.valueChanges
@@ -246,6 +251,16 @@ export class PlaybackComponent implements OnInit {
         event.preventDefault();
         this.playPrevChunk();
         break;
+
+      case '[':
+        event.preventDefault();
+        this.cycleSpeed(-1);
+        break;
+
+      case ']':
+        event.preventDefault();
+        this.cycleSpeed(1);
+        break;
     }
   }
 
@@ -261,6 +276,19 @@ export class PlaybackComponent implements OnInit {
     } else {
       v.pause();
     }
+  }
+
+  setPlaybackSpeed(rate: number): void {
+    this.playbackSpeed.set(rate);
+    const v = this.videoEl();
+    if (v) v.playbackRate = rate;
+  }
+
+  cycleSpeed(direction: 1 | -1): void {
+    const current = this.playbackSpeed();
+    const idx = this.speedOptions.indexOf(current);
+    const nextIdx = Math.max(0, Math.min(this.speedOptions.length - 1, idx + direction));
+    this.setPlaybackSpeed(this.speedOptions[nextIdx]);
   }
 
   toggleMute(): void {
@@ -360,7 +388,7 @@ export class PlaybackComponent implements OnInit {
           this.selectedChunk.set(match ?? res.items[0]);
         },
         error: () => {
-          this.toastr.error('Failed to load recordings');
+          this.toastr.error(this.translate.instant('TOAST.RECORDING_LOAD_FAIL'));
           this.recordingsLoadError.set(true);
           this.loading.set(false);
           this.chunks.set([]);

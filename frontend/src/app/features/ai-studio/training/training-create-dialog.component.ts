@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../../core/models';
@@ -83,6 +83,7 @@ export class TrainingCreateDialogComponent implements OnInit {
   private studioService = inject(AIStudioService);
   private dialogRef = inject(MatDialogRef<TrainingCreateDialogComponent>);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   datasets = signal<DatasetResponse[]>([]);
   saving = signal(false);
@@ -135,8 +136,8 @@ export class TrainingCreateDialogComponent implements OnInit {
       base_model: val.base_model as string,
       config,
     }).subscribe({
-      next: () => { this.toastr.success('Training job started', 'Success'); this.dialogRef.close(true); },
-      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      next: () => { this.toastr.success(this.translate.instant('TOAST.TRAINING_STARTED'), this.translate.instant('TOAST.SUCCESS')); this.dialogRef.close(true); },
+      error: (err: any) => { this.saving.set(false); this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')); },
     });
   }
 }

@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SuperadminPlatformService } from '../../../core/services/superadmin-platform.service';
 
 @Component({
@@ -15,6 +16,7 @@ import { SuperadminPlatformService } from '../../../core/services/superadmin-pla
 export class FeatureFlagsComponent implements OnInit {
   private platform = inject(SuperadminPlatformService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   loading = signal(true);
   saving = signal<string | null>(null);
@@ -35,7 +37,7 @@ export class FeatureFlagsComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.toastr.error(err.error?.detail || 'Failed to load flags', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
         this.loading.set(false);
       },
     });
@@ -47,11 +49,11 @@ export class FeatureFlagsComponent implements OnInit {
       next: () => {
         this.flags.update((rows) => rows.map((r) => (r.name === name ? { ...r, enabled } : r)));
         this.saving.set(null);
-        this.toastr.success(`${name} is now ${enabled ? 'on' : 'off'}`, 'Feature flag');
+        this.toastr.success(`${name} is now ${enabled ? 'on' : 'off'}`, this.translate.instant('TOAST.SUCCESS'));
       },
       error: (err) => {
         this.saving.set(null);
-        this.toastr.error(err.error?.detail || 'Update failed', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
         this.load();
       },
     });

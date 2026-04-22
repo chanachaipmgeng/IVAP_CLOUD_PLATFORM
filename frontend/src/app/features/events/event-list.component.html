@@ -142,6 +142,10 @@
     </div>
   }
 
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
+  }
+  
   <div class="rounded-xl overflow-x-auto cyber-border" style="background: var(--bg-card);">
     <table mat-table [dataSource]="events()" class="w-full min-w-[800px]">
 

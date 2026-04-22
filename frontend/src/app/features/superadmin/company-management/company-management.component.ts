@@ -7,9 +7,9 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { TranslateModule } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService } from '../../../core/services/company.service';
 import { CompanyResponse } from '../../../core/models';
 import { CompanyDialogComponent } from './company-dialog.component';
@@ -35,6 +35,7 @@ export class CompanyManagementComponent implements OnInit {
   private companyService = inject(CompanyService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   private router = inject(Router);
   companies = signal<CompanyResponse[]>([]);
   displayedColumns = ['name', 'slug', 'is_active', 'created_at', 'actions'];
@@ -48,7 +49,7 @@ export class CompanyManagementComponent implements OnInit {
       next: (data) => this.companies.set(data),
       error: (err) => {
         console.error('Failed to load companies', err);
-        this.toastr.error(err.error?.detail || 'Failed to load companies', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
   }
@@ -76,10 +77,10 @@ export class CompanyManagementComponent implements OnInit {
   toggleActive(company: CompanyResponse): void {
     this.companyService.update(company.id, { is_active: !company.is_active }).subscribe({
       next: () => {
-        this.toastr.success(company.is_active ? 'Company suspended' : 'Company activated', 'Success');
+        this.toastr.success(company.is_active ? this.translate.instant('SUPERADMIN.COMPANY_SUSPENDED') : this.translate.instant('SUPERADMIN.COMPANY_ACTIVATED'), this.translate.instant('TOAST.SUCCESS'));
         this.loadCompanies();
       },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to update company', 'Error'),
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
     });
   }
 }

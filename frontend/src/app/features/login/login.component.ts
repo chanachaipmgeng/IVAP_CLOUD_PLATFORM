@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { TokenService } from '../../core/services/token.service';
 
@@ -26,6 +27,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   private tokenService = inject(TokenService);
   private router = inject(Router);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   hidePassword = signal(true);
   loading = signal(false);
@@ -58,7 +60,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     const { email, password, remember } = this.form.getRawValue();
     this.authService.login({ email, password }, remember).subscribe({
       next: () => {
-        this.toastr.success('Authentication successful', 'Access Granted');
+        this.toastr.success(this.translate.instant('TOAST.LOGIN_SUCCESS'), this.translate.instant('TOAST.LOGIN_SUCCESS_TITLE'));
         const role = this.tokenService.getRole();
         if (role === 'superadmin') {
           this.router.navigate(['/superadmin/companies']);
@@ -68,15 +70,15 @@ export class LoginComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading.set(false);
-        let errorMsg = 'Authentication failed';
+        let errorMsg = this.translate.instant('TOAST.LOGIN_FAIL_DEFAULT');
         if (err.error && typeof err.error === 'object' && err.error.detail) {
           errorMsg = err.error.detail;
         } else if (err.status === 502 || err.status === 504) {
-          errorMsg = 'API Server is currently unavailable (Bad Gateway).';
+          errorMsg = this.translate.instant('TOAST.LOGIN_FAIL_BAD_GATEWAY');
         } else if (err.status === 0) {
-          errorMsg = 'Cannot connect to API Server. Please check your network.';
+          errorMsg = this.translate.instant('TOAST.LOGIN_FAIL_NETWORK');
         }
-        this.toastr.error(errorMsg, 'Access Denied');
+        this.toastr.error(errorMsg, this.translate.instant('TOAST.LOGIN_FAIL_TITLE'));
       },
     });
   }

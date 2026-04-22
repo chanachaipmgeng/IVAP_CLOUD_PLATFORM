@@ -4,9 +4,9 @@ import { MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { TranslateModule } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-dataset-create-dialog',
@@ -44,6 +44,7 @@ export class DatasetCreateDialogComponent {
   private studioService = inject(AIStudioService);
   private dialogRef = inject(MatDialogRef<DatasetCreateDialogComponent>);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   saving = signal(false);
 
   form = this.fb.nonNullable.group({
@@ -55,8 +56,8 @@ export class DatasetCreateDialogComponent {
   save(): void {
     this.saving.set(true);
     this.studioService.createDataset(this.form.getRawValue()).subscribe({
-      next: () => { this.toastr.success('Dataset created', 'Success'); this.dialogRef.close(true); },
-      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      next: () => { this.toastr.success(this.translate.instant('TOAST.DATASET_CREATED'), this.translate.instant('TOAST.SUCCESS')); this.dialogRef.close(true); },
+      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')); },
     });
   }
 }

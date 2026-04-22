@@ -346,6 +346,23 @@
               <mat-icon class="!text-base">playlist_play</mat-icon>
             </button>
 
+            <!-- Speed control -->
+            <div class="flex items-center gap-0.5 ml-1">
+              @for (spd of speedOptions; track spd) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="!min-h-7 !min-w-0 !px-1.5 !text-[11px] !rounded-md"
+                  [style.color]="playbackSpeed() === spd ? 'var(--accent-cyan)' : 'var(--text-muted)'"
+                  [style.border-color]="playbackSpeed() === spd ? 'var(--accent-cyan)' : 'var(--border-color)'"
+                  (click)="setPlaybackSpeed(spd)"
+                  [matTooltip]="spd + 'x'"
+                >
+                  {{ spd }}×
+                </button>
+              }
+            </div>
+
             <!-- Fullscreen shortcut info -->
             <button
               mat-icon-button
@@ -362,7 +379,7 @@
             <span
               class="text-[10px] px-2 py-0.5 rounded-md ml-1"
               style="background: rgba(148,163,184,0.08); color: var(--text-muted);"
-              matTooltip="Space: play/pause | ←→: -/+10s | F: fullscreen | M: mute | N/P: next/prev clip"
+              matTooltip="Space: play/pause | ←→: -/+10s | F: fullscreen | M: mute | N/P: next/prev | [/]: speed"
             >
               ⌨ Hotkeys
             </span>

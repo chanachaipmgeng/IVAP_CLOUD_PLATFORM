@@ -7,6 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
 import { UserDialogData, UserResponse } from '../../core/models';
@@ -14,9 +15,9 @@ import { UserDialogData, UserResponse } from '../../core/models';
 @Component({
   selector: 'app-user-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule],
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, TranslateModule],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">{{ editingUser() ? 'Edit User' : 'Add User' }}</h2>
+    <h2 mat-dialog-title style="color: var(--text-primary);">{{ editingUser() ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'USERS.TITLE' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
         @if (!editingUser()) {
@@ -37,10 +38,10 @@ import { UserDialogData, UserResponse } from '../../core/models';
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
+      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
       <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        {{ saving() ? 'Saving...' : 'Save' }}
+        {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>
     </mat-dialog-actions>
   `,
@@ -51,6 +52,7 @@ export class UserDialogComponent {
   private userService = inject(UserService);
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   private dialogData = inject(MAT_DIALOG_DATA) as UserDialogData | UserResponse | null;
   saving = signal(false);
 
@@ -80,8 +82,8 @@ export class UserDialogComponent {
     const u = this.editingUser();
     if (u) {
       this.userService.update(u.id, { full_name: raw.full_name, role: raw.role as 'company_admin' | 'user' }).subscribe({
-        next: (r) => { this.toastr.success('User updated', 'Success'); this.dialogRef.close(r); },
-        error: (e) => { this.saving.set(false); this.toastr.error(e.error?.detail || 'Failed', 'Error'); },
+        next: (r) => { this.toastr.success(this.translate.instant('TOAST.USER_UPDATED'), this.translate.instant('TOAST.SUCCESS')); this.dialogRef.close(r); },
+        error: (e) => { this.saving.set(false); this.toastr.error(e.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')); },
       });
     } else {
       const companyId =
@@ -89,8 +91,8 @@ export class UserDialogComponent {
         this.tokenService.getCompanyId() ||
         undefined;
       this.userService.create({ email: raw.email, password: raw.password, full_name: raw.full_name, role: raw.role as 'company_admin' | 'user', company_id: companyId }).subscribe({
-        next: (r) => { this.toastr.success('User created', 'Success'); this.dialogRef.close(r); },
-        error: (e) => { this.saving.set(false); this.toastr.error(e.error?.detail || 'Failed', 'Error'); },
+        next: (r) => { this.toastr.success(this.translate.instant('TOAST.USER_CREATED'), this.translate.instant('TOAST.SUCCESS')); this.dialogRef.close(r); },
+        error: (e) => { this.saving.set(false); this.toastr.error(e.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')); },
       });
     }
   }

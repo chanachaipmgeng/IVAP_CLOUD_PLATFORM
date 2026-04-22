@@ -3,16 +3,21 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SlicePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
+import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { forkJoin, interval, of } from 'rxjs';
-import { catchError, filter } from 'rxjs/operators';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { forkJoin, interval, of, Subject } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
@@ -33,7 +38,12 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
     MatChipsModule,
     MatTooltipModule,
     MatPaginatorModule,
+    MatSortModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonToggleModule,
     TranslateModule,
+    MatProgressBarModule,
   ],
   templateUrl: './pipeline-list.component.html',
 })
@@ -46,6 +56,7 @@ export class PipelineListComponent implements OnInit {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private tokenService = inject(TokenService);
+  private translate = inject(TranslateService);
 
   pipelines = signal<PipelineResponse[]>([]);
   /** healthy flag from GET /pipelines/{id}/health (running pipelines only) */
@@ -55,9 +66,17 @@ export class PipelineListComponent implements OnInit {
   totalPipelines = signal(0);
   pageIndex = signal(0);
   pageSize = signal(20);
+  loading = signal(false);
 
   /** true เมื่อ WebSocket events กำลัง active — ใช้แสดง real-time indicator ใน UI */
   wsConnected = signal(false);
+
+  /** Filter / search state */
+  searchQuery = signal('');
+  statusFilter = signal<'all' | 'running' | 'stopped'>('all');
+  private searchSubject = new Subject<string>();
+  sortActive = signal('');   // column key
+  sortDirection = signal<'asc' | 'desc' | ''>('');
 
   runningCount = computed(() => this.pipelines().filter((p) => p.status === 'running').length);
   stoppedCount = computed(() => this.pipelines().filter((p) => p.status !== 'running').length);
@@ -85,6 +104,34 @@ export class PipelineListComponent implements OnInit {
     interval(45_000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshHealthForRunning(this.pipelines()));
+
+    // Debounced search
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(q => {
+      this.searchQuery.set(q);
+      this.pageIndex.set(0);
+      this.loadPipelines();
+    });
+  }
+
+  onSearchInput(event: Event): void {
+    this.searchSubject.next((event.target as HTMLInputElement).value);
+  }
+
+  onStatusFilterChange(value: string): void {
+    this.statusFilter.set(value as 'all' | 'running' | 'stopped');
+    this.pageIndex.set(0);
+    this.loadPipelines();
+  }
+
+  onSortChange(sort: Sort): void {
+    this.sortActive.set(sort.active);
+    this.sortDirection.set(sort.direction);
+    this.pageIndex.set(0);
+    this.loadPipelines();
   }
 
   /**
@@ -127,17 +174,30 @@ export class PipelineListComponent implements OnInit {
   }
 
   loadPipelines(): void {
+    const q = this.searchQuery().trim() || undefined;
+    const status = this.statusFilter() === 'all' ? undefined : this.statusFilter();
+    const sortBy = this.sortActive() && this.sortDirection() ? this.sortActive() : undefined;
+    const sortDir = this.sortDirection() || undefined;
+    this.loading.set(true);
     this.pipelineService.listPaged({
       skip: this.pageIndex() * this.pageSize(),
-      limit: this.pageSize()
+      limit: this.pageSize(),
+      q,
+      status,
+      sort_by: sortBy,
+      sort_dir: sortDir,
     }).subscribe({
       next: (data) => {
         this.pipelines.set(data.items);
         this.totalPipelines.set(data.total);
         this._openFromQueryParamsIfNeeded(data.items);
         this.refreshHealthForRunning(data.items);
+        this.loading.set(false);
       },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load pipelines', 'Error'),
+      error: (err) => {
+        this.loading.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_LOAD_FAIL'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 
@@ -245,15 +305,15 @@ export class PipelineListComponent implements OnInit {
 
   startPipeline(id: string): void {
     this.pipelineService.start(id).subscribe({
-      next: () => { this.toastr.success('Pipeline started', 'Success'); this.loadPipelines(); },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to start pipeline', 'Error'),
+      next: () => { this.toastr.success(this.translate.instant('TOAST.PIPELINE_STARTED'), this.translate.instant('TOAST.SUCCESS')); this.loadPipelines(); },
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
   stopPipeline(id: string): void {
     this.pipelineService.stop(id).subscribe({
-      next: () => { this.toastr.success('Pipeline stopped', 'Success'); this.loadPipelines(); },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to stop pipeline', 'Error'),
+      next: () => { this.toastr.success(this.translate.instant('TOAST.PIPELINE_STOPPED'), this.translate.instant('TOAST.SUCCESS')); this.loadPipelines(); },
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -277,10 +337,10 @@ export class PipelineListComponent implements OnInit {
         if (!confirmed) return;
         this.pipelineService.delete(pipeline.id).subscribe({
           next: () => {
-            this.toastr.success('Pipeline \u0e16\u0e39\u0e01\u0e25\u0e1a\u0e40\u0e23\u0e35\u0e22\u0e1a\u0e23\u0e49\u0e2d\u0e22\u0e41\u0e25\u0e49\u0e27', 'Success');
+            this.toastr.success(this.translate.instant('TOAST.PIPELINE_DELETED'), this.translate.instant('TOAST.SUCCESS'));
             this.loadPipelines();
           },
-          error: (err) => this.toastr.error(err.error?.detail || 'Failed to delete pipeline', 'Error'),
+          error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_DELETE_FAIL'), this.translate.instant('TOAST.ERROR')),
         });
       });
   }

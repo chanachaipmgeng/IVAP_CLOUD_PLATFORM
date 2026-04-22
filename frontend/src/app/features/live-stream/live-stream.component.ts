@@ -16,7 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Subject, Subscription, bufferTime, filter } from 'rxjs';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { PipelineResponse } from '../../core/models';
@@ -66,6 +66,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private wsService = inject(WebSocketService);
   private pipelineService = inject(PipelineService);
   private snackBar = inject(MatSnackBar);
+  private translate = inject(TranslateService);
 
   private eventsSub: Subscription | null = null;
   private eventSubject = new Subject<Record<string, unknown>>();
@@ -216,9 +217,9 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       this.pipelineService.stop(p.id).subscribe({
         next: (res) => {
            this.pipeline.set(res);
-           this.snackBar.open('Pipeline stop signal sent', 'Close', { duration: 3000 });
+           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_STOP_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 });
         },
-        error: (err) => this.snackBar.open(err.error?.detail || 'Failed to stop', 'Close', { duration: 3000 })
+        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 })
       });
     } else {
       this.pipelineService.start(p.id).subscribe({
@@ -226,9 +227,9 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
            this.pipeline.set(res);
            this.framesReceived.set(0);
            this.streamPending.set(true);
-           this.snackBar.open('Pipeline start signal sent', 'Close', { duration: 3000 });
+           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_START_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 });
         },
-        error: (err) => this.snackBar.open(err.error?.detail || 'Failed to start', 'Close', { duration: 3000 })
+        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 })
       });
     }
   }

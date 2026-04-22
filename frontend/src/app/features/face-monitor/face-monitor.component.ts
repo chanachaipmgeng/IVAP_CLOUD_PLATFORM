@@ -14,6 +14,7 @@ import { WebSocketService } from '../../core/services/websocket.service';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
+import { ToastrService } from 'ngx-toastr';
 
 const FACE_MODEL_TYPES = new Set(['insightface', 'face_recognition', 'face']);
 
@@ -60,6 +61,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
+  private toastr = inject(ToastrService);
   private document = inject(DOCUMENT);
 
   @ViewChild('faceMedia') faceMedia?: MediaPlayerComponent;
@@ -199,6 +201,9 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
           this.selectedPipeline = face[0].id;
         }
       },
+      error: (err) => {
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      }
     });
   }
 

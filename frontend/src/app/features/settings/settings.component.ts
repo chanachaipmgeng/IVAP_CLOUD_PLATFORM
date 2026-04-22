@@ -12,9 +12,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { SettingService } from '../../core/services/setting.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -42,6 +43,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
     MatChipsModule,
     MatTooltipModule,
     MatProgressSpinnerModule,
+    MatProgressBarModule,
     DatePipe,
     TranslateModule,
   ],
@@ -54,8 +56,10 @@ export class SettingsComponent implements OnInit {
   private apiKeyService = inject(ApiKeyService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   settings = signal<CompanySettingResponse | null>(null);
+  settingsLoading = signal(false);
   canManageApiKeys = signal(false);
   /** Which notification test channel is currently running, or null */
   testNotifying = signal<NotificationTestChannel | null>(null);
@@ -94,6 +98,7 @@ export class SettingsComponent implements OnInit {
       },
     });
 
+    this.settingsLoading.set(true);
     this.settingService.get().subscribe({
       next: (data) => {
         this.settings.set(data);
@@ -112,7 +117,11 @@ export class SettingsComponent implements OnInit {
         if (data.ai_default_config) {
           this.aiConfigForm.patchValue(data.ai_default_config as Record<string, number>);
         }
+        this.settingsLoading.set(false);
       },
+      error: () => {
+        this.settingsLoading.set(false);
+      }
     });
   }
 
@@ -134,7 +143,7 @@ export class SettingsComponent implements OnInit {
   createApiKey(): void {
     const name = this.newKeyForm.get('name')?.value?.trim();
     if (!name) {
-      this.toastr.warning('Enter a name for the key', 'API keys');
+      this.toastr.warning(this.translate.instant('TOAST.API_KEY_NAME_REQUIRED'), this.translate.instant('TOAST.API_KEY_TITLE'));
       return;
     }
     const scopesRaw = this.newKeyForm.get('scopesText')?.value?.trim();
@@ -151,7 +160,7 @@ export class SettingsComponent implements OnInit {
           data: created,
         });
       },
-      error: (err) => this.toastr.error(err.error?.detail || 'Create failed', 'Error'),
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.API_KEY_CREATE_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -160,9 +169,9 @@ export class SettingsComponent implements OnInit {
       .open(ConfirmDialogComponent, {
         ...APP_DIALOG_DEFAULTS,
         data: {
-          title: 'Revoke API key',
-          message: `Revoke "${row.name}"? Clients using this key will stop working.`,
-          confirmText: 'Revoke',
+          title: this.translate.instant('TOAST.API_KEY_REVOKE_CONFIRM_TITLE'),
+          message: this.translate.instant('TOAST.API_KEY_REVOKE_CONFIRM_MSG', { name: row.name }),
+          confirmText: this.translate.instant('TOAST.API_KEY_REVOKE_BTN'),
           color: 'warn',
           icon: 'warning',
         },
@@ -172,10 +181,10 @@ export class SettingsComponent implements OnInit {
         if (!ok) return;
         this.apiKeyService.revoke(row.id).subscribe({
           next: () => {
-            this.toastr.success('Key revoked', 'API keys');
+            this.toastr.success(this.translate.instant('TOAST.API_KEY_REVOKED'), this.translate.instant('TOAST.API_KEY_TITLE'));
             this.loadApiKeys();
           },
-          error: (err) => this.toastr.error(err.error?.detail || 'Revoke failed', 'Error'),
+          error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.API_KEY_REVOKE_FAIL'), this.translate.instant('TOAST.ERROR')),
         });
       });
   }
@@ -206,9 +215,9 @@ export class SettingsComponent implements OnInit {
     this.settingService.updateNotifications(data).subscribe({
       next: (res) => {
         this.settings.set(res);
-        this.toastr.success('Notification settings saved', 'Settings');
+        this.toastr.success(this.translate.instant('TOAST.SETTINGS_NOTIF_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE'));
       },
-      error: () => this.toastr.error('Failed to save notification settings', 'Error'),
+      error: () => this.toastr.error(this.translate.instant('TOAST.SETTINGS_NOTIF_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -218,8 +227,8 @@ export class SettingsComponent implements OnInit {
         ai_default_config: this.aiConfigForm.getRawValue(),
       })
       .subscribe({
-        next: () => this.toastr.success('AI config saved', 'Settings'),
-        error: () => this.toastr.error('Failed to save AI config', 'Error'),
+        next: () => this.toastr.success(this.translate.instant('TOAST.SETTINGS_AI_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE')),
+        error: () => this.toastr.error(this.translate.instant('TOAST.SETTINGS_AI_FAIL'), this.translate.instant('TOAST.ERROR')),
       });
   }
 

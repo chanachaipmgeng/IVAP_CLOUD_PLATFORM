@@ -25,7 +25,8 @@ import { EventResponse, PipelineResponse } from '../../core/models';
 import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from './event-detail-dialog.component';
-import { TranslateModule } from '@ngx-translate/core';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { TokenService } from '../../core/services/token.service';
 
@@ -57,6 +58,7 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     DatePipe,
     SlicePipe,
     TranslateModule,
+    MatProgressBarModule,
   ],
   templateUrl: './event-list.component.html',
 })
@@ -71,6 +73,7 @@ export class EventListComponent implements OnInit {
   private router = inject(Router);
   private wsService = inject(WebSocketService);
   private tokenService = inject(TokenService);
+  private translate = inject(TranslateService);
 
   /** มี query จาก Playback — ใช้แสดงแถบแจ้ง + ปุ่มล้าง */
   playbackQueryActive = signal(false);
@@ -82,6 +85,7 @@ export class EventListComponent implements OnInit {
   total = signal(0);
   currentSkip = 0;
   pageSize = 20;
+  loading = signal(false);
 
   viewMode = signal<'all' | 'faces'>('all');
   filterPipelineId = signal<string>('');
@@ -311,6 +315,7 @@ export class EventListComponent implements OnInit {
             end_date: endDate,
           });
 
+    this.loading.set(true);
     req.subscribe({
       next: (data) => {
         this.events.set(data.items);
@@ -318,8 +323,12 @@ export class EventListComponent implements OnInit {
         this.pendingNewCount.set(0);
         // ล้าง selection เมื่อโหลดข้อมูลใหม่
         this.selectedIds.set(new Set());
+        this.loading.set(false);
       },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load events', 'Error'),
+      error: (err: any) => {
+        this.loading.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 

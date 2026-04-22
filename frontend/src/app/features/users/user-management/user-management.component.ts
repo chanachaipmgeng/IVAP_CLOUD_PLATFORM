@@ -9,6 +9,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -45,6 +46,7 @@ export class UserManagementComponent implements OnInit {
   private exportService = inject(ExportService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
@@ -108,7 +110,7 @@ export class UserManagementComponent implements OnInit {
         this.users.set(data.items);
         this.total.set(data.total);
       },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load users', 'Error'),
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -120,8 +122,8 @@ export class UserManagementComponent implements OnInit {
   deactivateUser(id: string): void {
     if (!confirm('Are you sure you want to deactivate this user?')) return;
     this.userService.deactivate(id).subscribe({
-      next: () => { this.toastr.success('User deactivated', 'Success'); this.loadUsers(); },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to deactivate user', 'Error'),
+      next: () => { this.toastr.success(this.translate.instant('TOAST.USER_DEACTIVATED'), this.translate.instant('TOAST.SUCCESS')); this.loadUsers(); },
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.USER_DEACTIVATE_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -162,10 +164,10 @@ export class UserManagementComponent implements OnInit {
     }
     this.userService.clearFace(user.id).subscribe({
       next: () => {
-        this.toastr.success('Face enrollment cleared', 'Success');
+        this.toastr.success(this.translate.instant('TOAST.FACE_CLEARED'), this.translate.instant('TOAST.SUCCESS'));
         this.loadUsers();
       },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to clear face data', 'Error'),
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.FACE_CLEAR_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 

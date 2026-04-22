@@ -31,7 +31,7 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
     CameraStreamPreviewComponent,
   ],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? 'Edit Camera' : 'Add Camera' }}</h2>
+    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'CAMERAS.TITLE' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Camera Name</label>
@@ -124,10 +124,10 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
+      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
       <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        {{ saving() ? 'Saving...' : 'Save' }}
+        {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>
     </mat-dialog-actions>
   `,
@@ -256,11 +256,11 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
         this.previewStream.set(cam.stream_url);
         this.previewProtocol.set(cam.protocol);
         this.uploadingVod.set(false);
-        this.toastr.success('Video uploaded; camera uses file source.', 'Camera');
+        this.toastr.success(this.translate.instant('TOAST.VIDEO_UPLOADED'), this.translate.instant('TOAST.CAMERA_TITLE'));
       },
       error: (err: { error?: { detail?: string } }) => {
         this.uploadingVod.set(false);
-        this.toastr.error(err.error?.detail || 'Upload failed', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
     input.value = '';
@@ -313,12 +313,12 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
             });
           }
         }
-        this.toastr.success('Camera saved', 'Success');
+        this.toastr.success(this.translate.instant('TOAST.CAMERA_SAVED'), this.translate.instant('TOAST.SUCCESS'));
         this.dialogRef.close(result);
       },
       error: (err: { error?: { detail?: string } }) => {
         this.saving.set(false);
-        this.toastr.error(err.error?.detail || 'Failed', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
   }
