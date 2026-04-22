@@ -15,6 +15,7 @@ import redis.asyncio as aioredis
 from app.constants.playground_queue import PLAYGROUND_QUEUE_KEY, playground_result_key
 
 from worker.playground_runner import run_playground_inference_sync
+from worker.worker_activity import playground_job_enter, playground_job_exit
 
 logger = logging.getLogger(__name__)
 
@@ -71,25 +72,29 @@ async def process_playground_queue(redis_client: aioredis.Redis) -> None:
                 await redis_client.set(rkey, json.dumps(err_body).encode("utf-8"), ex=RESULT_TTL_SEC)
                 continue
 
+            playground_job_enter()
             try:
-                out = run_playground_inference_sync(
-                    image_bytes,
-                    str(task.get("algorithm_code", "yolov8")),
-                    float(task.get("confidence", 0.5)),
-                    task.get("model_path"),
-                )
-                await redis_client.set(rkey, json.dumps(out).encode("utf-8"), ex=RESULT_TTL_SEC)
-            except Exception as exc:
-                logger.exception("Playground inference failed job_id=%s", job_id)
-                err_body = {
-                    "detections": [],
-                    "annotated_image_url": None,
-                    "processing_time_ms": 0.0,
-                    "demo_mode": False,
-                    "demo_message": None,
-                    "error": str(exc),
-                }
-                await redis_client.set(rkey, json.dumps(err_body).encode("utf-8"), ex=RESULT_TTL_SEC)
+                try:
+                    out = run_playground_inference_sync(
+                        image_bytes,
+                        str(task.get("algorithm_code", "yolov8")),
+                        float(task.get("confidence", 0.5)),
+                        task.get("model_path"),
+                    )
+                    await redis_client.set(rkey, json.dumps(out).encode("utf-8"), ex=RESULT_TTL_SEC)
+                except Exception as exc:
+                    logger.exception("Playground inference failed job_id=%s", job_id)
+                    err_body = {
+                        "detections": [],
+                        "annotated_image_url": None,
+                        "processing_time_ms": 0.0,
+                        "demo_mode": False,
+                        "demo_message": None,
+                        "error": str(exc),
+                    }
+                    await redis_client.set(rkey, json.dumps(err_body).encode("utf-8"), ex=RESULT_TTL_SEC)
+            finally:
+                playground_job_exit()
 
         except asyncio.CancelledError:
             break

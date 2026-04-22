@@ -12,6 +12,7 @@ from app.core.queue_keys import FACE_ENROLL_QUEUE_KEY
 from worker.config import get_worker_settings
 from worker.face_matcher import _get_pool
 from worker.model_cache import acquire_face
+from worker.worker_activity import face_enroll_job_enter, face_enroll_job_exit
 
 logger = logging.getLogger(__name__)
 
@@ -105,13 +106,17 @@ async def process_face_enroll_tasks(redis_client: aioredis.Redis) -> None:
                 logger.error("Invalid JSON on face enroll queue: %s", payload[:200])
                 continue
 
-            await loop.run_in_executor(
-                None,
-                process_face_enroll_sync,
-                task,
-                settings.DATABASE_URL,
-                settings.WORKER_DEVICE,
-            )
+            face_enroll_job_enter()
+            try:
+                await loop.run_in_executor(
+                    None,
+                    process_face_enroll_sync,
+                    task,
+                    settings.DATABASE_URL,
+                    settings.WORKER_DEVICE,
+                )
+            finally:
+                face_enroll_job_exit()
         except asyncio.CancelledError:
             break
         except Exception:

@@ -168,3 +168,60 @@ def release_warmup_holds() -> None:
             rel()
         except Exception:
             logger.exception("Warmup release failed")
+
+
+def evict_all_cached_models() -> int:
+    """Unload และลบทุก entry ในแคช YOLO/InsightFace (ใช้เมื่อไม่มี pipeline/preview ที่ยังถือโมเดลอยู่)."""
+    removed = 0
+    with _lock:
+        for key, ent in list(_yolo_entries.items()):
+            try:
+                ent.model.unload()
+            except Exception:
+                logger.exception("model_cache YOLO unload during evict key=%s", key)
+            del _yolo_entries[key]
+            removed += 1
+        for key, ent in list(_face_entries.items()):
+            try:
+                ent.raw.unload()
+            except Exception:
+                logger.exception("model_cache face unload during evict key=%s", key)
+            del _face_entries[key]
+            removed += 1
+    if removed:
+        logger.info("model_cache evicted %d cached model entries", removed)
+    return removed
+
+
+def hot_reload_models_if_idle(
+    settings: WorkerSettings,
+    *,
+    active_pipelines: int,
+    active_previews: int,
+    active_face_enroll_jobs: int = 0,
+    active_playground_jobs: int = 0,
+) -> str:
+    """ล้างแคชแล้ว warm ใหม่ — ข้ามถ้ายังมี pipeline / preview / enroll / playground ที่อาจถือโมเดลอยู่."""
+    if active_pipelines > 0:
+        logger.warning("hot_reload_models skipped: active_pipelines=%d", active_pipelines)
+        return "skipped_pipelines"
+    if active_previews > 0:
+        logger.warning("hot_reload_models skipped: active_previews=%d", active_previews)
+        return "skipped_previews"
+    if active_face_enroll_jobs > 0:
+        logger.warning(
+            "hot_reload_models skipped: active_face_enroll_jobs=%d",
+            active_face_enroll_jobs,
+        )
+        return "skipped_face_enroll"
+    if active_playground_jobs > 0:
+        logger.warning(
+            "hot_reload_models skipped: active_playground_jobs=%d",
+            active_playground_jobs,
+        )
+        return "skipped_playground"
+    release_warmup_holds()
+    evict_all_cached_models()
+    if (settings.WORKER_MODEL_WARMUP or "").strip():
+        warm_models_on_startup(settings)
+    return "reloaded"

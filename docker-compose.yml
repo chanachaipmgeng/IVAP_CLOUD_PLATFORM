@@ -76,6 +76,7 @@ services:
       NO_ALBUMENTATIONS_UPDATE: "1"
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      WORKER_HEALTHCHECK_STRICT: "1"
     deploy:
       resources:
         reservations:
@@ -103,9 +104,14 @@ services:
       - insightface_models:/app/.insightface
       # น้ำหนัก YOLO nano ค่าเริ่มต้น (warmup + pipeline ใช้ path เดียวกัน)
       - yolo_weights:/app/.cache/yolo
+    healthcheck:
+      test: ["CMD", "python", "-m", "worker.healthcheck"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 180s
     restart: unless-stopped
 
-  # ── Database (PostgreSQL + pgvector) ──
   postgres:
     image: pgvector/pgvector:pg16
     environment:
@@ -177,6 +183,12 @@ services:
       - ./backend/app:/app/app
       - ./models:/app/models_store
       - datasets:/app/datasets
+    healthcheck:
+      test: ["CMD", "python", "-m", "worker.healthcheck"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 120s
     restart: unless-stopped
 
   # ── Database Init (run once) ──
