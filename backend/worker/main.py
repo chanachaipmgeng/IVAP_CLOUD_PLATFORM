@@ -8,12 +8,19 @@ import time
 
 import redis.asyncio as aioredis
 
-from worker.config import get_worker_settings
-from worker.model_cache import release_warmup_holds, warm_models_on_startup
+from app.core.worker_redis_keys import WORKER_CONTROL_CHANNEL, worker_reload_result_key
+
+from worker.config import WorkerSettings, get_worker_settings
+from worker.model_cache import (
+    hot_reload_models_if_idle,
+    release_warmup_holds,
+    warm_models_on_startup,
+)
 from worker.face_enroll_consumer import process_face_enroll_tasks
 from worker.playground_consumer import process_playground_queue
 from worker.camera_preview_runner import run_camera_preview
 from worker.pipeline_runner import run_pipeline
+from worker.worker_activity import ml_background_jobs
 
 logging.basicConfig(
     level=logging.INFO,
@@ -37,10 +44,13 @@ async def heartbeat_task(redis_client: aioredis.Redis) -> None:
     logger.info("Starting heartbeat task for worker %s", WORKER_ID)
     while True:
         try:
+            bg = ml_background_jobs()
             stats: dict = {
                 "worker_id": WORKER_ID,
                 "active_pipelines": len(active_pipelines),
                 "active_previews": len(active_previews),
+                "active_face_enroll_jobs": bg["face_enroll"],
+                "active_playground_jobs": bg["playground"],
                 "timestamp": time.time(),
             }
             try:
@@ -71,6 +81,61 @@ async def heartbeat_task(redis_client: aioredis.Redis) -> None:
         except Exception:
             logger.exception("Error in heartbeat task")
             await asyncio.sleep(10)
+
+
+async def control_listener(redis_client: aioredis.Redis, settings: WorkerSettings) -> None:
+    """รับคำสั่งจาก Redis pub/sub (เช่น reload โมเดล) โดยไม่แตะแคชขณะมี pipeline/preview รันอยู่."""
+    pubsub = redis_client.pubsub()
+    await pubsub.subscribe(WORKER_CONTROL_CHANNEL)
+    logger.info("Worker control listener subscribed to %s", WORKER_CONTROL_CHANNEL)
+    try:
+        async for message in pubsub.listen():
+            if message.get("type") != "message":
+                continue
+            raw = message.get("data")
+            if raw is None:
+                continue
+            s = raw.decode() if isinstance(raw, bytes) else raw
+            try:
+                data = json.loads(s)
+                action = data.get("action")
+            except json.JSONDecodeError:
+                action = None
+            if action != "reload_models":
+                continue
+            bg = ml_background_jobs()
+            result = await asyncio.to_thread(
+                hot_reload_models_if_idle,
+                settings,
+                active_pipelines=len(active_pipelines),
+                active_previews=len(active_previews),
+                active_face_enroll_jobs=bg["face_enroll"],
+                active_playground_jobs=bg["playground"],
+            )
+            logger.info("worker_control reload_models result=%s", result)
+            try:
+                payload = json.dumps(
+                    {"worker_id": WORKER_ID, "result": result, "timestamp": time.time()},
+                    separators=(",", ":"),
+                )
+                await redis_client.set(
+                    worker_reload_result_key(WORKER_ID),
+                    payload.encode("utf-8"),
+                    ex=120,
+                )
+            except Exception:
+                logger.exception("Failed to write worker_reload_result to Redis")
+    except asyncio.CancelledError:
+        raise
+    finally:
+        try:
+            await pubsub.unsubscribe(WORKER_CONTROL_CHANNEL)
+        except Exception:
+            logger.exception("control_listener unsubscribe failed")
+        try:
+            await pubsub.close()
+        except Exception:
+            logger.exception("control_listener pubsub close failed")
 
 
 async def handle_start(task: dict, redis_client: aioredis.Redis) -> None:
@@ -267,6 +332,7 @@ async def main() -> None:
     heartbeat = asyncio.create_task(heartbeat_task(redis_client))
     face_enroll = asyncio.create_task(process_face_enroll_tasks(redis_client))
     playground_q = asyncio.create_task(process_playground_queue(redis_client))
+    control = asyncio.create_task(control_listener(redis_client, settings))
 
     await shutdown_event.wait()
 
@@ -274,8 +340,16 @@ async def main() -> None:
     heartbeat.cancel()
     face_enroll.cancel()
     playground_q.cancel()
+    control.cancel()
     try:
-        await asyncio.gather(task, heartbeat, face_enroll, playground_q, return_exceptions=True)
+        await asyncio.gather(
+            task,
+            heartbeat,
+            face_enroll,
+            playground_q,
+            control,
+            return_exceptions=True,
+        )
     except asyncio.CancelledError:
         pass
 

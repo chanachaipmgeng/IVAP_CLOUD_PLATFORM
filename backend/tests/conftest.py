@@ -161,7 +161,9 @@ class _FakeRedis:
         return True
 
     async def publish(self, channel, message):
-        pass
+        ch = channel.decode("utf-8") if isinstance(channel, bytes) else str(channel)
+        self._data.setdefault(f"_pub:{ch}", []).append(message)
+        return 1
 
     async def lpush(self, key, *values):
         lst = self._data.setdefault(key, [])
