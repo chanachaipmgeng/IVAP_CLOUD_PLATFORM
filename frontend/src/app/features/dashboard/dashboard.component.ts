@@ -16,6 +16,7 @@ import { EventService } from '../../core/services/event.service';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { DetectionAlertService } from '../../core/services/detection-alert.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
@@ -57,8 +58,8 @@ export class DashboardComponent implements OnInit {
   private chartTheme = inject(ChartThemeService);
   private translate = inject(TranslateService);
   private toastr = inject(ToastrService);
+  private detectionAlert = inject(DetectionAlertService);
 
-  private alertSound: HTMLAudioElement | null = null;
 
   /** Toasts + sound on new detection events (persisted). */
   detectionAlertsEnabled = signal(true);
@@ -113,15 +114,12 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void {
     try {
       const raw = localStorage.getItem(DASH_DETECTION_ALERTS_KEY);
-      if (raw === '0') this.detectionAlertsEnabled.set(false);
+      if (raw === '0') {
+        this.detectionAlertsEnabled.set(false);
+        this.detectionAlert.setMuted(true);
+      }
     } catch {
       /* ignore */
-    }
-    try {
-      this.alertSound = new Audio('assets/sounds/alert.mp3');
-      this.alertSound.volume = 0.45;
-    } catch {
-      this.alertSound = null;
     }
 
     this.loadData(true);
@@ -180,6 +178,7 @@ export class DashboardComponent implements OnInit {
   toggleDetectionAlerts(): void {
     const next = !this.detectionAlertsEnabled();
     this.detectionAlertsEnabled.set(next);
+    this.detectionAlert.setMuted(!next);
     try {
       localStorage.setItem(DASH_DETECTION_ALERTS_KEY, next ? '1' : '0');
     } catch {
@@ -340,11 +339,6 @@ export class DashboardComponent implements OnInit {
       this.translate.instant('DASHBOARD.ALERT_DETECTION_TITLE'),
       { timeOut: 5500, progressBar: true },
     );
-    try {
-      void this.alertSound?.play();
-    } catch {
-      /* autoplay blocked */
-    }
   }
 
   private buildPipelineChart(data: { status: string; count: number }[]): void {

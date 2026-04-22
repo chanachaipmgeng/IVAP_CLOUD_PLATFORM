@@ -10,6 +10,10 @@
     </button>
   </div>
 
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
+  }
+
   <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
     <table mat-table [dataSource]="locations()" class="w-full">
       <ng-container matColumnDef="name">

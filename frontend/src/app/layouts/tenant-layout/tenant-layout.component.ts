@@ -15,11 +15,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FeatureFlagsService } from '../../core/services/feature-flags.service';
 import { EventService } from '../../core/services/event.service';
-import { WebSocketService } from '../../core/services/websocket.service';
+import { DetectionAlertService } from '../../core/services/detection-alert.service';
 import { UserResponse } from '../../core/models';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
 
@@ -59,20 +59,14 @@ export class TenantLayoutComponent implements OnInit {
   private authService = inject(AuthService);
   private featureFlags = inject(FeatureFlagsService);
   private eventService = inject(EventService);
-  private wsService = inject(WebSocketService);
-  private toastr = inject(ToastrService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
   private contexts = inject(ChildrenOutletContexts);
-  private alertSound: HTMLAudioElement | null = null;
+  detectionAlert = inject(DetectionAlertService);
 
   currentUser = signal<UserResponse | null>(null);
-  pendingAlarmCount = signal(0);
   isMobileMenuOpen = signal(false);
   isDesktopCollapsed = signal(false);
-  /** Dedupe rapid duplicate WS payloads (same pipeline + time + type). */
-  private readonly recentToastKeys: string[] = [];
-  private readonly recentToastMax = 64;
 
   private readonly allNavGroups: TenantNavGroup[] = [
     {
@@ -144,60 +138,8 @@ export class TenantLayoutComponent implements OnInit {
       next: (user) => this.currentUser.set(user),
     });
 
-    this.eventService.getPendingCount().subscribe({
-      next: (res) => this.pendingAlarmCount.set(res.count),
-    });
-
-    try {
-      this.alertSound = new Audio('assets/sounds/alert.mp3');
-      this.alertSound.volume = 0.5;
-    } catch {
-      /* audio not available */
-    }
-
-    this.wsService
-      .connectEvents()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (event) => {
-          const eventType = (event['event_type'] as string) || '';
-          if (eventType.startsWith('PIPELINE_')) {
-            return;
-          }
-
-          const status = event['status'] as string;
-          if (status && status !== 'pending') return;
-
-          const dedupeKey = `${event['pipeline_id'] ?? ''}|${event['timestamp'] ?? ''}|${eventType}`;
-          if (this.recentToastKeys.includes(dedupeKey)) {
-            return;
-          }
-          this.recentToastKeys.push(dedupeKey);
-          if (this.recentToastKeys.length > this.recentToastMax) {
-            this.recentToastKeys.shift();
-          }
-
-          this.pendingAlarmCount.update((c) => c + 1);
-
-          if (this.router.url.includes('/app/video-wall')) {
-            return;
-          }
-
-          const confidence = event['confidence'] as number;
-          const confStr = confidence != null ? ` (${(confidence * 100).toFixed(0)}%)` : '';
-
-          this.toastr.warning(`${eventType || 'Detection'}${confStr}`, 'AI Detection Alert', {
-            timeOut: 6000,
-            progressBar: true,
-          });
-
-          try {
-            this.alertSound?.play();
-          } catch {
-            /* blocked by browser */
-          }
-        },
-      });
+    // Initialize global detection alert service
+    this.detectionAlert.init();
   }
 
   showAiStudioLabel(group: TenantNavGroup, index: number, item: TenantNavItem): boolean {

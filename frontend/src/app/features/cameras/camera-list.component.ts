@@ -15,6 +15,7 @@ import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraService, CameraPingResult } from '../../core/services/camera.service';
 import { TokenService } from '../../core/services/token.service';
@@ -48,6 +49,7 @@ export class CameraListComponent implements OnInit {
   private tokenService = inject(TokenService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   private router = inject(Router);
   cameras = signal<CameraResponse[]>([]);
   cameraSearchQuery = signal('');
@@ -103,7 +105,7 @@ export class CameraListComponent implements OnInit {
         // reset ping status เมื่อโหลด cameras ใหม่
         this.cameraStatus.set(new Map());
       },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load cameras', 'Error'),
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.CAMERA_LOAD_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -207,8 +209,8 @@ export class CameraListComponent implements OnInit {
   deleteCamera(id: string): void {
     if (!confirm('Are you sure you want to delete this camera?')) return;
     this.cameraService.delete(id).subscribe({
-      next: () => { this.toastr.success('Camera deleted', 'Success'); this.loadCameras(); },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to delete camera', 'Error'),
+      next: () => { this.toastr.success(this.translate.instant('TOAST.CAMERA_DELETED'), this.translate.instant('TOAST.SUCCESS')); this.loadCameras(); },
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.CAMERA_DELETE_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 }

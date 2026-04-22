@@ -8,6 +8,7 @@ import { MatTabsModule, MatTabChangeEvent } from '@angular/material/tabs';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin, Observable, Subject } from 'rxjs';
 import { WebcamImage, WebcamModule } from 'ngx-webcam';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -30,6 +31,7 @@ type PlaygroundInputTab = 'image' | 'video' | 'webcam';
     MatTabsModule,
     WebcamModule,
     MediaPlayerComponent,
+    TranslateModule,
   ],
   templateUrl: './playground.component.html',
 })
@@ -42,6 +44,7 @@ export class PlaygroundComponent implements OnInit {
   private aiModelService = inject(AIModelService);
   private authService = inject(AuthService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   inputTab = signal<PlaygroundInputTab>('image');
   selectedFile = signal<File | null>(null);
@@ -68,10 +71,10 @@ export class PlaygroundComponent implements OnInit {
       next: ({ me }) => {
         this.aiModelService.listForCompany(me.company_id ?? undefined).subscribe({
           next: (m) => this.aiModels.set(m),
-          error: (err) => this.toastr.error(err.error?.detail || 'Failed to load models', 'Error'),
+          error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
         });
       },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load user', 'Error'),
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -142,7 +145,7 @@ export class PlaygroundComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.toastr.error(err.error?.detail || 'Inference failed', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
   }

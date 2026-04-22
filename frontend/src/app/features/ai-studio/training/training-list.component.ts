@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,6 +33,7 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   private studioService = inject(AIStudioService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   private pollInterval: ReturnType<typeof setInterval> | null = null;
 
   jobs = signal<TrainingJobResponse[]>([]);
@@ -50,7 +51,7 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   loadJobs(): void {
     this.studioService.listTrainingJobs().subscribe({
       next: (data) => this.jobs.set(data),
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load jobs', 'Error'),
+      error: (err: any) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -61,8 +62,8 @@ export class TrainingListComponent implements OnInit, OnDestroy {
 
   cancelJob(id: string): void {
     this.studioService.cancelTrainingJob(id).subscribe({
-      next: () => { this.toastr.success('Job cancelled', 'Success'); this.loadJobs(); },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to cancel', 'Error'),
+      next: () => { this.toastr.success(this.translate.instant('TOAST.TRAINING_CANCELLED'), this.translate.instant('TOAST.SUCCESS')); this.loadJobs(); },
+      error: (err: any) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.TRAINING_CANCEL_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 

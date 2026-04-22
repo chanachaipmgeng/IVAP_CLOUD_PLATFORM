@@ -13,6 +13,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { CompanyService } from '../../../core/services/company.service';
 import { SuperadminPlatformService } from '../../../core/services/superadmin-platform.service';
@@ -46,6 +47,7 @@ export class PlatformUsersComponent implements OnInit {
   private userService = inject(UserService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   private router = inject(Router);
 
   companies = signal<CompanyResponse[]>([]);
@@ -75,7 +77,7 @@ export class PlatformUsersComponent implements OnInit {
     this.companyService.list({ skip: 0, limit: 500 }).subscribe({
       next: (c) => this.companies.set(c),
       error: (err) =>
-        this.toastr.error(err.error?.detail || 'Failed to load companies', 'Error'),
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
     });
     this.fetch();
   }
@@ -99,7 +101,7 @@ export class PlatformUsersComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
-          this.toastr.error(err.error?.detail || 'Failed to load users', 'Error');
+          this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
         },
       });
   }
@@ -126,7 +128,7 @@ export class PlatformUsersComponent implements OnInit {
       this.filterForm.getRawValue().company_id?.trim() ||
       null;
     if (!user && !companyId) {
-      this.toastr.warning('เลือกบริษัทในตัวกรองก่อน แล้วค่อยเพิ่มผู้ใช้ในบริษัทนั้น', 'ต้องระบุบริษัท');
+      this.toastr.warning(this.translate.instant('SUPERADMIN.COMPANY_FILTER_WARN'));
       return;
     }
     const data: UserDialogData = { user: user ?? null, companyId };
@@ -167,11 +169,11 @@ export class PlatformUsersComponent implements OnInit {
     }
     this.userService.clearFace(user.id).subscribe({
       next: () => {
-        this.toastr.success('Face enrollment cleared', 'Success');
+        this.toastr.success(this.translate.instant('TOAST.FACE_CLEARED'), this.translate.instant('TOAST.SUCCESS'));
         this.fetch();
       },
       error: (err) =>
-        this.toastr.error(err.error?.detail || 'Failed to clear face data', 'Error'),
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.FACE_CLEAR_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
@@ -179,11 +181,11 @@ export class PlatformUsersComponent implements OnInit {
     if (!confirm('Are you sure you want to deactivate this user?')) return;
     this.userService.deactivate(id).subscribe({
       next: () => {
-        this.toastr.success('User deactivated', 'Success');
+        this.toastr.success(this.translate.instant('TOAST.USER_DEACTIVATED'), this.translate.instant('TOAST.SUCCESS'));
         this.fetch();
       },
       error: (err) =>
-        this.toastr.error(err.error?.detail || 'Failed to deactivate user', 'Error'),
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.USER_DEACTIVATE_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 

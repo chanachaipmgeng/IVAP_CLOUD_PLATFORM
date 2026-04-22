@@ -4,6 +4,10 @@
     <p class="text-sm mt-1" style="color: var(--text-muted);">Configure notifications and AI detection parameters</p>
   </div>
 
+  @if (settingsLoading()) {
+    <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
+  }
+
   <div class="rounded-xl cyber-border overflow-hidden" style="background: var(--bg-card);">
     <mat-tab-group>
       <!-- Notifications Tab -->
@@ -229,7 +233,7 @@
                 <tr mat-row *matRowDef="let row; columns: apiKeyColumns;"></tr>
               </table>
               @if (apiKeysLoading()) {
-                <p class="text-xs text-center py-4" style="color: var(--text-muted);">Loading…</p>
+                <mat-progress-bar mode="indeterminate"></mat-progress-bar>
               } @else if (!apiKeys().length) {
                 <p class="text-xs text-center py-6" style="color: var(--text-muted);">No API keys yet</p>
               }

@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
 import { UserResponse } from '../../core/models';
@@ -28,7 +28,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
   template: `
     <h2 mat-dialog-title class="flex items-center gap-2">
       <mat-icon style="color: var(--accent-purple);">face</mat-icon>
-      ลงทะเบียนใบหน้า — {{ data.full_name }}
+      {{ 'USERS.FACE_ENROLL_TITLE' | translate }} — {{ data.full_name }}
     </h2>
 
     <mat-dialog-content class="!min-w-[500px]">
@@ -40,7 +40,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
       </p>
       <mat-tab-group (selectedIndexChange)="onTabChange($event)">
         <!-- Tab 1: Upload -->
-        <mat-tab label="อัปโหลดรูปภาพ">
+        <mat-tab label="{{ 'USERS.FACE_ENROLL_TAB_UPLOAD' | translate }}">
           <div class="py-4">
             <div
               class="border-2 border-dashed border-gray-600 rounded-xl p-8 text-center transition-colors cursor-pointer hover:border-cyan-500"
@@ -49,8 +49,8 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
 
               @if (!previewUrl()) {
                 <mat-icon class="!text-5xl text-gray-500 mb-2">cloud_upload</mat-icon>
-                <p class="text-gray-400">คลิกเพื่อเลือกรูปภาพใบหน้า</p>
-                <p class="text-xs text-gray-500 mt-1">รองรับ JPEG, PNG, WebP (ไม่เกิน 10MB)</p>
+                <p class="text-gray-400">{{ 'USERS.FACE_ENROLL_UPLOAD_HINT' | translate }}</p>
+                <p class="text-xs text-gray-500 mt-1">{{ 'USERS.FACE_ENROLL_UPLOAD_LIMITS' | translate }}</p>
               } @else {
                 <img [src]="previewUrl()" alt="preview" class="max-h-64 mx-auto rounded-lg" />
               }
@@ -59,7 +59,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
         </mat-tab>
 
         <!-- Tab 2: Webcam -->
-        <mat-tab label="ถ่ายรูปผ่านกล้อง">
+        <mat-tab label="{{ 'USERS.FACE_ENROLL_TAB_CAMERA' | translate }}">
           <div class="py-4 flex flex-col items-center gap-4">
             <div class="relative w-80 h-60 bg-gray-900 rounded-xl overflow-hidden">
               <app-media-player
@@ -82,14 +82,14 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
 
             @if (!capturedUrl()) {
               <button mat-flat-button color="primary" (click)="capturePhoto()" [disabled]="!cameraReady()">
-                <mat-icon>photo_camera</mat-icon> ถ่ายรูป
+                <mat-icon>photo_camera</mat-icon> {{ 'USERS.FACE_ENROLL_BTN_CAPTURE' | translate }}
               </button>
             } @else {
               <div class="flex flex-col items-center gap-2">
                 <img [src]="capturedUrl()" alt="captured" class="max-h-48 rounded-lg" />
                 <div class="flex gap-2">
                   <button mat-stroked-button (click)="retakePhoto()">
-                    <mat-icon>refresh</mat-icon> ถ่ายใหม่
+                    <mat-icon>refresh</mat-icon> {{ 'USERS.FACE_ENROLL_BTN_RETAKE' | translate }}
                   </button>
                 </div>
               </div>
@@ -100,19 +100,19 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
 
       @if (saving()) {
         <mat-progress-bar mode="indeterminate" class="mt-2"></mat-progress-bar>
-        <p class="text-xs text-gray-400 text-center mt-1">กำลังสกัดเวกเตอร์ใบหน้า...</p>
+        <p class="text-xs text-gray-400 text-center mt-1">{{ 'USERS.FACE_ENROLL_EXTRACTING' | translate }}</p>
       }
     </mat-dialog-content>
 
     <mat-dialog-actions align="end" class="!flex !flex-wrap !justify-between !gap-2 !items-center">
       <button mat-stroked-button type="button" (click)="openFullPage()" class="!rounded-lg">
         <mat-icon class="!align-middle !text-lg">open_in_new</mat-icon>
-        เปิดหน้าเต็ม (กล้อง ngx-webcam)
+        {{ 'USERS.FACE_ENROLL_BTN_FULLPAGE' | translate }}
       </button>
       <div class="flex flex-wrap gap-2 justify-end">
-        <button mat-button (click)="close()">ยกเลิก</button>
+        <button mat-button (click)="close()">{{ 'COMMON.CANCEL' | translate }}</button>
         <button mat-flat-button color="primary" [disabled]="!canSave() || saving()" (click)="save()">
-          <mat-icon>check</mat-icon> ลงทะเบียน
+          <mat-icon>check</mat-icon> {{ 'USERS.FACE_ENROLL_BTN_SUBMIT' | translate }}
         </button>
       </div>
     </mat-dialog-actions>
@@ -127,6 +127,7 @@ export class FaceEnrollDialogComponent {
   private toastr = inject(ToastrService);
   private router = inject(Router);
   private tokenService = inject(TokenService);
+  private translate = inject(TranslateService);
 
   @ViewChild('enrollVideo') enrollVideo?: MediaPlayerComponent;
   @ViewChild('canvasEl') canvasRef!: ElementRef<HTMLCanvasElement>;
@@ -175,8 +176,8 @@ export class FaceEnrollDialogComponent {
         el.srcObject = this.stream;
       }
       this.cameraReady.set(true);
-    } catch {
-      this.toastr.error('ไม่สามารถเข้าถึงกล้องได้', 'Error');
+    } catch (err: any) {
+      this.toastr.error(this.translate.instant('USERS.CAMERA_ERROR'), this.translate.instant('TOAST.ERROR'));
     }
   }
 
@@ -223,18 +224,17 @@ export class FaceEnrollDialogComponent {
         this.saving.set(false);
         if (resp.status === 202) {
           this.toastr.info(
-            resp.body?.message ??
-              'ส่งคิวไปยัง AI Worker แล้ว การลงทะเบียนจะเสร็จในไม่กี่วินาที กรุณารีเฟรชรายการผู้ใช้เพื่อดูสถานะ',
-            'กำลังประมวลผล',
+            resp.body?.message ?? this.translate.instant('USERS.FACE_ENROLL_QUEUED'),
+            this.translate.instant('USERS.FACE_ENROLL_PROCESSING')
           );
         } else {
-          this.toastr.success('ลงทะเบียนใบหน้าสำเร็จ', 'สำเร็จ');
+          this.toastr.success(this.translate.instant('TOAST.FACE_ENROLLED'), this.translate.instant('TOAST.SUCCESS'));
         }
         this.dialogRef.close(true);
       },
-      error: (err) => {
+      error: (err: any) => {
         this.saving.set(false);
-        this.toastr.error(err.error?.detail || 'ลงทะเบียนใบหน้าล้มเหลว', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.FACE_ENROLL_FAIL'), this.translate.instant('TOAST.ERROR'));
       },
     });
   }

@@ -28,13 +28,16 @@ export class PipelineService {
 
   /** Paginated list — คืน PipelineListResponse พร้อม total count */
   listPaged(
-    opts?: { companyId?: string; skip?: number; limit?: number; q?: string },
+    opts?: { companyId?: string; skip?: number; limit?: number; q?: string; status?: string; sort_by?: string; sort_dir?: string },
   ): Observable<PipelineListResponse> {
     let params = new HttpParams();
     if (opts?.companyId) params = params.set('company_id', opts.companyId);
     if (opts?.skip != null) params = params.set('skip', String(opts.skip));
     if (opts?.limit != null) params = params.set('limit', String(opts.limit));
     if (opts?.q) params = params.set('q', opts.q);
+    if (opts?.status) params = params.set('status', opts.status);
+    if (opts?.sort_by) params = params.set('sort_by', opts.sort_by);
+    if (opts?.sort_dir) params = params.set('sort_dir', opts.sort_dir);
     return this.http.get<PipelineListResponse>(this.baseUrl, { params });
   }
 

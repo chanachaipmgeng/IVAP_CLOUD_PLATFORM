@@ -7,6 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { CompanyService } from '../../../core/services/company.service';
 import { AIModelResponse, AIModelStatsResponse, CompanyResponse } from '../../../core/models';
@@ -118,6 +119,7 @@ export class AIModelDialogComponent implements OnInit {
   private companyService = inject(CompanyService);
   private dialogRef = inject(MatDialogRef<AIModelDialogComponent>);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   data: AIModelResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
   stats = signal<AIModelStatsResponse | null>(null);
@@ -169,12 +171,12 @@ export class AIModelDialogComponent implements OnInit {
         })
         .subscribe({
           next: () => {
-            this.toastr.success('Model updated', 'Success');
+            this.toastr.success(this.translate.instant('TOAST.SUCCESS'), this.translate.instant('TOAST.SUCCESS'));
             this.dialogRef.close(true);
           },
           error: (err: { error?: { detail?: string } }) => {
             this.saving.set(false);
-            this.toastr.error(err.error?.detail || 'Failed to save model', 'Error');
+            this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
           },
         });
       return;
@@ -199,7 +201,7 @@ export class AIModelDialogComponent implements OnInit {
         },
         error: (err: { error?: { detail?: string } }) => {
           this.saving.set(false);
-          this.toastr.error(err.error?.detail || 'Failed to save model', 'Error');
+          this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
         },
       });
   }

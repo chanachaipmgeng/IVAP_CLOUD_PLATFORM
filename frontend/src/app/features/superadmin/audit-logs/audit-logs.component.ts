@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   AuditLogEntry,
   SuperadminPlatformService,
@@ -32,6 +33,7 @@ export class AuditLogsComponent implements OnInit {
   private platform = inject(SuperadminPlatformService);
   private fb = inject(FormBuilder);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   filterForm = this.fb.group({
     company_id: [''],
@@ -78,7 +80,7 @@ export class AuditLogsComponent implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
-          this.toastr.error(err.error?.detail || 'Failed to load audit logs', 'Error');
+          this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
           this.loading.set(false);
         },
       });
