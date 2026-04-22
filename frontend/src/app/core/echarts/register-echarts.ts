@@ -1,12 +1,13 @@
 /**
  * ECharts แบบ modular (tree-shake) + chunk เดียวสำหรับ dynamic import จาก ngx-echarts
- * ใช้เฉพาะ Bar / Line / Pie ตาม dashboard + analytics
+ * ใช้ Bar / Line / Pie / Radar ตาม dashboard + analytics
  */
 import * as echarts from 'echarts/core';
-import { BarChart, LineChart, PieChart } from 'echarts/charts';
+import { BarChart, LineChart, PieChart, RadarChart } from 'echarts/charts';
 import {
   DatasetComponent,
   GridComponent,
+  RadarComponent,
   TitleComponent,
   TooltipComponent,
   TransformComponent,
@@ -20,9 +21,11 @@ echarts.use([
   TitleComponent,
   DatasetComponent,
   TransformComponent,
+  RadarComponent,
   BarChart,
   LineChart,
   PieChart,
+  RadarChart,
   LabelLayout,
   UniversalTransition,
   CanvasRenderer,

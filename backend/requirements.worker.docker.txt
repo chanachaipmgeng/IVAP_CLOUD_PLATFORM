@@ -21,6 +21,7 @@ pgvector==0.3.6
 
 # Config
 pydantic-settings==2.7.1
+psutil==6.1.1
 
 # Sync DB driver for face-matcher vector search
 psycopg2-binary==2.9.10

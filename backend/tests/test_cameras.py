@@ -295,3 +295,100 @@ async def test_restore_browser_feed_meta_when_redis_missing(
     assert meta is not None
     assert meta["company_id"] == str(test_company.id)
     assert meta["camera_id"] == str(cam.id)
+
+
+@pytest.mark.asyncio
+async def test_get_camera_recordings_empty(
+    client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("CLIPS_DIR", str(tmp_path))
+    headers = get_auth_headers(superadmin_user)
+    create = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "Rec Cam",
+            "stream_url": "rtsp://127.0.0.1/x",
+            "protocol": "rtsp",
+            "company_id": str(test_company.id),
+        },
+    )
+    assert create.status_code == 201
+    cid = create.json()["id"]
+    resp = await client.get(
+        f"/api/v1/cameras/{cid}/recordings",
+        headers=headers,
+        params={
+            "date": "2024-06-15",
+            "start_date": "2024-06-15T00:00:00+00:00",
+            "end_date": "2024-06-16T00:00:00+00:00",
+            "company_id": str(test_company.id),
+            "skip": 0,
+            "limit": 20,
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total"] == 0
+    assert data["items"] == []
+
+
+@pytest.mark.asyncio
+async def test_get_camera_recordings_pagination_and_page_cache(
+    client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("CLIPS_DIR", str(tmp_path))
+    headers = get_auth_headers(superadmin_user)
+    create = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "Rec Cam 2",
+            "stream_url": "rtsp://127.0.0.1/y",
+            "protocol": "rtsp",
+            "company_id": str(test_company.id),
+        },
+    )
+    assert create.status_code == 201
+    cid = create.json()["id"]
+    date_str = "2024-06-15"
+    day_dir = tmp_path / str(cid) / date_str
+    day_dir.mkdir(parents=True)
+    for name in ("00_00_01.mp4", "00_00_02.mp4", "00_00_03.mp4"):
+        (day_dir / name).write_bytes(b"x")
+
+    base = {
+        "date": date_str,
+        "start_date": "2024-06-15T00:00:00+00:00",
+        "end_date": "2024-06-16T00:00:00+00:00",
+        "company_id": str(test_company.id),
+    }
+
+    r1 = await client.get(
+        f"/api/v1/cameras/{cid}/recordings",
+        headers=headers,
+        params={**base, "skip": 0, "limit": 2},
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["total"] == 3
+    assert len(d1["items"]) == 2
+
+    r1b = await client.get(
+        f"/api/v1/cameras/{cid}/recordings",
+        headers=headers,
+        params={**base, "skip": 0, "limit": 2},
+    )
+    assert r1b.status_code == 200
+    assert r1b.json() == d1
+
+    r2 = await client.get(
+        f"/api/v1/cameras/{cid}/recordings",
+        headers=headers,
+        params={**base, "skip": 2, "limit": 2},
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["total"] == 3
+    assert len(d2["items"]) == 1
+    assert d2["items"][0]["filename"] == "00_00_03.mp4"

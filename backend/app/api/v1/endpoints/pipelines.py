@@ -41,10 +41,26 @@ async def list_pipelines(
     q: str | None = Query(default=None, description="Search by camera or model name"),
     skip: int = Query(default=0, ge=0, description="Offset"),
     limit: int | None = Query(default=None, ge=1, le=500, description="Page size (none = all)"),
+    status: str | None = Query(
+        default=None,
+        description="Filter: running | stopped (stopped = not running)",
+    ),
+    sort_by: str | None = Query(
+        default=None,
+        description="created_at | camera_name | status | model_name | stream_url",
+    ),
+    sort_dir: str | None = Query(default=None, description="asc | desc"),
 ):
     """รายการ pipeline พร้อม total count — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด."""
     items, total = await vision_service.list_pipelines(
-        db, _resolve(current_user, company_id), skip=skip, limit=limit, q=q
+        db,
+        _resolve(current_user, company_id),
+        skip=skip,
+        limit=limit,
+        q=q,
+        status=status,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
     )
     return PipelineListResponse(items=items, total=total)
 

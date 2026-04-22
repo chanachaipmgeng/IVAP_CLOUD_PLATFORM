@@ -49,6 +49,7 @@ export class AnalyticsComponent implements OnInit {
   @ViewChild('chartTrendEl', { read: ElementRef }) chartTrendEl?: ElementRef<HTMLElement>;
   @ViewChild('chartTypeEl', { read: ElementRef }) chartTypeEl?: ElementRef<HTMLElement>;
   @ViewChild('chartStatusEl', { read: ElementRef }) chartStatusEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartRadarEl', { read: ElementRef }) chartRadarEl?: ElementRef<HTMLElement>;
 
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -78,6 +79,7 @@ export class AnalyticsComponent implements OnInit {
   eventChartOptions = signal<EChartsOption>({});
   eventTypeChartOptions = signal<EChartsOption>({});
   eventStatusChartOptions = signal<EChartsOption>({});
+  eventTypeRadarOptions = signal<EChartsOption>({});
 
   // Filter Form
   filterForm = this.fb.group({
@@ -126,6 +128,7 @@ export class AnalyticsComponent implements OnInit {
     this.buildEventChart(this.dailyData());
     this.buildEventTypeChart(this.typeData());
     this.buildStatusChart(this.statusData());
+    this.buildEventTypeRadarChart(this.typeData());
   }
 
   get isCustomDateRange(): boolean {
@@ -213,6 +216,7 @@ export class AnalyticsComponent implements OnInit {
       this._chartSnapshot(echarts, 'Events trend', this.chartTrendEl),
       this._chartSnapshot(echarts, 'Event type distribution', this.chartTypeEl),
       this._chartSnapshot(echarts, 'Event status distribution', this.chartStatusEl),
+      this._chartSnapshot(echarts, 'Event type radar', this.chartRadarEl),
     ].filter((x): x is { label: string; dataUrl: string } => x != null);
 
     this.exportService.exportAnalyticsReportPdf({
@@ -236,6 +240,7 @@ export class AnalyticsComponent implements OnInit {
       { label: 'trend', host: this.chartTrendEl, file: `analytics_trend_${stamp}.png` },
       { label: 'type', host: this.chartTypeEl, file: `analytics_event_type_${stamp}.png` },
       { label: 'status', host: this.chartStatusEl, file: `analytics_event_status_${stamp}.png` },
+      { label: 'radar', host: this.chartRadarEl, file: `analytics_event_radar_${stamp}.png` },
     ];
     let n = 0;
     for (const t of targets) {
@@ -397,6 +402,39 @@ export class AnalyticsComponent implements OnInit {
         label: { show: true, formatter: '{b}: {c} ({d}%)', ...pieChrome.label },
         emphasis: pieChrome.emphasis,
       }],
+    });
+  }
+
+  private buildEventTypeRadarChart(data: EventsByType[]): void {
+    const t = this.chartTheme;
+    const colors = [...t.palette];
+    const names = data.map((d) => translateEventType(this.translate, d.event_type));
+    const maxVal = Math.max(1, ...data.map((d) => d.count));
+    this.eventTypeRadarOptions.set({
+      tooltip: t.tooltipItem(),
+      radar: {
+        indicator: names.map((name, i) => ({
+          name,
+          max: maxVal,
+          color: colors[i % colors.length],
+        })),
+        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.25)' } },
+        splitArea: { show: false },
+        axisLine: { lineStyle: { color: 'rgba(148,163,184,0.35)' } },
+      },
+      series: [
+        {
+          type: 'radar',
+          areaStyle: { opacity: 0.12 },
+          lineStyle: { width: 2, color: t.seriesCyan },
+          data: [
+            {
+              value: data.map((d) => d.count),
+              name: this.translate.instant('DASHBOARD.CHART_Y_EVENTS'),
+            },
+          ],
+        },
+      ],
     });
   }
 

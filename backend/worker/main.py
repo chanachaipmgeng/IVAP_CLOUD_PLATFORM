@@ -32,17 +32,39 @@ active_previews: dict[str, asyncio.Task] = {}
 preview_stop_events: dict[str, asyncio.Event] = {}
 
 async def heartbeat_task(redis_client: aioredis.Redis) -> None:
-    """Send heartbeat to Redis every 10 seconds."""
+    """Send heartbeat + resource snapshot to Redis every 10 seconds."""
     heartbeat_key = f"ai_vision:worker_heartbeat:{WORKER_ID}"
     logger.info("Starting heartbeat task for worker %s", WORKER_ID)
     while True:
         try:
-            payload = json.dumps({
+            stats: dict = {
                 "worker_id": WORKER_ID,
                 "active_pipelines": len(active_pipelines),
-                "timestamp": time.time()
-            })
-            await redis_client.set(heartbeat_key, payload, ex=30)
+                "active_previews": len(active_previews),
+                "timestamp": time.time(),
+            }
+            try:
+                import psutil
+
+                proc = psutil.Process()
+                stats["rss_mb"] = round(proc.memory_info().rss / (1024 * 1024), 2)
+                stats["cpu_percent"] = round(proc.cpu_percent(interval=None), 2)
+            except Exception:
+                pass
+            try:
+                import torch
+
+                if torch.cuda.is_available():
+                    stats["cuda_allocated_mb"] = round(
+                        float(torch.cuda.memory_allocated()) / (1024 * 1024), 2
+                    )
+                    stats["cuda_reserved_mb"] = round(
+                        float(torch.cuda.memory_reserved()) / (1024 * 1024), 2
+                    )
+            except Exception:
+                pass
+            payload = json.dumps(stats, separators=(",", ":"))
+            await redis_client.set(heartbeat_key, payload, ex=45)
             await asyncio.sleep(10)
         except asyncio.CancelledError:
             break

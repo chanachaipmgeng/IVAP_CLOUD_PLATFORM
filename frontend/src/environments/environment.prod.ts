@@ -1,5 +1,6 @@
 export const environment = {
   production: true,
+  wsMaxRetries: 10,
   apiUrl: '/api/v1',
   staticUrl: '',
   /**

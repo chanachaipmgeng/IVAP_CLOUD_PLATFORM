@@ -325,3 +325,23 @@ def test_apply_annotation_overrides_by_label() -> None:
     )
     assert out[0]["label"] == "A"
     assert out[0].get("_override_bgr") == (0, 0, 200)
+
+
+def test_validate_motion_skip_ok() -> None:
+    validate_pipeline_ai_config(
+        {"motion_skip_inference": True, "motion_skip_threshold": 8.0},
+    )
+
+
+def test_validate_motion_skip_bad_bool() -> None:
+    with pytest.raises(BadRequestException) as exc:
+        validate_pipeline_ai_config({"motion_skip_inference": "yes"})
+    assert "motion_skip_inference" in exc.value.detail
+
+
+def test_validate_motion_skip_threshold_out_of_range() -> None:
+    with pytest.raises(BadRequestException) as exc:
+        validate_pipeline_ai_config(
+            {"motion_skip_inference": True, "motion_skip_threshold": 400},
+        )
+    assert "motion_skip_threshold" in exc.value.detail

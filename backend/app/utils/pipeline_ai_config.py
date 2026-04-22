@@ -297,6 +297,23 @@ def _validate_event_label_filter(ai_config: dict[str, Any]) -> None:
         seen.add(key)
 
 
+def _validate_motion_skip(ai_config: dict[str, Any]) -> None:
+    v = ai_config.get("motion_skip_inference")
+    if v is None:
+        return
+    if not isinstance(v, bool):
+        raise BadRequestException(detail="ai_config.motion_skip_inference must be a boolean")
+    thr = ai_config.get("motion_skip_threshold", 4.0)
+    try:
+        t = float(thr)
+    except (TypeError, ValueError):
+        raise BadRequestException(detail="ai_config.motion_skip_threshold must be a number") from None
+    if t < 0 or t > 255:
+        raise BadRequestException(
+            detail="ai_config.motion_skip_threshold must be between 0 and 255",
+        )
+
+
 def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     """
     Raise ``BadRequestException`` if ``ai_config`` is structurally invalid.
@@ -312,6 +329,7 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     _validate_event_media(ai_config)
     _validate_notify_config(ai_config)
     _validate_annotation_style(ai_config)
+    _validate_motion_skip(ai_config)
 
     models = ai_config.get("models")
     if models is None:
