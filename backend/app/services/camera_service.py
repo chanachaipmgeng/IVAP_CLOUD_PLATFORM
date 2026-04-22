@@ -351,6 +351,19 @@ async def update_ai_model(
 ) -> AIModel:
     model = await get_ai_model(db, model_id, company_id)
     update_data = data.model_dump(exclude_unset=True)
+    new_fp = update_data.get("file_path")
+    if (
+        new_fp is not None
+        and (model.file_path or "").strip()
+        and str(new_fp).strip() != str(model.file_path).strip()
+    ):
+        cfg = dict(model.config) if isinstance(model.config, dict) else {}
+        prev_list = cfg.get("previous_file_paths")
+        if not isinstance(prev_list, list):
+            prev_list = []
+        prev_list.append(str(model.file_path))
+        cfg["previous_file_paths"] = prev_list[-20:]
+        model.config = cfg
     for field, value in update_data.items():
         setattr(model, field, value)
     await db.flush()

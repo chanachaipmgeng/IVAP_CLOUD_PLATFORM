@@ -1,5 +1,7 @@
 export const environment = {
   production: false,
+  /** จำนวนครั้งสูงสุดที่ WebSocket จะ reconnect (events / stream) */
+  wsMaxRetries: 10,
   /** Same-origin + ``proxy.conf.json`` → API (รวม WebSocket ``/api/v1/ws``) */
   apiUrl: '/api/v1',
   staticUrl: '',

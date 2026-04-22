@@ -43,6 +43,31 @@ EVENT_CHANNEL = "ai_vision:events"
 BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
 
 
+def _motion_small_gray(frame: np.ndarray) -> np.ndarray:
+    """ลดความละเอียดสำหรับเปรียบเทียบเฟรมถัดไป (motion gate)."""
+    small = cv2.resize(frame, (160, 90), interpolation=cv2.INTER_AREA)
+    return cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+
+
+def _motion_gate_should_skip_cascade(
+    ai_config: dict[str, Any],
+    prev_gray: np.ndarray | None,
+    frame: np.ndarray,
+) -> tuple[bool, np.ndarray]:
+    """คืน ``(skip_cascade, new_prev_gray)`` — เมื่อ ``motion_skip_inference`` และความต่างเฉลี่ยต่ำกว่า threshold."""
+    gray = _motion_small_gray(frame)
+    if not bool(ai_config.get("motion_skip_inference")):
+        return False, gray
+    try:
+        thr = float(ai_config.get("motion_skip_threshold", 4.0))
+    except (TypeError, ValueError):
+        thr = 4.0
+    if prev_gray is None:
+        return False, gray
+    mad = float(np.mean(cv2.absdiff(prev_gray, gray)))
+    return mad < thr, gray
+
+
 def _event_media_flags(ai_config: dict[str, Any]) -> tuple[bool, bool]:
     """(record_snapshot, record_clip) — default both True for legacy configs."""
     em = ai_config.get("event_media")
@@ -419,6 +444,7 @@ async def run_pipeline(
                 logger.info("Pipeline %s browser ingest from %s", pipeline_id, qkey)
                 idle_since = time.monotonic()
                 last_detections: list[dict[str, Any]] = []
+                motion_prev_gray: np.ndarray | None = None
                 while not stop_event.is_set():
                     frame = await _decode_browser_brpop(qkey, timeout=1)
                     if frame is None:
@@ -433,8 +459,15 @@ async def run_pipeline(
                     if not stream_fps_limiter.should_process():
                         continue
 
+                    skip_motion, motion_prev_gray = _motion_gate_should_skip_cascade(
+                        ai_config, motion_prev_gray, frame
+                    )
                     ran_ai = False
-                    if ai_fps_limiter.should_process() and is_within_schedule(ai_config.get("schedule")):
+                    if (
+                        ai_fps_limiter.should_process()
+                        and is_within_schedule(ai_config.get("schedule"))
+                        and not skip_motion
+                    ):
                         last_detections = await _run_cascading_inference(
                             loaded_models, frame, frame_count, task=task
                         )
@@ -628,6 +661,7 @@ async def run_pipeline(
                 reconnect_attempts = 0
                 error_count = 0
                 last_detections = []
+                motion_prev_gray_rt: np.ndarray | None = None
 
                 while not stop_event.is_set():
                     ret, frame = await asyncio.to_thread(_video_capture_read, cap)
@@ -649,8 +683,15 @@ async def run_pipeline(
                     if not stream_fps_limiter.should_process():
                         continue
 
+                    skip_motion, motion_prev_gray_rt = _motion_gate_should_skip_cascade(
+                        ai_config, motion_prev_gray_rt, frame
+                    )
                     ran_ai = False
-                    if ai_fps_limiter.should_process() and is_within_schedule(ai_config.get("schedule")):
+                    if (
+                        ai_fps_limiter.should_process()
+                        and is_within_schedule(ai_config.get("schedule"))
+                        and not skip_motion
+                    ):
                         last_detections = await _run_cascading_inference(
                             loaded_models, frame, frame_count, task=task
                         )

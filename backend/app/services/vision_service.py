@@ -97,17 +97,30 @@ async def list_pipelines(
     skip: int = 0,
     limit: int | None = None,
     q: str | None = None,
+    status: str | None = None,
+    sort_by: str | None = None,
+    sort_dir: str | None = None,
 ) -> tuple[list[Pipeline], int]:
-    """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด."""
-    from sqlalchemy import func as sa_func, or_, and_
+    """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด.
+
+    *status*: ``running`` | ``stopped`` (stopped = ทุกสถานะที่ไม่ใช่ running)
+    *sort_by*: whitelist — ``created_at``, ``camera_name``, ``status``, ``model_name``, ``stream_url``
+    """
+    from sqlalchemy import and_, desc, func as sa_func, or_
 
     conds = [Camera.company_id == company_id]
     if q:
         q_lower = q.lower()
-        conds.append(or_(
-            sa_func.lower(Camera.name).contains(q_lower),
-            sa_func.lower(AIModel.name).contains(q_lower)
-        ))
+        conds.append(
+            or_(
+                sa_func.lower(Camera.name).contains(q_lower),
+                sa_func.lower(AIModel.name).contains(q_lower),
+            )
+        )
+    if status == "running":
+        conds.append(Pipeline.status == "running")
+    elif status == "stopped":
+        conds.append(Pipeline.status != "running")
 
     final_where = and_(*conds) if len(conds) > 1 else conds[0]
 
@@ -120,6 +133,22 @@ async def list_pipelines(
     )
     total = (await db.execute(count_q)).scalar_one()
 
+    sort_key = (sort_by or "").strip().lower()
+    direction_desc = (sort_dir or "").strip().lower() == "desc"
+    sort_column = {
+        "created_at": Pipeline.created_at,
+        "camera_name": Camera.name,
+        "status": Pipeline.status,
+        "model_name": AIModel.name,
+        "stream_url": Camera.stream_url,
+    }.get(sort_key)
+
+    if sort_column is None:
+        order_exprs = (desc(Pipeline.created_at), desc(Pipeline.id))
+    else:
+        primary = sort_column.desc() if direction_desc else sort_column.asc()
+        order_exprs = (primary, desc(Pipeline.id))
+
     query = (
         select(Pipeline)
         .options(
@@ -129,7 +158,7 @@ async def list_pipelines(
         .join(Camera, Pipeline.camera_id == Camera.id)
         .join(AIModel, Pipeline.model_id == AIModel.id)
         .where(final_where)
-        .order_by(Pipeline.created_at.desc())
+        .order_by(*order_exprs)
         .offset(skip)
     )
     if limit is not None:

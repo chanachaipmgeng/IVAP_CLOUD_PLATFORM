@@ -23,7 +23,7 @@ from app.middlewares import (
     APIHeadersMiddleware,
     SecurityHeadersMiddleware,
 )
-from app.services.event_consumer import start_event_consumer
+from app.services.event_consumer import start_event_background_tasks
 from app.services.data_cleanup import start_data_cleanup_task
 
 logger = logging.getLogger(__name__)
@@ -45,8 +45,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception:
         logger.warning("Redis not available at startup")
 
-    consumer_task = await start_event_consumer(app.state.redis)
-    logger.info("Event consumer background task started")
+    consumer_task, event_dlq_task = await start_event_background_tasks(app.state.redis)
+    logger.info("Event consumer + DLQ background tasks started")
 
     cleanup_task = await start_data_cleanup_task()
     logger.info("Data cleanup background task started")
@@ -54,9 +54,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
     consumer_task.cancel()
+    event_dlq_task.cancel()
     cleanup_task.cancel()
     try:
-        await asyncio.gather(consumer_task, cleanup_task, return_exceptions=True)
+        await asyncio.gather(consumer_task, event_dlq_task, cleanup_task, return_exceptions=True)
     except asyncio.CancelledError:
         pass
     await app.state.redis.aclose()

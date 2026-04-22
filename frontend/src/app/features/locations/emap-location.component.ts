@@ -1,18 +1,34 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { forkJoin } from 'rxjs';
+import { ToastrService } from 'ngx-toastr';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraPreviewDialogComponent } from '../cameras/camera-preview-dialog.component';
-import { CameraResponse, LocationResponse, PipelineResponse } from '../../core/models';
+import {
+  CameraResponse,
+  LocationResponse,
+  PipelineResponse,
+  UserResponse,
+} from '../../core/models';
 import { LocationService } from '../../core/services/location.service';
 import { CameraService } from '../../core/services/camera.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
+import { TokenService } from '../../core/services/token.service';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -25,6 +41,11 @@ import { environment } from '../../../environments/environment';
         <div>
           <h1 class="text-2xl font-bold" style="color: var(--text-primary);">E-Map</h1>
           <p class="text-sm mt-1" style="color: var(--text-muted);">{{ location()?.name }}</p>
+          @if (canDragMarkers()) {
+            <p class="text-xs mt-1" style="color: var(--accent-cyan);">
+              ลากหมุดกล้องบนแผนที่เพื่อบันทึกตำแหน่ง (บันทึกอัตโนมัติเมื่อปล่อย)
+            </p>
+          }
         </div>
         <a mat-stroked-button routerLink="/app/locations" class="!rounded-lg">
           <mat-icon class="!text-lg">arrow_back</mat-icon>
@@ -40,21 +61,26 @@ import { environment } from '../../../environments/environment';
         </div>
       } @else {
         <div
-          class="relative rounded-xl overflow-hidden cyber-border mx-auto"
+          #floorPlanHost
+          class="relative rounded-xl overflow-hidden cyber-border mx-auto select-none touch-none"
           style="max-width: 960px; aspect-ratio: 16/10; background: #111;"
         >
-          <img [src]="planUrl()" alt="Floor plan" class="absolute inset-0 w-full h-full object-contain" />
+          <img [src]="planUrl()" alt="Floor plan" class="absolute inset-0 w-full h-full object-contain pointer-events-none" />
           @for (cam of camerasWithPos(); track cam.id) {
             <button
               type="button"
-              class="absolute z-10 w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white shadow-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/80 hover:scale-110 transition-transform"
-              [class.animate-pulse]="highlightedCameraId() === cam.id"
+              class="absolute z-10 w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/80 transition-transform"
+              [class.cursor-grab]="canDragMarkers()"
+              [class.cursor-pointer]="!canDragMarkers()"
+              [class.scale-110]="dragCameraId() === cam.id"
+              [class.animate-pulse]="highlightedCameraId() === cam.id && dragCameraId() !== cam.id"
               [style.left.%]="cam.map_pos_x!"
               [style.top.%]="cam.map_pos_y!"
               [style.background]="highlightedCameraId() === cam.id ? 'var(--accent-red)' : 'var(--accent-cyan)'"
               [attr.title]="cam.name"
-              [attr.aria-label]="'Open preview: ' + cam.name"
-              (click)="openCameraPreview(cam); $event.stopPropagation()"
+              [attr.aria-label]="'Camera: ' + cam.name"
+              (click)="onMarkerClick($event, cam)"
+              (pointerdown)="onMarkerPointerDown($event, cam)"
             ></button>
           }
         </div>
@@ -63,6 +89,8 @@ import { environment } from '../../../environments/environment';
   `,
 })
 export class EmapLocationComponent implements OnInit {
+  @ViewChild('floorPlanHost') floorPlanHost?: ElementRef<HTMLElement>;
+
   route = inject(ActivatedRoute);
   private locationService = inject(LocationService);
   private cameraService = inject(CameraService);
@@ -71,11 +99,22 @@ export class EmapLocationComponent implements OnInit {
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
   private dialog = inject(MatDialog);
+  private tokenService = inject(TokenService);
+  private toastr = inject(ToastrService);
 
   location = signal<LocationResponse | null>(null);
   camerasWithPos = signal<CameraResponse[]>([]);
   highlightedCameraId = signal<string | null>(null);
+  canDragMarkers = signal(false);
+  dragCameraId = signal<string | null>(null);
+
   private pipelineToCamera = new Map<string, string>();
+  private dragPointerId: number | null = null;
+  private dragTargetEl: HTMLElement | null = null;
+  private dragStartClientX = 0;
+  private dragStartClientY = 0;
+  private dragMoved = false;
+  private suppressNextMarkerClick = false;
 
   planUrl(): string {
     const u = this.location()?.map_image_url;
@@ -87,22 +126,24 @@ export class EmapLocationComponent implements OnInit {
   ngOnInit(): void {
     const lid = this.route.snapshot.paramMap.get('locationId')!;
     forkJoin({ me: this.authService.getMe() }).subscribe({
-      next: ({ me }) => {
+      next: ({ me }: { me: UserResponse }) => {
+        this.canDragMarkers.set(me.role === 'company_admin' || me.role === 'superadmin');
         const cid = me.company_id ?? undefined;
         this.locationService.getById(lid, cid).subscribe({
-          next: (loc) => {
+          next: (loc: LocationResponse) => {
             this.location.set(loc);
             this.cameraService.list(cid).subscribe({
-              next: (cams) => {
+              next: (cams: CameraResponse[]) => {
                 const at = cams.filter(
-                  (c) => c.location_id === lid && c.map_pos_x != null && c.map_pos_y != null,
+                  (c: CameraResponse) =>
+                    c.location_id === lid && c.map_pos_x != null && c.map_pos_y != null,
                 );
                 this.camerasWithPos.set(at);
                 this.pipelineService.list(cid).subscribe({
-                  next: (pipes) => {
+                  next: (pipes: PipelineResponse[]) => {
                     const list = Array.isArray(pipes) ? pipes : [];
                     this.pipelineToCamera.clear();
-                    for (const p of list as PipelineResponse[]) {
+                    for (const p of list) {
                       this.pipelineToCamera.set(p.id, p.camera_id);
                     }
                   },
@@ -123,12 +164,90 @@ export class EmapLocationComponent implements OnInit {
           if (!pid) return;
           const camId = this.pipelineToCamera.get(pid);
           if (!camId) return;
-          const locCams = new Set(this.camerasWithPos().map((c) => c.id));
+          const locCams = new Set(this.camerasWithPos().map((c: CameraResponse) => c.id));
           if (!locCams.has(camId)) return;
           this.highlightedCameraId.set(camId);
           setTimeout(() => this.highlightedCameraId.set(null), 4000);
         },
       });
+  }
+
+  onMarkerClick(ev: MouseEvent, cam: CameraResponse): void {
+    if (this.suppressNextMarkerClick) {
+      this.suppressNextMarkerClick = false;
+      ev.preventDefault();
+      return;
+    }
+    this.openCameraPreview(cam);
+  }
+
+  onMarkerPointerDown(ev: PointerEvent, cam: CameraResponse): void {
+    if (!this.canDragMarkers()) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.dragPointerId = ev.pointerId;
+    this.dragCameraId.set(cam.id);
+    this.dragStartClientX = ev.clientX;
+    this.dragStartClientY = ev.clientY;
+    this.dragMoved = false;
+    this.dragTargetEl = ev.currentTarget as HTMLElement;
+    this.dragTargetEl.setPointerCapture(ev.pointerId);
+  }
+
+  @HostListener('document:pointermove', ['$event'])
+  onDocumentPointerMove(ev: PointerEvent): void {
+    if (this.dragPointerId == null || ev.pointerId !== this.dragPointerId) return;
+    const dx = ev.clientX - this.dragStartClientX;
+    const dy = ev.clientY - this.dragStartClientY;
+    if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
+
+    const host = this.floorPlanHost?.nativeElement;
+    const camId = this.dragCameraId();
+    if (!host || !camId) return;
+
+    const r = host.getBoundingClientRect();
+    const x = ((ev.clientX - r.left) / r.width) * 100;
+    const y = ((ev.clientY - r.top) / r.height) * 100;
+    const nx = Math.round(Math.max(0, Math.min(100, x)) * 100) / 100;
+    const ny = Math.round(Math.max(0, Math.min(100, y)) * 100) / 100;
+
+    this.camerasWithPos.update((list: CameraResponse[]) =>
+      list.map((c: CameraResponse) =>
+        c.id === camId ? { ...c, map_pos_x: nx, map_pos_y: ny } : c,
+      ),
+    );
+  }
+
+  @HostListener('document:pointerup', ['$event'])
+  onDocumentPointerUp(ev: PointerEvent): void {
+    if (this.dragPointerId == null || ev.pointerId !== this.dragPointerId) return;
+    const camId = this.dragCameraId();
+    this.dragPointerId = null;
+    this.dragCameraId.set(null);
+    if (!camId) return;
+
+    if (this.dragTargetEl) {
+      try {
+        this.dragTargetEl.releasePointerCapture(ev.pointerId);
+      } catch {
+        /* ignore */
+      }
+      this.dragTargetEl = null;
+    }
+
+    if (this.dragMoved) {
+      this.suppressNextMarkerClick = true;
+      const cam = this.camerasWithPos().find((c: CameraResponse) => c.id === camId);
+      if (!cam || cam.map_pos_x == null || cam.map_pos_y == null) return;
+      const companyId = this.tokenService.getCompanyId() ?? undefined;
+      this.cameraService
+        .update(camId, { map_pos_x: cam.map_pos_x, map_pos_y: cam.map_pos_y }, companyId)
+        .subscribe({
+          next: () =>
+            this.toastr.success('บันทึกตำแหน่งกล้องบนแผนที่แล้ว', '', { timeOut: 2000 }),
+          error: () => this.toastr.error('บันทึกตำแหน่งไม่สำเร็จ'),
+        });
+    }
   }
 
   openCameraPreview(cam: CameraResponse): void {

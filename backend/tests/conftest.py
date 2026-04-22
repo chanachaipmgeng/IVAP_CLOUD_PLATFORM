@@ -164,7 +164,12 @@ class _FakeRedis:
         pass
 
     async def lpush(self, key, *values):
-        self._data.setdefault(key, []).extend(values)
+        lst = self._data.setdefault(key, [])
+        if not isinstance(lst, list):
+            lst = []
+            self._data[key] = lst
+        for v in values:
+            lst.insert(0, v)
 
     async def rpush(self, key, *values):
         lst = self._data.setdefault(key, [])
@@ -177,6 +182,20 @@ class _FakeRedis:
     async def llen(self, key):
         lst = self._data.get(key, [])
         return len(lst) if isinstance(lst, list) else 0
+
+    async def brpop(self, *keys: str, timeout: int = 0):
+        """จำลอง BRPOP — pop จากหางของ list (ฝั่งขวา) ตรงกับ LPUSH ที่หัว."""
+        import asyncio
+
+        if not keys:
+            return None
+        key = keys[0]
+        await asyncio.sleep(0.001 if not timeout else min(float(timeout), 0.05))
+        lst = self._data.get(key)
+        if not isinstance(lst, list) or not lst:
+            return None
+        val = lst.pop()
+        return (key, val)
 
     async def scan_iter(self, match: str):
         import fnmatch

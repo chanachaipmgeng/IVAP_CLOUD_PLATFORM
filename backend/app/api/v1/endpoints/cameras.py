@@ -292,7 +292,8 @@ async def get_camera_recordings(
 ):
     """รายการคลิปสำหรับ Playback: ไฟล์ในโฟลเดอร์วัน + คลิปจาก events.
 
-    ใช้ Redis cache TTL 30s สำหรับรายการ chunks ก่อน paginate เพื่อลด filesystem I/O และ DB query ซ้ำ.
+    Redis cache TTL 30s **ต่อหน้า** (รวม skip/limit) — เก็บเฉพาะ payload ที่ UI ใช้
+    ไม่เก็บรายการทั้งหมดก่อน paginate เพื่อลด memory ที่ Redis และขนาด deserialize
     """
     # Verify camera exists and user has access
     await camera_service.get_camera(db, camera_id, _resolve(current_user, company_id))
@@ -316,23 +317,37 @@ async def get_camera_recordings(
     clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
     target_dir = os.path.join(clips_dir, str(camera_id), date)
 
-    # ── Redis cache: hash key unique per camera+date+time-range (TTL 30s) ──
+    # ── Redis cache: หนึ่ง key ต่อหน้า (camera+date+range+skip+limit) ──
     _CACHE_TTL = 30
-    _ck_raw = f"rec:{camera_id}:{date}:{ev_start.isoformat()}:{ev_end.isoformat()}"
+    _ck_raw = (
+        f"rec:{camera_id}:{date}:{ev_start.isoformat()}:{ev_end.isoformat()}:"
+        f"{skip}:{limit}"
+    )
     _cache_key = "ai_vision:recordings:" + hashlib.sha256(_ck_raw.encode()).hexdigest()[:32]
 
     try:
         cached = await redis.get(_cache_key)
         if cached:
-            raw = _json.loads(cached if isinstance(cached, str) else cached.decode())
-            all_chunks = [RecordingChunk.model_validate(c) for c in raw]
-            return RecordingListResponse(
-                items=all_chunks[skip: skip + limit], total=len(all_chunks)
-            )
+            raw_s = cached if isinstance(cached, str) else cached.decode()
+            return RecordingListResponse.model_validate(_json.loads(raw_s))
     except Exception:
         pass  # cache miss or Redis error → build fresh
 
-    rows: list[tuple[datetime, RecordingChunk]] = []
+    # Lightweight rows: (sort_dt, filename, source, path, size_bytes, start_time_str,
+    #                   event_id|None, event_type|None, created_at|None)
+    light: list[
+        tuple[
+            datetime,
+            str,
+            str,
+            str,
+            int | None,
+            str,
+            UUID | None,
+            str | None,
+            datetime | None,
+        ]
+    ] = []
     seen_paths: set[str] = set()
 
     if os.path.isdir(target_dir):
@@ -344,7 +359,7 @@ async def get_camera_recordings(
                         size_b = path_stat.st_size
                     except Exception:
                         size_b = 0
-                        
+
                     f = entry.name
                     try:
                         start_time_str = f.split(".")[0].replace("_", ":")
@@ -352,22 +367,16 @@ async def get_camera_recordings(
                             start_time_str = "00:00:00"
                     except Exception:
                         start_time_str = "00:00:00"
-    
+
                     rel_path = f"/clips/{camera_id}/{date}/{f}"
                     sort_dt = _filesystem_chunk_sort_dt(day, start_time_str)
-                    chunk = RecordingChunk(
-                        filename=f,
-                        path=rel_path,
-                        start_time=start_time_str,
-                        size_bytes=size_b,
-                        source="filesystem",
-                        created_at=None,
+                    light.append(
+                        (sort_dt, f, "filesystem", rel_path, size_b, start_time_str, None, None, None)
                     )
-                    rows.append((sort_dt, chunk))
                     seen_paths.add(rel_path)
 
     ev_stmt = (
-        select(Event)
+        select(Event.id, Event.clip_url, Event.created_at, Event.event_type)
         .where(Event.camera_id == camera_id)
         .where(Event.clip_url.isnot(None))
         .where(Event.created_at >= ev_start)
@@ -375,8 +384,8 @@ async def get_camera_recordings(
         .order_by(Event.created_at)
     )
     ev_result = await db.execute(ev_stmt)
-    for ev in ev_result.scalars().all():
-        url = (ev.clip_url or "").strip()
+    for ev_id, clip_url, created_at, event_type in ev_result.all():
+        url = (clip_url or "").strip()
         if not url.startswith("/clips/"):
             continue
         if url in seen_paths:
@@ -386,36 +395,47 @@ async def get_camera_recordings(
         size_b: int | None = None
         if disk and os.path.isfile(disk):
             size_b = os.path.getsize(disk)
-        start_time_str = ev.created_at.strftime("%H:%M:%S")
-        chunk = RecordingChunk(
-            filename=filename,
-            path=url,
-            start_time=start_time_str,
-            size_bytes=size_b,
-            source="event",
-            event_id=ev.id,
-            event_type=ev.event_type,
-            created_at=ev.created_at,
+        start_time_str = created_at.strftime("%H:%M:%S")
+        light.append(
+            (
+                created_at,
+                filename,
+                "event",
+                url,
+                size_b,
+                start_time_str,
+                ev_id,
+                event_type,
+                created_at,
+            )
         )
-        rows.append((ev.created_at, chunk))
         seen_paths.add(url)
 
-    rows.sort(key=lambda t: (t[0], t[1].filename))
-    all_chunks = [c for _, c in rows]
+    light.sort(key=lambda t: (t[0], t[1]))
+    total = len(light)
+    page = light[skip : skip + limit]
+    items = [
+        RecordingChunk(
+            filename=t[1],
+            path=t[3],
+            start_time=t[5],
+            size_bytes=t[4],
+            source="filesystem" if t[2] == "filesystem" else "event",
+            event_id=t[6],
+            event_type=t[7],
+            created_at=t[8],
+        )
+        for t in page
+    ]
+    response = RecordingListResponse(items=items, total=total)
 
-    # Write to cache — fire-and-forget, Redis error must not affect response
     try:
         await redis.set(
             _cache_key,
-            _json.dumps(
-                [c.model_dump(mode="json") for c in all_chunks],
-                separators=(",", ":"),
-            ),
+            response.model_dump_json(),
             ex=_CACHE_TTL,
         )
     except Exception:
         pass
 
-    return RecordingListResponse(
-        items=all_chunks[skip: skip + limit], total=len(all_chunks)
-    )
+    return response

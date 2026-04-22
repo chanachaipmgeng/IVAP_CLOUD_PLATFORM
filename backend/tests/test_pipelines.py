@@ -318,3 +318,81 @@ async def test_get_pipeline_health_running_missing_heartbeat(
     data = r.json()
     assert data["healthy"] is False
     assert data["worker_heartbeat"] is False
+
+
+@pytest.mark.asyncio
+async def test_list_pipelines_status_filter_and_sort(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    """Query params status / sort_by / sort_dir จาก UI ต้องทำงานฝั่ง DB."""
+    cam_alpha = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Alpha Cam",
+        stream_url="rtsp://a/stream",
+        protocol="rtsp",
+    )
+    cam_zebra = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Zebra Cam",
+        stream_url="rtsp://z/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Model X",
+        model_type="yolov8",
+        file_path="/tmp/x.pt",
+        version="1",
+        config=None,
+    )
+    pipe_stopped = Pipeline(
+        id=uuid4(),
+        camera_id=cam_alpha.id,
+        model_id=mdl.id,
+        ai_config=None,
+        status="stopped",
+        is_active=False,
+    )
+    pipe_running = Pipeline(
+        id=uuid4(),
+        camera_id=cam_zebra.id,
+        model_id=mdl.id,
+        ai_config=None,
+        status="running",
+        is_active=True,
+    )
+    db_session.add(cam_alpha)
+    db_session.add(cam_zebra)
+    db_session.add(mdl)
+    db_session.add(pipe_stopped)
+    db_session.add(pipe_running)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+
+    r_run = await client.get("/api/v1/pipelines?status=running", headers=headers)
+    assert r_run.status_code == 200
+    body_run = r_run.json()
+    assert body_run["total"] == 1
+    assert body_run["items"][0]["id"] == str(pipe_running.id)
+
+    r_stop = await client.get("/api/v1/pipelines?status=stopped", headers=headers)
+    assert r_stop.status_code == 200
+    assert r_stop.json()["total"] == 1
+    assert r_stop.json()["items"][0]["id"] == str(pipe_stopped.id)
+
+    r_sort = await client.get(
+        "/api/v1/pipelines?sort_by=camera_name&sort_dir=asc",
+        headers=headers,
+    )
+    assert r_sort.status_code == 200
+    names = [row["camera_name"] for row in r_sort.json()["items"]]
+    assert names == ["Alpha Cam", "Zebra Cam"]
