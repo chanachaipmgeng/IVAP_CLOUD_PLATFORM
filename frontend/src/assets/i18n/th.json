@@ -189,13 +189,43 @@
     "CLOSE": "ปิด",
     "ERROR": "ข้อผิดพลาด"
   },
+  "SUPERADMIN_MODEL": {
+    "WEIGHT_VERSIONS": "เวอร์ชันไฟล์น้ำหนัก",
+    "ROLLBACK": "ใช้งานน้ำหนักนี้",
+    "UPLOAD_WEIGHT": "อัปโหลดน้ำหนัก",
+    "UPLOAD_HINT": "ระบบเก็บชื่อไฟล์ไม่ซ้ำ (มี prefix UUID) จึงไม่ทับไฟล์เดิม"
+  },
+  "AI_MODEL_DIALOG": {
+    "CREATE_TITLE": "เพิ่มโมเดล AI",
+    "EDIT_TITLE": "แก้ไขโมเดล AI"
+  },
+  "COMPANY_AI_MODELS": {
+    "TITLE": "โมเดล AI (องค์กร)",
+    "SUBTITLE": "จัดการ path น้ำหนัก อัปโหลดไฟล์ใหม่ และย้อนกลับไปใช้ไฟล์เดิม",
+    "COL_NAME": "ชื่อโมเดล",
+    "COL_TYPE": "ประเภท",
+    "COL_VERSION": "เวอร์ชัน",
+    "COL_STATUS": "สถานะ",
+    "COL_ACTIONS": "การทำงาน",
+    "STATUS_ACTIVE": "ใช้งาน",
+    "STATUS_OFF": "ปิด"
+  },
   "ANALYTICS_PAGE": {
     "EXPORT_PNG": "ส่งออกกราฟ (PNG)",
     "EXPORT_PNG_SUCCESS": "ดาวน์โหลดภาพกราฟ {{count}} ไฟล์",
     "EXPORT_PNG_EMPTY": "กราฟยังไม่พร้อม รอให้โหลดข้อมูลเสร็จก่อน",
     "LOAD_ERR": "โหลดข้อมูล Analytics ไม่สำเร็จ",
     "EXPORT_PDF_SUCCESS": "สร้างรายงาน PDF แล้ว",
-    "EXPORT_EXCEL_SUCCESS": "ส่งออกไฟล์ Excel แล้ว"
+    "EXPORT_EXCEL_SUCCESS": "ส่งออกไฟล์ Excel แล้ว",
+    "HEATMAP_TITLE": "กิจกรรมตามวันในสัปดาห์ × ชั่วโมง ({{tz}})",
+    "HEATMAP_TOOLTIP": "{{dow}} · {{hour}}:00 — {{count}} เหตุการณ์",
+    "DOW_0": "อา.",
+    "DOW_1": "จ.",
+    "DOW_2": "อ.",
+    "DOW_3": "พ.",
+    "DOW_4": "พฤ.",
+    "DOW_5": "ศ.",
+    "DOW_6": "ส."
   },
   "DASHBOARD": {
     "TITLE": "แดชบอร์ด",
@@ -312,6 +342,8 @@
     "ROW_LIVE_TOOLTIP": "คลิกแถวเพื่อเปิดดูสดเต็มจอ",
     "STAT_RUNNING": "กำลังรัน {{n}}",
     "STAT_STOPPED": "หยุด {{n}}",
+    "STAT_ERROR": "ข้อผิดพลาด {{n}}",
+    "ERROR": "ข้อผิดพลาด",
     "EMPTY_LIST_TITLE": "ยังไม่มีไปป์ไลน์",
     "EMPTY_LIST_DESC": "สร้างไปป์ไลน์เพื่อเชื่อมกล้องกับโมเดล AI แล้วสตาร์ทเพื่อดูสดและวิดีโอวอลล์",
     "STEPPER": {
@@ -526,7 +558,11 @@
     "DOWNLOAD_CLIP": "ดาวน์โหลด",
     "OPEN_NEW_TAB": "แท็บใหม่",
     "SELECT_CLIP": "เลือกคลิปเพื่อเล่น",
-    "SEEK_ARIA": "เลื่อนตำแหน่งวิดีโอ"
+    "SEEK_ARIA": "เลื่อนตำแหน่งวิดีโอ",
+    "RECORDINGS_SOURCE": "แหล่งรายการคลิป",
+    "RECORDINGS_SOURCE_ALL": "โฟลเดอร์ + เหตุการณ์ (ค่าเริ่มต้น)",
+    "RECORDINGS_SOURCE_DB": "จากฐานข้อมูลเท่านั้น (ไม่สแกนดิสก์)",
+    "RECORDINGS_SOURCE_FS": "เฉพาะไฟล์บันทึกต่อเนื่อง"
   },
   "EVENTS": {
     "TITLE": "เหตุการณ์",
@@ -596,7 +632,39 @@
     "FACE_THRESHOLD": "เกณฑ์จับคู่ใบหน้า (cosine)",
     "FACE_THRESHOLD_HINT": "ใช้เมื่อไปป์ไลน์ไม่ได้ตั้ง face_threshold เอง — ค่า 0–1 สูงกว่าเข้มงวดขึ้น",
     "SAVE_NOTIFICATIONS": "บันทึกการแจ้งเตือน",
-    "SAVE_AI_CONFIG": "บันทึกค่า AI"
+    "SAVE_AI_CONFIG": "บันทึกค่า AI",
+    "WORKER_INFERENCE_TAB": "Inference worker"
+  },
+  "WORKER_RELOAD": {
+    "PANEL_TITLE": "โมเดล inference worker",
+    "PANEL_HINT": "สั่งล้างแคช YOLO/InsightFace แล้ว warm ใหม่เมื่อไม่มีไปป์ไลน์ พรีวิว ลงทะเบียนใบหน้า หรือ Playground ที่กำลังใช้โมเดลอยู่",
+    "RELOAD": "รีโหลดโมเดล",
+    "REFRESH": "รีเฟรช",
+    "WORKERS": "สถานะ worker (heartbeat)",
+    "RESULTS": "ผลคำสั่งรีโหลดล่าสุด",
+    "NO_WORKERS": "ยังไม่มี heartbeat จาก worker",
+    "NO_RESULTS": "ยังไม่มีผลรีโหลดใน Redis (หรือหมดอายุแล้ว)",
+    "COL_PIPELINES": "ไปป์ไลน์",
+    "COL_PREVIEWS": "พรีวิว",
+    "COL_ENROLL": "ลงทะเบียนใบหน้า",
+    "COL_PLAYGROUND": "Playground",
+    "COL_HEARTBEAT": "Heartbeat",
+    "COL_RESULT": "ผลลัพธ์",
+    "COL_AT": "เวลา",
+    "TOAST_TITLE": "Worker",
+    "TOAST_PUBLISHED": "ส่งคำสั่งไปยัง subscriber แล้ว {{count}} ช่อง",
+    "ERR_TITLE": "Worker",
+    "ERR_STATS": "โหลดสถานะ worker ไม่สำเร็จ",
+    "ERR_RELOAD": "ส่งคำสั่งรีโหลดไม่สำเร็จ",
+    "RESULT_LABEL": {
+      "reloaded": "โหลดแคชใหม่แล้ว",
+      "skipped_pipelines": "ข้าม — มีไปป์ไลน์รันอยู่",
+      "skipped_previews": "ข้าม — มีพรีวิวกล้องอยู่",
+      "skipped_face_enroll": "ข้าม — กำลังลงทะเบียนใบหน้า",
+      "skipped_playground": "ข้าม — กำลังรัน Playground",
+      "error": "ข้อผิดพลาด",
+      "unknown": "ไม่ทราบผล"
+    }
   },
   "FACE_MONITOR": {
     "TITLE": "มอนิเตอร์ใบหน้าแบบเรียลไทม์",
@@ -665,6 +733,7 @@
     "GLOBAL_MODELS": "โมเดล AI ส่วนกลาง",
     "UPLOAD_MODEL": "อัปโหลดโมเดล",
     "OPEN_COMPANY_DASHBOARD": "เปิดแดชบอร์ดบริษัท",
+    "OPEN_COMPANY_AI_MODELS": "เปิดโมเดล AI ของบริษัท",
     "MANAGE_MEMBERS": "จัดการสมาชิก / ข้อมูลใบหน้า",
     "MENU_USAGE": "สถิติการใช้งาน",
     "COMPANY_USAGE_TITLE": "การใช้งานของ tenant",

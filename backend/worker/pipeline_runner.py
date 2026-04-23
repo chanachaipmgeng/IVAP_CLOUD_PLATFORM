@@ -354,18 +354,40 @@ async def run_pipeline(
         pipeline_id, rtsp_url, cam_proto, model_type,
     )
 
+    def _control_status_field(control_event: str) -> str:
+        if control_event == "PIPELINE_STARTED":
+            return "running"
+        if control_event == "PIPELINE_STOPPED":
+            return "stopped"
+        if control_event == "PIPELINE_ERROR":
+            return "error"
+        return "stopped"
+
     async def _publish_status(status_str: str) -> None:
         try:
+            cid = task.get("company_id")
             ev = {
                 "pipeline_id": pipeline_id,
-                "company_id": task.get("company_id"),
+                "company_id": str(cid) if cid is not None else None,
                 "event_type": status_str,
+                "status": _control_status_field(status_str),
                 "payload": {},
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
             await redis_client.publish(EVENT_CHANNEL, json.dumps(ev))
         except Exception as e:
             logger.error("Failed to publish %s event: %s", status_str, e)
+
+    async def _fatal_pipeline_error() -> None:
+        nonlocal skip_final_stop_publish
+        skip_final_stop_publish = True
+        try:
+            from worker.pipeline_status_sync import persist_pipeline_row_status
+
+            await persist_pipeline_row_status(pipeline_id, "error", is_active=False)
+        except Exception:
+            logger.exception("Failed to persist pipeline error status pipeline_id=%s", pipeline_id)
+        await _publish_status("PIPELINE_ERROR")
 
     await _publish_status("PIPELINE_STARTED")
 
@@ -390,6 +412,8 @@ async def run_pipeline(
 
     stream_channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
     frame_count = 0
+    # เมื่อ fatal error — อย่า publish PIPELINE_STOPPED ใน finally (จะทับสถานะ error ใน UI/DB sync)
+    skip_final_stop_publish = False
 
     async def _heartbeat_periodic() -> None:
         """Refresh Redis key even when no frames publish (browser idle, RTSP reconnect, FPS skip)."""
@@ -429,7 +453,8 @@ async def run_pipeline(
                 with contextlib.suppress(asyncio.CancelledError):
                     await load_task
                 logger.error("Pipeline %s invalid browser stream_url", pipeline_id)
-                await _publish_status("PIPELINE_ERROR")
+                await _fatal_pipeline_error()
+                return
             else:
                 try:
                     loaded_models = await load_task
@@ -619,7 +644,7 @@ async def run_pipeline(
                         task.get("model_path"),
                         exc_info=lm_result,
                     )
-                    await _publish_status("PIPELINE_ERROR")
+                    await _fatal_pipeline_error()
                     return
 
                 loaded_models = lm_result
@@ -645,8 +670,8 @@ async def run_pipeline(
                             "Max reconnect attempts reached for pipeline %s, stopping",
                             pipeline_id,
                         )
-                        await _publish_status("PIPELINE_ERROR")
-                        break
+                        await _fatal_pipeline_error()
+                        return
 
                     delay = min(2**reconnect_attempts, 30)
                     logger.info(
@@ -844,5 +869,6 @@ async def run_pipeline(
                     m = entry.get("model")
                     if m and hasattr(m, "unload"):
                         m.unload()
-        await _publish_status("PIPELINE_STOPPED")
+        if not skip_final_stop_publish:
+            await _publish_status("PIPELINE_STOPPED")
         logger.info("Pipeline %s stopped after %d frames", pipeline_id, frame_count)

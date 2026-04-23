@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.setting import CompanySetting
 from app.models.user import User
 from app.models.vision import AIModel, Camera, Pipeline
+from app.services.redis_service import EVENT_CHANNEL
 from tests.conftest import get_auth_headers
 
 
@@ -169,6 +170,63 @@ async def test_start_pipeline_injects_company_face_threshold(
     payload = json.loads(raw)
     assert payload["action"] == "start"
     assert payload["ai_config"].get("face_threshold") == 0.77
+
+    pub = conf._fake_redis._data.get(f"_pub:{EVENT_CHANNEL}", [])
+    assert pub, "start pipeline should publish WS control message on events channel"
+    evt = json.loads(pub[-1] if isinstance(pub[-1], str) else pub[-1].decode())
+    assert evt["event_type"] == "PIPELINE_STARTED"
+    assert evt["status"] == "running"
+    assert evt["company_id"] == str(test_company.id)
+    assert evt["pipeline_id"] == str(pipe.id)
+
+
+@pytest.mark.asyncio
+async def test_start_pipeline_allowed_when_status_error(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    """หลัง worker ตั้งสถานะ error — ผู้ใช้ยังสตาร์ทใหม่ได้ (ไม่บล็อกเหมือน running)."""
+    from tests import conftest as conf
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Cam",
+        stream_url="rtsp://x/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Y",
+        model_type="yolov8",
+        file_path="/tmp/y.pt",
+        version="1",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config=None,
+        status="error",
+        is_active=False,
+    )
+    db_session.add(cam)
+    db_session.add(mdl)
+    db_session.add(pipe)
+    await db_session.commit()
+
+    conf._fake_redis._data.pop("ai_vision:task_queue", None)
+    conf._fake_redis._data.pop(f"_pub:{EVENT_CHANNEL}", None)
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(f"/api/v1/pipelines/{pipe.id}/start", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["status"] == "running"
 
 
 @pytest.mark.asyncio
@@ -344,6 +402,14 @@ async def test_list_pipelines_status_filter_and_sort(
         stream_url="rtsp://z/stream",
         protocol="rtsp",
     )
+    cam_err = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Err Cam",
+        stream_url="rtsp://e/stream",
+        protocol="rtsp",
+    )
     mdl = AIModel(
         id=uuid4(),
         company_id=test_company.id,
@@ -369,11 +435,21 @@ async def test_list_pipelines_status_filter_and_sort(
         status="running",
         is_active=True,
     )
+    pipe_error = Pipeline(
+        id=uuid4(),
+        camera_id=cam_err.id,
+        model_id=mdl.id,
+        ai_config=None,
+        status="error",
+        is_active=False,
+    )
     db_session.add(cam_alpha)
     db_session.add(cam_zebra)
+    db_session.add(cam_err)
     db_session.add(mdl)
     db_session.add(pipe_stopped)
     db_session.add(pipe_running)
+    db_session.add(pipe_error)
     await db_session.commit()
 
     headers = get_auth_headers(company_admin_user)
@@ -389,10 +465,19 @@ async def test_list_pipelines_status_filter_and_sort(
     assert r_stop.json()["total"] == 1
     assert r_stop.json()["items"][0]["id"] == str(pipe_stopped.id)
 
+    r_err = await client.get("/api/v1/pipelines?status=error", headers=headers)
+    assert r_err.status_code == 200
+    assert r_err.json()["total"] == 1
+    assert r_err.json()["items"][0]["id"] == str(pipe_error.id)
+
+    r_all = await client.get("/api/v1/pipelines", headers=headers)
+    assert r_all.status_code == 200
+    assert r_all.json()["total"] == 3
+
     r_sort = await client.get(
         "/api/v1/pipelines?sort_by=camera_name&sort_dir=asc",
         headers=headers,
     )
     assert r_sort.status_code == 200
     names = [row["camera_name"] for row in r_sort.json()["items"]]
-    assert names == ["Alpha Cam", "Zebra Cam"]
+    assert names == ["Alpha Cam", "Err Cam", "Zebra Cam"]

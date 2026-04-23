@@ -24,7 +24,15 @@ import { ToastrService } from 'ngx-toastr';
 import { forkJoin, finalize } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
-import { DashboardService, DashboardFilterOptions, EventsByDay, EventsByType, EventsByStatus, DashboardSummary } from '../../core/services/dashboard.service';
+import {
+  DashboardService,
+  DashboardFilterOptions,
+  EventsByDay,
+  EventsByDowHour,
+  EventsByType,
+  EventsByStatus,
+  DashboardSummary,
+} from '../../core/services/dashboard.service';
 import { CameraService } from '../../core/services/camera.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { ExportService } from '../../core/services/export.service';
@@ -50,6 +58,7 @@ export class AnalyticsComponent implements OnInit {
   @ViewChild('chartTypeEl', { read: ElementRef }) chartTypeEl?: ElementRef<HTMLElement>;
   @ViewChild('chartStatusEl', { read: ElementRef }) chartStatusEl?: ElementRef<HTMLElement>;
   @ViewChild('chartRadarEl', { read: ElementRef }) chartRadarEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartHeatmapEl', { read: ElementRef }) chartHeatmapEl?: ElementRef<HTMLElement>;
 
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -70,6 +79,9 @@ export class AnalyticsComponent implements OnInit {
   dailyData = signal<EventsByDay[]>([]);
   typeData = signal<EventsByType[]>([]);
   statusData = signal<EventsByStatus[]>([]);
+  dowHourData = signal<EventsByDowHour[]>([]);
+  /** timezone ที่ API ใช้สำหรับ heatmap (แสดงใน subtitle) */
+  heatmapTz = signal('UTC');
 
   // Metadata State
   cameras = signal<CameraResponse[]>([]);
@@ -80,6 +92,7 @@ export class AnalyticsComponent implements OnInit {
   eventTypeChartOptions = signal<EChartsOption>({});
   eventStatusChartOptions = signal<EChartsOption>({});
   eventTypeRadarOptions = signal<EChartsOption>({});
+  dowHourHeatmapOptions = signal<EChartsOption>({});
 
   // Filter Form
   filterForm = this.fb.group({
@@ -129,6 +142,7 @@ export class AnalyticsComponent implements OnInit {
     this.buildEventTypeChart(this.typeData());
     this.buildStatusChart(this.statusData());
     this.buildEventTypeRadarChart(this.typeData());
+    this.buildDowHourHeatmap(this.dowHourData());
   }
 
   get isCustomDateRange(): boolean {
@@ -154,6 +168,12 @@ export class AnalyticsComponent implements OnInit {
       opts.end_date = vals.endDate.toISOString();
     }
 
+    try {
+      opts.heatmap_timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      /* ignore */
+    }
+
     return opts;
   }
 
@@ -173,6 +193,8 @@ export class AnalyticsComponent implements OnInit {
         this.dailyData.set(a.events_by_day);
         this.typeData.set(a.events_by_type);
         this.statusData.set(a.events_by_status);
+        this.dowHourData.set(a.events_by_dow_hour ?? []);
+        this.heatmapTz.set(a.events_heatmap_timezone ?? 'UTC');
 
         this.rebuildAnalyticsCharts();
       },
@@ -217,6 +239,7 @@ export class AnalyticsComponent implements OnInit {
       this._chartSnapshot(echarts, 'Event type distribution', this.chartTypeEl),
       this._chartSnapshot(echarts, 'Event status distribution', this.chartStatusEl),
       this._chartSnapshot(echarts, 'Event type radar', this.chartRadarEl),
+      this._chartSnapshot(echarts, 'DOW × hour heatmap', this.chartHeatmapEl),
     ].filter((x): x is { label: string; dataUrl: string } => x != null);
 
     this.exportService.exportAnalyticsReportPdf({
@@ -241,6 +264,7 @@ export class AnalyticsComponent implements OnInit {
       { label: 'type', host: this.chartTypeEl, file: `analytics_event_type_${stamp}.png` },
       { label: 'status', host: this.chartStatusEl, file: `analytics_event_status_${stamp}.png` },
       { label: 'radar', host: this.chartRadarEl, file: `analytics_event_radar_${stamp}.png` },
+      { label: 'heatmap', host: this.chartHeatmapEl, file: `analytics_dow_hour_${stamp}.png` },
     ];
     let n = 0;
     for (const t of targets) {
@@ -299,6 +323,11 @@ export class AnalyticsComponent implements OnInit {
     const byDay = this.dailyData().map((d) => ({ date: d.date, count: d.count }));
     const byType = this.typeData().map((d) => ({ event_type: d.event_type, count: d.count }));
     const byStatus = this.statusData().map((d) => ({ status: d.status, count: d.count }));
+    const byDowHour = this.dowHourData().map((d) => ({
+      dow: d.dow,
+      hour: d.hour,
+      count: d.count,
+    }));
 
     this.exportService.exportAnalyticsWorkbook(
       [
@@ -307,6 +336,10 @@ export class AnalyticsComponent implements OnInit {
         { name: 'EventsByDay', rows: byDay.length ? byDay : [{ date: '', count: 0 }] },
         { name: 'EventsByType', rows: byType.length ? byType : [{ event_type: '', count: 0 }] },
         { name: 'EventsByStatus', rows: byStatus.length ? byStatus : [{ status: '', count: 0 }] },
+        {
+          name: 'EventsByDowHour',
+          rows: byDowHour.length ? byDowHour : [{ dow: '', hour: '', count: 0 }],
+        },
       ],
       `analytics_report_${this.datePipe.transform(new Date(), 'yyyy-MM-dd')}`,
     );
@@ -433,6 +466,84 @@ export class AnalyticsComponent implements OnInit {
               name: this.translate.instant('DASHBOARD.CHART_Y_EVENTS'),
             },
           ],
+        },
+      ],
+    });
+  }
+
+  private buildDowHourHeatmap(rows: EventsByDowHour[]): void {
+    const t = this.chartTheme;
+    const matrix: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
+    for (const r of rows) {
+      if (r.dow >= 0 && r.dow < 7 && r.hour >= 0 && r.hour < 24) {
+        matrix[r.dow][r.hour] = r.count;
+      }
+    }
+    let maxVal = 1;
+    const heatData: [number, number, number][] = [];
+    for (let d = 0; d < 7; d++) {
+      for (let h = 0; h < 24; h++) {
+        const v = matrix[d][h];
+        if (v > maxVal) maxVal = v;
+        heatData.push([h, d, v]);
+      }
+    }
+    const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+    const dowLabels = [0, 1, 2, 3, 4, 5, 6].map((d) =>
+      this.translate.instant(`ANALYTICS_PAGE.DOW_${d}`),
+    );
+    const tip = this.translate;
+    this.dowHourHeatmapOptions.set({
+      tooltip: {
+        ...t.tooltipItem(),
+        position: 'top',
+        formatter: (params: unknown) => {
+          const raw = (params as { value?: [number, number, number] }).value ?? [0, 0, 0];
+          const hour = raw[0];
+          const dow = raw[1];
+          const cnt = raw[2];
+          const dowL = tip.instant(`ANALYTICS_PAGE.DOW_${dow}`);
+          return tip.instant('ANALYTICS_PAGE.HEATMAP_TOOLTIP', {
+            dow: dowL,
+            hour: String(hour).padStart(2, '0'),
+            count: cnt,
+          });
+        },
+      },
+      grid: { height: '58%', top: '8%', left: '10%', right: '6%' },
+      xAxis: {
+        type: 'category',
+        data: hours,
+        splitArea: { show: true },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        axisLabel: { color: t.axisLabel, fontSize: 9 },
+      },
+      yAxis: {
+        type: 'category',
+        data: dowLabels,
+        splitArea: { show: true },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        axisLabel: { color: t.axisLabel, fontSize: 10 },
+      },
+      visualMap: {
+        min: 0,
+        max: maxVal,
+        calculable: true,
+        orient: 'horizontal',
+        left: 'center',
+        bottom: '2%',
+        inRange: { color: [t.tooltipBg, t.seriesCyan] },
+        textStyle: { color: t.axisLabel },
+      },
+      series: [
+        {
+          name: this.translate.instant('DASHBOARD.CHART_Y_EVENTS'),
+          type: 'heatmap',
+          data: heatData,
+          label: { show: false },
+          emphasis: {
+            itemStyle: { shadowBlur: 10, shadowColor: 'rgba(6, 182, 212, 0.45)' },
+          },
         },
       ],
     });

@@ -1,8 +1,8 @@
 # AI Vision Platform — Gap Analysis & Improvement Roadmap
 
 > วิเคราะห์ ณ วันที่ 2026-04-20 | Docker build ✅ สำเร็จ  
-> **Sync กับโค้ด:** อัปเดต 2026-04-20 (superadmin/seed; **Worker** overlay; **Pipeline** `event_label_mode`+`event_labels` สำหรับ PPE/หลาย class)  
-> **Backend tests:** รัน `cd backend && pytest tests` — ชุดปัจจุบัน **~139** tests ผ่าน (รวม `test_model_files`, `event_label` filter, settings test-notification, pipeline health, AI model stats, superadmin company usage, `GET /cameras` = `{items,total}`)
+> **Sync กับโค้ด:** อัปเดต 2026-04-23 (Analytics heatmap + `heatmap_timezone`; **`/app/ai-models`** + upload/versions; Playback **`source=db`**)  
+> **Backend tests:** รัน `cd backend; pytest tests` — ชุดปัจจุบัน **180** tests (`pytest --collect-only`) รวม `test_model_files`, `test_ai_models_tenant`, recordings **`source`**, `event_label` filter, settings test-notification, pipeline health, AI model stats, superadmin (company usage + upload/versions), `GET /cameras` = `{items,total}`
 
 ---
 

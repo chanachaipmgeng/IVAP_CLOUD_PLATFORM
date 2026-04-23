@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # นามสกุลที่ seed + worker รองรับ
@@ -13,6 +14,11 @@ _REPO_MODELS_DIR = _REPO_ROOT / "models"
 
 # Docker API / worker mount
 _CONTAINERS_STORE = Path("/app/models_store")
+
+
+def get_models_store_dir() -> Path:
+    """โฟลเดอร์จริงสำหรับเขียนไฟล์น้ำหนัก — override ด้วย ``MODELS_STORE_DIR`` ในเทส."""
+    return Path(os.environ.get("MODELS_STORE_DIR", str(_CONTAINERS_STORE))).resolve()
 
 _FACE_LIKE_TYPES = frozenset({"insightface", "face_recognition", "face"})
 
@@ -47,7 +53,7 @@ def weight_file_exists_resolvable(file_path: str) -> bool:
         return False
     name = _basename_from_db_path(p)
     if name and Path(name).suffix.lower() in MODEL_WEIGHT_SUFFIXES:
-        c = _CONTAINERS_STORE / name
+        c = get_models_store_dir() / name
         r = _REPO_MODELS_DIR / name
         if c.is_file() or r.is_file():
             return True

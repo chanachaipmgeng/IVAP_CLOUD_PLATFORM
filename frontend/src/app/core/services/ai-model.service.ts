@@ -7,7 +7,15 @@ import {
   AIModelResponse,
   AIModelStatsResponse,
   AIModelUpdate,
+  AIModelUploadWeightResponse,
+  AIModelVersionsResponse,
 } from '../models';
+
+/** เรียก API ภายใต้ ``/ai-models`` พร้อม ``company_id`` เมื่อเป็น superadmin */
+export interface AiModelTenantApiOptions {
+  tenantApi: boolean;
+  companyId?: string | null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AIModelService {
@@ -45,8 +53,37 @@ export class AIModelService {
     return this.http.post<AIModelResponse[]>(this.superadminBase, body);
   }
 
-  update(id: string, data: AIModelUpdate): Observable<AIModelResponse> {
+  update(id: string, data: AIModelUpdate, opts?: AiModelTenantApiOptions): Observable<AIModelResponse> {
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.put<AIModelResponse>(`${this.tenantBase}/${id}`, data, { params });
+    }
     return this.http.put<AIModelResponse>(`${this.superadminBase}/${id}`, data);
+  }
+
+  getVersions(modelId: string, opts?: AiModelTenantApiOptions): Observable<AIModelVersionsResponse> {
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.get<AIModelVersionsResponse>(`${this.tenantBase}/${modelId}/versions`, { params });
+    }
+    return this.http.get<AIModelVersionsResponse>(`${this.superadminBase}/${modelId}/versions`);
+  }
+
+  /** อัปโหลดน้ำหนัก — ชื่อไฟล์มี UUID ไม่ทับของเดิม */
+  uploadWeight(file: File, opts?: AiModelTenantApiOptions): Observable<AIModelUploadWeightResponse> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.post<AIModelUploadWeightResponse>(`${this.tenantBase}/upload-weight`, body, { params });
+    }
+    return this.http.post<AIModelUploadWeightResponse>(
+      `${environment.apiUrl}/superadmin/models/upload-weight`,
+      body,
+    );
   }
 
   /** Event aggregates for pipelines using this model (tenant ``company_id`` required for superadmin). */

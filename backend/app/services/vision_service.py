@@ -103,7 +103,7 @@ async def list_pipelines(
 ) -> tuple[list[Pipeline], int]:
     """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด.
 
-    *status*: ``running`` | ``stopped`` (stopped = ทุกสถานะที่ไม่ใช่ running)
+    *status*: ``running`` | ``stopped`` | ``error`` (หรือไม่ส่ง = ทั้งหมด)
     *sort_by*: whitelist — ``created_at``, ``camera_name``, ``status``, ``model_name``, ``stream_url``
     """
     from sqlalchemy import and_, desc, func as sa_func, or_
@@ -119,8 +119,10 @@ async def list_pipelines(
         )
     if status == "running":
         conds.append(Pipeline.status == "running")
+    elif status == "error":
+        conds.append(Pipeline.status == "error")
     elif status == "stopped":
-        conds.append(Pipeline.status != "running")
+        conds.append(Pipeline.status == "stopped")
 
     final_where = and_(*conds) if len(conds) > 1 else conds[0]
 
@@ -228,10 +230,11 @@ async def start_pipeline(
     pipeline.is_active = True
     await db.flush()
 
-    # Publish PIPELINE_STARTED event → WebSocket subscribers receive real-time status
+    # Publish PIPELINE_STARTED → WS กรองตาม company_id ต้องมีฟิลด์นี้เสมอ
     event_msg = json.dumps({
         "event_type": "PIPELINE_STARTED",
         "pipeline_id": str(pipeline.id),
+        "company_id": str(company_id_uuid),
         "status": "running",
     })
     await redis_service.publish_event(event_msg)
@@ -260,10 +263,10 @@ async def stop_pipeline(
     pipeline.is_active = False
     await db.flush()
 
-    # Publish PIPELINE_STOPPED event → WebSocket subscribers receive real-time status
     event_msg = json.dumps({
         "event_type": "PIPELINE_STOPPED",
         "pipeline_id": str(pipeline.id),
+        "company_id": str(pipeline.camera.company_id),
         "status": "stopped",
     })
     await redis_service.publish_event(event_msg)

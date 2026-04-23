@@ -1,4 +1,7 @@
+import re
+import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -9,10 +12,12 @@ from app.models.event import Event
 from app.models.setting import CompanySetting
 from app.models.tenant import Company
 from app.models.vision import AIModel, Camera, Pipeline
-from app.utils.model_files import is_ai_model_visible_in_ui
+from app.utils.model_files import MODEL_WEIGHT_SUFFIXES, get_models_store_dir, is_ai_model_visible_in_ui
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelUpdate,
+    AIModelUploadWeightResponse,
+    AIModelVersionsResponse,
     CompanyCreate,
     CompanyUpdate,
     CompanyUsageStatsResponse,
@@ -172,6 +177,8 @@ async def list_all_ai_models(
 async def update_global_ai_model(
     db: AsyncSession, model_id: UUID, data: AIModelUpdate
 ) -> AIModel:
+    from app.services.ai_model_versioning import append_previous_file_path_on_change
+
     result = await db.execute(
         select(AIModel).where(AIModel.id == model_id)
     )
@@ -180,8 +187,59 @@ async def update_global_ai_model(
         raise NotFoundException(detail="AI Model not found")
 
     update_data = data.model_dump(exclude_unset=True)
+    append_previous_file_path_on_change(model, update_data.get("file_path"))
     for field, value in update_data.items():
         setattr(model, field, value)
     await db.flush()
     await db.refresh(model)
     return model
+
+
+_SAFE_WEIGHT_NAME = re.compile(r"[^a-zA-Z0-9._\-]+")
+
+
+def _safe_weight_filename(name: str) -> str:
+    base = Path(name or "").name or "weight.pt"
+    stem = _SAFE_WEIGHT_NAME.sub("_", Path(base).stem).strip("._") or "weight"
+    suf = Path(base).suffix.lower()
+    out = f"{stem}{suf}"
+    return out[:200]
+
+
+async def get_global_ai_model(db: AsyncSession, model_id: UUID) -> AIModel:
+    result = await db.execute(select(AIModel).where(AIModel.id == model_id))
+    model = result.scalar_one_or_none()
+    if model is None:
+        raise NotFoundException(detail="AI Model not found")
+    return model
+
+
+async def get_global_ai_model_versions(db: AsyncSession, model_id: UUID) -> AIModelVersionsResponse:
+    model = await get_global_ai_model(db, model_id)
+    cfg = model.config if isinstance(model.config, dict) else {}
+    raw = cfg.get("previous_file_paths")
+    prev: list[str] = [str(x) for x in raw] if isinstance(raw, list) else []
+    return AIModelVersionsResponse(
+        model_id=model.id,
+        current_file_path=model.file_path,
+        previous_file_paths=prev,
+    )
+
+
+async def upload_global_model_weight(
+    file_bytes: bytes,
+    original_filename: str | None,
+) -> AIModelUploadWeightResponse:
+    safe = _safe_weight_filename(original_filename or "weight.pt")
+    suf = Path(safe).suffix.lower()
+    if not suf or suf not in MODEL_WEIGHT_SUFFIXES:
+        raise BadRequestException(
+            detail=f"Unsupported or missing file extension; allowed: {sorted(MODEL_WEIGHT_SUFFIXES)}",
+        )
+    store = get_models_store_dir()
+    store.mkdir(parents=True, exist_ok=True)
+    key = f"{uuid.uuid4().hex[:12]}_{safe}"
+    dest = store / key
+    dest.write_bytes(file_bytes)
+    fp = f"/app/models_store/{key}"
+    return AIModelUploadWeightResponse(file_path=fp, original_filename=safe)

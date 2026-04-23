@@ -73,13 +73,16 @@ export class PipelineListComponent implements OnInit {
 
   /** Filter / search state */
   searchQuery = signal('');
-  statusFilter = signal<'all' | 'running' | 'stopped'>('all');
+  statusFilter = signal<'all' | 'running' | 'stopped' | 'error'>('all');
   private searchSubject = new Subject<string>();
+  /** เมื่อ WS แจ้ง pipeline ที่ไม่อยู่ในหน้า paginate ปัจจุบัน — โหลดรายการใหม่แบบ debounce */
+  private missedPipelineStatus$ = new Subject<void>();
   sortActive = signal('');   // column key
   sortDirection = signal<'asc' | 'desc' | ''>('');
 
   runningCount = computed(() => this.pipelines().filter((p) => p.status === 'running').length);
-  stoppedCount = computed(() => this.pipelines().filter((p) => p.status !== 'running').length);
+  stoppedCount = computed(() => this.pipelines().filter((p) => p.status === 'stopped').length);
+  errorCount = computed(() => this.pipelines().filter((p) => p.status === 'error').length);
 
   /** Main title: camera → model, or short id if names missing. */
   primaryLabel(row: PipelineResponse): string {
@@ -101,6 +104,15 @@ export class PipelineListComponent implements OnInit {
   ngOnInit(): void {
     this.loadPipelines();
     this._subscribeRealtimeStatus();
+    this.missedPipelineStatus$
+      .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadPipelines());
+    this.wsService.wsReconnected$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.wsConnected.set(true);
+        this.loadPipelines();
+      });
     interval(45_000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshHealthForRunning(this.pipelines()));
@@ -122,7 +134,7 @@ export class PipelineListComponent implements OnInit {
   }
 
   onStatusFilterChange(value: string): void {
-    this.statusFilter.set(value as 'all' | 'running' | 'stopped');
+    this.statusFilter.set(value as 'all' | 'running' | 'stopped' | 'error');
     this.pageIndex.set(0);
     this.loadPipelines();
   }
@@ -135,9 +147,22 @@ export class PipelineListComponent implements OnInit {
   }
 
   /**
-   * Subscribe WebSocket `/events` shared stream
-   * กรองเฉพาะ event_type ที่ขึ้นต้นด้วย "PIPELINE_"
-   * อัปเดต status ของ pipeline ใน signal ใน-place (ไม่ reload ทั้งหน้า)
+   * อ่านสถานะแถวจากข้อความ WS — รองรับทั้งฟิลด์ ``status`` และ ``event_type`` จาก worker
+   */
+  private _derivePipelineStatusFromWsEvent(event: Record<string, unknown>): string | null {
+    const raw = event['status'];
+    if (typeof raw === 'string' && raw.trim()) {
+      return raw.trim();
+    }
+    const et = event['event_type'];
+    if (et === 'PIPELINE_STARTED') return 'running';
+    if (et === 'PIPELINE_STOPPED') return 'stopped';
+    if (et === 'PIPELINE_ERROR') return 'error';
+    return null;
+  }
+
+  /**
+   * Subscribe WebSocket `/events` — ข้อความควบคุม pipeline ต้องมี ``company_id`` ให้ตรง tenant (ฝั่ง API/worker)
    */
   private _subscribeRealtimeStatus(): void {
     this.wsService
@@ -154,19 +179,22 @@ export class PipelineListComponent implements OnInit {
         next: (event) => {
           this.wsConnected.set(true);
           const pipelineId = event['pipeline_id'] as string | undefined;
-          const newStatus = event['status'] as string | undefined;
+          const newStatus = this._derivePipelineStatusFromWsEvent(event);
           if (!pipelineId || !newStatus) return;
 
-          // อัปเดต status ใน-place ไม่ต้อง reload ทั้ง list
-          this.pipelines.update((list) =>
-            list.map((p) =>
+          this.pipelines.update((list) => {
+            const ix = list.findIndex((p) => p.id === pipelineId);
+            if (ix < 0) {
+              this.missedPipelineStatus$.next();
+              return list;
+            }
+            return list.map((p) =>
               p.id === pipelineId ? { ...p, status: newStatus } : p,
-            ),
-          );
+            );
+          });
           this.refreshHealthForRunning(this.pipelines());
         },
         error: () => {
-          // WebSocket หมด retry (max 10) — fallback ด้วย HTTP reload ครั้งเดียว
           this.wsConnected.set(false);
           this.loadPipelines();
         },

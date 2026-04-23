@@ -99,6 +99,17 @@ export interface AIModelResponse {
   updated_at: string;
 }
 
+export interface AIModelVersionsResponse {
+  model_id: string;
+  current_file_path: string | null;
+  previous_file_paths: string[];
+}
+
+export interface AIModelUploadWeightResponse {
+  file_path: string;
+  original_filename: string;
+}
+
 export interface AIModelStatsTypeRow {
   event_type: string;
   count: number;

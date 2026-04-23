@@ -13,6 +13,7 @@ from app.models.vision import AIModel, Camera
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelUpdate,
+    AIModelVersionsResponse,
     CameraCreate,
     CameraUpdate,
 )
@@ -304,6 +305,20 @@ async def create_ai_model(db: AsyncSession, data: AIModelCreate, user: User) -> 
     return model
 
 
+async def get_ai_model_versions(
+    db: AsyncSession, model_id: UUID, company_id: UUID
+) -> AIModelVersionsResponse:
+    model = await get_ai_model(db, model_id, company_id)
+    cfg = model.config if isinstance(model.config, dict) else {}
+    raw = cfg.get("previous_file_paths")
+    prev: list[str] = [str(x) for x in raw] if isinstance(raw, list) else []
+    return AIModelVersionsResponse(
+        model_id=model.id,
+        current_file_path=model.file_path,
+        previous_file_paths=prev,
+    )
+
+
 async def get_ai_model(db: AsyncSession, model_id: UUID, company_id: UUID) -> AIModel:
     result = await db.execute(
         select(AIModel).where(AIModel.id == model_id, AIModel.company_id == company_id)
@@ -349,21 +364,12 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
 async def update_ai_model(
     db: AsyncSession, model_id: UUID, data: AIModelUpdate, company_id: UUID
 ) -> AIModel:
+    from app.services.ai_model_versioning import append_previous_file_path_on_change
+
     model = await get_ai_model(db, model_id, company_id)
     update_data = data.model_dump(exclude_unset=True)
     new_fp = update_data.get("file_path")
-    if (
-        new_fp is not None
-        and (model.file_path or "").strip()
-        and str(new_fp).strip() != str(model.file_path).strip()
-    ):
-        cfg = dict(model.config) if isinstance(model.config, dict) else {}
-        prev_list = cfg.get("previous_file_paths")
-        if not isinstance(prev_list, list):
-            prev_list = []
-        prev_list.append(str(model.file_path))
-        cfg["previous_file_paths"] = prev_list[-20:]
-        model.config = cfg
+    append_previous_file_path_on_change(model, new_fp)
     for field, value in update_data.items():
         setattr(model, field, value)
     await db.flush()

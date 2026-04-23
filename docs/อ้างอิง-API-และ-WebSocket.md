@@ -30,7 +30,9 @@
 | GET | `/superadmin/observability` | สรุป Redis / คิว (สำหรับหน้า Superadmin — ดู `observability_service`) |
 | POST | `/superadmin/models` | สร้าง `AIModel` ระดับแพลตฟอร์ม — body `company_id` **optional**; ไม่ส่ง / ว่าง = สร้าง**หลายแถว** (ทุก `Company`); ตอบ **201 + array**; `file_path` แนว normalize `/models/…` → `/app/models_store/…` |
 | GET | `/superadmin/models` | รายการโมเดล (กรอง `model_files.is_ai_model_visible_in_ui` คล้าย `GET /ai-models` ก่อน paginate) |
-| PUT | `/superadmin/models/{model_id}` | แก้ไขโมเดล |
+| PUT | `/superadmin/models/{model_id}` | แก้ไขโมเดล — เมื่อเปลี่ยนน้ำหนัก ระบบเก็บเวอร์ชันเก่าและชี้ path ใหม่แบบไม่ทับไฟล์ (`ai_model_versioning`) |
+| POST | `/superadmin/models/upload-weight` | อัปโหลดไฟล์น้ำหนัก (multipart) + อัปเดต `file_path` ของโมเดลระดับแพลตฟอร์ม — ชื่อไฟล์มี UUID |
+| GET | `/superadmin/models/{model_id}/versions` | รายการเวอร์ชันน้ำหนักย้อนหลังของโมเดลนั้น |
 
 **Feature flags** และ **Audit logs** อยู่ภายใต้ prefix เดียวกัน — รายละเอียด endpoint, query, response schema และหน้า UI ดู **§14** และ **§16** (แหล่งเดียว ไม่ซ้ำในตารางนี้)
 
@@ -58,9 +60,14 @@
 
 | Method | Path | สิทธิ์ | คำอธิบาย |
 |--------|------|--------|-----------|
-| GET | `/ai-models` | company_admin / superadmin | รายการ `AIModel` ของบริษัท — superadmin ต้องมี query **`company_id`**; รายการที่ออก**กรอง**ด้วย `model_files` (น้ำหนัก yolov8 ฯลฯ ต้องมีไฟล์บน `models/` / mount); ถ้ายังไม่มีโมเดลประเภทใบหน้า (`insightface` / `face_recognition` / `face`) ระบบอาจสร้างแถว **InsightFace** (`buffalo_l`) อัตโนมัติ (ดู `camera_service.list_ai_models`) |
+| GET | `/ai-models` | company_admin / superadmin | รายการ `AIModel` ของบริษัท — superadmin ต้องมี query **`company_id`**; รายการที่ออก**กรอง**ด้วย `model_files` (น้ำหนัก yolov8 ฯลฯ ต้องมีไฟล์บน `models/` / mount **`MODELS_STORE_DIR`**); ถ้ายังไม่มีโมเดลประเภทใบหน้า (`insightface` / `face_recognition` / `face`) ระบบอาจสร้างแถว **InsightFace** (`buffalo_l`) อัตโนมัติ (ดู `camera_service.list_ai_models`) |
+| PUT | `/ai-models/{model_id}` | company_admin / superadmin | แก้ไขโมเดลของบริษัท — superadmin ต้องมี **`company_id`**; การเปลี่ยนน้ำหนักใช้ versioning ไม่ทับไฟล์เดิม |
+| POST | `/ai-models/upload-weight` | company_admin / superadmin | อัปโหลดน้ำหนัก (multipart) + อัปเดต `file_path` — superadmin ต้องมี **`company_id`** |
+| GET | `/ai-models/{model_id}/versions` | company_admin / superadmin | เวอร์ชันน้ำหนักย้อนหลัง — superadmin ต้องมี **`company_id`** |
 
-โมเดลสำหรับ superadmin: **`GET /superadmin/models`** คือ global list — แต่ละแถวยังผูก `company_id` ตาม schema; **`POST`** อาจสร้างหลายแถวเมื่อสร้าง “ทุกบริษัท”
+โมเดลสำหรับ superadmin: **`GET /superadmin/models`** คือ global list — แต่ละแถวยังผูก `company_id` ตาม schema; **`POST`** อาจสร้างหลายแถวเมื่อสร้าง “ทุกบริษัท” — หน้า tenant **`/app/ai-models?company_id=`** ใช้ชุด API เดียวกับ company admin (รวมอัปโหลด / เวอร์ชัน)
+
+**หมายเหตุ:** ตำแหน่งเก็บไฟล์บนเครื่อง/เทสตั้งค่า **`MODELS_STORE_DIR`** ให้สอดคล้อง `app.utils.model_files.get_models_store_dir` (ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) ถ้ามีการอ้างอิง)
 
 ---
 
@@ -90,7 +97,7 @@
 | POST | `/cameras/{camera_id}/stream-upload` | อัปโหลดไฟล์วิดีโอ (multipart) ไป volume **`camera_streams`** แล้วตั้ง `stream_url` เป็น path ที่ Worker อ่านได้ — ใช้คู่กับ `protocol=file` |
 | POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol` (รวมใน schema กับ `browser` แต่ **`protocol=browser` → 400** — ไม่รองรับ Worker/OpenCV; ใช้หน้า ingest); superadmin ต้องมี `?company_id=`; rate limit 15/min |
 | POST | `/cameras/preview/{session_id}/stop` | หยุด session — ตอบ **200** + JSON `{ "stopped": true, "preview_session_id": "..." }`; ไม่มี session → **404** |
-| GET | `/cameras/{camera_id}/recordings` | **Playback** — คืน **`RecordingListResponse`** (`items`: `RecordingChunk[]`, `total`); query บังคับ `date` (YYYY-MM-DD สำหรับโฟลเดอร์ไฟล์); ทางเลือก `start_date` + `end_date` (ISO 8601 คู่กัน) กรองคลิปจาก event ให้ตรงกับปฏิทินเครื่อง; `skip`, `limit` (1–500); แต่ละรายการมี `source` (`filesystem` \| `event`), `event_id`, `event_type`, `created_at` (เมื่อเป็น event) |
+| GET | `/cameras/{camera_id}/recordings` | **Playback** — คืน **`RecordingListResponse`** (`items`: `RecordingChunk[]`, `total`); query บังคับ `date` (YYYY-MM-DD สำหรับโฟลเดอร์ไฟล์); ทางเลือก `start_date` + `end_date` (ISO 8601 คู่กัน) กรองคลิปจาก event; **`source`**: `all` (ค่าเริ่ม — รวมโฟลเดอร์ + event) \| **`db`** (เฉพาะ event/DB — ไม่สแกนโฟลเดอร์) \| `filesystem`; `skip`, `limit` (1–500); แคช Redis ต่อหน้ารวม `source`; แต่ละรายการมี `source` (`filesystem` \| `event`), `event_id`, `event_type`, `created_at` (เมื่อเป็น event) |
 
 
 รายละเอียดการเลือก URL (MediaMTX / RTSP / HLS / WebRTC) ดู **[กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)**
@@ -231,7 +238,7 @@
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
 | GET | `/dashboard/summary` | สรุปรวม: total events, pending, active cameras, running pipelines; รองรับ query ตัวกรองเดียวกับ Analytics |
-| GET | `/dashboard/aggregates` | **รวมสรุป Analytics ในคำขอเดียว** — query: `days`, `type_days` (ช่วงสำหรับกราฟแยกตามประเภท; ค่าเริ่มต้นเท่า `days` ถ้าไม่ส่ง), `start_date`, `end_date`, `pipeline_id`, `camera_id`; แคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** + TTL จาก **`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`** (ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) |
+| GET | `/dashboard/aggregates` | **รวมสรุป Analytics ในคำขอเดียว** — query: `days`, `type_days` (ช่วงสำหรับกราฟแยกตามประเภท; ค่าเริ่มต้นเท่า `days` ถ้าไม่ส่ง), `start_date`, `end_date`, `pipeline_id`, `camera_id`, **`heatmap_timezone`** (IANA เช่น `Asia/Bangkok` — heatmap วัน×ชั่วโมงใช้ `timezone()` บน PostgreSQL; SQLite เทสใช้เวลาเก็บโดยตรง); ผลรวมฟิลด์ **`events_heatmap_timezone`**; payload รวม **`events_by_dow_hour`**; แคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** (รวมพารามิเตอร์ข้างต้น) + TTL **`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`** (ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) |
 | GET | `/dashboard/events-by-day` | จำนวน event ต่อวัน (query: `days=7`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) — ยังมีและ delegate ไป `dashboard_service` |
 | GET | `/dashboard/events-by-type` | แยกตาม event_type (query: `days=30`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) |
 | GET | `/dashboard/events-by-status` | แยกตาม status (pending/handled/dismissed); รองรับตัวกรองวันที่และตัวตน (pipeline/camera) |

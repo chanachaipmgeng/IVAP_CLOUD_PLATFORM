@@ -110,6 +110,8 @@ export class CameraService {
       endDateISO?: string;
       skip?: number;
       limit?: number;
+      /** `db` = จาก events อย่างเดียว ไม่สแกนโฟลเดอร์คลิป (เหมาะสเกลใหญ่) */
+      source?: 'all' | 'db' | 'filesystem';
     },
   ): Observable<RecordingListResponse> {
     let params = new HttpParams().set('date', date);
@@ -118,6 +120,7 @@ export class CameraService {
     if (opts?.endDateISO) params = params.set('end_date', opts.endDateISO);
     if (opts?.skip != null) params = params.set('skip', String(opts.skip));
     if (opts?.limit != null) params = params.set('limit', String(opts.limit));
+    if (opts?.source && opts.source !== 'all') params = params.set('source', opts.source);
     return this.http.get<RecordingListResponse>(`${this.baseUrl}/${cameraId}/recordings`, { params });
   }
 

@@ -25,6 +25,13 @@ export interface EventsByStatus {
   count: number;
 }
 
+/** กระจายเหตุการณ์ตามวันในสัปดาห์ (0=อาทิตย์ … 6=เสาร์, UTC) × ชั่วโมง — สำหรับ heatmap */
+export interface EventsByDowHour {
+  dow: number;
+  hour: number;
+  count: number;
+}
+
 export interface DashboardFilterOptions {
   company_id?: string;
   days?: number;
@@ -34,6 +41,8 @@ export interface DashboardFilterOptions {
   end_date?: string;
   pipeline_id?: string;
   camera_id?: string;
+  /** IANA timezone สำหรับ heatmap dow×hour (เช่น Asia/Bangkok) */
+  heatmap_timezone?: string;
 }
 
 /** ผลรวมจาก GET /dashboard/aggregates */
@@ -42,6 +51,9 @@ export interface DashboardAggregatesResponse {
   events_by_day: EventsByDay[];
   events_by_type: EventsByType[];
   events_by_status: EventsByStatus[];
+  events_by_dow_hour: EventsByDowHour[];
+  /** timezone ที่ API ใช้จริงหลัง validate (heatmap) */
+  events_heatmap_timezone?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -59,6 +71,7 @@ export class DashboardService {
     if (opts.end_date) params = params.set('end_date', opts.end_date);
     if (opts.pipeline_id) params = params.set('pipeline_id', opts.pipeline_id);
     if (opts.camera_id) params = params.set('camera_id', opts.camera_id);
+    if (opts.heatmap_timezone) params = params.set('heatmap_timezone', opts.heatmap_timezone);
     return params;
   }
 

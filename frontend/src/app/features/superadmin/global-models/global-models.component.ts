@@ -9,7 +9,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { AIModelResponse } from '../../../core/models';
-import { AIModelDialogComponent } from './ai-model-dialog.component';
+import { AIModelDialogComponent, AIModelDialogPayload } from './ai-model-dialog.component';
 
 @Component({
   selector: 'app-global-models',
@@ -35,7 +35,14 @@ export class GlobalModelsComponent implements OnInit {
   }
 
   openDialog(model?: AIModelResponse): void {
-    this.dialog.open(AIModelDialogComponent, { ...APP_DIALOG_DEFAULTS, data: model ?? null })
-      .afterClosed().subscribe((result) => { if (result) this.loadModels(); });
+    const data: AIModelDialogPayload | null = model
+      ? { model, mode: 'superadmin' }
+      : null;
+    this.dialog
+      .open(AIModelDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadModels();
+      });
   }
 }

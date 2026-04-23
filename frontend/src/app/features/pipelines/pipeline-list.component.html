@@ -24,6 +24,13 @@
             <mat-icon class="!text-base !w-4 !h-4">pause_circle</mat-icon>
             {{ 'PIPELINES.STAT_STOPPED' | translate: { n: stoppedCount() } }}
           </span>
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+            style="background: rgba(251, 113, 133, 0.12); color: var(--accent-red, #fb7185);"
+          >
+            <mat-icon class="!text-base !w-4 !h-4">error_outline</mat-icon>
+            {{ 'PIPELINES.STAT_ERROR' | translate: { n: errorCount() } }}
+          </span>
           <!-- Real-time WebSocket indicator -->
           @if (wsConnected()) {
             <span
@@ -79,6 +86,7 @@
         <mat-button-toggle value="all" class="!text-xs">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-button-toggle>
         <mat-button-toggle value="running" class="!text-xs">{{ 'PIPELINES.RUNNING' | translate }}</mat-button-toggle>
         <mat-button-toggle value="stopped" class="!text-xs">{{ 'PIPELINES.STOPPED' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="error" class="!text-xs">{{ 'PIPELINES.ERROR' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
   }
@@ -178,14 +186,32 @@
             <div class="flex flex-col gap-1.5 items-start">
               <span
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                [class]="row.status === 'running' ? 'status-live' : 'status-offline'"
+                [class]="
+                  row.status === 'running'
+                    ? 'status-live'
+                    : row.status === 'error'
+                      ? 'status-error'
+                      : 'status-offline'
+                "
               >
                 <span
                   class="w-1.5 h-1.5 rounded-full"
                   [class]="row.status === 'running' ? 'animate-pulse-glow' : ''"
-                  [style.background]="row.status === 'running' ? 'var(--accent-green)' : 'var(--accent-red)'"
+                  [style.background]="
+                    row.status === 'running'
+                      ? 'var(--accent-green)'
+                      : row.status === 'error'
+                        ? 'var(--accent-amber, #fbbf24)'
+                        : 'var(--accent-red)'
+                  "
                 ></span>
-                {{ row.status === 'running' ? ('PIPELINES.RUNNING' | translate) : ('PIPELINES.STOPPED' | translate) }}
+                @if (row.status === 'running') {
+                  {{ 'PIPELINES.RUNNING' | translate }}
+                } @else if (row.status === 'error') {
+                  {{ 'PIPELINES.ERROR' | translate }}
+                } @else {
+                  {{ 'PIPELINES.STOPPED' | translate }}
+                }
               </span>
               @if (row.status === 'running') {
                 @if (workerHealthy(row) === undefined) {

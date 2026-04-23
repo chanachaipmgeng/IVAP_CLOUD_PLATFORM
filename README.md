@@ -118,7 +118,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── seed.py                   #   Interactive superadmin creation
 │   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
 │   │   └── seed_algorithms.py        #   119 algorithm definitions
-│   ├── tests/                        # Pytest test suite (**~139** tests; รวม `test_model_files` / `event_label_mode`+`event_labels` / ROI / smart crop / pipeline health / settings test-notification / cameras list `{items,total}` ฯลฯ)
+│   ├── tests/                        # Pytest test suite (**180** tests; รวม `test_model_files` / `test_ai_models_tenant` / recordings `source` / `event_label_mode`+`event_labels` / ROI / smart crop / pipeline health / settings test-notification / cameras list `{items,total}` ฯลฯ)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
 │   ├── Dockerfile.worker.cpu         # Worker CPU image (python:3.12-slim, no CUDA)

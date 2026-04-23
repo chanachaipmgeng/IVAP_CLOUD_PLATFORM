@@ -1,15 +1,18 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, Query
+from fastapi import APIRouter, Body, Depends, File, Query, UploadFile
 
 from app.core.dependencies import DBSession, RedisClient, require_role
 from app.models.user import User
 from app.schemas.audit_log_schema import AuditLogListResponse, AuditLogResponse
 from app.schemas.user_schema import PlatformUserListResponse, PlatformUserResponse, UserResponse
+from app.core.exceptions import BadRequestException
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelResponse,
     AIModelUpdate,
+    AIModelUploadWeightResponse,
+    AIModelVersionsResponse,
     CompanyCreate,
     CompanyResponse,
     CompanyUpdate,
@@ -142,6 +145,31 @@ async def update_global_ai_model(
     _: User = Depends(require_role("superadmin")),
 ):
     return await superadmin_service.update_global_ai_model(db, model_id, data)
+
+
+@router.get("/models/{model_id}/versions", response_model=AIModelVersionsResponse)
+async def get_global_ai_model_versions(
+    model_id: UUID,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    """น้ำหนักปัจจุบัน + `previous_file_paths` สำหรับเปิดใช้ path เดิม (rollback) ใน UI."""
+    return await superadmin_service.get_global_ai_model_versions(db, model_id)
+
+
+_MAX_WEIGHT_UPLOAD_BYTES = 512 * 1024 * 1024
+
+
+@router.post("/models/upload-weight", response_model=AIModelUploadWeightResponse)
+async def upload_global_model_weight(
+    file: UploadFile = File(...),
+    _: User = Depends(require_role("superadmin")),
+):
+    """อัปโหลดน้ำหนักไปที่ ``MODELS_STORE_DIR`` (ค่าเริ่ม `/app/models_store`) ชื่อไฟล์มี UUID — ไม่ทับของเดิม."""
+    raw = await file.read()
+    if len(raw) > _MAX_WEIGHT_UPLOAD_BYTES:
+        raise BadRequestException(detail="File too large (max 512 MB)")
+    return await superadmin_service.upload_global_model_weight(raw, file.filename)
 
 
 # ── Feature Flags ──

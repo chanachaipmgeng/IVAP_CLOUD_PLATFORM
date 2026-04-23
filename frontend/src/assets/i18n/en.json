@@ -189,13 +189,43 @@
     "CLOSE": "Close",
     "ERROR": "Error"
   },
+  "SUPERADMIN_MODEL": {
+    "WEIGHT_VERSIONS": "Weight file versions",
+    "ROLLBACK": "Activate this weight",
+    "UPLOAD_WEIGHT": "Upload weight",
+    "UPLOAD_HINT": "Files are stored with a unique name (UUID prefix) so nothing is overwritten."
+  },
+  "AI_MODEL_DIALOG": {
+    "CREATE_TITLE": "Upload AI Model",
+    "EDIT_TITLE": "Edit AI Model"
+  },
+  "COMPANY_AI_MODELS": {
+    "TITLE": "AI models (company)",
+    "SUBTITLE": "Manage weight paths, upload new weights, and roll back to previous files.",
+    "COL_NAME": "Model name",
+    "COL_TYPE": "Type",
+    "COL_VERSION": "Version",
+    "COL_STATUS": "Status",
+    "COL_ACTIONS": "Actions",
+    "STATUS_ACTIVE": "Active",
+    "STATUS_OFF": "Disabled"
+  },
   "ANALYTICS_PAGE": {
     "EXPORT_PNG": "Export charts (PNG)",
     "EXPORT_PNG_SUCCESS": "Downloaded {{count}} chart image(s).",
     "EXPORT_PNG_EMPTY": "Charts are not ready yet. Wait for data to load.",
     "LOAD_ERR": "Failed to load analytics.",
     "EXPORT_PDF_SUCCESS": "PDF report generated.",
-    "EXPORT_EXCEL_SUCCESS": "Excel workbook exported."
+    "EXPORT_EXCEL_SUCCESS": "Excel workbook exported.",
+    "HEATMAP_TITLE": "Activity by weekday × hour ({{tz}})",
+    "HEATMAP_TOOLTIP": "{{dow}} · {{hour}}:00 — {{count}} events",
+    "DOW_0": "Sun",
+    "DOW_1": "Mon",
+    "DOW_2": "Tue",
+    "DOW_3": "Wed",
+    "DOW_4": "Thu",
+    "DOW_5": "Fri",
+    "DOW_6": "Sat"
   },
   "DASHBOARD": {
     "TITLE": "Dashboard",
@@ -312,6 +342,8 @@
     "ROW_LIVE_TOOLTIP": "Click row to open full-screen live",
     "STAT_RUNNING": "{{n}} running",
     "STAT_STOPPED": "{{n}} stopped",
+    "STAT_ERROR": "{{n}} error(s)",
+    "ERROR": "Error",
     "EMPTY_LIST_TITLE": "No pipelines yet",
     "EMPTY_LIST_DESC": "Create a pipeline to link a camera to an AI model, then start it for live view and the video wall.",
     "STEPPER": {
@@ -526,7 +558,11 @@
     "DOWNLOAD_CLIP": "Download",
     "OPEN_NEW_TAB": "New tab",
     "SELECT_CLIP": "Select a clip to play",
-    "SEEK_ARIA": "Seek video"
+    "SEEK_ARIA": "Seek video",
+    "RECORDINGS_SOURCE": "Clip list source",
+    "RECORDINGS_SOURCE_ALL": "Folder + events (default)",
+    "RECORDINGS_SOURCE_DB": "Events / DB only (no disk scan)",
+    "RECORDINGS_SOURCE_FS": "Continuous files only"
   },
   "EVENTS": {
     "TITLE": "Events",
@@ -596,7 +632,39 @@
     "FACE_THRESHOLD": "Face match threshold (cosine)",
     "FACE_THRESHOLD_HINT": "Used when a pipeline has no face_threshold — 0–1, higher is stricter",
     "SAVE_NOTIFICATIONS": "Save Notifications",
-    "SAVE_AI_CONFIG": "Save AI Config"
+    "SAVE_AI_CONFIG": "Save AI Config",
+    "WORKER_INFERENCE_TAB": "Inference worker"
+  },
+  "WORKER_RELOAD": {
+    "PANEL_TITLE": "Inference worker models",
+    "PANEL_HINT": "Clears YOLO / InsightFace caches and re-warms when no pipelines, camera previews, face enroll jobs, or playground jobs are using models.",
+    "RELOAD": "Reload models",
+    "REFRESH": "Refresh",
+    "WORKERS": "Worker status (heartbeat)",
+    "RESULTS": "Latest reload command results",
+    "NO_WORKERS": "No worker heartbeats yet",
+    "NO_RESULTS": "No reload results in Redis (or TTL expired)",
+    "COL_PIPELINES": "Pipelines",
+    "COL_PREVIEWS": "Previews",
+    "COL_ENROLL": "Face enroll",
+    "COL_PLAYGROUND": "Playground",
+    "COL_HEARTBEAT": "Heartbeat",
+    "COL_RESULT": "Result",
+    "COL_AT": "Time",
+    "TOAST_TITLE": "Worker",
+    "TOAST_PUBLISHED": "Command published to {{count}} subscriber(s)",
+    "ERR_TITLE": "Worker",
+    "ERR_STATS": "Could not load worker status",
+    "ERR_RELOAD": "Reload command failed",
+    "RESULT_LABEL": {
+      "reloaded": "Cache reloaded",
+      "skipped_pipelines": "Skipped — pipelines running",
+      "skipped_previews": "Skipped — camera previews active",
+      "skipped_face_enroll": "Skipped — face enrollment in progress",
+      "skipped_playground": "Skipped — playground job running",
+      "error": "Error",
+      "unknown": "Unknown result"
+    }
   },
   "FACE_MONITOR": {
     "TITLE": "Live Face Monitor",
@@ -665,6 +733,7 @@
     "GLOBAL_MODELS": "Global AI Models",
     "UPLOAD_MODEL": "Upload Model",
     "OPEN_COMPANY_DASHBOARD": "Open company dashboard",
+    "OPEN_COMPANY_AI_MODELS": "Open company AI models",
     "MANAGE_MEMBERS": "Manage members / face data",
     "MENU_USAGE": "Usage statistics",
     "COMPANY_USAGE_TITLE": "Tenant usage",

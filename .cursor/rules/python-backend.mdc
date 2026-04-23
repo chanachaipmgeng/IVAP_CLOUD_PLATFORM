@@ -17,19 +17,20 @@ Endpoints delegate to service functions. No business logic in routers.
 ## Service Files Map (20+ services)
 
 - `user_service.py` -- User CRUD, auth, face image upload — **`FACE_ENROLL_ALWAYS_QUEUE`** หรือเมื่อ API ไม่มี InsightFace จะ **`enqueue_face_enroll_job`** → Redis **`ai_vision:face_enroll_queue`** (คืน `FaceEnrollQueued`); มิฉะนั้น `embedding_service` in-process; **`clear_face_embedding()`** + **`DELETE /users/{id}/face`**. **`GET /users`** — superadmin ต้องมี query **`company_id`**. **`list_users_platform()`** — **`GET /superadmin/users`** (ทุกบริษัท + optional filters, join **`Company.name`** → **`PlatformUserResponse.company_name`**). Responses use `UserResponse.from_user()` for `has_face_enrolled`
-- `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**, **`browser`** — สร้าง `browser://{uuid}` + **`RedisService.set_browser_feed_meta`**); **`list_ai_models`** — ถ้ายังไม่มีโมเดลประเภทใบหน้า จะสร้างแถว InsightFace **`buffalo_l`** อัตโนมัติครั้งแรก; **`save_uploaded_stream_file`**; create/update/delete accept optional **`redis`** for browser meta lifecycle
+- `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**, **`browser`** — สร้าง `browser://{uuid}` + **`RedisService.set_browser_feed_meta`**); **`list_ai_models`** — ถ้ายังไม่มีโมเดลประเภทใบหน้า จะสร้างแถว InsightFace **`buffalo_l`** อัตโนมัติครั้งแรก; **`get_ai_model_versions`**; **`save_uploaded_stream_file`**; create/update/delete accept optional **`redis`** for browser meta lifecycle
 - **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
 - `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`. **`GET /pipelines/{id}/health`** (ใน `endpoints/pipelines.py`) อ่าน **`ai_vision:pipeline_heartbeat:{id}`** จาก Redis (เขียนโดย **`pipeline_runner`**) แล้วเทียบ `status` ใน DB → **`PipelineHealthResponse`**
 - `location_service.py` -- Location CRUD (supports superadmin with optional company_id); **`upload_floor_plan()`** → disk under **`FLOOR_PLAN_DIR`**, sets **`map_image_url`**
 - `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin); **`list_events`** — optional **`camera_id`** UUID, **`q`** filter ใช้ **`Event.payload_text.ilike`** (generated column)
 - `setting_service.py` -- Company notification/AI config; **`update_notification_settings`** merge **`notification_channels`** แทนการทับทั้งก้อน; **`notification_service.test_notification_channel()`** ใช้ **`POST /settings/test-notification`**
-- `superadmin_service.py` -- Company management + global AI models
+- `superadmin_service.py` -- Company management + global AI models (**`update_global_ai_model`** ผ่าน **`ai_model_versioning`** เมื่อเปลี่ยนน้ำหนัก)
+- **`ai_model_versioning.py`** -- บันทึกเวอร์ชันน้ำหนักเก่า + path ใหม่แบบไม่ทับไฟล์
 - **`observability_service.py`** -- **`get_redis_observability()`** for **`GET /superadmin/observability`**
 - `redis_service.py` -- Pub/Sub, task queue, pipeline status cache, **browser ingest** (`push_browser_ingest_jpeg`, `browser_feed_meta_*`, list keys `ai_vision:browser_ingest:{feed_id}`)
 - `embedding_service.py` -- InsightFace face vector extraction (512-dim)
 - `notification_service.py` -- LINE, Webhook, Telegram, Discord, **Email (SMTP + `notification_channels.email`)**; แนบชื่อกล้องเมื่อมี `camera_id`
 - `event_consumer.py` -- Background task: subscribes Redis **`ai_vision:events`** ด้วย **`app.state.redis` เดียวกับแอป** (ไม่สร้าง client ซ้ำ); ต่อข้อความใช้ **DB session เดียว** (persist event แล้ว `notify_event` บน session เดียวหลัง commit)
-- **`dashboard_service.py`** -- ฟิลเตอร์ร่วม + **`get_dashboard_aggregates()`** (summary + กราฟ 3 ชุด) + **แคช Redis สั้น** (`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`)
+- **`dashboard_service.py`** -- ฟิลเตอร์ร่วม + **`get_dashboard_aggregates()`** (summary + กราฟ 3 ชุด + **`events_by_dow_hour`** heatmap + **`normalize_heatmap_timezone`**) + **แคช Redis สั้น** (`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`, คีย์รวม **`heatmap_timezone`**)
 - **`current_user_cache.py`** -- Redis แคชผลโหลด **`User`** ใน **`get_current_user`** (`CURRENT_USER_CACHE_TTL_SECONDS`, ตั้ง `0` = ปิด); **`invalidate_cached_user`** เมื่อ `user_service` อัปเดตผู้ใช้ / deactivate / face upload / clear face
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
 - `ai_studio_service.py` -- Playground: **enqueue + wait** (image bytes or video first-frame via `cv2` on API only), **`run_playground_inference_via_worker`** + Redis; Training job management (create, list, get, cancel, enqueue)
@@ -51,6 +52,7 @@ Middlewares in `app/middlewares/` are registered in `main.py` (outermost first):
 ## Utils
 
 Utility modules in `app/utils/`:
+- **`model_files.py`** -- **`get_models_store_dir()`** / **`MODELS_STORE_DIR`** env, **`is_ai_model_visible_in_ui`**, **`weight_file_exists_resolvable`**
 - **`pipeline_ai_config.py`** -- Validates **`ai_config.models[]`** + top-level ROI (**`roi_rect`** xor **`roi_polygon`**), smart crop fields (**`crop_from_previous`**, `crop_padding`, …), **`event_label_mode`** + **`event_labels`** (include/exclude สำหรับ class วัตถุ; ใบหน้าใช้ `face_alert_mode` ฝั่ง worker) for API + worker consistency
 - `logging.py` -- JSON structured formatter + log helpers (log_request, log_response, log_error)
 - `metrics.py` -- Prometheus metric definitions (HTTP, DB, AI, WebSocket, pipeline gauges) + tracking helpers
@@ -71,7 +73,7 @@ Utility modules in `app/utils/`:
 
 Camera uses `stream_url` + `protocol` (**rtsp/rtmp/http/gb28181/file/browser** — Pydantic patterns in `vision_schema.py`). **`app/utils/browser_feed.py`** parses `browser://` URLs. Batch import via `POST /cameras/batch` accepts CSV.
 
-**Playback recordings:** `GET /cameras/{camera_id}/recordings` in **`api/v1/endpoints/cameras.py`** — response **`RecordingListResponse`** (`items` + `total`); **`RecordingChunk`** includes **`source`** (`filesystem` \| `event`), **`event_id`**, **`event_type`**, **`created_at`**; query **`date`** (folder day), optional paired **`start_date`/`end_date`** (ISO) for event clip time window, **`skip`/`limit`** (1–500).
+**Playback recordings:** `GET /cameras/{camera_id}/recordings` in **`api/v1/endpoints/cameras.py`** — response **`RecordingListResponse`** (`items` + `total`); **`RecordingChunk`** includes **`source`** (`filesystem` \| `event`), **`event_id`**, **`event_type`**, **`created_at`**; query **`date`** (folder day), optional paired **`start_date`/`end_date`** (ISO), **`source`**: `all` \| **`db`** \| `filesystem`, **`skip`/`limit`** (1–500); Redis page cache รวม `source`; sort ใช้ **`_normalize_sort_dt`** ก่อนเปรียบเทียบ naive/aware.
 
 ## Event Model
 

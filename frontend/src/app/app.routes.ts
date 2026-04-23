@@ -3,6 +3,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { aiStudioFeatureGuard } from './core/guards/ai-studio-feature.guard';
 import { superadminGuard } from './core/guards/superadmin.guard';
 import { tenantGuard } from './core/guards/tenant.guard';
+import { companyAdminGuard } from './core/guards/company-admin.guard';
 
 export const routes: Routes = [
   {
@@ -142,6 +143,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/pipelines/pipeline-list.component').then(
             (m) => m.PipelineListComponent
+          ),
+      },
+      {
+        path: 'ai-models',
+        canActivate: [companyAdminGuard],
+        loadComponent: () =>
+          import('./features/ai-models/company-ai-models.component').then(
+            (m) => m.CompanyAiModelsComponent,
           ),
       },
       {
