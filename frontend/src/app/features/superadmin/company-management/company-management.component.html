@@ -82,6 +82,15 @@
           >
             <mat-icon style="color: var(--accent-blue);">dashboard</mat-icon>
           </button>
+          <button
+            mat-icon-button
+            class="hover:!bg-white/5"
+            type="button"
+            (click)="goTenantAiModels(row.id)"
+            [matTooltip]="'SUPERADMIN.OPEN_COMPANY_AI_MODELS' | translate"
+          >
+            <mat-icon style="color: var(--accent-cyan);">model_training</mat-icon>
+          </button>
           <button mat-icon-button class="hover:!bg-white/5" (click)="openDialog(row)"><mat-icon style="color: var(--accent-cyan);">edit</mat-icon></button>
           <button mat-icon-button class="hover:!bg-white/5" [matMenuTriggerFor]="rowMenu"><mat-icon style="color: var(--text-muted);">more_vert</mat-icon></button>
           <mat-menu #rowMenu="matMenu">
@@ -92,6 +101,10 @@
             <button mat-menu-item type="button" (click)="goTenantUsers(row.id)">
               <mat-icon style="color: var(--accent-purple);">groups</mat-icon>
               {{ 'SUPERADMIN.MANAGE_MEMBERS' | translate }}
+            </button>
+            <button mat-menu-item type="button" (click)="goTenantAiModels(row.id)">
+              <mat-icon style="color: var(--accent-cyan);">model_training</mat-icon>
+              {{ 'SUPERADMIN.OPEN_COMPANY_AI_MODELS' | translate }}
             </button>
             <button mat-menu-item type="button" (click)="openUsageDialog(row)">
               <mat-icon style="color: var(--accent-green);">analytics</mat-icon>

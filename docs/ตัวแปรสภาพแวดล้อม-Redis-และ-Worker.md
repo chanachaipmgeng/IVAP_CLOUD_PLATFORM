@@ -30,7 +30,8 @@
 | `PLAYGROUND_DIR` | `/app/playground` | โฟลเดอร์รูป pending + ผล annotate — ต้อง **mount เดียวกัน** บน **api** และ **worker** (Compose: volume `playground`) |
 | `DATASETS_DIR` | `/app/datasets` | ที่เก็บชุดข้อมูล AI Studio (`dataset_service`) — ต้อง **mount เดียวกัน** บน **api**, **worker**, และ **training-worker** (Compose: volume `datasets`) |
 | `CURRENT_USER_CACHE_TTL_SECONDS` | `120` | อายุแคช Redis **`ai_vision:current_user:{user_id}`** ที่ใช้ลดการอ่าน `users` ซ้ำใน **`get_current_user`** |
-| `DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS` | `30` | อายุแคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** สำหรับ **`GET /dashboard/aggregates`** |
+| `DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS` | `30` | อายุแคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** สำหรับ **`GET /dashboard/aggregates`** — คีย์รวมพารามิเตอร์ตัวกรองและ **`heatmap_timezone`** (ดังนั้นเปลี่ยนโซนแล้วไม่ชนแคชของโซนเดิม) |
+| `MODELS_STORE_DIR` | (ว่าง = ใช้ค่าเริ่มใน `model_files`) | โฟลเดอร์เก็บไฟล์น้ำหนักบนเครื่อง — ใช้ในเทสและอัปโหลด; ให้สอดคล้อง **`MODELS_DIR`** ของ worker (`/app/models_store` ใน Compose) |
 
 ---
 

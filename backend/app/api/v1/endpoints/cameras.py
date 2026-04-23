@@ -5,6 +5,7 @@ import json as _json
 import os
 from datetime import date as date_cls
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
@@ -244,6 +245,13 @@ async def delete_camera(
     )
 
 
+def _normalize_sort_dt(dt: datetime) -> datetime:
+    """ให้เรียงลำดับได้เมื่อมีทั้ง naive (จาก DB บางกรณี) และ aware."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def _filesystem_chunk_sort_dt(day: date_cls, start_time_str: str) -> datetime:
     """ใช้เรียงลำดับคลิปในโฟลเดอร์วัน — รวมวันจาก path กับเวลาจากชื่อไฟล์."""
     try:
@@ -289,11 +297,17 @@ async def get_camera_recordings(
     skip: int = Query(0, ge=0, description="Offset หลังรวมรายการและเรียงแล้ว"),
     limit: int = Query(50, ge=1, le=500, description="จำนวนรายการต่อหน้า"),
     company_id: UUID | None = None,
+    source: Literal["all", "db", "filesystem"] = Query(
+        "all",
+        description="`all` = โฟลเดอร์วัน + events; `db` = เฉพาะ events (ไม่สแกนดิสก์); `filesystem` = เฉพาะไฟล์ในโฟลเดอร์วัน",
+    ),
 ):
     """รายการคลิปสำหรับ Playback: ไฟล์ในโฟลเดอร์วัน + คลิปจาก events.
 
     Redis cache TTL 30s **ต่อหน้า** (รวม skip/limit) — เก็บเฉพาะ payload ที่ UI ใช้
     ไม่เก็บรายการทั้งหมดก่อน paginate เพื่อลด memory ที่ Redis และขนาด deserialize
+
+    พารามิเตอร์ ``source=db`` เหมาะกับสเกลใหญ่ที่ต้องการลิสต์จากดัชนี DB อย่างเดียว ไม่สแกนโฟลเดอร์คลิปหนัก ๆ
     """
     # Verify camera exists and user has access
     await camera_service.get_camera(db, camera_id, _resolve(current_user, company_id))
@@ -321,7 +335,7 @@ async def get_camera_recordings(
     _CACHE_TTL = 30
     _ck_raw = (
         f"rec:{camera_id}:{date}:{ev_start.isoformat()}:{ev_end.isoformat()}:"
-        f"{skip}:{limit}"
+        f"{source}:{skip}:{limit}"
     )
     _cache_key = "ai_vision:recordings:" + hashlib.sha256(_ck_raw.encode()).hexdigest()[:32]
 
@@ -350,7 +364,7 @@ async def get_camera_recordings(
     ] = []
     seen_paths: set[str] = set()
 
-    if os.path.isdir(target_dir):
+    if source != "db" and os.path.isdir(target_dir):
         with os.scandir(target_dir) as it:
             for entry in it:
                 if entry.is_file() and entry.name.endswith((".mp4", ".ts", ".webm", ".mkv")):
@@ -375,43 +389,48 @@ async def get_camera_recordings(
                     )
                     seen_paths.add(rel_path)
 
-    ev_stmt = (
-        select(Event.id, Event.clip_url, Event.created_at, Event.event_type)
-        .where(Event.camera_id == camera_id)
-        .where(Event.clip_url.isnot(None))
-        .where(Event.created_at >= ev_start)
-        .where(Event.created_at < ev_end)
-        .order_by(Event.created_at)
-    )
-    ev_result = await db.execute(ev_stmt)
-    for ev_id, clip_url, created_at, event_type in ev_result.all():
-        url = (clip_url or "").strip()
-        if not url.startswith("/clips/"):
-            continue
-        if url in seen_paths:
-            continue
-        filename = url.rsplit("/", 1)[-1]
-        disk = _clip_disk_path(clips_dir, url)
-        size_b: int | None = None
-        if disk and os.path.isfile(disk):
-            size_b = os.path.getsize(disk)
-        start_time_str = created_at.strftime("%H:%M:%S")
-        light.append(
-            (
-                created_at,
-                filename,
-                "event",
-                url,
-                size_b,
-                start_time_str,
-                ev_id,
-                event_type,
-                created_at,
-            )
+    if source != "filesystem":
+        ev_stmt = (
+            select(Event.id, Event.clip_url, Event.created_at, Event.event_type)
+            .where(Event.camera_id == camera_id)
+            .where(Event.clip_url.isnot(None))
+            .where(Event.created_at >= ev_start)
+            .where(Event.created_at < ev_end)
+            .order_by(Event.created_at)
         )
-        seen_paths.add(url)
+        ev_result = await db.execute(ev_stmt)
+    else:
+        ev_result = None
 
-    light.sort(key=lambda t: (t[0], t[1]))
+    if ev_result is not None:
+        for ev_id, clip_url, created_at, event_type in ev_result.all():
+            url = (clip_url or "").strip()
+            if not url.startswith("/clips/"):
+                continue
+            if url in seen_paths:
+                continue
+            filename = url.rsplit("/", 1)[-1]
+            disk = _clip_disk_path(clips_dir, url)
+            size_b: int | None = None
+            if disk and os.path.isfile(disk):
+                size_b = os.path.getsize(disk)
+            start_time_str = created_at.strftime("%H:%M:%S")
+            light.append(
+                (
+                    created_at,
+                    filename,
+                    "event",
+                    url,
+                    size_b,
+                    start_time_str,
+                    ev_id,
+                    event_type,
+                    created_at,
+                )
+            )
+            seen_paths.add(url)
+
+    light.sort(key=lambda t: (_normalize_sort_dt(t[0]), t[1]))
     total = len(light)
     page = light[skip : skip + limit]
     items = [

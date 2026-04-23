@@ -67,6 +67,10 @@ export class CompanyManagementComponent implements OnInit {
     void this.router.navigate(['/app', 'dashboard'], { queryParams: { company_id: companyId } });
   }
 
+  goTenantAiModels(companyId: string): void {
+    void this.router.navigate(['/app', 'ai-models'], { queryParams: { company_id: companyId } });
+  }
+
   openUsageDialog(company: CompanyResponse): void {
     this.dialog.open(CompanyUsageDialogComponent, {
       ...APP_DIALOG_DEFAULTS,

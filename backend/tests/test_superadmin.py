@@ -104,3 +104,60 @@ async def test_superadmin_observability(client: AsyncClient, superadmin_user: Us
     assert data["task_queue_length"] == 2
     assert data["worker_count"] >= 1
     assert any(h["key"] == "ai_vision:worker_heartbeat:test-1" for h in data["worker_heartbeats"])
+
+
+@pytest.mark.asyncio
+async def test_superadmin_upload_weight_unique_name(
+    client: AsyncClient, superadmin_user: User, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("MODELS_STORE_DIR", str(tmp_path))
+    headers = get_auth_headers(superadmin_user)
+    files = {"file": ("mymodel.pt", b"fake_weights", "application/octet-stream")}
+    r = await client.post("/api/v1/superadmin/models/upload-weight", headers=headers, files=files)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["file_path"].startswith("/app/models_store/")
+    name = data["file_path"].rsplit("/", 1)[-1]
+    assert name.endswith("mymodel.pt")
+    assert (tmp_path / name).read_bytes() == b"fake_weights"
+
+
+@pytest.mark.asyncio
+async def test_superadmin_model_versions_after_path_change(
+    client: AsyncClient, superadmin_user: User, db_session, test_company
+):
+    from uuid import uuid4
+
+    from app.models.vision import AIModel
+
+    m = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Versioned",
+        model_type="yolov8",
+        file_path="/app/models_store/first.pt",
+        version="1",
+        config={},
+    )
+    db_session.add(m)
+    await db_session.commit()
+
+    headers = get_auth_headers(superadmin_user)
+    mid = str(m.id)
+
+    v0 = await client.get(f"/api/v1/superadmin/models/{mid}/versions", headers=headers)
+    assert v0.status_code == 200
+    assert v0.json()["previous_file_paths"] == []
+
+    r_put = await client.put(
+        f"/api/v1/superadmin/models/{mid}",
+        headers=headers,
+        json={"file_path": "/app/models_store/second.pt"},
+    )
+    assert r_put.status_code == 200
+
+    v1 = await client.get(f"/api/v1/superadmin/models/{mid}/versions", headers=headers)
+    assert v1.status_code == 200
+    j = v1.json()
+    assert j["current_file_path"] == "/app/models_store/second.pt"
+    assert j["previous_file_paths"] == ["/app/models_store/first.pt"]

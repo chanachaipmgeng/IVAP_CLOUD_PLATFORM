@@ -145,6 +145,14 @@
       <div #chartTrendEl echarts [options]="eventChartOptions()" class="h-[300px] w-full"></div>
     </div>
 
+    <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card); min-height: 420px;">
+      <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
+        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-purple);">grid_on</mat-icon>
+        {{ 'ANALYTICS_PAGE.HEATMAP_TITLE' | translate: { tz: heatmapTz() } }}
+      </h3>
+      <div #chartHeatmapEl echarts [options]="dowHourHeatmapOptions()" class="h-[360px] w-full"></div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <!-- Event Type Pie Chart -->
       <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">

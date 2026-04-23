@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,12 +6,29 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { CompanyService } from '../../../core/services/company.service';
-import { AIModelResponse, AIModelStatsResponse, CompanyResponse } from '../../../core/models';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TokenService } from '../../../core/services/token.service';
+import {
+  AIModelResponse,
+  AIModelStatsResponse,
+  AIModelVersionsResponse,
+  CompanyResponse,
+} from '../../../core/models';
+
+/** ส่งจาก Global Models (superadmin) หรือหน้าโมเดลของ tenant */
+export interface AIModelDialogPayload {
+  model: AIModelResponse;
+  mode: 'superadmin' | 'tenant';
+  /** เมื่อ superadmin เปิด tenant พร้อม ``?company_id=`` */
+  apiCompanyId?: string | null;
+}
+
+export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
 
 @Component({
   selector: 'app-ai-model-dialog',
@@ -25,16 +42,20 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
     MatButtonModule,
     MatSlideToggleModule,
     MatProgressSpinnerModule,
+    MatIconModule,
+    TranslateModule,
   ],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? 'Edit AI Model' : 'Upload AI Model' }}</h2>
+    <h2 mat-dialog-title style="color: var(--text-primary);">
+      {{ dialogCtx().isCreate ? ('AI_MODEL_DIALOG.CREATE_TITLE' | translate) : ('AI_MODEL_DIALOG.EDIT_TITLE' | translate) }}
+    </h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
         <mat-form-field appearance="outline">
           <mat-label>Model Name</mat-label>
           <input matInput formControlName="name" />
         </mat-form-field>
-        @if (!data) {
+        @if (dialogCtx().isCreate) {
           <mat-form-field appearance="outline">
             <mat-label>Model Type</mat-label>
             <mat-select formControlName="model_type">
@@ -62,7 +83,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
             placeholder="/app/models_store/fall_detection.pt"
           />
         </mat-form-field>
-        @if (!data) {
+        @if (dialogCtx().isCreate) {
           <p class="text-xs m-0 -mt-2" style="color: var(--text-secondary);">
             ใน Docker โฟลเดอร์ <code>models</code> ฝั่ง host mount ที่ <code>/app/models_store</code> ใน API/worker
             — ใส่ <code class="text-[11px]">/models/xxx.pt</code> ก็จะแปลงอัตโนมัติ
@@ -72,11 +93,61 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
           <mat-label>Version</mat-label>
           <input matInput formControlName="version" placeholder="1.0.0" />
         </mat-form-field>
-        @if (data) {
+        @if (!dialogCtx().isCreate) {
           <mat-slide-toggle formControlName="is_active" color="primary">Active</mat-slide-toggle>
         }
       </form>
-      @if (data) {
+      @if (!dialogCtx().isCreate) {
+        <div class="mt-4 pt-4 border-t border-gray-800 space-y-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
+            {{ 'SUPERADMIN_MODEL.WEIGHT_VERSIONS' | translate }}
+          </h3>
+          <p class="text-[11px] m-0 leading-relaxed" style="color: var(--text-secondary);">
+            {{ 'SUPERADMIN_MODEL.UPLOAD_HINT' | translate }}
+          </p>
+          <div class="flex flex-wrap gap-2 items-center">
+            <input
+              #weightFile
+              type="file"
+              class="hidden"
+              [accept]="weightAccept"
+              (change)="onWeightFileChange($event)"
+            />
+            <button mat-stroked-button type="button" (click)="weightFile.click()">
+              <mat-icon class="!text-lg">upload</mat-icon>
+              {{ 'SUPERADMIN_MODEL.UPLOAD_WEIGHT' | translate }}
+            </button>
+          </div>
+          @if (versionsLoading()) {
+            <mat-spinner diameter="28" />
+          } @else if (versions()) {
+            <ul class="list-none m-0 p-0 space-y-2 max-h-44 overflow-y-auto layout-scrollbar">
+              @for (p of weightPathsForUi(); track p) {
+                <li
+                  class="rounded-lg px-2 py-2 border border-gray-800 flex flex-col gap-1"
+                  style="background: rgba(15, 23, 42, 0.35);"
+                >
+                  <code class="text-[11px] break-all" style="color: var(--text-primary);">{{ p }}</code>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    @if (p === versions()!.current_file_path) {
+                      <span class="text-[10px] uppercase tracking-wide" style="color: var(--accent-cyan);">Current</span>
+                    } @else {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="!text-xs !min-h-7"
+                        [disabled]="saving()"
+                        (click)="activateWeightPath(p)"
+                      >
+                        {{ 'SUPERADMIN_MODEL.ROLLBACK' | translate }}
+                      </button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
         <div class="mt-4 pt-4 border-t border-gray-800 space-y-3">
           <h3 class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
             Usage stats (30 days)
@@ -117,27 +188,102 @@ export class AIModelDialogComponent implements OnInit {
   private fb = inject(FormBuilder);
   private aiModelService = inject(AIModelService);
   private companyService = inject(CompanyService);
+  private tokenService = inject(TokenService);
   private dialogRef = inject(MatDialogRef<AIModelDialogComponent>);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
-  data: AIModelResponse | null = inject(MAT_DIALOG_DATA);
+
+  readonly rawDialogData = inject<AIModelDialogInput>(MAT_DIALOG_DATA, { optional: true }) ?? null;
+
+  readonly dialogCtx = computed(() => {
+    const d = this.rawDialogData;
+    if (d == null) {
+      return {
+        isCreate: true,
+        tenantApi: false,
+        model: null as AIModelResponse | null,
+        apiCompanyId: null as string | null,
+      };
+    }
+    if (typeof d === 'object' && d !== null && 'mode' in d && 'model' in d) {
+      const p = d as AIModelDialogPayload;
+      return {
+        isCreate: false,
+        tenantApi: p.mode === 'tenant',
+        model: p.model,
+        apiCompanyId: p.apiCompanyId ?? null,
+      };
+    }
+    const m = d as AIModelResponse;
+    return {
+      isCreate: false,
+      tenantApi: false,
+      model: m,
+      apiCompanyId: null as string | null,
+    };
+  });
+
   saving = signal(false);
   stats = signal<AIModelStatsResponse | null>(null);
   statsLoading = signal(false);
   companies = signal<CompanyResponse[]>([]);
+  versions = signal<AIModelVersionsResponse | null>(null);
+  versionsLoading = signal(false);
+
+  readonly weightAccept = '.pt,.pth,.onnx,.engine';
+
+  weightPathsForUi = computed(() => {
+    const v = this.versions();
+    if (!v) return [];
+    const out: string[] = [];
+    const cur = (v.current_file_path ?? '').trim();
+    if (cur) out.push(cur);
+    const prev = [...(v.previous_file_paths ?? [])].reverse();
+    for (const p of prev) {
+      const s = (p ?? '').trim();
+      if (s && !out.includes(s)) out.push(s);
+    }
+    return out;
+  });
+
+  form = this.fb.nonNullable.group({
+    name: ['', Validators.required],
+    model_type: ['yolov8', Validators.required],
+    assign_company_id: ['' as string],
+    file_path: [''],
+    version: [''],
+    is_active: [true],
+  });
+
+  private tenantOpts() {
+    const ctx = this.dialogCtx();
+    const cid =
+      ctx.apiCompanyId?.trim() ||
+      this.tokenService.getCompanyId() ||
+      undefined;
+    if (!ctx.tenantApi) return undefined;
+    return { tenantApi: true as const, companyId: cid };
+  }
 
   ngOnInit(): void {
-    if (!this.data) {
+    const ctx = this.dialogCtx();
+    if (ctx.isCreate) {
       this.companyService.list({ limit: 500, is_active: true }).subscribe({
         next: (list) => this.companies.set(list),
-        error: () => {
-          this.companies.set([]);
-        },
+        error: () => this.companies.set([]),
       });
       return;
     }
+    const m = ctx.model!;
+    this.form.patchValue({
+      name: m.name,
+      model_type: m.model_type,
+      file_path: m.file_path ?? '',
+      version: m.version ?? '',
+      is_active: m.is_active,
+    });
     this.statsLoading.set(true);
-    this.aiModelService.getStats(this.data.id, this.data.company_id, 30).subscribe({
+    this.aiModelService.getStats(m.id, m.company_id, 30).subscribe({
       next: (s) => {
         this.stats.set(s);
         this.statsLoading.set(false);
@@ -146,29 +292,89 @@ export class AIModelDialogComponent implements OnInit {
         this.statsLoading.set(false);
       },
     });
+    this.loadVersions();
   }
 
-  form = this.fb.nonNullable.group({
-    name: [this.data?.name ?? '', Validators.required],
-    model_type: [this.data?.model_type ?? 'yolov8', Validators.required],
-    assign_company_id: ['' as string],
-    file_path: [this.data?.file_path ?? ''],
-    version: [this.data?.version ?? ''],
-    is_active: [this.data?.is_active ?? true],
-  });
+  loadVersions(): void {
+    const m = this.dialogCtx().model;
+    if (!m) return;
+    this.versionsLoading.set(true);
+    this.aiModelService.getVersions(m.id, this.tenantOpts()).subscribe({
+      next: (v) => {
+        this.versions.set(v);
+        this.versionsLoading.set(false);
+      },
+      error: () => {
+        this.versionsLoading.set(false);
+      },
+    });
+  }
+
+  onWeightFileChange(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const m = this.dialogCtx().model;
+    if (!file || !m) return;
+    this.saving.set(true);
+    this.aiModelService.uploadWeight(file, this.tenantOpts()).subscribe({
+      next: (r) => {
+        this.form.patchValue({ file_path: r.file_path });
+        this.saving.set(false);
+        this.toastr.success(
+          this.translate.instant('TOAST.SUCCESS'),
+          this.translate.instant('SUPERADMIN_MODEL.UPLOAD_WEIGHT'),
+        );
+        this.loadVersions();
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.saving.set(false);
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.ERROR'),
+          this.translate.instant('TOAST.ERROR'),
+        );
+      },
+    });
+  }
+
+  activateWeightPath(path: string): void {
+    const m = this.dialogCtx().model;
+    if (!m) return;
+    this.saving.set(true);
+    this.aiModelService.update(m.id, { file_path: path }, this.tenantOpts()).subscribe({
+      next: (up) => {
+        this.form.patchValue({ file_path: up.file_path ?? path });
+        this.saving.set(false);
+        this.toastr.success(this.translate.instant('TOAST.SUCCESS'), this.translate.instant('TOAST.SUCCESS'));
+        this.loadVersions();
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.saving.set(false);
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.ERROR'),
+          this.translate.instant('TOAST.ERROR'),
+        );
+      },
+    });
+  }
 
   save(): void {
     this.saving.set(true);
     const val = this.form.getRawValue();
+    const ctx = this.dialogCtx();
 
-    if (this.data) {
+    if (!ctx.isCreate && ctx.model) {
       this.aiModelService
-        .update(this.data.id, {
-          name: val.name,
-          file_path: val.file_path || undefined,
-          version: val.version || undefined,
-          is_active: val.is_active,
-        })
+        .update(
+          ctx.model.id,
+          {
+            name: val.name,
+            file_path: val.file_path || undefined,
+            version: val.version || undefined,
+            is_active: val.is_active,
+          },
+          this.tenantOpts(),
+        )
         .subscribe({
           next: () => {
             this.toastr.success(this.translate.instant('TOAST.SUCCESS'), this.translate.instant('TOAST.SUCCESS'));

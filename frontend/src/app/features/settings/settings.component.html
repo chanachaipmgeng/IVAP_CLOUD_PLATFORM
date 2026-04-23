@@ -149,6 +149,20 @@
         </div>
       </mat-tab>
 
+      @if (canWorkerReload()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon style="font-size: 18px; width: 18px; height: 18px;">memory</mat-icon>
+              <span>{{ 'SETTINGS.WORKER_INFERENCE_TAB' | translate }}</span>
+            </div>
+          </ng-template>
+          <div class="p-6 sm:p-8">
+            <app-worker-model-reload-panel />
+          </div>
+        </mat-tab>
+      }
+
       @if (canManageApiKeys()) {
         <mat-tab>
           <ng-template mat-tab-label>

@@ -211,6 +211,7 @@ async def stream_events(websocket: WebSocket):
             try:
                 event = json.loads(event_data)
 
+                # ข้อความควบคุม pipeline (PIPELINE_*) ต้องใส่ company_id ให้ตรง tenant — ไม่ใส่จะถูกกรองทิ้ง
                 if company_id and event.get("company_id") != company_id:
                     continue
 

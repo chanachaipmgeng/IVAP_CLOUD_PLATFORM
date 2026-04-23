@@ -96,6 +96,7 @@ export class TenantLayoutComponent implements OnInit {
     {
       titleKey: 'TENANT_NAV.GROUP_AI',
       items: [
+        { path: '/app/ai-models', icon: 'model_training', labelKey: 'NAV.AI_MODELS' },
         { path: '/app/algorithms', icon: 'psychology', labelKey: 'NAV.ALGORITHMS' },
         { path: '/app/ai-studio/playground', icon: 'science', labelKey: 'NAV.AI_STUDIO_PLAYGROUND', nested: true },
         { path: '/app/ai-studio/datasets', icon: 'folder_open', labelKey: 'NAV.AI_STUDIO_DATASETS', nested: true },
@@ -118,12 +119,17 @@ export class TenantLayoutComponent implements OnInit {
   visibleNavGroups = computed(() => {
     const flags = this.navFlags();
     const hideAiStudio = flags !== null && flags['ENABLE_AI_STUDIO'] === false;
+    const user = this.currentUser();
+    const canManageModels =
+      user == null || user.role === 'company_admin' || user.role === 'superadmin';
     return this.allNavGroups
       .map((g) => ({
         ...g,
-        items: g.items.filter(
-          (i) => !hideAiStudio || !i.path.startsWith('/app/ai-studio/'),
-        ),
+        items: g.items.filter((i) => {
+          if (hideAiStudio && i.path.startsWith('/app/ai-studio/')) return false;
+          if (i.path === '/app/ai-models' && !canManageModels) return false;
+          return true;
+        }),
       }))
       .filter((g) => g.items.length > 0);
   });

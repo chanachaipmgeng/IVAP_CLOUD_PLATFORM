@@ -38,6 +38,11 @@ async def get_dashboard_aggregates(
     end_date: datetime | None = Query(default=None),
     pipeline_id: UUID | None = Query(default=None),
     camera_id: UUID | None = Query(default=None),
+    heatmap_timezone: str | None = Query(
+        default=None,
+        max_length=80,
+        description="IANA เช่น Asia/Bangkok — ใช้กับ events_by_dow_hour (ค่าเริ่ม UTC)",
+    ),
 ):
     """รวม summary + events_by_day + events_by_type + events_by_status ในคำขอเดียว (แคช Redis สั้น)."""
     return await dash_svc.get_dashboard_aggregates(
@@ -51,6 +56,7 @@ async def get_dashboard_aggregates(
         end_date=end_date,
         pipeline_id=pipeline_id,
         camera_id=camera_id,
+        heatmap_timezone=heatmap_timezone,
     )
 
 

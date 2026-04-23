@@ -5,12 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import redis.asyncio as aioredis
-from sqlalchemy import cast, func, select, Date
+from sqlalchemy import Integer, cast, func, literal, select, Date
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -21,6 +23,22 @@ from app.models.vision import Camera, Pipeline
 logger = logging.getLogger(__name__)
 
 CACHE_PREFIX = "ai_vision:dashboard_agg:"
+
+_TZ_NAME_SAFE = re.compile(r"^[A-Za-z0-9_/\-\+]+$")
+
+
+def normalize_heatmap_timezone(tz_name: str | None) -> str:
+    """จำกัดรูปแบบชื่อ IANA ก่อนส่งเข้า ``timezone()`` ของ PostgreSQL."""
+    if not tz_name or not isinstance(tz_name, str):
+        return "UTC"
+    s = tz_name.strip()
+    if len(s) > 80 or not _TZ_NAME_SAFE.match(s):
+        return "UTC"
+    try:
+        ZoneInfo(s)
+    except ZoneInfoNotFoundError:
+        return "UTC"
+    return s
 
 
 def resolve_company_id(user: User, company_id: UUID | None = None) -> UUID | None:
@@ -148,6 +166,41 @@ async def get_events_by_status_payload(
     return [{"status": r.status, "count": r.count} for r in rows]
 
 
+async def get_events_by_dow_hour_payload(
+    db: AsyncSession,
+    cid: UUID | None,
+    *,
+    type_days: int | None,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    pipeline_id: UUID | None,
+    camera_id: UUID | None,
+    heatmap_timezone: str | None = None,
+) -> list[dict[str, Any]]:
+    """PostgreSQL DOW 0=อาทิตย์ … 6=เสาร์; HOUR 0–23 ตาม ``heatmap_timezone`` (ค่าเริ่ม UTC)."""
+    if start_date is None and type_days is not None:
+        start_t = datetime.now(timezone.utc) - timedelta(days=type_days)
+    elif start_date is None and type_days is None:
+        start_t = datetime.now(timezone.utc) - timedelta(days=30)
+    else:
+        start_t = start_date
+
+    tz = normalize_heatmap_timezone(heatmap_timezone)
+    conn = await db.connection()
+    if conn.dialect.name == "postgresql":
+        local_ts = func.timezone(literal(tz), Event.created_at)
+    else:
+        # SQLite (เทส) ไม่มี ``timezone()`` — ใช้เวลาเก็บในฐานข้อมูลโดยตรง
+        local_ts = Event.created_at
+    dow_col = cast(func.extract("dow", local_ts), Integer)
+    hour_col = cast(func.extract("hour", local_ts), Integer)
+    query = select(dow_col.label("dow"), hour_col.label("hour"), func.count().label("count"))
+    query = apply_event_filters(query, cid, start_t, end_date, pipeline_id, camera_id)
+    query = query.group_by(dow_col, hour_col).order_by(dow_col, hour_col)
+    rows = (await db.execute(query)).all()
+    return [{"dow": int(r.dow), "hour": int(r.hour), "count": r.count} for r in rows]
+
+
 def _aggregates_cache_key(parts: dict[str, Any]) -> str:
     raw = json.dumps(parts, sort_keys=True, default=str, separators=(",", ":"))
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
@@ -166,10 +219,12 @@ async def get_dashboard_aggregates(
     end_date: datetime | None = None,
     pipeline_id: UUID | None = None,
     camera_id: UUID | None = None,
+    heatmap_timezone: str | None = None,
 ) -> dict[str, Any]:
     """summary + events_by_day + events_by_type + events_by_status ในครั้งเดียว (แคช Redis สั้น)."""
     cid = resolve_company_id(user, company_id)
     effective_type_days = type_days if type_days is not None else days
+    tz_eff = normalize_heatmap_timezone(heatmap_timezone)
 
     cache_parts = {
         "cid": str(cid) if cid else None,
@@ -180,6 +235,8 @@ async def get_dashboard_aggregates(
         "pid": str(pipeline_id) if pipeline_id else None,
         "cam": str(camera_id) if camera_id else None,
         "role": user.role,
+        "htz": tz_eff,
+        "agg_v": 4,
     }
     cache_key = _aggregates_cache_key(cache_parts)
     ttl = get_settings().DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS
@@ -217,12 +274,24 @@ async def get_dashboard_aggregates(
     events_by_status = await get_events_by_status_payload(
         db, cid, start_date, end_date, pipeline_id, camera_id,
     )
+    events_by_dow_hour = await get_events_by_dow_hour_payload(
+        db,
+        cid,
+        type_days=effective_type_days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+        heatmap_timezone=tz_eff,
+    )
 
     out = {
         "summary": summary,
         "events_by_day": events_by_day,
         "events_by_type": events_by_type,
         "events_by_status": events_by_status,
+        "events_by_dow_hour": events_by_dow_hour,
+        "events_heatmap_timezone": tz_eff,
     }
 
     if redis is not None and ttl > 0:

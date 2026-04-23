@@ -43,7 +43,7 @@ async def list_pipelines(
     limit: int | None = Query(default=None, ge=1, le=500, description="Page size (none = all)"),
     status: str | None = Query(
         default=None,
-        description="Filter: running | stopped (stopped = not running)",
+        description="Filter: running | stopped | error",
     ),
     sort_by: str | None = Query(
         default=None,

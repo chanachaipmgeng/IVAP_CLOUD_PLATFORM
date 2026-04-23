@@ -4,13 +4,14 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { environment } from '../../../../environments/environment';
+import { WorkerModelReloadPanelComponent } from '../../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
 
 @Component({
   selector: 'app-observability',
   standalone: true,
-  imports: [MatCardModule, MatIconModule, MatTableModule],
+  imports: [MatCardModule, MatIconModule, MatTableModule, WorkerModelReloadPanelComponent],
   template: `
-    <div class="space-y-6 max-w-4xl">
+    <div class="space-y-6 max-w-5xl">
       <div>
         <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Platform observability</h1>
         <p class="text-sm mt-1" style="color: var(--text-muted);">Redis task queue and worker heartbeat keys</p>
@@ -31,6 +32,8 @@ import { environment } from '../../../../environments/environment';
           <p class="text-3xl font-mono font-bold" style="color: var(--accent-green);">{{ data()?.worker_count ?? '—' }}</p>
         </div>
       </div>
+
+      <app-worker-model-reload-panel />
 
       @if ((data()?.worker_heartbeats?.length ?? 0) > 0) {
         <div class="rounded-xl cyber-border overflow-hidden" style="background: var(--bg-card);">

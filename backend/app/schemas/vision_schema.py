@@ -239,6 +239,21 @@ class AIModelResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AIModelVersionsResponse(BaseModel):
+    """น้ำหนักปัจจุบัน + รายการ path ก่อนหน้า (สำหรับ rollback ใน UI)."""
+
+    model_id: UUID
+    current_file_path: str | None
+    previous_file_paths: list[str]
+
+
+class AIModelUploadWeightResponse(BaseModel):
+    """Path ใน DB แบบ `/app/models_store/...` ชื่อไฟล์มี prefix UUID — ไม่ทับของเดิม."""
+
+    file_path: str
+    original_filename: str
+
+
 class AIModelStatsTypeRow(BaseModel):
     event_type: str
     count: int

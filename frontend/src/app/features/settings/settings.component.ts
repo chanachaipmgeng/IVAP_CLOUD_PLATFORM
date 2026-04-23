@@ -27,6 +27,7 @@ import {
 } from '../../core/models';
 import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
 
 @Component({
   selector: 'app-settings',
@@ -46,6 +47,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
     MatProgressBarModule,
     DatePipe,
     TranslateModule,
+    WorkerModelReloadPanelComponent,
   ],
   templateUrl: './settings.component.html',
 })
@@ -61,6 +63,8 @@ export class SettingsComponent implements OnInit {
   settings = signal<CompanySettingResponse | null>(null);
   settingsLoading = signal(false);
   canManageApiKeys = signal(false);
+  /** superadmin / company_admin — ตรงกับสิทธิ์ API ``/worker/*`` */
+  canWorkerReload = signal(false);
   /** Which notification test channel is currently running, or null */
   testNotifying = signal<NotificationTestChannel | null>(null);
 
@@ -95,6 +99,9 @@ export class SettingsComponent implements OnInit {
           (user.role === 'company_admin' || user.role === 'superadmin');
         this.canManageApiKeys.set(ok);
         if (ok) this.loadApiKeys();
+        this.canWorkerReload.set(
+          user.role === 'company_admin' || user.role === 'superadmin',
+        );
       },
     });
 
