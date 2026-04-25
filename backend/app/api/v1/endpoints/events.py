@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DBSession, require_role, resolve_tenant_company_id as _resolve
+from app.models.user import User
 from app.schemas.event_schema import (
     BulkHandleRequest,
     BulkHandleResponse,

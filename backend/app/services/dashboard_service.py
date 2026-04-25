@@ -250,39 +250,46 @@ async def get_dashboard_aggregates(
         except Exception:
             logger.exception("dashboard aggregates cache get failed")
 
-    summary = await get_summary_payload(
-        db, cid, start_date, end_date, pipeline_id, camera_id,
-    )
-    events_by_day = await get_events_by_day_payload(
-        db,
-        cid,
-        days=days,
-        start_date=start_date,
-        end_date=end_date,
-        pipeline_id=pipeline_id,
-        camera_id=camera_id,
-    )
-    events_by_type = await get_events_by_type_payload(
-        db,
-        cid,
-        type_days=effective_type_days,
-        start_date=start_date,
-        end_date=end_date,
-        pipeline_id=pipeline_id,
-        camera_id=camera_id,
-    )
-    events_by_status = await get_events_by_status_payload(
-        db, cid, start_date, end_date, pipeline_id, camera_id,
-    )
-    events_by_dow_hour = await get_events_by_dow_hour_payload(
-        db,
-        cid,
-        type_days=effective_type_days,
-        start_date=start_date,
-        end_date=end_date,
-        pipeline_id=pipeline_id,
-        camera_id=camera_id,
-        heatmap_timezone=tz_eff,
+    import asyncio
+
+    (
+        summary,
+        events_by_day,
+        events_by_type,
+        events_by_status,
+        events_by_dow_hour,
+    ) = await asyncio.gather(
+        get_summary_payload(
+            db, cid, start_date, end_date, pipeline_id, camera_id,
+        ),
+        get_events_by_day_payload(
+            db, cid,
+            days=days,
+            start_date=start_date,
+            end_date=end_date,
+            pipeline_id=pipeline_id,
+            camera_id=camera_id,
+        ),
+        get_events_by_type_payload(
+            db, cid,
+            type_days=effective_type_days,
+            start_date=start_date,
+            end_date=end_date,
+            pipeline_id=pipeline_id,
+            camera_id=camera_id,
+        ),
+        get_events_by_status_payload(
+            db, cid, start_date, end_date, pipeline_id, camera_id,
+        ),
+        get_events_by_dow_hour_payload(
+            db, cid,
+            type_days=effective_type_days,
+            start_date=start_date,
+            end_date=end_date,
+            pipeline_id=pipeline_id,
+            camera_id=camera_id,
+            heatmap_timezone=tz_eff,
+        ),
     )
 
     out = {

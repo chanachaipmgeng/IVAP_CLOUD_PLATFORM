@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 
 from app.core.dependencies import CurrentUser, DBSession, require_role, resolve_tenant_company_id as _resolve
+from app.models.user import User
 from app.schemas.vision_schema import LocationCreate, LocationResponse, LocationUpdate
 from app.services import location_service
 

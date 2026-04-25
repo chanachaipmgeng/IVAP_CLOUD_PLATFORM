@@ -248,19 +248,9 @@ export class PipelineListComponent implements OnInit {
       return;
     }
     const companyId = this.tokenService.getCompanyId() ?? undefined;
-    forkJoin(
-      running.map((p) =>
-        this.pipelineService.getHealth(p.id, companyId).pipe(
-          catchError(() =>
-            of<PipelineHealthResponse>({
-              pipeline_id: p.id,
-              db_status: 'running',
-              worker_heartbeat: false,
-              healthy: false,
-            }),
-          ),
-        ),
-      ),
+    this.pipelineService.getHealthBatch(
+      running.map((p) => p.id),
+      companyId,
     ).subscribe((list) => {
       const m: Record<string, boolean> = {};
       for (const h of list) {
