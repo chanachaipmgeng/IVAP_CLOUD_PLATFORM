@@ -813,5 +813,28 @@
     "BULK_UPDATE_TITLE": "อัปเดตกลุ่ม",
     "BULK_UPDATE_FAIL": "อัปเดตกลุ่มไม่สำเร็จ",
     "EVENT_STATUS_SUCCESS": "เหตุการณ์ {{status}}"
+  },
+  "ERROR_HANDLER": {
+    "TITLE_ERROR": "เกิดข้อผิดพลาด",
+    "TITLE_WARNING": "แจ้งเตือน",
+    "TITLE_INFO": "ข้อมูล",
+    "TITLE_SUCCESS": "สำเร็จ",
+    "NETWORK_ERROR": "ไม่สามารถเชื่อมต่อกับ server ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต",
+    "UNAUTHORIZED": "กรุณาเข้าสู่ระบบใหม่",
+    "FORBIDDEN": "คุณไม่มีสิทธิ์เข้าถึงข้อมูลนี้",
+    "NOT_FOUND": "ไม่พบข้อมูลที่ต้องการ",
+    "CONFLICT": "ข้อมูลซ้ำกันในระบบ",
+    "VALIDATION": "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง",
+    "RATE_LIMIT": "คำขอถี่เกินไป กรุณารอสักครู่",
+    "SERVER_ERROR": "เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่ภายหลัง",
+    "FALLBACK": "เกิดข้อผิดพลาดในการดำเนินการ",
+    "ACTION_SUCCESS": "ดำเนินการสำเร็จ"
+  },
+  "CONFIRM_DIALOG": {
+    "DELETE_PIPELINE_TITLE": "ลบ Pipeline",
+    "DELETE_PIPELINE_RUNNING": "Pipeline นี้กำลัง Running อยู่ — ระบบจะหยุด Worker โดยอัตโนมัติก่อนลบ\n\nคุณแน่ใจหรือไม่?",
+    "DELETE_PIPELINE_STOPPED": "คุณแน่ใจหรือไม่ว่าต้องการลบ Pipeline นี้? การกระทำนี้ไม่สามารถยกเลิกได้",
+    "BTN_DELETE": "ลบ",
+    "BTN_CANCEL": "ยกเลิก"
   }
 }

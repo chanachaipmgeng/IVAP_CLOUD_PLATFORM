@@ -3,8 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.dependencies import CurrentUser, DBSession, require_role
-from app.models.user import User, UserRole
+from app.core.dependencies import CurrentUser, DBSession, require_role, resolve_tenant_company_id as _resolve
 from app.schemas.event_schema import (
     BulkHandleRequest,
     BulkHandleResponse,
@@ -15,12 +14,6 @@ from app.schemas.event_schema import (
 from app.services import event_service
 
 router = APIRouter(prefix="/events", tags=["Events"])
-
-
-def _resolve(user: User, company_id: UUID | None = None) -> UUID | None:
-    if user.role == UserRole.SUPERADMIN:
-        return company_id
-    return user.company_id  # type: ignore[return-value]
 
 
 @router.get("", response_model=EventListResponse)

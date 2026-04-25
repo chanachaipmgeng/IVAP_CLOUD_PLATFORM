@@ -173,6 +173,24 @@
       </div>
     </div>
 
+    <!-- Event Type Bar Chart (horizontal) -->
+    <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
+        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">bar_chart</mat-icon>
+        Event Types — Bar Ranking
+      </h3>
+      <div #chartTypeBarEl echarts [options]="eventTypeBarOptions()" class="h-[320px] w-full"></div>
+    </div>
+
+    <!-- Stacked Area Chart (daily by type) -->
+    <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
+        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-blue);">stacked_line_chart</mat-icon>
+        Daily Events by Type — Stacked Area
+      </h3>
+      <div #chartStackedAreaEl echarts [options]="stackedAreaOptions()" class="h-[320px] w-full"></div>
+    </div>
+
     <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
       <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">radar</mat-icon>

@@ -2,8 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
-from app.models.user import User, UserRole
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve
 from app.schemas.vision_schema import (
     PipelineCreate,
     PipelineHealthResponse,
@@ -16,12 +15,6 @@ from app.services import vision_service
 from app.services.redis_service import RedisService
 
 router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
-
-
-def _resolve(user: User, company_id: UUID | None = None) -> UUID:
-    if user.role == UserRole.SUPERADMIN:
-        return company_id  # type: ignore[return-value]
-    return user.company_id  # type: ignore[return-value]
 
 
 @router.post("", response_model=PipelineResponse, status_code=201)
