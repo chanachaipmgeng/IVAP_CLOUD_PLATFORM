@@ -21,6 +21,13 @@ export class ChartThemeService {
   /** Primary palette for multi-series / pie slices (same order as previous inline arrays). */
   readonly palette = ['#06b6d4', '#8b5cf6', '#f59e0b', '#10b981', '#ef4444', '#ec4899'] as const;
 
+  /** Status-specific colors for event handling states. */
+  readonly statusColors: Record<string, string> = {
+    pending: '#f59e0b',
+    handled: '#10b981',
+    dismissed: '#64748b',
+  };
+
   /** Bar gradient (cyan → purple) used on dashboard event-by-day chart. */
   readonly barGradient = {
     type: 'linear' as const,

@@ -12,6 +12,7 @@ from app.core.dependencies import (
 )
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
+from app.models.user import User
 from app.schemas.ai_studio_schema import (
     DatasetCreate,
     DatasetDetailResponse,

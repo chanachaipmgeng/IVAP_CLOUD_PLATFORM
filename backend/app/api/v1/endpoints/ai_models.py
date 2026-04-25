@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile
 
 from app.core.dependencies import DBSession, require_role, resolve_tenant_company_id_strict as _resolve_company_id
 from app.core.exceptions import BadRequestException
+from app.models.user import User
 from app.schemas.vision_schema import (
     AIModelResponse,
     AIModelStatsResponse,

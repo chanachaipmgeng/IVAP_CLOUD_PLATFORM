@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve
+from app.models.user import User
 from app.schemas.vision_schema import (
     PipelineCreate,
     PipelineHealthResponse,
@@ -81,6 +82,50 @@ async def get_pipeline_health(
         worker_heartbeat=worker_hb,
         healthy=healthy,
     )
+
+
+@router.get("/health/batch", response_model=list[PipelineHealthResponse])
+async def get_pipelines_health_batch(
+    db: DBSession,
+    redis_client: RedisClient,
+    current_user: CurrentUser,
+    ids: str = Query(
+        ...,
+        description="Comma-separated pipeline UUIDs (max 100)",
+    ),
+    company_id: UUID | None = None,
+):
+    """Batch health check — resolves N+1 by fetching multiple pipeline
+    heartbeats in a single request.  ``ids`` is a comma-separated list of
+    pipeline UUIDs (max 100).
+    """
+    raw_ids = [s.strip() for s in ids.split(",") if s.strip()]
+    if len(raw_ids) > 100:
+        from app.core.exceptions import BadRequestException
+        raise BadRequestException(detail="Maximum 100 pipeline IDs per batch")
+    cid = _resolve(current_user, company_id)
+    results: list[PipelineHealthResponse] = []
+    for raw_id in raw_ids:
+        try:
+            pid = UUID(raw_id)
+        except ValueError:
+            continue
+        try:
+            p = await vision_service.get_pipeline(db, pid, cid)
+        except Exception:
+            continue
+        key = f"ai_vision:pipeline_heartbeat:{pid}"
+        raw = await redis_client.get(key)
+        worker_hb = raw is not None
+        st = p.status
+        healthy = st != "running" or worker_hb
+        results.append(PipelineHealthResponse(
+            pipeline_id=pid,
+            db_status=st,
+            worker_heartbeat=worker_hb,
+            healthy=healthy,
+        ))
+    return results
 
 
 @router.get("/{pipeline_id}", response_model=PipelineResponse)

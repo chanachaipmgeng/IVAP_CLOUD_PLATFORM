@@ -70,7 +70,9 @@ export class CameraListComponent implements OnInit {
 
   filteredCameras = computed(() => this.cameras());
 
-  viewMode = signal<'table' | 'grid'>('grid');
+  viewMode = signal<'table' | 'grid'>(
+    (localStorage.getItem('camera_view_mode') as 'table' | 'grid') || 'grid',
+  );
   displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
   private previewDialogRef: MatDialogRef<CameraPreviewDialogComponent> | null = null;
 
@@ -157,7 +159,9 @@ export class CameraListComponent implements OnInit {
   }
 
   onViewModeChange(ev: { value: string }): void {
-    this.viewMode.set(ev.value as 'table' | 'grid');
+    const mode = ev.value as 'table' | 'grid';
+    this.viewMode.set(mode);
+    localStorage.setItem('camera_view_mode', mode);
   }
 
   /** สตรีม http(s) เล่นในการ์ดพร้อมกันได้ — เปิด auto พรีวิวเฉพาะกรณีนี้ (ไม่ยิง worker ทุกใบ) */

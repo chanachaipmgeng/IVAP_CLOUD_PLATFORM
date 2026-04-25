@@ -557,9 +557,6 @@ export class AnalyticsComponent implements OnInit {
 
   private buildStatusChart(data: EventsByStatus[]): void {
     const t = this.chartTheme;
-    const statusColors: Record<string, string> = {
-      pending: '#f59e0b', handled: '#10b981', dismissed: '#64748b',
-    };
     const pieChrome = t.pieSeriesChrome();
     this.eventStatusChartOptions.set({
       tooltip: t.tooltipItem(),
@@ -569,7 +566,7 @@ export class AnalyticsComponent implements OnInit {
         data: data.map((d) => ({
           value: d.count,
           name: translateEventStatus(this.translate, d.status),
-          itemStyle: { color: statusColors[d.status] || '#334155' },
+          itemStyle: { color: t.statusColors[d.status] || '#334155' },
         })),
         label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },
         emphasis: pieChrome.emphasis,

@@ -5,6 +5,7 @@ import { map } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 import { CameraCreate, CameraResponse, CameraUpdate } from '../models';
+import { buildCompanyParams } from '../utils/http-params';
 
 @Injectable({ providedIn: 'root' })
 export class CameraService {
@@ -12,8 +13,7 @@ export class CameraService {
   private baseUrl = `${environment.apiUrl}/cameras`;
 
   list(companyId?: string): Observable<CameraResponse[]> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    const params = buildCompanyParams(companyId);
     // API ส่ง CameraListResponse — แปลงเป็น CameraResponse[] เพื่อ backward-compat
     return this.http
       .get<CameraListResponse>(this.baseUrl, { params })
@@ -24,8 +24,7 @@ export class CameraService {
   listPaged(
     opts?: { companyId?: string; skip?: number; limit?: number; q?: string; protocol?: string; is_active?: boolean },
   ): Observable<CameraListResponse> {
-    let params = new HttpParams();
-    if (opts?.companyId) params = params.set('company_id', opts.companyId);
+    let params = buildCompanyParams(opts?.companyId);
     if (opts?.skip != null) params = params.set('skip', String(opts.skip));
     if (opts?.limit != null) params = params.set('limit', String(opts.limit));
     if (opts?.q) params = params.set('q', opts.q);
@@ -40,20 +39,17 @@ export class CameraService {
   }
 
   getById(id: string, companyId?: string): Observable<CameraResponse> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    const params = buildCompanyParams(companyId);
     return this.http.get<CameraResponse>(`${this.baseUrl}/${id}`, { params });
   }
 
   update(id: string, data: CameraUpdate, companyId?: string): Observable<CameraResponse> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    const params = buildCompanyParams(companyId);
     return this.http.put<CameraResponse>(`${this.baseUrl}/${id}`, data, { params });
   }
 
   delete(id: string, companyId?: string): Observable<void> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    const params = buildCompanyParams(companyId);
     return this.http.delete<void>(`${this.baseUrl}/${id}`, { params });
   }
 
@@ -62,8 +58,7 @@ export class CameraService {
     body: { stream_url: string; protocol: string },
     companyId?: string,
   ): Observable<{ preview_session_id: string }> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    const params = buildCompanyParams(companyId);
     return this.http.post<{ preview_session_id: string }>(
       `${this.baseUrl}/preview/start`,
       body,
@@ -79,8 +74,7 @@ export class CameraService {
   ): Observable<CameraResponse> {
     const form = new FormData();
     form.append('file', file);
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    const params = buildCompanyParams(companyId);
     return this.http.post<CameraResponse>(
       `${this.baseUrl}/${cameraId}/stream-upload`,
       form,
@@ -92,8 +86,7 @@ export class CameraService {
     sessionId: string,
     companyId?: string,
   ): Observable<{ stopped: boolean; preview_session_id: string }> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    const params = buildCompanyParams(companyId);
     return this.http.post<{ stopped: boolean; preview_session_id: string }>(
       `${this.baseUrl}/preview/${sessionId}/stop`,
       {},
@@ -126,8 +119,7 @@ export class CameraService {
 
   /** TCP connectivity check สำหรับ RTSP stream URL (timeout 3s บน backend) */
   ping(cameraId: string, companyId?: string): Observable<CameraPingResult> {
-    let params = new HttpParams();
-    if (companyId) params = params.set('company_id', companyId);
+    const params = buildCompanyParams(companyId);
     return this.http.get<CameraPingResult>(`${this.baseUrl}/${cameraId}/ping`, { params });
   }
 }
@@ -162,4 +154,3 @@ export interface CameraPingResult {
   latency_ms: number | null;
   error?: string;
 }
-
