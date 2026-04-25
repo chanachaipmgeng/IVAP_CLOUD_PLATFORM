@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
 
 export interface ErrorMessage {
   id: string;
@@ -11,27 +12,28 @@ export interface ErrorMessage {
 @Injectable({ providedIn: 'root' })
 export class ErrorHandlerService {
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   private _errors = signal<ErrorMessage[]>([]);
   readonly errors = this._errors.asReadonly();
 
   showError(message: string, duration = 5000): string {
-    this.toastr.error(message, 'เกิดข้อผิดพลาด', { timeOut: duration });
+    this.toastr.error(message, this.translate.instant('ERROR_HANDLER.TITLE_ERROR'), { timeOut: duration });
     return this.push(message, 'error', duration);
   }
 
   showWarning(message: string, duration = 4000): string {
-    this.toastr.warning(message, 'แจ้งเตือน', { timeOut: duration });
+    this.toastr.warning(message, this.translate.instant('ERROR_HANDLER.TITLE_WARNING'), { timeOut: duration });
     return this.push(message, 'warning', duration);
   }
 
   showInfo(message: string, duration = 3000): string {
-    this.toastr.info(message, 'ข้อมูล', { timeOut: duration });
+    this.toastr.info(message, this.translate.instant('ERROR_HANDLER.TITLE_INFO'), { timeOut: duration });
     return this.push(message, 'info', duration);
   }
 
   showSuccess(message: string, duration = 3000): string {
-    this.toastr.success(message, 'สำเร็จ', { timeOut: duration });
+    this.toastr.success(message, this.translate.instant('ERROR_HANDLER.TITLE_SUCCESS'), { timeOut: duration });
     return this.push(message, 'success', duration);
   }
 
@@ -40,8 +42,8 @@ export class ErrorHandlerService {
     return this.showError(message);
   }
 
-  handleApiSuccess(message = 'ดำเนินการสำเร็จ'): string {
-    return this.showSuccess(message);
+  handleApiSuccess(message?: string): string {
+    return this.showSuccess(message || this.translate.instant('ERROR_HANDLER.ACTION_SUCCESS'));
   }
 
   removeError(id: string): void {
@@ -54,20 +56,20 @@ export class ErrorHandlerService {
 
   private resolveMessage(error: any): string {
     if (error?.status === 0)
-      return 'ไม่สามารถเชื่อมต่อกับ server ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต';
-    if (error?.status === 401) return 'กรุณาเข้าสู่ระบบใหม่';
-    if (error?.status === 403) return 'คุณไม่มีสิทธิ์เข้าถึงข้อมูลนี้';
-    if (error?.status === 404) return 'ไม่พบข้อมูลที่ต้องการ';
-    if (error?.status === 409) return 'ข้อมูลซ้ำกันในระบบ';
-    if (error?.status === 422) return 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง';
-    if (error?.status === 429) return 'คำขอถี่เกินไป กรุณารอสักครู่';
-    if (error?.status === 500) return 'เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่ภายหลัง';
+      return this.translate.instant('ERROR_HANDLER.NETWORK_ERROR');
+    if (error?.status === 401) return this.translate.instant('ERROR_HANDLER.UNAUTHORIZED');
+    if (error?.status === 403) return this.translate.instant('ERROR_HANDLER.FORBIDDEN');
+    if (error?.status === 404) return this.translate.instant('ERROR_HANDLER.NOT_FOUND');
+    if (error?.status === 409) return this.translate.instant('ERROR_HANDLER.CONFLICT');
+    if (error?.status === 422) return this.translate.instant('ERROR_HANDLER.VALIDATION');
+    if (error?.status === 429) return this.translate.instant('ERROR_HANDLER.RATE_LIMIT');
+    if (error?.status === 500) return this.translate.instant('ERROR_HANDLER.SERVER_ERROR');
 
     return (
       error?.error?.detail ||
       error?.error?.message ||
       error?.message ||
-      'เกิดข้อผิดพลาดในการดำเนินการ'
+      this.translate.instant('ERROR_HANDLER.FALLBACK')
     );
   }
 

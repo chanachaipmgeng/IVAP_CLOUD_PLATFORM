@@ -8,10 +8,10 @@ from app.core.dependencies import (
     RedisClient,
     require_ai_studio_enabled,
     require_role,
+    resolve_tenant_company_id as _resolve,
 )
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
-from app.models.user import User, UserRole
 from app.schemas.ai_studio_schema import (
     DatasetCreate,
     DatasetDetailResponse,
@@ -28,12 +28,6 @@ router = APIRouter(
     tags=["AI Studio"],
     dependencies=[Depends(require_ai_studio_enabled)],
 )
-
-
-def _resolve(user: User, company_id: UUID | None = None) -> UUID | None:
-    if user.role == UserRole.SUPERADMIN:
-        return company_id
-    return user.company_id  # type: ignore[return-value]
 
 
 # ── Playground ──

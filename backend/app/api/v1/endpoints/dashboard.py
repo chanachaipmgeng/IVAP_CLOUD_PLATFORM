@@ -5,15 +5,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient
-from app.models.user import User
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, resolve_tenant_company_id as _resolve
 from app.services import dashboard_service as dash_svc
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
-
-
-def _resolve(user: User, company_id: UUID | None = None) -> UUID | None:
-    return dash_svc.resolve_company_id(user, company_id)
 
 
 @router.get("/aggregates")

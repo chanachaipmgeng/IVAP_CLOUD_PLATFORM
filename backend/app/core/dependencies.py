@@ -98,3 +98,40 @@ def require_role(*allowed_roles: str):
 DBSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 RedisClient = Annotated[aioredis.Redis, Depends(get_redis)]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Tenant company-ID resolution helpers (shared across all endpoint modules)
+# ──────────────────────────────────────────────────────────────────────────────
+from app.models.user import UserRole  # noqa: E402 – keep grouped with type alias block
+
+
+def resolve_tenant_company_id(
+    user: "User", company_id: UUID | None = None
+) -> UUID | None:
+    """Return the effective company ID for a request.
+
+    * **Superadmin** → ``company_id`` as-is (may be ``None``).
+    * **Other roles** → ``user.company_id`` (ignores the query param).
+
+    Use this when the endpoint can work without a company filter
+    (e.g. dashboard, events, locations).
+    """
+    if user.role == UserRole.SUPERADMIN:
+        return company_id
+    return user.company_id  # type: ignore[return-value]
+
+
+def resolve_tenant_company_id_strict(
+    user: "User", company_id: UUID | None = None
+) -> UUID:
+    """Like :func:`resolve_tenant_company_id` but **raises** when the result
+    would be ``None`` — use for endpoints that always need a company context
+    (e.g. cameras, pipelines).
+    """
+    from app.core.exceptions import BadRequestException  # avoid circular at module level
+
+    cid = resolve_tenant_company_id(user, company_id)
+    if cid is None:
+        raise BadRequestException(detail="company_id is required")
+    return cid

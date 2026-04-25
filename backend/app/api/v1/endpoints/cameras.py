@@ -11,11 +11,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from sqlalchemy import select
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
 from app.models.event import Event
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.schemas.vision_schema import (
     CameraCreate,
     CameraListResponse,
@@ -30,12 +30,6 @@ from app.schemas.vision_schema import (
 from app.services import camera_preview_service, camera_service
 
 router = APIRouter(prefix="/cameras", tags=["Cameras"])
-
-
-def _resolve(user: User, company_id: UUID | None = None) -> UUID:
-    if user.role == UserRole.SUPERADMIN:
-        return company_id  # type: ignore[return-value]
-    return user.company_id  # type: ignore[return-value]
 
 
 @router.post("", response_model=CameraResponse, status_code=201)
@@ -331,7 +325,7 @@ async def get_camera_recordings(
     clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
     target_dir = os.path.join(clips_dir, str(camera_id), date)
 
-    # ── Redis cache: หนึ่ง key ต่อหน้า (camera+date+range+skip+limit) ──
+    # ── Redis cache: one key per page (camera+date+range+skip+limit) ──
     _CACHE_TTL = 30
     _ck_raw = (
         f"rec:{camera_id}:{date}:{ev_start.isoformat()}:{ev_end.isoformat()}:"
@@ -347,6 +341,63 @@ async def get_camera_recordings(
     except Exception:
         pass  # cache miss or Redis error → build fresh
 
+    # ── Fast path: source=db → use SQL LIMIT/OFFSET directly ──
+    if source == "db":
+        from sqlalchemy import func as sa_func  # noqa: E402
+
+        count_stmt = (
+            select(sa_func.count())
+            .select_from(Event)
+            .where(Event.camera_id == camera_id)
+            .where(Event.clip_url.isnot(None))
+            .where(Event.created_at >= ev_start)
+            .where(Event.created_at < ev_end)
+        )
+        total = (await db.execute(count_stmt)).scalar_one()
+
+        ev_stmt = (
+            select(Event.id, Event.clip_url, Event.created_at, Event.event_type)
+            .where(Event.camera_id == camera_id)
+            .where(Event.clip_url.isnot(None))
+            .where(Event.created_at >= ev_start)
+            .where(Event.created_at < ev_end)
+            .order_by(Event.created_at)
+            .offset(skip)
+            .limit(limit)
+        )
+        ev_rows = (await db.execute(ev_stmt)).all()
+
+        items = []
+        for ev_id, clip_url, created_at, event_type in ev_rows:
+            url = (clip_url or "").strip()
+            if not url.startswith("/clips/"):
+                continue
+            filename = url.rsplit("/", 1)[-1]
+            disk = _clip_disk_path(clips_dir, url)
+            size_b: int | None = None
+            if disk and os.path.isfile(disk):
+                size_b = os.path.getsize(disk)
+            items.append(
+                RecordingChunk(
+                    filename=filename,
+                    path=url,
+                    start_time=created_at.strftime("%H:%M:%S"),
+                    size_bytes=size_b,
+                    source="event",
+                    event_id=ev_id,
+                    event_type=event_type,
+                    created_at=created_at,
+                )
+            )
+        response = RecordingListResponse(items=items, total=total)
+
+        try:
+            await redis.set(_cache_key, response.model_dump_json(), ex=_CACHE_TTL)
+        except Exception:
+            pass
+        return response
+
+    # ── Combined path: source=all or source=filesystem ──
     # Lightweight rows: (sort_dt, filename, source, path, size_bytes, start_time_str,
     #                   event_id|None, event_type|None, created_at|None)
     light: list[
@@ -411,7 +462,7 @@ async def get_camera_recordings(
                 continue
             filename = url.rsplit("/", 1)[-1]
             disk = _clip_disk_path(clips_dir, url)
-            size_b: int | None = None
+            size_b = None
             if disk and os.path.isfile(disk):
                 size_b = os.path.getsize(disk)
             start_time_str = created_at.strftime("%H:%M:%S")

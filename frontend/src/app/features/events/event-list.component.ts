@@ -374,15 +374,15 @@ export class EventListComponent implements OnInit {
       next: (res) => {
         this.bulkLoading.set(false);
         this.toastr.success(
-          `อัปเดต ${res.updated} events เป็น "${res.status}" สำเร็จ`,
-          'Bulk Update',
+          this.translate.instant('TOAST.BULK_UPDATE_OK', { count: res.updated, status: res.status }),
+          this.translate.instant('TOAST.BULK_UPDATE_TITLE'),
         );
         this.selectedIds.set(new Set());
         this.loadEvents(this.currentSkip);
       },
       error: (err) => {
         this.bulkLoading.set(false);
-        this.toastr.error(err.error?.detail || 'Bulk update failed', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.BULK_UPDATE_FAIL'), this.translate.instant('TOAST.ERROR'));
       },
     });
   }
@@ -392,10 +392,10 @@ export class EventListComponent implements OnInit {
   handleEvent(id: string, status: 'handled' | 'dismissed'): void {
     this.eventService.handle(id, { status }).subscribe({
       next: () => {
-        this.toastr.success(`Event ${status}`, 'Success');
+        this.toastr.success(this.translate.instant('TOAST.EVENT_STATUS_SUCCESS', { status }), this.translate.instant('TOAST.SUCCESS'));
         this.loadEvents(this.currentSkip);
       },
-      error: (err) => this.toastr.error(err.error?.detail || `Failed to ${status} event`, 'Error'),
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
     });
   }
 

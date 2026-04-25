@@ -4,9 +4,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 
-from app.core.dependencies import DBSession, require_role
+from app.core.dependencies import DBSession, require_role, resolve_tenant_company_id_strict as _resolve_company_id
 from app.core.exceptions import BadRequestException
-from app.models.user import User, UserRole
 from app.schemas.vision_schema import (
     AIModelResponse,
     AIModelStatsResponse,
@@ -19,16 +18,6 @@ from app.services import ai_model_stats_service, camera_service, superadmin_serv
 router = APIRouter(prefix="/ai-models", tags=["AI Models"])
 
 _MAX_WEIGHT_UPLOAD_BYTES = 512 * 1024 * 1024
-
-
-def _resolve_company_id(user: User, company_id: UUID | None) -> UUID:
-    if user.role == UserRole.SUPERADMIN:
-        if company_id is None:
-            raise BadRequestException(detail="company_id is required for superadmin")
-        return company_id
-    if user.company_id is None:
-        raise BadRequestException(detail="User has no company assigned")
-    return user.company_id
 
 
 @router.get("", response_model=list[AIModelResponse])

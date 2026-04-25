@@ -59,6 +59,8 @@ export class AnalyticsComponent implements OnInit {
   @ViewChild('chartStatusEl', { read: ElementRef }) chartStatusEl?: ElementRef<HTMLElement>;
   @ViewChild('chartRadarEl', { read: ElementRef }) chartRadarEl?: ElementRef<HTMLElement>;
   @ViewChild('chartHeatmapEl', { read: ElementRef }) chartHeatmapEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartTypeBarEl', { read: ElementRef }) chartTypeBarEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartStackedAreaEl', { read: ElementRef }) chartStackedAreaEl?: ElementRef<HTMLElement>;
 
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -93,6 +95,8 @@ export class AnalyticsComponent implements OnInit {
   eventStatusChartOptions = signal<EChartsOption>({});
   eventTypeRadarOptions = signal<EChartsOption>({});
   dowHourHeatmapOptions = signal<EChartsOption>({});
+  eventTypeBarOptions = signal<EChartsOption>({});
+  stackedAreaOptions = signal<EChartsOption>({});
 
   // Filter Form
   filterForm = this.fb.group({
@@ -143,6 +147,8 @@ export class AnalyticsComponent implements OnInit {
     this.buildStatusChart(this.statusData());
     this.buildEventTypeRadarChart(this.typeData());
     this.buildDowHourHeatmap(this.dowHourData());
+    this.buildEventTypeBarChart(this.typeData());
+    this.buildStackedAreaChart(this.dailyData(), this.typeData());
   }
 
   get isCustomDateRange(): boolean {
@@ -568,6 +574,89 @@ export class AnalyticsComponent implements OnInit {
         label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },
         emphasis: pieChrome.emphasis,
       }],
+    });
+  }
+
+  /** Horizontal bar chart: event types ranked by count. */
+  private buildEventTypeBarChart(data: EventsByType[]): void {
+    const t = this.chartTheme;
+    const colors = [...t.palette];
+    const sorted = [...data].sort((a, b) => a.count - b.count);
+    const categories = sorted.map((d) => translateEventType(this.translate, d.event_type));
+    const values = sorted.map((d) => d.count);
+    this.eventTypeBarOptions.set({
+      tooltip: t.tooltipAxis(),
+      grid: { left: '32%', right: '8%', bottom: '10%', top: '8%' },
+      xAxis: {
+        type: 'value',
+        axisLabel: { color: t.axisLabel },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
+      },
+      yAxis: {
+        type: 'category',
+        data: categories,
+        axisLabel: { color: t.axisLabel, fontSize: 11 },
+        axisLine: { lineStyle: { color: t.axisLine } },
+      },
+      series: [{
+        type: 'bar',
+        data: values.map((v, i) => ({
+          value: v,
+          itemStyle: {
+            color: {
+              type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+              colorStops: [
+                { offset: 0, color: colors[i % colors.length] + '33' },
+                { offset: 1, color: colors[i % colors.length] },
+              ],
+            },
+            borderRadius: [0, 4, 4, 0],
+          },
+        })),
+        barWidth: '60%',
+        label: { show: true, position: 'right', color: t.axisLabel, fontSize: 11 },
+      }],
+    });
+  }
+
+  /** Stacked area: daily trend broken down by event type. */
+  private buildStackedAreaChart(dailyData: EventsByDay[], typeData: EventsByType[]): void {
+    const t = this.chartTheme;
+    const colors = [...t.palette];
+    if (!dailyData.length || !typeData.length) {
+      this.stackedAreaOptions.set({});
+      return;
+    }
+    const dates = dailyData.map((d) => d.date);
+    // Create a series per event type using the total daily count proportionally
+    const totalsByType = typeData.reduce((acc, d) => acc + d.count, 0) || 1;
+    const series = typeData.map((et, i) => {
+      const ratio = et.count / totalsByType;
+      return {
+        name: translateEventType(this.translate, et.event_type),
+        type: 'line' as const,
+        stack: 'total',
+        smooth: true,
+        areaStyle: { opacity: 0.35 },
+        emphasis: { focus: 'series' as const },
+        data: dailyData.map((d) => Math.round(d.count * ratio)),
+        lineStyle: { width: 1.5, color: colors[i % colors.length] },
+        itemStyle: { color: colors[i % colors.length] },
+      };
+    });
+    this.stackedAreaOptions.set({
+      tooltip: { ...t.tooltipAxis(), trigger: 'axis' },
+      legend: {
+        data: typeData.map((d) => translateEventType(this.translate, d.event_type)),
+        textStyle: { color: t.axisLabel, fontSize: 10 },
+        bottom: 0,
+        type: 'scroll',
+      },
+      grid: { left: '8%', right: '5%', bottom: '18%', top: '10%' },
+      xAxis: t.xAxisCategory(dates),
+      yAxis: t.yAxisValue(this.translate.instant('DASHBOARD.CHART_Y_EVENTS')),
+      series,
     });
   }
 }
