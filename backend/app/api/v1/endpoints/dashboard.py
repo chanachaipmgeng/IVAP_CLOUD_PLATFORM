@@ -55,7 +55,11 @@ async def get_dashboard_aggregates(
     )
 
 
-@router.get("/summary")
+@router.get(
+    "/summary",
+    deprecated=True,
+    summary="[Deprecated] ใช้ GET /dashboard/aggregates แทน — endpoint นี้จะถูกลบในรุ่นถัดไป",
+)
 async def get_summary(
     db: DBSession,
     current_user: CurrentUser,
@@ -72,7 +76,11 @@ async def get_summary(
     )
 
 
-@router.get("/events-by-day")
+@router.get(
+    "/events-by-day",
+    deprecated=True,
+    summary="[Deprecated] ใช้ GET /dashboard/aggregates แทน",
+)
 async def events_by_day(
     db: DBSession,
     current_user: CurrentUser,
@@ -96,7 +104,11 @@ async def events_by_day(
     )
 
 
-@router.get("/events-by-type")
+@router.get(
+    "/events-by-type",
+    deprecated=True,
+    summary="[Deprecated] ใช้ GET /dashboard/aggregates แทน",
+)
 async def events_by_type(
     db: DBSession,
     current_user: CurrentUser,
@@ -120,7 +132,11 @@ async def events_by_type(
     )
 
 
-@router.get("/events-by-status")
+@router.get(
+    "/events-by-status",
+    deprecated=True,
+    summary="[Deprecated] ใช้ GET /dashboard/aggregates แทน",
+)
 async def events_by_status(
     db: DBSession,
     current_user: CurrentUser,

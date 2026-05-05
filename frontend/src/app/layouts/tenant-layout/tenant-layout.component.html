@@ -114,26 +114,40 @@
   <main class="flex-1 flex flex-col overflow-hidden min-w-0">
     <!-- Top Bar -->
     <header
-      class="h-14 flex items-center px-4 sm:px-6 border-b shrink-0"
+      class="border-b shrink-0 flex flex-col"
       style="background: var(--bg-secondary); border-color: var(--border-color);"
     >
-      <button mat-icon-button class="mr-2 shrink-0" (click)="toggleSidebar()" style="color: var(--text-primary);">
-        <mat-icon>menu</mat-icon>
-      </button>
-      <div class="flex items-center gap-2 min-w-0">
-        <mat-icon class="!text-base shrink-0 hidden sm:block" style="color: var(--accent-cyan);">smart_display</mat-icon>
-        <span class="text-sm font-medium truncate" style="color: var(--text-secondary);">{{
-          'TENANT_NAV.HEADER_TITLE' | translate
-        }}</span>
-      </div>
-      <div class="ml-auto flex items-center gap-3 shrink-0">
-        <div
-          class="flex items-center gap-2 px-3 py-1.5 rounded-lg"
-          style="background: var(--bg-card); border: 1px solid var(--border-color);"
-        >
-          <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
-          <span class="text-xs" style="color: var(--text-muted);">{{ 'TENANT_NAV.STATUS_ONLINE' | translate }}</span>
+      <div class="h-14 flex items-center px-4 sm:px-6 min-w-0">
+        <button mat-icon-button class="mr-2 shrink-0" (click)="toggleSidebar()" style="color: var(--text-primary);">
+          <mat-icon>menu</mat-icon>
+        </button>
+        <div class="flex items-center gap-2 min-w-0">
+          <mat-icon class="!text-base shrink-0 hidden sm:block" style="color: var(--accent-cyan);">smart_display</mat-icon>
+          <span class="text-sm font-medium truncate" style="color: var(--text-secondary);">{{
+            'TENANT_NAV.HEADER_TITLE' | translate
+          }}</span>
         </div>
+        <div class="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            mat-icon-button
+            type="button"
+            (click)="theme.toggle()"
+            [matTooltip]="'COMMON.THEME_TOGGLE' | translate"
+            style="color: var(--text-primary);"
+          >
+            <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+          </button>
+          <div
+            class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg"
+            style="background: var(--bg-card); border: 1px solid var(--border-color);"
+          >
+            <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
+            <span class="text-xs" style="color: var(--text-muted);">{{ 'TENANT_NAV.STATUS_ONLINE' | translate }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="px-4 sm:px-6 pb-2 pt-0 min-w-0 border-t border-transparent">
+        <app-breadcrumb />
       </div>
     </header>
 

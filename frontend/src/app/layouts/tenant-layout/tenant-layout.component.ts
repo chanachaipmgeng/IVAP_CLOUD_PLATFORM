@@ -22,6 +22,8 @@ import { EventService } from '../../core/services/event.service';
 import { DetectionAlertService } from '../../core/services/detection-alert.service';
 import { UserResponse } from '../../core/models';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
+import { ThemeService } from '../../core/services/theme.service';
+import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
 
 export type TenantNavItem = {
   path: string;
@@ -51,6 +53,7 @@ export type TenantNavGroup = {
     MatButtonModule,
     MatBadgeModule,
     MatTooltipModule,
+    AppBreadcrumbComponent,
   ],
   templateUrl: './tenant-layout.component.html',
   animations: [routeFadeAnimation],
@@ -63,6 +66,7 @@ export class TenantLayoutComponent implements OnInit {
   private router = inject(Router);
   private contexts = inject(ChildrenOutletContexts);
   detectionAlert = inject(DetectionAlertService);
+  readonly theme = inject(ThemeService);
 
   currentUser = signal<UserResponse | null>(null);
   isMobileMenuOpen = signal(false);

@@ -13,7 +13,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
+import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
 
 export type SuperadminNavItem = {
   path: string;
@@ -40,6 +42,7 @@ export type SuperadminNavGroup = {
     MatIconModule,
     MatButtonModule,
     MatTooltipModule,
+    AppBreadcrumbComponent,
   ],
   templateUrl: './superadmin-layout.component.html',
   animations: [routeFadeAnimation],
@@ -47,6 +50,7 @@ export type SuperadminNavGroup = {
 export class SuperadminLayoutComponent {
   private authService = inject(AuthService);
   private contexts = inject(ChildrenOutletContexts);
+  readonly theme = inject(ThemeService);
   isMobileMenuOpen = signal(false);
   isDesktopCollapsed = signal(false);
 

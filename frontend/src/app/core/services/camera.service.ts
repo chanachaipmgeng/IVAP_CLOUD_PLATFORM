@@ -1,23 +1,18 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
-import { environment } from '../../../environments/environment';
 import { CameraCreate, CameraResponse, CameraUpdate } from '../models';
 import { buildCompanyParams } from '../utils/http-params';
+import { BaseCrudService } from './base-crud.service';
 
 @Injectable({ providedIn: 'root' })
-export class CameraService {
-  private http = inject(HttpClient);
-  private baseUrl = `${environment.apiUrl}/cameras`;
+export class CameraService extends BaseCrudService<CameraResponse, CameraCreate, CameraUpdate> {
+  protected override endpoint = '/cameras';
 
   list(companyId?: string): Observable<CameraResponse[]> {
-    const params = buildCompanyParams(companyId);
-    // API ส่ง CameraListResponse — แปลงเป็น CameraResponse[] เพื่อ backward-compat
-    return this.http
-      .get<CameraListResponse>(this.baseUrl, { params })
-      .pipe(map((r) => r.items));
+    return this.listPaged({ companyId }).pipe(map((r) => r.items));
   }
 
   /** Paginated list — คืน CameraListResponse พร้อม total count */
@@ -30,27 +25,23 @@ export class CameraService {
     if (opts?.q) params = params.set('q', opts.q);
     if (opts?.protocol) params = params.set('protocol', opts.protocol);
     if (opts?.is_active != null) params = params.set('is_active', String(opts.is_active));
-    return this.http.get<CameraListResponse>(this.baseUrl, { params });
+    return this.http.get<CameraListResponse>(`${this.baseUrl}${this.endpoint}`, { params });
   }
 
-
-  create(data: CameraCreate): Observable<CameraResponse> {
-    return this.http.post<CameraResponse>(this.baseUrl, data);
-  }
-
-  getById(id: string, companyId?: string): Observable<CameraResponse> {
+  /** รายละเอียดกล้อง — รองรับ `company_id` สำหรับ superadmin */
+  override getById(id: string, companyId?: string): Observable<CameraResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.get<CameraResponse>(`${this.baseUrl}/${id}`, { params });
+    return this.http.get<CameraResponse>(`${this.baseUrl}${this.endpoint}/${id}`, { params });
   }
 
-  update(id: string, data: CameraUpdate, companyId?: string): Observable<CameraResponse> {
+  override update(id: string, data: CameraUpdate, companyId?: string): Observable<CameraResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.put<CameraResponse>(`${this.baseUrl}/${id}`, data, { params });
+    return this.http.put<CameraResponse>(`${this.baseUrl}${this.endpoint}/${id}`, data, { params });
   }
 
-  delete(id: string, companyId?: string): Observable<void> {
+  override delete(id: string, companyId?: string): Observable<void> {
     const params = buildCompanyParams(companyId);
-    return this.http.delete<void>(`${this.baseUrl}/${id}`, { params });
+    return this.http.delete<void>(`${this.baseUrl}${this.endpoint}/${id}`, { params });
   }
 
   /** Worker-backed live preview while registering a camera (no pipeline). */
@@ -60,7 +51,7 @@ export class CameraService {
   ): Observable<{ preview_session_id: string }> {
     const params = buildCompanyParams(companyId);
     return this.http.post<{ preview_session_id: string }>(
-      `${this.baseUrl}/preview/start`,
+      `${this.baseUrl}${this.endpoint}/preview/start`,
       body,
       { params },
     );
@@ -76,7 +67,7 @@ export class CameraService {
     form.append('file', file);
     const params = buildCompanyParams(companyId);
     return this.http.post<CameraResponse>(
-      `${this.baseUrl}/${cameraId}/stream-upload`,
+      `${this.baseUrl}${this.endpoint}/${cameraId}/stream-upload`,
       form,
       { params },
     );
@@ -88,7 +79,7 @@ export class CameraService {
   ): Observable<{ stopped: boolean; preview_session_id: string }> {
     const params = buildCompanyParams(companyId);
     return this.http.post<{ stopped: boolean; preview_session_id: string }>(
-      `${this.baseUrl}/preview/${sessionId}/stop`,
+      `${this.baseUrl}${this.endpoint}/preview/${sessionId}/stop`,
       {},
       { params },
     );
@@ -114,13 +105,16 @@ export class CameraService {
     if (opts?.skip != null) params = params.set('skip', String(opts.skip));
     if (opts?.limit != null) params = params.set('limit', String(opts.limit));
     if (opts?.source && opts.source !== 'all') params = params.set('source', opts.source);
-    return this.http.get<RecordingListResponse>(`${this.baseUrl}/${cameraId}/recordings`, { params });
+    return this.http.get<RecordingListResponse>(
+      `${this.baseUrl}${this.endpoint}/${cameraId}/recordings`,
+      { params },
+    );
   }
 
   /** TCP connectivity check สำหรับ RTSP stream URL (timeout 3s บน backend) */
   ping(cameraId: string, companyId?: string): Observable<CameraPingResult> {
     const params = buildCompanyParams(companyId);
-    return this.http.get<CameraPingResult>(`${this.baseUrl}/${cameraId}/ping`, { params });
+    return this.http.get<CameraPingResult>(`${this.baseUrl}${this.endpoint}/${cameraId}/ping`, { params });
   }
 }
 

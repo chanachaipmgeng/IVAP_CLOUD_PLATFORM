@@ -1,8 +1,8 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Injectable } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { environment } from '../../../environments/environment';
+
 import {
   PipelineCreate,
   PipelineHealthResponse,
@@ -11,19 +11,14 @@ import {
   PipelineUpdate,
 } from '../models';
 import { buildCompanyParams } from '../utils/http-params';
-
+import { BaseCrudService } from './base-crud.service';
 
 @Injectable({ providedIn: 'root' })
-export class PipelineService {
-  private http = inject(HttpClient);
-  private baseUrl = `${environment.apiUrl}/pipelines`;
+export class PipelineService extends BaseCrudService<PipelineResponse, PipelineCreate, PipelineUpdate> {
+  protected override endpoint = '/pipelines';
 
   list(companyId?: string): Observable<PipelineResponse[]> {
-    const params = buildCompanyParams(companyId);
-    // API ส่ง PipelineListResponse — แปลงเป็น PipelineResponse[] เพื่อ backward-compat
-    return this.http
-      .get<PipelineListResponse>(this.baseUrl, { params })
-      .pipe(map((r) => r.items));
+    return this.listPaged({ companyId }).pipe(map((r) => r.items));
   }
 
   /** Paginated list — คืน PipelineListResponse พร้อม total count */
@@ -37,49 +32,44 @@ export class PipelineService {
     if (opts?.status) params = params.set('status', opts.status);
     if (opts?.sort_by) params = params.set('sort_by', opts.sort_by);
     if (opts?.sort_dir) params = params.set('sort_dir', opts.sort_dir);
-    return this.http.get<PipelineListResponse>(this.baseUrl, { params });
+    return this.http.get<PipelineListResponse>(`${this.baseUrl}${this.endpoint}`, { params });
   }
 
-
-  create(data: PipelineCreate): Observable<PipelineResponse> {
-    return this.http.post<PipelineResponse>(this.baseUrl, data);
-  }
-
-  getById(id: string, companyId?: string): Observable<PipelineResponse> {
+  override getById(id: string, companyId?: string): Observable<PipelineResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.get<PipelineResponse>(`${this.baseUrl}/${id}`, { params });
+    return this.http.get<PipelineResponse>(`${this.baseUrl}${this.endpoint}/${id}`, { params });
   }
 
   getHealth(id: string, companyId?: string): Observable<PipelineHealthResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.get<PipelineHealthResponse>(`${this.baseUrl}/${id}/health`, { params });
+    return this.http.get<PipelineHealthResponse>(`${this.baseUrl}${this.endpoint}/${id}/health`, { params });
   }
 
   /** Batch health check — fetches health for multiple pipeline IDs in one request (N+1 → 1). */
   getHealthBatch(ids: string[], companyId?: string): Observable<PipelineHealthResponse[]> {
-    if (!ids.length) return new Observable(sub => { sub.next([]); sub.complete(); });
+    if (!ids.length) return of([]);
     let params = new HttpParams().set('ids', ids.join(','));
     if (companyId) params = params.set('company_id', companyId);
-    return this.http.get<PipelineHealthResponse[]>(`${this.baseUrl}/health/batch`, { params });
+    return this.http.get<PipelineHealthResponse[]>(`${this.baseUrl}${this.endpoint}/health/batch`, { params });
   }
 
-  update(id: string, data: PipelineUpdate, companyId?: string): Observable<PipelineResponse> {
+  override update(id: string, data: PipelineUpdate, companyId?: string): Observable<PipelineResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.put<PipelineResponse>(`${this.baseUrl}/${id}`, data, { params });
+    return this.http.put<PipelineResponse>(`${this.baseUrl}${this.endpoint}/${id}`, data, { params });
   }
 
   start(id: string, companyId?: string): Observable<PipelineResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.post<PipelineResponse>(`${this.baseUrl}/${id}/start`, null, { params });
+    return this.http.post<PipelineResponse>(`${this.baseUrl}${this.endpoint}/${id}/start`, null, { params });
   }
 
   stop(id: string, companyId?: string): Observable<PipelineResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.post<PipelineResponse>(`${this.baseUrl}/${id}/stop`, null, { params });
+    return this.http.post<PipelineResponse>(`${this.baseUrl}${this.endpoint}/${id}/stop`, null, { params });
   }
 
-  delete(id: string, companyId?: string): Observable<void> {
+  override delete(id: string, companyId?: string): Observable<void> {
     const params = buildCompanyParams(companyId);
-    return this.http.delete<void>(`${this.baseUrl}/${id}`, { params });
+    return this.http.delete<void>(`${this.baseUrl}${this.endpoint}/${id}`, { params });
   }
 }

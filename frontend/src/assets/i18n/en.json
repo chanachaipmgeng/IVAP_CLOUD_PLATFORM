@@ -187,7 +187,18 @@
     "CONFIRM": "Confirm",
     "LOADING": "Loading...",
     "CLOSE": "Close",
-    "ERROR": "Error"
+    "ERROR": "Error",
+    "THEME_LIGHT": "Light theme",
+    "THEME_DARK": "Dark theme",
+    "THEME_TOGGLE": "Toggle light / dark theme"
+  },
+  "BREADCRUMB": {
+    "ARIA": "Breadcrumb",
+    "TENANT_APP": "Tenant app",
+    "SUPERADMIN": "Platform admin",
+    "FLOOR_PLAN": "Floor map",
+    "FACE_ENROLL": "Face enrollment",
+    "BROWSER_INGEST": "Browser camera ingest"
   },
   "SUPERADMIN_MODEL": {
     "WEIGHT_VERSIONS": "Weight file versions",
@@ -562,7 +573,16 @@
     "RECORDINGS_SOURCE": "Clip list source",
     "RECORDINGS_SOURCE_ALL": "Folder + events (default)",
     "RECORDINGS_SOURCE_DB": "Events / DB only (no disk scan)",
-    "RECORDINGS_SOURCE_FS": "Continuous files only"
+    "RECORDINGS_SOURCE_FS": "Continuous files only",
+    "SHORTCUTS_TITLE": "Keyboard shortcuts",
+    "SHORTCUTS_BTN": "Shortcuts",
+    "SC_PLAY_PAUSE": "Play / pause",
+    "SC_SEEK": "Seek −10s / +10s",
+    "SC_FULLSCREEN": "Fullscreen",
+    "SC_MUTE": "Mute / unmute",
+    "SC_CLIP_NEXT_PREV": "Next / previous clip",
+    "SC_SPEED": "Playback speed (slower / faster)",
+    "SC_HELP": "Open this help"
   },
   "EVENTS": {
     "TITLE": "Events",

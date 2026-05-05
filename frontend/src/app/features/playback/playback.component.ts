@@ -21,6 +21,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -34,6 +35,7 @@ import { CameraResponse } from '../../core/models';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { PlaybackShortcutsDialogComponent } from './playback-shortcuts-dialog.component';
 
 @Component({
   selector: 'app-playback',
@@ -89,6 +91,7 @@ export class PlaybackComponent implements OnInit {
   private toastr = inject(ToastrService);
   private datePipe = inject(DatePipe);
   private translate = inject(TranslateService);
+  private dialog = inject(MatDialog);
 
   cameras = signal<CameraResponse[]>([]);
   chunks = signal<RecordingChunk[]>([]);
@@ -105,6 +108,17 @@ export class PlaybackComponent implements OnInit {
   seekDragging = signal(false);
   /** CSS linear-gradient under the seek bar (event density for current clip window). */
   heatmapGradient = signal('transparent');
+
+  /** Hover preview on seek bar (JPEG data URL + fixed position). */
+  seekPreview = signal<{
+    visible: boolean;
+    left: number;
+    top: number;
+    src: string | null;
+  }>({ visible: false, left: 0, top: 0, src: null });
+
+  private seekPreviewGen = 0;
+  private seekPreviewTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** true เมื่อ auto-play next clip ถูก enable */
   autoPlayNext = signal(true);
@@ -265,7 +279,20 @@ export class PlaybackComponent implements OnInit {
         event.preventDefault();
         this.cycleSpeed(1);
         break;
+
+      case '?':
+        event.preventDefault();
+        this.openShortcutsDialog();
+        break;
     }
+  }
+
+  openShortcutsDialog(): void {
+    this.dialog.open(PlaybackShortcutsDialogComponent, {
+      panelClass: 'app-standard-dialog-pane',
+      width: 'min(380px, 92vw)',
+      autoFocus: 'first-heading',
+    });
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -550,6 +577,72 @@ export class PlaybackComponent implements OnInit {
       v.currentTime = t;
       this.playbackCurrentSec.set(t);
     }
+  }
+
+  onSeekTrackMove(ev: MouseEvent): void {
+    const track = ev.currentTarget as HTMLElement;
+    const rect = track.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const ratio = rect.width > 0 ? Math.max(0, Math.min(1, x / rect.width)) : 0;
+    const dur = this.playbackDurationSec();
+    if (dur < 0.5) return;
+    const t = ratio * dur;
+    const popLeft = Math.min(window.innerWidth - 100, Math.max(80, ev.clientX));
+    const popTop = Math.max(8, ev.clientY - 120);
+    this.seekPreview.update((s) => ({
+      ...s,
+      visible: true,
+      left: popLeft,
+      top: popTop,
+    }));
+    const gen = ++this.seekPreviewGen;
+    if (this.seekPreviewTimer) clearTimeout(this.seekPreviewTimer);
+    this.seekPreviewTimer = setTimeout(() => this.captureSeekPreviewFrame(t, gen), 110);
+  }
+
+  onSeekTrackLeave(): void {
+    if (this.seekPreviewTimer) {
+      clearTimeout(this.seekPreviewTimer);
+      this.seekPreviewTimer = null;
+    }
+    this.seekPreviewGen += 1;
+    this.seekPreview.set({ visible: false, left: 0, top: 0, src: null });
+  }
+
+  private captureSeekPreviewFrame(time: number, gen: number): void {
+    const v = this.videoEl();
+    if (!v || gen !== this.seekPreviewGen || v.readyState < 2) return;
+    const wasPaused = v.paused;
+    const restore = v.currentTime;
+    v.pause();
+    v.currentTime = time;
+    const onSeeked = () => {
+      v.removeEventListener('seeked', onSeeked);
+      if (gen !== this.seekPreviewGen) {
+        v.currentTime = restore;
+        if (!wasPaused) void v.play();
+        return;
+      }
+      try {
+        const canvas = document.createElement('canvas');
+        const w = 176;
+        const vw = v.videoWidth;
+        const vh = v.videoHeight;
+        const h = vw > 0 ? Math.round((vh / vw) * w) || 99 : 99;
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx && vw > 0) ctx.drawImage(v, 0, 0, w, h);
+        const src = canvas.toDataURL('image/jpeg', 0.72);
+        this.seekPreview.update((s) =>
+          gen === this.seekPreviewGen ? { ...s, src } : s,
+        );
+      } finally {
+        v.currentTime = restore;
+        if (!wasPaused) void v.play().catch(() => {});
+      }
+    };
+    v.addEventListener('seeked', onSeeked);
   }
 
   skipPlaybackSec(delta: number): void {
