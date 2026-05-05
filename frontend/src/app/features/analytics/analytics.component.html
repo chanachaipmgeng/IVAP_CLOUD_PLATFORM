@@ -191,6 +191,72 @@
       <div #chartStackedAreaEl echarts [options]="stackedAreaOptions()" class="h-[320px] w-full"></div>
     </div>
 
+    <!-- P4: Hourly Peak Distribution -->
+    <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
+        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">schedule</mat-icon>
+        Hourly Peak Distribution
+      </h3>
+      <p class="text-xs mb-4" style="color: var(--text-muted);">Events aggregated by hour of day — peak hours highlighted in red</p>
+      <div #chartHourlyEl echarts [options]="hourlyChartOptions()" class="h-[300px] w-full"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- P4: Top-N Cameras -->
+      <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+        <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
+          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-green);">videocam</mat-icon>
+          Top Cameras by Events
+        </h3>
+        <div #chartTopCamerasEl echarts [options]="topCamerasChartOptions()" class="h-[320px] w-full"></div>
+      </div>
+
+      <!-- P4: Top-N Pipelines Ranking Table -->
+      <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+        <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
+          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">leaderboard</mat-icon>
+          Top Pipelines Ranking
+        </h3>
+        @if (topPipelinesData().length) {
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b" style="border-color: rgba(148,163,184,0.15);">
+                  <th class="text-left py-2.5 px-3 font-semibold uppercase tracking-wider text-xs" style="color: var(--text-muted);">#</th>
+                  <th class="text-left py-2.5 px-3 font-semibold uppercase tracking-wider text-xs" style="color: var(--text-muted);">Camera</th>
+                  <th class="text-right py-2.5 px-3 font-semibold uppercase tracking-wider text-xs" style="color: var(--text-muted);">Events</th>
+                  <th class="text-right py-2.5 px-3 font-semibold uppercase tracking-wider text-xs" style="color: var(--text-muted);">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of topPipelinesData(); track row.pipeline_id; let i = $index) {
+                  <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: rgba(148,163,184,0.08);">
+                    <td class="py-2.5 px-3">
+                      <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold"
+                            [style.background]="i < 3 ? 'rgba(6,182,212,0.15)' : 'rgba(148,163,184,0.1)'"
+                            [style.color]="i < 3 ? 'var(--accent-cyan)' : 'var(--text-muted)'"
+                      >{{ i + 1 }}</span>
+                    </td>
+                    <td class="py-2.5 px-3 font-medium" style="color: var(--text-primary);">{{ row.camera_name }}</td>
+                    <td class="py-2.5 px-3 text-right font-mono tabular-nums" style="color: var(--text-primary);">{{ row.count | number }}</td>
+                    <td class="py-2.5 px-3 text-right">
+                      @if (summary()) {
+                        <span class="text-xs px-1.5 py-0.5 rounded" style="background: rgba(6,182,212,0.1); color: var(--accent-cyan);">
+                          {{ (row.count / (summary()!.total_events || 1) * 100).toFixed(1) }}%
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text-sm text-center py-8" style="color: var(--text-muted);">No pipeline data available</p>
+        }
+      </div>
+    </div>
+
     <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
       <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">radar</mat-icon>

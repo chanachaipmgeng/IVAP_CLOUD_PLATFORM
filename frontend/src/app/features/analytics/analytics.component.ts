@@ -33,6 +33,9 @@ import {
   EventsByType,
   EventsByStatus,
   DashboardSummary,
+  TopCamera,
+  TopPipeline,
+  HourlyDistribution,
 } from '../../core/services/dashboard.service';
 import { CameraService } from '../../core/services/camera.service';
 import { PipelineService } from '../../core/services/pipeline.service';
@@ -62,6 +65,8 @@ export class AnalyticsComponent implements OnInit {
   @ViewChild('chartHeatmapEl', { read: ElementRef }) chartHeatmapEl?: ElementRef<HTMLElement>;
   @ViewChild('chartTypeBarEl', { read: ElementRef }) chartTypeBarEl?: ElementRef<HTMLElement>;
   @ViewChild('chartStackedAreaEl', { read: ElementRef }) chartStackedAreaEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartTopCamerasEl', { read: ElementRef }) chartTopCamerasEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartHourlyEl', { read: ElementRef }) chartHourlyEl?: ElementRef<HTMLElement>;
 
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -87,6 +92,11 @@ export class AnalyticsComponent implements OnInit {
   /** timezone ที่ API ใช้สำหรับ heatmap (แสดงใน subtitle) */
   heatmapTz = signal('UTC');
 
+  // P4 Advanced Analytics data
+  topCamerasData = signal<TopCamera[]>([]);
+  topPipelinesData = signal<TopPipeline[]>([]);
+  hourlyData = signal<HourlyDistribution[]>([]);
+
   // Metadata State
   cameras = signal<CameraResponse[]>([]);
   pipelines = signal<PipelineResponse[]>([]);
@@ -99,6 +109,8 @@ export class AnalyticsComponent implements OnInit {
   dowHourHeatmapOptions = signal<EChartsOption>({});
   eventTypeBarOptions = signal<EChartsOption>({});
   stackedAreaOptions = signal<EChartsOption>({});
+  topCamerasChartOptions = signal<EChartsOption>({});
+  hourlyChartOptions = signal<EChartsOption>({});
 
   // Filter Form
   filterForm = this.fb.group({
@@ -151,6 +163,8 @@ export class AnalyticsComponent implements OnInit {
     this.buildDowHourHeatmap(this.dowHourData());
     this.buildEventTypeBarChart(this.typeData());
     this.buildStackedAreaChart(this.dailyData(), this.typeData(), this.dayAndTypeData());
+    this.buildTopCamerasChart(this.topCamerasData());
+    this.buildHourlyChart(this.hourlyData());
   }
 
   get isCustomDateRange(): boolean {
@@ -204,6 +218,9 @@ export class AnalyticsComponent implements OnInit {
         this.dowHourData.set(a.events_by_dow_hour ?? []);
         this.dayAndTypeData.set(a.events_by_day_and_type ?? []);
         this.heatmapTz.set(a.events_heatmap_timezone ?? 'UTC');
+        this.topCamerasData.set(a.top_cameras ?? []);
+        this.topPipelinesData.set(a.top_pipelines ?? []);
+        this.hourlyData.set(a.hourly_distribution ?? []);
 
         this.rebuildAnalyticsCharts();
       },
@@ -681,6 +698,109 @@ export class AnalyticsComponent implements OnInit {
       xAxis: t.xAxisCategory(dates),
       yAxis: t.yAxisValue(this.translate.instant('DASHBOARD.CHART_Y_EVENTS')),
       series,
+    });
+  }
+
+  /** P4: Top-N Cameras horizontal bar chart. */
+  private buildTopCamerasChart(data: TopCamera[]): void {
+    const t = this.chartTheme;
+    const colors = [...t.palette];
+    if (!data.length) {
+      this.topCamerasChartOptions.set({});
+      return;
+    }
+    const sorted = [...data].sort((a, b) => a.count - b.count);
+    const categories = sorted.map((d) => d.camera_name);
+    const values = sorted.map((d) => d.count);
+    this.topCamerasChartOptions.set({
+      tooltip: t.tooltipAxis(),
+      grid: { left: '28%', right: '10%', bottom: '10%', top: '8%' },
+      xAxis: {
+        type: 'value',
+        axisLabel: { color: t.axisLabel },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
+      },
+      yAxis: {
+        type: 'category',
+        data: categories,
+        axisLabel: { color: t.axisLabel, fontSize: 11 },
+        axisLine: { lineStyle: { color: t.axisLine } },
+      },
+      series: [{
+        type: 'bar',
+        data: values.map((v, i) => ({
+          value: v,
+          itemStyle: {
+            color: {
+              type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+              colorStops: [
+                { offset: 0, color: colors[(i + 2) % colors.length] + '33' },
+                { offset: 1, color: colors[(i + 2) % colors.length] },
+              ],
+            },
+            borderRadius: [0, 4, 4, 0],
+          },
+        })),
+        barWidth: '55%',
+        label: { show: true, position: 'right', color: t.axisLabel, fontSize: 11 },
+      }],
+    });
+  }
+
+  /** P4: Hourly event distribution bar chart (24h). */
+  private buildHourlyChart(data: HourlyDistribution[]): void {
+    const t = this.chartTheme;
+    if (!data.length) {
+      this.hourlyChartOptions.set({});
+      return;
+    }
+    // Fill all 24 hours
+    const hourMap = new Map<number, number>();
+    for (const d of data) hourMap.set(d.hour, d.count);
+    const hours = Array.from({ length: 24 }, (_, i) => i);
+    const counts = hours.map((h) => hourMap.get(h) ?? 0);
+    const labels = hours.map((h) => String(h).padStart(2, '0') + ':00');
+    const maxCount = Math.max(1, ...counts);
+
+    this.hourlyChartOptions.set({
+      tooltip: {
+        ...t.tooltipAxis(),
+        formatter: (params: unknown) => {
+          const p = params as { name?: string; value?: number };
+          return `<b>${p.name}</b><br/>Events: ${p.value}`;
+        },
+      },
+      grid: { left: '8%', right: '5%', bottom: '12%', top: '10%' },
+      xAxis: {
+        type: 'category',
+        data: labels,
+        axisLabel: { color: t.axisLabel, fontSize: 10, interval: 1 },
+        axisLine: { lineStyle: { color: t.axisLine } },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: { color: t.axisLabel },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
+      },
+      series: [{
+        type: 'bar',
+        data: counts.map((v) => ({
+          value: v,
+          itemStyle: {
+            color: {
+              type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+              colorStops: [
+                { offset: 0, color: v >= maxCount * 0.8 ? 'rgba(239,68,68,0.9)' : 'rgba(6,182,212,0.8)' },
+                { offset: 1, color: v >= maxCount * 0.8 ? 'rgba(239,68,68,0.2)' : 'rgba(6,182,212,0.15)' },
+              ],
+            },
+            borderRadius: [4, 4, 0, 0],
+          },
+        })),
+        barWidth: '60%',
+      }],
     });
   }
 }

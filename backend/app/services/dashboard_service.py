@@ -231,6 +231,101 @@ async def get_events_by_day_and_type_payload(
     return [{"date": str(r.date), "event_type": r.event_type, "count": r.count} for r in rows]
 
 
+async def get_top_cameras_payload(
+    db: AsyncSession,
+    cid: UUID | None,
+    *,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    pipeline_id: UUID | None,
+    camera_id: UUID | None,
+    limit: int = 10,
+) -> list[dict[str, Any]]:
+    """Top-N cameras ranked by event count — for bar/table widget."""
+    query = (
+        select(
+            Event.camera_id,
+            Camera.name.label("camera_name"),
+            func.count().label("count"),
+        )
+        .join(Camera, Camera.id == Event.camera_id, isouter=True)
+    )
+    query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
+    query = (
+        query.where(Event.camera_id.isnot(None))
+        .group_by(Event.camera_id, Camera.name)
+        .order_by(func.count().desc())
+        .limit(limit)
+    )
+    rows = (await db.execute(query)).all()
+    return [
+        {"camera_id": str(r.camera_id), "camera_name": r.camera_name or "Unknown", "count": r.count}
+        for r in rows
+    ]
+
+
+async def get_top_pipelines_payload(
+    db: AsyncSession,
+    cid: UUID | None,
+    *,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    pipeline_id: UUID | None,
+    camera_id: UUID | None,
+    limit: int = 10,
+) -> list[dict[str, Any]]:
+    """Top-N pipelines ranked by event count — for ranking table."""
+    query = (
+        select(
+            Event.pipeline_id,
+            Camera.name.label("camera_name"),
+            func.count().label("count"),
+        )
+        .join(Pipeline, Pipeline.id == Event.pipeline_id, isouter=True)
+        .join(Camera, Camera.id == Pipeline.camera_id, isouter=True)
+    )
+    query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
+    query = (
+        query.group_by(Event.pipeline_id, Camera.name)
+        .order_by(func.count().desc())
+        .limit(limit)
+    )
+    rows = (await db.execute(query)).all()
+    return [
+        {
+            "pipeline_id": str(r.pipeline_id),
+            "camera_name": r.camera_name or "Unknown",
+            "count": r.count,
+        }
+        for r in rows
+    ]
+
+
+async def get_hourly_distribution_payload(
+    db: AsyncSession,
+    cid: UUID | None,
+    *,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    pipeline_id: UUID | None,
+    camera_id: UUID | None,
+    heatmap_timezone: str | None = None,
+) -> list[dict[str, Any]]:
+    """24-hour event distribution (aggregate all days) — for peak-hour bar chart."""
+    tz = normalize_heatmap_timezone(heatmap_timezone)
+    conn = await db.connection()
+    if conn.dialect.name == "postgresql":
+        local_ts = func.timezone(literal(tz), Event.created_at)
+    else:
+        local_ts = Event.created_at
+    hour_col = cast(func.extract("hour", local_ts), Integer)
+    query = select(hour_col.label("hour"), func.count().label("count"))
+    query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
+    query = query.group_by(hour_col).order_by(hour_col)
+    rows = (await db.execute(query)).all()
+    return [{"hour": int(r.hour), "count": r.count} for r in rows]
+
+
 def _aggregates_cache_key(parts: dict[str, Any]) -> str:
     raw = json.dumps(parts, sort_keys=True, default=str, separators=(",", ":"))
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
@@ -266,6 +361,7 @@ async def get_dashboard_aggregates(
         "cam": str(camera_id) if camera_id else None,
         "role": user.role,
         "htz": tz_eff,
+        "topn": True,
         "agg_v": 5,
     }
     cache_key = _aggregates_cache_key(cache_parts)
@@ -289,6 +385,9 @@ async def get_dashboard_aggregates(
         events_by_status,
         events_by_dow_hour,
         events_by_day_and_type,
+        top_cameras,
+        top_pipelines,
+        hourly_distribution,
     ) = await asyncio.gather(
         get_summary_payload(
             db, cid, start_date, end_date, pipeline_id, camera_id,
@@ -329,6 +428,28 @@ async def get_dashboard_aggregates(
             pipeline_id=pipeline_id,
             camera_id=camera_id,
         ),
+        get_top_cameras_payload(
+            db, cid,
+            start_date=start_date,
+            end_date=end_date,
+            pipeline_id=pipeline_id,
+            camera_id=camera_id,
+        ),
+        get_top_pipelines_payload(
+            db, cid,
+            start_date=start_date,
+            end_date=end_date,
+            pipeline_id=pipeline_id,
+            camera_id=camera_id,
+        ),
+        get_hourly_distribution_payload(
+            db, cid,
+            start_date=start_date,
+            end_date=end_date,
+            pipeline_id=pipeline_id,
+            camera_id=camera_id,
+            heatmap_timezone=tz_eff,
+        ),
     )
 
     out = {
@@ -338,6 +459,9 @@ async def get_dashboard_aggregates(
         "events_by_status": events_by_status,
         "events_by_dow_hour": events_by_dow_hour,
         "events_by_day_and_type": events_by_day_and_type,
+        "top_cameras": top_cameras,
+        "top_pipelines": top_pipelines,
+        "hourly_distribution": hourly_distribution,
         "events_heatmap_timezone": tz_eff,
     }
 
