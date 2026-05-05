@@ -19,7 +19,7 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 - `tenant.py` -- `Company`, `Location` (optional **`map_image_url`** for E-Map floor plan)
 - `user.py` -- `User` with optional `face_embedding = Vector(512)` (pgvector); enrollment via API + `embedding_service`
-- `vision.py` -- `Camera` (`stream_url` + **`protocol`** รวม **`browser`** → `browser://{uuid}`; **`map_pos_x` / `map_pos_y`**), `AIModel` (บรรทัด DB; **รายการที่ API ส่งออก**กรองฝั่ง service ด้วย **`model_files.is_ai_model_visible_in_ui`** — แถว yolov8 ที่ `file_path` หาไฟล์บน `models/` / mount ไม่เจอจะไม่แสดง; เมื่อเปลี่ยนน้ำหนัก **`ai_model_versioning.append_previous_file_path_on_change`** เก็บ path เก่าใน **`config.previous_file_paths`** สูงสุด ~20 รายการ), `Pipeline`
+- `vision.py` -- `Camera` (`stream_url` + **`protocol`** รวม **`browser`** → `browser://{uuid}`; **`map_pos_x` / `map_pos_y`**), `AIModel` (บรรทัด DB; **รายการที่ API ส่งออก**กรองฝั่ง service ด้วย **`model_files.is_ai_model_visible_in_ui`** — แถว yolov8 ที่ `file_path` หาไฟล์บน `models/` / mount ไม่เจอจะไม่แสดง; เมื่อเปลี่ยนน้ำหนัก **`ai_model_versioning.append_previous_file_path_on_change`** เก็บ path เก่าใน **`config.previous_file_paths`** สูงสุด ~20 รายการ), `Pipeline`, **`VideoRecording`** (ตาราง `video_recordings` สำหรับจัดการคลิปย้อนหลังระดับ Enterprise)
 - `event.py` -- `Event` (optional **`camera_id`** FK → `cameras`; **`payload_text`** generated สำหรับค้นหา)
 - `setting.py` -- `CompanySetting`
 - `algorithm.py` -- `AlgorithmDefinition` (algorithm storehouse)
@@ -55,6 +55,7 @@ Alembic chain in `alembic/versions/` (down_revision order):
 5. `005_location_map_camera_positions.py` (`005_location_map`) — `locations.map_image_url`, `cameras.map_pos_x/y`
 6. `006_events_camera_id.py` (`006_events_camera`) — `events.camera_id` FK
 7. `007_events_search_indexes.py` (`007_events_search`) — **`events.payload_text`** (GENERATED STORED จาก `payload`), ดัชนี **`pg_trgm`** + composite `(company_id, created_at DESC)` ฯลฯ
+8. `008_video_recordings.py` (`008_video_recordings`) — สร้างตาราง **`video_recordings`** สำหรับ Enterprise Recording แทนที่การสแกนดิสก์
 
 ตาราง **`events`**: คอลัมน์ **`payload_text`** ใน ORM ใช้ `Computed(..., persisted=True)` — สอดคล้องกับ DB หลัง migration 007; ใช้สำหรับค้นหา **`q`** แทน `cast(payload)`
 
