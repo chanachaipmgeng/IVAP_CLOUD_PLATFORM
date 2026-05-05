@@ -202,9 +202,12 @@
   },
   "SUPERADMIN_MODEL": {
     "WEIGHT_VERSIONS": "เวอร์ชันไฟล์น้ำหนัก",
-    "ROLLBACK": "ใช้งานน้ำหนักนี้",
+    "ROLLBACK": "ย้อนกลับไปเวอร์ชันนี้",
+    "CURRENT_VERSION": "ใช้งานอยู่",
     "UPLOAD_WEIGHT": "อัปโหลดน้ำหนัก",
-    "UPLOAD_HINT": "ระบบเก็บชื่อไฟล์ไม่ซ้ำ (มี prefix UUID) จึงไม่ทับไฟล์เดิม"
+    "UPLOAD_HINT": "ระบบเก็บชื่อไฟล์ไม่ซ้ำ (มี prefix UUID) จึงไม่ทับไฟล์เดิม",
+    "RESTART_PIPELINES": "รีสตาร์ทไปป์ไลน์ที่รันอยู่โดยอัตโนมัติหลัง rollback",
+    "ROLLBACK_WITH_RESTART": "ย้อนกลับสำเร็จ กำลังรีสตาร์ทไปป์ไลน์…"
   },
   "AI_MODEL_DIALOG": {
     "CREATE_TITLE": "เพิ่มโมเดล AI",

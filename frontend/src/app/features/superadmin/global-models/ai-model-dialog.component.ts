@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -16,6 +18,7 @@ import { TokenService } from '../../../core/services/token.service';
 import {
   AIModelResponse,
   AIModelStatsResponse,
+  AIModelVersionEntry,
   AIModelVersionsResponse,
   CompanyResponse,
 } from '../../../core/models';
@@ -34,6 +37,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
   selector: 'app-ai-model-dialog',
   standalone: true,
   imports: [
+    DatePipe,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -41,6 +45,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
     MatSelectModule,
     MatButtonModule,
     MatSlideToggleModule,
+    MatCheckboxModule,
     MatProgressSpinnerModule,
     MatIconModule,
     TranslateModule,
@@ -121,31 +126,59 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
           @if (versionsLoading()) {
             <mat-spinner diameter="28" />
           } @else if (versions()) {
-            <ul class="list-none m-0 p-0 space-y-2 max-h-44 overflow-y-auto layout-scrollbar">
-              @for (p of weightPathsForUi(); track p) {
+            <ul class="list-none m-0 p-0 space-y-2 max-h-56 overflow-y-auto layout-scrollbar">
+              @for (entry of versionEntriesForUi(); track entry.path) {
                 <li
-                  class="rounded-lg px-2 py-2 border border-gray-800 flex flex-col gap-1"
-                  style="background: rgba(15, 23, 42, 0.35);"
+                  class="rounded-lg px-3 py-2 border flex flex-col gap-1"
+                  [style.background]="entry.isCurrent ? 'rgba(6, 182, 212, 0.08)' : 'rgba(15, 23, 42, 0.35)'"
+                  [style.border-color]="entry.isCurrent ? 'rgba(6, 182, 212, 0.3)' : 'rgba(55, 65, 81, 0.5)'"
                 >
-                  <code class="text-[11px] break-all" style="color: var(--text-primary);">{{ p }}</code>
+                  <div class="flex items-center gap-2">
+                    <code class="text-[11px] break-all flex-1" style="color: var(--text-primary);">{{ entry.path }}</code>
+                    @if (entry.fileExists) {
+                      <span class="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded"
+                            style="background: rgba(34, 197, 94, 0.15); color: #22c55e;">ON DISK</span>
+                    } @else {
+                      <span class="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded"
+                            style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">MISSING</span>
+                    }
+                  </div>
                   <div class="flex items-center gap-2 flex-wrap">
-                    @if (p === versions()!.current_file_path) {
-                      <span class="text-[10px] uppercase tracking-wide" style="color: var(--accent-cyan);">Current</span>
+                    @if (entry.isCurrent) {
+                      <span class="text-[10px] uppercase tracking-wide font-semibold" style="color: var(--accent-cyan);">{{ 'SUPERADMIN_MODEL.CURRENT_VERSION' | translate }}</span>
                     } @else {
                       <button
                         mat-stroked-button
                         type="button"
                         class="!text-xs !min-h-7"
-                        [disabled]="saving()"
-                        (click)="activateWeightPath(p)"
+                        [disabled]="saving() || !entry.fileExists"
+                        (click)="rollbackToVersion(entry.path)"
                       >
+                        <mat-icon class="!text-sm !w-4 !h-4">restore</mat-icon>
                         {{ 'SUPERADMIN_MODEL.ROLLBACK' | translate }}
                       </button>
+                    }
+                    @if (entry.changedAt) {
+                      <span class="text-[10px]" style="color: var(--text-muted);">{{ entry.changedAt | date:'short' }}</span>
+                    }
+                    @if (entry.label) {
+                      <span class="text-[10px] italic" style="color: var(--text-secondary);">{{ entry.label }}</span>
                     }
                   </div>
                 </li>
               }
             </ul>
+            <div class="flex items-center gap-2 mt-2">
+              <mat-checkbox
+                [checked]="restartPipelinesOnRollback()"
+                (change)="restartPipelinesOnRollback.set($event.checked)"
+                color="primary"
+              >
+                <span class="text-[11px]" style="color: var(--text-secondary);">
+                  {{ 'SUPERADMIN_MODEL.RESTART_PIPELINES' | translate }}
+                </span>
+              </mat-checkbox>
+            </div>
           }
         </div>
         <div class="mt-4 pt-4 border-t border-gray-800 space-y-3">
@@ -232,6 +265,8 @@ export class AIModelDialogComponent implements OnInit {
 
   readonly weightAccept = '.pt,.pth,.onnx,.engine';
 
+  restartPipelinesOnRollback = signal(false);
+
   weightPathsForUi = computed(() => {
     const v = this.versions();
     if (!v) return [];
@@ -242,6 +277,45 @@ export class AIModelDialogComponent implements OnInit {
     for (const p of prev) {
       const s = (p ?? '').trim();
       if (s && !out.includes(s)) out.push(s);
+    }
+    return out;
+  });
+
+  versionEntriesForUi = computed(() => {
+    const v = this.versions();
+    if (!v) return [];
+    const cur = (v.current_file_path ?? '').trim();
+    const out: {
+      path: string;
+      isCurrent: boolean;
+      fileExists: boolean;
+      changedAt: string | null;
+      label: string | null;
+    }[] = [];
+
+    // Current version first
+    if (cur) {
+      out.push({
+        path: cur,
+        isCurrent: true,
+        fileExists: v.current_file_exists ?? false,
+        changedAt: null,
+        label: null,
+      });
+    }
+
+    // Previous versions (newest first)
+    const reversed = [...(v.versions ?? [])].reverse();
+    for (const entry of reversed) {
+      if (entry.path === cur) continue;
+      if (out.some((o) => o.path === entry.path)) continue;
+      out.push({
+        path: entry.path,
+        isCurrent: false,
+        fileExists: entry.file_exists ?? false,
+        changedAt: entry.changed_at ?? null,
+        label: entry.label ?? null,
+      });
     }
     return out;
   });
@@ -337,25 +411,37 @@ export class AIModelDialogComponent implements OnInit {
     });
   }
 
-  activateWeightPath(path: string): void {
+  rollbackToVersion(targetPath: string): void {
     const m = this.dialogCtx().model;
     if (!m) return;
     this.saving.set(true);
-    this.aiModelService.update(m.id, { file_path: path }, this.tenantOpts()).subscribe({
-      next: (up) => {
-        this.form.patchValue({ file_path: up.file_path ?? path });
-        this.saving.set(false);
-        this.toastr.success(this.translate.instant('TOAST.SUCCESS'), this.translate.instant('TOAST.SUCCESS'));
-        this.loadVersions();
-      },
-      error: (err: { error?: { detail?: string } }) => {
-        this.saving.set(false);
-        this.toastr.error(
-          err.error?.detail || this.translate.instant('TOAST.ERROR'),
-          this.translate.instant('TOAST.ERROR'),
-        );
-      },
-    });
+    this.aiModelService
+      .rollback(
+        m.id,
+        {
+          target_file_path: targetPath,
+          restart_pipelines: this.restartPipelinesOnRollback(),
+        },
+        this.tenantOpts(),
+      )
+      .subscribe({
+        next: (up) => {
+          this.form.patchValue({ file_path: up.file_path ?? targetPath });
+          this.saving.set(false);
+          const msg = this.restartPipelinesOnRollback()
+            ? this.translate.instant('SUPERADMIN_MODEL.ROLLBACK_WITH_RESTART')
+            : this.translate.instant('TOAST.SUCCESS');
+          this.toastr.success(msg, this.translate.instant('TOAST.SUCCESS'));
+          this.loadVersions();
+        },
+        error: (err: { error?: { detail?: string } }) => {
+          this.saving.set(false);
+          this.toastr.error(
+            err.error?.detail || this.translate.instant('TOAST.ERROR'),
+            this.translate.instant('TOAST.ERROR'),
+          );
+        },
+      });
   }
 
   save(): void {

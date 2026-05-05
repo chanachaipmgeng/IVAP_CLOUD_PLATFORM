@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   AIModelCreate,
   AIModelResponse,
+  AIModelRollbackRequest,
   AIModelStatsResponse,
   AIModelUpdate,
   AIModelUploadWeightResponse,
@@ -69,6 +70,20 @@ export class AIModelService {
       return this.http.get<AIModelVersionsResponse>(`${this.tenantBase}/${modelId}/versions`, { params });
     }
     return this.http.get<AIModelVersionsResponse>(`${this.superadminBase}/${modelId}/versions`);
+  }
+
+  /** Rollback น้ำหนักกลับไป version เดิม — optional restart pipelines */
+  rollback(
+    modelId: string,
+    body: AIModelRollbackRequest,
+    opts?: AiModelTenantApiOptions,
+  ): Observable<AIModelResponse> {
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.post<AIModelResponse>(`${this.tenantBase}/${modelId}/rollback`, body, { params });
+    }
+    return this.http.post<AIModelResponse>(`${this.superadminBase}/${modelId}/rollback`, body);
   }
 
   /** อัปโหลดน้ำหนัก — ชื่อไฟล์มี UUID ไม่ทับของเดิม */

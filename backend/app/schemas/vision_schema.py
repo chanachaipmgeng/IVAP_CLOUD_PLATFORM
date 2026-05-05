@@ -239,12 +239,34 @@ class AIModelResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AIModelVersionEntry(BaseModel):
+    """รายละเอียดน้ำหนัก 1 version — ทั้ง current และ previous."""
+
+    path: str
+    changed_at: str | None = None
+    changed_by: str | None = None
+    label: str | None = None
+    file_exists: bool = False
+
+
 class AIModelVersionsResponse(BaseModel):
-    """น้ำหนักปัจจุบัน + รายการ path ก่อนหน้า (สำหรับ rollback ใน UI)."""
+    """น้ำหนักปัจจุบัน + รายการ version ก่อนหน้า (สำหรับ rollback ใน UI)."""
 
     model_id: UUID
     current_file_path: str | None
+    current_file_exists: bool = False
     previous_file_paths: list[str]
+    versions: list[AIModelVersionEntry] = []
+
+
+class AIModelRollbackRequest(BaseModel):
+    """Request body สำหรับ rollback model น้ำหนัก."""
+
+    target_file_path: str = Field(min_length=1, max_length=2048)
+    restart_pipelines: bool = Field(
+        default=False,
+        description="ถ้า True จะ stop → re-start pipeline ที่กำลัง running อยู่กับ model นี้",
+    )
 
 
 class AIModelUploadWeightResponse(BaseModel):

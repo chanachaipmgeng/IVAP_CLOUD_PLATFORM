@@ -202,9 +202,12 @@
   },
   "SUPERADMIN_MODEL": {
     "WEIGHT_VERSIONS": "Weight file versions",
-    "ROLLBACK": "Activate this weight",
+    "ROLLBACK": "Rollback to this version",
+    "CURRENT_VERSION": "Current",
     "UPLOAD_WEIGHT": "Upload weight",
-    "UPLOAD_HINT": "Files are stored with a unique name (UUID prefix) so nothing is overwritten."
+    "UPLOAD_HINT": "Files are stored with a unique name (UUID prefix) so nothing is overwritten.",
+    "RESTART_PIPELINES": "Auto-restart running pipelines after rollback",
+    "ROLLBACK_WITH_RESTART": "Rolled back and pipelines restarting…"
   },
   "AI_MODEL_DIALOG": {
     "CREATE_TITLE": "Upload AI Model",

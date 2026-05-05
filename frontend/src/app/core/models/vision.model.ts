@@ -99,10 +99,25 @@ export interface AIModelResponse {
   updated_at: string;
 }
 
+export interface AIModelVersionEntry {
+  path: string;
+  changed_at?: string | null;
+  changed_by?: string | null;
+  label?: string | null;
+  file_exists: boolean;
+}
+
 export interface AIModelVersionsResponse {
   model_id: string;
   current_file_path: string | null;
+  current_file_exists: boolean;
   previous_file_paths: string[];
+  versions: AIModelVersionEntry[];
+}
+
+export interface AIModelRollbackRequest {
+  target_file_path: string;
+  restart_pipelines?: boolean;
 }
 
 export interface AIModelUploadWeightResponse {
