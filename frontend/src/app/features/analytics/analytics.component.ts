@@ -36,6 +36,9 @@ import {
   TopCamera,
   TopPipeline,
   HourlyDistribution,
+  SpatialHeatmapResponse,
+  DwellTimeCamera,
+  DwellTimeResponse,
 } from '../../core/services/dashboard.service';
 import { CameraService } from '../../core/services/camera.service';
 import { PipelineService } from '../../core/services/pipeline.service';
@@ -67,6 +70,8 @@ export class AnalyticsComponent implements OnInit {
   @ViewChild('chartStackedAreaEl', { read: ElementRef }) chartStackedAreaEl?: ElementRef<HTMLElement>;
   @ViewChild('chartTopCamerasEl', { read: ElementRef }) chartTopCamerasEl?: ElementRef<HTMLElement>;
   @ViewChild('chartHourlyEl', { read: ElementRef }) chartHourlyEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartSpatialEl', { read: ElementRef }) chartSpatialEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartDwellEl', { read: ElementRef }) chartDwellEl?: ElementRef<HTMLElement>;
 
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -97,6 +102,10 @@ export class AnalyticsComponent implements OnInit {
   topPipelinesData = signal<TopPipeline[]>([]);
   hourlyData = signal<HourlyDistribution[]>([]);
 
+  // P5 Spatial Analytics data
+  spatialHeatmapData = signal<SpatialHeatmapResponse | null>(null);
+  dwellTimeData = signal<DwellTimeCamera[]>([]);
+
   // Metadata State
   cameras = signal<CameraResponse[]>([]);
   pipelines = signal<PipelineResponse[]>([]);
@@ -111,6 +120,8 @@ export class AnalyticsComponent implements OnInit {
   stackedAreaOptions = signal<EChartsOption>({});
   topCamerasChartOptions = signal<EChartsOption>({});
   hourlyChartOptions = signal<EChartsOption>({});
+  spatialHeatmapOptions = signal<EChartsOption>({});
+  dwellTimeChartOptions = signal<EChartsOption>({});
 
   // Filter Form
   filterForm = this.fb.group({
@@ -165,6 +176,8 @@ export class AnalyticsComponent implements OnInit {
     this.buildStackedAreaChart(this.dailyData(), this.typeData(), this.dayAndTypeData());
     this.buildTopCamerasChart(this.topCamerasData());
     this.buildHourlyChart(this.hourlyData());
+    this.buildSpatialHeatmap(this.spatialHeatmapData());
+    this.buildDwellTimeChart(this.dwellTimeData());
   }
 
   get isCustomDateRange(): boolean {
@@ -223,6 +236,20 @@ export class AnalyticsComponent implements OnInit {
         this.hourlyData.set(a.hourly_distribution ?? []);
 
         this.rebuildAnalyticsCharts();
+
+        // P5: Spatial analytics (separate calls — not in aggregates)
+        this.dashboardService.getSpatialHeatmap(filters).subscribe({
+          next: (sh) => {
+            this.spatialHeatmapData.set(sh);
+            this.buildSpatialHeatmap(sh);
+          },
+        });
+        this.dashboardService.getDwellTime(filters).subscribe({
+          next: (dt) => {
+            this.dwellTimeData.set(dt.cameras);
+            this.buildDwellTimeChart(dt.cameras);
+          },
+        });
       },
       error: (err) => {
         this.toastr.error(
@@ -802,5 +829,142 @@ export class AnalyticsComponent implements OnInit {
         barWidth: '60%',
       }],
     });
+  }
+
+  /** P5: Spatial heatmap — NxN grid of detection centroids. */
+  private buildSpatialHeatmap(data: SpatialHeatmapResponse | null): void {
+    const t = this.chartTheme;
+    if (!data || !data.cells.length) {
+      this.spatialHeatmapOptions.set({});
+      return;
+    }
+    const N = data.grid_size;
+    const heatData: [number, number, number][] = data.cells.map((c) => [c.col, c.row, c.count]);
+    const xLabels = Array.from({ length: N }, (_, i) => String(i));
+    const yLabels = Array.from({ length: N }, (_, i) => String(i));
+
+    this.spatialHeatmapOptions.set({
+      tooltip: {
+        ...t.tooltipItem(),
+        position: 'top',
+        formatter: (params: unknown) => {
+          const raw = (params as { value?: [number, number, number] }).value ?? [0, 0, 0];
+          return `Zone (${raw[0]}, ${raw[1]})<br/>Detections: <b>${raw[2]}</b>`;
+        },
+      },
+      grid: { height: '75%', top: '5%', left: '5%', right: '8%' },
+      xAxis: {
+        type: 'category',
+        data: xLabels,
+        splitArea: { show: true },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        axisLabel: { show: false },
+      },
+      yAxis: {
+        type: 'category',
+        data: yLabels,
+        splitArea: { show: true },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        axisLabel: { show: false },
+      },
+      visualMap: {
+        min: 0,
+        max: data.max_count || 1,
+        calculable: true,
+        orient: 'horizontal',
+        left: 'center',
+        bottom: '2%',
+        inRange: {
+          color: ['#0f172a', '#164e63', '#06b6d4', '#f59e0b', '#ef4444'],
+        },
+        textStyle: { color: t.axisLabel },
+      },
+      series: [{
+        name: 'Detections',
+        type: 'heatmap',
+        data: heatData,
+        label: { show: false },
+        emphasis: {
+          itemStyle: { shadowBlur: 10, shadowColor: 'rgba(6,182,212,0.5)' },
+        },
+      }],
+    });
+  }
+
+  /** P5: Dwell time per camera — horizontal bar chart. */
+  private buildDwellTimeChart(cameras: DwellTimeCamera[]): void {
+    const t = this.chartTheme;
+    if (!cameras.length) {
+      this.dwellTimeChartOptions.set({});
+      return;
+    }
+    const sorted = [...cameras].sort((a, b) => a.avg_dwell_seconds - b.avg_dwell_seconds);
+    const names = sorted.map((c) => c.camera_name);
+    const values = sorted.map((c) => Math.round(c.avg_dwell_seconds));
+
+    this.dwellTimeChartOptions.set({
+      tooltip: {
+        ...t.tooltipAxis(),
+        formatter: (params: unknown) => {
+          const p = params as { name?: string; value?: number; dataIndex?: number };
+          const cam = sorted[p.dataIndex ?? 0];
+          if (!cam) return '';
+          return `<b>${cam.camera_name}</b><br/>
+            Avg dwell: ${this._formatDuration(cam.avg_dwell_seconds)}<br/>
+            Total: ${this._formatDuration(cam.total_dwell_seconds)}<br/>
+            Sessions: ${cam.sessions}`;
+        },
+      },
+      grid: { left: '28%', right: '10%', bottom: '10%', top: '8%' },
+      xAxis: {
+        type: 'value',
+        name: 'Seconds',
+        axisLabel: { color: t.axisLabel },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
+        nameTextStyle: { color: t.nameText },
+      },
+      yAxis: {
+        type: 'category',
+        data: names,
+        axisLabel: { color: t.axisLabel, fontSize: 11 },
+        axisLine: { lineStyle: { color: t.axisLine } },
+      },
+      series: [{
+        type: 'bar',
+        data: values.map((v, i) => ({
+          value: v,
+          itemStyle: {
+            color: {
+              type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+              colorStops: [
+                { offset: 0, color: 'rgba(139,92,246,0.2)' },
+                { offset: 1, color: '#8b5cf6' },
+              ],
+            },
+            borderRadius: [0, 4, 4, 0],
+          },
+        })),
+        barWidth: '55%',
+        label: {
+          show: true,
+          position: 'right',
+          color: t.axisLabel,
+          fontSize: 11,
+          formatter: (params: unknown) => {
+            const v = (params as { value?: number }).value ?? 0;
+            return this._formatDuration(v);
+          },
+        },
+      }],
+    });
+  }
+
+  private _formatDuration(seconds: number): string {
+    if (seconds < 60) return `${Math.round(seconds)}s`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return `${h}h ${m}m`;
   }
 }

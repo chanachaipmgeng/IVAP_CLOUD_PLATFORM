@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, resolve_tenant_company_id as _resolve
 from app.services import dashboard_service as dash_svc
+from app.services import spatial_analytics_service as spatial_svc
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -150,4 +151,48 @@ async def events_by_status(
     cid = _resolve(current_user, company_id)
     return await dash_svc.get_events_by_status_payload(
         db, cid, start_date, end_date, pipeline_id, camera_id,
+    )
+
+
+@router.get("/spatial-heatmap")
+async def get_spatial_heatmap(
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+    start_date: datetime | None = Query(default=None),
+    end_date: datetime | None = Query(default=None),
+    pipeline_id: UUID | None = Query(default=None),
+    camera_id: UUID | None = Query(default=None),
+    grid_size: int = Query(default=20, ge=5, le=50, description="Grid resolution NxN"),
+):
+    """Spatial heatmap from detection bounding box centroids (grid NxN)."""
+    cid = _resolve(current_user, company_id)
+    return await spatial_svc.get_spatial_heatmap_payload(
+        db, cid,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+        grid_size=grid_size,
+    )
+
+
+@router.get("/dwell-time")
+async def get_dwell_time(
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+    start_date: datetime | None = Query(default=None),
+    end_date: datetime | None = Query(default=None),
+    pipeline_id: UUID | None = Query(default=None),
+    camera_id: UUID | None = Query(default=None),
+):
+    """Dwell time estimation per camera based on event session clustering."""
+    cid = _resolve(current_user, company_id)
+    return await spatial_svc.get_dwell_time_payload(
+        db, cid,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
     )
