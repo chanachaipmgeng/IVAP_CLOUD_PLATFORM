@@ -59,6 +59,34 @@ export interface HourlyDistribution {
   count: number;
 }
 
+/** Single cell in spatial heatmap grid */
+export interface SpatialCell {
+  col: number;
+  row: number;
+  count: number;
+}
+
+/** Response from /dashboard/spatial-heatmap */
+export interface SpatialHeatmapResponse {
+  grid_size: number;
+  cells: SpatialCell[];
+  max_count: number;
+}
+
+/** Camera dwell time stats */
+export interface DwellTimeCamera {
+  camera_id: string;
+  camera_name: string;
+  avg_dwell_seconds: number;
+  total_dwell_seconds: number;
+  sessions: number;
+}
+
+/** Response from /dashboard/dwell-time */
+export interface DwellTimeResponse {
+  cameras: DwellTimeCamera[];
+}
+
 export interface DashboardFilterOptions {
   company_id?: string;
   days?: number;
@@ -137,5 +165,16 @@ export class DashboardService {
   getEventsByStatus(companyId?: string, filters?: DashboardFilterOptions): Observable<EventsByStatus[]> {
     const params = this._buildParams({ company_id: companyId, ...filters });
     return this.http.get<EventsByStatus[]>(`${this.baseUrl}/events-by-status`, { params });
+  }
+
+  getSpatialHeatmap(opts?: DashboardFilterOptions & { grid_size?: number }): Observable<SpatialHeatmapResponse> {
+    let params = this._buildParams(opts);
+    if (opts?.grid_size) params = params.set('grid_size', String(opts.grid_size));
+    return this.http.get<SpatialHeatmapResponse>(`${this.baseUrl}/spatial-heatmap`, { params });
+  }
+
+  getDwellTime(opts?: DashboardFilterOptions): Observable<DwellTimeResponse> {
+    const params = this._buildParams(opts);
+    return this.http.get<DwellTimeResponse>(`${this.baseUrl}/dwell-time`, { params });
   }
 }

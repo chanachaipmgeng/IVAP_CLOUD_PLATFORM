@@ -264,5 +264,51 @@
       </h3>
       <div #chartRadarEl echarts [options]="eventTypeRadarOptions()" class="h-[320px] w-full max-w-2xl mx-auto"></div>
     </div>
+
+    <!-- P5: Spatial Detection Heatmap -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+        <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
+          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">grid_view</mat-icon>
+          Spatial Detection Heatmap
+        </h3>
+        <p class="text-xs mb-4" style="color: var(--text-muted);">
+          Detection density mapped from bounding box centroids — hot zones indicate high activity areas within the camera frame
+        </p>
+        @if (spatialHeatmapData()?.cells?.length) {
+          <div #chartSpatialEl echarts [options]="spatialHeatmapOptions()" class="h-[360px] w-full"></div>
+        } @else {
+          <div class="h-[360px] flex flex-col items-center justify-center" style="color: var(--text-muted);">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center mb-4" style="background: rgba(148,163,184,0.1);">
+              <mat-icon class="!text-[32px] !w-8 !h-8">grid_off</mat-icon>
+            </div>
+            <p class="text-sm text-center m-0">No spatial data available</p>
+            <p class="text-xs text-center mt-1 opacity-70">Workers need to include <code class="text-cyan-400">detections[].bbox</code> in event payload</p>
+          </div>
+        }
+      </div>
+
+      <!-- P5: Dwell Time Analysis -->
+      <div class="rounded-xl p-4 lg:p-6 cyber-border" style="background: var(--bg-card);">
+        <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
+          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">timer</mat-icon>
+          Dwell Time Analysis
+        </h3>
+        <p class="text-xs mb-4" style="color: var(--text-muted);">
+          Average time objects/persons remain in each camera's field of view — estimated from event session clustering
+        </p>
+        @if (dwellTimeData().length) {
+          <div #chartDwellEl echarts [options]="dwellTimeChartOptions()" class="h-[360px] w-full"></div>
+        } @else {
+          <div class="h-[360px] flex flex-col items-center justify-center" style="color: var(--text-muted);">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center mb-4" style="background: rgba(148,163,184,0.1);">
+              <mat-icon class="!text-[32px] !w-8 !h-8">hourglass_empty</mat-icon>
+            </div>
+            <p class="text-sm text-center m-0">No dwell time data</p>
+            <p class="text-xs text-center mt-1 opacity-70">Requires multiple sequential events per camera to estimate sessions</p>
+          </div>
+        }
+      </div>
+    </div>
   }
 </div>
