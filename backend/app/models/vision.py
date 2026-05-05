@@ -123,3 +123,34 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             return None
         loc = getattr(c, "location", None)
         return loc.name if loc is not None else None
+
+
+class VideoRecording(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "video_recordings"
+
+    camera_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("cameras.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    pipeline_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("pipelines.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    file_path: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    start_time: Mapped[str | None] = mapped_column(String(20), nullable=True) # e.g. "HH:MM:SS"
+    size_bytes: Mapped[int | None] = mapped_column(nullable=True)
+    recording_type: Mapped[str] = mapped_column(String(20), default="event", server_default="event")
+
+    camera: Mapped["Camera"] = relationship()
+    company: Mapped["Company"] = relationship()
+    pipeline: Mapped["Pipeline"] = relationship()

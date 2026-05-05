@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import NotFoundException
 from app.models.event import Event
 from app.models.user import User
+from app.models.vision import VideoRecording
 from app.schemas.event_schema import EventCreate
 
 
@@ -23,6 +24,44 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     )
     db.add(event)
     await db.flush()
+
+    if event.clip_url and event.camera_id:
+        import os
+        size_bytes = None
+        clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+        
+        # Determine actual file path on disk to get size
+        if event.clip_url.startswith("/clips/"):
+            rel_path = event.clip_url.replace("/clips/", "", 1)
+            disk_path = os.path.join(clips_dir, rel_path)
+            try:
+                if os.path.exists(disk_path):
+                    size_bytes = os.path.getsize(disk_path)
+            except Exception:
+                pass
+                
+        # Parse time from filename if possible, otherwise leave empty
+        start_time_str = None
+        try:
+            filename = event.clip_url.rsplit("/", 1)[-1]
+            t_str = filename.split(".")[0].replace("_", ":")
+            if len(t_str) == 8:
+                start_time_str = t_str
+        except Exception:
+            pass
+            
+        recording = VideoRecording(
+            camera_id=event.camera_id,
+            company_id=event.company_id,
+            pipeline_id=event.pipeline_id,
+            file_path=event.clip_url,
+            start_time=start_time_str,
+            size_bytes=size_bytes,
+            recording_type="event"
+        )
+        db.add(recording)
+        await db.flush()
+
     await db.refresh(event)
     return event
 

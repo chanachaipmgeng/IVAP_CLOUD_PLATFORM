@@ -28,18 +28,6 @@
           <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
           <mat-datepicker #picker></mat-datepicker>
         </mat-form-field>
-
-        <mat-form-field appearance="outline" class="w-full dense-field">
-          <mat-label>{{ 'PLAYBACK.RECORDINGS_SOURCE' | translate }}</mat-label>
-          <mat-select
-            [value]="recordingsSource()"
-            (selectionChange)="onRecordingsSourceChange($event.value)"
-          >
-            <mat-option value="all">{{ 'PLAYBACK.RECORDINGS_SOURCE_ALL' | translate }}</mat-option>
-            <mat-option value="db">{{ 'PLAYBACK.RECORDINGS_SOURCE_DB' | translate }}</mat-option>
-            <mat-option value="filesystem">{{ 'PLAYBACK.RECORDINGS_SOURCE_FS' | translate }}</mat-option>
-          </mat-select>
-        </mat-form-field>
       </form>
       <p class="text-xs mt-2 m-0 leading-relaxed" style="color: var(--text-muted);">
         {{ 'PLAYBACK.DATE_RANGE_HINT' | translate }}

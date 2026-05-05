@@ -9,13 +9,14 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
-from sqlalchemy import select
+from sqlalchemy import select, func as sa_func
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
 from app.models.event import Event
 from app.models.user import User
+from app.models.vision import VideoRecording
 from app.schemas.vision_schema import (
     CameraCreate,
     CameraListResponse,
@@ -291,19 +292,8 @@ async def get_camera_recordings(
     skip: int = Query(0, ge=0, description="Offset หลังรวมรายการและเรียงแล้ว"),
     limit: int = Query(50, ge=1, le=500, description="จำนวนรายการต่อหน้า"),
     company_id: UUID | None = None,
-    source: Literal["all", "db", "filesystem"] = Query(
-        "db",
-        description="`db` = เฉพาะ events จาก DB (ไม่สแกนดิสก์ — เหมาะสเกลใหญ่); `all` = โฟลเดอร์วัน + events (ช้า); `filesystem` = เฉพาะไฟล์ในโฟลเดอร์วัน",
-    ),
 ):
-    """รายการคลิปสำหรับ Playback: ไฟล์ในโฟลเดอร์วัน + คลิปจาก events.
-
-    Redis cache TTL 30s **ต่อหน้า** (รวม skip/limit) — เก็บเฉพาะ payload ที่ UI ใช้
-    ไม่เก็บรายการทั้งหมดก่อน paginate เพื่อลด memory ที่ Redis และขนาด deserialize
-
-    พารามิเตอร์ ``source=db`` เหมาะกับสเกลใหญ่ที่ต้องการลิสต์จากดัชนี DB อย่างเดียว ไม่สแกนโฟลเดอร์คลิปหนัก ๆ
-    """
-    # Verify camera exists and user has access
+    """รายการคลิปสำหรับ Playback: ดึงจากดัชนีฐานข้อมูลเต็มรูปแบบ (Enterprise Recording)."""
     await camera_service.get_camera(db, camera_id, _resolve(current_user, company_id))
 
     try:
@@ -322,15 +312,8 @@ async def get_camera_recordings(
         ev_start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
         ev_end = ev_start + timedelta(days=1)
 
-    clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-    target_dir = os.path.join(clips_dir, str(camera_id), date)
-
-    # ── Redis cache: one key per page (camera+date+range+skip+limit) ──
     _CACHE_TTL = 30
-    _ck_raw = (
-        f"rec:{camera_id}:{date}:{ev_start.isoformat()}:{ev_end.isoformat()}:"
-        f"{source}:{skip}:{limit}"
-    )
+    _ck_raw = f"rec:v2:{camera_id}:{date}:{ev_start.isoformat()}:{ev_end.isoformat()}:{skip}:{limit}"
     _cache_key = "ai_vision:recordings:" + hashlib.sha256(_ck_raw.encode()).hexdigest()[:32]
 
     try:
@@ -339,172 +322,51 @@ async def get_camera_recordings(
             raw_s = cached if isinstance(cached, str) else cached.decode()
             return RecordingListResponse.model_validate(_json.loads(raw_s))
     except Exception:
-        pass  # cache miss or Redis error → build fresh
+        pass
 
-    # ── Fast path: source=db → use SQL LIMIT/OFFSET directly ──
-    if source == "db":
-        from sqlalchemy import func as sa_func  # noqa: E402
+    count_stmt = (
+        select(sa_func.count())
+        .select_from(VideoRecording)
+        .where(VideoRecording.camera_id == camera_id)
+        .where(VideoRecording.created_at >= ev_start)
+        .where(VideoRecording.created_at < ev_end)
+    )
+    total = (await db.execute(count_stmt)).scalar_one()
 
-        count_stmt = (
-            select(sa_func.count())
-            .select_from(Event)
-            .where(Event.camera_id == camera_id)
-            .where(Event.clip_url.isnot(None))
-            .where(Event.created_at >= ev_start)
-            .where(Event.created_at < ev_end)
-        )
-        total = (await db.execute(count_stmt)).scalar_one()
+    stmt = (
+        select(VideoRecording)
+        .where(VideoRecording.camera_id == camera_id)
+        .where(VideoRecording.created_at >= ev_start)
+        .where(VideoRecording.created_at < ev_end)
+        .order_by(VideoRecording.created_at)
+        .offset(skip)
+        .limit(limit)
+    )
+    rows = (await db.execute(stmt)).scalars().all()
 
-        ev_stmt = (
-            select(Event.id, Event.clip_url, Event.created_at, Event.event_type)
-            .where(Event.camera_id == camera_id)
-            .where(Event.clip_url.isnot(None))
-            .where(Event.created_at >= ev_start)
-            .where(Event.created_at < ev_end)
-            .order_by(Event.created_at)
-            .offset(skip)
-            .limit(limit)
-        )
-        ev_rows = (await db.execute(ev_stmt)).all()
-
-        items = []
-        for ev_id, clip_url, created_at, event_type in ev_rows:
-            url = (clip_url or "").strip()
-            if not url.startswith("/clips/"):
-                continue
-            filename = url.rsplit("/", 1)[-1]
-            disk = _clip_disk_path(clips_dir, url)
-            size_b: int | None = None
-            if disk and os.path.isfile(disk):
-                size_b = os.path.getsize(disk)
-            items.append(
-                RecordingChunk(
-                    filename=filename,
-                    path=url,
-                    start_time=created_at.strftime("%H:%M:%S"),
-                    size_bytes=size_b,
-                    source="event",
-                    event_id=ev_id,
-                    event_type=event_type,
-                    created_at=created_at,
-                )
+    items = []
+    for row in rows:
+        url = (row.file_path or "").strip()
+        filename = url.rsplit("/", 1)[-1]
+        
+        # Determine event ID from related event if needed (we can fetch it if we want, but for UI we might just use ID)
+        items.append(
+            RecordingChunk(
+                filename=filename,
+                path=url,
+                start_time=row.start_time or row.created_at.strftime("%H:%M:%S"),
+                size_bytes=row.size_bytes,
+                source="db",
+                event_id=None,  # Or map from DB if needed
+                event_type=row.recording_type,
+                created_at=row.created_at,
             )
-        response = RecordingListResponse(items=items, total=total)
-
-        try:
-            await redis.set(_cache_key, response.model_dump_json(), ex=_CACHE_TTL)
-        except Exception:
-            pass
-        return response
-
-    # ── Combined path: source=all or source=filesystem ──
-    # Lightweight rows: (sort_dt, filename, source, path, size_bytes, start_time_str,
-    #                   event_id|None, event_type|None, created_at|None)
-    light: list[
-        tuple[
-            datetime,
-            str,
-            str,
-            str,
-            int | None,
-            str,
-            UUID | None,
-            str | None,
-            datetime | None,
-        ]
-    ] = []
-    seen_paths: set[str] = set()
-
-    if source != "db" and os.path.isdir(target_dir):
-        with os.scandir(target_dir) as it:
-            for entry in it:
-                if entry.is_file() and entry.name.endswith((".mp4", ".ts", ".webm", ".mkv")):
-                    try:
-                        path_stat = entry.stat()
-                        size_b = path_stat.st_size
-                    except Exception:
-                        size_b = 0
-
-                    f = entry.name
-                    try:
-                        start_time_str = f.split(".")[0].replace("_", ":")
-                        if len(start_time_str) != 8:
-                            start_time_str = "00:00:00"
-                    except Exception:
-                        start_time_str = "00:00:00"
-
-                    rel_path = f"/clips/{camera_id}/{date}/{f}"
-                    sort_dt = _filesystem_chunk_sort_dt(day, start_time_str)
-                    light.append(
-                        (sort_dt, f, "filesystem", rel_path, size_b, start_time_str, None, None, None)
-                    )
-                    seen_paths.add(rel_path)
-
-    if source != "filesystem":
-        ev_stmt = (
-            select(Event.id, Event.clip_url, Event.created_at, Event.event_type)
-            .where(Event.camera_id == camera_id)
-            .where(Event.clip_url.isnot(None))
-            .where(Event.created_at >= ev_start)
-            .where(Event.created_at < ev_end)
-            .order_by(Event.created_at)
         )
-        ev_result = await db.execute(ev_stmt)
-    else:
-        ev_result = None
-
-    if ev_result is not None:
-        for ev_id, clip_url, created_at, event_type in ev_result.all():
-            url = (clip_url or "").strip()
-            if not url.startswith("/clips/"):
-                continue
-            if url in seen_paths:
-                continue
-            filename = url.rsplit("/", 1)[-1]
-            disk = _clip_disk_path(clips_dir, url)
-            size_b = None
-            if disk and os.path.isfile(disk):
-                size_b = os.path.getsize(disk)
-            start_time_str = created_at.strftime("%H:%M:%S")
-            light.append(
-                (
-                    created_at,
-                    filename,
-                    "event",
-                    url,
-                    size_b,
-                    start_time_str,
-                    ev_id,
-                    event_type,
-                    created_at,
-                )
-            )
-            seen_paths.add(url)
-
-    light.sort(key=lambda t: (_normalize_sort_dt(t[0]), t[1]))
-    total = len(light)
-    page = light[skip : skip + limit]
-    items = [
-        RecordingChunk(
-            filename=t[1],
-            path=t[3],
-            start_time=t[5],
-            size_bytes=t[4],
-            source="filesystem" if t[2] == "filesystem" else "event",
-            event_id=t[6],
-            event_type=t[7],
-            created_at=t[8],
-        )
-        for t in page
-    ]
+    
     response = RecordingListResponse(items=items, total=total)
 
     try:
-        await redis.set(
-            _cache_key,
-            response.model_dump_json(),
-            ex=_CACHE_TTL,
-        )
+        await redis.set(_cache_key, response.model_dump_json(), ex=_CACHE_TTL)
     except Exception:
         pass
 
