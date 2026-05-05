@@ -134,4 +134,12 @@ export class WebSocketService {
     }
     return this.sharedCompanyEvents$;
   }
+
+  /** สาย `/pipeline-status` ใหม่สำหรับ P2 แยกจาก `/events` หลัก เพื่อลดภาระหน้า UI */
+  connectPipelineStatus(): Observable<Record<string, unknown>> {
+    return this.createWebSocketObservable<Record<string, unknown>>(() => {
+      const token = this.tokenService.getToken();
+      return `${environment.wsUrl}/pipeline-status?token=${encodeURIComponent(token ?? '')}`;
+    });
+  }
 }

@@ -227,3 +227,48 @@ async def stream_events(websocket: WebSocket):
     except WebSocketDisconnect:
         pass
 
+
+@router.websocket("/pipeline-status")
+async def stream_pipeline_status(websocket: WebSocket):
+    """
+    Dedicated channel for pipeline health/status updates.
+    Replaces relying on main /events channel to reduce load on clients.
+    """
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    pipeline_id = websocket.query_params.get("pipeline_id")
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    await websocket.accept()
+
+    try:
+        redis_svc = RedisService(redis_client)
+        async for status_data in redis_svc.subscribe_pipeline_status():
+            try:
+                status_event = json.loads(status_data)
+
+                # Filter by company_id
+                if company_id and status_event.get("company_id") != str(company_id):
+                    continue
+
+                # Filter by pipeline_id if provided
+                if pipeline_id and str(status_event.get("pipeline_id")) != str(pipeline_id):
+                    continue
+
+                await websocket.send_text(status_data)
+
+            except WebSocketDisconnect:
+                break
+            except json.JSONDecodeError:
+                continue
+    except WebSocketDisconnect:
+        pass
+

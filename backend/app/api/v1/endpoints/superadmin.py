@@ -10,6 +10,7 @@ from app.core.exceptions import BadRequestException
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelResponse,
+    AIModelRollbackRequest,
     AIModelUpdate,
     AIModelUploadWeightResponse,
     AIModelVersionsResponse,
@@ -142,9 +143,53 @@ async def update_global_ai_model(
     model_id: UUID,
     data: AIModelUpdate,
     db: DBSession,
-    _: User = Depends(require_role("superadmin")),
+    current_user: User = Depends(require_role("superadmin")),
 ):
-    return await superadmin_service.update_global_ai_model(db, model_id, data)
+    return await superadmin_service.update_global_ai_model(db, model_id, data, user_id=current_user.id)
+
+
+@router.post("/models/{model_id}/rollback", response_model=AIModelResponse)
+async def rollback_global_ai_model(
+    model_id: UUID,
+    body: AIModelRollbackRequest,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin")),
+):
+    """Rollback น้ำหนัก AI model ไปยัง version ก่อนหน้า (ระดับ superadmin)"""
+    from app.services.ai_model_versioning import rollback_to_version
+    from app.services.redis_service import RedisService
+    from app.models.vision import Pipeline
+    from sqlalchemy import select
+
+    model = await superadmin_service.get_global_ai_model(db, model_id)
+
+    ok = rollback_to_version(
+        model,
+        body.target_file_path,
+        changed_by_user_id=current_user.id,
+    )
+    if not ok:
+        raise BadRequestException(detail="Target file path not found in version history")
+
+    await db.flush()
+    await db.refresh(model)
+
+    if body.restart_pipelines:
+        pipe_stmt = select(Pipeline).where(
+            Pipeline.model_id == model_id,
+            Pipeline.status == "running",
+        )
+        pipe_result = await db.execute(pipe_stmt)
+        running_pipes = list(pipe_result.scalars().all())
+        if running_pipes:
+            svc = RedisService(redis)
+            for pipe in running_pipes:
+                await svc.enqueue_task({"action": "stop", "pipeline_id": str(pipe.id)})
+            for pipe in running_pipes:
+                await svc.enqueue_task({"action": "start", "pipeline_id": str(pipe.id)})
+
+    return model
 
 
 @router.get("/models/{model_id}/versions", response_model=AIModelVersionsResponse)

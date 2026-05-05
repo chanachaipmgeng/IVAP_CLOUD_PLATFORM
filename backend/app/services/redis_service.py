@@ -13,6 +13,7 @@ BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
 BROWSER_INGEST_MAX_FRAMES = 32
 BROWSER_FEED_META_TTL_SECONDS = 86400
 EVENT_CHANNEL = "ai_vision:events"
+PIPELINE_STATUS_CHANNEL = "ai_vision:pipeline_status_updates"
 
 
 def camera_preview_stream_channel(session_id: str) -> str:
@@ -87,6 +88,18 @@ class RedisService:
                     yield data.decode() if isinstance(data, bytes) else data
         finally:
             await pubsub.unsubscribe(EVENT_CHANNEL)
+            await pubsub.close()
+
+    async def subscribe_pipeline_status(self) -> AsyncIterator[str]:
+        pubsub = self._client.pubsub()
+        await pubsub.subscribe(PIPELINE_STATUS_CHANNEL)
+        try:
+            async for message in pubsub.listen():
+                if message["type"] == "message":
+                    data = message["data"]
+                    yield data.decode() if isinstance(data, bytes) else data
+        finally:
+            await pubsub.unsubscribe(PIPELINE_STATUS_CHANNEL)
             await pubsub.close()
 
     # ── Pipeline Status Cache ──

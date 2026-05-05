@@ -127,6 +127,8 @@ export class PipelineListComponent implements OnInit {
       this.pageIndex.set(0);
       this.loadPipelines();
     });
+
+    this._subscribePipelineStatus();
   }
 
   onSearchInput(event: Event): void {
@@ -199,6 +201,33 @@ export class PipelineListComponent implements OnInit {
           this.loadPipelines();
         },
       });
+  }
+
+  private _subscribePipelineStatus(): void {
+    this.wsService.connectPipelineStatus().pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: (event) => {
+        const pipelineId = event['pipeline_id'] as string;
+        const eventType = event['event_type'] as string;
+        if (!pipelineId) return;
+
+        if (eventType === 'PIPELINE_HEALTH') {
+          const isHealthy = Boolean(event['worker_heartbeat']);
+          this.healthById.update(h => ({ ...h, [pipelineId]: isHealthy }));
+        } else if (eventType === 'PIPELINE_STOPPED') {
+          // Worker is stopped or degraded to the point of being dead, update UI
+          this.pipelines.update((list) => {
+            return list.map(p => p.id === pipelineId ? { ...p, status: 'stopped' } : p);
+          });
+          this.healthById.update(h => {
+            const newH = { ...h };
+            delete newH[pipelineId];
+            return newH;
+          });
+        }
+      }
+    });
   }
 
   loadPipelines(): void {

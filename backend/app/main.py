@@ -25,6 +25,7 @@ from app.middlewares import (
 )
 from app.services.event_consumer import start_event_background_tasks
 from app.services.data_cleanup import start_data_cleanup_task
+from app.services.pipeline_health_service import start_pipeline_health_monitor
 
 logger = logging.getLogger(__name__)
 
@@ -51,13 +52,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     cleanup_task = await start_data_cleanup_task()
     logger.info("Data cleanup background task started")
 
+    health_task = await start_pipeline_health_monitor(app.state.redis)
+    logger.info("Pipeline health monitor background task started")
+
     yield
 
     consumer_task.cancel()
     event_dlq_task.cancel()
     cleanup_task.cancel()
+    health_task.cancel()
     try:
-        await asyncio.gather(consumer_task, event_dlq_task, cleanup_task, return_exceptions=True)
+        await asyncio.gather(consumer_task, event_dlq_task, cleanup_task, health_task, return_exceptions=True)
     except asyncio.CancelledError:
         pass
     await app.state.redis.aclose()

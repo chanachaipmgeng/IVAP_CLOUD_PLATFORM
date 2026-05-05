@@ -175,7 +175,8 @@ async def list_all_ai_models(
 
 
 async def update_global_ai_model(
-    db: AsyncSession, model_id: UUID, data: AIModelUpdate
+    db: AsyncSession, model_id: UUID, data: AIModelUpdate,
+    user_id: UUID | None = None,
 ) -> AIModel:
     from app.services.ai_model_versioning import append_previous_file_path_on_change
 
@@ -187,7 +188,7 @@ async def update_global_ai_model(
         raise NotFoundException(detail="AI Model not found")
 
     update_data = data.model_dump(exclude_unset=True)
-    append_previous_file_path_on_change(model, update_data.get("file_path"))
+    append_previous_file_path_on_change(model, update_data.get("file_path"), changed_by_user_id=user_id)
     for field, value in update_data.items():
         setattr(model, field, value)
     await db.flush()
