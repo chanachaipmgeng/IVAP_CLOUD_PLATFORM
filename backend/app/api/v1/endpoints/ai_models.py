@@ -4,11 +4,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 
-from app.core.dependencies import DBSession, require_role, resolve_tenant_company_id_strict as _resolve_company_id
+from app.core.dependencies import DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve_company_id
 from app.core.exceptions import BadRequestException
 from app.models.user import User
 from app.schemas.vision_schema import (
     AIModelResponse,
+    AIModelRollbackRequest,
     AIModelStatsResponse,
     AIModelUpdate,
     AIModelUploadWeightResponse,
@@ -78,4 +79,54 @@ async def update_company_ai_model(
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     cid = _resolve_company_id(current_user, company_id)
-    return await camera_service.update_ai_model(db, model_id, data, cid)
+    return await camera_service.update_ai_model(db, model_id, data, cid, user_id=current_user.id)
+
+
+@router.post("/{model_id}/rollback", response_model=AIModelResponse)
+async def rollback_company_ai_model(
+    model_id: UUID,
+    body: AIModelRollbackRequest,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
+):
+    """Rollback น้ำหนัก AI model ไปยัง version ก่อนหน้า.
+
+    Optional: ``restart_pipelines=true`` เพื่อ stop → re-start pipeline ที่ใช้ model นี้อยู่.
+    """
+    from app.services.ai_model_versioning import rollback_to_version
+    from app.services.redis_service import RedisService
+    from app.models.vision import Pipeline
+    from sqlalchemy import select
+
+    cid = _resolve_company_id(current_user, company_id)
+    model = await camera_service.get_ai_model(db, model_id, cid)
+
+    ok = rollback_to_version(
+        model,
+        body.target_file_path,
+        changed_by_user_id=current_user.id,
+    )
+    if not ok:
+        raise BadRequestException(detail="Target file path not found in version history")
+
+    await db.flush()
+    await db.refresh(model)
+
+    # Optionally restart running pipelines that use this model
+    if body.restart_pipelines:
+        pipe_stmt = select(Pipeline).where(
+            Pipeline.model_id == model_id,
+            Pipeline.status == "running",
+        )
+        pipe_result = await db.execute(pipe_stmt)
+        running_pipes = list(pipe_result.scalars().all())
+        if running_pipes:
+            svc = RedisService(redis)
+            for pipe in running_pipes:
+                await svc.enqueue_task({"action": "stop", "pipeline_id": str(pipe.id)})
+            for pipe in running_pipes:
+                await svc.enqueue_task({"action": "start", "pipeline_id": str(pipe.id)})
+
+    return model

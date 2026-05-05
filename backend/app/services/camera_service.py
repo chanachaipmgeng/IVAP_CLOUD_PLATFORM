@@ -308,14 +308,40 @@ async def create_ai_model(db: AsyncSession, data: AIModelCreate, user: User) -> 
 async def get_ai_model_versions(
     db: AsyncSession, model_id: UUID, company_id: UUID
 ) -> AIModelVersionsResponse:
+    from app.services.ai_model_versioning import check_file_exists, _normalize_entry
+
     model = await get_ai_model(db, model_id, company_id)
     cfg = model.config if isinstance(model.config, dict) else {}
     raw = cfg.get("previous_file_paths")
-    prev: list[str] = [str(x) for x in raw] if isinstance(raw, list) else []
+
+    # Backward-compat: ทั้ง str เก่า และ dict ใหม่
+    prev_flat: list[str] = []
+    entries: list[dict] = []
+    if isinstance(raw, list):
+        for item in raw:
+            normed = _normalize_entry(item)
+            if normed:
+                prev_flat.append(normed["path"])
+                entries.append(normed)
+
+    from app.schemas.vision_schema import AIModelVersionEntry
+
+    version_list: list[AIModelVersionEntry] = []
+    for e in entries:
+        version_list.append(AIModelVersionEntry(
+            path=e["path"],
+            changed_at=e.get("changed_at"),
+            changed_by=e.get("changed_by"),
+            label=e.get("label"),
+            file_exists=check_file_exists(e["path"]),
+        ))
+
     return AIModelVersionsResponse(
         model_id=model.id,
         current_file_path=model.file_path,
-        previous_file_paths=prev,
+        current_file_exists=check_file_exists(model.file_path),
+        previous_file_paths=prev_flat,
+        versions=version_list,
     )
 
 
@@ -362,16 +388,18 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
 
 
 async def update_ai_model(
-    db: AsyncSession, model_id: UUID, data: AIModelUpdate, company_id: UUID
+    db: AsyncSession, model_id: UUID, data: AIModelUpdate, company_id: UUID,
+    user_id: UUID | None = None,
 ) -> AIModel:
     from app.services.ai_model_versioning import append_previous_file_path_on_change
 
     model = await get_ai_model(db, model_id, company_id)
     update_data = data.model_dump(exclude_unset=True)
     new_fp = update_data.get("file_path")
-    append_previous_file_path_on_change(model, new_fp)
+    append_previous_file_path_on_change(model, new_fp, changed_by_user_id=user_id)
     for field, value in update_data.items():
         setattr(model, field, value)
     await db.flush()
     await db.refresh(model)
     return model
+

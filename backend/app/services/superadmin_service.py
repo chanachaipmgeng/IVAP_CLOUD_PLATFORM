@@ -215,14 +215,38 @@ async def get_global_ai_model(db: AsyncSession, model_id: UUID) -> AIModel:
 
 
 async def get_global_ai_model_versions(db: AsyncSession, model_id: UUID) -> AIModelVersionsResponse:
+    from app.services.ai_model_versioning import check_file_exists, _normalize_entry
+    from app.schemas.vision_schema import AIModelVersionEntry
+
     model = await get_global_ai_model(db, model_id)
     cfg = model.config if isinstance(model.config, dict) else {}
     raw = cfg.get("previous_file_paths")
-    prev: list[str] = [str(x) for x in raw] if isinstance(raw, list) else []
+
+    prev_flat: list[str] = []
+    entries: list[dict] = []
+    if isinstance(raw, list):
+        for item in raw:
+            normed = _normalize_entry(item)
+            if normed:
+                prev_flat.append(normed["path"])
+                entries.append(normed)
+
+    version_list: list[AIModelVersionEntry] = []
+    for e in entries:
+        version_list.append(AIModelVersionEntry(
+            path=e["path"],
+            changed_at=e.get("changed_at"),
+            changed_by=e.get("changed_by"),
+            label=e.get("label"),
+            file_exists=check_file_exists(e["path"]),
+        ))
+
     return AIModelVersionsResponse(
         model_id=model.id,
         current_file_path=model.file_path,
-        previous_file_paths=prev,
+        current_file_exists=check_file_exists(model.file_path),
+        previous_file_paths=prev_flat,
+        versions=version_list,
     )
 
 
