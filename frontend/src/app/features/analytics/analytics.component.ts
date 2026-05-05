@@ -28,6 +28,7 @@ import {
   DashboardService,
   DashboardFilterOptions,
   EventsByDay,
+  EventsByDayAndType,
   EventsByDowHour,
   EventsByType,
   EventsByStatus,
@@ -82,6 +83,7 @@ export class AnalyticsComponent implements OnInit {
   typeData = signal<EventsByType[]>([]);
   statusData = signal<EventsByStatus[]>([]);
   dowHourData = signal<EventsByDowHour[]>([]);
+  dayAndTypeData = signal<EventsByDayAndType[]>([]);
   /** timezone ที่ API ใช้สำหรับ heatmap (แสดงใน subtitle) */
   heatmapTz = signal('UTC');
 
@@ -148,7 +150,7 @@ export class AnalyticsComponent implements OnInit {
     this.buildEventTypeRadarChart(this.typeData());
     this.buildDowHourHeatmap(this.dowHourData());
     this.buildEventTypeBarChart(this.typeData());
-    this.buildStackedAreaChart(this.dailyData(), this.typeData());
+    this.buildStackedAreaChart(this.dailyData(), this.typeData(), this.dayAndTypeData());
   }
 
   get isCustomDateRange(): boolean {
@@ -200,6 +202,7 @@ export class AnalyticsComponent implements OnInit {
         this.typeData.set(a.events_by_type);
         this.statusData.set(a.events_by_status);
         this.dowHourData.set(a.events_by_dow_hour ?? []);
+        this.dayAndTypeData.set(a.events_by_day_and_type ?? []);
         this.heatmapTz.set(a.events_heatmap_timezone ?? 'UTC');
 
         this.rebuildAnalyticsCharts();
@@ -617,8 +620,12 @@ export class AnalyticsComponent implements OnInit {
     });
   }
 
-  /** Stacked area: daily trend broken down by event type. */
-  private buildStackedAreaChart(dailyData: EventsByDay[], typeData: EventsByType[]): void {
+  /** Stacked area: daily trend broken down by event type (real data from API). */
+  private buildStackedAreaChart(
+    dailyData: EventsByDay[],
+    typeData: EventsByType[],
+    dayAndTypeData?: EventsByDayAndType[],
+  ): void {
     const t = this.chartTheme;
     const colors = [...t.palette];
     if (!dailyData.length || !typeData.length) {
@@ -626,18 +633,38 @@ export class AnalyticsComponent implements OnInit {
       return;
     }
     const dates = dailyData.map((d) => d.date);
-    // Create a series per event type using the total daily count proportionally
+    const eventTypes = typeData.map((et) => et.event_type);
+
+    // Build per-type-per-day lookup from real data (or fallback to ratio)
+    const useDayAndType = dayAndTypeData && dayAndTypeData.length > 0;
+    const dayTypeLookup = new Map<string, number>();
+    if (useDayAndType) {
+      for (const row of dayAndTypeData) {
+        dayTypeLookup.set(`${row.date}|${row.event_type}`, row.count);
+      }
+    }
+
     const totalsByType = typeData.reduce((acc, d) => acc + d.count, 0) || 1;
-    const series = typeData.map((et, i) => {
-      const ratio = et.count / totalsByType;
+
+    const series = eventTypes.map((et, i) => {
+      const translatedName = translateEventType(this.translate, et);
+      let data: number[];
+      if (useDayAndType) {
+        // Real data: actual daily count per event type
+        data = dates.map((date) => dayTypeLookup.get(`${date}|${et}`) ?? 0);
+      } else {
+        // Fallback: ratio approximation (legacy behavior)
+        const ratio = (typeData.find((x) => x.event_type === et)?.count ?? 0) / totalsByType;
+        data = dailyData.map((d) => Math.round(d.count * ratio));
+      }
       return {
-        name: translateEventType(this.translate, et.event_type),
+        name: translatedName,
         type: 'line' as const,
         stack: 'total',
         smooth: true,
         areaStyle: { opacity: 0.35 },
         emphasis: { focus: 'series' as const },
-        data: dailyData.map((d) => Math.round(d.count * ratio)),
+        data,
         lineStyle: { width: 1.5, color: colors[i % colors.length] },
         itemStyle: { color: colors[i % colors.length] },
       };
@@ -645,7 +672,7 @@ export class AnalyticsComponent implements OnInit {
     this.stackedAreaOptions.set({
       tooltip: { ...t.tooltipAxis(), trigger: 'axis' },
       legend: {
-        data: typeData.map((d) => translateEventType(this.translate, d.event_type)),
+        data: eventTypes.map((d) => translateEventType(this.translate, d)),
         textStyle: { color: t.axisLabel, fontSize: 10 },
         bottom: 0,
         type: 'scroll',
