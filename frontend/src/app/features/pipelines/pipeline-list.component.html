@@ -122,7 +122,10 @@
       </button>
     </div>
   } @else {
-    <div class="rounded-xl overflow-auto max-h-[min(70vh,720px)] cyber-border" style="background: var(--bg-card);">
+    <div
+      class="rounded-xl overflow-auto max-h-[min(55vh,720px)] sm:max-h-[min(70vh,720px)] cyber-border -mx-1 sm:mx-0"
+      style="background: var(--bg-card);"
+    >
       <table mat-table matSort [dataSource]="pipelines()" class="w-full min-w-[720px]"
              (matSortChange)="onSortChange($event)"
              [matSortActive]="sortActive()"

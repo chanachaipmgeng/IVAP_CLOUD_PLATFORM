@@ -187,7 +187,18 @@
     "CONFIRM": "ยืนยัน",
     "LOADING": "กำลังโหลด...",
     "CLOSE": "ปิด",
-    "ERROR": "ข้อผิดพลาด"
+    "ERROR": "ข้อผิดพลาด",
+    "THEME_LIGHT": "ธีมสว่าง",
+    "THEME_DARK": "ธีมมืด",
+    "THEME_TOGGLE": "สลับธีมสว่าง / มืด"
+  },
+  "BREADCRUMB": {
+    "ARIA": "เส้นทางนำทาง",
+    "TENANT_APP": "แอปผู้เช่า",
+    "SUPERADMIN": "ผู้ดูแลแพลตฟอร์ม",
+    "FLOOR_PLAN": "แผนชั้น",
+    "FACE_ENROLL": "ลงทะเบียนใบหน้า",
+    "BROWSER_INGEST": "ส่งสตรีมจากเบราว์เซอร์"
   },
   "SUPERADMIN_MODEL": {
     "WEIGHT_VERSIONS": "เวอร์ชันไฟล์น้ำหนัก",
@@ -562,7 +573,16 @@
     "RECORDINGS_SOURCE": "แหล่งรายการคลิป",
     "RECORDINGS_SOURCE_ALL": "โฟลเดอร์ + เหตุการณ์ (ค่าเริ่มต้น)",
     "RECORDINGS_SOURCE_DB": "จากฐานข้อมูลเท่านั้น (ไม่สแกนดิสก์)",
-    "RECORDINGS_SOURCE_FS": "เฉพาะไฟล์บันทึกต่อเนื่อง"
+    "RECORDINGS_SOURCE_FS": "เฉพาะไฟล์บันทึกต่อเนื่อง",
+    "SHORTCUTS_TITLE": "แป้นพิมพ์ลัด",
+    "SHORTCUTS_BTN": "คีย์ลัด",
+    "SC_PLAY_PAUSE": "เล่น / หยุดชั่วคราว",
+    "SC_SEEK": "กรอไป −10 วิ / +10 วิ",
+    "SC_FULLSCREEN": "เต็มจอ",
+    "SC_MUTE": "ปิด / เปิดเสียง",
+    "SC_CLIP_NEXT_PREV": "คลิปถัดไป / ก่อนหน้า",
+    "SC_SPEED": "ความเร็วเล่น (ช้า / เร็ว)",
+    "SC_HELP": "เปิดความช่วยเหลือนี้"
   },
   "EVENTS": {
     "TITLE": "เหตุการณ์",

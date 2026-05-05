@@ -9,6 +9,7 @@ import {
   EventResponse,
   FaceEventFilter,
 } from '../models';
+import { buildEventFilterParams, buildFaceEventFilterParams } from '../utils/http-params';
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -16,31 +17,12 @@ export class EventService {
   private baseUrl = `${environment.apiUrl}/events`;
 
   list(filters: EventFilter = {}): Observable<EventListResponse> {
-    let params = new HttpParams();
-    if (filters.company_id) params = params.set('company_id', filters.company_id);
-    if (filters.pipeline_id) params = params.set('pipeline_id', filters.pipeline_id);
-    if (filters.camera_id) params = params.set('camera_id', filters.camera_id);
-    if (filters.event_type) params = params.set('event_type', filters.event_type);
-    if (filters.status) params = params.set('status', filters.status);
-    if (filters.start_date) params = params.set('start_date', filters.start_date);
-    if (filters.end_date) params = params.set('end_date', filters.end_date);
-    if (filters.q?.trim()) params = params.set('q', filters.q.trim());
-    if (filters.skip != null) params = params.set('skip', filters.skip);
-    if (filters.limit != null) params = params.set('limit', filters.limit);
+    const params = buildEventFilterParams(filters);
     return this.http.get<EventListResponse>(this.baseUrl, { params });
   }
 
   listFaces(filters: FaceEventFilter = {}): Observable<EventListResponse> {
-    let params = new HttpParams();
-    if (filters.company_id) params = params.set('company_id', filters.company_id);
-    if (filters.pipeline_id) params = params.set('pipeline_id', filters.pipeline_id);
-    if (filters.camera_id) params = params.set('camera_id', filters.camera_id);
-    if (filters.status) params = params.set('status', filters.status);
-    if (filters.start_date) params = params.set('start_date', filters.start_date);
-    if (filters.end_date) params = params.set('end_date', filters.end_date);
-    if (filters.q?.trim()) params = params.set('q', filters.q.trim());
-    if (filters.skip != null) params = params.set('skip', String(filters.skip));
-    if (filters.limit != null) params = params.set('limit', String(filters.limit));
+    const params = buildFaceEventFilterParams(filters);
     return this.http.get<EventListResponse>(`${this.baseUrl}/faces`, { params });
   }
 

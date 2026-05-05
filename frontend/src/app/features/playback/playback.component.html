@@ -1,4 +1,4 @@
-<div class="flex flex-col lg:flex-row gap-6 h-full min-h-[calc(100vh-120px)]">
+<div class="relative flex flex-col lg:flex-row gap-4 sm:gap-6 h-full min-h-[calc(100vh-120px)]">
   <div class="w-full lg:w-80 flex flex-col gap-4">
     <div class="p-4 rounded-xl cyber-border" style="background: var(--bg-card);">
       <h3
@@ -47,8 +47,8 @@
     </div>
 
     <div
-      class="flex-1 rounded-xl cyber-border flex flex-col overflow-hidden"
-      style="background: var(--bg-card); min-height: 300px;"
+      class="flex-1 rounded-xl cyber-border flex flex-col overflow-hidden min-h-[220px] sm:min-h-[300px]"
+      style="background: var(--bg-card);"
     >
       <div class="p-4 border-b shrink-0" style="border-color: rgba(148, 163, 184, 0.1);">
         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -182,7 +182,7 @@
       style="background: #000; min-height: 480px; height: 100%;"
     >
       @if (resolvedVideoUrl(); as videoUrl) {
-        <div class="relative w-full flex-1 min-h-[360px]">
+        <div class="relative w-full flex-1 min-h-[200px] md:min-h-[360px]">
           @if (videoLoading()) {
             <div class="absolute inset-0 z-10 flex items-center justify-center" style="background: rgba(0,0,0,0.7);">
               <mat-progress-spinner
@@ -285,7 +285,11 @@
             <span class="text-[11px] font-mono tabular-nums shrink-0" style="color: var(--text-muted);">
               {{ formatPlaybackTime(playbackCurrentSec()) }} / {{ formatPlaybackTime(playbackDurationSec()) }}
             </span>
-            <div class="flex-1 min-w-0 relative h-4 flex items-center">
+            <div
+              class="flex-1 min-w-0 relative h-4 flex items-center seek-track"
+              (mousemove)="onSeekTrackMove($event)"
+              (mouseleave)="onSeekTrackLeave()"
+            >
               <div
                 class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-2 rounded pointer-events-none opacity-90"
                 [style.background]="heatmapGradient()"
@@ -387,14 +391,16 @@
               <mat-icon class="!text-base">fullscreen</mat-icon>
             </button>
 
-            <!-- Keyboard hint -->
-            <span
-              class="text-[10px] px-2 py-0.5 rounded-md ml-1"
-              style="background: rgba(148,163,184,0.08); color: var(--text-muted);"
-              matTooltip="Space: play/pause | ←→: -/+10s | F: fullscreen | M: mute | N/P: next/prev | [/]: speed"
+            <button
+              mat-stroked-button
+              type="button"
+              class="!min-h-8 !text-xs !rounded-lg !ml-1"
+              (click)="openShortcutsDialog()"
+              [matTooltip]="'PLAYBACK.SHORTCUTS_BTN' | translate"
             >
-              ⌨ Hotkeys
-            </span>
+              <mat-icon class="!text-base align-middle">keyboard</mat-icon>
+              {{ 'PLAYBACK.SHORTCUTS_BTN' | translate }}
+            </button>
           </div>
 
       } @else {
@@ -405,4 +411,20 @@
       }
     </div>
   </div>
+
+  @if (seekPreview().visible && seekPreview().src) {
+    <div
+      class="pointer-events-none fixed z-[200] rounded-lg overflow-hidden border shadow-xl"
+      [ngStyle]="{
+        left: seekPreview().left + 'px',
+        top: seekPreview().top + 'px',
+        transform: 'translate(-50%, -100%)',
+        borderColor: 'var(--border-color)',
+        background: '#000',
+        maxWidth: '200px',
+      }"
+    >
+      <img [src]="seekPreview().src!" alt="" class="block w-full h-auto max-h-28 object-contain" />
+    </div>
+  }
 </div>
