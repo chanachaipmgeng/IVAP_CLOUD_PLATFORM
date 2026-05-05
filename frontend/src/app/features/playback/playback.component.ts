@@ -97,8 +97,6 @@ export class PlaybackComponent implements OnInit {
   chunks = signal<RecordingChunk[]>([]);
   recordingsTotal = signal(0);
   recordingsSkip = signal(0);
-  /** รายการคลิป: DB (ค่าเริ่ม — ไม่สแกนดิสก์) / ทั้งหมด / เฉพาะไฟล์ต่อเนื่อง */
-  recordingsSource = signal<'all' | 'db' | 'filesystem'>('db');
   loading = signal(false);
   recordingsLoadError = signal(false);
   videoError = signal(false);
@@ -405,7 +403,6 @@ export class PlaybackComponent implements OnInit {
         endDateISO: end.toISOString(),
         skip: this.recordingsSkip(),
         limit: this.recordingsPageSize(),
-        source: this.recordingsSource(),
       })
       .subscribe({
         next: (res) => {
@@ -428,13 +425,6 @@ export class PlaybackComponent implements OnInit {
           this.selectedChunk.set(null);
         },
       });
-  }
-
-  onRecordingsSourceChange(value: string): void {
-    if (value !== 'all' && value !== 'db' && value !== 'filesystem') return;
-    this.recordingsSource.set(value);
-    this.recordingsSkip.set(0);
-    this.loadRecordings();
   }
 
   onRecordingsPage(ev: PageEvent): void {
