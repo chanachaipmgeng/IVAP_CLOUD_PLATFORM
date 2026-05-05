@@ -335,7 +335,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 
 **Camera preview (no pipeline, worker path):** `POST /api/v1/cameras/preview/start` → WebSocket `/api/v1/ws/camera-preview/{session_id}?token=...` → `POST /api/v1/cameras/preview/{session_id}/stop` returns `{ "stopped": true, "preview_session_id": "..." }`. Requires inference **worker** running; stream URL must be reachable **from the worker**. **สตรีม http(s) / HLS บนการ์ดรายการกล้อง** — UI ใช้ **`app-media-player` html5** + **hls.js** โดยไม่เรียก endpoint นี้ (เล่นในเบราว์เซอร์; ต้อง CORS จากโดเมนสตรีม). See `docs/กล้อง-พรีวิวและ-URL-สตรีม.md` (Thai).
 
-**Playback clips:** `GET /api/v1/cameras/{camera_id}/recordings` returns **`RecordingListResponse`** (`items`, `total`). Query: required **`date`** (YYYY-MM-DD, filesystem folder day); optional paired **`start_date`** / **`end_date`** (ISO 8601) to align **event** clips with the browser calendar day; **`skip`**, **`limit`** (1–500). Each **`RecordingChunk`** may include **`source`** (`filesystem` \| `event`), **`event_id`**, **`event_type`**, **`created_at`**.
+**Playback clips:** `GET /api/v1/cameras/{camera_id}/recordings` returns **`RecordingListResponse`** (`items`, `total`). ข้อมูลดึงจากตาราง **`video_recordings`** (Enterprise Recording) ด้วย SQL LIMIT/OFFSET. Query: required **`date`** (YYYY-MM-DD); optional paired **`start_date`** / **`end_date`** (ISO 8601) to align **event** clips with the browser calendar day; **`skip`**, **`limit`** (1–500). Each **`RecordingChunk`** may include **`event_id`**, **`event_type`**, **`created_at`**.
 
 **Events list:** `GET /api/v1/events` supports optional **`camera_id`** (UUID), **`q`** (keyword on `event_type` + **`payload_text`**), and date range filters. **`GET /api/v1/events/faces`** — same filters including **`camera_id`** and **`q`** (face events only).
 
@@ -393,11 +393,12 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Video Clip Recording** -- Worker records pre/post-event MP4 clips (configurable `clip_pre_seconds`/`clip_post_seconds`) via `FrameRingBuffer`
 - **Audit Log** -- Tracks user actions with `audit_logs` table; superadmin can query via `/superadmin/audit-logs`
 - **Dashboard Analytics** -- `/dashboard/summary`, events-by-day/type/status aggregate endpoints for charts; **shared ECharts styling** via `ChartThemeService` (same tokens as Analytics)
-- **Advanced Analytics** -- Dedicated `/app/analytics` page with custom date ranges, multi-filter support (pipeline/camera), and detailed trend/distribution charts via ECharts
+- **Advanced Analytics** -- Dedicated `/app/analytics` page with custom date ranges, multi-filter support (pipeline/camera), and detailed trend/distribution charts (Top-N, Hourly Peak) via ECharts. Includes **Spatial Analytics** with Heatmap grids and Dwell Time clustering analysis.
 - **Pipeline Scheduling** -- Time-based AI activation (days, start/end time) to reduce false alerts during business/off hours; validated via `schedule_config`
 - **Playback** -- Calendar + camera list; lists **filesystem** chunks under `{clips}/{camera_id}/{date}/` plus **event** clips (`/clips/...`) in the selected time window; **`resolveApiMediaUrl`** for `<video>`; **seek** + ±5s/±10s; paginator; deep-link to **Events** with query params
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
 - **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with Redis caching
+- **Model Versioning & Rollback** -- `AIModel` file replacements are version-controlled, allowing users to rollback to previous weights (`POST /ai-models/{id}/rollback`) via the UI history panel.
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
 - **Frame Skipping Optimization** -- Separate `target_fps` (streaming) and `ai_fps` (inference) to reduce GPU load
 - **Zoneless + Signals** -- Angular 21 zoneless change detection with reactive Signals across feature + shared components
@@ -440,7 +441,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 
 ## Database Schema
 
-14 tables with UUID primary keys and tenant isolation via `company_id`:
+15 tables with UUID primary keys and tenant isolation via `company_id`:
 
 | Table              | Description                                    |
 |--------------------|------------------------------------------------|
@@ -458,6 +459,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `dataset_images`   | Individual images within datasets              |
 | `training_jobs`    | Model training jobs with progress + metrics    |
 | `audit_logs`       | User action audit trail (action, resource, detail) |
+| `video_recordings` | Enterprise Recording index for Playback (P3)   |
 
 ## Environment Variables
 
