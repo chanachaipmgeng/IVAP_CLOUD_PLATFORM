@@ -201,6 +201,36 @@ async def get_events_by_dow_hour_payload(
     return [{"dow": int(r.dow), "hour": int(r.hour), "count": r.count} for r in rows]
 
 
+async def get_events_by_day_and_type_payload(
+    db: AsyncSession,
+    cid: UUID | None,
+    *,
+    type_days: int | None,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    pipeline_id: UUID | None,
+    camera_id: UUID | None,
+) -> list[dict[str, Any]]:
+    """GROUP BY (date, event_type) — ใช้สำหรับ stacked area chart ที่ต้องการข้อมูลจริงต่อวันต่อประเภท."""
+    if start_date is None and type_days is not None:
+        start_t = datetime.now(timezone.utc) - timedelta(days=type_days)
+    elif start_date is None and type_days is None:
+        start_t = datetime.now(timezone.utc) - timedelta(days=30)
+    else:
+        start_t = start_date
+
+    date_col = cast(Event.created_at, Date)
+    query = select(
+        date_col.label("date"),
+        Event.event_type,
+        func.count().label("count"),
+    )
+    query = apply_event_filters(query, cid, start_t, end_date, pipeline_id, camera_id)
+    query = query.group_by(date_col, Event.event_type).order_by(date_col, Event.event_type)
+    rows = (await db.execute(query)).all()
+    return [{"date": str(r.date), "event_type": r.event_type, "count": r.count} for r in rows]
+
+
 def _aggregates_cache_key(parts: dict[str, Any]) -> str:
     raw = json.dumps(parts, sort_keys=True, default=str, separators=(",", ":"))
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
@@ -236,7 +266,7 @@ async def get_dashboard_aggregates(
         "cam": str(camera_id) if camera_id else None,
         "role": user.role,
         "htz": tz_eff,
-        "agg_v": 4,
+        "agg_v": 5,
     }
     cache_key = _aggregates_cache_key(cache_parts)
     ttl = get_settings().DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS
@@ -258,6 +288,7 @@ async def get_dashboard_aggregates(
         events_by_type,
         events_by_status,
         events_by_dow_hour,
+        events_by_day_and_type,
     ) = await asyncio.gather(
         get_summary_payload(
             db, cid, start_date, end_date, pipeline_id, camera_id,
@@ -290,6 +321,14 @@ async def get_dashboard_aggregates(
             camera_id=camera_id,
             heatmap_timezone=tz_eff,
         ),
+        get_events_by_day_and_type_payload(
+            db, cid,
+            type_days=effective_type_days,
+            start_date=start_date,
+            end_date=end_date,
+            pipeline_id=pipeline_id,
+            camera_id=camera_id,
+        ),
     )
 
     out = {
@@ -298,6 +337,7 @@ async def get_dashboard_aggregates(
         "events_by_type": events_by_type,
         "events_by_status": events_by_status,
         "events_by_dow_hour": events_by_dow_hour,
+        "events_by_day_and_type": events_by_day_and_type,
         "events_heatmap_timezone": tz_eff,
     }
 

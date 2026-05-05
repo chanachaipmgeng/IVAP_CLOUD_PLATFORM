@@ -292,8 +292,8 @@ async def get_camera_recordings(
     limit: int = Query(50, ge=1, le=500, description="จำนวนรายการต่อหน้า"),
     company_id: UUID | None = None,
     source: Literal["all", "db", "filesystem"] = Query(
-        "all",
-        description="`all` = โฟลเดอร์วัน + events; `db` = เฉพาะ events (ไม่สแกนดิสก์); `filesystem` = เฉพาะไฟล์ในโฟลเดอร์วัน",
+        "db",
+        description="`db` = เฉพาะ events จาก DB (ไม่สแกนดิสก์ — เหมาะสเกลใหญ่); `all` = โฟลเดอร์วัน + events (ช้า); `filesystem` = เฉพาะไฟล์ในโฟลเดอร์วัน",
     ),
 ):
     """รายการคลิปสำหรับ Playback: ไฟล์ในโฟลเดอร์วัน + คลิปจาก events.

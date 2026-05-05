@@ -32,6 +32,13 @@ export interface EventsByDowHour {
   count: number;
 }
 
+/** รายวัน × ประเภทเหตุการณ์ — สำหรับ stacked area chart */
+export interface EventsByDayAndType {
+  date: string;
+  event_type: string;
+  count: number;
+}
+
 export interface DashboardFilterOptions {
   company_id?: string;
   days?: number;
@@ -52,6 +59,8 @@ export interface DashboardAggregatesResponse {
   events_by_type: EventsByType[];
   events_by_status: EventsByStatus[];
   events_by_dow_hour: EventsByDowHour[];
+  /** รายวัน × ประเภท — stacked area chart */
+  events_by_day_and_type?: EventsByDayAndType[];
   /** timezone ที่ API ใช้จริงหลัง validate (heatmap) */
   events_heatmap_timezone?: string;
 }

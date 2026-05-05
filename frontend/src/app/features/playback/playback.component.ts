@@ -97,8 +97,8 @@ export class PlaybackComponent implements OnInit {
   chunks = signal<RecordingChunk[]>([]);
   recordingsTotal = signal(0);
   recordingsSkip = signal(0);
-  /** รายการคลิป: ทั้งหมด / จาก DB เท่านั้น (ไม่สแกนโฟลเดอร์) / เฉพาะไฟล์ต่อเนื่อง */
-  recordingsSource = signal<'all' | 'db' | 'filesystem'>('all');
+  /** รายการคลิป: DB (ค่าเริ่ม — ไม่สแกนดิสก์) / ทั้งหมด / เฉพาะไฟล์ต่อเนื่อง */
+  recordingsSource = signal<'all' | 'db' | 'filesystem'>('db');
   loading = signal(false);
   recordingsLoadError = signal(false);
   videoError = signal(false);
