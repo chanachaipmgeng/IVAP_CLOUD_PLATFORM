@@ -39,6 +39,26 @@ export interface EventsByDayAndType {
   count: number;
 }
 
+/** Top-N camera ranked by event count */
+export interface TopCamera {
+  camera_id: string;
+  camera_name: string;
+  count: number;
+}
+
+/** Top-N pipeline ranked by event count */
+export interface TopPipeline {
+  pipeline_id: string;
+  camera_name: string;
+  count: number;
+}
+
+/** Hourly event distribution (0-23) */
+export interface HourlyDistribution {
+  hour: number;
+  count: number;
+}
+
 export interface DashboardFilterOptions {
   company_id?: string;
   days?: number;
@@ -61,6 +81,12 @@ export interface DashboardAggregatesResponse {
   events_by_dow_hour: EventsByDowHour[];
   /** รายวัน × ประเภท — stacked area chart */
   events_by_day_and_type?: EventsByDayAndType[];
+  /** Top-N cameras by event count */
+  top_cameras?: TopCamera[];
+  /** Top-N pipelines by event count */
+  top_pipelines?: TopPipeline[];
+  /** 24-hour event distribution */
+  hourly_distribution?: HourlyDistribution[];
   /** timezone ที่ API ใช้จริงหลัง validate (heatmap) */
   events_heatmap_timezone?: string;
 }
