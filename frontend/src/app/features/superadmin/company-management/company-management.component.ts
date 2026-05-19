@@ -15,6 +15,10 @@ import { CompanyResponse } from '../../../core/models';
 import { CompanyDialogComponent } from './company-dialog.component';
 import { CompanyUsageDialogComponent } from './company-usage-dialog.component';
 import { DatePipe } from '@angular/common';
+import {
+  DataTableToolbarComponent,
+  DataTableColumn,
+} from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
 
 @Component({
   selector: 'app-company-management',
@@ -28,6 +32,7 @@ import { DatePipe } from '@angular/common';
     MatTooltipModule,
     TranslateModule,
     DatePipe,
+    DataTableToolbarComponent,
   ],
   templateUrl: './company-management.component.html',
 })
@@ -38,7 +43,21 @@ export class CompanyManagementComponent implements OnInit {
   private translate = inject(TranslateService);
   private router = inject(Router);
   companies = signal<CompanyResponse[]>([]);
-  displayedColumns = ['name', 'slug', 'is_active', 'created_at', 'actions'];
+  readonly tableId = 'companies';
+  readonly tableColumns: DataTableColumn[] = [
+    { id: 'name', labelKey: 'COMPANY_MGMT.COL_COMPANY', required: true },
+    { id: 'slug', labelKey: 'COMPANY_MGMT.COL_SLUG' },
+    { id: 'is_active', labelKey: 'COMPANY_MGMT.COL_STATUS' },
+    { id: 'created_at', labelKey: 'COMPANY_MGMT.COL_CREATED' },
+    { id: 'actions', labelKey: 'COMMON.ACTIONS', required: true },
+  ];
+  visibleColumns = signal<string[]>(['name', 'slug', 'is_active', 'created_at', 'actions']);
+  displayedColumns = computed(() => {
+    const v = this.visibleColumns();
+    const base = ['name', 'slug', 'is_active', 'created_at', 'actions'];
+    if (!v.length) return base;
+    return base.filter((id) => v.includes(id) || id === 'name' || id === 'actions');
+  });
 
   activeCount = computed(() => this.companies().filter(c => c.is_active).length);
 

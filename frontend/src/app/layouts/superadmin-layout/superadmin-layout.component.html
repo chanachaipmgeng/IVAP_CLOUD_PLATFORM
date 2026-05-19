@@ -1,4 +1,7 @@
-<div class="flex h-screen" style="background: var(--bg-primary);">
+<div
+  class="flex h-screen"
+  style="background: var(--bg-primary); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);"
+>
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
     <div class="fixed inset-0 bg-black/60 z-40 md:hidden" (click)="closeMobileMenu()"></div>
@@ -9,7 +12,9 @@
     [class.md:!w-[72px]]="isDesktopCollapsed()"
     [class.-translate-x-full]="!isMobileMenuOpen()"
     [class.translate-x-0]="isMobileMenuOpen()"
-    style="background: var(--bg-sidebar); border-color: var(--border-color);">
+    style="background: var(--bg-sidebar); border-color: var(--border-color);"
+    role="navigation"
+    [attr.aria-label]="'SUPERADMIN_NAV.HEADER_TITLE' | translate">
     <div class="p-5 border-b flex items-center gap-3 overflow-hidden" style="border-color: var(--border-color);">
         <div
           class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
@@ -100,10 +105,17 @@
     </div>
   </aside>
 
-  <main class="flex-1 flex flex-col overflow-hidden min-w-0">
-    <header class="border-b shrink-0 flex flex-col" style="background: var(--bg-secondary); border-color: var(--border-color);">
+  <main class="flex-1 flex flex-col overflow-hidden min-w-0" role="main">
+    <header class="border-b shrink-0 flex flex-col" style="background: var(--bg-secondary); border-color: var(--border-color);" role="banner">
       <div class="h-14 flex items-center px-4 sm:px-6 min-w-0">
-        <button mat-icon-button class="mr-2 shrink-0" (click)="toggleSidebar()" style="color: var(--text-primary);">
+        <button
+          mat-icon-button
+          class="mr-2 shrink-0"
+          (click)="toggleSidebar()"
+          style="color: var(--text-primary);"
+          [attr.aria-label]="'A11Y.OPEN_MENU' | translate"
+          [attr.aria-expanded]="isMobileMenuOpen()"
+        >
           <mat-icon>menu</mat-icon>
         </button>
         <div class="flex items-center gap-2 min-w-0">
@@ -136,7 +148,12 @@
       </div>
     </header>
 
-    <div class="flex-1 overflow-auto p-6 grid-scanline min-h-0" [@routeAnimation]="getRouteAnimationData()">
+    <div
+      id="main-content"
+      class="flex-1 overflow-auto p-6 grid-scanline min-h-0"
+      [@routeAnimation]="getRouteAnimationData()"
+      tabindex="-1"
+    >
       <router-outlet />
     </div>
   </main>

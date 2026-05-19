@@ -10,7 +10,13 @@ import { SuperadminPlatformService } from '../../../core/services/superadmin-pla
 @Component({
   selector: 'app-feature-flags',
   standalone: true,
-  imports: [MatSlideToggleModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule],
+  imports: [
+    MatSlideToggleModule,
+    MatIconModule,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+    TranslateModule,
+  ],
   templateUrl: './feature-flags.component.html',
 })
 export class FeatureFlagsComponent implements OnInit {

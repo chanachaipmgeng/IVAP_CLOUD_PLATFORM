@@ -3,32 +3,43 @@ import { HttpClient } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
+import { TranslateModule } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 import { WorkerModelReloadPanelComponent } from '../../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
 
 @Component({
   selector: 'app-observability',
   standalone: true,
-  imports: [MatCardModule, MatIconModule, MatTableModule, WorkerModelReloadPanelComponent],
+  imports: [
+    MatCardModule,
+    MatIconModule,
+    MatTableModule,
+    WorkerModelReloadPanelComponent,
+    TranslateModule,
+  ],
   template: `
     <div class="space-y-6 max-w-5xl">
       <div>
-        <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Platform observability</h1>
-        <p class="text-sm mt-1" style="color: var(--text-muted);">Redis task queue and worker heartbeat keys</p>
+        <h1 class="text-2xl font-bold text-primary">{{ 'OBSERVABILITY.TITLE' | translate }}</h1>
+        <p class="text-sm mt-1 text-muted">{{ 'OBSERVABILITY.SUBTITLE' | translate }}</p>
       </div>
 
       @if (error()) {
-        <div class="rounded-xl p-4 cyber-border text-sm" style="color: var(--accent-red);">{{ error() }}</div>
+        <div
+          class="rounded-xl p-4 cyber-border text-sm"
+          role="alert"
+          style="color: var(--accent-red);"
+        >{{ error() }}</div>
       }
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
-          <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted);">Task queue length</p>
+          <p class="text-xs uppercase tracking-wider mb-1 text-muted">Task queue length</p>
           <p class="text-3xl font-mono font-bold" style="color: var(--accent-cyan);">{{ data()?.task_queue_length ?? '—' }}</p>
-          <p class="text-[10px] font-mono mt-2 truncate" style="color: var(--text-muted);">{{ data()?.task_queue_key }}</p>
+          <p class="text-[10px] font-mono mt-2 truncate text-muted">{{ data()?.task_queue_key }}</p>
         </div>
         <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
-          <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted);">Workers (heartbeat keys)</p>
+          <p class="text-xs uppercase tracking-wider mb-1 text-muted">Workers (heartbeat keys)</p>
           <p class="text-3xl font-mono font-bold" style="color: var(--accent-green);">{{ data()?.worker_count ?? '—' }}</p>
         </div>
       </div>
@@ -46,7 +57,7 @@ import { WorkerModelReloadPanelComponent } from '../../../shared/components/work
               <th mat-header-cell *matHeaderCellDef class="!text-xs">Payload preview</th>
               <td mat-cell *matCellDef="let row" class="text-xs truncate max-w-md">{{ row.payload_preview }}</td>
             </ng-container>
-            <tr mat-header-row *matHeaderRowDef="cols"></tr>
+            <tr mat-header-row *matHeaderRowDef="cols; sticky: true"></tr>
             <tr mat-row *matRowDef="let row; columns: cols"></tr>
           </table>
         </div>

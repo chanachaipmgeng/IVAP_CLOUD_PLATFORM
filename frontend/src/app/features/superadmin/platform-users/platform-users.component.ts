@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
@@ -21,6 +21,10 @@ import { UserService } from '../../../core/services/user.service';
 import { CompanyResponse, PlatformUserResponse, UserDialogData } from '../../../core/models';
 import { UserDialogComponent } from '../../users/user-dialog.component';
 import { FaceEnrollDialogComponent } from '../../users/face-enroll-dialog.component';
+import {
+  DataTableToolbarComponent,
+  DataTableColumn,
+} from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
 
 @Component({
   selector: 'app-platform-users',
@@ -37,6 +41,8 @@ import { FaceEnrollDialogComponent } from '../../users/face-enroll-dialog.compon
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    TranslateModule,
+    DataTableToolbarComponent,
   ],
   templateUrl: './platform-users.component.html',
 })
@@ -63,7 +69,17 @@ export class PlatformUsersComponent implements OnInit {
     q: [''],
   });
 
-  displayedColumns = [
+  readonly tableId = 'platform-users';
+  readonly tableColumns: DataTableColumn[] = [
+    { id: 'full_name', labelKey: 'USERS.FULL_NAME', required: true },
+    { id: 'email', labelKey: 'USERS.EMAIL' },
+    { id: 'role', labelKey: 'USERS.ROLE' },
+    { id: 'company_name', labelKey: 'COMPANY_MGMT.COL_COMPANY' },
+    { id: 'face_status', labelKey: 'USERS.FACE_ENROLLMENT' },
+    { id: 'is_active', labelKey: 'COMMON.STATUS' },
+    { id: 'actions', labelKey: 'COMMON.ACTIONS', required: true },
+  ];
+  visibleColumns = signal<string[]>([
     'full_name',
     'email',
     'role',
@@ -71,7 +87,13 @@ export class PlatformUsersComponent implements OnInit {
     'face_status',
     'is_active',
     'actions',
-  ];
+  ]);
+  displayedColumns = computed(() => {
+    const v = this.visibleColumns();
+    const base = ['full_name', 'email', 'role', 'company_name', 'face_status', 'is_active', 'actions'];
+    if (!v.length) return base;
+    return base.filter((id) => v.includes(id) || id === 'full_name' || id === 'actions');
+  });
 
   ngOnInit(): void {
     this.companyService.list({ skip: 0, limit: 500 }).subscribe({

@@ -1,25 +1,39 @@
 <div class="space-y-6">
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Event Log</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">
+      <h1 class="text-2xl font-bold text-primary">{{ 'EVENTS.TITLE' | translate }}</h1>
+      <p class="text-sm mt-1 text-muted">
         @if (viewMode() === 'faces') {
-          Face recognition history — matched names and Unknown from detection payload
+          {{ 'EVENTS.SUBTITLE_FACES' | translate }}
         } @else {
-          Detection events and alerts history
+          {{ 'EVENTS.SUBTITLE_DEFAULT' | translate }}
         }
       </p>
     </div>
     <div class="flex items-center gap-2">
-      <button mat-stroked-button [matMenuTriggerFor]="exportMenu" class="!rounded-xl !border-gray-700 !text-gray-400">
-        <mat-icon class="mr-1 !text-lg">download</mat-icon> Export
+      <app-data-table-toolbar
+        [tableId]="tableId"
+        [columns]="tableColumns"
+        [visibleColumns]="visibleColumns()"
+        (visibleColumnsChange)="visibleColumns.set($event)"
+      />
+      <button
+        mat-stroked-button
+        [matMenuTriggerFor]="exportMenu"
+        class="!rounded-xl !border-gray-700 !text-gray-400"
+        [attr.aria-label]="'EVENTS.EXPORT' | translate"
+      >
+        <mat-icon class="mr-1 !text-lg">download</mat-icon>
+        {{ 'EVENTS.EXPORT' | translate }}
       </button>
       <mat-menu #exportMenu="matMenu">
         <button mat-menu-item (click)="exportExcel()">
-          <mat-icon style="color: var(--accent-green);">table_chart</mat-icon> Export Excel
+          <mat-icon style="color: var(--accent-green);">table_chart</mat-icon>
+          {{ 'COMMON.EXPORT_EXCEL' | translate }}
         </button>
         <button mat-menu-item (click)="exportPDF()">
-          <mat-icon style="color: var(--accent-red);">picture_as_pdf</mat-icon> Export PDF
+          <mat-icon style="color: var(--accent-red);">picture_as_pdf</mat-icon>
+          {{ 'COMMON.EXPORT_PDF' | translate }}
         </button>
       </mat-menu>
     </div>
@@ -103,11 +117,13 @@
     <div
       class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm transition-all"
       style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.3); color: var(--text-primary);"
+      role="region"
+      [attr.aria-label]="'BULK.SELECTED_REGION' | translate"
     >
       <div class="flex items-center gap-3">
-        <mat-icon style="color: var(--accent-cyan);">check_box</mat-icon>
-        <span class="font-medium">
-          เลือก <strong>{{ selectedCount() }}</strong> events
+        <mat-icon style="color: var(--accent-cyan);" aria-hidden="true">check_box</mat-icon>
+        <span class="font-medium" aria-live="polite">
+          {{ 'BULK.SELECTED_N' | translate: { n: selectedCount(), total: events().length } }}
         </span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -118,10 +134,10 @@
           style="background: rgba(16,185,129,0.15) !important; color: var(--accent-green) !important; border: 1px solid rgba(16,185,129,0.3);"
           [disabled]="bulkLoading()"
           (click)="bulkHandleSelected('handled')"
-          matTooltip="Mark selected events as handled"
+          [matTooltip]="'EVENTS.BULK_MARK_HANDLED' | translate"
         >
-          <mat-icon class="!text-base mr-1">check_circle</mat-icon>
-          Mark Handled ({{ selectedCount() }})
+          <mat-icon class="!text-base mr-1" aria-hidden="true">check_circle</mat-icon>
+          {{ 'EVENTS.BULK_MARK_HANDLED' | translate }} ({{ selectedCount() }})
         </button>
         <button
           mat-flat-button
@@ -130,13 +146,20 @@
           style="background: rgba(100,116,139,0.15) !important; color: var(--text-muted) !important; border: 1px solid rgba(100,116,139,0.3);"
           [disabled]="bulkLoading()"
           (click)="bulkHandleSelected('dismissed')"
-          matTooltip="Dismiss selected events"
+          [matTooltip]="'EVENTS.BULK_MARK_DISMISSED' | translate"
         >
-          <mat-icon class="!text-base mr-1">cancel</mat-icon>
-          Dismiss ({{ selectedCount() }})
+          <mat-icon class="!text-base mr-1" aria-hidden="true">cancel</mat-icon>
+          {{ 'EVENTS.BULK_MARK_DISMISSED' | translate }} ({{ selectedCount() }})
         </button>
-        <button mat-icon-button type="button" class="!w-8 !h-8" (click)="clearSelection()" matTooltip="Clear selection">
-          <mat-icon class="!text-base" style="color: var(--text-muted);">close</mat-icon>
+        <button
+          mat-icon-button
+          type="button"
+          class="!w-8 !h-8"
+          (click)="clearSelection()"
+          [matTooltip]="'BULK.CLEAR' | translate"
+          [attr.aria-label]="'BULK.CLEAR' | translate"
+        >
+          <mat-icon class="!text-base" style="color: var(--text-muted);" aria-hidden="true">close</mat-icon>
         </button>
       </div>
     </div>
@@ -157,7 +180,8 @@
             [indeterminate]="isIndeterminate()"
             (change)="toggleSelectAll()"
             color="primary"
-            matTooltip="Select all pending events on this page"
+            [matTooltip]="'BULK.SELECT_ALL' | translate"
+            [attr.aria-label]="'BULK.SELECT_ALL' | translate"
           />
         </th>
         <td mat-cell *matCellDef="let row" class="!w-12">
@@ -175,24 +199,24 @@
       </ng-container>
 
       <ng-container matColumnDef="face_matches">
-        <th mat-header-cell *matHeaderCellDef>Face matches</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.DETAIL_FACE_MATCHES' | translate }}</th>
         <td mat-cell *matCellDef="let row">
-          <span class="text-sm" style="color: var(--text-primary);">{{ faceSummary(row) }}</span>
+          <span class="text-sm text-primary">{{ faceSummary(row) }}</span>
         </td>
       </ng-container>
       <ng-container matColumnDef="event_type">
-        <th mat-header-cell *matHeaderCellDef>Event Type</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_TYPE' | translate }}</th>
         <td mat-cell *matCellDef="let row">
           <div class="flex items-center gap-2">
             <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: rgba(245, 158, 11, 0.1);">
-              <mat-icon style="color: var(--accent-orange); font-size: 16px; width: 16px; height: 16px;">warning_amber</mat-icon>
+              <mat-icon style="color: var(--accent-orange); font-size: 16px; width: 16px; height: 16px;" aria-hidden="true">warning_amber</mat-icon>
             </div>
-            <span class="text-sm font-medium" style="color: var(--text-primary);">{{ row.event_type }}</span>
+            <span class="text-sm font-medium text-primary">{{ row.event_type }}</span>
           </div>
         </td>
       </ng-container>
       <ng-container matColumnDef="confidence">
-        <th mat-header-cell *matHeaderCellDef>Confidence</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_CONFIDENCE' | translate }}</th>
         <td mat-cell *matCellDef="let row">
           @if (row.confidence != null) {
             <div class="flex items-center gap-2">
@@ -203,12 +227,12 @@
               <span class="text-xs font-mono" style="color: var(--text-secondary);">{{ (row.confidence * 100).toFixed(0) }}%</span>
             </div>
           } @else {
-            <span class="text-xs" style="color: var(--text-muted);">--</span>
+            <span class="text-xs text-muted">--</span>
           }
         </td>
       </ng-container>
       <ng-container matColumnDef="pipeline_id">
-        <th mat-header-cell *matHeaderCellDef>Pipeline</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_PIPELINE' | translate }}</th>
         <td mat-cell *matCellDef="let row">
           <span class="px-2 py-1 rounded text-xs font-mono" style="background: var(--bg-input); color: var(--accent-cyan);">
             {{ row.pipeline_id | slice:0:8 }}...
@@ -216,34 +240,55 @@
         </td>
       </ng-container>
       <ng-container matColumnDef="created_at">
-        <th mat-header-cell *matHeaderCellDef>Timestamp</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_TIME' | translate }}</th>
         <td mat-cell *matCellDef="let row">
-          <span class="text-xs font-mono" style="color: var(--text-muted);">{{ row.created_at | date:'medium' }}</span>
+          <span class="text-xs font-mono text-muted">{{ row.created_at | date:'medium' }}</span>
         </td>
       </ng-container>
       <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_STATUS' | translate }}</th>
         <td mat-cell *matCellDef="let row">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
                 [style.background]="row.status === 'pending' ? 'rgba(245,158,11,0.1)' : row.status === 'handled' ? 'rgba(16,185,129,0.1)' : 'rgba(100,116,139,0.1)'"
                 [style.color]="row.status === 'pending' ? 'var(--accent-orange)' : row.status === 'handled' ? 'var(--accent-green)' : 'var(--text-muted)'">
-            {{ row.status }}
+            <mat-icon class="!text-sm !w-3.5 !h-3.5" aria-hidden="true">{{
+              row.status === 'pending' ? 'schedule' : row.status === 'handled' ? 'check_circle' : 'remove_circle_outline'
+            }}</mat-icon>
+            {{ ('EVENTS.STATUS_' + (row.status | uppercase)) | translate }}
           </span>
         </td>
       </ng-container>
       <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_ACTIONS' | translate }}</th>
         <td mat-cell *matCellDef="let row">
           <div class="flex items-center gap-1">
-            <button mat-icon-button class="hover:!bg-white/5" (click)="viewDetail(row)">
-              <mat-icon style="color: var(--accent-cyan);">{{ row.snapshot_url ? 'image' : 'info_outline' }}</mat-icon>
+            <button
+              mat-icon-button
+              class="hover:!bg-white/5"
+              (click)="viewDetail(row)"
+              [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate"
+              [attr.aria-label]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate"
+            >
+              <mat-icon style="color: var(--accent-cyan);" aria-hidden="true">{{ row.snapshot_url ? 'image' : 'info_outline' }}</mat-icon>
             </button>
             @if (row.status === 'pending') {
-              <button mat-icon-button class="hover:!bg-green-500/10" (click)="handleEvent(row.id, 'handled')" matTooltip="Mark as handled">
-                <mat-icon style="color: var(--accent-green);">check_circle</mat-icon>
+              <button
+                mat-icon-button
+                class="hover:!bg-green-500/10"
+                (click)="handleEvent(row.id, 'handled')"
+                [matTooltip]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
+                [attr.aria-label]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
+              >
+                <mat-icon style="color: var(--accent-green);" aria-hidden="true">check_circle</mat-icon>
               </button>
-              <button mat-icon-button class="hover:!bg-red-500/10" (click)="handleEvent(row.id, 'dismissed')" matTooltip="Dismiss">
-                <mat-icon style="color: var(--text-muted);">cancel</mat-icon>
+              <button
+                mat-icon-button
+                class="hover:!bg-red-500/10"
+                (click)="handleEvent(row.id, 'dismissed')"
+                [matTooltip]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
+                [attr.aria-label]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
+              >
+                <mat-icon style="color: var(--text-muted);" aria-hidden="true">cancel</mat-icon>
               </button>
             }
           </div>

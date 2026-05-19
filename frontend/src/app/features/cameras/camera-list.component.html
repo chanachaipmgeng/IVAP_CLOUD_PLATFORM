@@ -1,14 +1,11 @@
 <div class="space-y-6">
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
-      <h1 class="text-2xl font-bold text-primary">Cameras</h1>
-      <p class="text-sm mt-1 text-muted">RTSP camera sources connected to the platform</p>
+      <h1 class="text-2xl font-bold text-primary">{{ 'CAMERAS.TITLE' | translate }}</h1>
+      <p class="text-sm mt-1 text-muted">{{ 'CAMERAS.SUBTITLE' | translate }}</p>
       <p class="text-xs mt-2 max-w-2xl leading-relaxed text-secondary">
-        <mat-icon class="!text-sm align-middle mr-0.5 text-cyan">info</mat-icon>
-        <strong class="font-medium text-primary">มุมมองการ์ด:</strong> สตรีม <strong>http/https</strong> ที่เบราว์เซอร์เล่นได้จะเริ่มเล่นบนการ์ดพร้อมกันทุกใบ (muted autoplay)
-        · สตรีม RTSP / อื่น ๆ แตะกรอบพรีวิวเพื่อเปิดผ่าน Worker
-        · <strong class="font-medium text-primary">ตาราง:</strong> ปุ่ม play เปิดหน้าต่างพรีวิว
-        · โหมดเบราว์เซอร์ใช้ปุ่มเริ่มส่งในพรีวิว
+        <mat-icon class="!text-sm align-middle mr-0.5 text-cyan" aria-hidden="true">info</mat-icon>
+        {{ 'CAMERAS.GRID_HINT' | translate }}
       </p>
     </div>
     <div class="flex items-center gap-2">
@@ -17,51 +14,74 @@
         class="!rounded-xl !border-gray-700 !text-gray-400 !h-10"
         (click)="pingAll()"
         [disabled]="pingLoading()"
-        matTooltip="ตรวจสอบการเชื่อมต่อกล้องทุกตัว (TCP ping)"
+        [matTooltip]="'CAMERAS.PING_ALL_TOOLTIP' | translate"
+        [attr.aria-label]="'CAMERAS.PING_ALL' | translate"
       >
         @if (pingLoading()) {
           <mat-spinner diameter="16" class="mr-2 inline-block align-middle"></mat-spinner>
         } @else {
-          <mat-icon class="mr-1 !text-lg">wifi_find</mat-icon>
+          <mat-icon class="mr-1 !text-lg" aria-hidden="true">wifi_find</mat-icon>
         }
-        Ping All
+        {{ 'CAMERAS.PING_ALL' | translate }}
       </button>
-      <mat-button-toggle-group [value]="viewMode()" (change)="onViewModeChange($event)" class="!rounded-xl !overflow-hidden border-border">
-        <mat-button-toggle value="table" class="bg-surface text-secondary"><mat-icon>view_list</mat-icon></mat-button-toggle>
-        <mat-button-toggle value="grid" class="bg-surface text-secondary"><mat-icon>grid_view</mat-icon></mat-button-toggle>
+      <mat-button-toggle-group
+        [value]="viewMode()"
+        (change)="onViewModeChange($event)"
+        class="!rounded-xl !overflow-hidden border-border"
+        [attr.aria-label]="'COMMON.VIEW' | translate"
+      >
+        <mat-button-toggle value="table" class="bg-surface text-secondary" [attr.aria-label]="'COMMON.VIEW' | translate">
+          <mat-icon aria-hidden="true">view_list</mat-icon>
+        </mat-button-toggle>
+        <mat-button-toggle value="grid" class="bg-surface text-secondary" [attr.aria-label]="'COMMON.VIEW' | translate">
+          <mat-icon aria-hidden="true">grid_view</mat-icon>
+        </mat-button-toggle>
       </mat-button-toggle-group>
+      <app-data-table-toolbar
+        [tableId]="tableId"
+        [columns]="tableColumns"
+        [visibleColumns]="visibleColumns()"
+        (visibleColumnsChange)="visibleColumns.set($event)"
+      />
       <button mat-button class="btn-cyber-primary" (click)="openDialog()">
-        <mat-icon class="!text-lg mr-1">videocam</mat-icon> Add Camera
+        <mat-icon class="!text-lg mr-1" aria-hidden="true">videocam</mat-icon>
+        {{ 'CAMERAS.ADD' | translate }}
       </button>
     </div>
   </div>
 
   <div class="flex flex-col md:flex-row flex-wrap gap-3 items-stretch md:items-end">
     <mat-form-field appearance="outline" class="flex-1 min-w-[200px] dense-field">
-      <mat-label>ค้นหากล้อง</mat-label>
-      <input matInput type="search" placeholder="ชื่อ, คำอธิบาย, หรือ URL สตรีม" autocomplete="off"
-             [value]="cameraSearchQuery()" (input)="onCameraSearchInput($event)" />
-      <mat-icon matSuffix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+      <mat-label>{{ 'CAMERAS.FILTER_SEARCH' | translate }}</mat-label>
+      <input
+        matInput
+        type="search"
+        [placeholder]="'CAMERAS.FILTER_SEARCH_PLACEHOLDER' | translate"
+        autocomplete="off"
+        [value]="cameraSearchQuery()"
+        (input)="onCameraSearchInput($event)"
+      />
+      <mat-icon matSuffix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
     </mat-form-field>
     <mat-form-field appearance="outline" class="w-full md:w-40 dense-field">
-      <mat-label>โปรโตคอล</mat-label>
+      <mat-label>{{ 'CAMERAS.FILTER_PROTOCOL' | translate }}</mat-label>
       <mat-select [value]="cameraProtocolFilter()" (valueChange)="cameraProtocolFilter.set($event); onFilterChange()">
-        <mat-option value="">ทั้งหมด</mat-option>
+        <mat-option value="">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
         @for (pr of protocolOptions; track pr) {
           <mat-option [value]="pr">{{ pr }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
     <mat-form-field appearance="outline" class="w-full md:w-44 dense-field">
-      <mat-label>สถานะ</mat-label>
+      <mat-label>{{ 'CAMERAS.FILTER_STATUS' | translate }}</mat-label>
       <mat-select [value]="cameraStatusFilter()" (valueChange)="cameraStatusFilter.set($event); onFilterChange()">
-        <mat-option value="all">ทั้งหมด</mat-option>
-        <mat-option value="active">ออนไลน์</mat-option>
-        <mat-option value="inactive">ออฟไลน์</mat-option>
+        <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
+        <mat-option value="active">{{ 'CAMERAS.STATUS_ONLINE' | translate }}</mat-option>
+        <mat-option value="inactive">{{ 'CAMERAS.STATUS_OFFLINE' | translate }}</mat-option>
       </mat-select>
     </mat-form-field>
-    <p class="text-xs m-0 md:mb-3 self-center md:self-end" style="color: var(--text-muted);">
-      แสดง {{ cameras().length }} จากทั้งหมด {{ totalCameras() }} กล้อง
+    <p class="text-xs m-0 md:mb-3 self-center md:self-end text-muted">
+      {{ 'CAMERAS.SHOWING_COUNT' | translate: { count: cameras().length, total: totalCameras() } }}
     </p>
   </div>
 
@@ -207,8 +227,8 @@
             <button mat-icon-button class="hover:!bg-white/5" (click)="deleteCamera(row.id)"><mat-icon style="color: var(--accent-red);">delete_outline</mat-icon></button>
           </td>
         </ng-container>
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
       </table>
     </div>
   }

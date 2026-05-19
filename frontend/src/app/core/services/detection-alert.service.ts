@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { WebSocketService } from './websocket.service';
 import { EventService } from './event.service';
 import { AlarmStore } from '../stores/alarm.store';
@@ -16,6 +17,7 @@ export class DetectionAlertService {
   private router = inject(Router);
   private translate = inject(TranslateService);
   private titleService = inject(Title);
+  private liveAnnouncer = inject(LiveAnnouncer);
   /** Phase 7 plan: shared SignalStore — navbar badge / dashboard / video-wall read here. */
   private alarmStore = inject(AlarmStore);
 
@@ -93,16 +95,17 @@ export class DetectionAlertService {
     }
 
     // Context aware toast logic
+    const camName = event['camera_name'] || this.translate.instant('EVENTS.COL_CAMERA');
+
     if (this.router.url.includes('/app/video-wall') || this.router.url.includes('/app/dashboard')) {
-      // Dashboards handle their own display to avoid spam, but we still play sound if enabled
+      // Dashboards handle their own display to avoid spam, but we still play sound + announce
       this.playAlertSound();
+      this.announceDetection(String(camName));
       return;
     }
 
     this.playAlertSound();
-    
-    // Fallback labels
-    const camName = event['camera_name'] || this.translate.instant('EVENTS.COL_CAMERA');
+
     const titleStr = this.translate.instant('EVENTS.NEW_DETECTION_TITLE', { camera: camName });
     this.toastr.warning(titleStr, this.translate.instant('WARNING'), {
       timeOut: 5000,
@@ -110,7 +113,18 @@ export class DetectionAlertService {
       positionClass: 'toast-top-right',
     });
 
+    this.announceDetection(String(camName));
     this.startTitleBlink();
+  }
+
+  /** Announce new detection to screen readers via CDK LiveAnnouncer. */
+  private announceDetection(camera: string): void {
+    try {
+      const msg = this.translate.instant('A11Y.NEW_DETECTION', { camera });
+      this.liveAnnouncer.announce(msg, 'polite');
+    } catch {
+      /* announcer optional */
+    }
   }
 
   private playAlertSound(): void {

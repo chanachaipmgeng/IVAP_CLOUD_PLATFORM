@@ -1,15 +1,23 @@
 <div class="space-y-6">
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">All Users</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">
-        ผู้ใช้ทั้งระบบ (ทุกบริษัท + superadmin แพลตฟอร์ม) — กรองแล้วเปิดจัดการรายบริษัทได้จากเมนู
+      <h1 class="text-2xl font-bold text-primary">{{ 'PLATFORM_USERS.TITLE' | translate }}</h1>
+      <p class="text-sm mt-1 text-muted">
+        {{ 'PLATFORM_USERS.SUBTITLE' | translate }}
       </p>
     </div>
-    <button mat-flat-button class="!rounded-xl !px-5 !h-10" (click)="openDialog()"
-            style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;">
-      <mat-icon class="!text-lg mr-1">person_add</mat-icon> Add User
-    </button>
+    <div class="flex items-center gap-2">
+      <app-data-table-toolbar
+        [tableId]="tableId"
+        [columns]="tableColumns"
+        [visibleColumns]="visibleColumns()"
+        (visibleColumnsChange)="visibleColumns.set($event)"
+      />
+      <button mat-flat-button class="btn-cyber-primary" (click)="openDialog()">
+        <mat-icon class="!text-lg mr-1" aria-hidden="true">person_add</mat-icon>
+        {{ 'USERS.ADD_USER' | translate }}
+      </button>
+    </div>
   </div>
 
   <form [formGroup]="filterForm" class="rounded-xl p-4 cyber-border flex flex-wrap gap-4 items-end"
@@ -142,8 +150,8 @@
           }
         </td>
       </ng-container>
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
     </table>
     <mat-paginator [length]="total()" [pageSize]="pageSize" [pageIndex]="pageIndex()" [pageSizeOptions]="[10, 25, 50, 100]"
                    (page)="onPage($event)" showFirstLastButtons />

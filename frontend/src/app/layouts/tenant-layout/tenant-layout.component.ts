@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, OnInit, DestroyRef } from '@angular/core';
+import { Component, computed, HostListener, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ChildrenOutletContexts,
@@ -14,16 +14,21 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FeatureFlagsService } from '../../core/services/feature-flags.service';
 import { EventService } from '../../core/services/event.service';
 import { DetectionAlertService } from '../../core/services/detection-alert.service';
+import { UiPrefsService } from '../../core/services/ui-prefs.service';
 import { UserResponse } from '../../core/models';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
 import { ThemeService } from '../../core/services/theme.service';
 import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
+import { CommandPaletteComponent } from '../../shared/components/command-palette/command-palette.component';
+import { NotificationDrawerComponent } from '../../shared/components/notification-drawer/notification-drawer.component';
 
 export type TenantNavItem = {
   path: string;
@@ -53,7 +58,10 @@ export type TenantNavGroup = {
     MatButtonModule,
     MatBadgeModule,
     MatTooltipModule,
+    MatMenuModule,
     AppBreadcrumbComponent,
+    CommandPaletteComponent,
+    NotificationDrawerComponent,
   ],
   templateUrl: './tenant-layout.component.html',
   animations: [routeFadeAnimation],
@@ -67,10 +75,24 @@ export class TenantLayoutComponent implements OnInit {
   private contexts = inject(ChildrenOutletContexts);
   detectionAlert = inject(DetectionAlertService);
   readonly theme = inject(ThemeService);
+  readonly uiPrefs = inject(UiPrefsService);
+  private breakpointObserver = inject(BreakpointObserver);
+
+  /** Persisted across sessions so power users keep their preferred sidebar state. */
+  private static readonly DESKTOP_COLLAPSED_KEY = 'ivap.layout.sidebarCollapsed';
 
   currentUser = signal<UserResponse | null>(null);
   isMobileMenuOpen = signal(false);
-  isDesktopCollapsed = signal(false);
+  isDesktopCollapsed = signal<boolean>(this.readPersistedCollapsed());
+  /** True when viewport is below the medium (md) breakpoint. */
+  private isMobile = signal(false);
+
+  commandPaletteOpen = signal(false);
+  notificationsOpen = signal(false);
+
+  /** Track sequential "g d" / "g e" / "g c" navigation shortcuts. */
+  private lastShortcutKey: string | null = null;
+  private lastShortcutAt = 0;
 
   private readonly allNavGroups: TenantNavGroup[] = [
     {
@@ -150,6 +172,34 @@ export class TenantLayoutComponent implements OnInit {
 
     // Initialize global detection alert service
     this.detectionAlert.init();
+
+    // Track mobile vs desktop via the CDK so we don't have to listen to window resize manually.
+    this.breakpointObserver
+      .observe(['(max-width: 767.98px)'])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((state) => {
+        this.isMobile.set(state.matches);
+        if (state.matches) {
+          // Auto-close any opened drawer when shrinking below md so it doesn't stay on top of content.
+          this.isMobileMenuOpen.set(false);
+        }
+      });
+  }
+
+  private readPersistedCollapsed(): boolean {
+    try {
+      return localStorage.getItem(TenantLayoutComponent.DESKTOP_COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private persistCollapsed(value: boolean): void {
+    try {
+      localStorage.setItem(TenantLayoutComponent.DESKTOP_COLLAPSED_KEY, value ? '1' : '0');
+    } catch {
+      /* localStorage is unavailable (private mode / storage policy) — fall back to in-memory only. */
+    }
   }
 
   showAiStudioLabel(group: TenantNavGroup, index: number, item: TenantNavItem): boolean {
@@ -170,14 +220,91 @@ export class TenantLayoutComponent implements OnInit {
   }
 
   toggleSidebar(): void {
-    if (window.innerWidth < 768) {
+    if (this.isMobile()) {
       this.isMobileMenuOpen.update((v) => !v);
     } else {
-      this.isDesktopCollapsed.update((v) => !v);
+      this.isDesktopCollapsed.update((v) => {
+        const next = !v;
+        this.persistCollapsed(next);
+        return next;
+      });
     }
   }
 
   closeMobileMenu(): void {
     this.isMobileMenuOpen.set(false);
+  }
+
+  openCommandPalette(): void {
+    this.commandPaletteOpen.set(true);
+  }
+
+  closeCommandPalette(): void {
+    this.commandPaletteOpen.set(false);
+  }
+
+  openNotifications(): void {
+    this.notificationsOpen.set(true);
+  }
+
+  closeNotifications(): void {
+    this.notificationsOpen.set(false);
+  }
+
+  toggleDensity(): void {
+    this.uiPrefs.toggleDensity();
+  }
+
+  /**
+   * Global keyboard shortcuts:
+   *  - Cmd/Ctrl + K → open command palette
+   *  - g d / g e / g c → go to Dashboard / Events / Cameras
+   *  - ? → open command palette (help-like)
+   * Disabled while typing in inputs / contenteditable.
+   */
+  @HostListener('document:keydown', ['$event'])
+  onGlobalKey(ev: KeyboardEvent): void {
+    if (ev.defaultPrevented) return;
+    const target = ev.target as HTMLElement | null;
+    if (target) {
+      const tag = (target.tagName || '').toUpperCase();
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || target.isContentEditable) return;
+    }
+
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
+      ev.preventDefault();
+      this.commandPaletteOpen.update((v) => !v);
+      return;
+    }
+    if (ev.key === '?' && !ev.metaKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      this.commandPaletteOpen.set(true);
+      return;
+    }
+
+    // Sequential `g <letter>` shortcuts.
+    const now = Date.now();
+    const within = now - this.lastShortcutAt < 1200;
+    if (this.lastShortcutKey === 'g' && within) {
+      if (ev.key === 'd') {
+        ev.preventDefault();
+        void this.router.navigate(['/app/dashboard']);
+      } else if (ev.key === 'e') {
+        ev.preventDefault();
+        void this.router.navigate(['/app/events']);
+      } else if (ev.key === 'c') {
+        ev.preventDefault();
+        void this.router.navigate(['/app/cameras']);
+      }
+      this.lastShortcutKey = null;
+      this.lastShortcutAt = 0;
+      return;
+    }
+    if (ev.key === 'g') {
+      this.lastShortcutKey = 'g';
+      this.lastShortcutAt = now;
+    } else {
+      this.lastShortcutKey = null;
+    }
   }
 }
