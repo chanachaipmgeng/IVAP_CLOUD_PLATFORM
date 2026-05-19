@@ -65,8 +65,25 @@ def upgrade() -> None:
         # SQLite (unit test) ไม่รองรับ partitioning — ข้าม (tests จะใช้ตารางเดิม)
         return
 
-    # 1. Rename ตารางเดิม
+    # 1. Rename ตารางเดิม + indexes (PostgreSQL ไม่ rename index ตามตารางอัตโนมัติ
+    #    ดังนั้นถ้าเราสร้าง index ชื่อเดิมบน partitioned events ใหม่ในขั้นที่ 5 จะชน)
     op.execute(text("ALTER TABLE events RENAME TO events_legacy"))
+    # ระบุชื่อ index ที่อาจมีจาก migrations 001 / 007 / 008
+    # (IF EXISTS เพื่อกันกรณี environment ที่ข้าม migration ระหว่างกลาง)
+    for ix_name in (
+        "ix_events_pipeline_id",
+        "ix_events_company_id",
+        "ix_events_camera_id",
+        "ix_events_event_type",
+        "ix_events_status",
+        "ix_events_company_created_at",
+        "ix_events_company_pipeline_created_at",
+        "ix_events_payload_text_trgm",
+        "ix_events_event_type_trgm",
+        "ix_events_payload_gin",
+        "ix_events_company_pending_nopipeline",
+    ):
+        op.execute(text(f'ALTER INDEX IF EXISTS {ix_name} RENAME TO {ix_name}_legacy'))
 
     # 2. สร้าง partitioned events ใหม่ (PK รวม created_at)
     op.execute(text(
