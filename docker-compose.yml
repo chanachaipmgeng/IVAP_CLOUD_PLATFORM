@@ -51,11 +51,12 @@ services:
       - floor_plans:/app/floor_plans
       - camera_streams:/app/camera_streams
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
       interval: 15s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 30s
     restart: unless-stopped
 
   # ── AI Worker (NVIDIA GPU + CUDA 12.8 / PyTorch nightly) ──
@@ -148,6 +149,9 @@ services:
     image: edoburu/pgbouncer:latest
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
+      # PostgreSQL 16 default password encryption คือ scram-sha-256 — ต้องตั้งให้ตรงไม่งั้น
+      # client (asyncpg) จะได้ ProtocolViolationError "wrong password type"
+      AUTH_TYPE: "scram-sha-256"
       MAX_CLIENT_CONN: "1000"
       DEFAULT_POOL_SIZE: "100"
       POOL_MODE: "transaction"
