@@ -17,7 +17,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
@@ -35,6 +34,7 @@ import {
   DataTableColumn,
 } from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
 import { UiPrefsService } from '../../core/services/ui-prefs.service';
+import { AlarmStore } from '../../core/stores/alarm.store';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
 function pipelineSelectLabel(p: PipelineResponse): string {
@@ -76,8 +76,8 @@ export class EventListComponent implements OnInit {
   private pipelineService = inject(PipelineService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
-  private snack = inject(MatSnackBar);
   private destroyRef = inject(DestroyRef);
+  private alarmStore = inject(AlarmStore);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private wsService = inject(WebSocketService);
@@ -399,53 +399,24 @@ export class EventListComponent implements OnInit {
     const ids = [...this.selectedIds()];
     if (!ids.length) return;
 
-    // Snapshot previous status for undo + optimistic UI flip.
-    const previous = new Map<string, string>();
-    this.events.update((list) =>
-      list.map((e) => {
-        if (ids.includes(e.id)) {
-          previous.set(e.id, e.status);
-          return { ...e, status };
-        }
-        return e;
-      }),
-    );
-    this.selectedIds.set(new Set());
-
     this.bulkLoading.set(true);
     this.eventService.bulkHandle(ids, status).subscribe({
       next: (res) => {
         this.bulkLoading.set(false);
-        const snack = this.snack.open(
+        this.toastr.success(
           this.translate.instant('TOAST.BULK_UPDATE_OK', { count: res.updated, status: res.status }),
-          this.translate.instant('BULK.UNDO'),
-          { duration: 5000, panelClass: 'cyber-snackbar' },
+          this.translate.instant('TOAST.BULK_UPDATE_TITLE'),
         );
-        snack.onAction().subscribe(() => this.undoBulk(previous));
+        this.selectedIds.set(new Set());
+        // Server only updates rows still `pending`; reload so the table matches DB truth.
+        this.loadEvents(this.currentSkip);
+        this.alarmStore.refreshPendingCount();
       },
       error: (err) => {
         this.bulkLoading.set(false);
-        // Rollback optimistic changes on server failure.
-        this.undoBulk(previous, /* silent */ true);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.BULK_UPDATE_FAIL'), this.translate.instant('TOAST.ERROR'));
       },
     });
-  }
-
-  /**
-   * Re-apply previous statuses in the local signal. Bulk handle only acts on `pending`
-   * events on the server side and the backend currently doesn't expose a way to "un-handle"
-   * to `pending`, so undo is intentionally UI-only — the next refresh will hydrate from the
-   * authoritative server state.
-   */
-  private undoBulk(previous: Map<string, string>, _silent = false): void {
-    if (!previous.size) return;
-    this.events.update((list) =>
-      list.map((e) => {
-        const prev = previous.get(e.id);
-        return prev != null ? { ...e, status: prev } : e;
-      }),
-    );
   }
 
   // ─── Single-row Actions ───────────────────────────────────────────────────
