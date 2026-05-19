@@ -47,6 +47,25 @@ class DatasetZipUploadResponse(BaseModel):
 
     extracted_files: int = Field(ge=0)
     image_count: int = Field(ge=0)
+    version_id: UUID | None = None
+    version_label: str | None = None
+
+
+class DatasetVersionResponse(BaseModel):
+    """Phase 3.6 — immutable snapshot record exposed via the API."""
+
+    id: UUID
+    dataset_id: UUID
+    version_label: str
+    storage_path: str
+    image_count: int
+    manifest: dict | None
+    parent_version_id: UUID | None
+    created_by: UUID | None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
 
 
 class TrainingJobCreate(BaseModel):
@@ -92,3 +111,92 @@ class PlaygroundResult(BaseModel):
     processing_time_ms: float
     demo_mode: bool = False
     demo_message: str | None = None
+
+
+# ── Phase 2.1: Annotation editor ───────────────────────────────────────────
+
+
+class BBoxAnnotation(BaseModel):
+    """Single bbox annotation — bbox is normalized (0-1) ``[x, y, w, h]``."""
+
+    class_id: int = Field(ge=0)
+    class_name: str | None = None
+    bbox: list[float] = Field(min_length=4, max_length=4)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class AnnotationUpdateRequest(BaseModel):
+    annotations: list[BBoxAnnotation] = Field(default_factory=list)
+    width: int | None = Field(default=None, ge=1)
+    height: int | None = Field(default=None, ge=1)
+
+
+class AnnotationResponse(BaseModel):
+    id: UUID
+    dataset_id: UUID
+    file_path: str
+    annotations: dict[str, Any] | None = None
+    width: int | None = None
+    height: int | None = None
+
+    model_config = {"from_attributes": True}
+
+
+# ── Phase 2.7: Dataset health insights ─────────────────────────────────────
+
+
+class DatasetClassCount(BaseModel):
+    class_name: str
+    count: int
+
+
+class DatasetStatsResponse(BaseModel):
+    total_images: int
+    labeled_images: int
+    unlabeled_images: int
+    class_distribution: list[DatasetClassCount]
+    train_count: int
+    val_count: int
+    test_count: int
+    warnings: list[str]
+
+
+# ── Phase 3.8: Auto-label ──────────────────────────────────────────────────
+
+
+class AutoLabelRequest(BaseModel):
+    ai_model_id: UUID
+    confidence_threshold: float = Field(default=0.35, ge=0.0, le=1.0)
+
+
+class AutoLabelJobResponse(BaseModel):
+    job_id: str
+    status: str
+    queued: int
+
+
+# ── Phase 2.2: Promote training job → AIModel ─────────────────────────────
+
+
+class PromoteTrainingJobRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    model_type: str = Field(default="yolov8", min_length=1, max_length=50)
+    version: str | None = Field(default=None, max_length=64)
+    set_active: bool = True
+
+
+# ── Phase 2.6: Save-to-dataset (Playground / Events / Playback) ──────────
+
+
+class SaveToDatasetRequest(BaseModel):
+    """Copy a file (snapshot / playground output / clip frame) into a dataset."""
+
+    source_path: str = Field(min_length=1, max_length=2048)
+    label: str | None = Field(default=None, max_length=200)
+    suggested_annotations: list[BBoxAnnotation] | None = None
+
+
+class SaveToDatasetResponse(BaseModel):
+    dataset_id: UUID
+    image_id: UUID
+    file_path: str

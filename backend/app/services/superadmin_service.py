@@ -178,7 +178,10 @@ async def update_global_ai_model(
     db: AsyncSession, model_id: UUID, data: AIModelUpdate,
     user_id: UUID | None = None,
 ) -> AIModel:
-    from app.services.ai_model_versioning import append_previous_file_path_on_change
+    from app.services.ai_model_versioning import (
+        append_previous_file_path_on_change,
+        record_version_row,
+    )
 
     result = await db.execute(
         select(AIModel).where(AIModel.id == model_id)
@@ -188,10 +191,20 @@ async def update_global_ai_model(
         raise NotFoundException(detail="AI Model not found")
 
     update_data = data.model_dump(exclude_unset=True)
-    append_previous_file_path_on_change(model, update_data.get("file_path"), changed_by_user_id=user_id)
+    new_path = update_data.get("file_path")
+    append_previous_file_path_on_change(model, new_path, changed_by_user_id=user_id)
     for field, value in update_data.items():
         setattr(model, field, value)
     await db.flush()
+    if new_path:
+        # Phase 3.7 — mirror the file_path change into the new versions table.
+        await record_version_row(
+            db,
+            ai_model=model,
+            file_path=str(new_path),
+            source="upload",
+            created_by_user_id=user_id,
+        )
     await db.refresh(model)
     return model
 
@@ -216,7 +229,12 @@ async def get_global_ai_model(db: AsyncSession, model_id: UUID) -> AIModel:
 
 
 async def get_global_ai_model_versions(db: AsyncSession, model_id: UUID) -> AIModelVersionsResponse:
-    from app.services.ai_model_versioning import check_file_exists, _normalize_entry
+    from app.services.ai_model_versioning import (
+        _normalize_entry,
+        check_file_exists,
+        file_sha256,
+        file_size_bytes,
+    )
     from app.schemas.vision_schema import AIModelVersionEntry
 
     model = await get_global_ai_model(db, model_id)
@@ -240,12 +258,16 @@ async def get_global_ai_model_versions(db: AsyncSession, model_id: UUID) -> AIMo
             changed_by=e.get("changed_by"),
             label=e.get("label"),
             file_exists=check_file_exists(e["path"]),
+            file_size_bytes=file_size_bytes(e["path"]),
+            file_sha256=file_sha256(e["path"]),
         ))
 
     return AIModelVersionsResponse(
         model_id=model.id,
         current_file_path=model.file_path,
         current_file_exists=check_file_exists(model.file_path),
+        current_file_size_bytes=file_size_bytes(model.file_path),
+        current_file_sha256=file_sha256(model.file_path),
         previous_file_paths=prev_flat,
         versions=version_list,
     )
@@ -266,5 +288,16 @@ async def upload_global_model_weight(
     key = f"{uuid.uuid4().hex[:12]}_{safe}"
     dest = store / key
     dest.write_bytes(file_bytes)
+    # Phase 3.7 — best-effort ``torch.load`` smoke test for ``.pt``/``.pth`` files.
+    from app.services.ai_model_versioning import validate_weight_file
+
+    if not validate_weight_file(str(dest)):
+        try:
+            dest.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise BadRequestException(
+            detail="Uploaded weight file failed torch.load validation",
+        )
     fp = f"/app/models_store/{key}"
     return AIModelUploadWeightResponse(file_path=fp, original_filename=safe)

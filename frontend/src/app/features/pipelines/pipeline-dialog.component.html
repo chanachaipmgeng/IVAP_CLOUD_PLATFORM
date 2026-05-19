@@ -30,6 +30,7 @@
 </div>
 
 <mat-dialog-content class="!pt-3">
+  <div class="lg:grid lg:grid-cols-[1fr_280px] lg:gap-4">
   <form [formGroup]="form" class="flex flex-col max-h-[68vh] overflow-y-auto pr-1 -mx-1 px-1">
     <mat-vertical-stepper
       #pipelineStepper
@@ -243,7 +244,12 @@
             </div>
           }
 
-          <div class="flex flex-col gap-4" formArrayName="cascadeRows">
+          <div
+            class="flex flex-col gap-4"
+            formArrayName="cascadeRows"
+            cdkDropList
+            (cdkDropListDropped)="onCascadeDrop($event)"
+          >
             @for (row of cascadeRows.controls; track $index; let i = $index) {
               <div
                 class="relative flex flex-col gap-3 rounded-xl border-l-4 pl-4 pr-3 py-3 border border-solid"
@@ -253,6 +259,8 @@
                   background: linear-gradient(105deg, rgba(6, 182, 212, 0.06) 0%, rgba(255, 255, 255, 0.02) 48%);
                 "
                 [formGroupName]="i"
+                cdkDrag
+                cdkDragLockAxis="y"
               >
                 <div class="flex items-center justify-between gap-2">
                   <span
@@ -261,16 +269,29 @@
                   >
                     {{ 'PIPELINES.DIALOG.STEP' | translate: { n: i + 1 } }}
                   </span>
-                  <button
-                    mat-icon-button
-                    type="button"
-                    (click)="removeCascadeRow(i); $event.stopPropagation()"
-                    class="!-mr-1"
-                    [matTooltip]="'PIPELINES.DIALOG.REMOVE_STEP_TOOLTIP' | translate"
-                    [attr.aria-label]="'PIPELINES.DIALOG.REMOVE_STEP_ARIA' | translate"
-                  >
-                    <mat-icon style="color: var(--text-muted);">delete_outline</mat-icon>
-                  </button>
+                  <div class="flex items-center gap-1">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      cdkDragHandle
+                      class="!cursor-grab active:!cursor-grabbing"
+                      [matTooltip]="'PIPELINES.DIALOG.DRAG_REORDER' | translate"
+                      [attr.aria-label]="'PIPELINES.DIALOG.DRAG_REORDER' | translate"
+                      (click)="$event.stopPropagation()"
+                    >
+                      <mat-icon style="color: var(--text-muted);">drag_indicator</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="removeCascadeRow(i); $event.stopPropagation()"
+                      class="!-mr-1"
+                      [matTooltip]="'PIPELINES.DIALOG.REMOVE_STEP_TOOLTIP' | translate"
+                      [attr.aria-label]="'PIPELINES.DIALOG.REMOVE_STEP_ARIA' | translate"
+                    >
+                      <mat-icon style="color: var(--text-muted);">delete_outline</mat-icon>
+                    </button>
+                  </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -501,7 +522,28 @@
                 <span class="text-xs font-mono" style="color: var(--accent-cyan);">
                   {{ 'PIPELINES.DIALOG.ROI_POINTS' | translate: { count: roiPolygonPoints().length } }}
                 </span>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="!rounded-lg !min-h-8"
+                    [disabled]="roiSnapshotLoading()"
+                    (click)="captureCameraFrame(); $event.stopPropagation()"
+                  >
+                    <mat-icon class="!text-lg">photo_camera</mat-icon>
+                    {{ (roiSnapshotLoading() ? 'PIPELINES.DIALOG.ROI_FRAME_CAPTURING' : (roiSnapshotImg ? 'PIPELINES.DIALOG.ROI_FRAME_RECAPTURE' : 'PIPELINES.DIALOG.ROI_FRAME_CAPTURE')) | translate }}
+                  </button>
+                  @if (roiSnapshotImg) {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="!rounded-lg !min-h-8"
+                      (click)="clearRoiSnapshot(); $event.stopPropagation()"
+                    >
+                      <mat-icon class="!text-lg">image_not_supported</mat-icon>
+                      {{ 'PIPELINES.DIALOG.ROI_FRAME_CLEAR' | translate }}
+                    </button>
+                  }
                   <button
                     mat-stroked-button
                     type="button"
@@ -727,18 +769,27 @@
                     <mat-label>{{ 'PIPELINES.DIALOG.ANN_KEY' | translate }}</mat-label>
                     <input matInput formControlName="key" />
                   </mat-form-field>
-                  <mat-form-field appearance="outline" class="w-full dense-field">
-                    <mat-label>{{ 'PIPELINES.DIALOG.ANN_B' | translate }}</mat-label>
-                    <input matInput type="number" formControlName="b" min="0" max="255" step="1" />
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" class="w-full dense-field">
-                    <mat-label>{{ 'PIPELINES.DIALOG.ANN_G' | translate }}</mat-label>
-                    <input matInput type="number" formControlName="g" min="0" max="255" step="1" />
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" class="w-full dense-field">
-                    <mat-label>{{ 'PIPELINES.DIALOG.ANN_R' | translate }}</mat-label>
-                    <input matInput type="number" formControlName="r" min="0" max="255" step="1" />
-                  </mat-form-field>
+                  <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-2">
+                    <label
+                      class="relative inline-flex items-center justify-center rounded-md w-9 h-9 cursor-pointer border"
+                      style="border-color: rgba(148, 163, 184, 0.3);"
+                      [style.background]="annotationRowSwatch(row)"
+                      [matTooltip]="'PIPELINES.DIALOG.ANN_COLOR_HINT' | translate"
+                    >
+                      <input
+                        type="color"
+                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        [value]="annotationRowColorHex(row)"
+                        (change)="onAnnotationColorChange(row, $any($event.target).value)"
+                      />
+                    </label>
+                    <div class="flex flex-col text-[10px] font-mono leading-tight" style="color: var(--text-muted);">
+                      <span>{{ annotationRowColorHex(row) }}</span>
+                      <span>
+                        BGR ({{ row.get('b')?.value }}, {{ row.get('g')?.value }}, {{ row.get('r')?.value }})
+                      </span>
+                    </div>
+                  </div>
                   <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2 lg:col-span-3">
                     <mat-label>{{ 'PIPELINES.DIALOG.ANN_LABEL' | translate }}</mat-label>
                     <input matInput formControlName="displayLabel" />
@@ -785,6 +836,11 @@
       </mat-step>
     </mat-vertical-stepper>
   </form>
+
+  <aside class="hidden lg:block sticky top-0 self-start max-h-[68vh] overflow-y-auto">
+    <app-decision-flow [flow]="decisionFlowSnapshot()" />
+  </aside>
+  </div>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end" class="!px-6 !pb-4 !pt-2 gap-2 flex-wrap">

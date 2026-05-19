@@ -32,6 +32,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { MatSliderModule } from '@angular/material/slider';
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -41,6 +42,9 @@ import { AIModelService } from '../../core/services/ai-model.service';
 import { AlgorithmService } from '../../core/services/algorithm.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SettingService } from '../../core/services/setting.service';
+import { WebSocketService } from '../../core/services/websocket.service';
+import { DecisionFlowComponent, DecisionFlowInput } from './decision-flow.component';
+import { Subscription, take, timer } from 'rxjs';
 import {
   AlgorithmDefinition,
   AIModelResponse,
@@ -56,28 +60,34 @@ export type PipelineDialogData =
       pipeline: PipelineResponse | null;
       focusRoi?: boolean;
       defaultCameraId?: string | null;
+      /** Phase 2.5 — pre-seed a cascade row when opening "Apply to pipeline". */
+      prefillAlgorithmCode?: string | null;
     };
 
 function normalizePipelineDialogData(raw: PipelineDialogData): {
   data: PipelineResponse | null;
   focusRoiAfterOpen: boolean;
   defaultCameraIdForCreate: string | null;
+  prefillAlgorithmCode: string | null;
 } {
   if (raw != null && typeof raw === 'object' && 'pipeline' in raw) {
     const o = raw as {
       pipeline: PipelineResponse | null;
       focusRoi?: boolean;
       defaultCameraId?: string | null;
+      prefillAlgorithmCode?: string | null;
     };
     return {
       data: o.pipeline ?? null,
       focusRoiAfterOpen: !!o.focusRoi,
       defaultCameraIdForCreate: o.defaultCameraId?.trim() || null,
+      prefillAlgorithmCode: o.prefillAlgorithmCode?.trim() || null,
     };
   }
   return {
     data: raw as PipelineResponse | null,
     focusRoiAfterOpen: false,
+    prefillAlgorithmCode: null,
     defaultCameraIdForCreate: null,
   };
 }
@@ -140,7 +150,9 @@ function advancedRoiRectCrossValidator(group: AbstractControl): ValidationErrors
     MatButtonToggleModule,
     MatStepperModule,
     MatSliderModule,
+    DragDropModule,
     TranslateModule,
+    DecisionFlowComponent,
   ],
   templateUrl: './pipeline-dialog.component.html',
   styles: `
@@ -168,6 +180,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   private algorithmService = inject(AlgorithmService);
   private authService = inject(AuthService);
   private settingService = inject(SettingService);
+  private wsService = inject(WebSocketService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
   private readonly _dialogPayload = normalizePipelineDialogData(
@@ -177,6 +190,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   /** Exposed for template (accordion + ROI deep-link). */
   readonly focusRoiAfterOpen = this._dialogPayload.focusRoiAfterOpen;
   private readonly defaultCameraIdForCreate = this._dialogPayload.defaultCameraIdForCreate;
+  /** Phase 2.5 — algorithm code to pre-seed as a cascade row on open. */
+  private readonly prefillAlgorithmCode = this._dialogPayload.prefillAlgorithmCode;
   saving = signal(false);
   cameras = signal<CameraResponse[]>([]);
   models = signal<AIModelResponse[]>([]);
@@ -191,12 +206,84 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   /** Normalized vertices (0–1) for ``ai_config.roi_polygon``; max 32 (API limit). */
   roiPolygonPoints = signal<{ x: number; y: number }[]>(this._loadInitialPolygon());
 
+  /**
+   * Phase 2.4 — Real camera frame backdrop for the ROI canvas.
+   *
+   * Populated by ``captureCameraFrame()`` (worker preview → first WS blob →
+   * dataURL). The canvas draws this image first, then the grid + polygon /
+   * rect on top, so users align ROIs to actual scene content instead of a
+   * blank checkerboard.
+   */
+  roiSnapshotImg: HTMLImageElement | null = null;
+  roiSnapshotLoading = signal(false);
+  private roiPreviewSubscription: Subscription | null = null;
+  private roiPreviewSessionId: string | null = null;
+
   private cfg(): Record<string, unknown> {
     return (this.data?.ai_config as Record<string, unknown> | null) ?? {};
   }
 
   readonly formatConfidencePercent = (v: number): string =>
     `${Math.round((Number.isFinite(v) ? v : 0) * 100)}%`;
+
+  /**
+   * Phase 2.3 — Live snapshot for the right-rail "Decision Flow" panel.
+   * Recomputed on every form change (signal stream) so users can see
+   * exactly what their thresholds produce as they tweak.
+   */
+  readonly decisionFlowSnapshot = signal<DecisionFlowInput>({
+    inferenceConfidence: 0.5,
+    eventThreshold: 0.5,
+    cascade: [],
+    eventLabelMode: 'any',
+    eventLabels: [],
+    notifyEnabled: false,
+  });
+
+  private refreshDecisionFlow(): void {
+    const s = this.streamGroup.value;
+    const a = this.advancedGroup.value;
+    const cascadeRows = (this.detectionGroup.get('cascadeRows') as FormArray<FormGroup>) ?? null;
+    const cascade: DecisionFlowInput['cascade'] = [];
+    if (cascadeRows) {
+      for (let i = 0; i < cascadeRows.length; i++) {
+        const row = cascadeRows.at(i).value as Record<string, unknown>;
+        cascade.push({
+          code: String(row['algorithm_code'] || row['model_id'] || `step-${i + 1}`),
+          type: String(row['model_type'] || ''),
+          confidence:
+            row['confidence'] != null && !Number.isNaN(Number(row['confidence']))
+              ? Number(row['confidence'])
+              : null,
+          eventThreshold:
+            row['model_event_threshold'] != null && !Number.isNaN(Number(row['model_event_threshold']))
+              ? Number(row['model_event_threshold'])
+              : null,
+        });
+      }
+    }
+    const labelsRaw = String((a as Record<string, unknown>)['event_labels_text'] ?? '').trim();
+    const labels = labelsRaw
+      ? labelsRaw
+          .split(/[,\n]/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+    this.decisionFlowSnapshot.set({
+      inferenceConfidence: Number(s.confidence_threshold ?? 0.5),
+      eventThreshold: Number((a as Record<string, unknown>)['event_threshold'] ?? 0.5),
+      faceThreshold:
+        (a as Record<string, unknown>)['face_threshold'] != null
+          ? Number((a as Record<string, unknown>)['face_threshold'])
+          : undefined,
+      cascade,
+      eventLabelMode:
+        ((a as Record<string, unknown>)['event_label_mode'] as 'any' | 'include' | 'exclude') ??
+        'any',
+      eventLabels: labels,
+      notifyEnabled: Boolean((a as Record<string, unknown>)['notify_enabled']),
+    });
+  }
 
   /** Nested groups for linear ``mat-stepper`` (``[stepControl]`` per step). */
   form = this.fb.group({
@@ -408,6 +495,35 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     this.annotationMapRows.push(this.newAnnotationRow());
   }
 
+  /**
+   * Phase 2.8 — Convert the row's BGR triplet (worker draws in BGR / OpenCV
+   * order) into a CSS hex color suitable for ``<input type="color">``.
+   */
+  annotationRowColorHex(row: AbstractControl): string {
+    const r = Math.max(0, Math.min(255, Number(row.get('r')?.value ?? 0)));
+    const g = Math.max(0, Math.min(255, Number(row.get('g')?.value ?? 0)));
+    const b = Math.max(0, Math.min(255, Number(row.get('b')?.value ?? 0)));
+    return `#${[r, g, b].map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  annotationRowSwatch(row: AbstractControl): string {
+    return this.annotationRowColorHex(row);
+  }
+
+  /** Phase 2.8 — Persist a color picker change back into the BGR form controls. */
+  onAnnotationColorChange(row: AbstractControl, hex: string): void {
+    const m = /^#?([0-9a-fA-F]{6})$/.exec((hex || '').trim());
+    if (!m) return;
+    const int = parseInt(m[1], 16);
+    const r = (int >> 16) & 0xff;
+    const g = (int >> 8) & 0xff;
+    const b = int & 0xff;
+    row.get('r')?.setValue(r);
+    row.get('g')?.setValue(g);
+    row.get('b')?.setValue(b);
+    row.markAsDirty();
+  }
+
   removeAnnotationRow(i: number): void {
     this.annotationMapRows.removeAt(i);
     if (this.annotationMapRows.length === 0) {
@@ -483,6 +599,23 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       next: ({ me, cams, algs, companySettings }) => {
         this.cameras.set(cams);
         this.algorithms.set(algs);
+        // Phase 2.5 — pre-seed a cascade row from the "Apply to pipeline" CTA
+        if (!this.data && this.prefillAlgorithmCode && this.cascadeRows.length === 0) {
+          const algo = (algs || []).find((a) => a.code === this.prefillAlgorithmCode);
+          if (algo) {
+            this.cascadeRows.push(
+              this.newCascadeRow({
+                algorithm_code: algo.code,
+                model_type: algo.model_type,
+                confidence: 0.5,
+                enabled: true,
+              } as Record<string, unknown>),
+            );
+            this.toastr.info(
+              this.translate.instant('PIPELINES.DIALOG.APPLIED_FROM_STORE', { name: algo.name }),
+            );
+          }
+        }
         const cfg = companySettings?.ai_default_config as Record<string, unknown> | null | undefined;
         const raw = cfg?.['confidence_threshold'];
         if (typeof raw === 'number' && Number.isFinite(raw)) {
@@ -525,6 +658,12 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     this.advancedGroup.controls['roi_kind'].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => setTimeout(() => this.redrawRoiCanvas(), 0));
+
+    // Phase 2.3 — keep DecisionFlow panel in sync with every form change
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshDecisionFlow());
+    this.refreshDecisionFlow();
   }
 
   ngAfterViewInit(): void {
@@ -548,6 +687,98 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   @HostListener('window:resize')
   onWindowResize(): void {
     this.redrawRoiCanvas();
+  }
+
+  /**
+   * Phase 2.4 — Pull one frame from worker preview and use it as the canvas
+   * backdrop so users can place ROI vertices on top of the real scene.
+   *
+   * Sequence: ``cameras/preview/start`` → connect ``/ws/camera-preview/{id}``
+   * → grab the first Blob → ``cameras/preview/{id}/stop``. Best-effort: on any
+   * error we surface a toast and leave the grid backdrop intact.
+   */
+  captureCameraFrame(): void {
+    const camId = this.streamGroup.value.camera_id;
+    const cam = this.cameras().find((c) => c.id === camId);
+    if (!cam) {
+      this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_NEED_CAMERA'));
+      return;
+    }
+    if (!cam.stream_url || !cam.protocol) {
+      this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_NEED_STREAM'));
+      return;
+    }
+    if (this.roiSnapshotLoading()) return;
+    this.roiSnapshotLoading.set(true);
+
+    this.cameraService
+      .startPreview({ stream_url: cam.stream_url, protocol: cam.protocol })
+      .subscribe({
+        next: (resp) => {
+          const sid = resp.preview_session_id;
+          this.roiPreviewSessionId = sid;
+          // Auto-give-up after 8s so we don't hold worker / WS forever
+          const giveUp = timer(8000).subscribe(() => {
+            this.stopRoiPreview('timeout');
+          });
+          this.roiPreviewSubscription = this.wsService
+            .connectCameraPreview(sid)
+            .pipe(take(1))
+            .subscribe({
+              next: (blob: Blob) => {
+                giveUp.unsubscribe();
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onload = () => {
+                  this.roiSnapshotImg = img;
+                  this.roiSnapshotLoading.set(false);
+                  URL.revokeObjectURL(url);
+                  this.redrawRoiCanvas();
+                  this.toastr.success(
+                    this.translate.instant('PIPELINES.DIALOG.ROI_FRAME_CAPTURED'),
+                  );
+                };
+                img.onerror = () => {
+                  this.roiSnapshotLoading.set(false);
+                  URL.revokeObjectURL(url);
+                };
+                img.src = url;
+                this.stopRoiPreview('captured');
+              },
+              error: () => {
+                giveUp.unsubscribe();
+                this.stopRoiPreview('error');
+              },
+            });
+        },
+        error: (err) => {
+          this.roiSnapshotLoading.set(false);
+          this.toastr.error(
+            err?.error?.detail ?? this.translate.instant('PIPELINES.DIALOG.ROI_PREVIEW_FAIL'),
+          );
+        },
+      });
+  }
+
+  clearRoiSnapshot(): void {
+    this.roiSnapshotImg = null;
+    this.redrawRoiCanvas();
+  }
+
+  private stopRoiPreview(_reason: string): void {
+    this.roiSnapshotLoading.set(false);
+    const sid = this.roiPreviewSessionId;
+    this.roiPreviewSessionId = null;
+    if (this.roiPreviewSubscription) {
+      this.roiPreviewSubscription.unsubscribe();
+      this.roiPreviewSubscription = null;
+    }
+    if (sid) {
+      this.cameraService.stopPreview(sid).subscribe({
+        next: () => undefined,
+        error: () => undefined,
+      });
+    }
   }
 
   onRoiCanvasClick(ev: MouseEvent): void {
@@ -601,6 +832,14 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     const h = hCss;
     ctx.fillStyle = '#0a0e17';
     ctx.fillRect(0, 0, w, h);
+    // Phase 2.4 — real frame background (preferred over checkerboard)
+    if (this.roiSnapshotImg && this.roiSnapshotImg.complete && this.roiSnapshotImg.naturalWidth > 0) {
+      try {
+        ctx.drawImage(this.roiSnapshotImg, 0, 0, w, h);
+      } catch {
+        /* corrupt image — fall back to grid */
+      }
+    }
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
     ctx.lineWidth = 1;
     const step = Math.max(32, Math.round(w / 12));
@@ -699,6 +938,23 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
 
   removeCascadeRow(index: number): void {
     this.cascadeRows.removeAt(index);
+  }
+
+  /**
+   * Phase 2.8 — Reorder cascade rows via cdk-drag-drop. The underlying
+   * ``FormArray`` doesn't expose a ``move`` helper, so we detach controls
+   * by hand and re-insert at the new index. Form-control state (touched /
+   * dirty / value) is preserved.
+   */
+  onCascadeDrop(event: CdkDragDrop<FormGroup[]>): void {
+    if (event.previousIndex === event.currentIndex) return;
+    const arr = this.cascadeRows;
+    const controls = arr.controls.slice();
+    moveItemInArray(controls, event.previousIndex, event.currentIndex);
+    while (arr.length) arr.removeAt(0);
+    for (const c of controls) arr.push(c);
+    arr.markAsDirty();
+    this.refreshDecisionFlow();
   }
 
   save(): void {

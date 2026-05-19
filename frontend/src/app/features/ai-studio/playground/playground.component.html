@@ -161,6 +161,17 @@
               <img [src]="imgUrl" alt="Result" class="w-full rounded-lg" />
             </div>
           </app-media-player>
+          <div class="flex justify-end">
+            <button
+              mat-stroked-button
+              type="button"
+              class="!rounded-lg !text-xs"
+              (click)="saveResultToDataset(r)"
+            >
+              <mat-icon class="!text-base">save_alt</mat-icon>
+              {{ 'SAVE_TO_DATASET.CTA' | translate }}
+            </button>
+          </div>
         }
 
         <div class="flex items-center gap-4">

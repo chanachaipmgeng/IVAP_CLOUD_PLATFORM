@@ -297,7 +297,9 @@ export class PipelineListComponent implements OnInit {
     const camId = q.get('camera_id')?.trim();
     const openRoi = q.get('openRoi') === '1' || q.get('openRoi') === 'true';
     const newCam = q.get('newPipelineCamera')?.trim();
-    if (!camId && !newCam) return;
+    // Phase 2.5 — "Apply to pipeline" deep-link from Algorithm Store
+    const prefillAlgorithm = q.get('prefill_algorithm')?.trim();
+    if (!camId && !newCam && !prefillAlgorithm) return;
 
     const clearQs = () =>
       this.router.navigate([], {
@@ -305,6 +307,12 @@ export class PipelineListComponent implements OnInit {
         queryParams: {},
         replaceUrl: true,
       });
+
+    if (prefillAlgorithm && !camId && !newCam) {
+      clearQs();
+      this.openDialog(undefined, { prefillAlgorithmCode: prefillAlgorithm });
+      return;
+    }
 
     if (camId) {
       const pl = data.find((p) => p.camera_id === camId);
@@ -336,13 +344,17 @@ export class PipelineListComponent implements OnInit {
 
   openDialog(
     pipeline?: PipelineResponse,
-    opts?: { focusRoi?: boolean; defaultCameraId?: string | null },
+    opts?: { focusRoi?: boolean; defaultCameraId?: string | null; prefillAlgorithmCode?: string | null },
   ): void {
     let data: PipelineDialogData = pipeline ?? null;
     if (pipeline && opts?.focusRoi) {
       data = { pipeline, focusRoi: true };
-    } else if (!pipeline && opts?.defaultCameraId) {
-      data = { pipeline: null, defaultCameraId: opts.defaultCameraId };
+    } else if (!pipeline && (opts?.defaultCameraId || opts?.prefillAlgorithmCode)) {
+      data = {
+        pipeline: null,
+        defaultCameraId: opts.defaultCameraId ?? null,
+        prefillAlgorithmCode: opts.prefillAlgorithmCode ?? null,
+      };
     }
     this.dialog
       .open(PipelineDialogComponent, { ...APP_DIALOG_DEFAULTS, data })

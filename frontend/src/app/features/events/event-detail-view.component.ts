@@ -12,6 +12,10 @@ import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/fa
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventFaceAssignDialogComponent } from './event-face-assign-dialog.component';
+import {
+  SaveToDatasetDialogComponent,
+  SaveToDatasetDialogData,
+} from '../../shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
 
 /**
  * เนื้อหารายละเอียดอีเวนต์ (snapshot, clip, metadata, payload) — ใช้ซ้ำใน dialog หรือหน้าอื่น
@@ -62,6 +66,18 @@ import { EventFaceAssignDialogComponent } from './event-face-assign-dialog.compo
                   >image_not_supported</mat-icon
                 >
                 <span class="text-sm" style="color: var(--text-muted);">{{ 'EVENTS.DETAIL_NO_SNAPSHOT' | translate }}</span>
+              </div>
+            }
+            @if (canSaveSnapshot()) {
+              <div class="flex justify-end px-2 pt-1">
+                <button
+                  mat-stroked-button
+                  class="!rounded-lg !text-xs"
+                  (click)="saveSnapshotToDataset()"
+                >
+                  <mat-icon class="!text-base">save_alt</mat-icon>
+                  {{ 'SAVE_TO_DATASET.CTA' | translate }}
+                </button>
               </div>
             }
           </div>
@@ -262,4 +278,19 @@ export class EventDetailViewComponent {
       data: { event: this.event() },
     });
   }
+
+  /** Phase 2.6 — save the event snapshot into a dataset for retraining. */
+  saveSnapshotToDataset(): void {
+    const url = this.event().snapshot_url;
+    if (!url) return;
+    const data: SaveToDatasetDialogData = {
+      sourcePath: url,
+      defaultLabel: this.event().event_type,
+      sourceKind: 'snapshot',
+    };
+    this.dialog.open(SaveToDatasetDialogComponent, { ...APP_DIALOG_DEFAULTS, data });
+  }
+
+  /** Used by template to know whether to show the Save-to-dataset CTA. */
+  canSaveSnapshot = computed(() => Boolean(this.event().snapshot_url) && this.canManageFaceEnrollment());
 }

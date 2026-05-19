@@ -32,6 +32,9 @@ from app.services.events_partition_maintenance import start_events_partition_mai
 from app.services.heatmap_mv_refresh import start_heatmap_mv_refresh
 from app.services.kafka_broker import close_producer as close_kafka_producer
 from app.services.pipeline_health_service import start_pipeline_health_monitor
+from app.tasks.feedback_curator import start_feedback_curator
+from app.tasks.drift_detector import start_drift_detector
+from app.tasks.silent_failure_detector import start_silent_failure_detector
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +74,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if kafka_consumer_task is not None:
         logger.info("Kafka event consumer background task started")
 
+    feedback_curator_task = await start_feedback_curator()
+    if feedback_curator_task is not None:
+        logger.info("Feedback curator (active-learning) background task started")
+
+    drift_detector_task = await start_drift_detector()
+    if drift_detector_task is not None:
+        logger.info("Drift detector background task started")
+
+    silent_failure_task = await start_silent_failure_detector(app.state.redis)
+    if silent_failure_task is not None:
+        logger.info("Silent failure detector background task started")
+
     yield
 
     consumer_task.cancel()
@@ -81,6 +96,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     heatmap_mv_task.cancel()
     if kafka_consumer_task is not None:
         kafka_consumer_task.cancel()
+    if feedback_curator_task is not None:
+        feedback_curator_task.cancel()
+    if drift_detector_task is not None:
+        drift_detector_task.cancel()
+    if silent_failure_task is not None:
+        silent_failure_task.cancel()
     try:
         tasks = [
             consumer_task,
@@ -92,6 +113,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ]
         if kafka_consumer_task is not None:
             tasks.append(kafka_consumer_task)
+        if feedback_curator_task is not None:
+            tasks.append(feedback_curator_task)
+        if drift_detector_task is not None:
+            tasks.append(drift_detector_task)
+        if silent_failure_task is not None:
+            tasks.append(silent_failure_task)
         await asyncio.gather(*tasks, return_exceptions=True)
     except asyncio.CancelledError:
         pass
@@ -142,10 +169,18 @@ def create_app() -> FastAPI:
     os.makedirs(floor_plans_dir, exist_ok=True)
     camera_streams_dir = os.environ.get("CAMERA_STREAMS_DIR", "/app/camera_streams")
     os.makedirs(camera_streams_dir, exist_ok=True)
+    model_artifacts_dir = os.environ.get("MODEL_ARTIFACTS_DIR", "/app/model_artifacts")
+    os.makedirs(model_artifacts_dir, exist_ok=True)
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
     app.mount("/floor-plans", StaticFiles(directory=floor_plans_dir), name="floor_plans")
+    # Phase 1.5 — Training-run + evaluation artifacts (results.csv, PR/F1 curves,
+    # confusion matrix PNG) live under MODEL_ARTIFACTS_DIR. Surfaced at
+    # /training-runs/{job_id}/ and /model-artifacts/{eval_id}/ via the same
+    # mount.
+    app.mount("/training-runs", StaticFiles(directory=model_artifacts_dir), name="training_runs")
+    app.mount("/model-artifacts", StaticFiles(directory=model_artifacts_dir), name="model_artifacts")
 
     @app.get("/health", tags=["Health"])
     async def health_check():

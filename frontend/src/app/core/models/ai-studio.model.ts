@@ -67,3 +67,130 @@ export interface PlaygroundResult {
   demo_mode?: boolean;
   demo_message?: string | null;
 }
+
+// ── Phase 2.1: Annotation editor ─────────────────────────────────────────
+export interface BBoxAnnotation {
+  class_id: number;
+  class_name?: string | null;
+  bbox: [number, number, number, number]; // normalized [x, y, w, h]
+  confidence?: number | null;
+}
+
+export interface AnnotationUpdateRequest {
+  annotations: BBoxAnnotation[];
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface AnnotationResponse {
+  id: string;
+  dataset_id: string;
+  file_path: string;
+  annotations: Record<string, unknown> | null;
+  width: number | null;
+  height: number | null;
+}
+
+// ── Phase 2.7: Dataset health ────────────────────────────────────────────
+export interface DatasetClassCount {
+  class_name: string;
+  count: number;
+}
+
+export interface DatasetStatsResponse {
+  total_images: number;
+  labeled_images: number;
+  unlabeled_images: number;
+  class_distribution: DatasetClassCount[];
+  train_count: number;
+  val_count: number;
+  test_count: number;
+  warnings: string[];
+}
+
+// ── Phase 1.2: Model evaluations ─────────────────────────────────────────
+export interface ModelEvaluationResponse {
+  id: string;
+  company_id: string;
+  ai_model_id: string;
+  training_job_id: string | null;
+  dataset_id: string | null;
+  dataset_version_id: string | null;
+  split: string;
+  status: string;
+  metrics: Record<string, unknown> | null;
+  per_class: Record<string, { AP50?: number | null; AP50_95?: number | null; precision?: number | null; recall?: number | null; support?: number | null }> | null;
+  confusion_matrix: { matrix?: number[][] } | number[][] | null;
+  class_names: { names?: string[] } | string[] | null;
+  artifact_dir: string | null;
+  notes: string | null;
+  error_message: string | null;
+  evaluator_user_id: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+// ── Phase 1.3: Event feedback ────────────────────────────────────────────
+export type EventVerdict =
+  | 'true_positive'
+  | 'false_positive'
+  | 'true_negative'
+  | 'false_negative'
+  | 'needs_correction';
+
+export interface EventFeedbackCreate {
+  verdict: EventVerdict;
+  corrected_labels?: Array<{ label: string; bbox: number[] }>;
+  notes?: string;
+}
+
+export interface EventFeedbackResponse {
+  id: string;
+  company_id: string;
+  event_id: string;
+  reviewer_user_id: string | null;
+  verdict: string;
+  corrected_labels: { items?: Array<{ label: string; bbox: number[] }> } | null;
+  notes: string | null;
+  sent_to_dataset_id: string | null;
+  created_at: string;
+}
+
+// ── Phase 1.4: Drift alerts ──────────────────────────────────────────────
+export interface DriftAlertResponse {
+  id: string;
+  company_id: string;
+  pipeline_id: string | null;
+  camera_id: string | null;
+  ai_model_id: string | null;
+  alert_type: string;
+  metric: string | null;
+  baseline_value: number | null;
+  current_value: number | null;
+  kl_divergence: number | null;
+  severity: string;
+  status: string;
+  detail: Record<string, unknown> | null;
+  created_at: string;
+}
+
+// ── Phase 3.8: Auto-label ────────────────────────────────────────────────
+export interface AutoLabelJobResponse {
+  job_id: string;
+  status: string;
+  queued: number;
+}
+
+// ── Phase 2.6: Save-to-dataset ───────────────────────────────────────────
+export interface SaveToDatasetRequest {
+  source_path: string;
+  label?: string | null;
+  suggested_annotations?: BBoxAnnotation[];
+}
+
+export interface SaveToDatasetResponse {
+  dataset_id: string;
+  image_id: string;
+  file_path: string;
+}

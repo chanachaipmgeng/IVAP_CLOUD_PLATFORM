@@ -5,6 +5,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule, MatTabChangeEvent } from '@angular/material/tabs';
+import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin, Observable, Subject } from 'rxjs';
 import { WebcamImage, WebcamModule } from 'ngx-webcam';
@@ -12,10 +13,15 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { AIModelResponse, PlaygroundResult } from '../../../core/models';
+import { AIModelResponse, BBoxAnnotation, PlaygroundResult } from '../../../core/models';
 import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
 import { MediaStreamKind } from '../../../core/models/media-stream-kind';
 import { MediaPlayerComponent } from '../../../shared/components/media-player/media-player.component';
+import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import {
+  SaveToDatasetDialogComponent,
+  SaveToDatasetDialogData,
+} from '../../../shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';
 
@@ -45,6 +51,7 @@ export class PlaygroundComponent implements OnInit {
   private authService = inject(AuthService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  private dialog = inject(MatDialog);
 
   inputTab = signal<PlaygroundInputTab>('image');
   selectedFile = signal<File | null>(null);
@@ -60,6 +67,30 @@ export class PlaygroundComponent implements OnInit {
   /** Resolve `/playground/...` for ng serve + Docker (same pattern as snapshots/clips). */
   playgroundResultImageUrl(url: string | null | undefined): string | null {
     return resolveApiMediaUrl(url);
+  }
+
+  /**
+   * Phase 2.6 — open the shared "Save to dataset" dialog with the playground
+   * result as source. Detections are forwarded as ``suggested_annotations``
+   * so the user can fine-tune via the annotation editor afterwards.
+   */
+  saveResultToDataset(r: PlaygroundResult): void {
+    if (!r.annotated_image_url) return;
+    const suggested: BBoxAnnotation[] = (r.detections || [])
+      .filter((d) => Array.isArray(d.bbox) && d.bbox.length === 4)
+      .map((d, i) => ({
+        class_id: i,
+        class_name: String(d.label ?? `object_${i}`),
+        bbox: (d.bbox as number[]).slice(0, 4) as [number, number, number, number],
+        confidence: typeof d.confidence === 'number' ? d.confidence : null,
+      }));
+    const data: SaveToDatasetDialogData = {
+      sourcePath: r.annotated_image_url,
+      defaultLabel: this.algorithm(),
+      suggestedAnnotations: suggested,
+      sourceKind: 'playground',
+    };
+    this.dialog.open(SaveToDatasetDialogComponent, { ...APP_DIALOG_DEFAULTS, data });
   }
 
   webcamImage = signal<WebcamImage | null>(null);

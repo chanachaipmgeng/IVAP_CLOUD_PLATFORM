@@ -1,21 +1,31 @@
 import asyncio
 import io
+import json
+import logging
 import os
 import re
 import shutil
 import stat
 import uuid as uuid_mod
 import zipfile
+from collections import Counter
 from functools import partial
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select
+import redis.asyncio as aioredis
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from datetime import datetime, timezone
+
 from app.core.exceptions import BadRequestException, NotFoundException
-from app.models.ai_studio import Dataset, DatasetImage
+from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion
+from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import DatasetCreate
+
+logger = logging.getLogger(__name__)
 
 DATASETS_DIR = os.environ.get("DATASETS_DIR", "/app/datasets")
 DATASET_ZIP_MAX_BYTES = int(os.environ.get("DATASET_ZIP_MAX_BYTES", str(500 * 1024 * 1024)))
@@ -252,27 +262,558 @@ def extract_yolo_zip_bytes(storage_root: str, raw: bytes) -> int:
 
 
 async def add_yolo_zip_to_dataset(
-    db: AsyncSession, dataset_id: UUID, company_id: UUID | None, file_bytes: bytes
+    db: AsyncSession,
+    dataset_id: UUID,
+    company_id: UUID | None,
+    file_bytes: bytes,
+    *,
+    snapshot: bool = True,
+    created_by: UUID | None = None,
 ) -> tuple[int, int]:
-    """Replace dataset storage with ZIP contents; clear DatasetImage rows. Returns (files_written, image_count)."""
+    """Replace dataset storage with ZIP contents; clear DatasetImage rows.
+
+    When ``snapshot=True`` (default) the extracted contents are written into
+    a fresh immutable subfolder ``<storage>/versions/v_<ts>/`` and a
+    ``DatasetVersion`` row is recorded. ``dataset.storage_path`` keeps its
+    legacy root so existing consumers continue to find files via the same
+    layout — we copy/link the newest version into the root tree on first
+    snapshot for backwards compatibility.
+
+    Returns ``(files_written, image_count)``.
+    """
     dataset = await get_dataset(db, dataset_id, company_id)
     root = dataset.storage_path
     if not root:
         raise BadRequestException(detail="Dataset has no storage path")
 
     loop = asyncio.get_running_loop()
+
+    if snapshot:
+        # Phase 3.6 — write into immutable ``versions/v_<ts>/`` subfolder.
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+        version_label = f"v_{ts}"
+        version_root = os.path.abspath(os.path.join(root, "versions", version_label))
+        os.makedirs(version_root, exist_ok=True)
+    else:
+        version_root = os.path.abspath(root)
+        version_label = ""
+
     try:
         n_files = await loop.run_in_executor(
-            None, partial(extract_yolo_zip_bytes, root, file_bytes)
+            None, partial(extract_yolo_zip_bytes, version_root, file_bytes)
         )
     except BadRequestException:
         raise
     except zipfile.BadZipFile:
         raise BadRequestException(detail="Corrupt ZIP archive") from None
 
+    image_count = _count_images_under(version_root)
+
+    if snapshot:
+        # Mirror latest version contents into the legacy root so training jobs
+        # that don't know about versions still see the newest data.
+        _refresh_root_from_version(os.path.abspath(root), version_root)
+        version_row = DatasetVersion(
+            dataset_id=dataset.id,
+            version_label=version_label,
+            storage_path=version_root,
+            image_count=image_count,
+            manifest={"source": "yolo_zip", "files": n_files},
+            created_by=created_by,
+        )
+        db.add(version_row)
+
     await db.execute(delete(DatasetImage).where(DatasetImage.dataset_id == dataset_id))
-    dataset.image_count = _count_images_under(os.path.abspath(root))
+    dataset.image_count = image_count
     dataset.status = "ready"
     await db.flush()
     await db.refresh(dataset)
     return n_files, dataset.image_count
+
+
+def _refresh_root_from_version(root_abs: str, version_root: str) -> None:
+    """Replace ``root_abs`` (excluding ``versions/``) with contents from ``version_root``."""
+    if not os.path.isdir(root_abs):
+        return
+    try:
+        for entry in os.listdir(root_abs):
+            if entry == "versions":
+                continue
+            target = os.path.join(root_abs, entry)
+            if os.path.isdir(target):
+                shutil.rmtree(target, ignore_errors=True)
+            else:
+                try:
+                    os.unlink(target)
+                except OSError:
+                    pass
+        for entry in os.listdir(version_root):
+            src = os.path.join(version_root, entry)
+            dst = os.path.join(root_abs, entry)
+            if os.path.isdir(src):
+                shutil.copytree(src, dst, dirs_exist_ok=True)
+            else:
+                shutil.copy2(src, dst)
+    except OSError:
+        logger.exception("Failed to refresh dataset root from version %s", version_root)
+
+
+async def list_dataset_versions(
+    db: AsyncSession, dataset_id: UUID, company_id: UUID | None
+) -> list[DatasetVersion]:
+    """Return immutable dataset snapshots ordered newest-first."""
+    dataset = await get_dataset(db, dataset_id, company_id)
+    stmt = (
+        select(DatasetVersion)
+        .where(DatasetVersion.dataset_id == dataset.id)
+        .order_by(DatasetVersion.created_at.desc())
+    )
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+# ── Phase 2.1: Annotation editor ───────────────────────────────────────────
+
+
+def _write_yolo_label_file(image_path: str, annotations: list[dict[str, Any]]) -> None:
+    """Write YOLO ``.txt`` mirror next to the image (best-effort)."""
+    if not image_path:
+        return
+    txt_path = os.path.splitext(image_path)[0] + ".txt"
+    lines: list[str] = []
+    for ann in annotations:
+        try:
+            cid = int(ann.get("class_id"))
+        except (TypeError, ValueError):
+            continue
+        bbox = ann.get("bbox")
+        if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+            continue
+        # bbox here is normalized (x, y, w, h) — already in YOLO format
+        x, y, w, h = [float(v) for v in bbox]
+        # Convert (x, y, w, h) to (cx, cy, w, h) if x/y look like top-left
+        # Convention: API expects [x, y, w, h] with x/y as top-left normalized.
+        cx = max(0.0, min(1.0, x + w / 2.0))
+        cy = max(0.0, min(1.0, y + h / 2.0))
+        cw = max(0.0, min(1.0, w))
+        ch = max(0.0, min(1.0, h))
+        lines.append(f"{cid} {cx:.6f} {cy:.6f} {cw:.6f} {ch:.6f}")
+
+    try:
+        os.makedirs(os.path.dirname(txt_path) or ".", exist_ok=True)
+        with open(txt_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+    except OSError:
+        logger.exception("Failed to write YOLO label file %s", txt_path)
+
+
+async def update_image_annotations(
+    db: AsyncSession,
+    *,
+    image_id: UUID,
+    company_id: UUID | None,
+    annotations: list[dict[str, Any]],
+    width: int | None = None,
+    height: int | None = None,
+) -> DatasetImage:
+    stmt = (
+        select(DatasetImage)
+        .options(selectinload(DatasetImage.dataset))
+        .where(DatasetImage.id == image_id)
+    )
+    img = (await db.execute(stmt)).scalar_one_or_none()
+    if img is None:
+        raise NotFoundException(detail="dataset_image_not_found")
+    if company_id is not None and img.dataset is not None and img.dataset.company_id != company_id:
+        raise NotFoundException(detail="dataset_image_not_found")
+
+    img.annotations = {
+        "manual": True,
+        "labels": [
+            {"class_id": a.get("class_id"), "class_name": a.get("class_name")}
+            for a in annotations
+        ],
+        "bboxes": annotations,
+    }
+    if width is not None:
+        img.width = int(width)
+    if height is not None:
+        img.height = int(height)
+
+    # Mirror to YOLO .txt
+    _write_yolo_label_file(img.file_path, annotations)
+
+    await db.commit()
+    await db.refresh(img)
+    return img
+
+
+# ── Phase 2.7: Dataset health stats ────────────────────────────────────────
+
+
+def _count_split_under(root: str, split_name: str) -> int:
+    """Count images under <root>/<split_name>/ (Roboflow / YOLO layout)."""
+    base = os.path.join(root, split_name)
+    if not os.path.isdir(base):
+        return 0
+    n = 0
+    for dirpath, _, filenames in os.walk(base):
+        if "__MACOSX" in dirpath.replace("\\", "/"):
+            continue
+        for fn in filenames:
+            ext = os.path.splitext(fn)[1].lower()
+            if ext in IMAGE_EXTS:
+                n += 1
+    return n
+
+
+def _class_distribution_under(root: str) -> Counter:
+    """Walk YOLO label .txt files, return Counter{class_id: count}."""
+    out: Counter = Counter()
+    for dirpath, _, filenames in os.walk(root):
+        if "__MACOSX" in dirpath.replace("\\", "/"):
+            continue
+        for fn in filenames:
+            if not fn.endswith(".txt") or fn in ("data.yaml", "README.txt"):
+                continue
+            path = os.path.join(dirpath, fn)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    for line in fh:
+                        parts = line.strip().split()
+                        if len(parts) < 5:
+                            continue
+                        try:
+                            cid = int(parts[0])
+                        except ValueError:
+                            continue
+                        out[cid] += 1
+            except OSError:
+                continue
+    return out
+
+
+def _read_class_names(root: str) -> list[str]:
+    """Look at data.yaml ``names`` for human-readable class labels."""
+    for dirpath, _, filenames in os.walk(root):
+        if "__MACOSX" in dirpath.replace("\\", "/"):
+            continue
+        if "data.yaml" in filenames:
+            try:
+                with open(os.path.join(dirpath, "data.yaml"), encoding="utf-8") as f:
+                    text = f.read()
+            except OSError:
+                continue
+            # Parse `names: [...]` or `names:` block
+            m = re.search(r"^names:\s*\[(.+?)\]", text, re.MULTILINE | re.DOTALL)
+            if m:
+                items = [s.strip().strip("'").strip('"') for s in m.group(1).split(",")]
+                return [s for s in items if s]
+            m2 = re.search(r"^names:\s*\n((?:\s+-\s+.+\n?)+)", text, re.MULTILINE)
+            if m2:
+                lines = m2.group(1).splitlines()
+                return [ln.split("-", 1)[1].strip().strip("'").strip('"') for ln in lines if "-" in ln]
+    return []
+
+
+async def get_dataset_stats(
+    db: AsyncSession, dataset_id: UUID, company_id: UUID | None
+) -> dict[str, Any]:
+    dataset = await get_dataset(db, dataset_id, company_id)
+
+    # Total + labeled count from DB
+    total_db = await db.scalar(
+        select(func.count(DatasetImage.id)).where(DatasetImage.dataset_id == dataset_id)
+    ) or 0
+    labeled_db = await db.scalar(
+        select(func.count(DatasetImage.id))
+        .where(
+            DatasetImage.dataset_id == dataset_id,
+            DatasetImage.annotations.isnot(None),
+        )
+    ) or 0
+
+    root = os.path.abspath(dataset.storage_path) if dataset.storage_path else ""
+    train_n = val_n = test_n = 0
+    class_dist: list[dict[str, Any]] = []
+    warnings: list[str] = []
+
+    if root and os.path.isdir(root):
+        train_n = _count_split_under(root, "train")
+        val_n = _count_split_under(root, "valid") or _count_split_under(root, "val")
+        test_n = _count_split_under(root, "test")
+        names = _read_class_names(root)
+        dist = _class_distribution_under(root)
+        for cid, cnt in sorted(dist.items()):
+            name = names[cid] if 0 <= cid < len(names) else f"class_{cid}"
+            class_dist.append({"class_name": name, "count": int(cnt)})
+
+        # Warnings
+        for entry in class_dist:
+            if entry["count"] < 50:
+                warnings.append(
+                    f"Class '{entry['class_name']}' has only {entry['count']} samples (< 50 recommended)"
+                )
+        # File-system disk total
+        fs_total = _count_images_under(root)
+        if fs_total != int(total_db):
+            warnings.append(
+                f"DB image_count ({total_db}) does not match files on disk ({fs_total})"
+            )
+
+    if val_n == 0 and train_n > 0:
+        warnings.append("No validation split — training cannot compute mAP without 'valid' set")
+
+    return {
+        "total_images": int(total_db) or _count_images_under(root) if root else int(total_db),
+        "labeled_images": int(labeled_db),
+        "unlabeled_images": max(0, int(total_db) - int(labeled_db)),
+        "class_distribution": class_dist,
+        "train_count": train_n,
+        "val_count": val_n,
+        "test_count": test_n,
+        "warnings": warnings,
+    }
+
+
+# ── Phase 3.8: Auto-label queue ────────────────────────────────────────────
+
+
+AUTO_LABEL_QUEUE_KEY = "ai_vision:auto_label_queue"
+
+
+# ── Phase 2.6: Save-to-dataset shortcuts ─────────────────────────────────
+
+
+async def copy_external_image_into_dataset(
+    db: AsyncSession,
+    *,
+    dataset_id: UUID,
+    company_id: UUID | None,
+    source_path: str,
+    label: str | None = None,
+    suggested_annotations: list[dict[str, Any]] | None = None,
+) -> DatasetImage:
+    """Copy an existing file on disk into the dataset's ``images/`` folder.
+
+    ``source_path`` is resolved relative to known mount roots
+    (``snapshots``, ``clips``, ``playground``) when given as URL-style
+    ``/snapshots/...``; absolute filesystem paths are accepted as-is.
+    """
+    dataset = await get_dataset(db, dataset_id, company_id)
+
+    if source_path.startswith(("/snapshots/", "/clips/", "/playground/")):
+        # Map URL → on-disk path. ``/snapshots/foo.jpg`` lives at ``/app/snapshots/foo.jpg``.
+        rel = source_path.lstrip("/")
+        candidates = [os.path.join("/app", rel)]
+    else:
+        candidates = [source_path]
+
+    src_resolved = next((p for p in candidates if p and os.path.isfile(p)), None)
+    if src_resolved is None:
+        raise BadRequestException(detail=f"source_path_not_found:{source_path}")
+
+    images_dir = os.path.join(dataset.storage_path or DATASETS_DIR, "images")
+    os.makedirs(images_dir, exist_ok=True)
+    ext = os.path.splitext(src_resolved)[1].lower() or ".jpg"
+    if ext not in IMAGE_EXTS:
+        ext = ".jpg"
+    filename = f"{uuid_mod.uuid4().hex[:12]}{ext}"
+    dest = os.path.join(images_dir, filename)
+
+    try:
+        shutil.copy2(src_resolved, dest)
+    except OSError as exc:
+        raise BadRequestException(detail=f"copy_failed:{exc}") from exc
+
+    annotations: dict[str, Any] | None = None
+    if suggested_annotations:
+        # Mirror to YOLO .txt as well
+        _write_yolo_label_file(dest, suggested_annotations)
+        annotations = {
+            "auto": True,
+            "source": "save_to_dataset",
+            "bboxes": suggested_annotations,
+        }
+
+    img = DatasetImage(
+        dataset_id=dataset.id,
+        file_path=dest,
+        label=label,
+        annotations=annotations,
+    )
+    db.add(img)
+    dataset.image_count = (dataset.image_count or 0) + 1
+    await db.commit()
+    await db.refresh(img)
+    return img
+
+
+async def import_dataset_format(
+    db: AsyncSession,
+    *,
+    dataset_id: UUID,
+    company_id: UUID | None,
+    format_name: str,
+    file_bytes: bytes,
+) -> dict[str, Any]:
+    """Phase 3.8 — convert ``file_bytes`` (COCO / VOC / labelme / CVAT) to YOLO
+    annotations and write them into the dataset.
+
+    Images themselves are NOT extracted from the archive — callers usually
+    upload the images via the regular ``/dataset-images`` endpoint or YOLO ZIP
+    first, then attach annotations afterwards. We match annotation rows to
+    existing ``DatasetImage`` rows by *basename* so naming conventions across
+    formats line up.
+    """
+    from app.services.dataset_format_converters import convert_to_yolo
+
+    if format_name.lower().strip() not in {"coco", "voc", "labelme", "cvat"}:
+        raise BadRequestException(detail="unsupported_import_format")
+
+    dataset = await get_dataset(db, dataset_id, company_id)
+    try:
+        result = convert_to_yolo(format_name, file_bytes)
+    except (ValueError, json.JSONDecodeError, zipfile.BadZipFile) as exc:
+        raise BadRequestException(detail=f"convert_failed:{exc}") from exc
+
+    by_basename: dict[str, DatasetImage] = {}
+    images = await db.execute(
+        select(DatasetImage).where(DatasetImage.dataset_id == dataset.id)
+    )
+    for img in images.scalars().all():
+        base = os.path.basename(img.file_path or "").lower()
+        if base:
+            by_basename[base] = img
+
+    matched = 0
+    for entry in result.images:
+        base = os.path.basename(entry.image_relpath or "").lower()
+        if not base:
+            continue
+        img = by_basename.get(base)
+        if img is None:
+            continue
+        img.annotations = {
+            "manual": False,
+            "source": f"import_{format_name.lower()}",
+            "bboxes": entry.annotations,
+        }
+        if entry.width:
+            img.width = entry.width
+        if entry.height:
+            img.height = entry.height
+        if img.file_path and entry.annotations:
+            _write_yolo_label_file(img.file_path, entry.annotations)
+        matched += 1
+
+    await db.commit()
+    return {
+        "format": format_name,
+        "matched_images": matched,
+        "unmatched_images": len(result.images) - matched,
+        "classes": result.classes,
+    }
+
+
+async def export_dataset_format(
+    db: AsyncSession,
+    *,
+    dataset_id: UUID,
+    company_id: UUID | None,
+    format_name: str,
+) -> tuple[bytes, str, str]:
+    """Phase 3.8 — export YOLO annotations for ``dataset_id`` into the
+    requested format. Returns ``(bytes, mime, filename)``.
+    """
+    from app.services.dataset_format_converters import (
+        ConvertedAnnotation,
+        convert_from_yolo,
+    )
+
+    if format_name.lower().strip() not in {"coco", "voc"}:
+        raise BadRequestException(detail="unsupported_export_format")
+
+    dataset = await get_dataset(db, dataset_id, company_id)
+    rows = await db.execute(
+        select(DatasetImage).where(DatasetImage.dataset_id == dataset.id)
+    )
+    images: list[ConvertedAnnotation] = []
+    classes: list[str] = []
+    cls_idx: dict[str, int] = {}
+    for img in rows.scalars().all():
+        anns_payload = (img.annotations or {}).get("bboxes") if img.annotations else []
+        normalized: list[dict] = []
+        for ann in anns_payload or []:
+            label = str(ann.get("label") or ann.get("class_id") or "")
+            if label and label not in cls_idx:
+                cls_idx[label] = len(classes)
+                classes.append(label)
+            normalized.append(
+                {
+                    "class_id": cls_idx.get(label, int(ann.get("class_id") or 0)),
+                    "label": label,
+                    "bbox": ann.get("bbox") or [],
+                }
+            )
+        images.append(
+            ConvertedAnnotation(
+                image_relpath=os.path.basename(img.file_path or ""),
+                annotations=normalized,
+                width=img.width,
+                height=img.height,
+            )
+        )
+
+    body, mime = convert_from_yolo(format_name, images, classes)
+    ext = "json" if format_name.lower() == "coco" else "zip"
+    return body, mime, f"{dataset.name or 'dataset'}_{format_name}.{ext}"
+
+
+async def queue_auto_label(
+    db: AsyncSession,
+    *,
+    dataset_id: UUID,
+    company_id: UUID | None,
+    ai_model_id: UUID,
+    confidence_threshold: float = 0.35,
+    redis: aioredis.Redis | None = None,
+) -> dict[str, Any]:
+    dataset = await get_dataset(db, dataset_id, company_id)
+
+    model = await db.scalar(
+        select(AIModel).where(AIModel.id == ai_model_id)
+    )
+    if model is None:
+        raise BadRequestException(detail="ai_model_not_found")
+    if company_id is not None and model.company_id != company_id:
+        raise BadRequestException(detail="ai_model_not_in_tenant")
+    if not model.file_path:
+        raise BadRequestException(detail="ai_model_has_no_file_path")
+
+    pending_count = await db.scalar(
+        select(func.count(DatasetImage.id))
+        .where(
+            DatasetImage.dataset_id == dataset_id,
+            DatasetImage.annotations.is_(None),
+        )
+    ) or 0
+
+    job_id = uuid_mod.uuid4().hex
+    payload = {
+        "action": "auto_label",
+        "job_id": job_id,
+        "dataset_id": str(dataset_id),
+        "company_id": str(company_id) if company_id else None,
+        "ai_model_id": str(ai_model_id),
+        "model_path": model.file_path,
+        "model_type": model.model_type,
+        "confidence_threshold": float(confidence_threshold),
+    }
+    if redis is not None:
+        try:
+            await redis.rpush(AUTO_LABEL_QUEUE_KEY, json.dumps(payload))
+        except Exception:
+            logger.exception("Failed to enqueue auto-label job for dataset %s", dataset_id)
+
+    return {"job_id": job_id, "status": "queued", "queued": int(pending_count)}

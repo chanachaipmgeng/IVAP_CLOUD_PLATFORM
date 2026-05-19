@@ -6,6 +6,7 @@ import numpy as np
 from worker.models.face_recognizer import FaceRecognizer
 from worker.models.yolo_detector import YOLODetector
 from worker import triton_client
+from worker import metrics as worker_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -72,51 +73,74 @@ class InferenceBatcher:
             model = batch[0][2]
             frames = [item[0] for item in batch]
             config = batch[0][3]
-            
-            if isinstance(model, YOLODetector):
-                pred_conf = config.get("confidence")
-                if pred_conf is None:
-                    pred_conf = config.get("confidence_threshold")
-                pred_iou = config.get("nms_threshold")
 
-                # Feature flag: ส่ง batch ให้ Triton เมื่อเปิด — มี dynamic batching
-                # ระดับ engine ที่แชร์ระหว่าง worker ทุกตัว (Phase 4 plan)
-                if triton_client.is_triton_enabled():
-                    triton_results = await triton_client.predict_yolo(
-                        frames,
-                        conf_threshold=float(pred_conf or 0.25),
-                        iou_threshold=float(pred_iou or 0.45),
-                    )
-                    if any(triton_results):
-                        batch_results = triton_results
+            # Determine model_type label for Prometheus
+            if isinstance(model, YOLODetector):
+                m_type = "yolo"
+            elif isinstance(model, FaceRecognizer):
+                m_type = "insightface"
+            else:
+                m_type = type(model).__name__.lower() if model is not None else "unknown"
+            backend = "triton" if (isinstance(model, YOLODetector) and triton_client.is_triton_enabled()) else "local"
+
+            worker_metrics.ai_inference_batch_size.labels(model_code=model_code).observe(len(frames))
+
+            t0 = time.monotonic()
+            try:
+                if isinstance(model, YOLODetector):
+                    pred_conf = config.get("confidence")
+                    if pred_conf is None:
+                        pred_conf = config.get("confidence_threshold")
+                    pred_iou = config.get("nms_threshold")
+
+                    # Feature flag: ส่ง batch ให้ Triton เมื่อเปิด — มี dynamic batching
+                    # ระดับ engine ที่แชร์ระหว่าง worker ทุกตัว (Phase 4 plan)
+                    if triton_client.is_triton_enabled():
+                        triton_results = await triton_client.predict_yolo(
+                            frames,
+                            conf_threshold=float(pred_conf or 0.25),
+                            iou_threshold=float(pred_iou or 0.45),
+                        )
+                        if any(triton_results):
+                            batch_results = triton_results
+                        else:
+                            # Triton fallback (server down / model missing) — กลับไปใช้ local
+                            backend = "local_fallback"
+                            batch_results = await asyncio.to_thread(
+                                model.predict_batch, frames, conf=pred_conf, iou=pred_iou
+                            )
                     else:
-                        # Triton fallback (server down / model missing) — กลับไปใช้ local
                         batch_results = await asyncio.to_thread(
                             model.predict_batch, frames, conf=pred_conf, iou=pred_iou
                         )
+                elif isinstance(model, FaceRecognizer) or hasattr(model, "predict_batch"):
+                    # ส่งทั้ง batch เข้า predict_batch ใน thread เดียว — ลด overhead
+                    # ของการ schedule async-to-thread รายเฟรม (เร็วขึ้น ~20–40%
+                    # บนสตรีมใบหน้าหลาย pipeline พร้อมกัน)
+                    batch_results = await asyncio.to_thread(model.predict_batch, frames)
                 else:
-                    batch_results = await asyncio.to_thread(
-                        model.predict_batch, frames, conf=pred_conf, iou=pred_iou
-                    )
-            elif isinstance(model, FaceRecognizer) or hasattr(model, "predict_batch"):
-                # ส่งทั้ง batch เข้า predict_batch ใน thread เดียว — ลด overhead
-                # ของการ schedule async-to-thread รายเฟรม (เร็วขึ้น ~20–40%
-                # บนสตรีมใบหน้าหลาย pipeline พร้อมกัน)
-                batch_results = await asyncio.to_thread(model.predict_batch, frames)
-            else:
-                batch_results = []
-                for frame in frames:
-                    res = await asyncio.to_thread(model.predict, frame)
-                    batch_results.append(res)
-                    
+                    batch_results = []
+                    for frame in frames:
+                        res = await asyncio.to_thread(model.predict, frame)
+                        batch_results.append(res)
+            finally:
+                worker_metrics.ai_inference_duration.labels(
+                    model_code=model_code, model_type=m_type, backend=backend
+                ).observe(time.monotonic() - t0)
+
             for i, result in enumerate(batch_results):
                 for d in result:
                     d["algorithm_code"] = model_code
+                # Detection counters + confidence histogram
+                worker_metrics.record_detections(model_code, result)
                 if not batch[i][1].done():
                     batch[i][1].set_result(result)
-                    
+
         except Exception as e:
             logger.exception("Batch prediction error for %s", model_code)
+            worker_metrics.ai_inference_errors.labels(
+                model_code=model_code, error_type=type(e).__name__
+            ).inc()
             for item in batch:
                 if not item[1].done():
                     item[1].set_exception(e)

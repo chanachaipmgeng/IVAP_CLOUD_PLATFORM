@@ -24,6 +24,11 @@ class WorkerSettings(BaseSettings):
     # Comma-separated warmup after Redis connect (run worker without Compose: still defaults both)
     WORKER_MODEL_WARMUP: str = "insightface"
 
+    # Prometheus exporter port for worker (inference + training share port; training worker uses METRICS_PORT_TRAINING)
+    METRICS_PORT: int = 9100
+    METRICS_PORT_TRAINING: int = 9101
+    ENABLE_METRICS_EXPORTER: bool = True
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

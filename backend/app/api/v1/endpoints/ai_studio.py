@@ -1,6 +1,8 @@
+import json
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
+from fastapi.responses import Response
 
 from app.core.dependencies import (
     CurrentUser,
@@ -14,15 +16,25 @@ from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
 from app.models.user import User
 from app.schemas.ai_studio_schema import (
+    AnnotationResponse,
+    AnnotationUpdateRequest,
+    AutoLabelJobResponse,
+    AutoLabelRequest,
     DatasetCreate,
     DatasetDetailResponse,
     DatasetResponse,
+    DatasetStatsResponse,
+    DatasetVersionResponse,
     DatasetZipUploadResponse,
     PlaygroundResult,
+    PromoteTrainingJobRequest,
+    SaveToDatasetRequest,
+    SaveToDatasetResponse,
     TrainingJobCreate,
     TrainingJobResponse,
 )
-from app.services import ai_studio_service, dataset_service
+from app.schemas.vision_schema import AIModelResponse
+from app.services import ai_studio_service, dataset_format_converters, dataset_service
 
 router = APIRouter(
     prefix="/ai-studio",
@@ -145,9 +157,89 @@ async def upload_dataset_yolo_zip(
     resolved = _resolve(current_user, company_id)
     raw = await file.read()
     extracted, image_count = await dataset_service.add_yolo_zip_to_dataset(
-        db, dataset_id, resolved, raw
+        db, dataset_id, resolved, raw, created_by=current_user.id
     )
-    return DatasetZipUploadResponse(extracted_files=extracted, image_count=image_count)
+    versions = await dataset_service.list_dataset_versions(db, dataset_id, resolved)
+    latest = versions[0] if versions else None
+    return DatasetZipUploadResponse(
+        extracted_files=extracted,
+        image_count=image_count,
+        version_id=latest.id if latest else None,
+        version_label=latest.version_label if latest else None,
+    )
+
+
+@router.get(
+    "/datasets/{dataset_id}/versions",
+    response_model=list[DatasetVersionResponse],
+)
+async def list_dataset_versions(
+    dataset_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin", "user")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Phase 3.6 — list immutable dataset snapshots."""
+    resolved = _resolve(current_user, company_id)
+    versions = await dataset_service.list_dataset_versions(db, dataset_id, resolved)
+    return [DatasetVersionResponse.model_validate(v) for v in versions]
+
+
+# ── Phase 3.8 — Dataset format converters ──────────────────────────────────
+
+
+@router.post("/datasets/{dataset_id}/import")
+async def import_dataset_format(
+    dataset_id: UUID,
+    db: DBSession,
+    format: str = Query(..., description="coco | voc | labelme | cvat"),
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+    file: UploadFile = File(...),
+):
+    """Import annotations from a third-party format into an existing dataset."""
+    resolved = _resolve(current_user, company_id)
+    raw = await file.read()
+    if not raw:
+        raise BadRequestException(detail="empty_upload")
+    return await dataset_service.import_dataset_format(
+        db,
+        dataset_id=dataset_id,
+        company_id=resolved,
+        format_name=format,
+        file_bytes=raw,
+    )
+
+
+@router.get("/datasets/{dataset_id}/export")
+async def export_dataset_format(
+    dataset_id: UUID,
+    db: DBSession,
+    format: str = Query(..., description="coco | voc"),
+    current_user: User = Depends(require_role("superadmin", "company_admin", "user")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Export dataset annotations in the requested format."""
+    resolved = _resolve(current_user, company_id)
+    body, mime, filename = await dataset_service.export_dataset_format(
+        db,
+        dataset_id=dataset_id,
+        company_id=resolved,
+        format_name=format,
+    )
+    return Response(
+        content=body,
+        media_type=mime,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/datasets/import/formats")
+async def list_supported_import_formats() -> dict:
+    return {
+        "import": sorted(dataset_format_converters.SUPPORTED_IMPORT_FORMATS),
+        "export": sorted(dataset_format_converters.SUPPORTED_EXPORT_FORMATS),
+    }
 
 
 @router.delete("/datasets/{dataset_id}", status_code=204)
@@ -159,6 +251,114 @@ async def delete_dataset(
 ):
     resolved = _resolve(current_user, company_id)
     await dataset_service.delete_dataset(db, dataset_id, resolved)
+
+
+# ── Phase 2.1: Annotation editor + Phase 2.7: stats + Phase 3.8: auto-label
+
+
+@router.patch(
+    "/dataset-images/{image_id}/annotations",
+    response_model=AnnotationResponse,
+)
+async def update_dataset_image_annotations(
+    image_id: UUID,
+    body: AnnotationUpdateRequest,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Persist YOLO bbox annotations for a dataset image (Phase 2.1).
+
+    Writes JSONB into ``dataset_images.annotations`` *and* mirrors the labels
+    to a ``.txt`` next to the image on disk so the training worker can consume
+    them as-is.
+    """
+    resolved = _resolve(current_user, company_id)
+    row = await dataset_service.update_image_annotations(
+        db,
+        image_id=image_id,
+        company_id=resolved,
+        annotations=[a.model_dump() for a in body.annotations],
+        width=body.width,
+        height=body.height,
+    )
+    return AnnotationResponse.model_validate(row)
+
+
+@router.get(
+    "/datasets/{dataset_id}/stats",
+    response_model=DatasetStatsResponse,
+)
+async def get_dataset_stats(
+    dataset_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+):
+    """Class distribution + train/val/test split summary (Phase 2.7)."""
+    resolved = _resolve(current_user, company_id)
+    return await dataset_service.get_dataset_stats(db, dataset_id, resolved)
+
+
+@router.post(
+    "/datasets/{dataset_id}/save-image",
+    response_model=SaveToDatasetResponse,
+    status_code=201,
+)
+async def save_image_to_dataset(
+    dataset_id: UUID,
+    body: SaveToDatasetRequest,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Phase 2.6 — copy a snapshot/clip/playground image into a dataset.
+
+    Used by Playground → "Save to dataset", Events → "Save for training",
+    and Playback → "Save current frame" so reviewers can grow a dataset
+    from their daily reviewing workflow.
+    """
+    resolved = _resolve(current_user, company_id)
+    img = await dataset_service.copy_external_image_into_dataset(
+        db,
+        dataset_id=dataset_id,
+        company_id=resolved,
+        source_path=body.source_path,
+        label=body.label,
+        suggested_annotations=[a.model_dump() for a in body.suggested_annotations]
+        if body.suggested_annotations
+        else None,
+    )
+    return SaveToDatasetResponse(
+        dataset_id=dataset_id,
+        image_id=img.id,
+        file_path=img.file_path,
+    )
+
+
+@router.post(
+    "/datasets/{dataset_id}/auto-label",
+    response_model=AutoLabelJobResponse,
+    status_code=202,
+)
+async def queue_auto_label_job(
+    dataset_id: UUID,
+    body: AutoLabelRequest,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Queue a YOLO auto-labeling pass on un-annotated dataset images (Phase 3.8)."""
+    resolved = _resolve(current_user, company_id)
+    return await dataset_service.queue_auto_label(
+        db,
+        dataset_id=dataset_id,
+        company_id=resolved,
+        ai_model_id=body.ai_model_id,
+        confidence_threshold=body.confidence_threshold,
+        redis=redis,
+    )
 
 
 # ── Training ──
@@ -207,3 +407,55 @@ async def cancel_training_job(
 ):
     resolved = _resolve(current_user, company_id)
     return await ai_studio_service.cancel_training_job(db, job_id, resolved)
+
+
+@router.get("/train/{job_id}/progress")
+async def get_training_job_progress(
+    job_id: UUID,
+    redis: RedisClient,
+    current_user: CurrentUser,
+    db: DBSession,
+    company_id: UUID | None = Query(default=None),
+):
+    """Phase 2.2 — Latest progress snapshot for ``job_id`` from Redis cache.
+
+    Used by the Training Detail page to bootstrap the UI before subscribing to
+    the live WS log stream. Cache key is ``ai_vision:training_progress:{id}``.
+    """
+    resolved = _resolve(current_user, company_id)
+    # Tenant guard
+    await ai_studio_service.get_training_job(db, job_id, resolved)
+    key = f"ai_vision:training_progress:{job_id}"
+    raw = await redis.get(key)
+    if not raw:
+        return {"job_id": str(job_id), "progress": None, "status": None}
+    try:
+        return json.loads(raw)
+    except Exception:
+        return {"job_id": str(job_id), "raw": raw}
+
+
+@router.post("/train/{job_id}/promote", response_model=AIModelResponse, status_code=201)
+async def promote_training_job(
+    job_id: UUID,
+    body: PromoteTrainingJobRequest,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Phase 2.2 — Register the result weights as a new ``AIModel`` row.
+
+    The training worker has already copied ``best.pt`` into
+    ``MODELS_DIR/custom_<id>.pt``. This endpoint adds the catalog entry so
+    pipelines can select it (and dataset/algorithm wiring stays intact).
+    """
+    resolved = _resolve(current_user, company_id)
+    return await ai_studio_service.promote_training_job_to_ai_model(
+        db,
+        job_id=job_id,
+        company_id=resolved,
+        name=body.name,
+        model_type=body.model_type,
+        version=body.version,
+        set_active=body.set_active,
+    )

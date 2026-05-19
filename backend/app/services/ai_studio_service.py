@@ -19,6 +19,7 @@ from app.constants.playground_queue import (
 from app.core.config import get_settings
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.ai_studio import TrainingJob
+from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import TrainingJobCreate
 
 PLAYGROUND_DIR = os.environ.get("PLAYGROUND_DIR", "/app/playground")
@@ -243,3 +244,67 @@ async def cancel_training_job(
     await db.flush()
     await db.refresh(job)
     return job
+
+
+# ── Phase 2.2: Promote training job → AIModel ─────────────────────────────
+
+
+async def promote_training_job_to_ai_model(
+    db: AsyncSession,
+    *,
+    job_id: UUID,
+    company_id: UUID | None,
+    name: str,
+    model_type: str = "yolov8",
+    version: str | None = None,
+    set_active: bool = True,
+) -> AIModel:
+    """Create an :class:`AIModel` row pointing at ``job.result_model_path``.
+
+    The training worker has already copied the best weights to
+    ``MODELS_DIR/custom_<id>.pt``; this helper merely registers it in the
+    catalog so pipelines can reference it. Per ``project-overview.mdc``,
+    ``AIModel.file_path`` lives under ``/app/models_store/`` and is the same
+    path the worker sees on its bind-mounted volume.
+    """
+    job = await get_training_job(db, job_id, company_id)
+    if job.status != "completed":
+        raise BadRequestException(detail="Only completed jobs can be promoted")
+    if not job.result_model_path:
+        raise BadRequestException(detail="Training job has no result_model_path")
+    if not name or not name.strip():
+        raise BadRequestException(detail="name is required")
+
+    if company_id is None:
+        # Superadmin must pin a tenant when promoting
+        company_id = job.company_id
+
+    metrics = job.metrics or {}
+    config = {
+        "promoted_from_training_job": str(job.id),
+        "base_model": job.base_model,
+        "metrics": {
+            k: v
+            for k, v in metrics.items()
+            if isinstance(v, (int, float, str, bool))
+            and k in (
+                "metrics/mAP50(B)", "metrics/mAP50-95(B)",
+                "metrics/precision(B)", "metrics/recall(B)",
+                "mAP50", "mAP50-95", "precision", "recall",
+            )
+        },
+    }
+
+    model = AIModel(
+        company_id=company_id,
+        name=name.strip(),
+        model_type=model_type,
+        file_path=job.result_model_path,
+        version=version or f"job-{str(job.id)[:8]}",
+        config=config,
+        is_active=set_active,
+    )
+    db.add(model)
+    await db.flush()
+    await db.refresh(model)
+    return model

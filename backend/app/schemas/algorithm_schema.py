@@ -13,6 +13,7 @@ class AlgorithmCreate(BaseModel):
     model_type: str = Field(min_length=1, max_length=50)
     default_weights: str | None = None
     default_config: dict[str, Any] | None = None
+    config_schema: dict[str, Any] | None = None
     supported_events: list[str] | None = None
     icon: str | None = None
     is_builtin: bool = True
@@ -23,6 +24,7 @@ class AlgorithmUpdate(BaseModel):
     description: str | None = None
     default_weights: str | None = None
     default_config: dict[str, Any] | None = None
+    config_schema: dict[str, Any] | None = None
     supported_events: list[str] | None = None
     icon: str | None = None
     is_active: bool | None = None
@@ -37,6 +39,7 @@ class AlgorithmResponse(BaseModel):
     model_type: str
     default_weights: str | None
     default_config: dict[str, Any] | None
+    config_schema: dict[str, Any] | None = None
     supported_events: list[str] | None
     icon: str | None
     is_builtin: bool

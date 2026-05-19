@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Computed, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, Computed, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -48,6 +48,11 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     handled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # Phase 1.3 — uncertainty sampling: when worker tags a detection in 0.3-0.6
+    # confidence band, set ``needs_review=True`` for SOC reviewer queue.
+    needs_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
     )
 
     pipeline: Mapped["Pipeline"] = relationship(back_populates="events")  # noqa: F821
