@@ -151,7 +151,10 @@ class _FakeRedis:
         return self._data.get(key)
 
     async def set(self, key, value, **kw):
+        if kw.get("nx") and key in self._data:
+            return False
         self._data[key] = value
+        return True
 
     async def delete(self, *keys):
         for k in keys:

@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -19,6 +20,64 @@ EVENT_CHANNEL = "ai_vision:events"
 EVENTS_DLQ_KEY = "ai_vision:events_dlq"
 EVENTS_DLQ_DEAD_KEY = "ai_vision:events_dlq_dead"
 MAX_DLQ_ATTEMPTS = 10
+EVENT_DEDUP_PREFIX = "ai_vision:event_dedup:"
+EVENT_DEDUP_TTL_SECONDS = int(os.environ.get("EVENT_DEDUP_TTL_SECONDS", str(24 * 3600)))
+
+
+def _event_dedup_key(event_data: dict[str, Any]) -> str | None:
+    """Stable idempotency key for worker payloads (Redis + Kafka share the same JSON)."""
+    pipeline_id = event_data.get("pipeline_id")
+    timestamp = event_data.get("timestamp")
+    if not pipeline_id or not timestamp:
+        return None
+    event_type = event_data.get("event_type", "detection")
+    payload = event_data.get("payload")
+    frame_number = ""
+    if isinstance(payload, dict):
+        frame_number = payload.get("frame_number", "")
+    snapshot_url = event_data.get("snapshot_url") or ""
+    raw = f"{pipeline_id}|{timestamp}|{event_type}|{frame_number}|{snapshot_url}"
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+    return f"{EVENT_DEDUP_PREFIX}{digest}"
+
+
+async def _claim_event_processing(
+    redis_client: aioredis.Redis | None,
+    event_data: dict[str, Any],
+) -> bool:
+    """Return True when this consumer should persist/notify (first claimant wins)."""
+    if redis_client is None:
+        return True
+    key = _event_dedup_key(event_data)
+    if key is None:
+        return True
+    try:
+        claimed = await redis_client.set(
+            key,
+            b"1",
+            nx=True,
+            ex=EVENT_DEDUP_TTL_SECONDS,
+        )
+        return bool(claimed)
+    except Exception:
+        logger.exception("Event dedup claim failed (key=%s) — proceeding", key)
+        return True
+
+
+async def _release_event_dedup(
+    redis_client: aioredis.Redis | None,
+    event_data: dict[str, Any],
+) -> None:
+    """Allow DLQ retry after a failed persist (claim is taken before insert)."""
+    if redis_client is None:
+        return
+    key = _event_dedup_key(event_data)
+    if key is None:
+        return
+    try:
+        await redis_client.delete(key)
+    except Exception:
+        logger.exception("Event dedup release failed (key=%s)", key)
 
 
 def _dlq_envelope(raw_payload: str, fail_count: int) -> str:
@@ -32,12 +91,18 @@ async def _push_dlq(redis_client: aioredis.Redis, raw_payload: str, fail_count: 
         logger.exception("Failed to push event to DLQ")
 
 
-async def _try_persist_and_notify(payload_str: str) -> Literal["skip", "ok", "fail"]:
+async def _try_persist_and_notify(
+    payload_str: str,
+    redis_client: aioredis.Redis | None = None,
+) -> Literal["skip", "ok", "fail"]:
     """Parse Redis payload, persist + notify. ``fail`` = DB persist ล้มเหลว (ควร DLQ)."""
     try:
         event_data: dict[str, Any] = json.loads(payload_str)
     except json.JSONDecodeError:
         logger.warning("Invalid JSON in event payload (DLQ or channel)")
+        return "skip"
+
+    if not await _claim_event_processing(redis_client, event_data):
         return "skip"
 
     pipeline_id = event_data.get("pipeline_id")
@@ -83,6 +148,7 @@ async def _try_persist_and_notify(payload_str: str) -> Literal["skip", "ok", "fa
         except Exception:
             await db.rollback()
             logger.exception("Failed to persist event")
+            await _release_event_dedup(redis_client, event_data)
             return "fail"
 
         try:
@@ -121,6 +187,9 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                 continue
 
             if isinstance(event_type, str) and event_type.startswith("PIPELINE_"):
+                continue
+
+            if not await _claim_event_processing(redis_client, event_data):
                 continue
 
             camera_id = None
@@ -184,6 +253,8 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
         except Exception:
             await db.rollback()
             logger.exception("Failed to persist bulk events")
+            for _raw, event_data, _ in valid_events:
+                await _release_event_dedup(redis_client, event_data)
             for raw, _, _ in valid_events:
                 await _push_dlq(redis_client, raw, 0)
             for f in failed_payloads:
@@ -223,6 +294,9 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
                 last_flush = now
 
     except asyncio.CancelledError:
+        if batch:
+            await _try_persist_and_notify_batch(batch, redis_client)
+            batch.clear()
         logger.info("Event consumer cancelled")
     finally:
         await pubsub.unsubscribe(EVENT_CHANNEL)
@@ -249,7 +323,7 @@ async def consume_events_dlq(redis_client: aioredis.Redis) -> None:
                     logger.warning("Malformed DLQ envelope, dropping")
                     continue
 
-                outcome = await _try_persist_and_notify(payload_str)
+                outcome = await _try_persist_and_notify(payload_str, redis_client)
                 if outcome == "ok":
                     continue
                 if outcome == "skip":
@@ -295,11 +369,9 @@ async def start_event_consumer(redis_client: aioredis.Redis) -> asyncio.Task:
 # ── Phase 5 plan: Kafka consumer (feature-flagged) ──
 #
 # เมื่อ ENABLE_KAFKA_BROKER=1 และ aiokafka พร้อม — ระบบจะสมัครรับ event เพิ่ม
-# จาก topic ``ai_vision.events`` (กลุ่ม ``event_consumer``) คู่กับ Redis Pub/Sub
-# ตามเดิม. การมีทั้งสอง path ช่วงเปิดตัวเป็น progressive rollout:
-#   * worker ใหม่ → publish ทั้ง Redis + Kafka
-#   * API ใหม่ → consume ทั้งสอง (deduplicate ด้วย event id ในอนาคต)
-#   * ปิด Redis path ภายหลังเมื่อ Kafka เสถียร
+# จาก topic ``ai_vision.events`` (กลุ่ม ``event_consumer_kafka``) คู่กับ Redis Pub/Sub.
+# Worker publish ทั้งสองช่องทาง — API dedupe ด้วย Redis SET NX ก่อน persist
+# (``_claim_event_processing``) เพื่อไม่ให้เกิดแถวซ้ำและแจ้งเตือนซ้ำ.
 
 
 async def consume_events_kafka() -> None:
@@ -322,7 +394,7 @@ async def consume_events_kafka() -> None:
     consumer = AIOKafkaConsumer(
         kafka_broker.TOPIC_EVENTS,
         bootstrap_servers=os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092"),
-        group_id="event_consumer",
+        group_id=os.environ.get("KAFKA_EVENT_CONSUMER_GROUP_ID", "event_consumer_kafka"),
         auto_offset_reset="earliest",
         enable_auto_commit=False,
     )
@@ -332,6 +404,15 @@ async def consume_events_kafka() -> None:
     except Exception:
         logger.exception("Kafka event consumer start failed — skipping")
         return
+
+    redis_client_local: aioredis.Redis | None = None
+    try:
+        redis_client_local = aioredis.from_url(
+            os.environ.get("REDIS_URL", "redis://redis:6379/0"),
+            decode_responses=False,
+        )
+    except Exception:
+        logger.exception("Kafka consumer could not connect to Redis for dedup/DLQ")
 
     try:
         batch: list[str] = []
@@ -348,29 +429,27 @@ async def consume_events_kafka() -> None:
 
             now = time.monotonic()
             if len(batch) >= 100 or (batch and now - last_flush >= 1.0):
-                # Reuse Redis batch path — DLQ ยังคงไป Redis ตามเดิม
-                from app.db.session import AsyncSessionLocal  # noqa: F401 — for clarity
-                redis_client_local = None
                 try:
-                    redis_client_local = aioredis.from_url(
-                        os.environ.get("REDIS_URL", "redis://redis:6379/0"),
-                        decode_responses=False,
-                    )
                     await _try_persist_and_notify_batch(batch, redis_client_local)
                     await consumer.commit()
                 except Exception:
                     logger.exception("Kafka event batch processing failed")
-                finally:
-                    if redis_client_local is not None:
-                        try:
-                            await redis_client_local.aclose()  # type: ignore[attr-defined]
-                        except Exception:
-                            pass
                 batch.clear()
                 last_flush = now
     except asyncio.CancelledError:
+        if batch:
+            try:
+                await _try_persist_and_notify_batch(batch, redis_client_local)
+                await consumer.commit()
+            except Exception:
+                logger.exception("Kafka event batch flush on cancel failed")
         logger.info("Kafka event consumer cancelled")
     finally:
+        if redis_client_local is not None:
+            try:
+                await redis_client_local.aclose()  # type: ignore[attr-defined]
+            except Exception:
+                pass
         try:
             await consumer.stop()
         except Exception:
