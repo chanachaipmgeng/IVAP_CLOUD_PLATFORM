@@ -186,12 +186,53 @@
     "NAME": "ชื่อ",
     "SEARCH": "ค้นหา",
     "CONFIRM": "ยืนยัน",
-    "LOADING": "กำลังโหลด...",
+    "LOADING": "กำลังโหลด…",
     "CLOSE": "ปิด",
     "ERROR": "ข้อผิดพลาด",
+    "REFRESH": "รีเฟรช",
+    "RETRY": "ลองอีกครั้ง",
+    "BACK": "ย้อนกลับ",
+    "OPEN": "เปิด",
+    "COPY": "คัดลอก",
+    "COPIED": "คัดลอกแล้ว",
+    "VIEW": "ดู",
+    "MORE": "เพิ่มเติม",
+    "EMPTY": "ไม่พบข้อมูล",
     "THEME_LIGHT": "ธีมสว่าง",
     "THEME_DARK": "ธีมมืด",
-    "THEME_TOGGLE": "สลับธีมสว่าง / มืด"
+    "THEME_TOGGLE": "สลับธีมสว่าง / มืด",
+    "DENSITY": "ความหนาแน่น",
+    "DENSITY_COMPACT": "แน่น",
+    "DENSITY_COMFORTABLE": "ปกติ",
+    "LANGUAGE": "ภาษา"
+  },
+  "LOGIN": {
+    "HERO_TITLE_LINE1": "ขับเคลื่อนด้วย AI",
+    "HERO_TITLE_LINE2": "Video Analytics",
+    "HERO_TAGLINE": "แพลตฟอร์มเฝ้าระวังอัจฉริยะแบบเรียลไทม์",
+    "FEATURE_LIVE_TITLE": "Live RTSP Streaming",
+    "FEATURE_LIVE_SUB": "เฝ้าระวังหลายกล้องแบบเรียลไทม์",
+    "FEATURE_AI_TITLE": "เครื่องมือตรวจจับด้วย AI",
+    "FEATURE_AI_SUB": "YOLO + InsightFace บน GPU",
+    "FEATURE_FACE_TITLE": "Face Recognition",
+    "FEATURE_FACE_SUB": "ฝังเวกเตอร์ 512 มิติ",
+    "SYSTEM_ONLINE": "ระบบพร้อมใช้งาน",
+    "PLATFORM_TAG": "INTELLIGENT VIDEO ANALYTICS PLATFORM",
+    "EMAIL_LABEL": "อีเมลผู้ใช้งาน",
+    "EMAIL_PLACEHOLDER": "operator@company.com",
+    "EMAIL_INVALID": "รูปแบบอีเมลไม่ถูกต้อง",
+    "PASSWORD_LABEL": "รหัสเข้าใช้งาน",
+    "PASSWORD_PLACEHOLDER": "กรอกรหัสผ่าน",
+    "PASSWORD_MIN": "ต้องมีความยาวอย่างน้อย 8 ตัวอักษร",
+    "PASSWORD_SHOW": "แสดงรหัสผ่าน",
+    "PASSWORD_HIDE": "ซ่อนรหัสผ่าน",
+    "REMEMBER": "จดจำการเข้าใช้งาน",
+    "AUTHENTICATING": "กำลังตรวจสอบ",
+    "ACCESS_SYSTEM": "เข้าสู่ระบบ",
+    "FOOTER_SECURE": "การเชื่อมต่อปลอดภัยด้วยการเข้ารหัสตลอดเส้นทาง",
+    "BADGE_JWT": "JWT Auth",
+    "BADGE_ENCRYPTED": "เข้ารหัส",
+    "BADGE_RBAC": "RBAC"
   },
   "BREADCRUMB": {
     "ARIA": "เส้นทางนำทาง",
@@ -325,7 +366,21 @@
     "unknown": "ไม่ทราบ"
   },
   "CAMERAS": {
-    "TITLE": "กล้อง",
+    "TITLE": "กล้องวงจรปิด",
+    "SUBTITLE": "แหล่งกล้อง RTSP ที่เชื่อมต่อกับแพลตฟอร์ม",
+    "GRID_HINT": "มุมมองการ์ดจะเล่น http(s) อัตโนมัติ — RTSP แตะกรอบเพื่อเปิดผ่าน Worker — โหมดเบราว์เซอร์ต้องกดปุ่มเริ่มในพรีวิว",
+    "PING_ALL": "Ping ทุกตัว",
+    "PING_ALL_TOOLTIP": "ตรวจสอบการเชื่อมต่อกล้องทุกตัว (TCP ping)",
+    "FILTER_SEARCH": "ค้นหากล้อง",
+    "FILTER_SEARCH_PLACEHOLDER": "ชื่อ, คำอธิบาย หรือ URL สตรีม",
+    "FILTER_PROTOCOL": "โปรโตคอล",
+    "FILTER_STATUS": "สถานะ",
+    "FILTER_ALL": "ทั้งหมด",
+    "STATUS_ONLINE": "ออนไลน์",
+    "STATUS_OFFLINE": "ออฟไลน์",
+    "SHOWING_COUNT": "แสดง {{count}} จากทั้งหมด {{total}} กล้อง",
+    "EMPTY_TITLE": "ยังไม่มีกล้อง",
+    "EMPTY_SUBTITLE": "เชื่อมต่อกล้องตัวแรก (RTSP/HTTP) หรือใช้โหมดเบราว์เซอร์ / เว็บแคม",
     "ADD": "เพิ่มกล้อง",
     "RTSP_URL": "URL สตรีม RTSP",
     "STREAM_URL": "Stream URL",
@@ -588,8 +643,100 @@
     "SC_SPEED": "ความเร็วเล่น (ช้า / เร็ว)",
     "SC_HELP": "เปิดความช่วยเหลือนี้"
   },
+  "FEATURE_FLAGS": {
+    "TITLE": "Feature flags",
+    "SUBTITLE": "สวิตช์เปิด/ปิดโมดูลของแพลตฟอร์มแบบรันไทม์ — เก็บใน memory และอาจรีเซ็ตเมื่อรีสตาร์ท",
+    "ROW_HINT": "ควบคุม API และพฤติกรรมของ worker ที่เกี่ยวข้องทั่วทั้งแพลตฟอร์ม"
+  },
+  "OBSERVABILITY": {
+    "TITLE": "Observability ของแพลตฟอร์ม",
+    "SUBTITLE": "สรุปการทำงานข้ามผู้เช่า รวมถึง worker heartbeat และความลึกของคิว"
+  },
+  "PLATFORM_USERS": {
+    "TITLE": "ผู้ใช้ทั้งหมด",
+    "SUBTITLE": "ผู้ใช้ทุกคนข้ามทุกผู้เช่า รวมถึง superadmin ของแพลตฟอร์ม",
+    "OPEN_TENANT_USER": "เปิดหน้าผู้ใช้ของผู้เช่า"
+  },
+  "COMPANY_MGMT": {
+    "TITLE": "จัดการบริษัท",
+    "SUBTITLE": "บริษัทที่ใช้งานในแพลตฟอร์ม สร้าง แก้ไข ปิดใช้งาน จัดการผู้ใช้ โมเดล AI และการใช้งาน",
+    "NEW_COMPANY": "เพิ่มบริษัท",
+    "COL_COMPANY": "บริษัท",
+    "COL_SLUG": "Slug",
+    "COL_STATUS": "สถานะ",
+    "COL_USERS": "ผู้ใช้",
+    "COL_CREATED": "วันที่สร้าง",
+    "USAGE": "การใช้งาน",
+    "MANAGE_MEMBERS": "จัดการสมาชิก",
+    "MANAGE_MODELS": "จัดการโมเดล AI"
+  },
+  "GLOBAL_MODELS": {
+    "TITLE": "โมเดล AI ส่วนกลาง",
+    "SUBTITLE": "น้ำหนักโมเดลและเมตาดาตาที่จัดการแบบกลาง ข้ามทุกผู้เช่า"
+  },
+  "SYSTEM_LOGS": {
+    "TITLE": "สุขภาพระบบ",
+    "SUBTITLE": "สถานะบริการแบบเรียลไทม์และข้อผิดพลาดล่าสุดของแพลตฟอร์ม"
+  },
+  "ANALYTICS": {
+    "TITLE": "วิเคราะห์ขั้นสูง",
+    "SUBTITLE": "เมตริกเชิงลึก heatmap และการวิเคราะห์เชิงพื้นที่ตามช่วงที่เลือก"
+  },
+  "ALGORITHMS": {
+    "TITLE": "คลังอัลกอริทึม AI",
+    "SUBTITLE": "อัลกอริทึมในตัว 119 แบบใน 12 หมวด คลิกการ์ดเพื่อดู config เริ่มต้นและประเภท event ที่รองรับ"
+  },
+  "LOCATIONS": {
+    "TITLE": "สถานที่",
+    "SUBTITLE": "ไซต์, อาคาร หรือโซน พร้อม floor plan และตำแหน่งกล้องของตัวเอง"
+  },
+  "PLAYGROUND": {
+    "TITLE": "Model Playground",
+    "SUBTITLE": "ทดสอบรูปภาพ วิดีโอ หรือเว็บแคมกับอัลกอริทึมใด ๆ และ custom weight"
+  },
+  "FACE_ENROLL": {
+    "TITLE": "ลงทะเบียนใบหน้า",
+    "SUBTITLE": "ถ่ายหรืออัปโหลดรูปใบหน้าด้านหน้า worker จะสร้าง embedding เพื่อใช้จับคู่"
+  },
+  "AUDIT": {
+    "TITLE": "Audit logs",
+    "SUBTITLE": "บันทึกการดำเนินการในแพลตฟอร์ม",
+    "FILTER_COMPANY_ID": "Company ID",
+    "FILTER_USER_ID": "User ID",
+    "FILTER_ACTION": "Action",
+    "FILTER_RESOURCE_TYPE": "ประเภทรีซอร์ส",
+    "APPLY_FILTERS": "ใช้ตัวกรอง",
+    "COL_TIME": "เวลา",
+    "COL_ACTION": "Action",
+    "COL_RESOURCE": "รีซอร์ส",
+    "COL_RESOURCE_ID": "Resource ID",
+    "COL_COMPANY": "บริษัท",
+    "COL_USER": "ผู้ใช้",
+    "COL_DETAIL": "รายละเอียด",
+    "VIEW_DETAIL": "ดูรายละเอียด",
+    "DETAIL_TITLE": "รายละเอียด audit log"
+  },
   "EVENTS": {
-    "TITLE": "เหตุการณ์",
+    "TITLE": "บันทึกเหตุการณ์",
+    "SUBTITLE_DEFAULT": "ประวัติการตรวจจับและการแจ้งเตือน",
+    "SUBTITLE_FACES": "ประวัติการรู้จำใบหน้า — ชื่อที่จับคู่ได้และ Unknown จาก payload",
+    "EXPORT": "ส่งออก",
+    "STATUS_PENDING": "รอตรวจสอบ",
+    "STATUS_HANDLED": "ดำเนินการแล้ว",
+    "STATUS_DISMISSED": "ยกเลิก",
+    "COL_TYPE": "ประเภท",
+    "COL_STATUS": "สถานะ",
+    "COL_CONFIDENCE": "ความมั่นใจ",
+    "COL_PIPELINE": "Pipeline",
+    "COL_TIME": "เวลา",
+    "COL_ACTIONS": "การทำงาน",
+    "BULK_MARK_HANDLED": "ทำเครื่องหมายดำเนินการแล้ว",
+    "BULK_MARK_DISMISSED": "ยกเลิก",
+    "MARK_HANDLED_TOOLTIP": "ทำเครื่องหมายดำเนินการแล้ว",
+    "MARK_DISMISSED_TOOLTIP": "ยกเลิกเหตุการณ์",
+    "OPEN_DETAIL_TOOLTIP": "เปิดรายละเอียดเหตุการณ์",
+    "EMPTY_TITLE": "ยังไม่มีเหตุการณ์",
+    "EMPTY_SUBTITLE": "การตรวจจับจาก worker จะปรากฏที่นี่แบบเรียลไทม์",
     "LIVE_NEW_BANNER": "มีเหตุการณ์ใหม่ {{count}} รายการ — กดรีเฟรชเพื่อโหลดจากเซิร์ฟเวอร์",
     "LIVE_MODE": "โหมดสด (แทรกแถวใหม่ด้านบน)",
     "REFRESH_NEW": "รีเฟรช",
@@ -598,7 +745,7 @@
     "FILTER_ALL_PIPELINES": "ทุกไปป์ไลน์",
     "TYPE": "ประเภท",
     "CONFIDENCE": "ความมั่นใจ",
-    "PIPELINE": "ไปป์ไลน์",
+    "PIPELINE": "Pipeline",
     "TIME": "เวลา",
     "DETAIL_TITLE": "รายละเอียดเหตุการณ์",
     "DETAIL_CLOSE": "ปิด",
@@ -636,6 +783,12 @@
   },
   "USERS": {
     "TITLE": "ผู้ใช้งาน",
+    "SUBTITLE": "ผู้ใช้ของผู้เช่า — เชิญทีม จัดการบทบาท และลงทะเบียนใบหน้า",
+    "ADD_USER": "เพิ่มผู้ใช้",
+    "EDIT_USER": "แก้ไขผู้ใช้",
+    "ENROLLED": "ลงทะเบียนแล้ว",
+    "NOT_ENROLLED": "ยังไม่ลงทะเบียน",
+    "SUPERADMIN_HINT": "Superadmin: กำลังจัดการผู้ใช้ของผู้เช่าที่เลือก",
     "FULL_NAME": "ชื่อ-นามสกุล",
     "EMAIL": "อีเมล",
     "ROLE": "บทบาท",
@@ -860,5 +1013,83 @@
     "DELETE_PIPELINE_STOPPED": "คุณแน่ใจหรือไม่ว่าต้องการลบ Pipeline นี้? การกระทำนี้ไม่สามารถยกเลิกได้",
     "BTN_DELETE": "ลบ",
     "BTN_CANCEL": "ยกเลิก"
+  },
+  "TABLE": {
+    "TOGGLE_DENSITY": "สลับความหนาแน่นของตาราง",
+    "COLUMNS": "คอลัมน์",
+    "RESET": "รีเซ็ตเป็นค่าเริ่มต้น",
+    "SAVE_VIEW": "บันทึกมุมมอง",
+    "SAVED_VIEWS": "มุมมองที่บันทึกไว้",
+    "NO_VIEWS": "ยังไม่มีมุมมองที่บันทึกไว้",
+    "VIEW_NAME": "ชื่อมุมมอง",
+    "VIEW_SAVED": "บันทึกมุมมองแล้ว",
+    "VIEW_DELETED": "ลบมุมมองแล้ว",
+    "DELETE_VIEW": "ลบมุมมอง"
+  },
+  "BULK": {
+    "SELECTED_REGION": "การเลือกหลายรายการ",
+    "SELECT_ALL": "เลือกทั้งหมด",
+    "SELECTED_N": "เลือก {{n}} จาก {{total}}",
+    "CLEAR": "ล้างการเลือก",
+    "UNDO": "ย้อนกลับ",
+    "BULK_ACTION_DONE": "ทำเครื่องหมาย {{n}} รายการแล้ว"
+  },
+  "FILTER": {
+    "PLACEHOLDER": "ค้นหา…",
+    "REMOVE": "ลบตัวกรอง",
+    "CLEAR_ALL": "ล้างทั้งหมด",
+    "SAVE_VIEW": "บันทึกมุมมอง",
+    "APPLY": "ใช้งาน",
+    "RESET": "รีเซ็ต"
+  },
+  "A11Y": {
+    "SKIP_TO_MAIN": "ข้ามไปยังเนื้อหาหลัก",
+    "OPEN_MENU": "เปิดเมนู",
+    "CLOSE_MENU": "ปิดเมนู",
+    "NEW_DETECTION": "ตรวจพบรายการใหม่จากกล้อง {{camera}}",
+    "NOTIFICATIONS_DRAWER": "แผงการแจ้งเตือน",
+    "COMMAND_PALETTE": "Command palette"
+  },
+  "CMD": {
+    "PLACEHOLDER": "ค้นหาหน้า กล้อง pipeline หรือคำสั่ง…",
+    "TITLE": "Command palette",
+    "HINT": "↑ ↓ เลือกรายการ, Enter เปิด, Esc ปิด",
+    "GROUP_NAV": "นำทาง",
+    "GROUP_ACTIONS": "คำสั่งด่วน",
+    "GROUP_CAMERAS": "กล้อง",
+    "GROUP_PIPELINES": "Pipelines",
+    "GROUP_LOCATIONS": "สถานที่",
+    "EMPTY": "ไม่พบผลลัพธ์",
+    "OPEN_PALETTE": "เปิด command palette (Ctrl+K)"
+  },
+  "NOTIF": {
+    "TITLE": "การแจ้งเตือน",
+    "EMPTY": "ยังไม่มีการแจ้งเตือน",
+    "CLEAR": "ล้างทั้งหมด",
+    "OPEN_EVENTS": "เปิดหน้า events",
+    "FILTER_ALL": "ทั้งหมด",
+    "FILTER_PENDING": "รอดำเนินการ",
+    "MARK_READ": "ทำเครื่องหมายอ่านทั้งหมด",
+    "OPEN_DRAWER": "เปิดการแจ้งเตือน"
+  },
+  "ERROR": {
+    "GENERIC_TITLE": "เกิดข้อผิดพลาด",
+    "GENERIC_MESSAGE": "กรุณาลองใหม่อีกครั้ง",
+    "NETWORK_TITLE": "เชื่อมต่อไม่สำเร็จ",
+    "NETWORK_MESSAGE": "ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบเครือข่าย",
+    "NOT_FOUND_TITLE": "ไม่พบหน้าที่ต้องการ",
+    "NOT_FOUND_MESSAGE": "URL อาจถูกเปลี่ยนแปลง ลบออก หรือไม่มีอยู่ในระบบ",
+    "SERVER_TITLE": "เซิร์ฟเวอร์เกิดข้อผิดพลาด",
+    "SERVER_MESSAGE": "เกิดปัญหาฝั่งระบบ ทีมงานได้รับแจ้งแล้ว",
+    "FORBIDDEN_TITLE": "ไม่มีสิทธิ์เข้าถึง",
+    "FORBIDDEN_MESSAGE": "คุณไม่มีสิทธิ์เข้าถึงหน้านี้ หากคิดว่าเป็นความผิดพลาดให้ติดต่อผู้ดูแลระบบ",
+    "GO_HOME": "ไปที่แดชบอร์ด",
+    "GO_LOGIN": "กลับไปหน้าล็อกอิน",
+    "RATE_LIMIT_TITLE": "คำขอบ่อยเกินไป",
+    "RATE_LIMIT_MESSAGE": "คุณเรียกใช้งานถี่เกินไป กรุณารอสักครู่แล้วลองอีกครั้ง",
+    "SERVER_TOAST_TITLE": "เซิร์ฟเวอร์เกิดข้อผิดพลาด",
+    "SERVER_TOAST_MESSAGE": "เซิร์ฟเวอร์มีปัญหา กรุณาลองใหม่ภายหลัง",
+    "NETWORK_TOAST_TITLE": "เชื่อมต่อไม่ได้",
+    "NETWORK_TOAST_MESSAGE": "ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบอินเทอร์เน็ต"
   }
 }

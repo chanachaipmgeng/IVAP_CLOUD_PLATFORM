@@ -31,7 +31,7 @@ export const appConfig: ApplicationConfig = {
       timeOut: 4000,
       preventDuplicates: true,
       progressBar: true,
-      enableHtml: true,
+      enableHtml: false,
       toastClass: 'ngx-toastr cyber-toast',
       titleClass: 'cyber-toast-title',
       messageClass: 'cyber-toast-message',

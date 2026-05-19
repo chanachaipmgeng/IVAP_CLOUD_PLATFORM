@@ -48,7 +48,7 @@ export class FormFieldComponent {
   @Input() control!: FormControl;
   @Input() placeholder = '';
   @Input() hint = '';
-  @Input() errorMessage = 'ฟิลด์นี้จำเป็น';
+  @Input() errorMessage = 'This field is required';
   @Input() options: SelectOption[] = [];
   @Input() rows = 3;
 }

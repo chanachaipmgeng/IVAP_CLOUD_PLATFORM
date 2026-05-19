@@ -241,6 +241,13 @@ export const routes: Routes = [
         (m) => m.ServerErrorComponent
       ),
   },
+  {
+    path: 'error/403',
+    loadComponent: () =>
+      import('./shared/components/error-pages/forbidden.component').then(
+        (m) => m.ForbiddenComponent
+      ),
+  },
 
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   {

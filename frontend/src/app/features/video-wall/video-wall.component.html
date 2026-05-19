@@ -130,7 +130,7 @@
                     class="shrink-0 w-16 h-12 rounded overflow-hidden border border-gray-700"
                     (click)="$event.stopPropagation()"
                   >
-                    <img [src]="snap" alt="" class="w-full h-full object-cover" />
+                    <img [src]="snap" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
                   </a>
                 }
                 <div class="min-w-0 flex-1">

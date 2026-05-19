@@ -7,6 +7,7 @@
 
   --color-background: var(--bg-primary);
   --color-surface: var(--bg-card);
+  --color-surface-hover: var(--bg-card-hover);
   --color-input: var(--bg-input);
   --color-sidebar: var(--bg-sidebar);
 
@@ -18,6 +19,24 @@
   --color-orange: var(--accent-orange);
   --color-red: var(--accent-red);
   --color-blue: var(--accent-blue);
+
+  /* Typography bridge */
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  /* Radius bridge */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+
+  /* Shadow bridge */
+  --shadow-card: var(--shadow-card);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-elevated: var(--shadow-elevated);
 }
 
 @layer components {

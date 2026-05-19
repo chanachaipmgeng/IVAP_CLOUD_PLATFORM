@@ -6,17 +6,20 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatMenuModule } from '@angular/material/menu';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { TokenService } from '../../core/services/token.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [
     ReactiveFormsModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule, MatIconModule, MatCheckboxModule,
+    MatButtonModule, MatIconModule, MatCheckboxModule, MatMenuModule,
+    TranslateModule,
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
@@ -28,10 +31,14 @@ export class LoginComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  /** Exposed for the language + theme switchers in the top-right toolbar. */
+  protected readonly theme = inject(ThemeService);
 
   hidePassword = signal(true);
   loading = signal(false);
   currentTime = signal('');
+  /** Mirrors the live language so the toolbar can highlight EN/TH without manual refresh. */
+  currentLang = signal<string>('th');
   private timeInterval: ReturnType<typeof setInterval> | null = null;
 
   form = this.fb.nonNullable.group({
@@ -43,10 +50,21 @@ export class LoginComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.updateTime();
     this.timeInterval = setInterval(() => this.updateTime(), 1000);
+    this.currentLang.set(this.translate.currentLang || this.translate.getDefaultLang() || 'th');
   }
 
   ngOnDestroy(): void {
     if (this.timeInterval) clearInterval(this.timeInterval);
+  }
+
+  setLang(lang: 'en' | 'th'): void {
+    this.translate.use(lang);
+    this.currentLang.set(lang);
+    try {
+      localStorage.setItem('lang', lang);
+    } catch {
+      /* localStorage is unavailable (private mode) — preference applies for the session only. */
+    }
   }
 
   private updateTime(): void {

@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use 'app/core/theme/tokens';
 
 html {
   height: 100%;
@@ -36,8 +37,8 @@ body {
   --border-glow: #0891b2;
 
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-secondary: #334155;
+  --text-muted: #475569;
 
   --accent-cyan: #0891b2;
   --accent-green: #059669;
@@ -142,6 +143,19 @@ body {
 
 .mat-mdc-row:hover {
   background-color: var(--bg-card-hover) !important;
+}
+
+// Compact density: tighter rows + header for users who flip the toggle.
+[data-density='compact'] {
+  .mat-mdc-header-row,
+  .mat-mdc-row {
+    height: 38px !important;
+  }
+  .mat-mdc-header-cell,
+  .mat-mdc-cell {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
 }
 
 .mdc-text-field--outlined .mdc-notched-outline__leading,

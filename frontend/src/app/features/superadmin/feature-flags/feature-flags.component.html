@@ -1,7 +1,7 @@
 <div class="space-y-6">
   <div>
-    <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Feature flags</h1>
-    <p class="text-sm mt-1" style="color: var(--text-muted);">Runtime toggles for platform modules (in-memory; restart may reset from environment)</p>
+    <h1 class="text-2xl font-bold text-primary">{{ 'FEATURE_FLAGS.TITLE' | translate }}</h1>
+    <p class="text-sm mt-1 text-muted">{{ 'FEATURE_FLAGS.SUBTITLE' | translate }}</p>
   </div>
 
   @if (loading()) {
@@ -13,13 +13,14 @@
       @for (row of flags(); track row.name) {
         <div class="flex items-center justify-between gap-4 px-6 py-4">
           <div class="min-w-0">
-            <p class="text-sm font-mono font-medium truncate" style="color: var(--text-primary);">{{ row.name }}</p>
-            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Platform-wide gate for related APIs and worker behaviour</p>
+            <p class="text-sm font-mono font-medium truncate text-primary">{{ row.name }}</p>
+            <p class="text-xs mt-0.5 text-muted">{{ 'FEATURE_FLAGS.ROW_HINT' | translate }}</p>
           </div>
           <mat-slide-toggle
             [checked]="row.enabled"
             [disabled]="saving() === row.name"
             (change)="onToggle(row.name, $event.checked)"
+            [attr.aria-label]="row.name"
           />
         </div>
       }

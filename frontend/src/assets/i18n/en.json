@@ -186,12 +186,53 @@
     "NAME": "Name",
     "SEARCH": "Search",
     "CONFIRM": "Confirm",
-    "LOADING": "Loading...",
+    "LOADING": "Loading…",
     "CLOSE": "Close",
     "ERROR": "Error",
+    "REFRESH": "Refresh",
+    "RETRY": "Retry",
+    "BACK": "Back",
+    "OPEN": "Open",
+    "COPY": "Copy",
+    "COPIED": "Copied",
+    "VIEW": "View",
+    "MORE": "More",
+    "EMPTY": "No data",
     "THEME_LIGHT": "Light theme",
     "THEME_DARK": "Dark theme",
-    "THEME_TOGGLE": "Toggle light / dark theme"
+    "THEME_TOGGLE": "Toggle light / dark theme",
+    "DENSITY": "Density",
+    "DENSITY_COMPACT": "Compact",
+    "DENSITY_COMFORTABLE": "Comfortable",
+    "LANGUAGE": "Language"
+  },
+  "LOGIN": {
+    "HERO_TITLE_LINE1": "AI-Powered",
+    "HERO_TITLE_LINE2": "Video Analytics",
+    "HERO_TAGLINE": "Real-time intelligent surveillance platform",
+    "FEATURE_LIVE_TITLE": "Live RTSP Streaming",
+    "FEATURE_LIVE_SUB": "Multi-camera real-time monitoring",
+    "FEATURE_AI_TITLE": "AI Detection Engine",
+    "FEATURE_AI_SUB": "YOLO + InsightFace on GPU",
+    "FEATURE_FACE_TITLE": "Face Recognition",
+    "FEATURE_FACE_SUB": "512-dim vector embeddings",
+    "SYSTEM_ONLINE": "SYSTEM ONLINE",
+    "PLATFORM_TAG": "INTELLIGENT VIDEO ANALYTICS PLATFORM",
+    "EMAIL_LABEL": "Operator Email",
+    "EMAIL_PLACEHOLDER": "operator@company.com",
+    "EMAIL_INVALID": "Invalid email format",
+    "PASSWORD_LABEL": "Access Code",
+    "PASSWORD_PLACEHOLDER": "Enter your password",
+    "PASSWORD_MIN": "Minimum 8 characters required",
+    "PASSWORD_SHOW": "Show password",
+    "PASSWORD_HIDE": "Hide password",
+    "REMEMBER": "Remember session",
+    "AUTHENTICATING": "AUTHENTICATING",
+    "ACCESS_SYSTEM": "ACCESS SYSTEM",
+    "FOOTER_SECURE": "Secured connection with end-to-end encryption",
+    "BADGE_JWT": "JWT Auth",
+    "BADGE_ENCRYPTED": "Encrypted",
+    "BADGE_RBAC": "RBAC"
   },
   "BREADCRUMB": {
     "ARIA": "Breadcrumb",
@@ -326,6 +367,20 @@
   },
   "CAMERAS": {
     "TITLE": "Cameras",
+    "SUBTITLE": "RTSP camera sources connected to the platform",
+    "GRID_HINT": "Card view auto-plays http(s) streams. Tap RTSP previews to open through the worker. Browser-mode cameras require the Start button in the preview.",
+    "PING_ALL": "Ping all",
+    "PING_ALL_TOOLTIP": "Run a TCP ping against every camera",
+    "FILTER_SEARCH": "Search cameras",
+    "FILTER_SEARCH_PLACEHOLDER": "Name, description, or stream URL",
+    "FILTER_PROTOCOL": "Protocol",
+    "FILTER_STATUS": "Status",
+    "FILTER_ALL": "All",
+    "STATUS_ONLINE": "Online",
+    "STATUS_OFFLINE": "Offline",
+    "SHOWING_COUNT": "Showing {{count}} of {{total}} cameras",
+    "EMPTY_TITLE": "No cameras yet",
+    "EMPTY_SUBTITLE": "Connect your first RTSP/HTTP camera or use a browser/webcam feed.",
     "ADD": "Add Camera",
     "RTSP_URL": "RTSP URL",
     "STREAM_URL": "Stream URL",
@@ -588,8 +643,100 @@
     "SC_SPEED": "Playback speed (slower / faster)",
     "SC_HELP": "Open this help"
   },
+  "FEATURE_FLAGS": {
+    "TITLE": "Feature flags",
+    "SUBTITLE": "Runtime toggles for platform modules. In-memory — restart may reset from environment.",
+    "ROW_HINT": "Platform-wide gate for related APIs and worker behaviour."
+  },
+  "OBSERVABILITY": {
+    "TITLE": "Platform observability",
+    "SUBTITLE": "Cross-tenant operational snapshot of recent activity, worker heartbeats, and queue depth."
+  },
+  "PLATFORM_USERS": {
+    "TITLE": "All users",
+    "SUBTITLE": "Every user across all tenants and platform admins.",
+    "OPEN_TENANT_USER": "Open tenant user screen"
+  },
+  "COMPANY_MGMT": {
+    "TITLE": "Company management",
+    "SUBTITLE": "Tenants on this platform. Create, edit, deactivate, manage users, AI models, and usage.",
+    "NEW_COMPANY": "New company",
+    "COL_COMPANY": "Company",
+    "COL_SLUG": "Slug",
+    "COL_STATUS": "Status",
+    "COL_USERS": "Users",
+    "COL_CREATED": "Created",
+    "USAGE": "Usage",
+    "MANAGE_MEMBERS": "Manage members",
+    "MANAGE_MODELS": "Manage AI models"
+  },
+  "GLOBAL_MODELS": {
+    "TITLE": "Global AI Models",
+    "SUBTITLE": "Centrally managed AI weights and metadata across tenants."
+  },
+  "SYSTEM_LOGS": {
+    "TITLE": "System health",
+    "SUBTITLE": "Live service health and recent platform errors."
+  },
+  "ANALYTICS": {
+    "TITLE": "Advanced analytics",
+    "SUBTITLE": "Deep-dive metrics, heatmaps, and spatial analytics across the selected range."
+  },
+  "ALGORITHMS": {
+    "TITLE": "AI algorithm store",
+    "SUBTITLE": "119 built-in algorithms across 12 categories. Click a card for default config and supported events."
+  },
+  "LOCATIONS": {
+    "TITLE": "Locations",
+    "SUBTITLE": "Sites, buildings, or zones with their own floor plans and camera positions."
+  },
+  "PLAYGROUND": {
+    "TITLE": "Model playground",
+    "SUBTITLE": "Test image, video, or webcam against any algorithm and optional custom weight."
+  },
+  "FACE_ENROLL": {
+    "TITLE": "Face enrollment",
+    "SUBTITLE": "Capture or upload a frontal face photo. The worker generates an embedding for matching."
+  },
+  "AUDIT": {
+    "TITLE": "Audit logs",
+    "SUBTITLE": "Recorded actions across the platform",
+    "FILTER_COMPANY_ID": "Company ID",
+    "FILTER_USER_ID": "User ID",
+    "FILTER_ACTION": "Action",
+    "FILTER_RESOURCE_TYPE": "Resource type",
+    "APPLY_FILTERS": "Apply filters",
+    "COL_TIME": "Time",
+    "COL_ACTION": "Action",
+    "COL_RESOURCE": "Resource",
+    "COL_RESOURCE_ID": "Resource ID",
+    "COL_COMPANY": "Company",
+    "COL_USER": "User",
+    "COL_DETAIL": "Detail",
+    "VIEW_DETAIL": "View detail",
+    "DETAIL_TITLE": "Audit log entry"
+  },
   "EVENTS": {
-    "TITLE": "Events",
+    "TITLE": "Event log",
+    "SUBTITLE_DEFAULT": "Detection events and alerts history",
+    "SUBTITLE_FACES": "Face recognition history — matched names and Unknown from detection payload",
+    "EXPORT": "Export",
+    "STATUS_PENDING": "Pending",
+    "STATUS_HANDLED": "Handled",
+    "STATUS_DISMISSED": "Dismissed",
+    "COL_TYPE": "Type",
+    "COL_STATUS": "Status",
+    "COL_CONFIDENCE": "Confidence",
+    "COL_PIPELINE": "Pipeline",
+    "COL_TIME": "Time",
+    "COL_ACTIONS": "Actions",
+    "BULK_MARK_HANDLED": "Mark handled",
+    "BULK_MARK_DISMISSED": "Dismiss",
+    "MARK_HANDLED_TOOLTIP": "Mark handled",
+    "MARK_DISMISSED_TOOLTIP": "Dismiss event",
+    "OPEN_DETAIL_TOOLTIP": "Open event details",
+    "EMPTY_TITLE": "No events yet",
+    "EMPTY_SUBTITLE": "Detections from the worker will appear here in real time.",
     "LIVE_NEW_BANNER": "{{count}} new event(s) — click Refresh to load from server",
     "LIVE_MODE": "Live prepend (add new rows at top)",
     "REFRESH_NEW": "Refresh",
@@ -636,6 +783,12 @@
   },
   "USERS": {
     "TITLE": "Users",
+    "SUBTITLE": "Tenant users — invite teammates, manage roles and face enrollments.",
+    "ADD_USER": "Add user",
+    "EDIT_USER": "Edit user",
+    "ENROLLED": "Enrolled",
+    "NOT_ENROLLED": "Not enrolled",
+    "SUPERADMIN_HINT": "Superadmin: managing users for the selected tenant.",
     "FULL_NAME": "Full Name",
     "EMAIL": "Email",
     "ROLE": "Role",
@@ -860,5 +1013,83 @@
     "DELETE_PIPELINE_STOPPED": "Are you sure you want to delete this pipeline? This action cannot be undone.",
     "BTN_DELETE": "Delete",
     "BTN_CANCEL": "Cancel"
+  },
+  "TABLE": {
+    "TOGGLE_DENSITY": "Toggle density",
+    "COLUMNS": "Columns",
+    "RESET": "Reset to defaults",
+    "SAVE_VIEW": "Save view",
+    "SAVED_VIEWS": "Saved views",
+    "NO_VIEWS": "No saved views yet",
+    "VIEW_NAME": "View name",
+    "VIEW_SAVED": "View saved",
+    "VIEW_DELETED": "View deleted",
+    "DELETE_VIEW": "Delete view"
+  },
+  "BULK": {
+    "SELECTED_REGION": "Bulk selection",
+    "SELECT_ALL": "Select all",
+    "SELECTED_N": "Selected {{n}} of {{total}}",
+    "CLEAR": "Clear selection",
+    "UNDO": "Undo",
+    "BULK_ACTION_DONE": "Marked {{n}} item(s)"
+  },
+  "FILTER": {
+    "PLACEHOLDER": "Search…",
+    "REMOVE": "Remove filter",
+    "CLEAR_ALL": "Clear all",
+    "SAVE_VIEW": "Save view",
+    "APPLY": "Apply",
+    "RESET": "Reset"
+  },
+  "A11Y": {
+    "SKIP_TO_MAIN": "Skip to main content",
+    "OPEN_MENU": "Open menu",
+    "CLOSE_MENU": "Close menu",
+    "NEW_DETECTION": "New detection on {{camera}}",
+    "NOTIFICATIONS_DRAWER": "Notifications drawer",
+    "COMMAND_PALETTE": "Command palette"
+  },
+  "CMD": {
+    "PLACEHOLDER": "Search pages, cameras, pipelines, actions…",
+    "TITLE": "Command palette",
+    "HINT": "Press ↑ ↓ to navigate, Enter to open, Esc to close.",
+    "GROUP_NAV": "Navigate",
+    "GROUP_ACTIONS": "Quick actions",
+    "GROUP_CAMERAS": "Cameras",
+    "GROUP_PIPELINES": "Pipelines",
+    "GROUP_LOCATIONS": "Locations",
+    "EMPTY": "No matches",
+    "OPEN_PALETTE": "Open command palette (Ctrl+K)"
+  },
+  "NOTIF": {
+    "TITLE": "Notifications",
+    "EMPTY": "No notifications yet.",
+    "CLEAR": "Clear all",
+    "OPEN_EVENTS": "Open events",
+    "FILTER_ALL": "All",
+    "FILTER_PENDING": "Pending",
+    "MARK_READ": "Mark all read",
+    "OPEN_DRAWER": "Open notifications"
+  },
+  "ERROR": {
+    "GENERIC_TITLE": "Something went wrong",
+    "GENERIC_MESSAGE": "Please try again.",
+    "NETWORK_TITLE": "Connection error",
+    "NETWORK_MESSAGE": "Cannot reach the server. Please check your network.",
+    "NOT_FOUND_TITLE": "Page not found",
+    "NOT_FOUND_MESSAGE": "The URL may have been changed, removed, or never existed.",
+    "SERVER_TITLE": "Server error",
+    "SERVER_MESSAGE": "Something on our side broke. The team has been notified.",
+    "FORBIDDEN_TITLE": "Access denied",
+    "FORBIDDEN_MESSAGE": "You don't have permission to access this page. Contact your administrator if you think this is a mistake.",
+    "GO_HOME": "Go to dashboard",
+    "GO_LOGIN": "Back to login",
+    "RATE_LIMIT_TITLE": "Too many requests",
+    "RATE_LIMIT_MESSAGE": "You're moving fast. Please wait a moment and try again.",
+    "SERVER_TOAST_TITLE": "Server error",
+    "SERVER_TOAST_MESSAGE": "The server encountered an error. Please retry later.",
+    "NETWORK_TOAST_TITLE": "Connection failed",
+    "NETWORK_TOAST_MESSAGE": "Cannot reach the server. Please check your internet connection."
   }
 }

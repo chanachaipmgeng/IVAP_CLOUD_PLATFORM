@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { DatePipe, SlicePipe } from '@angular/common';
+import { DatePipe, SlicePipe, UpperCasePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,6 +17,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
@@ -29,6 +30,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { TokenService } from '../../core/services/token.service';
+import {
+  DataTableToolbarComponent,
+  DataTableColumn,
+} from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
+import { UiPrefsService } from '../../core/services/ui-prefs.service';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
 function pipelineSelectLabel(p: PipelineResponse): string {
@@ -57,8 +63,10 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     ReactiveFormsModule,
     DatePipe,
     SlicePipe,
+    UpperCasePipe,
     TranslateModule,
     MatProgressBarModule,
+    DataTableToolbarComponent,
   ],
   templateUrl: './event-list.component.html',
 })
@@ -68,15 +76,32 @@ export class EventListComponent implements OnInit {
   private pipelineService = inject(PipelineService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private snack = inject(MatSnackBar);
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private wsService = inject(WebSocketService);
   private tokenService = inject(TokenService);
   private translate = inject(TranslateService);
+  protected uiPrefs = inject(UiPrefsService);
 
   /** มี query จาก Playback — ใช้แสดงแถบแจ้ง + ปุ่มล้าง */
   playbackQueryActive = signal(false);
+
+  /** Table column metadata for `app-data-table-toolbar`. `select`/`actions` are required. */
+  readonly tableId = 'events';
+  readonly tableColumns: DataTableColumn[] = [
+    { id: 'select', labelKey: 'BULK.SELECT_ALL', required: true },
+    { id: 'event_type', labelKey: 'EVENTS.COL_TYPE' },
+    { id: 'face_matches', labelKey: 'EVENTS.DETAIL_FACE_MATCHES' },
+    { id: 'confidence', labelKey: 'EVENTS.COL_CONFIDENCE' },
+    { id: 'status', labelKey: 'EVENTS.COL_STATUS' },
+    { id: 'pipeline_id', labelKey: 'EVENTS.COL_PIPELINE' },
+    { id: 'created_at', labelKey: 'EVENTS.COL_TIME' },
+    { id: 'actions', labelKey: 'EVENTS.COL_ACTIONS', required: true },
+  ];
+  /** Column visibility selection from the toolbar (overrides default ordering). */
+  visibleColumns = signal<string[]>([]);
 
   /** Keyword search (server: event_type + payload text). */
   searchControl = new FormControl('', { nonNullable: true });
@@ -120,11 +145,16 @@ export class EventListComponent implements OnInit {
 
   selectedCount = computed(() => this.selectedIds().size);
 
-  displayedColumns = computed(() =>
-    this.viewMode() === 'faces'
-      ? ['select', 'face_matches', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions']
-      : ['select', 'event_type', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions'],
-  );
+  displayedColumns = computed(() => {
+    const base =
+      this.viewMode() === 'faces'
+        ? ['select', 'face_matches', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions']
+        : ['select', 'event_type', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions'];
+    const visible = this.visibleColumns();
+    if (!visible.length) return base;
+    // Preserve the base order, filtered by the user's selection (+ required columns).
+    return base.filter((id) => visible.includes(id) || id === 'select' || id === 'actions');
+  });
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((qm) => {
@@ -369,22 +399,53 @@ export class EventListComponent implements OnInit {
     const ids = [...this.selectedIds()];
     if (!ids.length) return;
 
+    // Snapshot previous status for undo + optimistic UI flip.
+    const previous = new Map<string, string>();
+    this.events.update((list) =>
+      list.map((e) => {
+        if (ids.includes(e.id)) {
+          previous.set(e.id, e.status);
+          return { ...e, status };
+        }
+        return e;
+      }),
+    );
+    this.selectedIds.set(new Set());
+
     this.bulkLoading.set(true);
     this.eventService.bulkHandle(ids, status).subscribe({
       next: (res) => {
         this.bulkLoading.set(false);
-        this.toastr.success(
+        const snack = this.snack.open(
           this.translate.instant('TOAST.BULK_UPDATE_OK', { count: res.updated, status: res.status }),
-          this.translate.instant('TOAST.BULK_UPDATE_TITLE'),
+          this.translate.instant('BULK.UNDO'),
+          { duration: 5000, panelClass: 'cyber-snackbar' },
         );
-        this.selectedIds.set(new Set());
-        this.loadEvents(this.currentSkip);
+        snack.onAction().subscribe(() => this.undoBulk(previous));
       },
       error: (err) => {
         this.bulkLoading.set(false);
+        // Rollback optimistic changes on server failure.
+        this.undoBulk(previous, /* silent */ true);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.BULK_UPDATE_FAIL'), this.translate.instant('TOAST.ERROR'));
       },
     });
+  }
+
+  /**
+   * Re-apply previous statuses in the local signal. Bulk handle only acts on `pending`
+   * events on the server side and the backend currently doesn't expose a way to "un-handle"
+   * to `pending`, so undo is intentionally UI-only — the next refresh will hydrate from the
+   * authoritative server state.
+   */
+  private undoBulk(previous: Map<string, string>, _silent = false): void {
+    if (!previous.size) return;
+    this.events.update((list) =>
+      list.map((e) => {
+        const prev = previous.get(e.id);
+        return prev != null ? { ...e, status: prev } : e;
+      }),
+    );
   }
 
   // ─── Single-row Actions ───────────────────────────────────────────────────

@@ -15,7 +15,7 @@ import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraService, CameraPingResult } from '../../core/services/camera.service';
 import { TokenService } from '../../core/services/token.service';
@@ -26,6 +26,10 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
 import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
 import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 import { PingIndicatorComponent } from '../../shared/components/ping-indicator/ping-indicator.component';
+import {
+  DataTableToolbarComponent,
+  DataTableColumn,
+} from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
 
 @Component({
   selector: 'app-camera-list',
@@ -45,6 +49,8 @@ import { PingIndicatorComponent } from '../../shared/components/ping-indicator/p
     CameraStreamPreviewComponent,
     AppBadgeComponent,
     PingIndicatorComponent,
+    TranslateModule,
+    DataTableToolbarComponent,
   ],
   templateUrl: './camera-list.component.html',
 })
@@ -77,7 +83,21 @@ export class CameraListComponent implements OnInit {
   viewMode = signal<'table' | 'grid'>(
     (localStorage.getItem('camera_view_mode') as 'table' | 'grid') || 'grid',
   );
-  displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
+  readonly tableId = 'cameras';
+  readonly tableColumns: DataTableColumn[] = [
+    { id: 'name', labelKey: 'COMMON.NAME', required: true },
+    { id: 'rtsp_url', labelKey: 'CAMERAS.STREAM_URL' },
+    { id: 'is_active', labelKey: 'COMMON.STATUS' },
+    { id: 'actions', labelKey: 'COMMON.ACTIONS', required: true },
+  ];
+  visibleColumns = signal<string[]>(['name', 'rtsp_url', 'is_active', 'actions']);
+  displayedColumns = computed(() => {
+    const v = this.visibleColumns();
+    if (!v.length) return ['name', 'rtsp_url', 'is_active', 'actions'];
+    return ['name', 'rtsp_url', 'is_active', 'actions'].filter(
+      (id) => v.includes(id) || id === 'name' || id === 'actions',
+    );
+  });
   private previewDialogRef: MatDialogRef<CameraPreviewDialogComponent> | null = null;
 
   ngOnInit(): void {

@@ -353,29 +353,40 @@ export class PipelineListComponent implements OnInit {
   }
 
   startPipeline(id: string): void {
+    const previous = this.pipelines().find((p) => p.id === id)?.status ?? 'stopped';
+    // Optimistic flip first so the UI feels instant; rollback on failure.
+    this.pipelines.update((list) =>
+      list.map((p) => (p.id === id ? { ...p, status: 'running' } : p)),
+    );
     this.pipelineService.start(id).subscribe({
       next: () => {
         this.toastr.success(this.translate.instant('TOAST.PIPELINE_STARTED'), this.translate.instant('TOAST.SUCCESS'));
-        // Optimistic in-place update — WS event will confirm/correct
-        this.pipelines.update((list) =>
-          list.map((p) => (p.id === id ? { ...p, status: 'running' } : p)),
-        );
         this.refreshHealthForRunning(this.pipelines());
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_FAIL'), this.translate.instant('TOAST.ERROR')),
+      error: (err) => {
+        this.pipelines.update((list) =>
+          list.map((p) => (p.id === id ? { ...p, status: previous } : p)),
+        );
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_FAIL'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 
   stopPipeline(id: string): void {
+    const previous = this.pipelines().find((p) => p.id === id)?.status ?? 'running';
+    this.pipelines.update((list) =>
+      list.map((p) => (p.id === id ? { ...p, status: 'stopped' } : p)),
+    );
     this.pipelineService.stop(id).subscribe({
       next: () => {
         this.toastr.success(this.translate.instant('TOAST.PIPELINE_STOPPED'), this.translate.instant('TOAST.SUCCESS'));
-        // Optimistic in-place update — WS event will confirm/correct
-        this.pipelines.update((list) =>
-          list.map((p) => (p.id === id ? { ...p, status: 'stopped' } : p)),
-        );
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_FAIL'), this.translate.instant('TOAST.ERROR')),
+      error: (err) => {
+        this.pipelines.update((list) =>
+          list.map((p) => (p.id === id ? { ...p, status: previous } : p)),
+        );
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_FAIL'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 
