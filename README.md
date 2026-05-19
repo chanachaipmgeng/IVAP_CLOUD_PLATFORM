@@ -36,21 +36,26 @@
 |-------------|------------------------------------------------|
 | Frontend    | Angular 21 + Angular Material + TailwindCSS v4 |
 | Reactivity  | Angular Signals + Zoneless Change Detection (no zone.js) |
-| UX/UI       | Cyber Dark (SOC-style), Route Animations, Skeleton Loaders |
+| State       | **NgRx SignalStore** (`@ngrx/signals`) — `AlarmStore` / `CompanyStore` / `PipelineStore` |
+| UX/UI       | Cyber Dark (SOC-style), Route Animations, Skeleton Loaders, **`@defer (on viewport)`** + **`cdk-virtual-scroll`** |
 | Charts      | ECharts (ngx-echarts)                          |
-| Video       | **HLS.js** ใน `Html5VideoSurface` (`.m3u8` + `html5HlsMode`) + WebSocket binary JPEG (pipeline / camera preview; auto-reconnect) |
+| Video       | **HLS.js** ใน `Html5VideoSurface` (`.m3u8` + `html5HlsMode`) + WebSocket binary JPEG (pipeline / camera preview; auto-reconnect) + optional **MediaMTX WebRTC/WHEP** |
 | Export      | xlsx (Excel) + jsPDF (PDF reports)             |
 | Webcam      | ngx-webcam (face enrollment capture)           |
 | i18n        | ngx-translate (Thai / English)                 |
 | Toast       | ngx-toastr (notifications)                     |
 | Backend     | FastAPI (Python 3.12, fully async)              |
-| Database    | PostgreSQL 16 + pgvector                       |
+| Database    | PostgreSQL 16 + pgvector + **PgBouncer**; `events` PARTITION BY RANGE monthly + `events_heatmap_daily` MV (migrations 008–010) |
 | Cache/Queue | Redis 7 (Pub/Sub + Task Queue + fastapi-cache2)|
-| AI Runtime  | PyTorch nightly (CUDA 12.8), OpenCV, Ultralytics YOLO, InsightFace |
+| Durable Broker | **Kafka 3.7 KRaft** via `aiokafka` — optional, `ENABLE_KAFKA_BROKER=1` |
+| OLAP        | **ClickHouse 24.10** subscribe `ai_vision.events` via Kafka Engine — optional, `ENABLE_CLICKHOUSE_ANALYTICS=1` |
+| AI Runtime  | PyTorch nightly (CUDA 12.8), OpenCV, Ultralytics YOLO, InsightFace; **PyAV+NVDEC** (`ENABLE_HW_DECODE=1`) |
+| Inference Server | **NVIDIA Triton 24.10** (optional, `INFERENCE_BACKEND=triton`) |
+| Streaming Gateway | **MediaMTX** — worker push annotated frames via `ffmpeg/h264_nvenc` (`ENABLE_MEDIAMTX_PUBLISH=1`) |
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
 | Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
-| Migration   | Alembic (Async)                                |
+| Migration   | Alembic (Async) — chain **001 → 010** |
 | Monitoring  | Prometheus + Grafana (docker-compose)          |
 | Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 
@@ -441,7 +446,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 
 ## Database Schema
 
-15 tables with UUID primary keys and tenant isolation via `company_id`:
+15 tables with UUID primary keys and tenant isolation via `company_id`. After migrations 008–010 the `events` table is **partitioned by `RANGE (created_at)` monthly**, has a **GIN index** on `payload jsonb_path_ops`, and is mirrored into a **`events_heatmap_daily` MATERIALIZED VIEW** refreshed every 5 min.
 
 | Table              | Description                                    |
 |--------------------|------------------------------------------------|
@@ -465,7 +470,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 
 | Variable                       | Description                     | Default                    |
 |--------------------------------|---------------------------------|----------------------------|
-| `DATABASE_URL`                 | PostgreSQL connection string    | Required                   |
+| `DATABASE_URL`                 | PostgreSQL connection string (ผ่าน PgBouncer) | Required (default `postgresql+asyncpg://...@pgbouncer:5432/...`) |
 | `REDIS_URL`                    | Redis connection string         | `redis://localhost:6379/0` |
 | `SECRET_KEY`                   | JWT signing key                 | Required                   |
 | `ALGORITHM`                    | JWT algorithm                   | `HS256`                    |
@@ -475,6 +480,15 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `WORKER_CONCURRENCY`           | Max concurrent pipelines        | `4`                        |
 | `WORKER_DEVICE`                | Inference device                | `cuda:0` (Docker GPU), `cpu` |
 | `DEFAULT_CONFIDENCE_THRESHOLD` | AI detection threshold          | `0.5`                      |
+| `SPATIAL_HEATMAP_CACHE_TTL_SECONDS` | Redis cache TTL สำหรับ spatial heatmap / dwell-time | `60` |
+| `ENABLE_HW_DECODE`             | PyAV + NVDEC สำหรับ RTSP        | `0` (off)                  |
+| `ENABLE_MEDIAMTX_PUBLISH`      | Worker push annotated stream ผ่าน ffmpeg → MediaMTX | `0` (off) |
+| `INFERENCE_BACKEND`            | `local` / `triton` (gRPC)      | `local`                    |
+| `ENABLE_KAFKA_BROKER`          | เปิด Kafka producer/consumer (mirror events) | `0` (off) |
+| `KAFKA_BOOTSTRAP_SERVERS`      | host:port ของ Kafka cluster    | `kafka:9092`               |
+| `ENABLE_CLICKHOUSE_ANALYTICS`  | route heatmap range > 7 วันไป ClickHouse | `0` (off) |
+| `ENABLE_EVENTS_PARTITION_MAINTENANCE` | Auto-create monthly partition | `1` (on) |
+| `ENABLE_HEATMAP_MV_REFRESH`    | Refresh MV `events_heatmap_daily` periodic | `1` (on) |
 
 ## License
 
