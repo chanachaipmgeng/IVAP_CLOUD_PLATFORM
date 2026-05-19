@@ -1,8 +1,12 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.utils.browser_feed import parse_browser_feed_id
+
+_PROTOCOL_PATTERN = r"^(rtsp|rtmp|http|gb28181|file|browser)$"
 
 
 # ── Company ──
@@ -31,6 +35,15 @@ class CompanyResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class CompanyUsageStatsResponse(BaseModel):
+    """Aggregated tenant usage for superadmin dashboards."""
+
+    company_id: UUID
+    camera_count: int
+    pipeline_count: int
+    events_last_30d: int
+
+
 # ── Location ──
 
 class LocationCreate(BaseModel):
@@ -43,6 +56,7 @@ class LocationUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     address: str | None = None
     is_active: bool | None = None
+    map_image_url: str | None = None
 
 
 class LocationResponse(BaseModel):
@@ -50,6 +64,7 @@ class LocationResponse(BaseModel):
     company_id: UUID
     name: str
     address: str | None
+    map_image_url: str | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime
@@ -61,20 +76,65 @@ class LocationResponse(BaseModel):
 
 class CameraCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    stream_url: str = Field(min_length=1)
-    protocol: str = Field(default="rtsp", pattern=r"^(rtsp|rtmp|http|gb28181)$")
+    stream_url: str = Field(default="", max_length=2048)
+    protocol: str = Field(default="rtsp", pattern=_PROTOCOL_PATTERN)
     description: str | None = None
     company_id: UUID
     location_id: UUID | None = None
+    map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
+    map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+    force_hls: bool = Field(default=False)
+
+    @model_validator(mode="after")
+    def _validate_stream_url_for_protocol(self) -> Self:
+        if self.protocol != "browser" and not self.stream_url.strip():
+            raise ValueError("stream_url is required unless protocol is browser")
+        if self.protocol == "browser" and self.stream_url.strip():
+            if parse_browser_feed_id(self.stream_url.strip()) is None:
+                raise ValueError(
+                    "For protocol browser, leave stream_url empty or use browser://<uuid>"
+                )
+        return self
 
 
 class CameraUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     stream_url: str | None = None
-    protocol: str | None = Field(default=None, pattern=r"^(rtsp|rtmp|http|gb28181)$")
+    protocol: str | None = Field(default=None, pattern=_PROTOCOL_PATTERN)
     description: str | None = None
     location_id: UUID | None = None
     is_active: bool | None = None
+    map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
+    map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+    force_hls: bool | None = None
+
+    @model_validator(mode="after")
+    def _validate_browser_stream_url(self) -> Self:
+        if self.protocol == "browser" and self.stream_url is not None and self.stream_url.strip():
+            if parse_browser_feed_id(self.stream_url.strip()) is None:
+                raise ValueError("stream_url must be browser://<uuid> for protocol browser")
+        if self.protocol is not None and self.protocol != "browser":
+            if self.stream_url is not None and not self.stream_url.strip():
+                raise ValueError("stream_url cannot be empty for this protocol")
+        return self
+
+
+class CameraPreviewStartRequest(BaseModel):
+    """Ad-hoc stream probe for camera registration (no pipeline)."""
+
+    stream_url: str = Field(min_length=1, max_length=2048)
+    protocol: str = Field(default="rtsp", pattern=_PROTOCOL_PATTERN)
+
+
+class CameraPreviewSessionResponse(BaseModel):
+    preview_session_id: UUID
+
+
+class CameraPreviewStopResponse(BaseModel):
+    """Queued worker stop and removed preview session meta from Redis."""
+
+    stopped: bool = True
+    preview_session_id: UUID
 
 
 class CameraResponse(BaseModel):
@@ -86,13 +146,56 @@ class CameraResponse(BaseModel):
     protocol: str
     description: str | None
     is_active: bool
+    map_pos_x: float | None = None
+    map_pos_y: float | None = None
+    force_hls: bool = False
     created_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
 
 
+class CameraListResponse(BaseModel):
+    """Paginated camera list — items + total count for frontend pagination."""
+    items: list[CameraResponse]
+    total: int
+
+
+class RecordingChunk(BaseModel):
+    """Represents a single recorded video chunk for a camera on a specific date."""
+    filename: str
+    path: str
+    start_time: str
+    end_time: str | None = None
+    duration_seconds: float | None = None
+    size_bytes: int | None = None
+    #: ``filesystem`` = ไฟล์ใต้ ``{camera_id}/{date}/`` — ``event`` = คลิปจากเหตุการณ์ (worker แบบ flat ``/clips/...``)
+    source: Literal["filesystem", "event"] = "filesystem"
+    event_id: UUID | None = None
+    event_type: str | None = None
+    created_at: datetime | None = None
+
+
+class RecordingListResponse(BaseModel):
+    """Paginated list for playback UI."""
+    items: list[RecordingChunk]
+    total: int
+
+
 # ── AI Model ──
+
+def _normalize_model_weight_path(p: str | None) -> str | None:
+    """
+    แมป /models/foo.pt เป็น /app/models_store/foo.pt ให้สอดคล้องกับ mount Docker.
+    ค่าใน DB มิฉะนั้น worker จะมอง path ดิบไม่เจอ
+    """
+    if p is None:
+        return None
+    s = p.strip().replace("\\", "/")
+    if s.startswith("/models/") and not s.startswith("/app/models_store"):
+        s = f"/app/models_store/{s.removeprefix('/models/').lstrip('/')}"
+    return s if s else None
+
 
 class AIModelCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
@@ -100,7 +203,20 @@ class AIModelCreate(BaseModel):
     file_path: str | None = None
     version: str | None = None
     config: dict[str, Any] | None = None
-    company_id: UUID
+    # None / ละ field = superadmin สร้างให้ทุก company; กำหนด = company เดียว
+    company_id: UUID | None = None
+
+    @field_validator("company_id", mode="before")
+    @classmethod
+    def _coerce_empty_company_id(cls, v) -> None | str | UUID:  # noqa: ANN001
+        if v is None or (isinstance(v, str) and v.strip() == ""):
+            return None
+        return v
+
+    @field_validator("file_path", mode="after")
+    @classmethod
+    def _normalize_path(cls, v: str | None) -> str | None:
+        return _normalize_model_weight_path(v)
 
 
 class AIModelUpdate(BaseModel):
@@ -126,6 +242,67 @@ class AIModelResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AIModelVersionEntry(BaseModel):
+    """รายละเอียดน้ำหนัก 1 version — ทั้ง current และ previous."""
+
+    path: str
+    changed_at: str | None = None
+    changed_by: str | None = None
+    label: str | None = None
+    file_exists: bool = False
+    file_size_bytes: int | None = None
+    file_sha256: str | None = None
+
+
+class AIModelVersionsResponse(BaseModel):
+    """น้ำหนักปัจจุบัน + รายการ version ก่อนหน้า (สำหรับ rollback ใน UI)."""
+
+    model_id: UUID
+    current_file_path: str | None
+    current_file_exists: bool = False
+    current_file_size_bytes: int | None = None
+    current_file_sha256: str | None = None
+    previous_file_paths: list[str]
+    versions: list[AIModelVersionEntry] = []
+
+
+class AIModelRollbackRequest(BaseModel):
+    """Request body สำหรับ rollback model น้ำหนัก."""
+
+    target_file_path: str = Field(min_length=1, max_length=2048)
+    restart_pipelines: bool = Field(
+        default=False,
+        description="ถ้า True จะ stop → re-start pipeline ที่กำลัง running อยู่กับ model นี้",
+    )
+
+
+class AIModelUploadWeightResponse(BaseModel):
+    """Path ใน DB แบบ `/app/models_store/...` ชื่อไฟล์มี prefix UUID — ไม่ทับของเดิม."""
+
+    file_path: str
+    original_filename: str
+
+
+class AIModelStatsTypeRow(BaseModel):
+    event_type: str
+    count: int
+
+
+class AIModelStatsDayRow(BaseModel):
+    date: str
+    count: int
+
+
+class AIModelStatsResponse(BaseModel):
+    model_id: UUID
+    company_id: UUID
+    days: int
+    total_events: int
+    avg_confidence: float | None = None
+    events_by_day: list[AIModelStatsDayRow]
+    top_event_types: list[AIModelStatsTypeRow]
+
+
 # ── Pipeline ──
 
 class PipelineCreate(BaseModel):
@@ -148,5 +325,26 @@ class PipelineResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+    model_type: str | None = None
+    camera_name: str | None = None
+    camera_protocol: str | None = None
+    camera_stream_url: str | None = None
+    model_name: str | None = None
+    location_name: str | None = None
 
     model_config = {"from_attributes": True}
+
+
+class PipelineListResponse(BaseModel):
+    """Paginated pipeline list — items + total count for frontend pagination."""
+    items: list[PipelineResponse]
+    total: int
+
+
+class PipelineHealthResponse(BaseModel):
+    """Worker liveness for a pipeline (Redis TTL key refreshed by inference loop)."""
+
+    pipeline_id: UUID
+    db_status: str
+    worker_heartbeat: bool
+    healthy: bool

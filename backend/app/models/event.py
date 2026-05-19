@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, Computed, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -17,6 +17,12 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         index=True,
     )
+    camera_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("cameras.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     company_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("companies.id", ondelete="CASCADE"),
@@ -25,6 +31,12 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     event_type: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     payload: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    #: สตริง JSON สำหรับค้นหา ILIKE โดยไม่ cast(payload) ทุกครั้ง — DB generated (alembic 007)
+    payload_text: Mapped[str] = mapped_column(
+        Text,
+        Computed("coalesce(CAST(payload AS TEXT), '')", persisted=True),
+        nullable=False,
+    )
     snapshot_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     clip_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence: Mapped[float | None] = mapped_column(nullable=True)
@@ -36,6 +48,11 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     handled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # Phase 1.3 — uncertainty sampling: when worker tags a detection in 0.3-0.6
+    # confidence band, set ``needs_review=True`` for SOC reviewer queue.
+    needs_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
     )
 
     pipeline: Mapped["Pipeline"] = relationship(back_populates="events")  # noqa: F821

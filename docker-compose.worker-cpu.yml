@@ -1,4 +1,4 @@
-# Override: Worker แบบ CPU (เครื่องไม่มี NVIDIA GPU)
+# Override: Worker + Training Worker แบบ CPU (เครื่องไม่มี NVIDIA GPU)
 # รันจากรากโปรเจกต์:
 #   docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d --build
 services:
@@ -8,6 +8,18 @@ services:
       dockerfile: Dockerfile.worker.cpu
     environment:
       WORKER_DEVICE: cpu
+    deploy:
+      resources:
+        reservations:
+          devices: []
+
+  training-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker.cpu
+    environment:
+      WORKER_DEVICE: cpu
+    shm_size: "1gb"
     deploy:
       resources:
         reservations:

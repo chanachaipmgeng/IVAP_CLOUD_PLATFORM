@@ -19,3 +19,11 @@ export interface CompanyResponse {
   created_at: string;
   updated_at: string;
 }
+
+/** GET /superadmin/companies/{id}/usage */
+export interface CompanyUsageStats {
+  company_id: string;
+  camera_count: number;
+  pipeline_count: number;
+  events_last_30d: number;
+}

@@ -1,11 +1,22 @@
 from app.models.tenant import Company, Location
 from app.models.user import User
-from app.models.vision import Camera, AIModel, Pipeline
+from app.models.vision import AIModel, AIModelVersion, Camera, Pipeline, ShadowDetection
 from app.models.event import Event
 from app.models.setting import CompanySetting
 from app.models.algorithm import AlgorithmDefinition
-from app.models.ai_studio import Dataset, DatasetImage, TrainingJob
+from app.models.ai_studio import (
+    Dataset,
+    DatasetImage,
+    DatasetVersion,
+    TrainingJob,
+    TrainingSweep,
+)
 from app.models.api_key import ApiKey
+from app.models.model_evaluation import ModelEvaluation
+from app.models.event_feedback import EventFeedback
+from app.models.drift_alert import ModelDriftAlert
+from app.models.promotion_gate import ModelPromotionGate
+from app.models.camera_health import CameraHealthScore
 
 __all__ = [
     "Company",
@@ -21,4 +32,7 @@ __all__ = [
     "DatasetImage",
     "TrainingJob",
     "ApiKey",
+    "ModelEvaluation",
+    "EventFeedback",
+    "ModelDriftAlert",
 ]

@@ -9,7 +9,22 @@ from app.core.exceptions import BadRequestException, ForbiddenException, NotFoun
 from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
 from app.schemas.vision_schema import PipelineCreate, PipelineUpdate
+from app.services import setting_service
 from app.services.redis_service import RedisService
+from app.utils.pipeline_ai_config import validate_pipeline_ai_config
+
+
+async def _pipeline_for_api_response(db: AsyncSession, pipeline_id: UUID) -> Pipeline:
+    """Reload pipeline with relations so ``PipelineResponse`` denormalized fields do not lazy-load."""
+    result = await db.execute(
+        select(Pipeline)
+        .options(
+            selectinload(Pipeline.ai_model),
+            selectinload(Pipeline.camera).selectinload(Camera.location),
+        )
+        .where(Pipeline.id == pipeline_id)
+    )
+    return result.scalar_one()
 
 
 def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
@@ -45,6 +60,8 @@ async def create_pipeline(
     if model_result.scalar_one_or_none() is None:
         raise NotFoundException(detail="AI Model not found")
 
+    validate_pipeline_ai_config(data.ai_config)
+
     pipeline = Pipeline(
         camera_id=data.camera_id,
         model_id=data.model_id,
@@ -52,8 +69,7 @@ async def create_pipeline(
     )
     db.add(pipeline)
     await db.flush()
-    await db.refresh(pipeline)
-    return pipeline
+    return await _pipeline_for_api_response(db, pipeline.id)
 
 
 async def get_pipeline(
@@ -61,7 +77,10 @@ async def get_pipeline(
 ) -> Pipeline:
     result = await db.execute(
         select(Pipeline)
-        .options(selectinload(Pipeline.camera), selectinload(Pipeline.ai_model))
+        .options(
+            selectinload(Pipeline.camera).selectinload(Camera.location),
+            selectinload(Pipeline.ai_model),
+        )
         .where(Pipeline.id == pipeline_id)
     )
     pipeline = result.scalar_one_or_none()
@@ -72,14 +91,83 @@ async def get_pipeline(
     return pipeline
 
 
-async def list_pipelines(db: AsyncSession, company_id: UUID) -> list[Pipeline]:
-    result = await db.execute(
-        select(Pipeline)
-        .join(Camera)
-        .where(Camera.company_id == company_id)
-        .order_by(Pipeline.created_at.desc())
+async def list_pipelines(
+    db: AsyncSession,
+    company_id: UUID,
+    skip: int = 0,
+    limit: int | None = None,
+    q: str | None = None,
+    status: str | None = None,
+    sort_by: str | None = None,
+    sort_dir: str | None = None,
+) -> tuple[list[Pipeline], int]:
+    """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด.
+
+    *status*: ``running`` | ``stopped`` | ``error`` (หรือไม่ส่ง = ทั้งหมด)
+    *sort_by*: whitelist — ``created_at``, ``camera_name``, ``status``, ``model_name``, ``stream_url``
+    """
+    from sqlalchemy import and_, desc, func as sa_func, or_
+
+    conds = [Camera.company_id == company_id]
+    if q:
+        q_lower = q.lower()
+        conds.append(
+            or_(
+                sa_func.lower(Camera.name).contains(q_lower),
+                sa_func.lower(AIModel.name).contains(q_lower),
+            )
+        )
+    if status == "running":
+        conds.append(Pipeline.status == "running")
+    elif status == "error":
+        conds.append(Pipeline.status == "error")
+    elif status == "stopped":
+        conds.append(Pipeline.status == "stopped")
+
+    final_where = and_(*conds) if len(conds) > 1 else conds[0]
+
+    count_q = (
+        select(sa_func.count())
+        .select_from(Pipeline)
+        .join(Camera, Pipeline.camera_id == Camera.id)
+        .join(AIModel, Pipeline.model_id == AIModel.id)
+        .where(final_where)
     )
-    return list(result.scalars().all())
+    total = (await db.execute(count_q)).scalar_one()
+
+    sort_key = (sort_by or "").strip().lower()
+    direction_desc = (sort_dir or "").strip().lower() == "desc"
+    sort_column = {
+        "created_at": Pipeline.created_at,
+        "camera_name": Camera.name,
+        "status": Pipeline.status,
+        "model_name": AIModel.name,
+        "stream_url": Camera.stream_url,
+    }.get(sort_key)
+
+    if sort_column is None:
+        order_exprs = (desc(Pipeline.created_at), desc(Pipeline.id))
+    else:
+        primary = sort_column.desc() if direction_desc else sort_column.asc()
+        order_exprs = (primary, desc(Pipeline.id))
+
+    query = (
+        select(Pipeline)
+        .options(
+            selectinload(Pipeline.ai_model),
+            selectinload(Pipeline.camera).selectinload(Camera.location),
+        )
+        .join(Camera, Pipeline.camera_id == Camera.id)
+        .join(AIModel, Pipeline.model_id == AIModel.id)
+        .where(final_where)
+        .order_by(*order_exprs)
+        .offset(skip)
+    )
+    if limit is not None:
+        query = query.limit(limit)
+    result = await db.execute(query)
+    return list(result.scalars().all()), total
+
 
 
 async def update_pipeline(
@@ -87,11 +175,12 @@ async def update_pipeline(
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
     update_data = data.model_dump(exclude_unset=True)
+    if "ai_config" in update_data:
+        validate_pipeline_ai_config(update_data["ai_config"])
     for field, value in update_data.items():
         setattr(pipeline, field, value)
     await db.flush()
-    await db.refresh(pipeline)
-    return pipeline
+    return await _pipeline_for_api_response(db, pipeline.id)
 
 
 async def start_pipeline(
@@ -116,23 +205,41 @@ async def start_pipeline(
             "Stop an existing pipeline or scale workers."
         )
 
+    company_id_uuid = pipeline.camera.company_id
+    ai_config = dict(pipeline.ai_config or {})
+    if "face_threshold" not in ai_config:
+        co_settings = await setting_service.get_settings(db, company_id_uuid)
+        defaults = co_settings.ai_default_config or {}
+        if isinstance(defaults.get("face_threshold"), (int, float)):
+            ai_config["face_threshold"] = float(defaults["face_threshold"])
+
     task_payload = {
         "action": "start",
         "pipeline_id": str(pipeline.id),
-        "company_id": str(pipeline.camera.company_id),
+        "company_id": str(company_id_uuid),
+        "camera_id": str(pipeline.camera_id),
         "camera_stream_url": pipeline.camera.stream_url,
         "camera_protocol": pipeline.camera.protocol,
         "model_type": pipeline.ai_model.model_type,
         "model_path": pipeline.ai_model.file_path,
-        "ai_config": pipeline.ai_config,
+        "ai_config": ai_config,
     }
     await redis_service.enqueue_task(json.dumps(task_payload))
 
     pipeline.status = "running"
     pipeline.is_active = True
     await db.flush()
-    await db.refresh(pipeline)
-    return pipeline
+
+    # Publish PIPELINE_STARTED → WS กรองตาม company_id ต้องมีฟิลด์นี้เสมอ
+    event_msg = json.dumps({
+        "event_type": "PIPELINE_STARTED",
+        "pipeline_id": str(pipeline.id),
+        "company_id": str(company_id_uuid),
+        "status": "running",
+    })
+    await redis_service.publish_event(event_msg)
+
+    return await _pipeline_for_api_response(db, pipeline.id)
 
 
 async def stop_pipeline(
@@ -155,5 +262,34 @@ async def stop_pipeline(
     pipeline.status = "stopped"
     pipeline.is_active = False
     await db.flush()
-    await db.refresh(pipeline)
-    return pipeline
+
+    event_msg = json.dumps({
+        "event_type": "PIPELINE_STOPPED",
+        "pipeline_id": str(pipeline.id),
+        "company_id": str(pipeline.camera.company_id),
+        "status": "stopped",
+    })
+    await redis_service.publish_event(event_msg)
+
+    return await _pipeline_for_api_response(db, pipeline.id)
+
+
+async def delete_pipeline(
+    db: AsyncSession,
+    pipeline_id: UUID,
+    company_id: UUID,
+    redis_service: RedisService,
+) -> None:
+    """ลบ pipeline — ถ้ากำลัง running จะส่งคำสั่ง stop ให้ Worker ก่อนแล้วจึงลบ."""
+    pipeline = await get_pipeline(db, pipeline_id, company_id)
+
+    if pipeline.status == "running":
+        # หยุด Worker ก่อนเสมอ เพื่อไม่ให้ Worker หลุดค้าง
+        stop_payload = {
+            "action": "stop",
+            "pipeline_id": str(pipeline.id),
+        }
+        await redis_service.enqueue_task(json.dumps(stop_payload))
+
+    await db.delete(pipeline)
+    await db.flush()

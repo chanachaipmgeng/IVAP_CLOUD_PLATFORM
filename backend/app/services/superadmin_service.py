@@ -1,13 +1,27 @@
+import re
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictException, NotFoundException
+from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
+from app.models.event import Event
 from app.models.setting import CompanySetting
 from app.models.tenant import Company
-from app.models.vision import AIModel
-from app.schemas.vision_schema import AIModelCreate, AIModelUpdate, CompanyCreate, CompanyUpdate
+from app.models.vision import AIModel, Camera, Pipeline
+from app.utils.model_files import MODEL_WEIGHT_SUFFIXES, get_models_store_dir, is_ai_model_visible_in_ui
+from app.schemas.vision_schema import (
+    AIModelCreate,
+    AIModelUpdate,
+    AIModelUploadWeightResponse,
+    AIModelVersionsResponse,
+    CompanyCreate,
+    CompanyUpdate,
+    CompanyUsageStatsResponse,
+)
 
 
 async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
@@ -41,6 +55,36 @@ async def get_company(db: AsyncSession, company_id: UUID) -> Company:
     if company is None:
         raise NotFoundException(detail="Company not found")
     return company
+
+
+async def get_company_usage_stats(
+    db: AsyncSession, company_id: UUID
+) -> CompanyUsageStatsResponse:
+    await get_company(db, company_id)
+    cam_row = await db.execute(
+        select(func.count()).select_from(Camera).where(Camera.company_id == company_id)
+    )
+    camera_count = int(cam_row.scalar_one() or 0)
+    pipe_row = await db.execute(
+        select(func.count())
+        .select_from(Pipeline)
+        .join(Camera, Camera.id == Pipeline.camera_id)
+        .where(Camera.company_id == company_id)
+    )
+    pipeline_count = int(pipe_row.scalar_one() or 0)
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    ev_row = await db.execute(
+        select(func.count())
+        .select_from(Event)
+        .where(Event.company_id == company_id, Event.created_at >= since)
+    )
+    events_last_30d = int(ev_row.scalar_one() or 0)
+    return CompanyUsageStatsResponse(
+        company_id=company_id,
+        camera_count=camera_count,
+        pipeline_count=pipeline_count,
+        events_last_30d=events_last_30d,
+    )
 
 
 async def list_companies(
@@ -78,19 +122,44 @@ async def update_company(
     return company
 
 
-async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> AIModel:
-    model = AIModel(
-        company_id=data.company_id,
-        name=data.name,
-        model_type=data.model_type,
-        file_path=data.file_path,
-        version=data.version,
-        config=data.config,
-    )
-    db.add(model)
+async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> list[AIModel]:
+    """สร้าง 1 แถว (ระบุ ``company_id``) หรือหลายแถว — 1 รายต่อ 1 บริษัท เมื่อ ``company_id`` ไม่ระบุ."""
+    if data.company_id is not None:
+        m = AIModel(
+            company_id=data.company_id,
+            name=data.name,
+            model_type=data.model_type,
+            file_path=data.file_path,
+            version=data.version,
+            config=data.config,
+        )
+        db.add(m)
+        await db.flush()
+        await db.refresh(m)
+        return [m]
+
+    result = await db.execute(select(Company).order_by(Company.name))
+    companies = list(result.scalars().all())
+    if not companies:
+        raise BadRequestException(
+            detail="No companies in database. Create a company or pass company_id.",
+        )
+    out: list[AIModel] = []
+    for c in companies:
+        m = AIModel(
+            company_id=c.id,
+            name=data.name,
+            model_type=data.model_type,
+            file_path=data.file_path,
+            version=data.version,
+            config=data.config,
+        )
+        db.add(m)
+        out.append(m)
     await db.flush()
-    await db.refresh(model)
-    return model
+    for m in out:
+        await db.refresh(m)
+    return out
 
 
 async def list_all_ai_models(
@@ -99,17 +168,21 @@ async def list_all_ai_models(
     limit: int = 50,
 ) -> list[AIModel]:
     result = await db.execute(
-        select(AIModel)
-        .order_by(AIModel.created_at.desc())
-        .offset(skip)
-        .limit(limit)
+        select(AIModel).order_by(AIModel.created_at.desc())
     )
-    return list(result.scalars().all())
+    all_visible = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
+    return all_visible[skip : skip + limit]
 
 
 async def update_global_ai_model(
-    db: AsyncSession, model_id: UUID, data: AIModelUpdate
+    db: AsyncSession, model_id: UUID, data: AIModelUpdate,
+    user_id: UUID | None = None,
 ) -> AIModel:
+    from app.services.ai_model_versioning import (
+        append_previous_file_path_on_change,
+        record_version_row,
+    )
+
     result = await db.execute(
         select(AIModel).where(AIModel.id == model_id)
     )
@@ -118,8 +191,113 @@ async def update_global_ai_model(
         raise NotFoundException(detail="AI Model not found")
 
     update_data = data.model_dump(exclude_unset=True)
+    new_path = update_data.get("file_path")
+    append_previous_file_path_on_change(model, new_path, changed_by_user_id=user_id)
     for field, value in update_data.items():
         setattr(model, field, value)
     await db.flush()
+    if new_path:
+        # Phase 3.7 — mirror the file_path change into the new versions table.
+        await record_version_row(
+            db,
+            ai_model=model,
+            file_path=str(new_path),
+            source="upload",
+            created_by_user_id=user_id,
+        )
     await db.refresh(model)
     return model
+
+
+_SAFE_WEIGHT_NAME = re.compile(r"[^a-zA-Z0-9._\-]+")
+
+
+def _safe_weight_filename(name: str) -> str:
+    base = Path(name or "").name or "weight.pt"
+    stem = _SAFE_WEIGHT_NAME.sub("_", Path(base).stem).strip("._") or "weight"
+    suf = Path(base).suffix.lower()
+    out = f"{stem}{suf}"
+    return out[:200]
+
+
+async def get_global_ai_model(db: AsyncSession, model_id: UUID) -> AIModel:
+    result = await db.execute(select(AIModel).where(AIModel.id == model_id))
+    model = result.scalar_one_or_none()
+    if model is None:
+        raise NotFoundException(detail="AI Model not found")
+    return model
+
+
+async def get_global_ai_model_versions(db: AsyncSession, model_id: UUID) -> AIModelVersionsResponse:
+    from app.services.ai_model_versioning import (
+        _normalize_entry,
+        check_file_exists,
+        file_sha256,
+        file_size_bytes,
+    )
+    from app.schemas.vision_schema import AIModelVersionEntry
+
+    model = await get_global_ai_model(db, model_id)
+    cfg = model.config if isinstance(model.config, dict) else {}
+    raw = cfg.get("previous_file_paths")
+
+    prev_flat: list[str] = []
+    entries: list[dict] = []
+    if isinstance(raw, list):
+        for item in raw:
+            normed = _normalize_entry(item)
+            if normed:
+                prev_flat.append(normed["path"])
+                entries.append(normed)
+
+    version_list: list[AIModelVersionEntry] = []
+    for e in entries:
+        version_list.append(AIModelVersionEntry(
+            path=e["path"],
+            changed_at=e.get("changed_at"),
+            changed_by=e.get("changed_by"),
+            label=e.get("label"),
+            file_exists=check_file_exists(e["path"]),
+            file_size_bytes=file_size_bytes(e["path"]),
+            file_sha256=file_sha256(e["path"]),
+        ))
+
+    return AIModelVersionsResponse(
+        model_id=model.id,
+        current_file_path=model.file_path,
+        current_file_exists=check_file_exists(model.file_path),
+        current_file_size_bytes=file_size_bytes(model.file_path),
+        current_file_sha256=file_sha256(model.file_path),
+        previous_file_paths=prev_flat,
+        versions=version_list,
+    )
+
+
+async def upload_global_model_weight(
+    file_bytes: bytes,
+    original_filename: str | None,
+) -> AIModelUploadWeightResponse:
+    safe = _safe_weight_filename(original_filename or "weight.pt")
+    suf = Path(safe).suffix.lower()
+    if not suf or suf not in MODEL_WEIGHT_SUFFIXES:
+        raise BadRequestException(
+            detail=f"Unsupported or missing file extension; allowed: {sorted(MODEL_WEIGHT_SUFFIXES)}",
+        )
+    store = get_models_store_dir()
+    store.mkdir(parents=True, exist_ok=True)
+    key = f"{uuid.uuid4().hex[:12]}_{safe}"
+    dest = store / key
+    dest.write_bytes(file_bytes)
+    # Phase 3.7 — best-effort ``torch.load`` smoke test for ``.pt``/``.pth`` files.
+    from app.services.ai_model_versioning import validate_weight_file
+
+    if not validate_weight_file(str(dest)):
+        try:
+            dest.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise BadRequestException(
+            detail="Uploaded weight file failed torch.load validation",
+        )
+    fp = f"/app/models_store/{key}"
+    return AIModelUploadWeightResponse(file_path=fp, original_filename=safe)

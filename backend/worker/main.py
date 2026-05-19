@@ -8,8 +8,23 @@ import time
 
 import redis.asyncio as aioredis
 
-from worker.config import get_worker_settings
+from app.core.worker_redis_keys import WORKER_CONTROL_CHANNEL, worker_reload_result_key
+
+from worker.config import WorkerSettings, get_worker_settings
+from worker.model_cache import (
+    hot_reload_models_if_idle,
+    release_warmup_holds,
+    warm_models_on_startup,
+)
+from worker.face_enroll_consumer import process_face_enroll_tasks
+from worker.playground_consumer import process_playground_queue
+from worker.camera_preview_runner import run_camera_preview
 from worker.pipeline_runner import run_pipeline
+from worker.worker_activity import ml_background_jobs
+from worker.retention_policy import run_retention_policy_loop
+from worker.evaluation_runner import consume_evaluations
+from worker.auto_label_runner import consume_auto_label
+from worker import metrics as worker_metrics
 
 logging.basicConfig(
     level=logging.INFO,
@@ -24,24 +39,109 @@ WORKER_ID = uuid.uuid4().hex
 active_pipelines: dict[str, asyncio.Task] = {}
 stop_events: dict[str, asyncio.Event] = {}
 
+active_previews: dict[str, asyncio.Task] = {}
+preview_stop_events: dict[str, asyncio.Event] = {}
+
 async def heartbeat_task(redis_client: aioredis.Redis) -> None:
-    """Send heartbeat to Redis every 10 seconds."""
+    """Send heartbeat + resource snapshot to Redis every 10 seconds."""
     heartbeat_key = f"ai_vision:worker_heartbeat:{WORKER_ID}"
     logger.info("Starting heartbeat task for worker %s", WORKER_ID)
     while True:
         try:
-            payload = json.dumps({
+            bg = ml_background_jobs()
+            stats: dict = {
                 "worker_id": WORKER_ID,
                 "active_pipelines": len(active_pipelines),
-                "timestamp": time.time()
-            })
-            await redis_client.set(heartbeat_key, payload, ex=30)
+                "active_previews": len(active_previews),
+                "active_face_enroll_jobs": bg["face_enroll"],
+                "active_playground_jobs": bg["playground"],
+                "timestamp": time.time(),
+            }
+            worker_metrics.pipeline_active.set(len(active_pipelines))
+            worker_metrics.update_gpu_memory()
+            try:
+                import psutil
+
+                proc = psutil.Process()
+                stats["rss_mb"] = round(proc.memory_info().rss / (1024 * 1024), 2)
+                stats["cpu_percent"] = round(proc.cpu_percent(interval=None), 2)
+            except Exception:
+                pass
+            try:
+                import torch
+
+                if torch.cuda.is_available():
+                    stats["cuda_allocated_mb"] = round(
+                        float(torch.cuda.memory_allocated()) / (1024 * 1024), 2
+                    )
+                    stats["cuda_reserved_mb"] = round(
+                        float(torch.cuda.memory_reserved()) / (1024 * 1024), 2
+                    )
+            except Exception:
+                pass
+            payload = json.dumps(stats, separators=(",", ":"))
+            await redis_client.set(heartbeat_key, payload, ex=45)
             await asyncio.sleep(10)
         except asyncio.CancelledError:
             break
         except Exception:
             logger.exception("Error in heartbeat task")
             await asyncio.sleep(10)
+
+
+async def control_listener(redis_client: aioredis.Redis, settings: WorkerSettings) -> None:
+    """รับคำสั่งจาก Redis pub/sub (เช่น reload โมเดล) โดยไม่แตะแคชขณะมี pipeline/preview รันอยู่."""
+    pubsub = redis_client.pubsub()
+    await pubsub.subscribe(WORKER_CONTROL_CHANNEL)
+    logger.info("Worker control listener subscribed to %s", WORKER_CONTROL_CHANNEL)
+    try:
+        async for message in pubsub.listen():
+            if message.get("type") != "message":
+                continue
+            raw = message.get("data")
+            if raw is None:
+                continue
+            s = raw.decode() if isinstance(raw, bytes) else raw
+            try:
+                data = json.loads(s)
+                action = data.get("action")
+            except json.JSONDecodeError:
+                action = None
+            if action != "reload_models":
+                continue
+            bg = ml_background_jobs()
+            result = await asyncio.to_thread(
+                hot_reload_models_if_idle,
+                settings,
+                active_pipelines=len(active_pipelines),
+                active_previews=len(active_previews),
+                active_face_enroll_jobs=bg["face_enroll"],
+                active_playground_jobs=bg["playground"],
+            )
+            logger.info("worker_control reload_models result=%s", result)
+            try:
+                payload = json.dumps(
+                    {"worker_id": WORKER_ID, "result": result, "timestamp": time.time()},
+                    separators=(",", ":"),
+                )
+                await redis_client.set(
+                    worker_reload_result_key(WORKER_ID),
+                    payload.encode("utf-8"),
+                    ex=120,
+                )
+            except Exception:
+                logger.exception("Failed to write worker_reload_result to Redis")
+    except asyncio.CancelledError:
+        raise
+    finally:
+        try:
+            await pubsub.unsubscribe(WORKER_CONTROL_CHANNEL)
+        except Exception:
+            logger.exception("control_listener unsubscribe failed")
+        try:
+            await pubsub.close()
+        except Exception:
+            logger.exception("control_listener pubsub close failed")
 
 
 async def handle_start(task: dict, redis_client: aioredis.Redis) -> None:
@@ -80,6 +180,49 @@ async def handle_stop(task: dict) -> None:
         logger.warning("Pipeline %s not found in active pipelines", pipeline_id)
 
 
+async def handle_camera_preview_start(task: dict, redis_client: aioredis.Redis) -> None:
+    preview_id = task["preview_session_id"]
+    stream_url = task.get("stream_url") or ""
+
+    if preview_id in active_previews:
+        logger.warning("Preview %s already running, restarting", preview_id)
+        old_evt = preview_stop_events.get(preview_id)
+        if old_evt:
+            old_evt.set()
+        old_task = active_previews.get(preview_id)
+        if old_task:
+            await asyncio.wait([old_task], timeout=5)
+
+    stop_event = asyncio.Event()
+    preview_stop_events[preview_id] = stop_event
+
+    async_task = asyncio.create_task(
+        run_camera_preview(preview_id, stream_url, redis_client, stop_event),
+        name=f"camera-preview-{preview_id}",
+    )
+    active_previews[preview_id] = async_task
+    logger.info("Camera preview %s started", preview_id)
+
+    async def _cleanup_preview(t: asyncio.Task) -> None:
+        active_previews.pop(preview_id, None)
+        preview_stop_events.pop(preview_id, None)
+        logger.info("Camera preview %s task cleaned up", preview_id)
+
+    async_task.add_done_callback(lambda t: asyncio.ensure_future(_cleanup_preview(t)))
+
+
+async def handle_camera_preview_stop(task: dict) -> None:
+    preview_id = task.get("preview_session_id")
+    if not preview_id:
+        return
+    stop_event = preview_stop_events.get(preview_id)
+    if stop_event:
+        stop_event.set()
+        logger.info("Stop signal sent to camera preview %s", preview_id)
+    else:
+        logger.warning("Camera preview %s not found in active previews", preview_id)
+
+
 async def process_tasks(redis_client: aioredis.Redis) -> None:
     logger.info("Worker listening for tasks on queue: %s", TASK_QUEUE_KEY)
 
@@ -99,10 +242,31 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
                 continue
 
             action = task.get("action")
-            pipeline_id = task.get("pipeline_id")
 
-            if not action or not pipeline_id:
-                logger.error("Missing action or pipeline_id in task: %s", payload[:200])
+            if not action:
+                logger.error("Missing action in task: %s", payload[:200])
+                continue
+
+            if action in ("camera_preview_start", "camera_preview_stop"):
+                logger.info(
+                    "Received task: action=%s, preview=%s",
+                    action,
+                    task.get("preview_session_id"),
+                )
+                if action == "camera_preview_start":
+                    preview_id = task.get("preview_session_id")
+                    stream_url = task.get("stream_url", "")
+                    if not preview_id or not stream_url:
+                        logger.error("Invalid camera_preview_start payload")
+                        continue
+                    await handle_camera_preview_start(task, redis_client)
+                else:
+                    await handle_camera_preview_stop(task)
+                continue
+
+            pipeline_id = task.get("pipeline_id")
+            if not pipeline_id:
+                logger.error("Missing pipeline_id in task: %s", payload[:200])
                 continue
 
             logger.info("Received task: action=%s, pipeline=%s", action, pipeline_id)
@@ -127,9 +291,20 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
     for pipeline_id, stop_event in stop_events.items():
         stop_event.set()
 
-    tasks = list(active_pipelines.values())
+    for _pid, stop_event in preview_stop_events.items():
+        stop_event.set()
+
+    tasks = list(active_pipelines.values()) + list(active_previews.values())
     if tasks:
         await asyncio.gather(*tasks, return_exceptions=True)
+
+    release_warmup_holds()
+
+    try:
+        from worker import kafka_publisher
+        await kafka_publisher.stop()
+    except Exception:
+        logger.exception("kafka_publisher.stop() failed")
 
     await redis_client.aclose()
     logger.info("Worker shutdown complete")
@@ -137,6 +312,9 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
 
 async def main() -> None:
     settings = get_worker_settings()
+
+    if settings.ENABLE_METRICS_EXPORTER:
+        worker_metrics.start_metrics_server(settings.METRICS_PORT)
 
     redis_client = aioredis.from_url(settings.REDIS_URL, decode_responses=False)
 
@@ -146,6 +324,12 @@ async def main() -> None:
     except Exception:
         logger.exception("Failed to connect to Redis")
         sys.exit(1)
+
+    if settings.WORKER_MODEL_WARMUP.strip():
+        try:
+            await asyncio.to_thread(warm_models_on_startup, settings)
+        except Exception:
+            logger.exception("WORKER_MODEL_WARMUP failed — continuing without warmup")
 
     loop = asyncio.get_event_loop()
     shutdown_event = asyncio.Event()
@@ -161,13 +345,33 @@ async def main() -> None:
 
     task = asyncio.create_task(process_tasks(redis_client))
     heartbeat = asyncio.create_task(heartbeat_task(redis_client))
+    face_enroll = asyncio.create_task(process_face_enroll_tasks(redis_client))
+    playground_q = asyncio.create_task(process_playground_queue(redis_client))
+    control = asyncio.create_task(control_listener(redis_client, settings))
+    retention = asyncio.create_task(run_retention_policy_loop(settings))
+    evaluation = asyncio.create_task(consume_evaluations(redis_client))
+    auto_label = asyncio.create_task(consume_auto_label(redis_client))
 
     await shutdown_event.wait()
 
     task.cancel()
     heartbeat.cancel()
+    face_enroll.cancel()
+    playground_q.cancel()
+    control.cancel()
+    evaluation.cancel()
+    auto_label.cancel()
     try:
-        await asyncio.gather(task, heartbeat, return_exceptions=True)
+        await asyncio.gather(
+            task,
+            heartbeat,
+            face_enroll,
+            playground_q,
+            control,
+            evaluation,
+            auto_label,
+            return_exceptions=True,
+        )
     except asyncio.CancelledError:
         pass
 

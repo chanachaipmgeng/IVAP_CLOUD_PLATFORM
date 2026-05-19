@@ -92,13 +92,42 @@ class _SQLiteUUID(TypeDecorator):
         return value
 
 
+class _SQLiteARRAY(TypeDecorator):
+    """Map PostgreSQL ARRAY to JSON text for SQLite tests."""
+    impl = String
+    cache_ok = True
+
+    def __init__(self, item_type=None, *args, **kw):
+        super().__init__(*args, **kw)
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(_pg.ARRAY(String))
+        return dialect.type_descriptor(String(2000))
+
+    def process_bind_param(self, value, dialect):
+        if value is None or dialect.name == "postgresql":
+            return value
+        import json
+        return json.dumps(value)
+
+    def process_result_value(self, value, dialect):
+        if value is None or dialect.name == "postgresql":
+            return value
+        import json
+        try:
+            return json.loads(value)
+        except (ValueError, TypeError):
+            return value
+
 _pg.JSONB = JSON  # type: ignore[attr-defined]
 _pg.UUID = _SQLiteUUID  # type: ignore[attr-defined]
+_pg.ARRAY = _SQLiteARRAY  # type: ignore[attr-defined]
 
 # ---------------------------------------------------------------------------
 # Now import app code (after patches)
 # ---------------------------------------------------------------------------
-from app.core.dependencies import get_db  # noqa: E402
+from app.core.dependencies import get_db, get_redis  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
@@ -109,6 +138,79 @@ TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 TestSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+# Redis mock for tests (in-memory dict pretending to be redis)
+class _FakeRedis:
+    def __init__(self):
+        self._data: dict = {}
+
+    async def ping(self):
+        return True
+
+    async def get(self, key):
+        return self._data.get(key)
+
+    async def set(self, key, value, **kw):
+        self._data[key] = value
+
+    async def delete(self, *keys):
+        for k in keys:
+            self._data.pop(k, None)
+
+    async def expire(self, key, seconds):
+        return True
+
+    async def publish(self, channel, message):
+        ch = channel.decode("utf-8") if isinstance(channel, bytes) else str(channel)
+        self._data.setdefault(f"_pub:{ch}", []).append(message)
+        return 1
+
+    async def lpush(self, key, *values):
+        lst = self._data.setdefault(key, [])
+        if not isinstance(lst, list):
+            lst = []
+            self._data[key] = lst
+        for v in values:
+            lst.insert(0, v)
+
+    async def rpush(self, key, *values):
+        lst = self._data.setdefault(key, [])
+        if not isinstance(lst, list):
+            lst = []
+            self._data[key] = lst
+        for v in values:
+            lst.append(v.encode() if isinstance(v, str) else v)
+
+    async def llen(self, key):
+        lst = self._data.get(key, [])
+        return len(lst) if isinstance(lst, list) else 0
+
+    async def brpop(self, *keys: str, timeout: int = 0):
+        """จำลอง BRPOP — pop จากหางของ list (ฝั่งขวา) ตรงกับ LPUSH ที่หัว."""
+        import asyncio
+
+        if not keys:
+            return None
+        key = keys[0]
+        await asyncio.sleep(0.001 if not timeout else min(float(timeout), 0.05))
+        lst = self._data.get(key)
+        if not isinstance(lst, list) or not lst:
+            return None
+        val = lst.pop()
+        return (key, val)
+
+    async def scan_iter(self, match: str):
+        import fnmatch
+
+        pat = match.replace("*", "*")  # glob style
+        for k in list(self._data.keys()):
+            if fnmatch.fnmatch(k, pat):
+                yield k
+
+    async def aclose(self):
+        pass
+
+_fake_redis = _FakeRedis()
 
 
 @pytest.fixture(scope="session")
@@ -138,6 +240,20 @@ async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 app.dependency_overrides[get_db] = override_get_db
+
+
+async def override_get_redis():
+    yield _fake_redis
+
+app.dependency_overrides[get_redis] = override_get_redis
+
+# Also set app.state.redis for code that accesses it directly (e.g. WebSocket handlers)
+app.state.redis = _fake_redis
+
+# Initialize FastAPICache with in-memory backend for tests
+from fastapi_cache import FastAPICache  # noqa: E402
+from fastapi_cache.backends.inmemory import InMemoryBackend  # noqa: E402
+FastAPICache.init(InMemoryBackend(), prefix="test-cache")
 
 
 @pytest_asyncio.fixture

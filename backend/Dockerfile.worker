@@ -1,4 +1,6 @@
-# AI Worker — NVIDIA CUDA 12.8 + cuDNN + PyTorch nightly (cu128)
+# syntax=docker/dockerfile:1
+# AI Worker — NVIDIA CUDA 12.8 + cuDNN + PyTorch nightly (cu128): torch, torchvision, torchaudio
+# pip install --pre ... --index-url https://download.pytorch.org/whl/nightly/cu128 (ตามที่กำหนด)
 # โฮสต์ต้องมี NVIDIA Driver >= 570 + NVIDIA Container Toolkit
 # Build: docker compose build worker
 # Run:   docker compose up -d worker
@@ -14,17 +16,24 @@ RUN apt-get update && \
         gcc g++ libpq-dev \
         libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 \
         libgl1 libgles2 \
+        ffmpeg \
+        # PyAV (Phase 3 plan) ต้องการ FFmpeg dev headers — bind ตอน pip install
+        pkg-config \
+        libavformat-dev libavcodec-dev libavdevice-dev \
+        libavutil-dev libswscale-dev libswresample-dev libavfilter-dev \
+        gosu \
     && ln -sf /usr/bin/python3 /usr/bin/python \
     && rm -rf /var/lib/apt/lists/*
 
-# ── PyTorch nightly CUDA 12.8 (ตามคำสั่งที่ระบุ) ──
-RUN pip install --no-cache-dir --break-system-packages --pre \
-    torch torchvision \
-    --index-url https://download.pytorch.org/whl/nightly/cu128
-
-# ── Backend base deps (FastAPI, SQLAlchemy, passlib, etc.) ──
+# ── Backend deps (ตัด torch/torchvision/ultralytics — ติดตั้งจาก nightly + requirements.worker.gpu) ──
 COPY requirements.txt .
-RUN pip install --no-cache-dir --break-system-packages -r requirements.txt
+RUN sed '/^torch==/d;/^torchvision==/d;/^ultralytics==/d' requirements.txt > /tmp/requirements.worker.txt && \
+    pip install --no-cache-dir --break-system-packages -r /tmp/requirements.worker.txt
+
+# ── PyTorch nightly CUDA 12.8 (torch + torchvision + torchaudio) ──
+RUN pip install --no-cache-dir --break-system-packages --pre \
+    torch torchvision torchaudio \
+    --index-url https://download.pytorch.org/whl/nightly/cu128
 
 # ── Worker ML deps (ultralytics, insightface, onnxruntime-gpu, opencv …) ──
 COPY requirements.worker.gpu.txt .
@@ -33,15 +42,27 @@ RUN pip install --no-cache-dir --break-system-packages -r requirements.worker.gp
 # ── Copy app code ──
 COPY . .
 
-# ── Non-root user ──
-RUN groupadd --system appgroup && \
-    useradd --system --gid appgroup --home-dir /app --shell /usr/sbin/nologin appuser && \
-    mkdir -p /app/.insightface /app/snapshots /app/clips /app/models_store && \
+# ── Non-root user (same uid/gid as API image for shared volume writes) ──
+RUN groupadd --system --gid 10001 appgroup && \
+    useradd --system --uid 10001 --gid appgroup --home-dir /app --shell /usr/sbin/nologin appuser && \
+    mkdir -p /app/.insightface /app/.cache/yolo /app/snapshots /app/clips /app/models_store /app/playground/pending /app/datasets && \
     chown -R appuser:appgroup /app
+
+RUN cat <<'EOT' > /docker-entrypoint-worker.sh
+#!/bin/sh
+set -e
+mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/models_store /app/playground/pending /app/.cache/yolo /app/datasets
+chown -R appuser:appgroup /app/snapshots /app/clips /app/models_store /app/playground /app/.cache /app/.insightface /app/datasets 2>/dev/null || true
+exec gosu appuser "$@"
+EOT
+RUN sed -i 's/\r$//' /docker-entrypoint-worker.sh && chmod +x /docker-entrypoint-worker.sh
 
 ENV HOME=/app
 ENV PYTHONUNBUFFERED=1
+# ultralytics → albumentations: อย่าเช็กอัปเดตผ่าน HTTPS (มัก SSL verify fail ใน image ที่ไม่มี CA เต็ม)
+ENV NO_ALBUMENTATIONS_UPDATE=1
 
-USER appuser
+USER root
 
+ENTRYPOINT ["/bin/sh", "/docker-entrypoint-worker.sh"]
 CMD ["python", "-m", "worker.main"]

@@ -8,6 +8,8 @@
 
 **เอกสารภาษาไทย (ชุดครบ):** [docs/README.md](docs/README.md) — สถาปัตยกรรม ติดตั้ง/ดีพลอย คู่มือผู้ดูแล แก้ปัญหา **+ อ้างอิง API/WebSocket ฉบับเต็ม หน้า Frontend ฐานข้อมูล Env/Redis Worker ความปลอดภัย/Ops และแผนที่ repo**
 
+**Sync กับโค้ดล่าสุด (EN/สรุป roadmap):** [gap_analysis.md](gap_analysis.md) — สถานะฟีเจอร์ที่ทำแล้ว / ช่องว่าง / priority matrix (อัปเดตเดียวกับ `.cursor/rules/project-overview.mdc` + `angular-frontend.mdc`)
+
 ## Architecture
 
 ```
@@ -34,21 +36,26 @@
 |-------------|------------------------------------------------|
 | Frontend    | Angular 21 + Angular Material + TailwindCSS v4 |
 | Reactivity  | Angular Signals + Zoneless Change Detection (no zone.js) |
-| UX/UI       | Cyber Dark (SOC-style), Route Animations, Skeleton Loaders |
+| State       | **NgRx SignalStore** (`@ngrx/signals`) — `AlarmStore` / `CompanyStore` / `PipelineStore` |
+| UX/UI       | Cyber Dark (SOC-style), Route Animations, Skeleton Loaders, **`@defer (on viewport)`** + **`cdk-virtual-scroll`** |
 | Charts      | ECharts (ngx-echarts)                          |
-| Video       | HLS.js + WebSocket binary stream (Auto-reconnect) |
+| Video       | **HLS.js** ใน `Html5VideoSurface` (`.m3u8` + `html5HlsMode`) + WebSocket binary JPEG (pipeline / camera preview; auto-reconnect) + optional **MediaMTX WebRTC/WHEP** |
 | Export      | xlsx (Excel) + jsPDF (PDF reports)             |
 | Webcam      | ngx-webcam (face enrollment capture)           |
 | i18n        | ngx-translate (Thai / English)                 |
 | Toast       | ngx-toastr (notifications)                     |
 | Backend     | FastAPI (Python 3.12, fully async)              |
-| Database    | PostgreSQL 16 + pgvector                       |
+| Database    | PostgreSQL 16 + pgvector + **PgBouncer**; `events` PARTITION BY RANGE monthly + `events_heatmap_daily` MV (migrations 008–010) |
 | Cache/Queue | Redis 7 (Pub/Sub + Task Queue + fastapi-cache2)|
-| AI Runtime  | PyTorch nightly (CUDA 12.8), OpenCV, Ultralytics YOLO, InsightFace |
+| Durable Broker | **Kafka 3.7 KRaft** via `aiokafka` — optional, `ENABLE_KAFKA_BROKER=1` |
+| OLAP        | **ClickHouse 24.10** subscribe `ai_vision.events` via Kafka Engine — optional, `ENABLE_CLICKHOUSE_ANALYTICS=1` |
+| AI Runtime  | PyTorch nightly (CUDA 12.8), OpenCV, Ultralytics YOLO, InsightFace; **PyAV+NVDEC** (`ENABLE_HW_DECODE=1`) |
+| Inference Server | **NVIDIA Triton 24.10** (optional, `INFERENCE_BACKEND=triton`) |
+| Streaming Gateway | **MediaMTX** — worker push annotated frames via `ffmpeg/h264_nvenc` (`ENABLE_MEDIAMTX_PUBLISH=1`) |
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
 | Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
-| Migration   | Alembic (Async)                                |
+| Migration   | Alembic (Async) — chain **001 → 010** |
 | Monitoring  | Prometheus + Grafana (docker-compose)          |
 | Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 
@@ -60,7 +67,7 @@ IVAP_CLOUD_PLATFORM/
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
 │   │   │   ├── models/               #   TypeScript interfaces (7 model files incl. ai-studio)
-│   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, …)
+│   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, api-key, superadmin-platform, …)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
 │   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
@@ -69,17 +76,19 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── features/                 # Feature modules (lazy-loaded, all use Signals)
 │   │   │   ├── login/                #   Login page
 │   │   │   ├── dashboard/            #   Command center with ECharts
-│   │   │   ├── superadmin/           #   Company management, AI models, logs
-│   │   │   ├── locations/            #   Location management
-│   │   │   ├── cameras/              #   Camera management
-│   │   │   ├── pipelines/            #   Pipeline management + start/stop
-│   │   │   ├── events/               #   Event history + Excel/PDF export
+│   │   │   ├── superadmin/           #   Companies, **platform-users**, global models, system health, observability, audit-logs, feature-flags
+│   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
+│   │   │   ├── cameras/              #   Camera management; **grid** — พรีวิวทุกการ์ด: **http(s)** + **HLS** (hls.js) เล่นพร้อมกัน, RTSP แตะเปิด worker preview; `file`/`browser`; ingest `/app/cameras/ingest/:feedId`
+│   │   │   ├── pipelines/            #   Pipeline management + start/stop (ROI polygon + cascade smart crop in dialog)
+│   │   │   ├── events/               #   Event history + `q` / optional `camera_id` + date query from Playback + Excel/PDF export
 │   │   │   ├── users/                #   User management + face enroll dialog + face-enrollment page
-│   │   │   ├── face-monitor/         #   Live stream + face recognition event log
+│   │   │   ├── face-monitor/         #   Pipeline WS via `app-media-player` + face event log (UI chrome aligned with Live)
+│   │   │   ├── live-stream/          #   `/app/live/:pipelineId` — `app-media-player` WS + route snapshot id + browser offscreen ingest
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
-│   │   │   ├── settings/             #   Notification + AI config
-│   │   │   ├── live-stream/          #   WebSocket stream viewer
-│   │   │   └── ai-studio/            #   AI Studio (Playground, Datasets, Training)
+│   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys tab (+ api-key-created dialog)
+│   │   │   ├── video-wall/           #   Layout 1×1 / 2×2 / 3×3 + `WallSlotPlayerComponent` (WS เหมือน Live + browser `chromeless` ในช่อง)
+│   │   │   ├── playback/             #   `GET /cameras/.../recordings`, `resolveApiMediaUrl`, i18n `PLAYBACK.*`, paginator, link to `/app/events`
+│   │   │   └── ai-studio/            #   AI Studio (Playground image+video, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4
 │   ├── Dockerfile                    # Angular build + Nginx serve
 │   └── nginx.conf                    # SPA routing + API/WS proxy
@@ -95,9 +104,9 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── core/                     # Config, security, dependencies, exceptions
 │   │   ├── db/                       # SQLAlchemy engine & base classes
 │   │   ├── models/                   # ORM models (tenant, vision, events, ai_studio, api_keys, …)
-│   │   ├── schemas/                  # Pydantic v2 request/response schemas
-│   │   ├── services/                 # Business logic (18+ modules incl. embedding, api_key, health)
-│   │   ├── api/v1/endpoints/         # REST & WebSocket (12 routers incl. algorithms, ai_studio)
+│   │   ├── schemas/                  # Pydantic v2 request/response schemas (incl. audit_log_schema, api_key_schema)
+│   │   ├── services/                 # Business logic (20+ modules incl. embedding, api_key, audit, health)
+│   │   ├── api/v1/endpoints/         # REST & WebSocket (15 routers incl. algorithms, ai_studio, api_keys, dashboard)
 │   │   └── utils/                    # Image processing helpers
 │   ├── worker/                       # AI Workers (GPU inference + training)
 │   │   ├── main.py                   # Inference queue consumer + pipeline manager
@@ -105,7 +114,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── pipeline_runner.py        # RTSP capture + inference + face matching hooks
 │   │   ├── face_matcher.py           #   pgvector user match (psycopg2)
 │   │   ├── config.py                 # Worker-specific settings
-│   │   ├── utils.py                  # Frame encoding, bounding box
+│   │   ├── utils.py                  # Frame encoding, `draw_bounding_boxes` (scaled text + outline, label above/below)
 │   │   └── models/                   # AI model wrappers
 │   │       ├── yolo_detector.py      #   YOLO (ultralytics)
 │   │       └── face_recognizer.py    #   InsightFace
@@ -114,7 +123,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   ├── seed.py                   #   Interactive superadmin creation
 │   │   ├── seed_mockup.py            #   Full mockup data (all tables linked)
 │   │   └── seed_algorithms.py        #   119 algorithm definitions
-│   ├── tests/                        # Pytest test suite (8 test files)
+│   ├── tests/                        # Pytest test suite (**180** tests; รวม `test_model_files` / `test_ai_models_tenant` / recordings `source` / `event_label_mode`+`event_labels` / ROI / smart crop / pipeline health / settings test-notification / cameras list `{items,total}` ฯลฯ)
 │   ├── Dockerfile                    # API image (python:3.12-slim)
 │   ├── Dockerfile.worker             # Worker GPU image (nvidia/cuda:12.8.1 + PyTorch nightly cu128)
 │   ├── Dockerfile.worker.cpu         # Worker CPU image (python:3.12-slim, no CUDA)
@@ -123,8 +132,12 @@ IVAP_CLOUD_PLATFORM/
 │   ├── requirements.worker.gpu.txt   # Worker Docker GPU deps (torch installed separately)
 │   └── requirements.worker.docker.txt # Worker Docker CPU deps (onnxruntime CPU)
 │
-├── docker-compose.yml                # Full-stack with GPU worker (requires NVIDIA driver)
-├── docker-compose.worker-cpu.yml     # Override: worker CPU mode (no GPU needed)
+├── docker-compose.yml                # Full-stack with GPU worker + healthchecks + env var secrets
+├── docker-compose.worker-cpu.yml     # Override: worker + training-worker CPU mode (no GPU needed)
+├── .env.example                      # Environment variables template for production
+├── .github/workflows/ci.yml          # CI pipeline (lint, test, build)
+├── scripts/backup.sh                 # Database + media volume backup
+├── scripts/restore.sh                # Restore from backup
 ```
 
 ## Quick Start (Docker - Recommended)
@@ -222,6 +235,8 @@ npm install
 ng serve
 ```
 
+`ng serve` uses **`frontend/proxy.conf.json`**: proxies **`/api`** (REST + **WebSocket** `/api/v1/ws`), **`/snapshots`**, **`/clips`**, and **`/playground`** to `http://localhost:8000`. Dev **`environment.ts`** uses **`apiUrl: '/api/v1'`** and a dynamic **`wsUrl`** on the same origin as the dev server.
+
 ### 4. Run Tests
 
 ```bash
@@ -234,22 +249,29 @@ pytest -v
 | Path                          | Guard              | Component                |
 |-------------------------------|---------------------|--------------------------|
 | `/login`                      | None               | Login page               |
-| `/superadmin/companies`       | auth + superadmin  | Company management       |
+| `/superadmin/companies`       | auth + superadmin  | Company management (+ **Manage members** → `/app/users?company_id=` via `Router.navigate`) |
+| `/superadmin/users`          | auth + superadmin  | All platform users (`GET /superadmin/users`, filters, link to tenant `/app/users`) |
 | `/superadmin/models`          | auth + superadmin  | Global AI models         |
-| `/superadmin/logs`            | auth + superadmin  | System logs              |
-| `/app/dashboard`              | auth + tenant      | Dashboard                |
+| `/superadmin/logs`            | auth + superadmin  | System Health            |
+| `/superadmin/audit-logs`    | auth + superadmin  | Audit logs (table + filters) |
+| `/superadmin/feature-flags` | auth + superadmin  | Feature flags toggles    |
+| `/app/dashboard`              | auth + tenant      | Dashboard (face events 24h; ECharts via **`ChartThemeService`**) |
+| `/app/analytics`              | auth + tenant      | Advanced Analytics + Excel/PDF export |
+| `/app/playback`               | auth + tenant      | Playback — `GET /cameras/{id}/recordings` (`RecordingListResponse`), local-day `start_date`/`end_date`, paginator, **`resolveApiMediaUrl`** for clips, i18n `PLAYBACK.*`, links to `/app/events` + download |
+| `/app/video-wall`             | auth + tenant      | Multi-pipeline wall (layout + slots) + events sidebar; browser ingest ฝังในช่อง |
 | `/app/locations`              | auth + tenant      | Location list            |
-| `/app/cameras`                | auth + tenant      | Camera list              |
+| `/app/cameras`                | auth + tenant      | Camera list (search / protocol / status); **grid** = พรีวิวหลายการ์ด (http/HLS ในเบราว์เซอร์, RTSP ผ่าน worker เมื่อแตะ) |
+| `/app/cameras/ingest/:feedId` | auth + tenant      | Browser camera JPEG → WS ingest |
 | `/app/pipelines`              | auth + tenant      | Pipeline list            |
 | `/app/algorithms`             | auth + tenant      | AI Algorithm Store       |
-| `/app/events`                 | auth + tenant      | Event history            |
-| `/app/users`                  | auth + tenant      | User management          |
-| `/app/users/:id/face`         | auth + tenant      | Face enrollment (page)  |
+| `/app/events`                 | auth + tenant      | Event history (All / Face + filters + **`q`**); optional URL query **`camera_id`**, **`start_date`**, **`end_date`** (from Playback) |
+| `/app/users`                  | auth + tenant      | User management (superadmin needs `?company_id=`) |
+| `/app/users/:id/face`         | auth + tenant      | Face enrollment (page; superadmin: add `?company_id=`) |
 | `/app/face-monitor`           | auth + tenant      | Face monitor (stream+log)|
-| `/app/ai-studio/playground`   | auth + tenant      | Model Playground (test AI)|
+| `/app/ai-studio/playground`   | auth + tenant      | Model Playground (API queues inference to **GPU worker**; shared **`playground`** volume) |
 | `/app/ai-studio/datasets`     | auth + tenant      | Dataset Manager          |
 | `/app/ai-studio/training`     | auth + tenant      | Training Center          |
-| `/app/settings`               | auth + tenant      | Company settings         |
+| `/app/settings`               | auth + tenant      | Company settings + API Keys tab |
 | `/app/live/:pipelineId`       | auth + tenant      | Live video stream        |
 
 ## API Endpoints
@@ -270,34 +292,64 @@ pytest -v
 | POST   | `/api/v1/superadmin/companies`     | Create company           |
 | GET    | `/api/v1/superadmin/companies/{id}`| Company detail           |
 | PUT    | `/api/v1/superadmin/companies/{id}`| Update company           |
-| POST   | `/api/v1/superadmin/models`        | Upload global AI model   |
-| GET    | `/api/v1/superadmin/models`        | List all AI models       |
+| GET    | `/api/v1/superadmin/users`         | List all users (optional `company_id`, `role`, `q`, pagination); includes `company_name` |
+| POST   | `/api/v1/superadmin/models`        | สร้างโมเดล: `company_id` optional; ไม่ส่ง/ว่าง = หลายแถว (ทุก company) → **201 + array**; แนวทาง `file_path` normalize `/models/…` → `/app/models_store/…` |
+| GET    | `/api/v1/superadmin/models`        | List global AI models (กรอง `model_files` คล้าย `GET /ai-models`) |
 | PUT    | `/api/v1/superadmin/models/{id}`   | Update AI model          |
+| GET    | `/api/v1/superadmin/feature-flags` | View all feature flags   |
+| PUT    | `/api/v1/superadmin/feature-flags/{name}` | Toggle feature flag |
+| GET    | `/api/v1/superadmin/audit-logs`    | View user action audit trail |
 
 ### Users
 
 | Method | Endpoint                    | Access        | Description          |
 |--------|-----------------------------|---------------|----------------------|
-| GET    | `/api/v1/users`             | Admin+        | List users           |
+| POST   | `/api/v1/users`             | Admin+        | **Create user** (company_admin assigns to own company) |
+| GET    | `/api/v1/users`             | Admin+        | List users (**superadmin** must pass **`company_id`** query) |
 | GET    | `/api/v1/users/{id}`        | Any auth      | User detail          |
 | PUT    | `/api/v1/users/{id}`        | Admin+        | Update user          |
 | DELETE | `/api/v1/users/{id}`        | Admin+        | Soft delete          |
 | POST   | `/api/v1/users/{id}/face`   | Admin+        | Upload face image (enroll) |
 | POST   | `/api/v1/users/{id}/face/enroll` | Admin+   | Same as `/face` (alias) |
+| DELETE | `/api/v1/users/{id}/face`   | Admin+        | Clear `face_embedding` (un-enroll) |
 
 User list/detail responses include **`has_face_enrolled`** (boolean).
+
+**Company AI models:** `GET /api/v1/ai-models` — if the company has no face-type model yet, the API may auto-create a default **InsightFace** row on first list (see `camera_service.list_ai_models`).
+
+### API Keys
+
+| Method | Endpoint                    | Access        | Description              |
+|--------|-----------------------------|---------------|--------------------------|
+| POST   | `/api/v1/api-keys`          | Admin+        | Create key (raw key shown once) |
+| GET    | `/api/v1/api-keys`          | Admin+        | List active keys         |
+| DELETE | `/api/v1/api-keys/{id}`     | Admin+        | Revoke key               |
+
+### Dashboard Analytics
+
+| Method | Endpoint                           | Access     | Description              |
+|--------|------------------------------------|------------|--------------------------|
+| GET    | `/api/v1/dashboard/summary`        | Any auth   | Total events, pending, cameras, pipelines |
+| GET    | `/api/v1/dashboard/events-by-day`  | Any auth   | Event count per day      |
+| GET    | `/api/v1/dashboard/events-by-type` | Any auth   | Breakdown by event type  |
+| GET    | `/api/v1/dashboard/events-by-status`| Any auth  | Breakdown by status      |
 
 ### Locations, Cameras, Pipelines, Events, Settings
 
 Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs.
 
-**Face events:** `GET /api/v1/events/faces` returns face recognition history (filter `event_type=face_recognition`).
+**Camera preview (no pipeline, worker path):** `POST /api/v1/cameras/preview/start` → WebSocket `/api/v1/ws/camera-preview/{session_id}?token=...` → `POST /api/v1/cameras/preview/{session_id}/stop` returns `{ "stopped": true, "preview_session_id": "..." }`. Requires inference **worker** running; stream URL must be reachable **from the worker**. **สตรีม http(s) / HLS บนการ์ดรายการกล้อง** — UI ใช้ **`app-media-player` html5** + **hls.js** โดยไม่เรียก endpoint นี้ (เล่นในเบราว์เซอร์; ต้อง CORS จากโดเมนสตรีม). See `docs/กล้อง-พรีวิวและ-URL-สตรีม.md` (Thai).
+
+**Playback clips:** `GET /api/v1/cameras/{camera_id}/recordings` returns **`RecordingListResponse`** (`items`, `total`). ข้อมูลดึงจากตาราง **`video_recordings`** (Enterprise Recording) ด้วย SQL LIMIT/OFFSET. Query: required **`date`** (YYYY-MM-DD); optional paired **`start_date`** / **`end_date`** (ISO 8601) to align **event** clips with the browser calendar day; **`skip`**, **`limit`** (1–500). Each **`RecordingChunk`** may include **`event_id`**, **`event_type`**, **`created_at`**.
+
+**Events list:** `GET /api/v1/events` supports optional **`camera_id`** (UUID), **`q`** (keyword on `event_type` + **`payload_text`**), and date range filters. **`GET /api/v1/events/faces`** — same filters including **`camera_id`** and **`q`** (face events only).
 
 ### AI Studio
 
 | Method | Endpoint                                  | Access     | Description                   |
 |--------|-------------------------------------------|------------|-------------------------------|
-| POST   | `/api/v1/ai-studio/playground/image`      | Any auth   | Run inference on uploaded image|
+| POST   | `/api/v1/ai-studio/playground/image`      | Any auth   | Queue image to **inference worker** (`ai_vision:playground_queue`); API polls Redis `ai_vision:playground_result:{id}` (timeout **`PLAYGROUND_JOB_TIMEOUT_SEC`**) |
+| POST   | `/api/v1/ai-studio/playground/video`     | Any auth   | Decode first video frame on API, then same worker queue as `/playground/image` |
 | POST   | `/api/v1/ai-studio/datasets`              | Admin+     | Create dataset                |
 | GET    | `/api/v1/ai-studio/datasets`              | Any auth   | List datasets                 |
 | GET    | `/api/v1/ai-studio/datasets/{id}`         | Any auth   | Dataset detail + images       |
@@ -313,6 +365,8 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 | Protocol | Endpoint                             | Description                   |
 |----------|--------------------------------------|-------------------------------|
 | WS       | `/api/v1/ws/stream/{pipeline_id}`    | Live video stream (frames)    |
+| WS       | `/api/v1/ws/camera-preview/{session_id}` | Camera preview JPEG stream (no pipeline) — after `POST /cameras/preview/start` |
+| WS       | `/api/v1/ws/browser-ingest/{feed_id}` | Upload JPEG frames from browser (camera `protocol=browser`; JWT + Redis meta) |
 | WS       | `/api/v1/ws/events`                  | Real-time event notifications |
 
 ### Health & metrics
@@ -329,21 +383,27 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Dynamic AI Pipeline** -- Pair any camera + AI model with custom JSONB configuration
 - **Face Recognition** -- pgvector `Vector(512)` for InsightFace embeddings; API enrollment; worker **`face_matcher`** matches live frames to enrolled users (`ai_config.face_threshold`, default `0.6` similarity)
 - **RBAC & Security** -- Superadmin > Company Admin > User hierarchy, JWT enforcement, Rate Limiting (slowapi)
-- **Real-time Streaming** -- WebSocket + HLS dual-mode with Redis Pub/Sub and Auto-reconnect
+- **Real-time Streaming** -- WebSocket JPEG (pipeline / camera preview) + Redis Pub/Sub + auto-reconnect; **HLS / progressive** ในเบราว์เซอร์ผ่าน **hls.js** + `Html5VideoSurface` (การ์ดกล้อง, Playback, ฯลฯ)
 - **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N` with Heartbeat monitoring
-- **Notification System** -- LINE Notify + Webhook alerts, auto-triggered by `event_consumer.py` background task
+- **Notification System** -- LINE Notify + Webhook + Telegram + Discord alerts, auto-triggered by `event_consumer.py` background task
 - **Data Retention** -- Automated background cleanup of old events and media files (>30 days)
 - **Event Pipeline** -- Worker publishes to Redis -> `event_consumer` persists to DB + sends notifications automatically
 - **Event Status Workflow** -- Events track pending/handled/dismissed status with `handled_by` and `handled_at`
-- **Alarm Picture Wall** -- Dashboard grid showing latest detection snapshots with confidence bars
+- **Alarm Picture Wall** -- Dashboard grid showing latest detection snapshots with confidence bars; Angular resolves relative **`/snapshots/`** URLs via **`resolveApiMediaUrl()`** (`frontend/src/app/core/utils/api-media-url.ts`) + dev **`proxy.conf.json`** so images do not hit the SPA origin by mistake
 - **Pop-up + Sound Alerts** -- Real-time toastr popups + audio alerts on AI detection via WebSocket
 - **Alarm Badge** -- Pending alarm count badge on Events nav item, live-updated via WebSocket
 - **Live Stream Screenshot** -- Capture button downloads current frame as PNG from live stream
 - **Multi-Protocol Cameras** -- Support RTSP, RTMP, HTTP, GB28181 protocols via `stream_url` + `protocol` field
 - **Batch Camera Import** -- CSV upload to create multiple cameras at once via `POST /cameras/batch`
-- **Video Clip Recording** -- Worker saves MP4 clips on detection events, playable in event detail dialog
+- **Video Clip Recording** -- Worker records pre/post-event MP4 clips (configurable `clip_pre_seconds`/`clip_post_seconds`) via `FrameRingBuffer`
+- **Audit Log** -- Tracks user actions with `audit_logs` table; superadmin can query via `/superadmin/audit-logs`
+- **Dashboard Analytics** -- `/dashboard/summary`, events-by-day/type/status aggregate endpoints for charts; **shared ECharts styling** via `ChartThemeService` (same tokens as Analytics)
+- **Advanced Analytics** -- Dedicated `/app/analytics` page with custom date ranges, multi-filter support (pipeline/camera), and detailed trend/distribution charts (Top-N, Hourly Peak) via ECharts. Includes **Spatial Analytics** with Heatmap grids and Dwell Time clustering analysis.
+- **Pipeline Scheduling** -- Time-based AI activation (days, start/end time) to reduce false alerts during business/off hours; validated via `schedule_config`
+- **Playback** -- Calendar + camera list; lists **filesystem** chunks under `{clips}/{camera_id}/{date}/` plus **event** clips (`/clips/...`) in the selected time window; **`resolveApiMediaUrl`** for `<video>`; **seek** + ±5s/±10s; paginator; deep-link to **Events** with query params
 - **Resource Check** -- Pipeline start verifies resource availability before enqueuing to worker
 - **Algorithm Storehouse** -- 119 built-in AI algorithms in 12 categories with Redis caching
+- **Model Versioning & Rollback** -- `AIModel` file replacements are version-controlled, allowing users to rollback to previous weights (`POST /ai-models/{id}/rollback`) via the UI history panel.
 - **Multi-Model Cascading** -- Pipeline supports N algorithms per camera with conditional execution and interval-based skipping
 - **Frame Skipping Optimization** -- Separate `target_fps` (streaming) and `ai_fps` (inference) to reduce GPU load
 - **Zoneless + Signals** -- Angular 21 zoneless change detection with reactive Signals across feature + shared components
@@ -351,14 +411,15 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Cyber Dark UI** -- SOC-style dark theme with glow effects, scanline grid, animated indicators, Skeleton Loaders, Route Animations
 - **Internationalization** -- Thai and English via ngx-translate
 - **Webcam Capture** -- Face enrollment via webcam or file upload with InsightFace vector extraction
-- **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events and users
+- **Data Export** -- Excel (xlsx) and PDF (jsPDF) reports for events, users, and analytics
 - **Dashboard Charts** -- ECharts bar/pie charts + per-camera online/offline status grid
 - **CRUD Dialogs** -- MatDialog forms for all entities (companies, locations, cameras, pipelines, users)
 - **Face Embedding** -- Auto-extracts 512-dim InsightFace vector via `embedding_service.py`
 - **Infrastructure Monitoring** -- Prometheus metrics endpoint + Grafana dashboard integrated in Docker Compose
-- **AI Studio: Model Playground** -- Upload image or use webcam to test AI models before deploying to cameras
+- **AI Studio: Model Playground** -- Upload image/video (or webcam frame); **inference runs on inference worker** (Redis queue + shared `playground` volume with API)
 - **AI Studio: Dataset Manager** -- Create datasets, upload training images with multi-file support
 - **AI Studio: Training Center** -- Launch YOLO fine-tuning jobs with progress tracking, cancel support, and auto-deployment of trained models
+- **Event clip files** -- Worker writes pre/post-buffer MP4s for detections (`clip_pre_seconds` / `clip_post_seconds`); paths stored on **`events.clip_url`**; listed on **Playback** together with any manual/VOD files under the per-day folder
 
 ## UI Design System (Cyber Dark SOC)
 
@@ -379,13 +440,13 @@ The frontend uses a unified dark theme inspired by Security Operation Centers:
 | Live stream         | Corner brackets, REC badge, timestamp overlay, metadata panel |
 | CRUD dialogs        | MatDialog with labeled fields, save/cancel, toastr feedback |
 | Event detail        | Snapshot image viewer + JSON payload display in dialog     |
-| Camera grid         | Card view with thumbnail placeholder + table/grid toggle   |
+| Camera grid         | Grid: **พรีวิวทุกการ์ด** — http(s)/HLS เล่นพร้อมกันใน `<video>`; RTSP แตะกรอบเพื่อ worker preview + หยุด; table: preview dialog; Add/Edit: `CameraStreamPreviewComponent` |
 
 Color accents by context: cyan (general), purple (admin/AI), green (active/success), orange (warnings), red (errors/stop).
 
 ## Database Schema
 
-13 tables with UUID primary keys and tenant isolation via `company_id` (and company-scoped rows where applicable):
+15 tables with UUID primary keys and tenant isolation via `company_id`. After migrations 008–010 the `events` table is **partitioned by `RANGE (created_at)` monthly**, has a **GIN index** on `payload jsonb_path_ops`, and is mirrored into a **`events_heatmap_daily` MATERIALIZED VIEW** refreshed every 5 min.
 
 | Table              | Description                                    |
 |--------------------|------------------------------------------------|
@@ -398,25 +459,36 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `events`           | Detection events with payload and snapshots    |
 | `company_settings` | Notification and AI default configurations     |
 | `algorithm_definitions` | 119 built-in AI algorithms in 12 categories |
-| `api_keys`         | Company-scoped API keys (optional integrations)   |
+| `api_keys`         | Company-scoped API keys for integrations       |
 | `datasets`         | Training datasets per company (AI Studio)      |
 | `dataset_images`   | Individual images within datasets              |
 | `training_jobs`    | Model training jobs with progress + metrics    |
+| `audit_logs`       | User action audit trail (action, resource, detail) |
+| `video_recordings` | Enterprise Recording index for Playback (P3)   |
 
 ## Environment Variables
 
 | Variable                       | Description                     | Default                    |
 |--------------------------------|---------------------------------|----------------------------|
-| `DATABASE_URL`                 | PostgreSQL connection string    | Required                   |
+| `DATABASE_URL`                 | PostgreSQL connection string (ผ่าน PgBouncer) | Required (default `postgresql+asyncpg://...@pgbouncer:5432/...`) |
 | `REDIS_URL`                    | Redis connection string         | `redis://localhost:6379/0` |
 | `SECRET_KEY`                   | JWT signing key                 | Required                   |
 | `ALGORITHM`                    | JWT algorithm                   | `HS256`                    |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`  | Token expiry in minutes         | `30`                       |
-| `CORS_ORIGINS`                 | Allowed CORS origins (JSON)     | `["http://localhost:4200"]`|
+| `CORS_ORIGINS`                 | Allowed CORS origins (JSON)     | `["http://localhost:4200","http://localhost:4201"]` |
 | `DEBUG`                        | Enable debug mode               | `false`                    |
 | `WORKER_CONCURRENCY`           | Max concurrent pipelines        | `4`                        |
 | `WORKER_DEVICE`                | Inference device                | `cuda:0` (Docker GPU), `cpu` |
 | `DEFAULT_CONFIDENCE_THRESHOLD` | AI detection threshold          | `0.5`                      |
+| `SPATIAL_HEATMAP_CACHE_TTL_SECONDS` | Redis cache TTL สำหรับ spatial heatmap / dwell-time | `60` |
+| `ENABLE_HW_DECODE`             | PyAV + NVDEC สำหรับ RTSP        | `0` (off)                  |
+| `ENABLE_MEDIAMTX_PUBLISH`      | Worker push annotated stream ผ่าน ffmpeg → MediaMTX | `0` (off) |
+| `INFERENCE_BACKEND`            | `local` / `triton` (gRPC)      | `local`                    |
+| `ENABLE_KAFKA_BROKER`          | เปิด Kafka producer/consumer (mirror events) | `0` (off) |
+| `KAFKA_BOOTSTRAP_SERVERS`      | host:port ของ Kafka cluster    | `kafka:9092`               |
+| `ENABLE_CLICKHOUSE_ANALYTICS`  | route heatmap range > 7 วันไป ClickHouse | `0` (off) |
+| `ENABLE_EVENTS_PARTITION_MAINTENANCE` | Auto-create monthly partition | `1` (on) |
+| `ENABLE_HEATMAP_MV_REFRESH`    | Refresh MV `events_heatmap_daily` periodic | `1` (on) |
 
 ## License
 

@@ -13,6 +13,11 @@ services:
       - "4200:80"
     depends_on:
       - api
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
   # ── Backend API (FastAPI) ──
@@ -25,18 +30,44 @@ services:
     env_file:
       - ./backend/.env
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
+    environment:
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      # ต้องตรงกับ volume `datasets` และกับ worker / training-worker (AI Studio เก็บชุดข้อมูล + ZIP YOLO)
+      DATASETS_DIR: /app/datasets
+      # Feature flags surfaced via GET /system/features — must mirror worker env so
+      # the frontend can auto-pick WebRTC vs WebSocket etc. on the Live page.
+      ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
+      ENABLE_HW_DECODE: ${ENABLE_HW_DECODE:-0}
+      INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
+      ENABLE_KAFKA_BROKER: ${ENABLE_KAFKA_BROKER:-0}
+      ENABLE_CLICKHOUSE_ANALYTICS: ${ENABLE_CLICKHOUSE_ANALYTICS:-0}
+      ENABLE_EVENTS_PARTITION_MAINTENANCE: ${ENABLE_EVENTS_PARTITION_MAINTENANCE:-1}
+      ENABLE_HEATMAP_MV_REFRESH: ${ENABLE_HEATMAP_MV_REFRESH:-1}
     volumes:
       - ./backend/app:/app/app
       - ./backend/alembic:/app/alembic
       - ./backend/scripts:/app/scripts
+      - ./models:/app/models_store
       - snapshots:/app/snapshots
       - clips:/app/clips
       - datasets:/app/datasets
       - playground:/app/playground
+      - floor_plans:/app/floor_plans
+      - camera_streams:/app/camera_streams
+      # Phase 1.5 — Training run + evaluation artifacts (results.csv, PR curves, confusion matrix PNGs)
+      - model_artifacts:/app/model_artifacts
+    healthcheck:
+      # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
   # ── AI Worker (NVIDIA GPU + CUDA 12.8 / PyTorch nightly) ──
@@ -47,10 +78,33 @@ services:
     command: ["python", "-m", "worker.main"]
     env_file:
       - ./backend/.env
+    ports:
+      - "9100:9100"   # Prometheus metrics exporter (Phase 1.1)
     environment:
       WORKER_DEVICE: cuda:0
+      METRICS_PORT: "9100"
+      ENABLE_METRICS_EXPORTER: "true"
+      # ค่าเริ่มต้น: warm ทั้ง InsightFace + YOLO — ตั้ง WORKER_MODEL_WARMUP= ว่างเพื่อปิด
+      WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
+      # ต้องตรงกับ API — กล้อง protocol=file ใช้ path ภายใต้โฟลเดอร์นี้ใน worker (volume camera_streams)
+      CAMERA_STREAMS_DIR: /app/camera_streams
+      # ต้องตรงกับ API + volume `datasets` — เทรนหรืออ่านชุดข้อมูลจากดิสก์ภายหลัง
+      DATASETS_DIR: /app/datasets
+      # ปิดการโทร HTTPS เช็กเวอร์ชัน albumentations (ultralytics) — ลด SSL: CERTIFICATE_VERIFY_FAILED ในคอนเทนเนอร์
+      NO_ALBUMENTATIONS_UPDATE: "1"
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      WORKER_HEALTHCHECK_STRICT: "1"
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      # MediaMTX RTSP publisher (Phase 3 plan) — เปิดด้วย ENABLE_MEDIAMTX_PUBLISH=1
+      ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
+      MEDIAMTX_RTSP_URL: rtsp://mediamtx:8554
+      MEDIAMTX_ENCODER: ${MEDIAMTX_ENCODER:-auto}
+      MEDIAMTX_BITRATE: ${MEDIAMTX_BITRATE:-2500k}
+      # Inference backend (Phase 4 plan): local (default) | triton
+      INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
+      TRITON_URL: ${TRITON_URL:-triton:8001}
     deploy:
       resources:
         reservations:
@@ -59,45 +113,221 @@ services:
               count: all
               capabilities: [gpu]
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mediamtx:
+        condition: service_started
     volumes:
       - ./backend/worker:/app/worker
       - ./backend/app:/app/app
-      - ai_models:/app/models_store
+      # โมเดล .pt จากโฮสต์ (เช่นคัดลอกจาก IVAP_SERVICE/models) — เส้นทางใน DB: /app/models_store/...
+      - ./models:/app/models_store
       - snapshots:/app/snapshots
       - clips:/app/clips
+      - datasets:/app/datasets
+      - camera_streams:/app/camera_streams
+      # Playground: API เขียน pending frame, worker เขียน annotated กลับ (โฟลเดอร์เดียวกับ api service)
+      - playground:/app/playground
+      # แคช InsightFace (buffalo_l ฯลฯ) — ไม่ต้องดาวน์โหลดใหม่ทุกครั้งที่รีสร้างคอนเทนเนอร์
+      - insightface_models:/app/.insightface
+      # น้ำหนัก YOLO nano ค่าเริ่มต้น (warmup + pipeline ใช้ path เดียวกัน)
+      - yolo_weights:/app/.cache/yolo
+      # Phase 1.5 — Evaluation artifacts created by worker, served by API
+      - model_artifacts:/app/model_artifacts
+    healthcheck:
+      test: ["CMD", "python", "-m", "worker.healthcheck"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 180s
     restart: unless-stopped
 
-  # ── Database (PostgreSQL + pgvector) ──
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_USER: ai_vision_user
-      POSTGRES_PASSWORD: ai_vision_pass
-      POSTGRES_DB: ai_vision_db
+      POSTGRES_USER: ${POSTGRES_USER:-ai_vision_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_vision_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_vision_db}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ai_vision_user -d ai_vision_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_vision_user} -d ${POSTGRES_DB:-ai_vision_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
     restart: unless-stopped
 
+  # ── MLflow Tracking Server (Phase 4.1 — optional) ──
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.18.0
+    profiles: ["mlflow"]
+    command: >
+      mlflow server
+      --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
+      --default-artifact-root /mlflow/artifacts
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Connection Pooler (PgBouncer) ──
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
+      # PostgreSQL 16 default password encryption คือ scram-sha-256 — ต้องตั้งให้ตรงไม่งั้น
+      # client (asyncpg) จะได้ ProtocolViolationError "wrong password type"
+      AUTH_TYPE: "scram-sha-256"
+      MAX_CLIENT_CONN: "1000"
+      DEFAULT_POOL_SIZE: "100"
+      POOL_MODE: "transaction"
+      IGNORE_STARTUP_PARAMETERS: "extra_float_digits"
+    ports:
+      - "6432:5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U ${POSTGRES_USER:-ai_vision_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Media Server (MediaMTX) ──
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    ports:
+      - "8554:8554"   # RTSP
+      - "8888:8888"   # WebRTC API
+      - "8889:8889"   # WebRTC Read
+      - "8189:8189/udp" # WebRTC ICE UDP
+    environment:
+      - MTX_WEBRTCAPIADDRESS=:8888
+    restart: unless-stopped
+
+  # ── Kafka KRaft (Phase 5 plan) ──
+  # ใช้งานเมื่อ API/Worker ตั้ง ENABLE_KAFKA_BROKER=1 (default = 0 → Redis Pub/Sub ตามเดิม).
+  # KRaft mode (no ZooKeeper) — production-grade durable broker สำหรับ event pipeline
+  # ทดแทน Redis Pub/Sub (Pub/Sub ของ Redis ไม่มี durability/consumer group).
+  kafka:
+    image: bitnami/kafka:3.7
+    profiles:
+      - kafka
+    environment:
+      KAFKA_CFG_NODE_ID: 1
+      KAFKA_CFG_PROCESS_ROLES: "controller,broker"
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_CFG_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092"
+      KAFKA_CFG_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092"
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      ALLOW_PLAINTEXT_LISTENER: "yes"
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_CFG_NUM_PARTITIONS: "3"
+      KAFKA_CFG_DEFAULT_REPLICATION_FACTOR: "1"
+    ports:
+      - "29092:29092"
+    volumes:
+      - kafka_data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # ── ClickHouse OLAP (Phase 6 plan) ──
+  # Sink events จาก Kafka topic `ai_vision.events` ผ่าน Kafka Engine table → MV → events_olap.
+  # query heatmap/analytics ระยะยาว (> 7 วัน) ยิงไป ClickHouse เพื่อความเร็วระดับ OLAP.
+  # init schema อัตโนมัติจาก ./clickhouse/init.sql เมื่อเริ่ม container ครั้งแรก.
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.10
+    profiles:
+      - clickhouse
+    environment:
+      CLICKHOUSE_DB: ai_vision
+      CLICKHOUSE_USER: ai_vision_user
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-ai_vision_pass}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "8123:8123"   # HTTP
+      - "9000:9000"   # Native TCP
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # ── NVIDIA Triton Inference Server (Phase 4 plan) ──
+  # ใช้งานเมื่อ worker ตั้ง INFERENCE_BACKEND=triton (default = local). โหลด model_repository
+  # จากโฟลเดอร์ ./triton/model_repository (ดู scripts/export_to_triton.py สำหรับการ export
+  # YOLO/InsightFace → ONNX). Triton ทำ Dynamic Batching ระดับ engine — ดีกว่า batching ใน worker.
+  triton:
+    image: nvcr.io/nvidia/tritonserver:24.10-py3
+    profiles:
+      - triton
+    command: ["tritonserver", "--model-repository=/models", "--strict-model-config=false", "--log-verbose=0"]
+    ports:
+      - "8001:8001"   # gRPC
+      - "8002:8002"   # Metrics
+      - "8003:8000"   # HTTP (avoid clash with FastAPI :8000)
+    volumes:
+      - ./triton/model_repository:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8000/v2/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
   # ── Cache / Message Broker (Redis) ──
   redis:
     image: redis:7-alpine
+    command: >
+      sh -c "if [ -n \"$$REDIS_PASSWORD\" ]; then
+        redis-server --requirepass $$REDIS_PASSWORD;
+      else
+        redis-server;
+      fi"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     ports:
       - "6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli ${REDIS_PASSWORD:+-a $REDIS_PASSWORD} ping | grep -q PONG"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -111,10 +341,22 @@ services:
     command: ["python", "-m", "worker.training_worker"]
     env_file:
       - ./backend/.env
+    ports:
+      - "9101:9101"   # Prometheus metrics exporter (Phase 1.1)
     environment:
       WORKER_DEVICE: cuda:0
+      METRICS_PORT_TRAINING: "9101"
+      ENABLE_METRICS_EXPORTER: "true"
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      DATASETS_DIR: /app/datasets
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+    # PyTorch DataLoader workers ใช้ shared memory ส่งภาพระหว่าง process —
+    # 4GB รองรับ workers=8 บน YOLOv8 imgsz=640 ได้สบายและกัน Errno 28
+    # ตอน batch ใหญ่. yolo_train_runner เลือกจำนวน workers ตามขนาด shm
+    # อัตโนมัติ (ดู `os.statvfs("/dev/shm")` ใน run_yolo_training_sync).
+    shm_size: "4gb"
     deploy:
       resources:
         reservations:
@@ -123,15 +365,23 @@ services:
               count: all
               capabilities: [gpu]
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
     volumes:
       - ./backend/worker:/app/worker
       - ./backend/app:/app/app
-      - ai_models:/app/models_store
+      - ./models:/app/models_store
       - datasets:/app/datasets
+      # Phase 1.5 — training artifacts (PR curves, confusion matrix)
+      - model_artifacts:/app/model_artifacts
+    healthcheck:
+      test: ["CMD", "python", "-m", "worker.healthcheck"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 120s
     restart: unless-stopped
 
   # ── Database Init (run once) ──
@@ -141,8 +391,16 @@ services:
       dockerfile: Dockerfile
     env_file:
       - ./backend/.env
+    # ใช้ไฟล์จากโฮสต์เหมือน service `api` — ไม่งั้น `alembic upgrade` จะเห็นแค่ revision ตอน build รูป (เดิมทำให้หา 006 ไม่เจอถ้ายังไม่ rebuild)
+    volumes:
+      - ./backend/alembic:/app/alembic
+      - ./backend/app:/app/app
+      - ./backend/scripts:/app/scripts
+    environment:
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -175,9 +433,13 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
     volumes:
       - grafanadata:/var/lib/grafana
+      # Provisioned dashboards + datasources (Phase 1.1)
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
     restart: unless-stopped
@@ -185,10 +447,19 @@ services:
 volumes:
   pgdata:
   redisdata:
-  ai_models:
   snapshots:
   clips:
   datasets:
   playground:
+  floor_plans:
+  camera_streams:
+  insightface_models:
+  yolo_weights:
   prometheusdata:
   grafanadata:
+  kafka_data:
+  clickhouse_data:
+  # Phase 1.5 — Ultralytics training-run + evaluation artifacts (results.csv, PR/F1 curves, confusion matrix)
+  model_artifacts:
+  # Phase 4.1 — MLflow artifact root (run-scoped models, metrics, params)
+  mlflow_artifacts:

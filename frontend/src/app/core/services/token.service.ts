@@ -5,7 +5,11 @@ const TOKEN_KEY = 'access_token';
 
 @Injectable({ providedIn: 'root' })
 export class TokenService {
+  /** Cached decoded JWT payload — invalidated on save/remove */
+  private cachedPayload: TokenPayload | null | undefined = undefined;
+
   saveToken(token: string, remember = true): void {
+    this.cachedPayload = undefined; // invalidate cache
     if (remember) {
       localStorage.setItem(TOKEN_KEY, token);
     } else {
@@ -18,19 +22,29 @@ export class TokenService {
   }
 
   removeToken(): void {
+    this.cachedPayload = undefined; // invalidate cache
     localStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(TOKEN_KEY);
   }
 
   decodeToken(): TokenPayload | null {
+    if (this.cachedPayload !== undefined) {
+      return this.cachedPayload as TokenPayload | null;
+    }
     const token = this.getToken();
-    if (!token) return null;
+    if (!token) {
+      this.cachedPayload = null;
+      return null;
+    }
 
     try {
       const payload = token.split('.')[1];
       const decoded = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-      return JSON.parse(decoded);
+      const parsed: TokenPayload = JSON.parse(decoded);
+      this.cachedPayload = parsed;
+      return parsed;
     } catch {
+      this.cachedPayload = null;
       return null;
     }
   }
@@ -53,3 +67,4 @@ export class TokenService {
     return !!this.getToken() && !this.isExpired();
   }
 }
+

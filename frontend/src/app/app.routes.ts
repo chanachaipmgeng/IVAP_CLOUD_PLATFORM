@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { aiStudioFeatureGuard } from './core/guards/ai-studio-feature.guard';
 import { superadminGuard } from './core/guards/superadmin.guard';
 import { tenantGuard } from './core/guards/tenant.guard';
+import { companyAdminGuard } from './core/guards/company-admin.guard';
 
 export const routes: Routes = [
   {
@@ -27,6 +29,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/superadmin/platform-users/platform-users.component').then(
+            (m) => m.PlatformUsersComponent
+          ),
+      },
+      {
         path: 'models',
         loadComponent: () =>
           import('./features/superadmin/global-models/global-models.component').then(
@@ -34,10 +43,31 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'observability',
+        loadComponent: () =>
+          import('./features/superadmin/observability/observability.component').then(
+            (m) => m.ObservabilityComponent
+          ),
+      },
+      {
         path: 'logs',
         loadComponent: () =>
           import('./features/superadmin/system-logs/system-logs.component').then(
             (m) => m.SystemLogsComponent
+          ),
+      },
+      {
+        path: 'audit-logs',
+        loadComponent: () =>
+          import('./features/superadmin/audit-logs/audit-logs.component').then(
+            (m) => m.AuditLogsComponent
+          ),
+      },
+      {
+        path: 'feature-flags',
+        loadComponent: () =>
+          import('./features/superadmin/feature-flags/feature-flags.component').then(
+            (m) => m.FeatureFlagsComponent
           ),
       },
     ],
@@ -60,10 +90,38 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'analytics',
+        loadComponent: () =>
+          import('./features/analytics/analytics.component').then(
+            (m) => m.AnalyticsComponent
+          ),
+      },
+      {
         path: 'locations',
         loadComponent: () =>
           import('./features/locations/location-list.component').then(
             (m) => m.LocationListComponent
+          ),
+      },
+      {
+        path: 'locations/:locationId/map',
+        loadComponent: () =>
+          import('./features/locations/emap-location.component').then(
+            (m) => m.EmapLocationComponent
+          ),
+      },
+      {
+        path: 'playback',
+        loadComponent: () =>
+          import('./features/playback/playback.component').then(
+            (m) => m.PlaybackComponent
+          ),
+      },
+      {
+        path: 'video-wall',
+        loadComponent: () =>
+          import('./features/video-wall/video-wall.component').then(
+            (m) => m.VideoWallComponent
           ),
       },
       {
@@ -74,10 +132,25 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'cameras/ingest/:feedId',
+        loadComponent: () =>
+          import('./features/cameras/browser-camera-ingest.component').then(
+            (m) => m.BrowserCameraIngestComponent
+          ),
+      },
+      {
         path: 'pipelines',
         loadComponent: () =>
           import('./features/pipelines/pipeline-list.component').then(
             (m) => m.PipelineListComponent
+          ),
+      },
+      {
+        path: 'ai-models',
+        canActivate: [companyAdminGuard],
+        loadComponent: () =>
+          import('./features/ai-models/company-ai-models.component').then(
+            (m) => m.CompanyAiModelsComponent,
           ),
       },
       {
@@ -116,6 +189,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'live',
+        loadComponent: () =>
+          import('./features/live-hub/live-hub.component').then((m) => m.LiveHubComponent),
+      },
+      {
         path: 'live/:pipelineId',
         loadComponent: () =>
           import('./features/live-stream/live-stream.component').then(
@@ -131,6 +209,7 @@ export const routes: Routes = [
       },
       {
         path: 'ai-studio/playground',
+        canActivate: [aiStudioFeatureGuard],
         loadComponent: () =>
           import('./features/ai-studio/playground/playground.component').then(
             (m) => m.PlaygroundComponent
@@ -138,16 +217,42 @@ export const routes: Routes = [
       },
       {
         path: 'ai-studio/datasets',
+        canActivate: [aiStudioFeatureGuard],
         loadComponent: () =>
           import('./features/ai-studio/datasets/dataset-list.component').then(
             (m) => m.DatasetListComponent
           ),
       },
       {
+        path: 'ai-studio/datasets/:id',
+        canActivate: [aiStudioFeatureGuard],
+        loadComponent: () =>
+          import('./features/ai-studio/datasets/dataset-detail.component').then(
+            (m) => m.DatasetDetailComponent
+          ),
+      },
+      {
+        path: 'ai-studio/datasets/:id/annotate/:imageIndex',
+        canActivate: [aiStudioFeatureGuard],
+        loadComponent: () =>
+          import('./features/ai-studio/datasets/annotation-editor.component').then(
+            (m) => m.AnnotationEditorComponent
+          ),
+      },
+      {
         path: 'ai-studio/training',
+        canActivate: [aiStudioFeatureGuard],
         loadComponent: () =>
           import('./features/ai-studio/training/training-list.component').then(
             (m) => m.TrainingListComponent
+          ),
+      },
+      {
+        path: 'ai-studio/training/:id',
+        canActivate: [aiStudioFeatureGuard],
+        loadComponent: () =>
+          import('./features/ai-studio/training/training-detail.component').then(
+            (m) => m.TrainingDetailComponent
           ),
       },
     ],
@@ -158,6 +263,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./shared/components/error-pages/server-error.component').then(
         (m) => m.ServerErrorComponent
+      ),
+  },
+  {
+    path: 'error/403',
+    loadComponent: () =>
+      import('./shared/components/error-pages/forbidden.component').then(
+        (m) => m.ForbiddenComponent
       ),
   },
 

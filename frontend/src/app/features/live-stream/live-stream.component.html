@@ -1,98 +1,194 @@
-<div class="space-y-4">
+<div class="space-y-4 max-w-[1600px] mx-auto">
   <!-- Header -->
-  <div class="flex items-center gap-3 flex-wrap">
-    <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Live Stream</h1>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <a mat-stroked-button routerLink="/app/pipelines" class="!rounded-lg !min-h-9 shrink-0">
+          <mat-icon class="!text-lg">arrow_back</mat-icon>
+        </a>
+        <h1 class="text-xl sm:text-2xl font-bold truncate" style="color: var(--text-primary);">
+          {{ 'LIVE_VIEW.TITLE' | translate }}
+        </h1>
+        <span
+          class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase shrink-0"
+          [class]="hasLiveSignal() ? 'status-live animate-pulse-glow' : 'status-offline'"
+        >
+          {{ hasLiveSignal() ? ('LIVE_VIEW.BADGE_LIVE' | translate) : ('LIVE_VIEW.BADGE_WAIT' | translate) }}
+        </span>
+      </div>
+      @if (pipeline(); as p) {
+        <p class="text-sm mt-2 font-medium truncate" style="color: var(--accent-cyan);">
+          {{ p.camera_name || ('PIPELINES.DIALOG.UNKNOWN_CAMERA' | translate) }}
+          <span class="opacity-50 mx-1">→</span>
+          {{ p.model_name || ('PIPELINES.DIALOG.UNKNOWN_MODEL' | translate) }}
+          @if (p.model_type) {
+            <span class="ml-2 text-xs font-mono opacity-80">({{ p.model_type }})</span>
+          }
+        </p>
+        <p class="text-xs mt-1 font-mono truncate" style="color: var(--text-muted);">
+          {{ 'LIVE_VIEW.PIPELINE_ID' | translate }} {{ pipelineId() }}
+        </p>
+      } @else if (pipelineLoadError()) {
+        <p class="text-xs mt-2" style="color: var(--accent-red);">{{ pipelineLoadError() }}</p>
+      }
+    </div>
 
-    <!-- Status Badge -->
-    <span class="px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase"
-          [class]="connected() ? 'status-live animate-pulse-glow' : 'status-offline'">
-      {{ connected() ? 'LIVE' : 'OFFLINE' }}
-    </span>
-
-    <div class="ml-auto flex items-center gap-2">
-      <span class="px-3 py-1.5 rounded-xl text-xs font-medium" style="background: var(--bg-card); color: var(--accent-cyan); border: 1px solid var(--border-color);">
-        <mat-icon class="!text-base !mr-1 !align-middle">wifi</mat-icon> WebSocket
-      </span>
-      <button mat-stroked-button class="!rounded-xl !border-gray-700 !text-gray-400" (click)="captureScreenshot()">
-        <mat-icon class="mr-1 !text-lg">photo_camera</mat-icon> Screenshot
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button
+        (click)="toggleStreamMode()"
+        mat-stroked-button
+        class="!rounded-xl !border-gray-700 !text-gray-300"
+        type="button"
+      >
+        <mat-icon class="mr-1 !text-lg">{{ streamMode() === 'webrtc' ? 'speed' : 'wifi' }}</mat-icon>
+        {{ 'LIVE_VIEW.STREAM_MODE' | translate }}: {{ streamMode() | uppercase }}
+      </button>
+      @if (pipeline()) {
+        <button
+          mat-stroked-button
+          class="!rounded-xl font-bold tracking-wider"
+          [style]="pipeline()?.status === 'running' ? 'color: #ef4444; border-color: rgba(239,68,68,0.5);' : 'color: #10b981; border-color: rgba(16,185,129,0.5);'"
+          type="button"
+          (click)="togglePipelineStatus()"
+        >
+          <mat-icon class="mr-1 !text-lg">{{ pipeline()?.status === 'running' ? 'stop' : 'play_arrow' }}</mat-icon>
+          {{ pipeline()?.status === 'running' ? 'STOP PIPELINE' : 'START PIPELINE' }}
+        </button>
+      }
+      <button
+        mat-stroked-button
+        class="!rounded-xl !border-gray-700 !text-gray-300"
+        type="button"
+        (click)="toggleFullscreen()"
+      >
+        <mat-icon class="mr-1 !text-lg">{{ isFullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+        {{ isFullscreen() ? ('LIVE_VIEW.EXIT_FULLSCREEN' | translate) : ('LIVE_VIEW.FULLSCREEN' | translate) }}
+      </button>
+      <button
+        mat-stroked-button
+        class="!rounded-xl !border-gray-700 !text-gray-300"
+        type="button"
+        (click)="captureScreenshot()"
+        [disabled]="!hasLiveSignal()"
+      >
+        <mat-icon class="mr-1 !text-lg">photo_camera</mat-icon>
+        {{ 'LIVE_VIEW.SCREENSHOT' | translate }}
       </button>
     </div>
   </div>
 
-  <!-- Video Frame -->
-  <div class="rounded-xl overflow-hidden cyber-border relative" style="background: #000;">
-    <!-- Corner Brackets -->
-    <div class="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2 rounded-tl z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
-    <div class="absolute top-2 right-2 w-6 h-6 border-t-2 border-r-2 rounded-tr z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
-    <div class="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2 rounded-bl z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
-    <div class="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 rounded-br z-10" style="border-color: var(--accent-cyan); opacity: 0.6;"></div>
+  @if (pipeline(); as p) {
+    @if (p.status !== 'running') {
+      <div
+        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 cyber-border"
+        style="background: rgba(234, 179, 8, 0.08); border-color: rgba(234, 179, 8, 0.35);"
+      >
+        <mat-icon style="color: #fbbf24;">warning</mat-icon>
+        <div class="text-sm min-w-0 flex-1" style="color: var(--text-secondary);">
+          {{ 'LIVE_VIEW.PIPELINE_STOPPED_HINT' | translate }}
+        </div>
+        <button mat-flat-button (click)="togglePipelineStatus()" class="!rounded-lg shrink-0" style="background: var(--accent-cyan); color: #0a0e17;">
+          <mat-icon>play_arrow</mat-icon>
+          START PIPELINE
+        </button>
+      </div>
+    }
+  }
 
-    <!-- REC indicator -->
-    @if (connected()) {
-      <div class="absolute top-4 right-4 z-10 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239,68,68,0.8);">
-        <div class="w-2 h-2 rounded-full bg-white animate-pulse-glow"></div>
-        <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
+  <app-media-player
+    #videoContainer
+    [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
+    [webrtcUrl]="webrtcUrl()"
+    [kinds]="liveStreamKinds()"
+    [minHeight]="'min(72vh, 820px)'"
+    [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
+    [wsConnectionId]="pipelineId()"
+    [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
+    (framesTick)="onStreamFrames($event)"
+    (streamError)="streamPending.set(false)"
+    (webrtcConnected)="streamPending.set(false); framesReceived.set(1); lastFrameAt.set(null)"
+  >
+    @if (browserIngestFeedId()) {
+      <div media-player-browser-ingest class="px-2 py-2 border-b border-white/10">
+        <!-- canvas ซ่อน: วาดเฟรมส่ง ingest — ไม่ทับ canvas สตรีม pipeline ด้านล่าง -->
+        <canvas
+          #ingestEncodeCanvas
+          class="fixed w-px h-px opacity-0 pointer-events-none -z-10 overflow-hidden"
+          aria-hidden="true"
+        ></canvas>
+        <app-inline-browser-webcam-push
+          [feedId]="browserIngestFeedId()"
+          [autoStart]="true"
+          [compact]="true"
+          [drawTarget]="ingestEncodeCanvasEl()"
+        />
       </div>
     }
 
-    <!-- Timestamp overlay -->
-    <div class="absolute bottom-4 left-4 z-10 px-2 py-1 rounded text-[10px] font-mono" style="background: rgba(0,0,0,0.7); color: var(--accent-cyan);">
-      PIPELINE: {{ pipelineId() | slice:0:8 }}
-    </div>
+    <div media-player-overlay class="absolute inset-0 pointer-events-none z-[5]">
+      <div class="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2 rounded-tl" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+      <div class="absolute top-2 right-2 w-6 h-6 border-t-2 border-r-2 rounded-tr" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+      <div class="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2 rounded-bl" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
+      <div class="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 rounded-br" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
 
-    <div class="aspect-video flex items-center justify-center">
-      @if (mode() === 'websocket') {
-        <img #streamImage alt="Live Stream" class="w-full h-full object-contain" />
-      } @else {
-        <video #hlsVideo autoplay muted playsinline class="w-full h-full object-contain"></video>
-      }
-
-      @if (!connected()) {
-        <div class="absolute inset-0 flex flex-col items-center justify-center" style="background: rgba(10,14,23,0.9);">
-          <mat-icon class="!text-6xl !w-16 !h-16 mb-4" style="color: var(--text-muted);">videocam_off</mat-icon>
-          <p class="text-sm" style="color: var(--text-muted);">Waiting for stream...</p>
-          <div class="mt-3 w-32 h-0.5 rounded-full overflow-hidden" style="background: var(--bg-input);">
-            <div class="h-full rounded-full animate-pulse" style="width: 60%; background: var(--accent-cyan);"></div>
-          </div>
+      @if (hasLiveSignal()) {
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239, 68, 68, 0.85);">
+          <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+          <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
         </div>
       }
-    </div>
-  </div>
 
-  <!-- Detection Metadata Panel -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-    <!-- Stats -->
-    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
-      <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Total Detections</p>
-      <p class="text-3xl font-bold" style="color: var(--accent-cyan);">{{ totalDetections() }}</p>
-    </div>
-
-    <!-- Stream Info -->
-    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
-      <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Stream Info</p>
-      <div class="space-y-1 text-xs">
-        <div class="flex justify-between"><span style="color: var(--text-muted);">Mode</span><span style="color: var(--accent-cyan);">{{ mode() | uppercase }}</span></div>
-        <div class="flex justify-between"><span style="color: var(--text-muted);">Pipeline</span><span class="font-mono" style="color: var(--text-secondary);">{{ pipelineId() | slice:0:12 }}...</span></div>
-        <div class="flex justify-between"><span style="color: var(--text-muted);">Status</span><span [style.color]="connected() ? 'var(--accent-green)' : 'var(--accent-red)'">{{ connected() ? 'Connected' : 'Disconnected' }}</span></div>
+      <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2">
+        <div class="px-2 py-1 rounded text-[10px] font-mono max-w-[85%]" style="background: rgba(0, 0, 0, 0.75); color: var(--accent-cyan);">
+          @if (lastFrameAt(); as t) {
+            {{ 'LIVE_VIEW.LAST_FRAME' | translate }} {{ t | date : 'HH:mm:ss.SSS' }}
+          } @else {
+            {{ 'LIVE_VIEW.NO_FRAMES_YET' | translate }}
+          }
+          · {{ 'LIVE_VIEW.FRAMES' | translate:{ n: framesReceived() } }}
+        </div>
       </div>
     </div>
+  </app-media-player>
 
-    <!-- Latest Events -->
+  <!-- Stats row -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
     <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
-      <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Latest Alerts</p>
-      @if (detectionEvents().length === 0) {
-        <p class="text-xs" style="color: var(--text-muted);">No detections yet</p>
+      <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.DETECTIONS' | translate }}</p>
+      <p class="text-2xl font-bold font-mono" style="color: var(--accent-cyan);">{{ totalDetections() }}</p>
+    </div>
+    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+      <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.STREAM_MODE' | translate }}</p>
+      <p class="text-sm font-medium" style="color: var(--text-secondary);">{{ streamMode() | uppercase }}</p>
+    </div>
+    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+      <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.PIPELINE_STATUS' | translate }}</p>
+      @if (pipeline(); as pl) {
+        <p class="text-sm font-medium" [style.color]="pl.status === 'running' ? 'var(--accent-green)' : 'var(--accent-red)'">
+          {{ pl.status | uppercase }}
+        </p>
+      } @else {
+        <p class="text-sm font-medium" style="color: var(--text-muted);">—</p>
       }
-      <div class="space-y-1.5 max-h-32 overflow-auto">
-        @for (evt of detectionEvents(); track evt.timestamp) {
-          <div class="flex items-center gap-2 text-xs">
-            <div class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background: var(--accent-orange);"></div>
-            <span class="truncate" style="color: var(--text-primary);">{{ evt.event_type }}</span>
-            <span class="ml-auto flex-shrink-0" style="color: var(--accent-green);">{{ (evt.confidence * 100).toFixed(0) }}%</span>
-            <span class="flex-shrink-0 font-mono" style="color: var(--text-muted);">{{ evt.timestamp | date:'HH:mm:ss' }}</span>
-          </div>
-        }
-      </div>
+    </div>
+    <div class="rounded-xl p-4 cyber-border lg:col-span-1" style="background: var(--bg-card);">
+      <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.LATEST_ALERTS' | translate }}</p>
+      @if (detectionEvents().length === 0) {
+        <p class="text-xs" style="color: var(--text-muted);">{{ 'LIVE_VIEW.NO_ALERTS' | translate }}</p>
+      } @else {
+        <div class="space-y-1 max-h-24 overflow-auto">
+          @for (evt of detectionEvents(); track $index) {
+            <div class="flex items-center gap-2 text-xs min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: var(--accent-orange);"></span>
+              <span class="truncate flex-1" style="color: var(--text-primary);">{{ evt.event_type }}</span>
+              @if (evt.confidence != null) {
+                <span class="shrink-0 font-mono" style="color: var(--accent-green);">{{ (evt.confidence * 100).toFixed(0) }}%</span>
+              }
+              <span class="shrink-0 font-mono text-[10px]" style="color: var(--text-muted);">{{ evt.timestamp | date : 'HH:mm:ss' }}</span>
+            </div>
+          }
+        </div>
+      }
     </div>
   </div>
 </div>

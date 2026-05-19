@@ -10,12 +10,12 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideToastr } from 'ngx-toastr';
 import { provideEchartsCore } from 'ngx-echarts';
-import * as echarts from 'echarts';
 import { TranslateModule } from '@ngx-translate/core';
 import { TranslateHttpLoader, provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { GlobalErrorHandler } from './core/errors/global-error-handler';
 
 export const appConfig: ApplicationConfig = {
@@ -24,18 +24,24 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     provideAnimations(),
     provideToastr({
       positionClass: 'toast-top-right',
       timeOut: 4000,
       preventDuplicates: true,
       progressBar: true,
+      enableHtml: false,
+      toastClass: 'ngx-toastr cyber-toast',
+      titleClass: 'cyber-toast-title',
+      messageClass: 'cyber-toast-message',
     }),
-    provideEchartsCore({ echarts }),
+    provideEchartsCore({
+      echarts: () => import('./core/echarts/register-echarts').then((m) => m.echarts),
+    }),
     importProvidersFrom(
       TranslateModule.forRoot({
-        defaultLanguage: 'en',
+        defaultLanguage: 'th',
       })
     ),
     provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' }),

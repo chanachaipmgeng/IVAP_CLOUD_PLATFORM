@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,72 +7,262 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTableModule } from '@angular/material/table';
+import { MatDialog } from '@angular/material/dialog';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { SettingService } from '../../core/services/setting.service';
-import { CompanySettingResponse } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
+import {
+  CompanySettingResponse,
+  NotificationTestChannel,
+  UserResponse,
+} from '../../core/models';
+import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
   imports: [
-    ReactiveFormsModule, MatTabsModule, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatIconModule, MatSlideToggleModule,
+    ReactiveFormsModule,
+    MatTabsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    MatTableModule,
+    MatChipsModule,
+    MatTooltipModule,
+    MatProgressSpinnerModule,
+    MatProgressBarModule,
+    DatePipe,
+    TranslateModule,
+    WorkerModelReloadPanelComponent,
   ],
   templateUrl: './settings.component.html',
 })
 export class SettingsComponent implements OnInit {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
+  private authService = inject(AuthService);
+  private apiKeyService = inject(ApiKeyService);
+  private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   settings = signal<CompanySettingResponse | null>(null);
+  settingsLoading = signal(false);
+  canManageApiKeys = signal(false);
+  /** superadmin / company_admin — ตรงกับสิทธิ์ API ``/worker/*`` */
+  canWorkerReload = signal(false);
+  /** Which notification test channel is currently running, or null */
+  testNotifying = signal<NotificationTestChannel | null>(null);
+
+  apiKeys = signal<ApiKeyRow[]>([]);
+  apiKeysLoading = signal(false);
+  apiKeyColumns = ['name', 'prefix', 'scopes', 'last_used_at', 'created_at', 'actions'];
 
   notificationForm = this.fb.group({
     line_notify_token: [''],
     webhook_url: [''],
     notification_enabled: [false],
+    email_alerts_enabled: [false],
+    email_recipients: [''],
   });
 
   aiConfigForm = this.fb.group({
     confidence_threshold: [0.5],
     nms_threshold: [0.4],
+    face_threshold: [0.55],
+  });
+
+  newKeyForm = this.fb.group({
+    name: [''],
+    scopesText: [''],
   });
 
   ngOnInit(): void {
+    this.authService.getMe().subscribe({
+      next: (user: UserResponse) => {
+        const ok =
+          !!user.company_id &&
+          (user.role === 'company_admin' || user.role === 'superadmin');
+        this.canManageApiKeys.set(ok);
+        if (ok) this.loadApiKeys();
+        this.canWorkerReload.set(
+          user.role === 'company_admin' || user.role === 'superadmin',
+        );
+      },
+    });
+
+    this.settingsLoading.set(true);
     this.settingService.get().subscribe({
       next: (data) => {
         this.settings.set(data);
+        const emailCh = (data.notification_channels?.['email'] ?? {}) as Record<string, unknown>;
+        const rawRcp = emailCh['recipients'];
+        const rcpStr = Array.isArray(rawRcp)
+          ? (rawRcp as string[]).map((s) => String(s).trim()).filter(Boolean).join(', ')
+          : String(rawRcp ?? '').trim();
         this.notificationForm.patchValue({
           line_notify_token: data.line_notify_token ?? '',
           webhook_url: data.webhook_url ?? '',
           notification_enabled: data.notification_enabled,
+          email_alerts_enabled: !!emailCh['enabled'],
+          email_recipients: rcpStr,
         });
         if (data.ai_default_config) {
           this.aiConfigForm.patchValue(data.ai_default_config as Record<string, number>);
         }
+        this.settingsLoading.set(false);
+      },
+      error: () => {
+        this.settingsLoading.set(false);
+      }
+    });
+  }
+
+  loadApiKeys(): void {
+    if (!this.canManageApiKeys()) return;
+    this.apiKeysLoading.set(true);
+    this.apiKeyService.list().subscribe({
+      next: (res) => {
+        this.apiKeys.set(res.items);
+        this.apiKeysLoading.set(false);
+      },
+      error: (err) => {
+        this.toastr.error(err.error?.detail || 'Failed to load API keys', 'Error');
+        this.apiKeysLoading.set(false);
       },
     });
   }
 
+  createApiKey(): void {
+    const name = this.newKeyForm.get('name')?.value?.trim();
+    if (!name) {
+      this.toastr.warning(this.translate.instant('TOAST.API_KEY_NAME_REQUIRED'), this.translate.instant('TOAST.API_KEY_TITLE'));
+      return;
+    }
+    const scopesRaw = this.newKeyForm.get('scopesText')?.value?.trim();
+    const scopes = scopesRaw
+      ? scopesRaw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+      : undefined;
+    this.apiKeyService.create(name, scopes).subscribe({
+      next: (created) => {
+        this.newKeyForm.patchValue({ name: '', scopesText: '' });
+        this.loadApiKeys();
+        this.dialog.open(ApiKeyCreatedDialogComponent, {
+          ...APP_DIALOG_DEFAULTS,
+          disableClose: true,
+          data: created,
+        });
+      },
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.API_KEY_CREATE_FAIL'), this.translate.instant('TOAST.ERROR')),
+    });
+  }
+
+  revokeApiKey(row: ApiKeyRow): void {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        ...APP_DIALOG_DEFAULTS,
+        data: {
+          title: this.translate.instant('TOAST.API_KEY_REVOKE_CONFIRM_TITLE'),
+          message: this.translate.instant('TOAST.API_KEY_REVOKE_CONFIRM_MSG', { name: row.name }),
+          confirmText: this.translate.instant('TOAST.API_KEY_REVOKE_BTN'),
+          color: 'warn',
+          icon: 'warning',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.apiKeyService.revoke(row.id).subscribe({
+          next: () => {
+            this.toastr.success(this.translate.instant('TOAST.API_KEY_REVOKED'), this.translate.instant('TOAST.API_KEY_TITLE'));
+            this.loadApiKeys();
+          },
+          error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.API_KEY_REVOKE_FAIL'), this.translate.instant('TOAST.ERROR')),
+        });
+      });
+  }
+
   saveNotifications(): void {
     const raw = this.notificationForm.getRawValue();
+    const cur = this.settings();
+    const prevCh = (cur?.notification_channels ?? {}) as Record<string, unknown>;
+    const prevEmail = (prevCh['email'] ?? {}) as Record<string, unknown>;
+    const recipients = String(raw.email_recipients ?? '')
+      .split(/[,;\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const notification_channels = {
+      ...prevCh,
+      email: {
+        ...prevEmail,
+        enabled: !!raw.email_alerts_enabled,
+        recipients: recipients.length ? recipients : prevEmail['recipients'] ?? [],
+      },
+    };
     const data = {
       line_notify_token: raw.line_notify_token || undefined,
       webhook_url: raw.webhook_url || undefined,
       notification_enabled: raw.notification_enabled ?? undefined,
+      notification_channels,
     };
     this.settingService.updateNotifications(data).subscribe({
-      next: () => this.toastr.success('Notification settings saved', 'Settings'),
-      error: () => this.toastr.error('Failed to save notification settings', 'Error'),
+      next: (res) => {
+        this.settings.set(res);
+        this.toastr.success(this.translate.instant('TOAST.SETTINGS_NOTIF_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE'));
+      },
+      error: () => this.toastr.error(this.translate.instant('TOAST.SETTINGS_NOTIF_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
   saveAIConfig(): void {
-    this.settingService.updateAIConfig({
-      ai_default_config: this.aiConfigForm.getRawValue(),
-    }).subscribe({
-      next: () => this.toastr.success('AI config saved', 'Settings'),
-      error: () => this.toastr.error('Failed to save AI config', 'Error'),
-    });
+    this.settingService
+      .updateAIConfig({
+        ai_default_config: this.aiConfigForm.getRawValue(),
+      })
+      .subscribe({
+        next: () => this.toastr.success(this.translate.instant('TOAST.SETTINGS_AI_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE')),
+        error: () => this.toastr.error(this.translate.instant('TOAST.SETTINGS_AI_FAIL'), this.translate.instant('TOAST.ERROR')),
+      });
+  }
+
+  testNotificationChannel(channel: NotificationTestChannel): void {
+    if (this.testNotifying()) return;
+    this.testNotifying.set(channel);
+    this.settingService
+      .testNotification({ channel })
+      .pipe(finalize(() => this.testNotifying.set(null)))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.toastr.success(
+              `${res.channel}: OK (${res.latency_ms.toFixed(0)} ms)`,
+              'Test notification',
+            );
+          } else {
+            this.toastr.warning(
+              `${res.channel}: failed — ${res.detail ?? 'unknown'}`,
+              'Test notification',
+            );
+          }
+        },
+        error: (err) => {
+          const d = err.error?.detail;
+          this.toastr.error(typeof d === 'string' ? d : 'Test failed', 'Test notification');
+        },
+      });
   }
 }

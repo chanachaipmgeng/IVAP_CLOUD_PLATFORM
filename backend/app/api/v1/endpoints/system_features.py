@@ -1,0 +1,83 @@
+"""``GET /system/features`` — runtime feature-flag inspection.
+
+The frontend uses this endpoint to discover *runtime* capability flags so it
+can pick sensible defaults without hard-coding them at build time. For
+example, the Live page uses the ``mediamtx_publish`` flag to choose between
+WebRTC (when the worker publishes annotated streams to MediaMTX) and the
+WebSocket fallback (which works in every deploy regardless of MediaMTX).
+
+This endpoint is intentionally **unauthenticated and tenant-agnostic** — it
+returns no tenant data, only boolean flags that mirror the worker/API env
+configuration. Frontend may cache the response for the session.
+"""
+
+from __future__ import annotations
+
+import os
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+router = APIRouter(prefix="/system", tags=["System"])
+
+
+def _env_truthy(name: str, default: str = "0") -> bool:
+    """Interpret an env var as boolean (``1`` / ``true`` / ``yes`` → True)."""
+
+    raw = os.getenv(name, default)
+    if raw is None:
+        return False
+    return str(raw).strip().lower() in {"1", "true", "yes", "on"}
+
+
+class SystemFeaturesResponse(BaseModel):
+    """Runtime feature flags surfaced to the frontend.
+
+    Field defaults intentionally mirror the safe/OFF defaults documented in
+    ``project-overview`` so the UI can rely on this shape even when the
+    endpoint times out.
+    """
+
+    mediamtx_publish: bool = False
+    """Worker pushes annotated streams to MediaMTX → frontend may use WebRTC."""
+
+    hw_decode: bool = False
+    """PyAV+NVDEC hardware video decode is enabled on the worker."""
+
+    inference_backend: str = "local"
+    """Either ``local`` (Ultralytics in-process) or ``triton`` (Triton gRPC)."""
+
+    kafka_broker: bool = False
+    """Kafka mirroring of events / pipeline status is enabled."""
+
+    clickhouse_analytics: bool = False
+    """Long-range heatmap queries are routed to ClickHouse."""
+
+    events_partition_maintenance: bool = True
+    """Monthly events partition is auto-created in the background."""
+
+    heatmap_mv_refresh: bool = True
+    """``events_heatmap_daily`` MV is refreshed concurrently in the background."""
+
+
+@router.get("/features", response_model=SystemFeaturesResponse)
+def get_system_features() -> SystemFeaturesResponse:
+    """Return the live runtime feature flag snapshot.
+
+    The values reflect the API process's view of the environment. The worker
+    runs as a separate process and may read its own env vars, but in our
+    docker-compose setup the same flags are propagated to both services so
+    the snapshot is accurate for UX defaults.
+    """
+
+    return SystemFeaturesResponse(
+        mediamtx_publish=_env_truthy("ENABLE_MEDIAMTX_PUBLISH", "0"),
+        hw_decode=_env_truthy("ENABLE_HW_DECODE", "0"),
+        inference_backend=(os.getenv("INFERENCE_BACKEND") or "local").strip().lower(),
+        kafka_broker=_env_truthy("ENABLE_KAFKA_BROKER", "0"),
+        clickhouse_analytics=_env_truthy("ENABLE_CLICKHOUSE_ANALYTICS", "0"),
+        events_partition_maintenance=_env_truthy(
+            "ENABLE_EVENTS_PARTITION_MAINTENANCE", "1"
+        ),
+        heatmap_mv_refresh=_env_truthy("ENABLE_HEATMAP_MV_REFRESH", "1"),
+    )

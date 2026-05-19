@@ -2,11 +2,11 @@
   <!-- Header -->
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">AI Algorithm Store</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">Browse and configure AI detection algorithms</p>
+      <h1 class="text-2xl font-bold text-primary">{{ 'ALGORITHMS.TITLE' | translate }}</h1>
+      <p class="text-sm mt-1 text-muted">{{ 'ALGORITHMS.SUBTITLE' | translate }}</p>
     </div>
     <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--accent-purple);">
-      <mat-icon class="!text-sm !w-4 !h-4">psychology</mat-icon>
+      <mat-icon class="!text-sm !w-4 !h-4" aria-hidden="true">psychology</mat-icon>
       {{ algorithms().length }} Algorithms Available
     </div>
   </div>
@@ -14,8 +14,14 @@
   <!-- Search -->
   <div class="flex gap-4 items-center">
     <mat-form-field appearance="outline" class="flex-1">
-      <mat-icon matPrefix style="color: var(--accent-cyan);">search</mat-icon>
-      <input matInput [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" (keyup.enter)="onSearch()" placeholder="Search algorithms...">
+      <mat-icon matPrefix style="color: var(--accent-cyan);" aria-hidden="true">search</mat-icon>
+      <input
+        matInput
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        (keyup.enter)="onSearch()"
+        [placeholder]="'COMMON.SEARCH' | translate"
+      >
     </mat-form-field>
   </div>
 
@@ -68,6 +74,17 @@
                   [style.background]="algo.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
             {{ algo.is_active ? 'Active' : 'Disabled' }}
           </span>
+        </div>
+        <div class="mt-3 pt-3 border-t flex justify-end" style="border-color: var(--border-color);">
+          <button
+            mat-stroked-button
+            type="button"
+            class="!rounded-lg !min-h-8 !text-xs"
+            (click)="applyToPipeline(algo); $event.stopPropagation()"
+          >
+            <mat-icon class="!text-base">play_arrow</mat-icon>
+            {{ 'ALGORITHMS.APPLY_TO_PIPELINE' | translate }}
+          </button>
         </div>
       </div>
     }

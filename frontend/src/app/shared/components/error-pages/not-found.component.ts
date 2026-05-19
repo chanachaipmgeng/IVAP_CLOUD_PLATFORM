@@ -2,19 +2,30 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-not-found',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatIconModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, TranslateModule],
   template: `
-    <div class="min-h-screen flex flex-col items-center justify-center bg-[#0a0e17] text-center px-4">
-      <p class="text-8xl font-bold font-mono text-cyan-500/30 mb-2">404</p>
-      <h1 class="text-2xl font-semibold text-gray-200 mb-2">ไม่พบหน้าที่ต้องการ</h1>
-      <p class="text-gray-500 mb-8 max-w-md">URL ที่คุณเข้าถึงอาจถูกเปลี่ยนแปลง ลบออก หรือไม่เคยมีอยู่ในระบบ</p>
+    <div
+      class="min-h-screen flex flex-col items-center justify-center text-center px-4"
+      style="background: var(--bg-primary);"
+    >
+      <p
+        class="text-8xl font-bold font-mono mb-2"
+        style="color: rgba(6, 182, 212, 0.3);"
+      >404</p>
+      <h1 class="text-2xl font-semibold text-primary mb-2">
+        {{ 'ERROR.NOT_FOUND_TITLE' | translate }}
+      </h1>
+      <p class="text-muted mb-8 max-w-md">
+        {{ 'ERROR.NOT_FOUND_MESSAGE' | translate }}
+      </p>
       <a mat-flat-button color="primary" routerLink="/app/dashboard">
         <mat-icon>home</mat-icon>
-        กลับหน้าหลัก
+        {{ 'ERROR.GO_HOME' | translate }}
       </a>
     </div>
   `,

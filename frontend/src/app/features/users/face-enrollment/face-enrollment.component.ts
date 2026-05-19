@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +12,7 @@ import { UserService } from '../../../core/services/user.service';
 @Component({
   selector: 'app-face-enrollment',
   standalone: true,
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule],
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule, RouterLink],
   templateUrl: './face-enrollment.component.html',
 })
 export class FaceEnrollmentComponent {
@@ -53,9 +53,17 @@ export class FaceEnrollmentComponent {
     if (!file) return;
     this.uploading.set(true);
     this.userService.uploadFace(this.userId, file).subscribe({
-      next: () => {
-        this.toastr.success('Face image uploaded successfully', 'Face Enrollment');
+      next: (resp) => {
         this.uploading.set(false);
+        if (resp.status === 202) {
+          this.toastr.info(
+            resp.body?.message ??
+              'Queued for AI worker; refresh the user list in a few seconds to see face status.',
+            'Face Enrollment',
+          );
+        } else {
+          this.toastr.success('Face image uploaded successfully', 'Face Enrollment');
+        }
         this.selectedFile.set(null);
         this.webcamImage.set(null);
       },

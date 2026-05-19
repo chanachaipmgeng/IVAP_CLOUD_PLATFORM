@@ -1,1 +1,78 @@
 @import "tailwindcss";
+
+@theme {
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+
+  --color-background: var(--bg-primary);
+  --color-surface: var(--bg-card);
+  --color-surface-hover: var(--bg-card-hover);
+  --color-input: var(--bg-input);
+  --color-sidebar: var(--bg-sidebar);
+
+  --color-border: var(--border-color);
+
+  --color-cyan: var(--accent-cyan);
+  --color-green: var(--accent-green);
+  --color-purple: var(--accent-purple);
+  --color-orange: var(--accent-orange);
+  --color-red: var(--accent-red);
+  --color-blue: var(--accent-blue);
+
+  /* Typography bridge */
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  /* Radius bridge */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+
+  /* Shadow bridge */
+  --shadow-card: var(--shadow-card);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-elevated: var(--shadow-elevated);
+}
+
+@layer components {
+  .btn-cyber-primary {
+    @apply rounded-xl px-5 min-h-10 inline-flex items-center justify-center font-medium transition-all;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important;
+    color: white !important;
+    border: none;
+  }
+  .btn-cyber-primary:hover:not(:disabled) {
+    box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+    opacity: 0.95;
+  }
+  .btn-cyber-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-cyber-secondary {
+    @apply rounded-xl px-5 min-h-10 inline-flex items-center justify-center font-medium transition-all border border-solid;
+    border-color: rgba(6, 182, 212, 0.45);
+    color: var(--accent-cyan);
+    background: transparent;
+  }
+  .btn-cyber-secondary:hover:not(:disabled) {
+    background: rgba(6, 182, 212, 0.05);
+    border-color: var(--accent-cyan);
+  }
+  
+  .btn-cyber-danger {
+    @apply rounded-xl px-5 min-h-10 inline-flex items-center justify-center font-medium transition-all;
+    background: rgba(239, 68, 68, 0.15) !important;
+    color: var(--accent-red) !important;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+  .btn-cyber-danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.25) !important;
+  }
+}

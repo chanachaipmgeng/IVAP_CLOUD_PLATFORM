@@ -1,8 +1,9 @@
 from collections.abc import AsyncGenerator
 from typing import Annotated
+from uuid import UUID
 
 import redis.asyncio as aioredis
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +12,8 @@ from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import decode_access_token
 from app.db.session import AsyncSessionLocal
 from app.models.user import User
+from app.services import current_user_cache
+from app.services.feature_flags import FeatureFlag, feature_flags
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -32,6 +35,7 @@ async def get_redis(request: Request) -> AsyncGenerator[aioredis.Redis, None]:
 async def get_current_user(
     authorization: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),
+    redis: aioredis.Redis = Depends(get_redis),
 ) -> User:
     if not authorization or not authorization.startswith("Bearer "):
         raise UnauthorizedException()
@@ -45,7 +49,18 @@ async def get_current_user(
     if not user_id:
         raise UnauthorizedException(detail="Invalid token payload")
 
-    result = await db.execute(select(User).where(User.id == user_id))
+    try:
+        uid = UUID(str(user_id))
+    except (ValueError, TypeError):
+        raise UnauthorizedException(detail="Invalid token payload") from None
+
+    cached = await current_user_cache.get_cached_user(redis, uid)
+    if cached is not None:
+        if not cached.is_active:
+            raise ForbiddenException(detail="User account is disabled")
+        return cached
+
+    result = await db.execute(select(User).where(User.id == uid))
     user = result.scalar_one_or_none()
     if user is None:
         raise UnauthorizedException(detail="User not found")
@@ -53,7 +68,17 @@ async def get_current_user(
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
 
+    await current_user_cache.set_cached_user(redis, user)
     return user
+
+
+async def require_ai_studio_enabled() -> None:
+    """Router-level dependency: all ``/ai-studio`` routes return 403 when disabled."""
+    if not feature_flags.is_enabled(FeatureFlag.ENABLE_AI_STUDIO):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Feature {FeatureFlag.ENABLE_AI_STUDIO.value} is disabled",
+        )
 
 
 def require_role(*allowed_roles: str):
@@ -73,3 +98,40 @@ def require_role(*allowed_roles: str):
 DBSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 RedisClient = Annotated[aioredis.Redis, Depends(get_redis)]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Tenant company-ID resolution helpers (shared across all endpoint modules)
+# ──────────────────────────────────────────────────────────────────────────────
+from app.models.user import UserRole  # noqa: E402 – keep grouped with type alias block
+
+
+def resolve_tenant_company_id(
+    user: "User", company_id: UUID | None = None
+) -> UUID | None:
+    """Return the effective company ID for a request.
+
+    * **Superadmin** → ``company_id`` as-is (may be ``None``).
+    * **Other roles** → ``user.company_id`` (ignores the query param).
+
+    Use this when the endpoint can work without a company filter
+    (e.g. dashboard, events, locations).
+    """
+    if user.role == UserRole.SUPERADMIN:
+        return company_id
+    return user.company_id  # type: ignore[return-value]
+
+
+def resolve_tenant_company_id_strict(
+    user: "User", company_id: UUID | None = None
+) -> UUID:
+    """Like :func:`resolve_tenant_company_id` but **raises** when the result
+    would be ``None`` — use for endpoints that always need a company context
+    (e.g. cameras, pipelines).
+    """
+    from app.core.exceptions import BadRequestException  # avoid circular at module level
+
+    cid = resolve_tenant_company_id(user, company_id)
+    if cid is None:
+        raise BadRequestException(detail="company_id is required")
+    return cid

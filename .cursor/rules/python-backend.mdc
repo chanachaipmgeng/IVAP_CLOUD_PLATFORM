@@ -14,26 +14,37 @@ All database and Redis operations MUST use async/await.
 
 Endpoints delegate to service functions. No business logic in routers.
 
-## Service Files Map (18 services)
+## Service Files Map (20+ services)
 
-- `user_service.py` -- User CRUD, auth, face image upload with vector extraction (`embedding_service`); responses use `UserResponse.from_user()` for `has_face_enrolled`
-- `camera_service.py` -- Camera + AI Model CRUD (stream_url + protocol fields)
-- `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB)
-- `location_service.py` -- Location CRUD (supports superadmin with optional company_id)
-- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin)
-- `setting_service.py` -- Company notification/AI config settings
-- `superadmin_service.py` -- Company management + global AI models
-- `redis_service.py` -- Pub/Sub, task queue, pipeline status cache
+- `user_service.py` -- User CRUD, auth, face image upload — **`FACE_ENROLL_ALWAYS_QUEUE`** หรือเมื่อ API ไม่มี InsightFace จะ **`enqueue_face_enroll_job`** → Redis **`ai_vision:face_enroll_queue`** (คืน `FaceEnrollQueued`); มิฉะนั้น `embedding_service` in-process; **`clear_face_embedding()`** + **`DELETE /users/{id}/face`**. **`GET /users`** — superadmin ต้องมี query **`company_id`**. **`list_users_platform()`** — **`GET /superadmin/users`** (ทุกบริษัท + optional filters, join **`Company.name`** → **`PlatformUserResponse.company_name`**). Responses use `UserResponse.from_user()` for `has_face_enrolled`
+- `camera_service.py` -- Camera + AI Model CRUD (`stream_url` + `protocol` รวม **`file`**, **`browser`** — สร้าง `browser://{uuid}` + **`RedisService.set_browser_feed_meta`**); **`list_ai_models`** — ถ้ายังไม่มีโมเดลประเภทใบหน้า จะสร้างแถว InsightFace **`buffalo_l`** อัตโนมัติครั้งแรก; **`get_ai_model_versions`**; **`save_uploaded_stream_file`**; create/update/delete accept optional **`redis`** for browser meta lifecycle
+- **`camera_preview_service.py`** -- Start/stop camera preview sessions (Redis meta + enqueue `camera_preview_*` tasks); WS auth helper for `/ws/camera-preview/{session_id}`
+- `vision_service.py` -- Pipeline CRUD + start/stop + resource check (counts running pipelines from DB); create/update calls **`validate_pipeline_ai_config()`** (`app/utils/pipeline_ai_config.py`) on `ai_config`. **`GET /pipelines/{id}/health`** (ใน `endpoints/pipelines.py`) อ่าน **`ai_vision:pipeline_heartbeat:{id}`** จาก Redis (เขียนโดย **`pipeline_runner`**) แล้วเทียบ `status` ใน DB → **`PipelineHealthResponse`**
+- `location_service.py` -- Location CRUD (supports superadmin with optional company_id); **`upload_floor_plan()`** → disk under **`FLOOR_PLAN_DIR`**, sets **`map_image_url`**
+- `event_service.py` -- Event queries + status management (handle/dismiss) + pending count (supports superadmin); **`list_events`** — optional **`camera_id`** UUID, **`q`** filter ใช้ **`Event.payload_text.ilike`** (generated column)
+- `setting_service.py` -- Company notification/AI config; **`update_notification_settings`** merge **`notification_channels`** แทนการทับทั้งก้อน; **`notification_service.test_notification_channel()`** ใช้ **`POST /settings/test-notification`**
+- `superadmin_service.py` -- Company management + global AI models (**`update_global_ai_model`** ผ่าน **`ai_model_versioning`** เมื่อเปลี่ยนน้ำหนัก)
+- **`ai_model_versioning.py`** -- บันทึกเวอร์ชันน้ำหนักเก่า + path ใหม่แบบไม่ทับไฟล์
+- **`observability_service.py`** -- **`get_redis_observability()`** for **`GET /superadmin/observability`**
+- `redis_service.py` -- Pub/Sub, task queue, pipeline status cache, **browser ingest** (`push_browser_ingest_jpeg`, `browser_feed_meta_*`, list keys `ai_vision:browser_ingest:{feed_id}`)
 - `embedding_service.py` -- InsightFace face vector extraction (512-dim)
-- `notification_service.py` -- LINE Notify + Webhook dispatch
-- `event_consumer.py` -- Background task: subscribes Redis events, persists to DB (incl. clip_url), triggers notifications
+- `notification_service.py` -- LINE, Webhook, Telegram, Discord, **Email (SMTP + `notification_channels.email`)**; แนบชื่อกล้องเมื่อมี `camera_id`
+- `event_consumer.py` -- Background task: subscribes Redis **`ai_vision:events`** ด้วย **`app.state.redis` เดียวกับแอป** (ไม่สร้าง client ซ้ำ); ต่อข้อความใช้ **DB session เดียว** (persist event แล้ว `notify_event` บน session เดียวหลัง commit). **เพิ่ม `consume_events_kafka()`** — listen `ai_vision.events` topic, group `event_consumer_kafka`, batch + manual offset commit (at-least-once); spawn ขนานกับ Redis consumer เมื่อ **`ENABLE_KAFKA_BROKER=1`** ผ่าน `start_event_background_tasks_kafka()`
+- **`dashboard_service.py`** -- ฟิลเตอร์ร่วม + **`get_dashboard_aggregates()`** (summary + กราฟ 3 ชุด + **`events_by_dow_hour`** heatmap + **`top_cameras`** + **`top_pipelines`** + **`hourly_distribution`** + **`normalize_heatmap_timezone`**) + **แคช Redis สั้น** (`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`, คีย์รวม **`heatmap_timezone`**)
+- **`spatial_analytics_service.py`** -- จัดการ P5 Spatial Analytics: **`get_spatial_heatmap_payload`** (Redis cache TTL **`SPATIAL_HEATMAP_CACHE_TTL_SECONDS`**, route range > 7d → **`clickhouse_client.query_heatmap_long_range`**; > 24h → **MV `events_heatmap_daily`**; ระยะสั้น → on-the-fly `jsonb_array_elements` กริด 20×20) + **`get_dwell_time_payload`** (Session Clustering ด้วย CTE + cache เดียวกัน). ทั้งคู่รับ optional **`redis`** จาก dependency `RedisClient`
+- **`events_partition_maintenance.py`** -- Background task ใน FastAPI lifespan: ตรวจ `events` ว่าเป็น partitioned table หรือไม่ แล้วสร้าง partition **`events_YYYY_MM`** ของเดือนปัจจุบันและล่วงหน้า (env `EVENTS_PARTITION_LOOKAHEAD_MONTHS`, default `3`); วน loop ทุก `EVENTS_PARTITION_CHECK_INTERVAL_SECONDS` (default 6 ชม.); เปิด/ปิดด้วย **`ENABLE_EVENTS_PARTITION_MAINTENANCE`** (default `1`)
+- **`heatmap_mv_refresh.py`** -- Background task ที่เรียก `REFRESH MATERIALIZED VIEW CONCURRENTLY events_heatmap_daily` ทุก `HEATMAP_MV_REFRESH_INTERVAL_SECONDS` (default 300s) — fallback non-concurrent ถ้า MV ยังไม่มี unique index; เปิด/ปิดด้วย **`ENABLE_HEATMAP_MV_REFRESH`** (default `1`)
+- **`kafka_broker.py`** -- Singleton aiokafka producer/consumer สำหรับ topics **`ai_vision.events`**, **`ai_vision.pipeline_status`**, **`ai_vision.events_dlq`**; helpers `publish()` / `consume()` JSON; **`is_enabled()`** ตรวจ **`ENABLE_KAFKA_BROKER`** + `KAFKA_BOOTSTRAP_SERVERS` (default `kafka:9092`); ปิดเรียบร้อยใน `lifespan` ด้วย `close_producer()`
+- **`clickhouse_client.py`** -- Singleton ClickHouse client (`clickhouse-connect`); **`is_enabled()`** ตรวจ **`ENABLE_CLICKHOUSE_ANALYTICS`** + `CLICKHOUSE_URL`; **`query_heatmap_long_range()`** ดึงข้อมูลจาก `events_heatmap_daily` AggregatingMergeTree พร้อม normalize เป็น payload shape เดียวกับ PG MV
+- **`current_user_cache.py`** -- Redis แคชผลโหลด **`User`** ใน **`get_current_user`** (`CURRENT_USER_CACHE_TTL_SECONDS`, ตั้ง `0` = ปิด); **`invalidate_cached_user`** เมื่อ `user_service` อัปเดตผู้ใช้ / deactivate / face upload / clear face
 - `algorithm_service.py` -- Algorithm catalog: list/search/filter by category, CRUD for custom algorithms
-- `ai_studio_service.py` -- Playground inference (single image; **`cv2` imported only inside** `run_playground_inference` so the API container does not require OpenCV at import time), Training job management (create, list, get, cancel, enqueue)
-- `dataset_service.py` -- Dataset CRUD + image upload management (YOLO folder structure: images/labels)
+- `ai_studio_service.py` -- Playground: **enqueue + wait** (image bytes or video first-frame via `cv2` on API only), **`run_playground_inference_via_worker`** + Redis; Training job management (create, list, get, cancel, enqueue)
+- `dataset_service.py` -- Dataset CRUD + image upload + YOLO ZIP; storage under env **`DATASETS_DIR`** (default `/app/datasets`) — Docker: same named volume **`datasets:/app/datasets`** on **api**, **worker**, and **training-worker**
 - `api_key_service.py` -- API key generation (aiv_ prefix), SHA-256 validation, revoke, list per company
-- `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator
+- `feature_flags.py` -- Env-based feature toggles with `require_flag` decorator; exposed via `GET/PUT /superadmin/feature-flags`
 - `health_service.py` -- Enhanced health checks (DB, Redis, GPU) with parallel `asyncio.gather`; `/health/detailed` injects real DB session via `AsyncSessionLocal`
-- `notification_providers.py` -- Pluggable notification channels (Email, SMS stub, Webhook, LINE Notify)
+- `audit_service.py` -- Audit log: `log_action()` to record user actions, `list_audit_logs()` with filters; `GET /superadmin/audit-logs` returns **`AuditLogListResponse`** (`app/schemas/audit_log_schema.py`)
+- `notification_providers.py` -- Pluggable notification channels (Email, SMS stub, Webhook, LINE Notify, Telegram, Discord)
 
 ## Middleware Stack
 
@@ -46,6 +57,8 @@ Middlewares in `app/middlewares/` are registered in `main.py` (outermost first):
 ## Utils
 
 Utility modules in `app/utils/`:
+- **`model_files.py`** -- **`get_models_store_dir()`** / **`MODELS_STORE_DIR`** env, **`is_ai_model_visible_in_ui`**, **`weight_file_exists_resolvable`**
+- **`pipeline_ai_config.py`** -- Validates **`ai_config.models[]`** + top-level ROI (**`roi_rect`** xor **`roi_polygon`**), smart crop fields (**`crop_from_previous`**, `crop_padding`, …), **`event_label_mode`** + **`event_labels`** (include/exclude สำหรับ class วัตถุ; ใบหน้าใช้ `face_alert_mode` ฝั่ง worker) for API + worker consistency
 - `logging.py` -- JSON structured formatter + log helpers (log_request, log_response, log_error)
 - `metrics.py` -- Prometheus metric definitions (HTTP, DB, AI, WebSocket, pipeline gauges) + tracking helpers
 - `transaction.py` -- Async context managers for DB transactions and savepoints
@@ -63,7 +76,9 @@ Utility modules in `app/utils/`:
 
 ## Camera Model
 
-Camera uses `stream_url` (not `rtsp_url`) + `protocol` field (rtsp/rtmp/http/gb28181). Batch import via `POST /cameras/batch` accepts CSV.
+Camera uses `stream_url` + `protocol` (**rtsp/rtmp/http/gb28181/file/browser** — Pydantic patterns in `vision_schema.py`). **`app/utils/browser_feed.py`** parses `browser://` URLs. Batch import via `POST /cameras/batch` accepts CSV.
+
+**Playback recordings:** `GET /cameras/{camera_id}/recordings` in **`api/v1/endpoints/cameras.py`** — response **`RecordingListResponse`** (`items` + `total`); **`RecordingChunk`** includes **`source`**, **`event_id`**, **`event_type`**, **`created_at`**; query **`date`** (folder day), optional paired **`start_date`/`end_date`** (ISO), **`skip`/`limit`** (1–500); ดึงข้อมูลด้วย SQL Limit/Offset จากตาราง **`video_recordings`** โดยตรง (ลบ `source=all` ออกแล้ว). Redis page cache; sort ใช้ **`_normalize_sort_dt`** ก่อนเปรียบเทียบ naive/aware.
 
 ## Event Model
 
@@ -79,15 +94,15 @@ Use custom exceptions from `app.core.exceptions`.
 
 ## Security & Performance (Production-Ready)
 
-- **Rate Limiting**: `slowapi` is used to prevent brute-force attacks. E.g., `@limiter.limit("5/minute")` on `/auth/login`.
-- **Caching**: `fastapi-cache2` with Redis backend is used to cache frequently accessed, rarely changed data. E.g., `@cache(expire=3600)` on `GET /algorithms`.
+- **Rate Limiting**: `slowapi` on sensitive endpoints: login (5/min), register (10/min), user create (10/min), face upload (20/min), API key create (10/min), playground (30/min).
+- **Caching**: `fastapi-cache2` with Redis backend is used to cache frequently accessed, rarely changed data. E.g., `@cache(expire=3600)` on `GET /algorithms`. **`get_current_user`** uses **`current_user_cache`** (TTL `CURRENT_USER_CACHE_TTL_SECONDS`). **`GET /dashboard/aggregates`** uses **`dashboard_service`** JSON cache (`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`).
 - **Data Cleanup**: `data_cleanup.py` runs as a background task to automatically delete old events and media files (snapshots/clips) older than 30 days (configurable via `DATA_RETENTION_DAYS`).
 - **Monitoring**: `prometheus-fastapi-instrumentator` exposes the `/metrics` endpoint for Prometheus scraping.
 
 ## AI Studio Module
 
 New endpoint group `/ai-studio` with 3 sub-sections:
-- **Playground**: `POST /ai-studio/playground/image` runs synchronous inference on uploaded image via YOLO detector
+- **Playground**: `POST /ai-studio/playground/image` (และ video) เขียนเฟรมลง `playground/pending` แล้วคิว Redis `ai_vision:playground_queue` — inference รันที่ **`worker.playground_consumer`** (`worker.playground_runner`); API รอผลที่คีย์ `ai_vision:playground_result:{job_id}` (timeout `PLAYGROUND_JOB_TIMEOUT_SEC`). Optional Form **`model_path`** เลือกน้ำหนักบริษัท
 - **Datasets**: CRUD for `datasets` table + multi-file image upload to `dataset_images` + storage in YOLO-compatible folder structure
 - **Training**: Create/list/get/cancel training jobs via `training_jobs` table. Jobs are enqueued to Redis `ai_vision:training_queue` for the Training Worker.
 - ORM models in `app/models/ai_studio.py`: `Dataset`, `DatasetImage`, `TrainingJob`

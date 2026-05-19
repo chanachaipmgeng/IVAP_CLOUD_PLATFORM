@@ -26,9 +26,15 @@
 | POST | `/superadmin/companies` | สร้างบริษัท |
 | GET | `/superadmin/companies/{company_id}` | รายละเอียดบริษัท |
 | PUT | `/superadmin/companies/{company_id}` | แก้ไขบริษัท |
-| POST | `/superadmin/models` | อัปโหลดโมเดล AI ระดับแพลตฟอร์ม |
-| GET | `/superadmin/models` | รายการโมเดลทั้งหมด |
-| PUT | `/superadmin/models/{model_id}` | แก้ไขโมเดล |
+| GET | `/superadmin/users` | **superadmin** — รายการผู้ใช้ทั้งแพลตฟอร์ม (ทุกบริษัท + บัญชีแพลตฟอร์มที่ไม่มี tenant); query: `company_id` (กรองบริษัท), `role`, `q` (ค้นใน email / ชื่อเต็ม), `skip`, `limit` (สูงสุด 200); คืน **`PlatformUserListResponse`** (ฟิลด์ **`company_name`** จาก join `companies`) — ดู `user_service.list_users_platform` |
+| GET | `/superadmin/observability` | สรุป Redis / คิว (สำหรับหน้า Superadmin — ดู `observability_service`) |
+| POST | `/superadmin/models` | สร้าง `AIModel` ระดับแพลตฟอร์ม — body `company_id` **optional**; ไม่ส่ง / ว่าง = สร้าง**หลายแถว** (ทุก `Company`); ตอบ **201 + array**; `file_path` แนว normalize `/models/…` → `/app/models_store/…` |
+| GET | `/superadmin/models` | รายการโมเดล (กรอง `model_files.is_ai_model_visible_in_ui` คล้าย `GET /ai-models` ก่อน paginate) |
+| PUT | `/superadmin/models/{model_id}` | แก้ไขโมเดล — เมื่อเปลี่ยนน้ำหนัก ระบบเก็บเวอร์ชันเก่าและชี้ path ใหม่แบบไม่ทับไฟล์ (`ai_model_versioning`) |
+| POST | `/superadmin/models/upload-weight` | อัปโหลดไฟล์น้ำหนัก (multipart) + อัปเดต `file_path` ของโมเดลระดับแพลตฟอร์ม — ชื่อไฟล์มี UUID |
+| GET | `/superadmin/models/{model_id}/versions` | รายการเวอร์ชันน้ำหนักย้อนหลังของโมเดลนั้น |
+
+**Feature flags** และ **Audit logs** อยู่ภายใต้ prefix เดียวกัน — รายละเอียด endpoint, query, response schema และหน้า UI ดู **§14** และ **§16** (แหล่งเดียว ไม่ซ้ำในตารางนี้)
 
 ---
 
@@ -36,26 +42,45 @@
 
 | Method | Path | สิทธิ์โดยสรุป | คำอธิบาย |
 |--------|------|----------------|-----------|
-| GET | `/users` | company_admin / superadmin | รายการผู้ใช้ (tenant) |
+| GET | `/users` | company_admin / superadmin | รายการผู้ใช้ — **superadmin ต้องส่ง query `company_id`** (บังคับ); company_admin ใช้ `company_id` จาก JWT |
 | GET | `/users/{user_id}` | ล็อกอินแล้ว | รายละเอียด — ขึ้นกับนโยบายการเข้าถึงในโค้ด |
 | PUT | `/users/{user_id}` | admin+ | แก้ไข |
 | DELETE | `/users/{user_id}` | admin+ | ลบแบบ soft — ตั้ง `is_active = false` (ตาม `user_service`) |
-| POST | `/users/{user_id}/face` | admin+ | อัปโหลดรูปลงทะเบียนใบหน้า (embedding) |
+| POST | `/users/{user_id}/face` | admin+ | อัปโหลดรูปลงทะเบียนใบหน้า (embedding) — superadmin ใช้กับ user ใดก็ได้ |
 | POST | `/users/{user_id}/face/enroll` | admin+ | **alias** เดียวกับ `/face` |
+| DELETE | `/users/{user_id}/face` | admin+ | ล้าง **`face_embedding`** (ยกเลิกการลงทะเบียนใบหน้า); superadmin ใช้ข้ามบริษัทได้ |
 
 การตอบกลับรายการ/รายละเอียดผู้ใช้รวม **`has_face_enrolled`** (boolean)
+
+**แคชผู้ใช้:** `get_current_user` อ่าน Redis คีย์ **`ai_vision:current_user:{user_id}`** (TTL **`CURRENT_USER_CACHE_TTL_SECONDS`**) — เมื่อแก้ไข/ลบผู้ใช้ผ่าน `user_service` จะเรียก **`invalidate_cached_user`** ให้สอดกับ DB
+
+---
+
+## 3b. AI Models ต่อบริษัท (`/api/v1/ai-models`)
+
+| Method | Path | สิทธิ์ | คำอธิบาย |
+|--------|------|--------|-----------|
+| GET | `/ai-models` | company_admin / superadmin | รายการ `AIModel` ของบริษัท — superadmin ต้องมี query **`company_id`**; รายการที่ออก**กรอง**ด้วย `model_files` (น้ำหนัก yolov8 ฯลฯ ต้องมีไฟล์บน `models/` / mount **`MODELS_STORE_DIR`**); ถ้ายังไม่มีโมเดลประเภทใบหน้า (`insightface` / `face_recognition` / `face`) ระบบอาจสร้างแถว **InsightFace** (`buffalo_l`) อัตโนมัติ (ดู `camera_service.list_ai_models`) |
+| PUT | `/ai-models/{model_id}` | company_admin / superadmin | แก้ไขโมเดลของบริษัท — superadmin ต้องมี **`company_id`**; การเปลี่ยนน้ำหนักใช้ versioning ไม่ทับไฟล์เดิม |
+| POST | `/ai-models/upload-weight` | company_admin / superadmin | อัปโหลดน้ำหนัก (multipart) + อัปเดต `file_path` — superadmin ต้องมี **`company_id`** |
+| GET | `/ai-models/{model_id}/versions` | company_admin / superadmin | เวอร์ชันน้ำหนักย้อนหลัง — superadmin ต้องมี **`company_id`** |
+
+โมเดลสำหรับ superadmin: **`GET /superadmin/models`** คือ global list — แต่ละแถวยังผูก `company_id` ตาม schema; **`POST`** อาจสร้างหลายแถวเมื่อสร้าง “ทุกบริษัท” — หน้า tenant **`/app/ai-models?company_id=`** ใช้ชุด API เดียวกับ company admin (รวมอัปโหลด / เวอร์ชัน)
+
+**หมายเหตุ:** ตำแหน่งเก็บไฟล์บนเครื่อง/เทสตั้งค่า **`MODELS_STORE_DIR`** ให้สอดคล้อง `app.utils.model_files.get_models_store_dir` (ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) ถ้ามีการอ้างอิง)
 
 ---
 
 ## 4. Locations (`/api/v1/locations`)
 
-| Method | Path |
-|--------|------|
-| GET | `/locations` |
-| POST | `/locations` |
-| GET | `/locations/{location_id}` |
-| PUT | `/locations/{location_id}` |
-| DELETE | `/locations/{location_id}` |
+| Method | Path | หมายเหตุ |
+|--------|------|-----------|
+| GET | `/locations` | |
+| POST | `/locations` | |
+| GET | `/locations/{location_id}` | |
+| PUT | `/locations/{location_id}` | |
+| DELETE | `/locations/{location_id}` | |
+| POST | `/locations/{location_id}/floor-plan` | **E-Map** — multipart รูปแผนชั้น; บันทึกไฟล์ใต้ volume `floor_plans` แล้วตั้ง `map_image_url` (เสิร์ฟผ่าน `GET /floor-plans/...` ที่รากแอป) |
 
 ---
 
@@ -63,12 +88,19 @@
 
 | Method | Path | หมายเหตุ |
 |--------|------|-----------|
-| POST | `/cameras` | สร้างกล้อง (`stream_url`, `protocol`) |
+| POST | `/cameras` | สร้างกล้อง (`stream_url`, `protocol`) — `protocol` รองรับ **`file`** (VOD หลัง `stream-upload`) และ **`browser`** (มือถือ/เว็บแคม: `stream_url` ว่างได้ → API สร้าง `browser://{uuid}` + meta Redis; ต้องมี **Redis** ใน `create_camera`) |
 | POST | `/cameras/batch` | นำเข้าเป็นกลุ่ม (เช่น CSV ตาม schema ที่ API กำหนด) |
 | GET | `/cameras` |
 | GET | `/cameras/{camera_id}` |
 | PUT | `/cameras/{camera_id}` |
 | DELETE | `/cameras/{camera_id}` |
+| POST | `/cameras/{camera_id}/stream-upload` | อัปโหลดไฟล์วิดีโอ (multipart) ไป volume **`camera_streams`** แล้วตั้ง `stream_url` เป็น path ที่ Worker อ่านได้ — ใช้คู่กับ `protocol=file` |
+| POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol` (รวมใน schema กับ `browser` แต่ **`protocol=browser` → 400** — ไม่รองรับ Worker/OpenCV; ใช้หน้า ingest); superadmin ต้องมี `?company_id=`; rate limit 15/min |
+| POST | `/cameras/preview/{session_id}/stop` | หยุด session — ตอบ **200** + JSON `{ "stopped": true, "preview_session_id": "..." }`; ไม่มี session → **404** |
+| GET | `/cameras/{camera_id}/recordings` | **Playback** — คืน **`RecordingListResponse`** (`items`: `RecordingChunk[]`, `total`); query บังคับ `date` (YYYY-MM-DD สำหรับโฟลเดอร์ไฟล์); ทางเลือก `start_date` + `end_date` (ISO 8601 คู่กัน) กรองคลิปจาก event; **`source`**: `all` (ค่าเริ่ม — รวมโฟลเดอร์ + event) \| **`db`** (เฉพาะ event/DB — ไม่สแกนโฟลเดอร์) \| `filesystem`; `skip`, `limit` (1–500); แคช Redis ต่อหน้ารวม `source`; แต่ละรายการมี `source` (`filesystem` \| `event`), `event_id`, `event_type`, `created_at` (เมื่อเป็น event) |
+
+
+รายละเอียดการเลือก URL (MediaMTX / RTSP / HLS / WebRTC) ดู **[กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)**
 
 ---
 
@@ -83,19 +115,21 @@
 | POST | `/pipelines/{pipeline_id}/start` | ตรวจทรัพยากรแล้ว enqueue ไป worker |
 | POST | `/pipelines/{pipeline_id}/stop` |
 
+**`ai_config` ตอนสร้าง/อัปเดต (สรุป):** ตรวจโดย `validate_pipeline_ai_config` — รวม `models[]` (cascade), `roi_rect` / `roi_polygon`, `schedule`, **`event_label_mode`** (`any` / `include` / `exclude`) + **`event_labels`** (array, กรอง class วัตถุ/PPE ก่อน `should_trigger_event` ฝั่ง worker; ใบหน้าใช้ `face_alert_mode` แยก; จับคู่แบบ case-insensitive)
+
 ---
 
 ## 7. Events (`/api/v1/events`)
 
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/events` | รายการอีเวนต์ — query filters ตาม OpenAPI |
-| GET | `/events/faces` | อีเวนต์จดจำใบหน้า (`event_type` ที่เกี่ยวกับ face recognition) |
+| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, **`camera_id`** (UUID), `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** ที่ DB สร้างจาก `payload` แบบ persisted; ลดการ `cast(payload)` ต่อแถว — migration **007** + ดัชนี `pg_trgm`), `skip`, `limit` |
+| GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query เดียวกับด้านบน (รวม **`camera_id`**, **`q`**) ยกเว้นไม่ต้องส่ง `event_type` (เซิร์ฟเวอร์บังคับประเภทใบหน้า) |
 | GET | `/events/pending-count` | จำนวนอีเวนต์ค้าง (badge แดชบอร์ด) |
 | GET | `/events/{event_id}` |
 | PUT | `/events/{event_id}/handle` | อัปเดตสถานะ handled/dismissed ฯลฯ |
 
-ฟิลด์สำคัญของอีเวนต์: `event_type`, `payload` (JSONB), `snapshot_url`, `clip_url`, `confidence`, `status`, `handled_by`, `handled_at`
+ฟิลด์สำคัญของอีเวนต์: `event_type`, **`camera_id`** (nullable — อ้างอิงกล้องที่ pipeline ใช้), `payload` (JSONB), `snapshot_url`, `clip_url`, `confidence`, `status`, `handled_by`, `handled_at` — ข้อความ WebSocket `/ws/events` และ payload จาก worker รวม `camera_id` เมื่อทราบ — **`snapshot_url` / `clip_url` มักเป็น path สัมพัทธ์** (`/snapshots/...`, `/clips/...`); ฝั่ง Angular ใช้ **`resolveApiMediaUrl()`** (`core/utils/api-media-url.ts`) ก่อนผูก `<img>` / `<video>`
 
 ---
 
@@ -113,11 +147,13 @@
 
 ## 9. Settings (`/api/v1/settings`)
 
-| Method | Path |
-|--------|------|
-| GET | `/settings` | ตั้งค่าบริษัทรวม |
-| PUT | `/settings/notifications` | LINE / Webhook ฯลฯ |
+| Method | Path | คำอธิบาย |
+|--------|------|-----------|
+| GET | `/settings` | ตั้งค่าบริษัทรวม (รวม `notification_channels` JSONB — เช่น `telegram`, `email`, `discord_webhook_url`) |
+| PUT | `/settings/notifications` | เปิด/ปิดการแจ้งเตือน, LINE token, Webhook URL, และ **`notification_channels`** — ฟิลด์ **`notification_channels` merge กับของเดิมใน DB** — อีเมลอีเวนต์: `email: { "enabled": true, "recipients": ["a@x.com"] }` + SMTP ระดับแพลตฟอร์ม (`SMTP_*` ใน env ของ API — ดู `backend/.env.example`) |
 | PUT | `/settings/ai-config` | ค่า default AI / JSONB |
+
+รายละเอียด **API Keys** (รวมแท็บใน `/app/settings`) ดู **§13** เท่านั้น
 
 ---
 
@@ -125,7 +161,8 @@
 
 | Method | Path | สิทธิ์โดยสรุป |
 |--------|------|----------------|
-| POST | `/ai-studio/playground/image` | ล็อกอิน — รัน inference บนรูป |
+| POST | `/ai-studio/playground/image` | ล็อกอิน — **API** เขียนเฟรมลง volume **`playground/pending/`** แล้ว **`RPUSH`** คิว Redis **`ai_vision:playground_queue`**; **Inference Worker** (`worker.playground_consumer`) รัน YOLO/InsightFace แล้วเขียนภาพ annotate + **`SET`** ผลที่ **`ai_vision:playground_result:{job_id}`**; API รอผล (timeout ตั้งจาก **`PLAYGROUND_JOB_TIMEOUT_SEC`** ใน env — ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) — ถ้าไม่มี worker หรือ volume ไม่แชร์ → **504**; inference error → **400** + `detail` |
+| POST | `/ai-studio/playground/video` | ล็อกอิน — API ถอดเฟรมแรกด้วย OpenCV แล้วใช้คิวเดียวกับ `/playground/image` |
 | POST | `/ai-studio/datasets` | admin+ |
 | GET | `/ai-studio/datasets` |
 | GET | `/ai-studio/datasets/{dataset_id}` |
@@ -145,7 +182,15 @@
 | Path | การใช้งาน |
 |------|------------|
 | `/ws/stream/{pipeline_id}` | สตรีมเฟรมวิดีโอ (ไบนารี) — ตรวจสิทธิ์ pipeline ตามบริษัท; เฉพาะ `role=superadmin` เท่านั้นที่ข้าม company check ได้ |
-| `/ws/events` | อีเวนต์ JSON แบบเรียลไทม์ |
+| `/ws/camera-preview/{session_id}` | พรีวิวกล้อง (ไบนารี JPEG ต่อเนื่อง) — ตรวจ meta ใน Redis ตาม `company_id` ใน JWT; superadmin อนุญาตเมื่อ session ยังมี meta |
+| `/ws/browser-ingest/{feed_id}` | **ส่ง** JPEG จากเบราว์เซอร์เข้าคิว Redis (`ai_vision:browser_ingest:{feed_id}`) — รับเฉพาะ **binary**; ตรวจ JWT + meta `ai_vision:browser_feed_meta:{feed_id}` (`company_id`, `camera_id`); superadmin ผ่านได้; worker pipeline `protocol=browser` ใช้ `BRPOP` จากคิวนี้ |
+| `/ws/events` | อีเวนต์ JSON แบบเรียลไทม์ — subscribe ช่อง Redis เดียวกับ worker; payload รวมทั้ง **อีเวนต์ detection** และข้อความสถานะ pipeline (`event_type` ขึ้นต้น `PIPELINE_`) — ฝั่ง **`TenantLayoutComponent`** กรอง `PIPELINE_*` ออกจาก toast |
+
+**คำนำหน้าเต็ม:** ตารางด้านบนเป็น path **ต่อท้าย** `/api/v1/ws` เช่น สตรีม pipeline = **`/api/v1/ws/stream/{pipeline_id}`** (ตรงกับ `environment.wsUrl` + `/stream/...` ใน frontend)
+
+**หมายเหตุ:** การยืนยันตัวตนของ `/ws/events` ใช้ **`?token=<JWT>` เท่านั้น** (ไม่ส่ง `pipeline_id` ใน URL) — ฝั่ง Angular **`WebSocketService.connectEvents()`** เปิดสาย **`/events` เดียว** แล้วกรอง `pipeline_id` ที่ client; **`AuthService.logout()`** เรียก **`resetSharedEventsConnection()`** เพื่อปิดสายร่วม
+
+**หมายเหตุ:** `connectStream` ใน Angular มี auto-retry; **`connectCameraPreview`** ไม่ retry (กันยิง worker เมื่อ URL ผิด). หน้า ingest กล้องเบราว์เซอร์ใช้ **`WebSocket` แบบตรง** (ไม่ผ่าน `WebSocketService` retry) — ดู `BrowserCameraIngestComponent`
 
 ---
 
@@ -156,12 +201,67 @@
 | GET | `/health` |
 | GET | `/health/detailed` |
 | GET | `/metrics` | สำหรับ Prometheus |
+| (static) | `/floor-plans/*` | ไฟล์แผนชั้นที่อัปโหลดผ่าน `POST /locations/{id}/floor-plan` — mount จาก `FLOOR_PLAN_DIR` (ค่าเริ่มต้น `/app/floor_plans`) |
+| (static) | `/playground/*` | รูปผล **AI Studio Playground** (annotate) — volume **`playground`**; โฟลเดอร์ **`pending/`** ใช้ส่งงานระหว่าง API กับ worker (ไม่ควรเปิดสาธารณะโดยไม่มี auth ที่หน้า UI — ลิงก์มักโหลดหลังล็อกอิน) |
 
 ---
 
-## 13. หมายเหตุสำหรับผู้พัฒนา
+## 13. API Keys (`/api/v1/api-keys`)
 
-- รายการ **API Key** แยก (ตาราง `api_keys`, service `api_key_service`) อาจยังไม่มี router เปิดเผยใน `api/v1` — ตรวจโค้ดล่าสุดหากต้องการใช้งานภายนอก
-- ค่า **`FeatureFlag`** ใน `feature_flags.py` สามารถนำไปผูก endpoint ด้วย `require_flag` — สถานะการใช้งานจริงดูที่แต่ละ router
+| Method | Path | สิทธิ์ | คำอธิบาย |
+|--------|------|--------|-----------|
+| POST | `/api-keys` | company_admin+ | สร้าง API key (raw key จะแสดง**ครั้งเดียว**) — rate limit 10/min |
+| GET | `/api-keys` | company_admin+ | รายการ API key ของบริษัท (ต้องมี `company_id` บนบัญชี; superadmin ไม่มี tenant ใช้ไม่ได้) |
+| DELETE | `/api-keys/{key_id}` | company_admin+ | ยกเลิก/revoke API key |
 
-เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md)
+**หน้า UI:** แท็บ **API Keys** ใน **`/app/settings`** — เรียก endpoint ด้านบน; ใช้ได้เมื่อผู้ใช้มี `company_id` (เช่น `company_admin` หรือ `superadmin` ที่ผูกบริษัท)
+
+---
+
+## 14. Feature Flags (`/api/v1/superadmin/feature-flags`)
+
+สิทธิ์: **superadmin** เท่านั้น
+
+| Method | Path | คำอธิบาย |
+|--------|------|-----------|
+| GET | `/superadmin/feature-flags` | คืนค่าเป็น object ชื่อ flag → boolean (สถานะ in-memory; ค่าเริ่มต้นจาก env ตอนบูต API) |
+| PUT | `/superadmin/feature-flags/{flag_name}` | เปิด/ปิด — body: `{"enabled": true}` หรือ `false` |
+
+**ชื่อ flag ที่รองรับ:** `ENABLE_FACE_RECOGNITION`, `ENABLE_AI_STUDIO`, `ENABLE_VIDEO_ANALYTICS`, `ENABLE_LINE_NOTIFY`, `ENABLE_WEBHOOK`, `ENABLE_TRAINING` — นิยามใน `app/services/feature_flags.py`; ผูก endpoint ด้วย `require_flag` ได้ (ดู §17)
+
+**หน้า UI:** `/superadmin/feature-flags`
+
+---
+
+## 15. Dashboard Analytics (`/api/v1/dashboard`)
+
+| Method | Path | คำอธิบาย |
+|--------|------|-----------|
+| GET | `/dashboard/summary` | สรุปรวม: total events, pending, active cameras, running pipelines; รองรับ query ตัวกรองเดียวกับ Analytics |
+| GET | `/dashboard/aggregates` | **รวมสรุป Analytics ในคำขอเดียว** — query: `days`, `type_days` (ช่วงสำหรับกราฟแยกตามประเภท; ค่าเริ่มต้นเท่า `days` ถ้าไม่ส่ง), `start_date`, `end_date`, `pipeline_id`, `camera_id`, **`heatmap_timezone`** (IANA เช่น `Asia/Bangkok` — heatmap วัน×ชั่วโมงใช้ `timezone()` บน PostgreSQL; SQLite เทสใช้เวลาเก็บโดยตรง); ผลรวมฟิลด์ **`events_heatmap_timezone`**; payload รวม **`events_by_dow_hour`**; แคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** (รวมพารามิเตอร์ข้างต้น) + TTL **`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`** (ดู [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md)) |
+| GET | `/dashboard/events-by-day` | จำนวน event ต่อวัน (query: `days=7`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) — ยังมีและ delegate ไป `dashboard_service` |
+| GET | `/dashboard/events-by-type` | แยกตาม event_type (query: `days=30`, `start_date`, `end_date`, `pipeline_id`, `camera_id`) |
+| GET | `/dashboard/events-by-status` | แยกตาม status (pending/handled/dismissed); รองรับตัวกรองวันที่และตัวตน (pipeline/camera) |
+
+
+---
+
+## 16. Audit Logs (`/api/v1/superadmin/audit-logs`)
+
+สิทธิ์: **superadmin** เท่านั้น
+
+| Method | Path | คำอธิบาย |
+|--------|------|-----------|
+| GET | `/superadmin/audit-logs` | Query ที่รองรับ: `company_id`, `user_id`, `action`, `resource_type`, `skip`, `limit` (ค่าเริ่มต้น skip=0, limit≤200) |
+
+**Response:** `AuditLogListResponse` — `{ "items": [...], "total": n }` โดยแต่ละรายการเป็น `AuditLogResponse` จาก `app/schemas/audit_log_schema.py` (ฟิลด์เช่น `id`, `action`, `resource_type`, `resource_id`, `company_id`, `user_id`, `detail`, `created_at`)
+
+**หน้า UI:** `/superadmin/audit-logs` (ตาราง + ตัวกรอง + pagination)
+
+---
+
+## 17. หมายเหตุสำหรับผู้พัฒนา
+
+- ค่า **`FeatureFlag`** ใน `feature_flags.py` สามารถนำไปผูก endpoint ด้วย `require_flag` — สถานะการใช้งานจริงดูที่แต่ละ router (รายการชื่อ flag ดู **§14**)
+
+เอกสารที่เกี่ยวข้อง: [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) · [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md)

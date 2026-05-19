@@ -1,0 +1,4 @@
+# ไฟล์โมเดลมีขนาดใหญ่ — เก็บในโฟลเดอร์นี้แล้ว mount เข้า worker เป็น /app/models_store
+*.pt
+*.onnx
+*.engine

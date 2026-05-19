@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CompanyCreate, CompanyResponse, CompanyUpdate } from '../models';
+import { CompanyCreate, CompanyResponse, CompanyUpdate, CompanyUsageStats } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class CompanyService {
@@ -23,6 +23,10 @@ export class CompanyService {
 
   getById(id: string): Observable<CompanyResponse> {
     return this.http.get<CompanyResponse>(`${this.baseUrl}/${id}`);
+  }
+
+  getUsage(id: string): Observable<CompanyUsageStats> {
+    return this.http.get<CompanyUsageStats>(`${this.baseUrl}/${id}/usage`);
   }
 
   update(id: string, data: CompanyUpdate): Observable<CompanyResponse> {

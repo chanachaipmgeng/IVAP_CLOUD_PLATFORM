@@ -1,110 +1,299 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { SlicePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
+import { DatePipe, SlicePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { EChartsOption } from 'echarts';
+import type { EChartsOption } from 'echarts';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin, finalize, interval } from 'rxjs';
 import { CameraService } from '../../core/services/camera.service';
 import { CameraResponse, EventResponse } from '../../core/models';
-import { PipelineService } from '../../core/services/pipeline.service';
 import { EventService } from '../../core/services/event.service';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
+import { DashboardService } from '../../core/services/dashboard.service';
+import { DetectionAlertService } from '../../core/services/detection-alert.service';
+import { WebSocketService } from '../../core/services/websocket.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { forkJoin, finalize } from 'rxjs';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { ChartThemeService } from '../../core/services/chart-theme.service';
+import { ToastrService } from 'ngx-toastr';
+import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
+
+const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [SlicePipe, MatCardModule, MatIconModule, NgxEchartsDirective, SkeletonLoaderComponent],
+  imports: [
+    DatePipe,
+    SlicePipe,
+    RouterLink,
+    MatCardModule,
+    MatIconModule,
+    MatButtonModule,
+    MatTooltipModule,
+    NgxEchartsDirective,
+    SkeletonLoaderComponent,
+    TranslateModule,
+  ],
   templateUrl: './dashboard.component.html',
 })
 export class DashboardComponent implements OnInit {
   private cameraService = inject(CameraService);
-  private pipelineService = inject(PipelineService);
   private eventService = inject(EventService);
   private userService = inject(UserService);
+  private dashboardService = inject(DashboardService);
   private tokenService = inject(TokenService);
-  private router = inject(Router);
+  private wsService = inject(WebSocketService);
+  private destroyRef = inject(DestroyRef);
+  private dialog = inject(MatDialog);
+  private chartTheme = inject(ChartThemeService);
+  private translate = inject(TranslateService);
+  private toastr = inject(ToastrService);
+  private detectionAlert = inject(DetectionAlertService);
+
+
+  /** Toasts + sound on new detection events (persisted). */
+  detectionAlertsEnabled = signal(true);
+
+  /** true เมื่อได้รับ PIPELINE_* event ผ่าน WebSocket */
+  wsLive = signal(false);
 
   loading = signal(true);
+  refreshing = signal(false);
+  lastRefreshedAt = signal<Date | null>(null);
+  /** False after any failed load/refresh (toast + banner); true after successful fetch. */
+  loadOk = signal(true);
+
   cameraCount = signal(0);
   cameras = signal<CameraResponse[]>([]);
+  /** จำนวนกล้องทั้งหมดในระบบ (ใช้เปรียบกับ active_cameras เพื่อ progress bar) */
+  totalCameras = signal(0);
   latestAlarms = signal<EventResponse[]>([]);
   activePipelines = signal(0);
   eventsToday = signal(0);
+  pendingEvents = signal(0);
   userCount = signal(0);
+  faceEvents24h = signal(0);
 
   eventChartOptions = signal<EChartsOption>({});
   pipelineChartOptions = signal<EChartsOption>({});
+  eventTypeChartOptions = signal<EChartsOption>({});
+
+  /** Last aggregate slices used for charts — rebuilt on language change without refetching. */
+  private chartSourceEventsByDay = signal<{ date: string; count: number }[] | undefined>(undefined);
+  private chartSourceEventsByType = signal<{ event_type: string; count: number }[] | undefined>(undefined);
+  private chartSourceEventsByStatus = signal<{ status: string; count: number }[] | undefined>(undefined);
+
+  cameraProgressPct = computed(() => {
+    const total = this.totalCameras();
+    // active_cameras (กล้องที่ is_active=true ใน DB) / จำนวนกล้องทั้งหมด
+    return total > 0 ? Math.min(100, Math.round((this.cameraCount() / total) * 100)) : 0;
+  });
+
+  pipelineProgressPct = computed(() => {
+    const total = this.cameras().length;
+    return total > 0 ? Math.min(100, Math.round((this.activePipelines() / total) * 100)) : 0;
+  });
+
+  pendingProgressPct = computed(() => {
+    const total = this.eventsToday();
+    return total > 0 ? Math.round((this.pendingEvents() / total) * 100) : 0;
+  });
+
+  faceProgressPct = computed(() => Math.min(100, Math.round((this.faceEvents24h() / 200) * 100)));
 
   ngOnInit(): void {
+    try {
+      const raw = localStorage.getItem(DASH_DETECTION_ALERTS_KEY);
+      if (raw === '0') {
+        this.detectionAlertsEnabled.set(false);
+        this.detectionAlert.setMuted(true);
+      }
+    } catch {
+      /* ignore */
+    }
+
+    this.loadData(true);
+    interval(60_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadData(false));
+
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.rebuildChartsFromCachedSources();
+    });
+
+    this.wsService.wsReconnected$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.loadOk() && !this.refreshing()) {
+        this.loadData(false);
+      }
+    });
+
+    this._subscribeRealtimeEvents();
+  }
+
+  /**
+   * Subscribe WebSocket events stream — รับ PIPELINE_STARTED/STOPPED + detection events
+   * เพื่ออัปเดต activePipelines counter และ pending events แบบ real-time
+   */
+  private _subscribeRealtimeEvents(): void {
+    this.wsService
+      .connectEvents()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (event) => {
+          this.wsLive.set(true);
+          const eventType = event['event_type'] as string | undefined;
+          if (!eventType) return;
+
+          // Pipeline lifecycle counters
+          if (eventType === 'PIPELINE_STARTED') {
+            this.activePipelines.update((n) => n + 1);
+          } else if (eventType === 'PIPELINE_STOPPED' || eventType === 'PIPELINE_ERROR') {
+            this.activePipelines.update((n) => Math.max(0, n - 1));
+          } else if (!eventType.startsWith('PIPELINE_')) {
+            // Detection event from Worker — increment event counters real-time
+            this.eventsToday.update((n) => n + 1);
+            this.pendingEvents.update((n) => n + 1);
+            this._notifyLiveDetection(event);
+          }
+        },
+        error: () => this.wsLive.set(false),
+      });
+  }
+
+
+  refresh(): void {
+    this.loadData(false);
+  }
+
+  toggleDetectionAlerts(): void {
+    const next = !this.detectionAlertsEnabled();
+    this.detectionAlertsEnabled.set(next);
+    this.detectionAlert.setMuted(!next);
+    try {
+      localStorage.setItem(DASH_DETECTION_ALERTS_KEY, next ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private loadData(isInitial: boolean): void {
+    if (isInitial) {
+      this.loading.set(true);
+    } else {
+      this.refreshing.set(true);
+    }
+
     const companyId = this.tokenService.getCompanyId() ?? undefined;
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
     forkJoin({
+      aggregates: this.dashboardService.getAggregates(companyId, { days: 7, type_days: 30 }),
       cameras: this.cameraService.list(companyId),
-      pipelines: this.pipelineService.list(companyId),
-      eventsCount: this.eventService.list({ skip: 0, limit: 1 }),
       alarms: this.eventService.list({ skip: 0, limit: 12 }),
-      users: this.userService.list({ company_id: companyId, limit: 1 })
-    }).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: (res) => {
-        this.cameras.set(res.cameras);
-        this.cameraCount.set(res.cameras.length);
+      users: this.userService.list({ company_id: companyId, skip: 0, limit: 1 }),
+      face24h: this.eventService.listFaces({ skip: 0, limit: 1, start_date: since24h }),
+    })
+      .pipe(
+        finalize(() => {
+          this.loading.set(false);
+          this.refreshing.set(false);
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          const { summary } = res.aggregates;
+          this.cameraCount.set(summary.active_cameras);
+          this.activePipelines.set(summary.running_pipelines);
+          this.eventsToday.set(summary.total_events);
+          this.pendingEvents.set(summary.pending_events);
+          this.userCount.set(res.users.total);
+          this.faceEvents24h.set(res.face24h.total);
+          this.cameras.set(res.cameras);
+          // ใช้จำนวนกล้องจาก API list เป็น total สำหรับ progress bar
+          this.totalCameras.set(res.cameras.length);
+          this.latestAlarms.set(res.alarms.items);
+          this.lastRefreshedAt.set(new Date());
+          this.loadOk.set(true);
 
-        const active = res.pipelines.filter((p) => p.status === 'running').length;
-        this.activePipelines.set(active);
-        this.buildPipelineChart(res.pipelines.length, active);
+          this.chartSourceEventsByDay.set(res.aggregates.events_by_day);
+          this.chartSourceEventsByType.set(res.aggregates.events_by_type);
+          this.chartSourceEventsByStatus.set(res.aggregates.events_by_status);
+          this.rebuildChartsFromCachedSources();
+        },
+        error: (err) => {
+          this.loadOk.set(false);
+          this.toastr.error(
+            err.error?.detail || this.translate.instant('DASHBOARD.TOAST_LOAD_ERR'),
+            this.translate.instant('DASHBOARD.TOAST_LOAD_ERR_TITLE'),
+          );
+        },
+      });
+  }
 
-        this.eventsToday.set(res.eventsCount.total);
-        this.latestAlarms.set(res.alarms.items);
-        this.userCount.set(res.users.total);
+  snapshotUrl(url: string | null | undefined): string | null {
+    return resolveApiMediaUrl(url);
+  }
 
-        this.buildEventChart(res.alarms.items);
-      }
+  openEventDetail(alarm: EventResponse): void {
+    this.dialog.open(EventDetailDialogComponent, {
+      ...APP_DIALOG_DEFAULTS,
+      data: alarm,
     });
   }
 
-  navigateTo(path: string): void {
-    this.router.navigate([path]);
+  onAlarmCardKeydown(ev: KeyboardEvent, alarm: EventResponse): void {
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      this.openEventDetail(alarm);
+    }
   }
 
-  private buildEventChart(events: EventResponse[]): void {
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const counts = [0, 0, 0, 0, 0, 0, 0];
-    for (const evt of events) {
-      const day = new Date(evt.created_at).getDay();
-      counts[day]++;
-    }
-    const reordered = [counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[0]];
+  /** Localized event row status for alarm wall and status pie. */
+  eventStatusLabel(status: string | null | undefined): string {
+    return translateEventStatus(this.translate, status);
+  }
 
+  /** Re-applies chart options using current `TranslateService` language (labels, axes, pie names). */
+  private rebuildChartsFromCachedSources(): void {
+    const byDay = this.chartSourceEventsByDay();
+    const byType = this.chartSourceEventsByType();
+    const byStatus = this.chartSourceEventsByStatus();
+    if (byDay !== undefined) {
+      this.buildEventChart(byDay);
+    }
+    if (byType !== undefined) {
+      this.buildEventTypeChart(byType);
+    }
+    if (byStatus !== undefined) {
+      this.buildPipelineChart(byStatus);
+    }
+  }
+
+  private buildEventChart(data: { date: string; count: number }[]): void {
+    const t = this.chartTheme;
+    const yName = this.translate.instant('DASHBOARD.CHART_Y_EVENTS');
+    const seriesName = this.translate.instant('DASHBOARD.CHART_SERIES_DETECTIONS');
     this.eventChartOptions.set({
-      tooltip: { trigger: 'axis', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
-      xAxis: {
-        type: 'category',
-        data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        axisLine: { lineStyle: { color: '#1e293b' } },
-        axisLabel: { color: '#64748b' },
-      },
-      yAxis: {
-        type: 'value', name: 'Events',
-        axisLine: { lineStyle: { color: '#1e293b' } },
-        axisLabel: { color: '#64748b' },
-        splitLine: { lineStyle: { color: '#1e293b', type: 'dashed' } },
-        nameTextStyle: { color: '#64748b' },
-      },
+      tooltip: t.tooltipAxis(),
+      xAxis: t.xAxisCategory(data.map((d) => d.date.slice(5))),
+      yAxis: t.yAxisValue(yName),
       series: [
         {
-          name: 'Detections',
+          name: seriesName,
           type: 'bar',
-          data: reordered,
+          data: data.map((d) => d.count),
           itemStyle: {
-            color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
-              { offset: 0, color: '#06b6d4' }, { offset: 1, color: '#8b5cf6' },
-            ]},
+            color: t.barGradient,
             borderRadius: [4, 4, 0, 0],
           },
           barWidth: '50%',
@@ -114,19 +303,65 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  private buildPipelineChart(total: number, active: number): void {
+  private buildEventTypeChart(data: { event_type: string; count: number }[]): void {
+    const t = this.chartTheme;
+    const colors = [...t.palette];
+    const pieChrome = t.pieSeriesChrome();
+    this.eventTypeChartOptions.set({
+      tooltip: t.tooltipItem(),
+      series: [
+        {
+          type: 'pie',
+          radius: ['45%', '70%'],
+          data: data.map((d, i) => ({
+            value: d.count,
+            name: translateEventType(this.translate, d.event_type),
+            itemStyle: { color: colors[i % colors.length] },
+          })),
+          label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },
+          emphasis: pieChrome.emphasis,
+        },
+      ],
+    });
+  }
+
+  private _notifyLiveDetection(ev: Record<string, unknown>): void {
+    if (!this.detectionAlertsEnabled()) return;
+    const status = ev['status'] as string | undefined;
+    if (status && status !== 'pending') return;
+
+    const rawType = String(ev['event_type'] ?? 'event');
+    const label = translateEventType(this.translate, rawType);
+    const confidence = ev['confidence'] as number | undefined;
+    const confStr = confidence != null ? ` (${(confidence * 100).toFixed(0)}%)` : '';
+    this.toastr.warning(
+      `${label}${confStr}`,
+      this.translate.instant('DASHBOARD.ALERT_DETECTION_TITLE'),
+      { timeOut: 5500, progressBar: true },
+    );
+  }
+
+  private buildPipelineChart(data: { status: string; count: number }[]): void {
+    const t = this.chartTheme;
+    const statusColors: Record<string, string> = {
+      pending: '#f59e0b',
+      handled: '#10b981',
+      dismissed: '#64748b',
+    };
+    const pieChrome = t.pieSeriesChrome();
     this.pipelineChartOptions.set({
-      tooltip: { trigger: 'item', backgroundColor: '#141b2d', borderColor: '#1e293b', textStyle: { color: '#e2e8f0' } },
+      tooltip: t.tooltipItem(),
       series: [
         {
           type: 'pie',
           radius: ['55%', '75%'],
-          data: [
-            { value: active, name: 'Running', itemStyle: { color: '#10b981', shadowColor: 'rgba(16,185,129,0.4)', shadowBlur: 10 } },
-            { value: total - active, name: 'Stopped', itemStyle: { color: '#334155' } },
-          ],
-          label: { show: true, formatter: '{b}: {c}', color: '#94a3b8', fontSize: 11 },
-          emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(6,182,212,0.5)' } },
+          data: data.map((d) => ({
+            value: d.count,
+            name: this.eventStatusLabel(d.status),
+            itemStyle: { color: statusColors[d.status] || '#334155' },
+          })),
+          label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },
+          emphasis: pieChrome.emphasis,
         },
       ],
     });

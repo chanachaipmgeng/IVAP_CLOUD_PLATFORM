@@ -1,19 +1,24 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { UserListResponse, UserResponse, UserUpdate } from '../models';
+import { FaceEnrollApiResponse, UserCreate, UserListResponse, UserResponse, UserUpdate } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/users`;
 
-  list(params: { company_id?: string; skip?: number; limit?: number } = {}): Observable<UserListResponse> {
+  create(data: UserCreate): Observable<UserResponse> {
+    return this.http.post<UserResponse>(this.baseUrl, data);
+  }
+
+  list(params: { company_id?: string; skip?: number; limit?: number; q?: string } = {}): Observable<UserListResponse> {
     let httpParams = new HttpParams();
     if (params.company_id) httpParams = httpParams.set('company_id', params.company_id);
     if (params.skip != null) httpParams = httpParams.set('skip', params.skip);
     if (params.limit != null) httpParams = httpParams.set('limit', params.limit);
+    if (params.q?.trim()) httpParams = httpParams.set('q', params.q.trim());
     return this.http.get<UserListResponse>(this.baseUrl, { params: httpParams });
   }
 
@@ -29,15 +34,28 @@ export class UserService {
     return this.http.delete<UserResponse>(`${this.baseUrl}/${id}`);
   }
 
-  uploadFace(id: string, file: File): Observable<UserResponse> {
+  uploadFace(id: string, file: File): Observable<HttpResponse<FaceEnrollApiResponse>> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.post<UserResponse>(`${this.baseUrl}/${id}/face/enroll`, formData);
+    return this.http.post<FaceEnrollApiResponse>(`${this.baseUrl}/${id}/face/enroll`, formData, {
+      observe: 'response',
+    });
   }
 
-  enrollFaceBlob(id: string, blob: Blob, filename = 'webcam.jpg'): Observable<UserResponse> {
+  enrollFaceBlob(
+    id: string,
+    blob: Blob,
+    filename = 'webcam.jpg',
+  ): Observable<HttpResponse<FaceEnrollApiResponse>> {
     const formData = new FormData();
     formData.append('file', blob, filename);
-    return this.http.post<UserResponse>(`${this.baseUrl}/${id}/face/enroll`, formData);
+    return this.http.post<FaceEnrollApiResponse>(`${this.baseUrl}/${id}/face/enroll`, formData, {
+      observe: 'response',
+    });
+  }
+
+  /** Remove stored face embedding (company_admin / superadmin). */
+  clearFace(id: string): Observable<UserResponse> {
+    return this.http.delete<UserResponse>(`${this.baseUrl}/${id}/face`);
   }
 }

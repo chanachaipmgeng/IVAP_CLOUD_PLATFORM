@@ -1,0 +1,297 @@
+/**
+ * Phase 2.2 — Training Detail page.
+ *
+ * - Header card: status, progress, base model, epochs, dataset link.
+ * - Live training log streamed via ``WS /ws/training-log/{job_id}``.
+ * - ECharts loss curve auto-built from per-epoch progress events
+ *   ("epoch" events carry epoch + progress, so we can plot mAP / loss when
+ *   the worker emits them via ``extra`` in future iterations).
+ * - "Promote to AIModel" CTA wires the result weights into ``AIModel`` so a
+ *   pipeline can immediately use it.
+ *
+ * The detail page polls ``/train/{id}`` every 10s so cancellation / failure
+ * states still propagate when the WS dropped or the job already finished.
+ */
+import { CommonModule, DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog, MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { ToastrService } from 'ngx-toastr';
+import { interval } from 'rxjs';
+
+import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { ChartThemeService } from '../../../core/services/chart-theme.service';
+import { WebSocketService } from '../../../core/services/websocket.service';
+import { TrainingJobResponse } from '../../../core/models';
+import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+
+interface LogEntry {
+  ts: string;
+  kind: string;
+  message: string;
+  epoch?: number;
+  total_epochs?: number;
+  progress?: number;
+}
+
+@Component({
+  selector: 'app-training-detail-promote-dialog',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+  ],
+  template: `
+    <h2 mat-dialog-title>{{ 'AI_STUDIO.PROMOTE_TITLE' | translate }}</h2>
+    <mat-dialog-content class="space-y-3 !pt-2 min-w-[360px]">
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ 'COMMON.NAME' | translate }}</mat-label>
+        <input matInput [(ngModel)]="name" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ 'AI_STUDIO.MODEL_TYPE' | translate }}</mat-label>
+        <mat-select [(ngModel)]="modelType">
+          <mat-option value="yolov8">yolov8</mat-option>
+          <mat-option value="yolov8_seg">yolov8_seg</mat-option>
+          <mat-option value="yolov8_pose">yolov8_pose</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>version</mat-label>
+        <input matInput [(ngModel)]="version" placeholder="e.g. v2.1" />
+      </mat-form-field>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button (click)="ref.close()">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-flat-button color="primary" (click)="ref.close({ name, modelType, version })" [disabled]="!name.trim()">
+        {{ 'AI_STUDIO.PROMOTE_BTN' | translate }}
+      </button>
+    </mat-dialog-actions>
+  `,
+})
+export class TrainingDetailPromoteDialogComponent {
+  ref = inject(MatDialogRef<TrainingDetailPromoteDialogComponent>);
+  data = inject<{ defaultName?: string }>(MAT_DIALOG_DATA);
+  name = this.data?.defaultName ?? '';
+  modelType = 'yolov8';
+  version = '';
+}
+
+@Component({
+  selector: 'app-training-detail',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    DatePipe,
+    TranslateModule,
+    NgxEchartsDirective,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+    MatChipsModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+  ],
+  templateUrl: './training-detail.component.html',
+})
+export class TrainingDetailComponent {
+  private route = inject(ActivatedRoute);
+  private studio = inject(AIStudioService);
+  private wsService = inject(WebSocketService);
+  private chartTheme = inject(ChartThemeService);
+  private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
+  private dialog = inject(MatDialog);
+
+  readonly logContainer = viewChild<ElementRef<HTMLDivElement>>('logContainer');
+
+  readonly id = signal<string>('');
+  readonly job = signal<TrainingJobResponse | null>(null);
+  readonly logs = signal<LogEntry[]>([]);
+  readonly busy = signal(false);
+
+  readonly statusColor = computed<string>(() => {
+    const s = this.job()?.status ?? '';
+    if (s === 'completed') return 'var(--accent-green)';
+    if (s === 'running') return 'var(--accent-cyan)';
+    if (s === 'failed') return 'var(--accent-red)';
+    return 'var(--text-muted)';
+  });
+
+  readonly chartOptions = computed(() => {
+    const entries = this.logs().filter((l) => l.kind === 'epoch');
+    if (entries.length === 0) return null;
+    const theme = this.chartTheme;
+    return {
+      tooltip: theme.tooltipAxis(),
+      grid: { left: 50, right: 16, top: 24, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: entries.map((e) => `${e.epoch ?? ''}`),
+        axisLine: { lineStyle: { color: theme.axisLine } },
+        axisLabel: { color: theme.axisLabel },
+        name: 'epoch',
+        nameTextStyle: { color: theme.nameText },
+      },
+      yAxis: theme.yAxisValue('progress %'),
+      series: [
+        {
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          areaStyle: { color: 'rgba(6,182,212,0.15)' },
+          lineStyle: { color: theme.seriesCyan, width: 2 },
+          data: entries.map((e) => e.progress ?? 0),
+        },
+      ],
+    };
+  });
+
+  constructor() {
+    this.route.paramMap.subscribe((pm) => {
+      this.id.set(pm.get('id') ?? '');
+      this.bootstrap();
+    });
+
+    interval(10_000)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.refreshJob());
+  }
+
+  private bootstrap(): void {
+    const id = this.id();
+    if (!id) return;
+    this.refreshJob();
+    this.studio.getTrainingProgress(id).subscribe({
+      next: (p) => {
+        if (p && p.status) {
+          this.appendLog({
+            ts: new Date().toISOString(),
+            kind: p.status,
+            message: `progress=${p.progress ?? 0}%${p.epoch !== undefined ? `, epoch=${p.epoch}` : ''}`,
+            epoch: p.epoch,
+            total_epochs: p.total_epochs,
+            progress: p.progress ?? 0,
+          });
+        }
+      },
+      error: () => {/* job may not exist yet */},
+    });
+
+    this.wsService
+      .connectTrainingLog(id)
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (evt) => {
+          const e = evt as Record<string, unknown>;
+          this.appendLog({
+            ts: String(e['ts'] ?? new Date().toISOString()),
+            kind: String(e['kind'] ?? 'info'),
+            message: String(e['message'] ?? ''),
+            epoch: Number(e['epoch']) || undefined,
+            total_epochs: Number(e['total_epochs']) || undefined,
+            progress: Number(e['progress']) || undefined,
+          });
+          // Surface completion → refresh job state
+          if (e['kind'] === 'completed' || e['kind'] === 'failed') {
+            this.refreshJob();
+          }
+        },
+        error: () => {/* swallow — auto-retry handled by service */},
+      });
+  }
+
+  private refreshJob(): void {
+    const id = this.id();
+    if (!id) return;
+    this.studio.getTrainingJob(id).subscribe({
+      next: (j) => this.job.set(j),
+      error: () => {/* keep prior state */},
+    });
+  }
+
+  private appendLog(entry: LogEntry): void {
+    const next = [...this.logs(), entry];
+    if (next.length > 500) next.splice(0, next.length - 500);
+    this.logs.set(next);
+    // Scroll to bottom on next animation frame
+    queueMicrotask(() => {
+      const el = this.logContainer()?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  }
+
+  cancel(): void {
+    const id = this.id();
+    if (!id) return;
+    this.studio.cancelTrainingJob(id).subscribe({
+      next: () => {
+        this.toastr.success(this.translate.instant('TOAST.SUCCESS'));
+        this.refreshJob();
+      },
+      error: (err) =>
+        this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR')),
+    });
+  }
+
+  promote(): void {
+    const j = this.job();
+    if (!j) return;
+    this.dialog
+      .open(TrainingDetailPromoteDialogComponent, {
+        ...APP_DIALOG_DEFAULTS,
+        data: { defaultName: `${j.base_model} fine-tune ${j.id.slice(0, 6)}` },
+      })
+      .afterClosed()
+      .subscribe((result: { name: string; modelType: string; version: string } | undefined) => {
+        if (!result) return;
+        this.busy.set(true);
+        this.studio
+          .promoteTrainingJob(this.id(), {
+            name: result.name,
+            model_type: result.modelType,
+            version: result.version || null,
+          })
+          .subscribe({
+            next: () => {
+              this.busy.set(false);
+              this.toastr.success(this.translate.instant('AI_STUDIO.PROMOTE_OK'));
+            },
+            error: (err) => {
+              this.busy.set(false);
+              this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR'));
+            },
+          });
+      });
+  }
+}

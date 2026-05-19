@@ -6,8 +6,11 @@ from app.schemas.setting_schema import (
     AIDefaultConfigUpdate,
     CompanySettingResponse,
     NotificationSettingsUpdate,
+    TestNotificationRequest,
+    TestNotificationResponse,
 )
 from app.services import setting_service
+from app.services.notification_service import test_notification_channel
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
 
@@ -29,6 +32,18 @@ async def update_notification_settings(
     return await setting_service.update_notification_settings(
         db, current_user.company_id, data
     )
+
+
+@router.post("/test-notification", response_model=TestNotificationResponse)
+async def post_test_notification(
+    body: TestNotificationRequest,
+    db: DBSession,
+    current_user: User = Depends(require_role("company_admin")),
+):
+    raw = await test_notification_channel(
+        db, current_user.company_id, body.channel,
+    )
+    return TestNotificationResponse.model_validate(raw)
 
 
 @router.put("/ai-config", response_model=CompanySettingResponse)

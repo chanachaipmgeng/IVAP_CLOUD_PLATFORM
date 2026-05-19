@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../../core/models';
@@ -10,15 +11,15 @@ import { DatasetResponse } from '../../../core/models';
 @Component({
   selector: 'app-dataset-upload-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">Upload Images to "{{ data.name }}"</h2>
+    <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.IMG_TITLE' | translate: { name: data.name } }}</h2>
     <mat-dialog-content>
       <div class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors mt-2"
            style="border-color: var(--border-color);" (click)="fileInput.click()">
         <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">add_photo_alternate</mat-icon>
-        <p class="text-sm" style="color: var(--text-muted);">Click to select images (multiple)</p>
-        <p class="text-xs mt-1" style="color: var(--text-muted);">{{ selectedFiles().length }} file(s) selected</p>
+        <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.IMG_CLICK' | translate }}</p>
+        <p class="text-xs mt-1" style="color: var(--text-muted);">{{ 'AI_STUDIO.IMG_SELECTED' | translate: { count: selectedFiles().length } }}</p>
         <input #fileInput type="file" accept="image/*" multiple class="hidden" (change)="onFilesSelected($event)" />
       </div>
       @if (uploading()) {
@@ -26,10 +27,10 @@ import { DatasetResponse } from '../../../core/models';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
+      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
       <button mat-flat-button [disabled]="uploading() || selectedFiles().length === 0" (click)="upload()"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        {{ uploading() ? 'Uploading...' : 'Upload ' + selectedFiles().length + ' Images' }}
+        {{ uploading() ? ('AI_STUDIO.IMG_UPLOADING' | translate) : ('AI_STUDIO.IMG_UPLOAD' | translate: { count: selectedFiles().length }) }}
       </button>
     </mat-dialog-actions>
   `,
@@ -38,6 +39,7 @@ export class DatasetUploadDialogComponent {
   private studioService = inject(AIStudioService);
   private dialogRef = inject(MatDialogRef<DatasetUploadDialogComponent>);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   data: DatasetResponse = inject(MAT_DIALOG_DATA);
 
   selectedFiles = signal<File[]>([]);
@@ -54,10 +56,13 @@ export class DatasetUploadDialogComponent {
     this.uploading.set(true);
     this.studioService.uploadImages(this.data.id, this.selectedFiles()).subscribe({
       next: (res) => {
-        this.toastr.success(`${res.uploaded} images uploaded`, 'Success');
+        this.toastr.success(this.translate.instant('AI_STUDIO.IMG_TOAST_OK', { count: res.uploaded }));
         this.dialogRef.close(true);
       },
-      error: (err) => { this.uploading.set(false); this.toastr.error(err.error?.detail || 'Upload failed', 'Error'); },
+      error: (err) => {
+        this.uploading.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('COMMON.ERROR'));
+      },
     });
   }
 }

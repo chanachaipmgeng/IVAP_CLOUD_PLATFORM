@@ -1,9 +1,11 @@
+import os
+import uuid as uuid_mod
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ForbiddenException, NotFoundException
+from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.models.tenant import Location
 from app.models.user import User, UserRole
 from app.schemas.vision_schema import LocationCreate, LocationUpdate
@@ -69,6 +71,39 @@ async def update_location(
     update_data = data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(location, field, value)
+    await db.flush()
+    await db.refresh(location)
+    return location
+
+
+FLOOR_PLAN_DIR = os.environ.get("FLOOR_PLAN_DIR", "/app/floor_plans")
+
+
+async def upload_floor_plan(
+    db: AsyncSession,
+    location_id: UUID,
+    company_id: UUID | None,
+    file_content: bytes,
+    original_filename: str,
+) -> Location:
+    """Save image to disk and set ``map_image_url`` (path under ``/floor-plans``)."""
+    location = await get_location(db, location_id, company_id)
+    if company_id is not None and location.company_id != company_id:
+        raise ForbiddenException(detail="Location does not belong to your company")
+
+    ext = os.path.splitext(original_filename or "")[1].lower()
+    if ext not in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
+        raise BadRequestException(detail="Floor plan must be an image (jpg, png, webp, gif)")
+    if len(file_content) > 15 * 1024 * 1024:
+        raise BadRequestException(detail="File too large (max 15MB)")
+
+    os.makedirs(FLOOR_PLAN_DIR, exist_ok=True)
+    fname = f"{location_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.jpg'}"
+    fpath = os.path.join(FLOOR_PLAN_DIR, fname)
+    with open(fpath, "wb") as f:
+        f.write(file_content)
+
+    location.map_image_url = f"/floor-plans/{fname}"
     await db.flush()
     await db.refresh(location)
     return location

@@ -2,54 +2,60 @@
   <!-- ═══ Left Panel: Visual / Branding ═══ -->
   <div class="visual-panel">
     <div class="visual-bg"></div>
-    <div class="grid-overlay"></div>
-    <div class="scan-line"></div>
+    <div class="grid-overlay" aria-hidden="true"></div>
+    <div class="scan-line" aria-hidden="true"></div>
 
     <!-- Floating orbs -->
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
+    <div class="orb orb-1" aria-hidden="true"></div>
+    <div class="orb orb-2" aria-hidden="true"></div>
+    <div class="orb orb-3" aria-hidden="true"></div>
 
     <!-- Corner brackets -->
-    <div class="corner-bracket tl"></div>
-    <div class="corner-bracket tr"></div>
-    <div class="corner-bracket bl"></div>
-    <div class="corner-bracket br"></div>
+    <div class="corner-bracket tl" aria-hidden="true"></div>
+    <div class="corner-bracket tr" aria-hidden="true"></div>
+    <div class="corner-bracket bl" aria-hidden="true"></div>
+    <div class="corner-bracket br" aria-hidden="true"></div>
 
     <!-- Content -->
     <div class="visual-content">
       <div class="eye-icon-ring">
-        <mat-icon style="font-size: 48px; width: 48px; height: 48px; color: #06b6d4;">visibility</mat-icon>
+        <mat-icon
+          style="font-size: 48px; width: 48px; height: 48px; color: var(--accent-cyan);"
+          aria-hidden="true"
+        >visibility</mat-icon>
       </div>
 
-      <h2 class="text-3xl font-bold tracking-wider mb-2" style="color: #e2e8f0;">
-        AI-Powered
-        <span class="block" style="background: linear-gradient(135deg, #06b6d4, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-          Video Analytics
+      <h2 class="text-3xl font-bold tracking-wider mb-2" style="color: var(--text-primary);">
+        {{ 'LOGIN.HERO_TITLE_LINE1' | translate }}
+        <span
+          class="block"
+          style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"
+        >
+          {{ 'LOGIN.HERO_TITLE_LINE2' | translate }}
         </span>
       </h2>
-      <p class="text-sm" style="color: #64748b;">Real-time intelligent surveillance platform</p>
+      <p class="text-sm" style="color: var(--text-muted);">{{ 'LOGIN.HERO_TAGLINE' | translate }}</p>
 
       <div class="feature-list">
         <div class="feature-item">
-          <mat-icon style="color: #06b6d4; font-size: 20px; width: 20px; height: 20px;">smart_display</mat-icon>
+          <mat-icon style="color: var(--accent-cyan); font-size: 20px; width: 20px; height: 20px;" aria-hidden="true">smart_display</mat-icon>
           <div>
-            <p class="text-sm font-medium" style="color: #e2e8f0;">Live RTSP Streaming</p>
-            <p class="text-xs" style="color: #64748b;">Multi-camera real-time monitoring</p>
+            <p class="text-sm font-medium" style="color: var(--text-primary);">{{ 'LOGIN.FEATURE_LIVE_TITLE' | translate }}</p>
+            <p class="text-xs" style="color: var(--text-muted);">{{ 'LOGIN.FEATURE_LIVE_SUB' | translate }}</p>
           </div>
         </div>
         <div class="feature-item">
-          <mat-icon style="color: #8b5cf6; font-size: 20px; width: 20px; height: 20px;">psychology</mat-icon>
+          <mat-icon style="color: var(--accent-purple); font-size: 20px; width: 20px; height: 20px;" aria-hidden="true">psychology</mat-icon>
           <div>
-            <p class="text-sm font-medium" style="color: #e2e8f0;">AI Detection Engine</p>
-            <p class="text-xs" style="color: #64748b;">YOLO + InsightFace on GPU</p>
+            <p class="text-sm font-medium" style="color: var(--text-primary);">{{ 'LOGIN.FEATURE_AI_TITLE' | translate }}</p>
+            <p class="text-xs" style="color: var(--text-muted);">{{ 'LOGIN.FEATURE_AI_SUB' | translate }}</p>
           </div>
         </div>
         <div class="feature-item">
-          <mat-icon style="color: #10b981; font-size: 20px; width: 20px; height: 20px;">face</mat-icon>
+          <mat-icon style="color: var(--accent-green); font-size: 20px; width: 20px; height: 20px;" aria-hidden="true">face</mat-icon>
           <div>
-            <p class="text-sm font-medium" style="color: #e2e8f0;">Face Recognition</p>
-            <p class="text-xs" style="color: #64748b;">512-dim vector embeddings</p>
+            <p class="text-sm font-medium" style="color: var(--text-primary);">{{ 'LOGIN.FEATURE_FACE_TITLE' | translate }}</p>
+            <p class="text-xs" style="color: var(--text-muted);">{{ 'LOGIN.FEATURE_FACE_SUB' | translate }}</p>
           </div>
         </div>
       </div>
@@ -58,76 +64,143 @@
 
   <!-- ═══ Right Panel: Login Form ═══ -->
   <div class="form-panel">
+    <!-- Top-right utility toolbar: language + theme -->
+    <div class="login-toolbar">
+      <button
+        type="button"
+        [matMenuTriggerFor]="langMenu"
+        class="px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1"
+        style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary);"
+        [attr.aria-label]="'COMMON.LANGUAGE' | translate"
+      >
+        <mat-icon class="!text-[14px] !w-3.5 !h-3.5" aria-hidden="true">language</mat-icon>
+        <span>{{ currentLang().toUpperCase() }}</span>
+      </button>
+      <mat-menu #langMenu="matMenu" xPosition="before">
+        <button mat-menu-item type="button" (click)="setLang('en')">
+          <span>EN — English</span>
+        </button>
+        <button mat-menu-item type="button" (click)="setLang('th')">
+          <span>TH — ไทย</span>
+        </button>
+      </mat-menu>
+
+      <button
+        type="button"
+        (click)="theme.toggle()"
+        class="w-7 h-7 rounded-md inline-flex items-center justify-center"
+        style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary);"
+        [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
+      >
+        <mat-icon class="!text-[14px] !w-3.5 !h-3.5">{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+    </div>
+
     <div class="form-container">
       <!-- System status bar -->
       <div class="status-bar">
         <div class="flex items-center gap-2">
-          <div class="status-dot"></div>
-          <span class="text-xs font-medium" style="color: #10b981;">SYSTEM ONLINE</span>
+          <div class="status-dot" aria-hidden="true"></div>
+          <span class="text-xs font-medium" style="color: var(--accent-green);">{{ 'LOGIN.SYSTEM_ONLINE' | translate }}</span>
         </div>
-        <span class="text-xs font-mono" style="color: #64748b;">{{ currentTime() }}</span>
+        <span class="text-xs font-mono" style="color: var(--text-muted);">{{ currentTime() }}</span>
       </div>
 
       <!-- Logo -->
       <div class="logo-section">
         <div class="logo-mark">
-          <mat-icon style="color: white; font-size: 28px; width: 28px; height: 28px;">visibility</mat-icon>
+          <mat-icon style="color: white; font-size: 28px; width: 28px; height: 28px;" aria-hidden="true">visibility</mat-icon>
         </div>
-        <h1 class="text-xl font-bold tracking-widest" style="color: #e2e8f0;">IVAP VISION</h1>
-        <p class="text-xs mt-1 tracking-wide" style="color: #64748b;">INTELLIGENT VIDEO ANALYTICS PLATFORM</p>
+        <h1 class="text-xl font-bold tracking-widest" style="color: var(--text-primary);">IVAP VISION</h1>
+        <p class="text-xs mt-1 tracking-wide" style="color: var(--text-muted);">{{ 'LOGIN.PLATFORM_TAG' | translate }}</p>
       </div>
 
       <!-- Login Form -->
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form" novalidate>
         <!-- Email -->
         <div class="field-wrapper">
-          <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: #94a3b8;">
-            Operator Email
+          <label
+            for="login-email"
+            class="block text-xs font-semibold uppercase tracking-wider mb-2"
+            style="color: var(--text-secondary);"
+          >
+            {{ 'LOGIN.EMAIL_LABEL' | translate }}
           </label>
           <mat-form-field appearance="outline">
-            <mat-icon matPrefix style="color: #06b6d4;">person_outline</mat-icon>
-            <input matInput formControlName="email" type="email" placeholder="operator@company.com" autocomplete="email">
+            <mat-icon matPrefix style="color: var(--accent-cyan);" aria-hidden="true">person_outline</mat-icon>
+            <input
+              id="login-email"
+              matInput
+              formControlName="email"
+              type="email"
+              [placeholder]="'LOGIN.EMAIL_PLACEHOLDER' | translate"
+              autocomplete="email"
+            />
             @if (form.controls.email.touched && form.controls.email.hasError('email')) {
-              <mat-error>Invalid email format</mat-error>
+              <mat-error>{{ 'LOGIN.EMAIL_INVALID' | translate }}</mat-error>
             }
           </mat-form-field>
         </div>
 
         <!-- Password -->
         <div class="field-wrapper">
-          <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: #94a3b8;">
-            Access Code
+          <label
+            for="login-password"
+            class="block text-xs font-semibold uppercase tracking-wider mb-2"
+            style="color: var(--text-secondary);"
+          >
+            {{ 'LOGIN.PASSWORD_LABEL' | translate }}
           </label>
           <mat-form-field appearance="outline">
-            <mat-icon matPrefix style="color: #06b6d4;">lock_outline</mat-icon>
-            <input matInput formControlName="password" [type]="hidePassword() ? 'password' : 'text'" placeholder="Enter your password" autocomplete="current-password">
-            <button mat-icon-button matSuffix type="button" (click)="hidePassword.set(!hidePassword())" tabindex="-1">
-              <mat-icon style="color: #64748b; font-size: 18px;">{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            <mat-icon matPrefix style="color: var(--accent-cyan);" aria-hidden="true">lock_outline</mat-icon>
+            <input
+              id="login-password"
+              matInput
+              formControlName="password"
+              [type]="hidePassword() ? 'password' : 'text'"
+              [placeholder]="'LOGIN.PASSWORD_PLACEHOLDER' | translate"
+              autocomplete="current-password"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              (click)="hidePassword.set(!hidePassword())"
+              tabindex="-1"
+              [attr.aria-label]="(hidePassword() ? 'LOGIN.PASSWORD_SHOW' : 'LOGIN.PASSWORD_HIDE') | translate"
+            >
+              <mat-icon style="color: var(--text-muted); font-size: 18px;" aria-hidden="true">{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
             </button>
             @if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
-              <mat-error>Minimum 8 characters required</mat-error>
+              <mat-error>{{ 'LOGIN.PASSWORD_MIN' | translate }}</mat-error>
             }
           </mat-form-field>
         </div>
 
         <!-- Remember -->
         <div class="flex items-center justify-between">
-          <mat-checkbox formControlName="remember" class="!text-xs" style="color: #94a3b8;">
-            <span class="text-xs" style="color: #94a3b8;">Remember session</span>
+          <mat-checkbox formControlName="remember" class="!text-xs" style="color: var(--text-secondary);">
+            <span class="text-xs" style="color: var(--text-secondary);">{{ 'LOGIN.REMEMBER' | translate }}</span>
           </mat-checkbox>
         </div>
 
         <!-- Submit -->
-        <button mat-flat-button type="submit" [disabled]="loading() || form.invalid" class="submit-btn">
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="loading() || form.invalid"
+          class="submit-btn"
+          [attr.aria-busy]="loading() ? 'true' : null"
+        >
           @if (loading()) {
             <div class="flex items-center justify-center gap-3">
-              <div class="spinner"></div>
-              <span>AUTHENTICATING</span>
+              <div class="spinner" aria-hidden="true"></div>
+              <span>{{ 'LOGIN.AUTHENTICATING' | translate }}</span>
             </div>
           } @else {
             <div class="flex items-center justify-center gap-2">
-              <mat-icon style="font-size: 18px; width: 18px; height: 18px;">login</mat-icon>
-              <span>ACCESS SYSTEM</span>
+              <mat-icon style="font-size: 18px; width: 18px; height: 18px;" aria-hidden="true">login</mat-icon>
+              <span>{{ 'LOGIN.ACCESS_SYSTEM' | translate }}</span>
             </div>
           }
         </button>
@@ -135,20 +208,20 @@
 
       <!-- Footer -->
       <div class="login-footer">
-        <p class="text-xs" style="color: #64748b;">Secured connection with end-to-end encryption</p>
+        <p class="text-xs" style="color: var(--text-muted);">{{ 'LOGIN.FOOTER_SECURE' | translate }}</p>
 
         <div class="security-badges">
           <div class="badge">
-            <mat-icon style="color: #06b6d4; font-size: 14px; width: 14px; height: 14px;">verified_user</mat-icon>
-            <span class="text-[10px] uppercase tracking-wider" style="color: #94a3b8;">JWT Auth</span>
+            <mat-icon style="color: var(--accent-cyan); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">verified_user</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'LOGIN.BADGE_JWT' | translate }}</span>
           </div>
           <div class="badge">
-            <mat-icon style="color: #8b5cf6; font-size: 14px; width: 14px; height: 14px;">enhanced_encryption</mat-icon>
-            <span class="text-[10px] uppercase tracking-wider" style="color: #94a3b8;">Encrypted</span>
+            <mat-icon style="color: var(--accent-purple); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">enhanced_encryption</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'LOGIN.BADGE_ENCRYPTED' | translate }}</span>
           </div>
           <div class="badge">
-            <mat-icon style="color: #10b981; font-size: 14px; width: 14px; height: 14px;">shield</mat-icon>
-            <span class="text-[10px] uppercase tracking-wider" style="color: #94a3b8;">RBAC</span>
+            <mat-icon style="color: var(--accent-green); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">shield</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'LOGIN.BADGE_RBAC' | translate }}</span>
           </div>
         </div>
       </div>

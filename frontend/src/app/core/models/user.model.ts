@@ -41,7 +41,31 @@ export interface UserResponse {
   updated_at: string;
 }
 
+/** MatDialog data for {@link UserDialogComponent} (supports superadmin acting on ``company_id``). */
+export interface UserDialogData {
+  user: UserResponse | null;
+  /** When superadmin manages a tenant, pass the same ``company_id`` as in the URL query. */
+  companyId?: string | null;
+}
+
+/** Body of POST /users/:id/face/enroll when API returns 202 (queued to inference worker). */
+export type FaceEnrollApiResponse = UserResponse & {
+  status?: 'queued';
+  job_id?: string;
+  message?: string;
+};
+
 export interface UserListResponse {
   items: UserResponse[];
+  total: number;
+}
+
+/** ``GET /superadmin/users`` row (includes tenant company name). */
+export interface PlatformUserResponse extends UserResponse {
+  company_name: string | null;
+}
+
+export interface PlatformUserListResponse {
+  items: PlatformUserResponse[];
   total: number;
 }

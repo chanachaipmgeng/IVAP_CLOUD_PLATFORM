@@ -1,0 +1,335 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  input,
+  OnDestroy,
+  signal,
+} from '@angular/core';
+import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
+import { InlineBrowserWebcamPushComponent } from './inline-browser-webcam-push.component';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { ToastrService } from 'ngx-toastr';
+import { CameraService } from '../../core/services/camera.service';
+import { MediaStreamKind } from '../../core/models/media-stream-kind';
+import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+
+/** ทดสอบพรีวิวสตรีม (Worker + WS) — ใช้ใน Camera dialog และ Preview dialog */
+@Component({
+  selector: 'app-camera-stream-preview',
+  standalone: true,
+  imports: [MatButtonModule, MatIconModule, InlineBrowserWebcamPushComponent, MediaPlayerComponent],
+  template: `
+    <div
+      class="overflow-hidden"
+      [class.rounded-xl]="!embedInCard()"
+      [class.cyber-border]="!embedInCard()"
+      [class.rounded-lg]="embedInCard()"
+      [style.border-color]="embedInCard() ? 'transparent' : 'var(--border-color)'"
+      [style.background]="embedInCard() ? 'transparent' : 'var(--bg-card)'"
+    >
+      @if (!embedInCard()) {
+        <div class="px-3 pt-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+              {{ sectionTitle() }}
+            </p>
+            <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">
+              Worker อ่านสตรีม → ภาพส่งทาง WebSocket (ไม่ต้องมี Pipeline)
+            </p>
+          </div>
+          @if (previewHasFrame()) {
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium status-live">
+              <mat-icon class="!text-sm !w-3.5 !h-3.5" style="color: var(--accent-green);">check_circle</mat-icon>
+              เชื่อมต่อได้ · กำลังพรีวิว
+            </span>
+          }
+          @if (previewRunning() && !previewHasFrame()) {
+            <span
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium"
+              style="background: rgba(6,182,212,0.12); color: var(--accent-cyan);"
+            >
+              <mat-icon class="!text-sm !w-3.5 !h-3.5 animate-spin">sync</mat-icon>
+              กำลังเชื่อมต่อ…
+            </span>
+          }
+        </div>
+      }
+
+      <div
+        class="aspect-video bg-black flex items-center justify-center relative overflow-hidden min-h-[200px]"
+        [class.mx-3]="!embedInCard()"
+        [class.mb-3]="!embedInCard()"
+        [class.min-h-0]="embedInCard()"
+      >
+        @if (isBrowserProtocol()) {
+          <app-media-player
+            variant="chrome_only"
+            [kinds]="browserPreviewKinds()"
+            [shellClass]="previewPlayerShellClass"
+            [hostBg]="'#000'"
+          >
+            <div media-player-body class="h-full w-full flex flex-col items-center justify-center p-2 overflow-auto">
+              @if (browserFeedIdForInline()) {
+                <app-inline-browser-webcam-push
+                  [feedId]="browserFeedIdForInline()!"
+                  [autoStart]="autoStartPreview()"
+                  [compact]="true"
+                />
+              } @else {
+                <div class="text-center px-4 py-8 max-w-md">
+                  <mat-icon class="!text-4xl !w-10 !h-10 mb-2" style="color: #fbbf24;">warning</mat-icon>
+                  <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+                    ยังไม่มีค่า browser:// สำหรับฟีด — บันทึกกล้องอีกครั้งหรือตรวจสอบ Stream URL
+                  </p>
+                </div>
+              }
+            </div>
+          </app-media-player>
+        } @else if (useDirectHtml5()) {
+          <app-media-player
+            variant="html5"
+            [kinds]="[]"
+            [showKindBadge]="false"
+            [shellClass]="previewPlayerShellClass + ' flex flex-col min-h-0'"
+            [hostBg]="'#000'"
+            [html5Src]="streamUrl().trim()"
+            [html5Autoplay]="true"
+            [html5Muted]="true"
+            [html5Controls]="!embedInCard()"
+            [html5Preload]="'auto'"
+            [html5HlsMode]="forceHls() ? 'force' : 'auto'"
+            [html5HostClass]="'absolute inset-0 w-full h-full min-h-0 flex items-stretch justify-stretch'"
+            [html5VideoClass]="
+              embedInCard() ? 'w-full h-full min-h-0 object-cover bg-black' : 'w-full h-full min-h-0 object-contain bg-black'
+            "
+            (html5Error)="onDirectHtml5Error($event)"
+          />
+        } @else if (previewSessionId(); as sid) {
+          <app-media-player
+            variant="ws_canvas"
+            [kinds]="workerPreviewKinds"
+            [showKindBadge]="false"
+            [shellClass]="previewPlayerShellClass + ' flex flex-col min-h-0'"
+            [hostBg]="'#000'"
+            [wsType]="'camera_preview'"
+            [wsConnectionId]="sid"
+            [wsStreamTimeoutMs]="15000"
+            [wsSurfaceClass]="'relative w-full h-full min-h-0 flex items-center justify-center'"
+            [wsCanvasClass]="embedInCard() ? 'w-full h-full object-cover select-none' : 'w-full h-full object-contain'"
+            (firstFrame)="onPreviewFirstFrame()"
+            (streamTimedOut)="onPreviewStreamTimeout()"
+            (streamError)="onPreviewStreamError()"
+          >
+            <div media-player-overlay class="absolute inset-0 pointer-events-none z-20">
+              @if (previewHasFrame()) {
+                <div
+                  class="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium"
+                  style="background: rgba(239,68,68,0.85); color: white;"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> LIVE
+                </div>
+              }
+            </div>
+          </app-media-player>
+        } @else {
+          <app-media-player
+            variant="chrome_only"
+            [kinds]="workerPreviewKinds"
+            [shellClass]="previewPlayerShellClass"
+            [hostBg]="'#000'"
+          >
+            <div
+              media-player-body
+              class="h-full flex flex-col items-center justify-center text-center px-4 py-8"
+              [class.cursor-pointer]="embedInCard()"
+              [class.hover:bg-white/5]="embedInCard()"
+              (click)="onEmbedIdleTap($event)"
+            >
+              <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>
+              @if (embedInCard()) {
+                <p class="text-xs font-medium" style="color: var(--text-secondary);">แตะเพื่อพรีวิวผ่าน Worker</p>
+                <p class="text-[10px] mt-1" style="color: var(--text-muted);">RTSP / สตรีมที่ต้องถอดรหัสบนเซิร์ฟเวอร์</p>
+              } @else {
+                <p class="text-xs" style="color: var(--text-muted);">
+                  {{ autoStartPreview() ? 'กำลังเริ่มพรีวิว…' : 'กดปุ่มด้านล่างเพื่อทดสอบการเชื่อมต่อและพรีวิว' }}
+                </p>
+              }
+            </div>
+          </app-media-player>
+        }
+      </div>
+      @if (!isBrowserProtocol() && !embedInCard()) {
+        <div class="flex flex-wrap gap-2 px-3 pb-3">
+          @if (previewRunning()) {
+            <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()" [disabled]="!streamUrl().trim()">
+              <mat-icon class="!text-lg mr-1 align-middle">stop</mat-icon>
+              <span class="align-middle">หยุดทดสอบ</span>
+            </button>
+          } @else {
+            <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()" [disabled]="startDisabled()">
+              <mat-icon class="!text-lg mr-1 align-middle">play_arrow</mat-icon>
+              <span class="align-middle">ทดสอบเชื่อมต่อและพรีวิว</span>
+            </button>
+          }
+        </div>
+      }
+      @if (!isBrowserProtocol() && embedInCard() && previewRunning()) {
+        <div class="flex justify-end px-2 pb-2 -mt-1">
+          <button
+            mat-stroked-button
+            type="button"
+            class="!rounded-lg !min-h-8 !text-[11px] !px-2"
+            (click)="togglePreview(); $event.stopPropagation()"
+          >
+            <mat-icon class="!text-base mr-1 align-middle">stop</mat-icon>
+            หยุดพรีวิว
+          </button>
+        </div>
+      }
+    </div>
+  `,
+})
+export class CameraStreamPreviewComponent implements OnDestroy {
+  private cameraService = inject(CameraService);
+  private toastr = inject(ToastrService);
+
+  readonly workerPreviewKinds = [MediaStreamKind.CameraWorkerPreview];
+
+  streamUrl = input<string>('');
+  protocol = input<string>('rtsp');
+  companyId = input<string | undefined>(undefined);
+  forceHls = input(false);
+  sectionTitle = input<string>('ทดสอบการเชื่อมต่อและพรีวิว');
+  autoStartPreview = input(false);
+  /** ใช้บนการ์ดที่มี cyber-border อยู่แล้ว — ตัดกรอบ/พื้นหลังชั้นนอกซ้ำ */
+  embedInCard = input(false);
+
+  isBrowserProtocol = computed(() => this.protocol().toLowerCase() === 'browser');
+
+  /** เล่นผ่าน `<video>` ในเบราว์เซอร์ได้ทันที (http/https) — ไม่เปิด worker preview */
+  useDirectHtml5 = computed(() => {
+    if (this.isBrowserProtocol()) return false;
+    return isDirectHttpPlayableStream(this.streamUrl(), this.protocol());
+  });
+
+  /** ไม่ใส่ rounded — ให้ชั้นนอก (การ์ด / root) เป็นคนตัดมุมอย่างเดียว */
+  readonly previewPlayerShellClass = 'absolute inset-0 w-full h-full overflow-hidden';
+
+  browserFeedIdForInline = computed(() => {
+    if (!this.isBrowserProtocol()) return '';
+    return parseBrowserFeedId(this.streamUrl()) ?? '';
+  });
+
+  browserPreviewKinds = computed(() => [MediaStreamKind.BrowserWebcamIngest]);
+
+  previewSessionId = signal<string | null>(null);
+  previewHasFrame = signal(false);
+
+  previewRunning = computed(() => this.previewSessionId() !== null);
+
+  startDisabled = computed(
+    () =>
+      this.isBrowserProtocol() ||
+      this.useDirectHtml5() ||
+      this.previewRunning() ||
+      !this.streamUrl().trim(),
+  );
+
+  constructor() {
+    afterNextRender(() => {
+      if (!this.autoStartPreview()) return;
+      if (this.isBrowserProtocol() || !this.streamUrl().trim()) return;
+      if (this.useDirectHtml5()) return;
+      queueMicrotask(() => {
+        if (!this.previewRunning()) {
+          this.togglePreview();
+        }
+      });
+    });
+  }
+
+  onEmbedIdleTap(ev: Event): void {
+    if (!this.embedInCard()) return;
+    ev.stopPropagation();
+    this.togglePreview();
+  }
+
+  onDirectHtml5Error(_ev: Event): void {
+    if (this.embedInCard()) return;
+    this.toastr.warning(
+      'เบราว์เซอร์เล่น URL นี้ไม่ได้ — ตรวจสอบ CORS, โทเคนใน URL, หรือว่าเป็น HLS (.m3u8) ที่เซิร์ฟเวอร์อนุญาต cross-origin',
+      'พรีวิว',
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.stopPreviewAndWs(true);
+  }
+
+  stop(): void {
+    this.stopPreviewAndWs(true);
+  }
+
+  togglePreview(): void {
+    if (this.previewRunning()) {
+      this.stopPreviewAndWs(true);
+      return;
+    }
+    if (this.isBrowserProtocol()) {
+      return;
+    }
+    const su = this.streamUrl().trim();
+    if (!su) {
+      this.toastr.warning('กรอก Stream URL ก่อน');
+      return;
+    }
+    this.previewHasFrame.set(false);
+    this.cameraService.startPreview({ stream_url: su, protocol: this.protocol() }, this.companyId()).subscribe({
+      next: (res: { preview_session_id: string }) => {
+        this.previewSessionId.set(res.preview_session_id);
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.previewSessionId.set(null);
+        this.previewHasFrame.set(false);
+        this.toastr.error(err.error?.detail || 'ไม่สามารถเริ่ม session ดูตัวอย่างได้');
+      },
+    });
+  }
+
+  onPreviewFirstFrame(): void {
+    if (!this.embedInCard()) {
+      this.toastr.success('เชื่อมต่อสตรีมได้ กำลังแสดงพรีวิว');
+    }
+    this.previewHasFrame.set(true);
+  }
+
+  onPreviewStreamTimeout(): void {
+    if (!this.embedInCard()) {
+      this.toastr.warning(
+        'ไม่ได้รับภาพภายใน 15 วินาที — สตรีมอาจเปิดไม่ได้หรือ Worker ไม่ได้รัน',
+        'พรีวิว',
+      );
+    }
+    this.stopPreviewAndWs(true);
+  }
+
+  onPreviewStreamError(): void {
+    if (!this.embedInCard()) {
+      this.toastr.error('WebSocket พรีวิวล้มเหลว — ตรวจสอบ API / token / Worker');
+    }
+    this.stopPreviewAndWs(true);
+  }
+
+  private stopPreviewAndWs(callStopApi: boolean): void {
+    const sid = this.previewSessionId();
+    this.previewSessionId.set(null);
+    this.previewHasFrame.set(false);
+    if (callStopApi && sid) {
+      this.cameraService.stopPreview(sid, this.companyId()).subscribe({ error: () => {} });
+    }
+  }
+}

@@ -2,7 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AIDefaultConfigUpdate, CompanySettingResponse, NotificationSettingsUpdate } from '../models';
+import {
+  AIDefaultConfigUpdate,
+  CompanySettingResponse,
+  NotificationSettingsUpdate,
+  TestNotificationRequest,
+  TestNotificationResponse,
+} from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class SettingService {
@@ -19,5 +25,9 @@ export class SettingService {
 
   updateAIConfig(data: AIDefaultConfigUpdate): Observable<CompanySettingResponse> {
     return this.http.put<CompanySettingResponse>(`${this.baseUrl}/ai-config`, data);
+  }
+
+  testNotification(body: TestNotificationRequest): Observable<TestNotificationResponse> {
+    return this.http.post<TestNotificationResponse>(`${this.baseUrl}/test-notification`, body);
   }
 }

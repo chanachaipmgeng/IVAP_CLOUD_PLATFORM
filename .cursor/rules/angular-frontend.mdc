@@ -8,7 +8,7 @@ alwaysApply: false
 
 ## Framework
 
-Angular 21 standalone components + Zoneless Change Detection + Signals + TailwindCSS v4 + Angular Material + Cyber Dark theme.
+Angular 21 standalone components + Zoneless Change Detection + Signals + TailwindCSS v4 + Angular Material + Cyber Dark theme + **`ngx-translate`** (`en.json` / `th.json`; **default language `th`** in `app.config.ts` + `app.ts`, optional `localStorage` key `lang`) + **`@ngrx/signals`** SignalStore สำหรับ shared state.
 
 ## Zoneless + Signals (Critical)
 
@@ -18,7 +18,7 @@ Angular 21 standalone components + Zoneless Change Detection + Signals + Tailwin
 - **Subscribe handlers use `.set()` / `.update()`** -- never assign directly to class properties
 - **Templates read signals with `()`** -- `{{ count() }}`, `@if (items().length)`, `[dataSource]="items()"`
 - **FormGroup/FormBuilder are NOT signals** -- keep as regular properties
-- **MAT_DIALOG_DATA injection is NOT a signal** -- keep as regular property
+- **MAT_DIALOG_DATA injection is NOT a signal** -- keep as regular property; **`PipelineDialogComponent`** อาจได้รับ **`PipelineDialogData`**: `PipelineResponse | null | { pipeline, focusRoi?, defaultCameraId? }` (ทางลัด ROI / preselect กล้องตอนสร้าง)
 
 ### Signal Pattern Example
 
@@ -57,17 +57,22 @@ loadData(): void {
 - **Global Error Handling**: `GlobalErrorHandler` implements `ErrorHandler` to catch unhandled exceptions and show Toastr notifications. Registered in `app.config.ts`.
 - **WebSocket Auto-Reconnect**: `WebSocketService` uses RxJS `retry` with exponential backoff (1s, 2s, 4s... up to 30s) to automatically reconnect if the connection drops.
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
-- **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls (e.g., in `DashboardComponent`) instead of a blank screen or "0" values.
+- **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
+- **Advanced Analytics**: `/app/analytics` — `ngx-echarts` (**tree-shake** จาก `core/echarts/register-echarts.ts` + lazy `import()` ใน `provideEchartsCore` รวม **Heatmap + VisualMap** / export PDF + **per-chart PNG** จาก `echarts.getInstanceByDom().getDataURL()`), ตัวกรองวัน/pipeline/camera — โหลดสรุป **`DashboardService.getAggregates()`** พร้อมส่ง **`heatmap_timezone`** (IANA จากเบราว์เซอร์) และแสดง heatmap ตาม **`events_heatmap_timezone`** ใน response. **Spatial Analytics**: Spatial Heatmap (Grid 20x20) และ Dwell Time Analysis ถูกเพิ่มเข้ามาดึง API แบบ Parallel; ปุ่ม **Export Excel** + **Export PDF** + **Export charts (PNG)** (`ExportService` / dynamic import `register-echarts`)
+- **Playback**: `/app/playback` — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **ข้อมูลดึงจาก `video_recordings` table ไม่สแกนดิสก์ (SQL LIMIT/OFFSET ล้วน)**; **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`** — HLS ใช้ **`Html5VideoSurfaceComponent`** (`hlsMode` / `MediaPlayerComponent.html5HlsMode`); **`mat-paginator`**; i18n **`PLAYBACK.*`** + เลือกลิงก์; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`); **heatmap-style bar** ใต้ seek bar จาก events ในวันเดียวกัน
+- **Video Streaming / MJPEG Rendering (Critical)**: สตรีม pipeline / พรีวิว worker ใช้ **`app-media-player`** + **`app-ws-blob-canvas`** — ถอด JPEG ด้วย **`drawBlobToCanvas()`** (`URL.createObjectURL` + `Image` ใน util) ไม่ผูก `blob:` กับ `<img [src]>` โดยตรง (กระพริบ/รั่วหน่วยความจำ). กล้อง **browser** บนหน้า **Live** / **Face Monitor** / **Video wall**: canvas ซ่อน + **`[drawTarget]`** ให้ `app-inline-browser-webcam-push` (บน wall ใช้ **`chromeless`** + `showKindBadge` ปิด) เพื่อเข้ารหัส JPEG โดยไม่ทับ canvas สตรีมหลัก
+- **HTML5 + HLS**: **`shared/components/html5-video-surface`** — `src` + `hlsMode` (`auto` = ใช้ **hls.js** เมื่อ URL ลงท้าย **`.m3u8`**; `force` / `off`); จัดการ `src` ใน `effect` (ไม่ bind `src` ที่ template เมื่อใช้ hls.js). **`MediaPlayerComponent`** ส่งต่อ **`html5HlsMode`** (ค่าเริ่ม `auto`) + **`showKindBadge`** (เช่น video wall ปิด). **`core/utils/hls-url.ts`** — `isHlsManifestUrl()`
+- **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings (dashboard, event detail, **playback**, playground).
 
 ## File Organization
 
 - `core/models/` -- TypeScript interfaces (incl. `user.model` with `has_face_enrolled`, algorithm, ai-studio)
-- `core/services/` -- API + token + websocket + export + algorithm + ai-studio + user (e.g. `uploadFace` → `/users/{id}/face/enroll`)
+- `core/services/` -- API + token + websocket + export + algorithm + ai-studio + user; **`dashboard.service`** — **`getAggregates()`** → **`GET /dashboard/aggregates`** (query **`heatmap_timezone`**, response **`events_heatmap_timezone`**); **`ai-model.service`** — tenant vs superadmin (`company_id` / upload / versions); **`core/echarts/register-echarts.ts`** — modular ECharts + lazy chunk
 - `core/base/base.component.ts` -- Optional base for shared lifecycle/helpers
 - `core/services/base-crud.service.ts` -- Generic list/get/create/update/delete patterns
 - `core/services/error-handler.service.ts` -- Centralized HTTP/toast error handling
-- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
-- `core/guards/` -- `authGuard`, `superadminGuard`, `tenantGuard`
+- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500); **`html5-video-surface`** (progressive + **HLS**); **`media-player`**, **`ws-blob-canvas`**
+- `core/guards/` -- `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin may enter **`/app/**`** only when the URL has a valid **`company_id`** query (UUID); otherwise redirect to **`/superadmin/companies`**. Tenant **Users** / **face enroll** / **`/app/ai-models`** flows pass **`company_id`** for superadmin (`UserDialogData`, full-page enroll route). **`companyAdminGuard`** — จำกัด **`/app/ai-models`** ให้ **`company_admin`** (และ superadmin เมื่อมี `company_id` ผ่าน tenant guard).
 - `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
 - `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
 - `features/` -- Lazy-loaded features with CRUD dialogs (all use Signals)
@@ -76,28 +81,41 @@ loadData(): void {
 
 ## Environment Handling
 
-- `environment.ts` -- Dev: `apiUrl: 'http://localhost:8000/api/v1'`
-- `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'` (relative, proxied by Nginx)
+- `environment.ts` -- Dev: **`apiUrl: '/api/v1'`**, `staticUrl: ''`, optional `apiMediaOrigin: ''`; **`wsUrl`** เป็น getter → `ws(s)://<current-host>/api/v1/ws` (same-origin กับ `ng serve` + proxy)
+- `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'`, `staticUrl: ''`, optional `apiMediaOrigin: ''` (empty = same origin; Nginx proxies `/snapshots/`, `/clips/`, `/api/`)
+- **`angular.json` `serve.options.proxyConfig`** -- `proxy.conf.json` forwards **`/api`** (รวม **WebSocket upgrade**), **`/snapshots`**, **`/clips`**, **`/playground`** to `http://localhost:8000` during `ng serve`
+- `staticUrl` remains useful for health/metrics/floor-plan style URLs where the codebase still prefixes manually (`system-logs`, `emap-location`)
 - `angular.json` production config has `fileReplacements` to swap environments
 - `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
 
 ## Service Map (representative)
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
-- `camera.service` -- CRUD with stream_url + protocol fields
-- `websocket.service` -- binary stream + JSON events (auto-reconnect)
-- `export.service` -- Excel + PDF export
+- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`** (**`protocol=browser`** rejected by API with **400** — UI must not call for browser cameras); ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
+- `websocket.service` -- `connectStream` + **`connectEvents(optionalPipelineId?)`** — **สาย `/events` เดียว** (`shareReplay` + URL ไม่มี `pipeline_id`; กรอง pipeline ที่ client); auto-reconnect; **`resetSharedEventsConnection()`** (logout); **`connectCameraPreview(sessionId)`** — single WS, **no retry**
+- `export.service` -- **`exportToExcel` / `exportToPDF`** (generic); **`exportAnalyticsWorkbook`** (multi-sheet xlsx); **`exportAnalyticsReportPdf`** (KPI table + optional ECharts PNG snapshots)
 - `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
-- `ai-studio.service` -- Playground (playgroundImage), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
-- Others: auth, token, user, company, ai-model, location, pipeline, setting
+- `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** + optional **`model_path`** — backend queues to worker; same `PlaygroundResult` JSON), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
+- **`chart-theme.service`** -- Shared ECharts colors/tooltip/axes for **Dashboard** + **Analytics**
+- **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin; **รายการกรอง**คล้าย `GET /ai-models` ฝั่ง backend); **`listForCompany(companyId?)`** → **`GET /ai-models`** (pipeline dialog + Playground + หน้า **`/app/ai-models`**; superadmin ส่ง `company_id` query). **`create()`** — ไม่ส่ง `company_id` ใน body เมื่อเลือก *ทุกบริษัท*; **`update()`** / **`uploadWeight()`** / **`getVersions()`** / **`rollbackVersion()`** — แยก path tenant (`/ai-models/...`) vs superadmin; รองรับ **`POST` 201 + `AIModel[]`**. UI โมเดลบริษัท: **`CompanyAiModelsComponent`** — reactive **`company_id`** (เช่น **`toSignal(ActivatedRoute.queryParamMap)`**) + **History Panel** เพื่อ Rollback.
+- **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
+- **`superadmin-platform.service`** -- **`listPlatformUsers()`** → **`GET /superadmin/users`**; `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
+- **`setting.service`** — **`get()`**, **`testNotification()`** → **`POST /settings/test-notification`**
+- Others: auth, token, user, company, ai-model, location, pipeline, setting, **event** (`list` / `listFaces` with optional **`q`**; video wall)
 
 ## Real-time Alerts (Tenant Layout)
 
-`TenantLayoutComponent` uses Signals + `takeUntilDestroyed(destroyRef)`:
+`TenantLayoutComponent` uses Signals + `takeUntilDestroyed(destroyRef)` (delegates global state ไป **`DetectionAlertService` → `AlarmStore`**):
 1. `currentUser = signal<UserResponse | null>(null)` — loaded via `authService.getMe()`
-2. `pendingAlarmCount = signal(0)` — incremented via `.update(c => c + 1)` on WebSocket events
-3. Shows `ToastrService.warning()` popup + plays `alert.mp3` audio
-4. Badge displayed via `[matBadge]="pendingAlarmCount()"`
+2. `detectionAlert.pendingAlarmCount` = `computed(() => alarmStore.pendingCount())` — incremented on WebSocket messages that pass filters below; refresh ครั้งแรกผ่าน `alarmStore.refreshPendingCount()`
+3. **Ignore** `event_type` values starting with **`PIPELINE_`** (lifecycle noise on same Redis channel as detections)
+4. **Dedupe** recent keys `pipeline_id|timestamp|event_type` (bounded queue) เพื่อลด toast ซ้ำ
+5. Shows `ToastrService.warning()` + `alert.mp3` **ยกเว้น**เมื่อ URL มี **`/app/video-wall`** หรือ **`/app/dashboard`** (dashboard มี alarm wall ของตัวเอง)
+6. Badge via `[matBadge]="detectionAlert.pendingAlarmCount()"`; เมื่อ live event เข้ามายัง `alarmStore.pushLive()` ด้วย เพื่อให้ dashboard/video-wall consume ได้ตรง store เดียวกัน
+
+## Dashboard page (`/app/dashboard`)
+
+- **`DashboardComponent`** — subscribe **`WebSocketService.connectEvents()`**; **toastr + เสียง** (`HTMLAudioElement` / `alert.mp3`) ตาม **`detectionAlertsEnabled()`** + **`localStorage`**; ปุ่ม bell ใน header (i18n **`DASHBOARD.TOOLTIP_*`**)
 
 ## Control Flow Syntax
 
@@ -105,10 +123,45 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 - `@if (condition) { ... } @else { ... }`
 - `@for (item of items(); track item.id) { ... } @empty { ... }`
 - `@switch (value()) { @case ('x') { ... } @default { ... } }`
+- **`@defer`** สำหรับชะลอ component หนัก / WebRTC connection — ตัวอย่าง **Video Wall slot** (3×3 = 9 ช่อง):
+  ```html
+  @defer (on viewport; prefetch on idle) {
+    <app-wall-slot-player [pipelineId]="slotIds()[i]" />
+  } @placeholder {
+    <div class="loading-slot">…</div>
+  } @loading (minimum 200ms) {
+    <mat-spinner diameter="28"></mat-spinner>
+  }
+  ```
+  i18n key `VIDEO_WALL.LOADING_SLOT` สำหรับ placeholder
+
+## Virtual Scrolling (`@angular/cdk/scrolling`)
+
+- ใช้ **`<cdk-virtual-scroll-viewport>`** สำหรับ list ที่อาจยาวมากและไม่ paginate (event sidebar video-wall): import `ScrollingModule` ใน standalone component, ตั้ง `itemSize` (พิกเซลต่อ row), `minBufferPx`/`maxBufferPx`; ผูก `*cdkVirtualFor` + **`trackBy`** ที่คืน id เสมอ (เช่น `trackEventById = (_: number, e) => e.id`) เพื่อกัน DOM thrash เมื่อ prepend event ใหม่
+- หน้า **events**, pipelines, cameras ใช้ `mat-paginator` อยู่แล้ว — ไม่ต้องใช้ virtual scroll ซ้ำ
+
+## NgRx SignalStore (Shared State)
+
+ใต้ `frontend/src/app/core/stores/`:
+
+- **`alarm.store.ts`** -- `AlarmStore` (`{ providedIn: 'root' }`): `pendingCount`, `liveEvents`, methods `refreshPendingCount()`, `incrementPending(by)`, `pushLive(event)`, `markHandled(id)`, `hydrateFromList(events)`. **`DetectionAlertService.pendingAlarmCount`** เป็น `computed()` proxy ของ `alarmStore.pendingCount` (เก็บ API เดิมไว้ — navbar badge ใน `TenantLayoutComponent` ไม่ต้องแก้)
+- **`company.store.ts`** -- `CompanyStore`: cached company list + `currentCompanyId`; methods `load(force)`, `setCurrent(id)`, `upsert(c)`, `remove(id)`, `invalidate()`. ใช้ใน superadmin views ที่สลับบริษัทบ่อย
+- **`pipeline.store.ts`** -- `PipelineStore`: cached pipelines + health map; methods `load(companyId, force)`, `refreshHealth(ids, companyId)` (batch via `forkJoin`), `setStatus(id, status)`, `upsert(p)`, `remove(id)`
+- ใช้ stores **อย่ายิง API ซ้ำกัน**ในแต่ละหน้า — โหลดผ่าน store แล้ว components subscribe `store.x()` (signal)
+- ทั้งสามใช้ pattern `signalStore(withState, withComputed, withMethods)` — ไม่มี effects/reducers แบบ NgRx classic
 
 ## CRUD Dialog Pattern
 
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. CompanyDialog, LocationDialog, CameraDialog, PipelineDialog, UserDialog, **FaceEnrollDialogComponent** (webcam or file upload for face enrollment).
+Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. **`EventDetailViewComponent`** — reusable event body (snapshot + **`<video>` clip** + metadata + payload via **`resolveApiMediaUrl()`**); opened via **`EventDetailDialogComponent`** from **event list**, **dashboard** (Alarm wall card click), and **video wall** (sidebar info button; uses **`eventResponseFromLivePayload()`** in **`event-detail-from-live.ts`** when the row came from WebSocket). CompanyDialog, **`CompanyUsageDialogComponent`** (superadmin tenant usage from **`CompanyService.getUsage()`**), LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`** except when protocol **`browser`**; **file/VOD** + **`browser`** hint + copy ingest link; **`core/utils/browser-feed`**), **`CameraPreviewDialogComponent`** (also opened from **`EmapLocationComponent`** marker click), **`PipelineDialogComponent`** (inference confidence **`MatSliderModule`** + optional company default from **`SettingService.get()`** `ai_default_config`; cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval + **smart crop**; **ROI** สี่เหลี่ยม + **polygon canvas**; **ขั้น 3 alerts:** `face_alert_mode`, **`event_label_mode`** / **`event_labels`** (PPE หลาย class ฝั่ง object), schedule, cooldown; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (**`USERS.FACE_ENROLL_SCOPE_HINT`**; webcam or file upload for face enrollment).
+
+## Cameras page (`/app/cameras`)
+
+- **`CameraListComponent`** — **search** (name/description/stream URL) + **protocol** + **online/offline** filters (`computed` **filteredCameras**)
+- **`CameraListComponent`** — ปุ่ม **ROI / เขตตรวจจับ** (`crop_free`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id, openRoi: '1' } })` — ดู **`PipelineListComponent._openFromQueryParamsIfNeeded`**
+- **`CameraListComponent`** — **grid**: พรีวิว **`CameraStreamPreviewComponent`** ฝัง **ทุกการ์ด** พร้อมกัน — **`[embedInCard]="true"`**; **`[autoStartPreview]="isDirectHttpCamera(cam)"`** (`isDirectHttpPlayableStream` ใน `core/utils/camera-stream.ts`) เพื่อไม่ยิง worker preview ทุกใบ; **http(s)** เล่นผ่าน **`app-media-player` `html5`** (รวม **HLS `.m3u8`** ผ่าน hls.js ใน **`Html5VideoSurfaceComponent`**); RTSP — แตะกรอบ “พรีวิวผ่าน Worker” + ปุ่ม **หยุดพรีวิว** เมื่อรัน; **table**: `MatDialog` + **`CameraPreviewDialogComponent`**
+- **`CameraStreamPreviewComponent`** — ห่อ **`app-media-player`**; `input()` **`embedInCard`**, **`autoStartPreview`**, **`sectionTitle`**; **`protocol=browser`**: `chrome_only` + inline push; **direct http(s)**: `html5` + autoplay muted; **RTSP**: `ws_canvas` + `camera_preview` session; toastr พรีวิวสงวนเมื่อ `embedInCard`
+- **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
+- **`InlineBrowserWebcamPushComponent`** — `input()` **`chromeless`** (video wall / การ์ดที่ไม่ต้องการปุ่ม+คำอธิบาย)
 
 ## Design System
 
@@ -121,17 +174,37 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 ## AI Studio Pages
 
 3 new feature pages under `/app/ai-studio/`:
-- **Playground** (`/app/ai-studio/playground`) -- Upload image + select algorithm + run inference. Shows annotated result with detection count and processing time.
+- **Playground** (`/app/ai-studio/playground`) -- Upload image/video/webcam frame + algorithm + optional **model path**; API returns **`PlaygroundResult`** after worker completes (`demo_mode` / `demo_message` only if backend includes them — normally false/null)
 - **Dataset Manager** (`/app/ai-studio/datasets`) -- CRUD table for datasets. Create dialog + multi-file upload dialog. Delete with confirmation.
 - **Training Center** (`/app/ai-studio/training`) -- Table of training jobs with real-time progress bars (polls every 5s). Create dialog selects dataset + base model + epochs. Cancel running/queued jobs.
 
-## Face Monitor
+## Live stream + Face Monitor
 
-`FaceMonitorComponent` uses `WebSocketService` (not raw `new WebSocket()`):
-- Stream: `wsService.connectStream(pipelineId)` with `takeUntilDestroyed` + `streamSub?.unsubscribe()` on pipeline change
-- Events: `wsService.connectEvents()` filtered for `event_type === 'face_recognition'`
-- Auto-retry via `WebSocketService`'s built-in RxJS `retry` operator
+- **`LiveStreamComponent`** (`/app/live/:pipelineId`): **`app-media-player`** `variant="ws_canvas"`, **`[wsConnectionId]="pipelineId()"`** — ตั้ง **`pipelineId` จาก `route.snapshot`** ใน constructor ควบคู่ `paramMap` เพื่อต่อ WS เร็วขึ้น; **`(framesTick)`** อัปเดต badge/แถบล่าง; browser: **`#ingestEncodeCanvas`** + **`ingestEncodeCanvasEl()`** → **`[drawTarget]`** บน inline push
+- **`FaceMonitorComponent`** (`/app/face-monitor`): เลือก pipeline ด้วย **`mat-select`** `[value]` + **`(selectionChange)`** (รีเซ็ตตัวนับเฟรมเมื่อเปลี่ยน pipeline); สตรีมผ่าน **`app-media-player`** เช่นเดียวกับ Live (มุมมองมอนิเตอร์ + REC + สถิติเฟรม + known/unknown); Events: **`connectEvents()`** แบบไม่กรอง pipeline ใน service — กรอง `face_recognition` + `pipeline_id` ใน component; ไม่เปิด raw `WebSocket` สำหรับสตรีม (ใช้ media player ภายใน)
+
+## Video wall (`/app/video-wall`)
+
+- **`VideoWallComponent`** — layout + grid; ช่องละ **`WallSlotPlayerComponent`**: **`app-media-player`** `ws_canvas` + `wsType` `pipeline` + **`[showKindBadge]="false"`**; พื้นที่วิดีโอ **`object-cover`**; browser pipeline: `media-player-browser-ingest` ซ่อน + **`inline-browser-webcam-push`** **`[chromeless]="true"`** + canvas encode 1px (เหมือน Live แต่ไม่มีปุ่ม/คำอธิบาย)
+- **`@defer (on viewport; prefetch on idle)`** ครอบ `<app-wall-slot-player>` ในแต่ละช่อง (3×3 = 9 ช่อง) — ลด initial WebRTC/WS connection แบบ stagger; `@placeholder` แสดง icon + i18n `VIDEO_WALL.LOADING_SLOT`; `@loading (minimum 200ms)` แสดง `mat-spinner` ขนาดเล็ก
+- **Event sidebar** ใช้ **`<cdk-virtual-scroll-viewport itemSize="92" minBufferPx="200" maxBufferPx="400">`** + `*cdkVirtualFor` + `trackEventById` กัน DOM thrash ตอน prepend event ใหม่; ต้อง import `ScrollingModule` ใน `VideoWallComponent.imports`
 
 ## Routing
 
-Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes `/app/algorithms`, `/app/ai-studio/*`, **`/app/face-monitor`** (live stream + face recognition event log), and **`/app/users/:id/face`** (full-page face enrollment) in addition to **FaceEnrollDialog** from User Management.
+Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes **`/app/video-wall`**, **`/app/locations/:locationId/map`** (E-Map), `/app/algorithms`, `/app/ai-studio/*`, **`/app/face-monitor`**, **`/app/live/:pipelineId`**, and **`/app/users/:id/face`** in addition to **FaceEnrollDialog** from User Management.
+
+## Superadmin ops UI
+
+- **`/superadmin/users`** -- `PlatformUsersComponent`: cross-tenant user table + filters + `mat-paginator`; **`SuperadminPlatformService.listPlatformUsers()`**; **Companies** menu **Manage members** uses **`Router.navigate(['/app','users'], { queryParams: { company_id } })`** (not `routerLink` inside `mat-menu`)
+- **`/superadmin/models`** (Global models) -- **`GlobalModelsComponent`** + **`AIModelDialogComponent`**: สร้าง/แก้ไข; เลือก *All companies* หรือ company เดียว — สอดคล้อง `POST` superadmin (หลายแถว vs แถวเดียว)
+- **`/superadmin/audit-logs`** -- `AuditLogsComponent`: filters + `mat-table` + `mat-paginator`; calls `superadmin-platform.service.listAuditLogs()`
+- **`/superadmin/feature-flags`** -- `FeatureFlagsComponent`: `mat-slide-toggle` per flag; `PUT` with body `{ enabled }`
+- Sidebar nav in `SuperadminLayoutComponent.navItems` includes Companies, AI Models, System Logs, **Observability**, Audit Logs, Feature Flags
+
+## Settings — API Keys
+
+- **`SettingsComponent`**: third **mat-tab** (inside `@if (canManageApiKeys())`) for API key list + create form; `ApiKeyCreatedDialogComponent` shows raw key once with copy button; revoke uses **`ConfirmDialogComponent`**
+
+## Settings — Notifications (tenant)
+
+- แท็บ **Notifications**: LINE token, Webhook, **สลับอีเมล** + ช่อง **Email recipients** (หลายที่อยู่คั่นด้วย comma) — บันทึกผ่าน **`PUT /settings/notifications`** โดยรวม **`notification_channels`** (merge ฝั่ง backend); การส่งอีเมลจริงต้องตั้ง **`SMTP_*`** บน API (ดู `backend/.env.example`)

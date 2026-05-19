@@ -10,6 +10,7 @@ export interface LocationUpdate {
   name?: string;
   address?: string;
   is_active?: boolean;
+  map_image_url?: string | null;
 }
 
 export interface LocationResponse {
@@ -17,6 +18,7 @@ export interface LocationResponse {
   company_id: string;
   name: string;
   address: string | null;
+  map_image_url?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -24,7 +26,7 @@ export interface LocationResponse {
 
 // ── Camera ──
 
-export type CameraProtocol = 'rtsp' | 'rtmp' | 'http' | 'gb28181';
+export type CameraProtocol = 'rtsp' | 'rtmp' | 'http' | 'gb28181' | 'file';
 
 export interface CameraCreate {
   name: string;
@@ -33,6 +35,9 @@ export interface CameraCreate {
   description?: string;
   company_id: string;
   location_id?: string;
+  map_pos_x?: number;
+  map_pos_y?: number;
+  force_hls?: boolean;
 }
 
 export interface CameraUpdate {
@@ -42,6 +47,10 @@ export interface CameraUpdate {
   description?: string;
   location_id?: string;
   is_active?: boolean;
+  /** E-Map position 0–100 (% of floor plan). */
+  map_pos_x?: number | null;
+  map_pos_y?: number | null;
+  force_hls?: boolean;
 }
 
 export interface CameraResponse {
@@ -53,6 +62,9 @@ export interface CameraResponse {
   protocol: string;
   description: string | null;
   is_active: boolean;
+  map_pos_x?: number | null;
+  map_pos_y?: number | null;
+  force_hls?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -65,7 +77,8 @@ export interface AIModelCreate {
   file_path?: string;
   version?: string;
   config?: Record<string, unknown>;
-  company_id: string;
+  /** ไม่ส่ง หรือ `null` = สร้างโมเดลให้ทุกบริษัท (superadmin) */
+  company_id?: string | null;
 }
 
 export interface AIModelUpdate {
@@ -87,6 +100,58 @@ export interface AIModelResponse {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface AIModelVersionEntry {
+  path: string;
+  changed_at?: string | null;
+  changed_by?: string | null;
+  label?: string | null;
+  file_exists: boolean;
+  /** Phase 2.8 — disk metadata for the on-disk weight file (best-effort). */
+  file_size_bytes?: number | null;
+  file_sha256?: string | null;
+}
+
+export interface AIModelVersionsResponse {
+  model_id: string;
+  current_file_path: string | null;
+  current_file_exists: boolean;
+  /** Phase 2.8 — disk metadata for the currently-active weight file. */
+  current_file_size_bytes?: number | null;
+  current_file_sha256?: string | null;
+  previous_file_paths: string[];
+  versions: AIModelVersionEntry[];
+}
+
+export interface AIModelRollbackRequest {
+  target_file_path: string;
+  restart_pipelines?: boolean;
+}
+
+export interface AIModelUploadWeightResponse {
+  file_path: string;
+  original_filename: string;
+}
+
+export interface AIModelStatsTypeRow {
+  event_type: string;
+  count: number;
+}
+
+export interface AIModelStatsDayRow {
+  date: string;
+  count: number;
+}
+
+export interface AIModelStatsResponse {
+  model_id: string;
+  company_id: string;
+  days: number;
+  total_events: number;
+  avg_confidence: number | null;
+  events_by_day: AIModelStatsDayRow[];
+  top_event_types: AIModelStatsTypeRow[];
 }
 
 // ── Pipeline ──
@@ -111,4 +176,25 @@ export interface PipelineResponse {
   status: string;
   created_at: string;
   updated_at: string;
+  /** Primary AIModel.model_type from API (face monitor filter). */
+  model_type?: string | null;
+  /** Denormalized for list/detail UI (requires API eager load). */
+  camera_name?: string | null;
+  camera_protocol?: string | null;
+  camera_stream_url?: string | null;
+  model_name?: string | null;
+  location_name?: string | null;
 }
+
+export interface PipelineListResponse {
+  items: PipelineResponse[];
+  total: number;
+}
+
+export interface PipelineHealthResponse {
+  pipeline_id: string;
+  db_status: string;
+  worker_heartbeat: boolean;
+  healthy: boolean;
+}
+

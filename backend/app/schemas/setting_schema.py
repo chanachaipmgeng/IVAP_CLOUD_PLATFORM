@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -28,3 +28,20 @@ class CompanySettingResponse(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+NotificationTestChannel = Literal["line", "webhook", "email", "telegram", "discord"]
+
+
+class TestNotificationRequest(BaseModel):
+    channel: NotificationTestChannel = Field(
+        ...,
+        description="Which channel to send a one-off test message through",
+    )
+
+
+class TestNotificationResponse(BaseModel):
+    success: bool
+    channel: str
+    latency_ms: float
+    detail: str | None = None
