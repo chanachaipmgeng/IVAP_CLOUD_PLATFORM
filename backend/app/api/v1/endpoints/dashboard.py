@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, resolve_tenant_company_id as _resolve
+from app.services import camera_health_service as camera_health_svc
 from app.services import dashboard_service as dash_svc
 from app.services import spatial_analytics_service as spatial_svc
 
@@ -199,4 +200,18 @@ async def get_dwell_time(
         pipeline_id=pipeline_id,
         camera_id=camera_id,
         redis=redis,
+    )
+
+
+@router.get("/camera-health")
+async def get_camera_health(
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+    hours: int = Query(default=24, ge=1, le=24 * 30),
+):
+    """Phase 4.6 — per-camera quality heatmap (FPS, blur, brightness, …)."""
+    cid = _resolve(current_user, company_id)
+    return await camera_health_svc.get_camera_health_heatmap(
+        db, company_id=cid, hours=hours
     )

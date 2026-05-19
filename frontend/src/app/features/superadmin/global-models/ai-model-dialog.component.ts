@@ -10,6 +10,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIModelService } from '../../../core/services/ai-model.service';
@@ -48,6 +49,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
     MatCheckboxModule,
     MatProgressSpinnerModule,
     MatIconModule,
+    MatTooltipModule,
     TranslateModule,
   ],
   template: `
@@ -122,6 +124,24 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
               <mat-icon class="!text-lg">upload</mat-icon>
               {{ 'SUPERADMIN_MODEL.UPLOAD_WEIGHT' | translate }}
             </button>
+            @if (stagedWeight(); as sw) {
+              <span
+                class="text-[11px] font-mono inline-flex items-center gap-1 px-2 py-1 rounded"
+                style="background: rgba(245, 158, 11, 0.12); color: #f59e0b;"
+                [matTooltip]="'SUPERADMIN_MODEL.STAGED_HINT' | translate"
+              >
+                <mat-icon class="!text-[14px] !w-3.5 !h-3.5">schedule</mat-icon>
+                {{ sw.name }} ({{ formatFileSize(sw.size) }})
+              </span>
+              <button
+                mat-button
+                type="button"
+                class="!text-[11px] !min-h-7"
+                (click)="clearStagedWeight()"
+              >
+                {{ 'COMMON.CANCEL' | translate }}
+              </button>
+            }
           </div>
           @if (versionsLoading()) {
             <mat-spinner diameter="28" />
@@ -165,6 +185,22 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
                       <span class="text-[10px] italic" style="color: var(--text-secondary);">{{ entry.label }}</span>
                     }
                   </div>
+                  @if (entry.sizeBytes != null || entry.sha256) {
+                    <div class="flex items-center gap-3 flex-wrap text-[10px] font-mono" style="color: var(--text-muted);">
+                      @if (entry.sizeBytes != null) {
+                        <span class="inline-flex items-center gap-1">
+                          <mat-icon class="!text-[12px] !w-3 !h-3">save</mat-icon>
+                          {{ formatFileSize(entry.sizeBytes) }}
+                        </span>
+                      }
+                      @if (entry.sha256) {
+                        <span class="inline-flex items-center gap-1" [matTooltip]="entry.sha256">
+                          <mat-icon class="!text-[12px] !w-3 !h-3">fingerprint</mat-icon>
+                          sha256:{{ shortSha(entry.sha256) }}
+                        </span>
+                      }
+                    </div>
+                  }
                 </li>
               }
             </ul>
@@ -265,6 +301,9 @@ export class AIModelDialogComponent implements OnInit {
 
   readonly weightAccept = '.pt,.pth,.onnx,.engine';
 
+  /** Phase 2.8 — A weight file selected but not yet uploaded (uploaded on Save). */
+  stagedWeight = signal<File | null>(null);
+
   restartPipelinesOnRollback = signal(false);
 
   weightPathsForUi = computed(() => {
@@ -291,6 +330,8 @@ export class AIModelDialogComponent implements OnInit {
       fileExists: boolean;
       changedAt: string | null;
       label: string | null;
+      sizeBytes: number | null;
+      sha256: string | null;
     }[] = [];
 
     // Current version first
@@ -301,6 +342,8 @@ export class AIModelDialogComponent implements OnInit {
         fileExists: v.current_file_exists ?? false,
         changedAt: null,
         label: null,
+        sizeBytes: v.current_file_size_bytes ?? null,
+        sha256: v.current_file_sha256 ?? null,
       });
     }
 
@@ -315,10 +358,31 @@ export class AIModelDialogComponent implements OnInit {
         fileExists: entry.file_exists ?? false,
         changedAt: entry.changed_at ?? null,
         label: entry.label ?? null,
+        sizeBytes: entry.file_size_bytes ?? null,
+        sha256: entry.file_sha256 ?? null,
       });
     }
     return out;
   });
+
+  /** Phase 2.8 — Human-readable file size (e.g. "47.2 MB"). */
+  formatFileSize(bytes: number | null | undefined): string {
+    if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return '—';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let v = bytes;
+    let i = 0;
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
+    return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+  }
+
+  /** Phase 2.8 — Truncate sha256 to a copyable preview ("abcdef…1234"). */
+  shortSha(sha: string | null | undefined): string {
+    if (!sha) return '';
+    return sha.length > 14 ? `${sha.slice(0, 8)}…${sha.slice(-4)}` : sha;
+  }
 
   form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -384,31 +448,49 @@ export class AIModelDialogComponent implements OnInit {
     });
   }
 
+  /**
+   * Phase 2.8 — Stage the chosen weight in memory rather than uploading
+   * immediately. The actual upload happens inside ``save()`` so that
+   * cancelling the dialog or aborting later never leaves orphan .pt files
+   * sitting in the models directory.
+   */
   onWeightFileChange(ev: Event): void {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    const m = this.dialogCtx().model;
-    if (!file || !m) return;
-    this.saving.set(true);
-    this.aiModelService.uploadWeight(file, this.tenantOpts()).subscribe({
-      next: (r) => {
+    if (!file) return;
+    this.stagedWeight.set(file);
+    this.toastr.info(
+      this.translate.instant('SUPERADMIN_MODEL.STAGED_TOAST', { name: file.name }),
+      this.translate.instant('SUPERADMIN_MODEL.UPLOAD_WEIGHT'),
+    );
+  }
+
+  clearStagedWeight(): void {
+    this.stagedWeight.set(null);
+  }
+
+  /** Upload a staged weight (if any) and patch ``file_path`` before saving. */
+  private async flushStagedWeight(): Promise<boolean> {
+    const file = this.stagedWeight();
+    if (!file) return true;
+    try {
+      const r = await this.aiModelService
+        .uploadWeight(file, this.tenantOpts())
+        .toPromise();
+      if (r?.file_path) {
         this.form.patchValue({ file_path: r.file_path });
-        this.saving.set(false);
-        this.toastr.success(
-          this.translate.instant('TOAST.SUCCESS'),
-          this.translate.instant('SUPERADMIN_MODEL.UPLOAD_WEIGHT'),
-        );
-        this.loadVersions();
-      },
-      error: (err: { error?: { detail?: string } }) => {
-        this.saving.set(false);
-        this.toastr.error(
-          err.error?.detail || this.translate.instant('TOAST.ERROR'),
-          this.translate.instant('TOAST.ERROR'),
-        );
-      },
-    });
+      }
+      this.stagedWeight.set(null);
+      return true;
+    } catch (err: unknown) {
+      const detail = (err as { error?: { detail?: string } })?.error?.detail;
+      this.toastr.error(
+        detail || this.translate.instant('TOAST.ERROR'),
+        this.translate.instant('TOAST.ERROR'),
+      );
+      return false;
+    }
   }
 
   rollbackToVersion(targetPath: string): void {
@@ -444,8 +526,14 @@ export class AIModelDialogComponent implements OnInit {
       });
   }
 
-  save(): void {
+  async save(): Promise<void> {
     this.saving.set(true);
+    // Phase 2.8 — upload any staged weight first so the file_path is fresh.
+    const ok = await this.flushStagedWeight();
+    if (!ok) {
+      this.saving.set(false);
+      return;
+    }
     const val = this.form.getRawValue();
     const ctx = this.dialogCtx();
 

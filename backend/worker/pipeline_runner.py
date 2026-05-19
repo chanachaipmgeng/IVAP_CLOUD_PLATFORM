@@ -17,8 +17,9 @@ from app.utils.browser_feed import parse_browser_feed_id
 
 from worker.config import get_worker_settings
 from worker.face_matcher import match_face, match_face_async
-from worker.model_cache import acquire_face, acquire_yolo
-from worker.model_path_utils import insightface_bundle_name, resolve_model_path
+# NOTE: ``acquire_yolo`` / ``acquire_face`` / ``resolve_model_path`` are now
+# called from inside the Phase 3.1 adapter modules — keep the imports light
+# here so adding a new adapter doesn't have to touch this file.
 from worker.models.yolo_detector import YOLODetector
 from worker.utils import (
     apply_annotation_overrides,
@@ -38,8 +39,14 @@ from worker.utils import (
 from worker.inference_batcher import global_batcher
 from worker.mediamtx_publisher import MediaMTXPublisher, is_publish_enabled as is_mediamtx_publish_enabled
 from worker import kafka_publisher
+from worker import metrics as worker_metrics
 
 logger = logging.getLogger(__name__)
+
+# Phase 3.3 — per-pipeline scratch dict for custom_logic plug-ins (loitering /
+# dwell_time / line_crossing). Keyed by ``pipeline_id`` so multiple pipelines
+# running in the same worker don't bleed state into each other.
+_CUSTOM_LOGIC_STATE: dict[str, dict[str, dict[str, Any]]] = {}
 
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 EVENT_CHANNEL = "ai_vision:events"
@@ -140,22 +147,39 @@ def _load_single_model(
     nms: float = 0.4,
     device: str | None = None,
 ) -> tuple[Any, Callable[[], None] | None]:
+    """Phase 3.1 — resolve a ``model_type`` alias to its registered adapter.
+
+    Returns the **underlying model instance** (e.g. :class:`YOLODetector` or
+    :class:`FaceRecognizer`) for backwards-compat with ``inference_batcher``'s
+    ``isinstance``-based dispatch; the adapter itself is created on the fly,
+    loaded, and discarded — its ``release`` callback is what keeps the shared
+    model cache from collecting the underlying weights too early.
+    """
+    from worker.adapters import get_adapter_class
+
     settings = get_worker_settings()
     dev = device or settings.WORKER_DEVICE
-    resolved = resolve_model_path(model_path)
-    if resolved != model_path and model_path:
-        logger.info("Resolved model path %s -> %s", model_path, resolved)
-    if model_type in ("yolov8", "yolo", "object_detection", "yolov8_pose"):
-        det, rel = acquire_yolo(dev, resolved)
-        return det, rel
-    if model_type in ("insightface", "face_recognition", "face"):
-        bundle = insightface_bundle_name(model_path)
-        rec, rel = acquire_face(dev, bundle, (640, 640))
-        return rec, rel
+    adapter_cls = get_adapter_class(model_type)
+    if adapter_cls is None:
+        logger.warning("Unknown model type: %s, skipping", model_type)
+        return None, None
+    adapter = adapter_cls(
+        model_path=model_path,
+        device=dev,
+        config={"confidence": confidence, "nms_threshold": nms},
+    )
+    try:
+        adapter.load()
+    except Exception:
+        logger.exception("Adapter %s failed to load (model_type=%s)", adapter_cls.__name__, model_type)
+        return None, None
+    model = adapter.model
+    # ``custom_logic`` returns the adapter itself as a truthy sentinel — the
+    # cascading loop expects ``None`` here so that the step is no-op until the
+    # Phase 3.3 plug-in registry handles it.
     if model_type == "custom_logic":
         return None, None
-    logger.warning("Unknown model type: %s, skipping", model_type)
-    return None, None
+    return model, adapter.release
 
 
 def _load_models(task: dict[str, Any]) -> dict[str, Any]:
@@ -199,10 +223,46 @@ async def _run_cascading_inference(
     all_detections: list[dict[str, Any]] = []
     codes = list(loaded_models.keys())
 
+    # Per-pipeline scratch dict so custom_logic plug-ins (loitering, dwell_time…)
+    # can remember things across frames.
+    pipeline_id = (task or {}).get("pipeline_id") or "_anon"
+    custom_state_root = _CUSTOM_LOGIC_STATE.setdefault(str(pipeline_id), {})
+
     for idx, code in enumerate(codes):
         entry = loaded_models[code]
         model = entry["model"]
         mcfg = entry["config"]
+
+        # Phase 3.3 — custom_logic cascade step.
+        if (mcfg or {}).get("model_type") == "custom_logic":
+            condition = mcfg.get("condition")
+            if condition == "run_only_if_person_detected":
+                if not any(d.get("label") == "person" for d in all_detections):
+                    continue
+            interval = mcfg.get("interval_frames")
+            if interval and frame_count % interval != 0:
+                continue
+            try:
+                from worker.custom_logic import evaluate as _eval_custom_logic
+            except Exception:
+                _eval_custom_logic = None  # type: ignore[assignment]
+            if _eval_custom_logic is None:
+                continue
+            previous = all_detections
+            src = mcfg.get("crop_source_algorithm_code")
+            if isinstance(src, str) and src.strip():
+                previous = [d for d in all_detections if d.get("algorithm_code") == src.strip()]
+            new_dets = _eval_custom_logic(
+                str(mcfg.get("algorithm_code") or code),
+                frame=frame,
+                previous_detections=previous,
+                state=custom_state_root.setdefault(code, {}),
+                config=mcfg,
+            )
+            for d in new_dets:
+                d.setdefault("algorithm_code", code)
+            all_detections.extend(new_dets)
+            continue
 
         if model is None:
             continue
@@ -342,6 +402,10 @@ async def run_pipeline(
             await redis_client.publish(EVENT_CHANNEL, json.dumps(ev))
             # Phase 5: mirror to Kafka pipeline_status topic (no-op when disabled)
             await kafka_publisher.publish_pipeline_status(ev)
+            worker_metrics.record_pipeline_status_change(
+                from_status="running",  # best-effort — real prev is in DB
+                to_status=_control_status_field(status_str),
+            )
         except Exception as e:
             logger.error("Failed to publish %s event: %s", status_str, e)
 
@@ -613,6 +677,7 @@ async def run_pipeline(
                         )
                         # Phase 5: mirror to Kafka events topic — when ENABLE_KAFKA_BROKER=1
                         await kafka_publisher.publish_event(event_payload)
+                        worker_metrics.record_event_published(evt_type, pipeline_id)
 
                     await asyncio.sleep(0)
         else:
@@ -658,6 +723,7 @@ async def run_pipeline(
 
                 if cap is None:
                     reconnect_attempts += 1
+                    worker_metrics.pipeline_reconnects.labels(pipeline_id=pipeline_id).inc()
                     if reconnect_attempts >= max_reconnect_attempts:
                         logger.error(
                             "Max reconnect attempts reached for pipeline %s, stopping",
@@ -843,6 +909,7 @@ async def run_pipeline(
                         )
                         # Phase 5: mirror to Kafka events topic — when ENABLE_KAFKA_BROKER=1
                         await kafka_publisher.publish_event(event_payload)
+                        worker_metrics.record_event_published(evt_type, pipeline_id)
 
                     await asyncio.sleep(0)
 

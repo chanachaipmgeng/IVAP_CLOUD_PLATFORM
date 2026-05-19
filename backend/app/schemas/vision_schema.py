@@ -250,6 +250,8 @@ class AIModelVersionEntry(BaseModel):
     changed_by: str | None = None
     label: str | None = None
     file_exists: bool = False
+    file_size_bytes: int | None = None
+    file_sha256: str | None = None
 
 
 class AIModelVersionsResponse(BaseModel):
@@ -258,6 +260,8 @@ class AIModelVersionsResponse(BaseModel):
     model_id: UUID
     current_file_path: str | None
     current_file_exists: bool = False
+    current_file_size_bytes: int | None = None
+    current_file_sha256: str | None = None
     previous_file_paths: list[str]
     versions: list[AIModelVersionEntry] = []
 

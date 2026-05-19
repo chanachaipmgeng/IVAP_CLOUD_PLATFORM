@@ -308,7 +308,12 @@ async def create_ai_model(db: AsyncSession, data: AIModelCreate, user: User) -> 
 async def get_ai_model_versions(
     db: AsyncSession, model_id: UUID, company_id: UUID
 ) -> AIModelVersionsResponse:
-    from app.services.ai_model_versioning import check_file_exists, _normalize_entry
+    from app.services.ai_model_versioning import (
+        _normalize_entry,
+        check_file_exists,
+        file_sha256,
+        file_size_bytes,
+    )
 
     model = await get_ai_model(db, model_id, company_id)
     cfg = model.config if isinstance(model.config, dict) else {}
@@ -334,12 +339,16 @@ async def get_ai_model_versions(
             changed_by=e.get("changed_by"),
             label=e.get("label"),
             file_exists=check_file_exists(e["path"]),
+            file_size_bytes=file_size_bytes(e["path"]),
+            file_sha256=file_sha256(e["path"]),
         ))
 
     return AIModelVersionsResponse(
         model_id=model.id,
         current_file_path=model.file_path,
         current_file_exists=check_file_exists(model.file_path),
+        current_file_size_bytes=file_size_bytes(model.file_path),
+        current_file_sha256=file_sha256(model.file_path),
         previous_file_paths=prev_flat,
         versions=version_list,
     )
@@ -391,7 +400,10 @@ async def update_ai_model(
     db: AsyncSession, model_id: UUID, data: AIModelUpdate, company_id: UUID,
     user_id: UUID | None = None,
 ) -> AIModel:
-    from app.services.ai_model_versioning import append_previous_file_path_on_change
+    from app.services.ai_model_versioning import (
+        append_previous_file_path_on_change,
+        record_version_row,
+    )
 
     model = await get_ai_model(db, model_id, company_id)
     update_data = data.model_dump(exclude_unset=True)
@@ -400,6 +412,14 @@ async def update_ai_model(
     for field, value in update_data.items():
         setattr(model, field, value)
     await db.flush()
+    if new_fp:
+        await record_version_row(
+            db,
+            ai_model=model,
+            file_path=str(new_fp),
+            source="upload",
+            created_by_user_id=user_id,
+        )
     await db.refresh(model)
     return model
 

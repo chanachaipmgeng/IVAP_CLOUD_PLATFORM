@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DBSession, require_role, resolve_tenant_company_id as _resolve
+from app.core.exceptions import BadRequestException
 from app.models.user import User
 from app.schemas.event_schema import (
     BulkHandleRequest,
@@ -12,7 +13,13 @@ from app.schemas.event_schema import (
     EventListResponse,
     EventResponse,
 )
-from app.services import event_service
+from app.schemas.event_feedback_schema import (
+    FeedbackCreate,
+    FeedbackResponse,
+    SendEventToDatasetRequest,
+    SendEventToDatasetResponse,
+)
+from app.services import event_feedback_service, event_service
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -121,4 +128,75 @@ async def handle_event(
     resolved = _resolve(current_user, company_id)
     return await event_service.handle_event(
         db, event_id, resolved, data.status, current_user,
+    )
+
+
+# ── Phase 1.3: Active Learning Loop ────────────────────────────────────────
+
+
+@router.post("/{event_id}/feedback", response_model=FeedbackResponse, status_code=201)
+async def submit_event_feedback(
+    event_id: UUID,
+    data: FeedbackCreate,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin", "user")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Submit reviewer verdict on an event — used for active-learning loop."""
+    resolved = _resolve(current_user, company_id)
+    try:
+        row = await event_feedback_service.create_feedback(
+            db,
+            company_id=resolved,
+            event_id=event_id,
+            verdict=data.verdict,
+            reviewer_user_id=current_user.id,
+            corrected_labels=data.corrected_labels,
+            notes=data.notes,
+        )
+    except ValueError as exc:
+        raise BadRequestException(detail=str(exc))
+    return FeedbackResponse.model_validate(row)
+
+
+@router.get("/{event_id}/feedback", response_model=list[FeedbackResponse])
+async def list_event_feedback(
+    event_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+):
+    resolved = _resolve(current_user, company_id)
+    rows = await event_feedback_service.list_feedback_for_event(
+        db, company_id=resolved, event_id=event_id
+    )
+    return [FeedbackResponse.model_validate(r) for r in rows]
+
+
+@router.post(
+    "/{event_id}/send-to-dataset",
+    response_model=SendEventToDatasetResponse,
+    status_code=201,
+)
+async def send_event_to_dataset_endpoint(
+    event_id: UUID,
+    body: SendEventToDatasetRequest,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Copy event snapshot + YOLO label into the chosen dataset (Phase 1.3)."""
+    resolved = _resolve(current_user, company_id)
+    try:
+        img, written = await event_feedback_service.send_event_to_dataset(
+            db,
+            company_id=resolved,
+            event_id=event_id,
+            dataset_id=body.dataset_id,
+            use_corrected_labels=body.use_corrected_labels,
+        )
+    except ValueError as exc:
+        raise BadRequestException(detail=str(exc))
+    return SendEventToDatasetResponse(
+        dataset_image_id=img.id, annotations_written=written
     )

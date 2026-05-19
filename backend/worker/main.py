@@ -22,6 +22,9 @@ from worker.camera_preview_runner import run_camera_preview
 from worker.pipeline_runner import run_pipeline
 from worker.worker_activity import ml_background_jobs
 from worker.retention_policy import run_retention_policy_loop
+from worker.evaluation_runner import consume_evaluations
+from worker.auto_label_runner import consume_auto_label
+from worker import metrics as worker_metrics
 
 logging.basicConfig(
     level=logging.INFO,
@@ -54,6 +57,8 @@ async def heartbeat_task(redis_client: aioredis.Redis) -> None:
                 "active_playground_jobs": bg["playground"],
                 "timestamp": time.time(),
             }
+            worker_metrics.pipeline_active.set(len(active_pipelines))
+            worker_metrics.update_gpu_memory()
             try:
                 import psutil
 
@@ -308,6 +313,9 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
 async def main() -> None:
     settings = get_worker_settings()
 
+    if settings.ENABLE_METRICS_EXPORTER:
+        worker_metrics.start_metrics_server(settings.METRICS_PORT)
+
     redis_client = aioredis.from_url(settings.REDIS_URL, decode_responses=False)
 
     try:
@@ -341,6 +349,8 @@ async def main() -> None:
     playground_q = asyncio.create_task(process_playground_queue(redis_client))
     control = asyncio.create_task(control_listener(redis_client, settings))
     retention = asyncio.create_task(run_retention_policy_loop(settings))
+    evaluation = asyncio.create_task(consume_evaluations(redis_client))
+    auto_label = asyncio.create_task(consume_auto_label(redis_client))
 
     await shutdown_event.wait()
 
@@ -349,6 +359,8 @@ async def main() -> None:
     face_enroll.cancel()
     playground_q.cancel()
     control.cancel()
+    evaluation.cancel()
+    auto_label.cancel()
     try:
         await asyncio.gather(
             task,
@@ -356,6 +368,8 @@ async def main() -> None:
             face_enroll,
             playground_q,
             control,
+            evaluation,
+            auto_label,
             return_exceptions=True,
         )
     except asyncio.CancelledError:

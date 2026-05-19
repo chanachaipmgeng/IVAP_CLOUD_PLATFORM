@@ -8,16 +8,40 @@ from app.core.exceptions import BadRequestException
 
 MAX_CASCADE_MODELS = 10
 
-ALLOWED_MODEL_TYPES = frozenset({
+_LEGACY_ALLOWED_MODEL_TYPES = frozenset({
     "yolov8",
     "yolo",
     "object_detection",
     "yolov8_pose",
+    "yolov8_seg",
     "insightface",
     "face_recognition",
     "face",
     "custom_logic",
 })
+
+
+def get_supported_model_types() -> frozenset[str]:
+    """Phase 3.2 — Resolve allowed model_type aliases from the adapter registry.
+
+    Importing :mod:`worker.adapters` here would force the API process to pull
+    Ultralytics / InsightFace into memory just to validate pipeline configs,
+    which is wasteful for read-only workloads. We do a best-effort import and
+    fall back to the legacy frozen set when the worker namespace isn't
+    available (e.g. in some unit tests).
+    """
+    try:
+        from worker.adapters import supported_model_types  # type: ignore[import]
+        types = set(supported_model_types())
+        if types:
+            return frozenset(types | _LEGACY_ALLOWED_MODEL_TYPES)
+    except Exception:  # pragma: no cover - worker import is optional
+        pass
+    return _LEGACY_ALLOWED_MODEL_TYPES
+
+
+# Backwards-compat alias — old code paths read ``ALLOWED_MODEL_TYPES`` directly.
+ALLOWED_MODEL_TYPES = _LEGACY_ALLOWED_MODEL_TYPES
 
 ALLOWED_CONDITIONS = frozenset({"run_only_if_person_detected"})
 
@@ -363,7 +387,7 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
             raise BadRequestException(
                 detail=f"ai_config.models[{i}].model_type is required and must be a non-empty string",
             )
-        if mtype.strip() not in ALLOWED_MODEL_TYPES:
+        if mtype.strip() not in get_supported_model_types():
             raise BadRequestException(
                 detail=f"ai_config.models[{i}].model_type has unsupported value: {mtype!r}",
             )

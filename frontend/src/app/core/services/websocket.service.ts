@@ -142,4 +142,12 @@ export class WebSocketService {
       return `${environment.wsUrl}/pipeline-status?token=${encodeURIComponent(token ?? '')}`;
     });
   }
+
+  /** Phase 2.2 — live training log/progress events for a single job. */
+  connectTrainingLog(jobId: string): Observable<Record<string, unknown>> {
+    return this.createWebSocketObservable<Record<string, unknown>>(() => {
+      const token = this.tokenService.getToken();
+      return `${environment.wsUrl}/training-log/${jobId}?token=${encodeURIComponent(token ?? '')}`;
+    });
+  }
 }

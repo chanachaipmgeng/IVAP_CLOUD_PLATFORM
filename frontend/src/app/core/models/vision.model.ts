@@ -108,12 +108,18 @@ export interface AIModelVersionEntry {
   changed_by?: string | null;
   label?: string | null;
   file_exists: boolean;
+  /** Phase 2.8 — disk metadata for the on-disk weight file (best-effort). */
+  file_size_bytes?: number | null;
+  file_sha256?: string | null;
 }
 
 export interface AIModelVersionsResponse {
   model_id: string;
   current_file_path: string | null;
   current_file_exists: boolean;
+  /** Phase 2.8 — disk metadata for the currently-active weight file. */
+  current_file_size_bytes?: number | null;
+  current_file_sha256?: string | null;
   previous_file_paths: string[];
   versions: AIModelVersionEntry[];
 }

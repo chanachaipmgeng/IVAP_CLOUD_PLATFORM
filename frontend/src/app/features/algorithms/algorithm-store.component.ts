@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatDialog } from '@angular/material/dialog';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { AlgorithmService } from '../../core/services/algorithm.service';
 import { AlgorithmCategory, AlgorithmDefinition } from '../../core/models';
@@ -46,6 +47,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 export class AlgorithmStoreComponent implements OnInit {
   private algorithmService = inject(AlgorithmService);
   private dialog = inject(MatDialog);
+  private router = inject(Router);
 
   algorithms = signal<AlgorithmDefinition[]>([]);
   filteredAlgorithms = signal<AlgorithmDefinition[]>([]);
@@ -87,5 +89,12 @@ export class AlgorithmStoreComponent implements OnInit {
 
   openDetail(algo: AlgorithmDefinition): void {
     this.dialog.open(AlgorithmDetailDialogComponent, { ...APP_DIALOG_DEFAULTS, data: algo });
+  }
+
+  /** Phase 2.5 — quick-action: deep-link to pipelines with this algorithm preseeded. */
+  applyToPipeline(algo: AlgorithmDefinition): void {
+    void this.router.navigate(['/app/pipelines'], {
+      queryParams: { prefill_algorithm: algo.code },
+    });
   }
 }

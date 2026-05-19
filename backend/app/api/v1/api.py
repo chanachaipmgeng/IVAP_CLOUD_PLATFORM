@@ -8,8 +8,10 @@ from app.api.v1.endpoints import (
     auth,
     cameras,
     dashboard,
+    drift_alerts,
     events,
     locations,
+    model_types,
     pipelines,
     settings,
     superadmin,
@@ -35,3 +37,5 @@ api_router.include_router(settings.router)
 api_router.include_router(ai_studio.router)
 api_router.include_router(api_keys.router)
 api_router.include_router(websockets.router)
+api_router.include_router(drift_alerts.router)
+api_router.include_router(model_types.router)

@@ -50,6 +50,8 @@ services:
       - playground:/app/playground
       - floor_plans:/app/floor_plans
       - camera_streams:/app/camera_streams
+      # Phase 1.5 — Training run + evaluation artifacts (results.csv, PR curves, confusion matrix PNGs)
+      - model_artifacts:/app/model_artifacts
     healthcheck:
       # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
@@ -67,8 +69,12 @@ services:
     command: ["python", "-m", "worker.main"]
     env_file:
       - ./backend/.env
+    ports:
+      - "9100:9100"   # Prometheus metrics exporter (Phase 1.1)
     environment:
       WORKER_DEVICE: cuda:0
+      METRICS_PORT: "9100"
+      ENABLE_METRICS_EXPORTER: "true"
       # ค่าเริ่มต้น: warm ทั้ง InsightFace + YOLO — ตั้ง WORKER_MODEL_WARMUP= ว่างเพื่อปิด
       WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
       # ต้องตรงกับ API — กล้อง protocol=file ใช้ path ภายใต้โฟลเดอร์นี้ใน worker (volume camera_streams)
@@ -119,6 +125,8 @@ services:
       - insightface_models:/app/.insightface
       # น้ำหนัก YOLO nano ค่าเริ่มต้น (warmup + pipeline ใช้ path เดียวกัน)
       - yolo_weights:/app/.cache/yolo
+      # Phase 1.5 — Evaluation artifacts created by worker, served by API
+      - model_artifacts:/app/model_artifacts
     healthcheck:
       test: ["CMD", "python", "-m", "worker.healthcheck"]
       interval: 30s
@@ -142,6 +150,26 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  # ── MLflow Tracking Server (Phase 4.1 — optional) ──
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.18.0
+    profiles: ["mlflow"]
+    command: >
+      mlflow server
+      --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
+      --default-artifact-root /mlflow/artifacts
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql+psycopg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}?options=-csearch_path%3Dmlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   # ── Connection Pooler (PgBouncer) ──
@@ -304,8 +332,12 @@ services:
     command: ["python", "-m", "worker.training_worker"]
     env_file:
       - ./backend/.env
+    ports:
+      - "9101:9101"   # Prometheus metrics exporter (Phase 1.1)
     environment:
       WORKER_DEVICE: cuda:0
+      METRICS_PORT_TRAINING: "9101"
+      ENABLE_METRICS_EXPORTER: "true"
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
       DATASETS_DIR: /app/datasets
@@ -330,6 +362,8 @@ services:
       - ./backend/app:/app/app
       - ./models:/app/models_store
       - datasets:/app/datasets
+      # Phase 1.5 — training artifacts (PR curves, confusion matrix)
+      - model_artifacts:/app/model_artifacts
     healthcheck:
       test: ["CMD", "python", "-m", "worker.healthcheck"]
       interval: 30s
@@ -388,8 +422,12 @@ services:
       - "3000:3000"
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
     volumes:
       - grafanadata:/var/lib/grafana
+      # Provisioned dashboards + datasources (Phase 1.1)
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
     restart: unless-stopped
@@ -409,3 +447,7 @@ volumes:
   grafanadata:
   kafka_data:
   clickhouse_data:
+  # Phase 1.5 — Ultralytics training-run + evaluation artifacts (results.csv, PR/F1 curves, confusion matrix)
+  model_artifacts:
+  # Phase 4.1 — MLflow artifact root (run-scoped models, metrics, params)
+  mlflow_artifacts:

@@ -228,6 +228,50 @@ async def stream_events(websocket: WebSocket):
         pass
 
 
+@router.websocket("/training-log/{job_id}")
+async def stream_training_log(websocket: WebSocket, job_id: UUID):
+    """Phase 2.2 — live tail of training events for ``job_id`` (epoch / completed / failed)."""
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    role = payload.get("role")
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    # Tenant guard: only owners may tail the log
+    if role != UserRole.SUPERADMIN.value:
+        from app.db.session import AsyncSessionLocal
+        from app.models.ai_studio import TrainingJob
+        from sqlalchemy import select
+        async with AsyncSessionLocal() as db:
+            row = (await db.execute(select(TrainingJob).where(TrainingJob.id == job_id))).scalar_one_or_none()
+        if row is None or str(row.company_id) != str(company_id):
+            await websocket.close(code=4003, reason="forbidden")
+            return
+
+    await websocket.accept()
+    try:
+        redis_svc = RedisService(redis_client)
+        async for evt_data in redis_svc.subscribe_training_log():
+            try:
+                evt = json.loads(evt_data)
+                if str(evt.get("job_id")) != str(job_id):
+                    continue
+                await websocket.send_text(evt_data)
+            except WebSocketDisconnect:
+                break
+            except json.JSONDecodeError:
+                continue
+    except WebSocketDisconnect:
+        pass
+
+
 @router.websocket("/pipeline-status")
 async def stream_pipeline_status(websocket: WebSocket):
     """

@@ -224,11 +224,35 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'ai-studio/datasets/:id',
+        canActivate: [aiStudioFeatureGuard],
+        loadComponent: () =>
+          import('./features/ai-studio/datasets/dataset-detail.component').then(
+            (m) => m.DatasetDetailComponent
+          ),
+      },
+      {
+        path: 'ai-studio/datasets/:id/annotate/:imageIndex',
+        canActivate: [aiStudioFeatureGuard],
+        loadComponent: () =>
+          import('./features/ai-studio/datasets/annotation-editor.component').then(
+            (m) => m.AnnotationEditorComponent
+          ),
+      },
+      {
         path: 'ai-studio/training',
         canActivate: [aiStudioFeatureGuard],
         loadComponent: () =>
           import('./features/ai-studio/training/training-list.component').then(
             (m) => m.TrainingListComponent
+          ),
+      },
+      {
+        path: 'ai-studio/training/:id',
+        canActivate: [aiStudioFeatureGuard],
+        loadComponent: () =>
+          import('./features/ai-studio/training/training-detail.component').then(
+            (m) => m.TrainingDetailComponent
           ),
       },
     ],

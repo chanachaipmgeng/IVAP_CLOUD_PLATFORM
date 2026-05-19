@@ -14,6 +14,7 @@ import { DatasetResponse } from '../../../core/models';
 import { DatasetCreateDialogComponent } from './dataset-create-dialog.component';
 import { DatasetUploadDialogComponent } from './dataset-upload-dialog.component';
 import { DatasetZipUploadDialogComponent } from './dataset-zip-upload-dialog.component';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-dataset-list',
@@ -62,11 +63,34 @@ export class DatasetListComponent implements OnInit {
       .afterClosed().subscribe((result) => { if (result) this.loadDatasets(); });
   }
 
-  deleteDataset(id: string): void {
-    if (!confirm('Are you sure you want to delete this dataset?')) return;
-    this.studioService.deleteDataset(id).subscribe({
-      next: () => { this.toastr.success(this.translate.instant('TOAST.DATASET_DELETED'), this.translate.instant('TOAST.SUCCESS')); this.loadDatasets(); },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.DATASET_DELETE_FAIL'), this.translate.instant('TOAST.ERROR')),
-    });
+  deleteDataset(id: string, name?: string): void {
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('DATASETS.DELETE_TITLE'),
+      message: this.translate.instant('DATASETS.DELETE_MESSAGE', { name: name ?? '' }),
+      icon: 'delete_forever',
+      color: 'warn',
+      confirmKey: 'COMMON.DELETE',
+      cancelKey: 'COMMON.CANCEL',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.studioService.deleteDataset(id).subscribe({
+          next: () => {
+            this.toastr.success(
+              this.translate.instant('TOAST.DATASET_DELETED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+            this.loadDatasets();
+          },
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.DATASET_DELETE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
   }
 }

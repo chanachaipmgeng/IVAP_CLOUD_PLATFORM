@@ -3,7 +3,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  DatasetCreate, DatasetResponse, DatasetDetailResponse,
+  AnnotationResponse, AnnotationUpdateRequest, AutoLabelJobResponse,
+  DatasetCreate, DatasetResponse, DatasetDetailResponse, DatasetStatsResponse,
+  SaveToDatasetRequest, SaveToDatasetResponse,
   TrainingJobCreate, TrainingJobResponse, PlaygroundResult,
 } from '../models';
 
@@ -96,5 +98,70 @@ export class AIStudioService {
 
   cancelTrainingJob(id: string): Observable<TrainingJobResponse> {
     return this.http.post<TrainingJobResponse>(`${this.baseUrl}/train/${id}/cancel`, {});
+  }
+
+  // ── Phase 2.1: Annotation editor ───────────────────────────────────────
+  updateAnnotations(
+    imageId: string,
+    body: AnnotationUpdateRequest,
+  ): Observable<AnnotationResponse> {
+    return this.http.patch<AnnotationResponse>(
+      `${this.baseUrl}/dataset-images/${imageId}/annotations`,
+      body,
+    );
+  }
+
+  // ── Phase 2.7: Dataset health ──────────────────────────────────────────
+  getDatasetStats(datasetId: string): Observable<DatasetStatsResponse> {
+    return this.http.get<DatasetStatsResponse>(
+      `${this.baseUrl}/datasets/${datasetId}/stats`,
+    );
+  }
+
+  // ── Phase 3.8: Auto-label ──────────────────────────────────────────────
+  queueAutoLabel(
+    datasetId: string,
+    aiModelId: string,
+    confidenceThreshold = 0.35,
+  ): Observable<AutoLabelJobResponse> {
+    return this.http.post<AutoLabelJobResponse>(
+      `${this.baseUrl}/datasets/${datasetId}/auto-label`,
+      { ai_model_id: aiModelId, confidence_threshold: confidenceThreshold },
+    );
+  }
+
+  // ── Phase 2.2: Training Detail ─────────────────────────────────────────
+  getTrainingProgress(id: string): Observable<{
+    job_id: string;
+    progress?: number | null;
+    status?: string | null;
+    epoch?: number;
+    total_epochs?: number;
+  }> {
+    return this.http.get<{
+      job_id: string;
+      progress?: number | null;
+      status?: string | null;
+      epoch?: number;
+      total_epochs?: number;
+    }>(`${this.baseUrl}/train/${id}/progress`);
+  }
+
+  promoteTrainingJob(
+    id: string,
+    body: { name: string; model_type?: string; version?: string | null; set_active?: boolean },
+  ): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/train/${id}/promote`, body);
+  }
+
+  // ── Phase 2.6: Save-to-dataset shortcuts ───────────────────────────────
+  saveImageToDataset(
+    datasetId: string,
+    body: SaveToDatasetRequest,
+  ): Observable<SaveToDatasetResponse> {
+    return this.http.post<SaveToDatasetResponse>(
+      `${this.baseUrl}/datasets/${datasetId}/save-image`,
+      body,
+    );
   }
 }

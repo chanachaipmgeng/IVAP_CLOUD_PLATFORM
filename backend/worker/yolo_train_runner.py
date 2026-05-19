@@ -3,10 +3,89 @@
 """
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 from collections.abc import Callable
 from typing import Any
+
+logger = logging.getLogger(__name__)
+
+
+def _mlflow_enabled() -> bool:
+    """Phase 4.1 — opt-in MLflow logging gated by ``MLFLOW_TRACKING_URI``."""
+    return bool(os.environ.get("MLFLOW_TRACKING_URI"))
+
+
+def _open_mlflow_run(run_name: str, params: dict[str, Any]):
+    """Return a context manager that yields ``mlflow_run_id`` or ``None``.
+
+    Falls back to a no-op contextmanager when MLflow isn't installed or the
+    ``MLFLOW_TRACKING_URI`` env var is unset, so training keeps working in
+    environments without the optional dependency.
+    """
+    if not _mlflow_enabled():
+        from contextlib import nullcontext
+
+        return nullcontext(None)
+    try:
+        import mlflow  # type: ignore[import-not-found]
+    except ModuleNotFoundError:
+        logger.warning("MLFLOW_TRACKING_URI set but mlflow package unavailable; skipping tracking")
+        from contextlib import nullcontext
+
+        return nullcontext(None)
+
+    experiment = os.environ.get("MLFLOW_EXPERIMENT_NAME", "ivap-training")
+    try:
+        mlflow.set_experiment(experiment)
+        run = mlflow.start_run(run_name=run_name)
+    except Exception:
+        logger.exception("Failed to start MLflow run %s", run_name)
+        from contextlib import nullcontext
+
+        return nullcontext(None)
+
+    try:
+        mlflow.log_params({k: v for k, v in params.items() if isinstance(v, (str, int, float, bool))})
+    except Exception:
+        logger.exception("Failed to log MLflow params")
+
+    class _MlflowCtx:
+        def __init__(self, run_obj):
+            self._run = run_obj
+            self.run_id = run_obj.info.run_id if run_obj else None
+
+        def __enter__(self):
+            return self.run_id
+
+        def __exit__(self, exc_type, exc, tb):
+            try:
+                mlflow.end_run()
+            except Exception:
+                pass
+
+    return _MlflowCtx(run)
+
+
+def collect_runtime_versions() -> dict[str, str]:
+    """Phase 4.2 — capture runtime versions for reproducibility."""
+    info: dict[str, str] = {}
+    try:
+        import torch  # type: ignore[import-not-found]
+
+        info["torch_version"] = torch.__version__
+        info["cuda_version"] = getattr(torch.version, "cuda", "") or ""
+    except ModuleNotFoundError:
+        pass
+    try:
+        import ultralytics  # type: ignore[import-not-found]
+
+        info["ultralytics_version"] = getattr(ultralytics, "__version__", "unknown")
+    except ModuleNotFoundError:
+        pass
+    info["git_sha"] = os.environ.get("GIT_SHA", "")
+    return info
 
 # พารามิเตอร์ที่ส่งต่อไปยัง ultralytics YOLO.train() — whitelist เท่านั้น (กันส่งคีย์แปลกจาก API)
 _TRAIN_EXTRA_KEYS: frozenset[str] = frozenset(
@@ -94,6 +173,12 @@ def find_data_yaml(storage_root: str) -> str | None:
 
 
 def _metrics_to_jsonable(metrics_obj: Any) -> dict[str, float]:
+    """Flatten Ultralytics ``results_dict`` to plain floats.
+
+    Output is the top-level scalar metrics: ``mAP50``, ``mAP50-95``,
+    ``metrics/precision(B)``, ``metrics/recall(B)``, ``fitness``, etc.
+    For per-class breakdown and confusion matrix use ``extract_full_metrics``.
+    """
     raw = getattr(metrics_obj, "results_dict", None) if metrics_obj is not None else None
     if not isinstance(raw, dict):
         return {}
@@ -106,6 +191,81 @@ def _metrics_to_jsonable(metrics_obj: Any) -> dict[str, float]:
                 out[str(k)] = float(v.item())
             except Exception:
                 continue
+    return out
+
+
+def extract_full_metrics(metrics_obj: Any) -> dict[str, Any]:
+    """Return a richer dict: ``{metrics, per_class, confusion_matrix, class_names}``.
+
+    Phase 1.2 — call this on the result of ``model.val()`` to capture per-class
+    AP / precision / recall and confusion matrix in addition to overall mAP.
+    Safely returns empty fields when the metric object doesn't expose them.
+    """
+    out: dict[str, Any] = {
+        "metrics": _metrics_to_jsonable(metrics_obj),
+        "per_class": {},
+        "confusion_matrix": None,
+        "class_names": [],
+    }
+    if metrics_obj is None:
+        return out
+
+    # Class names → list[str]
+    names = getattr(metrics_obj, "names", None)
+    if isinstance(names, dict):
+        # Ultralytics returns {0: 'person', 1: 'car', ...}
+        try:
+            out["class_names"] = [str(names[i]) for i in sorted(names.keys())]
+        except Exception:
+            out["class_names"] = [str(v) for v in names.values()]
+    elif isinstance(names, (list, tuple)):
+        out["class_names"] = [str(v) for v in names]
+
+    # Per-class AP / P / R via results.box.maps (numpy array)
+    box = getattr(metrics_obj, "box", None)
+    if box is not None:
+        try:
+            maps = getattr(box, "maps", None)  # AP@0.5:0.95 per class
+            ap50_per_class = getattr(box, "ap50", None)  # legacy attribute names vary
+            p_per_class = getattr(box, "p", None)
+            r_per_class = getattr(box, "r", None)
+            class_indices = getattr(box, "ap_class_index", None)
+
+            def _at(arr, idx):
+                if arr is None:
+                    return None
+                try:
+                    return float(arr[idx])
+                except Exception:
+                    return None
+
+            for ci_local, class_idx in enumerate(class_indices if class_indices is not None else []):
+                try:
+                    name = out["class_names"][int(class_idx)] if class_idx < len(out["class_names"]) else f"class_{int(class_idx)}"
+                except Exception:
+                    name = f"class_{int(class_idx)}"
+                out["per_class"][name] = {
+                    "AP50": _at(ap50_per_class, ci_local),
+                    "AP50_95": _at(maps, ci_local) if maps is not None else None,
+                    "precision": _at(p_per_class, ci_local),
+                    "recall": _at(r_per_class, ci_local),
+                }
+        except Exception:
+            pass
+
+    # Confusion matrix
+    cm_obj = getattr(metrics_obj, "confusion_matrix", None)
+    if cm_obj is not None:
+        try:
+            mat = getattr(cm_obj, "matrix", None)
+            if mat is not None:
+                try:
+                    out["confusion_matrix"] = mat.astype(int).tolist()
+                except Exception:
+                    out["confusion_matrix"] = [[int(v) for v in row] for row in mat]
+        except Exception:
+            pass
+
     return out
 
 
@@ -156,19 +316,47 @@ def run_yolo_training_sync(
     if "workers" not in extras:
         extras["workers"] = 0
 
-    model.train(
-        data=data_yaml,
-        epochs=int(epochs),
-        batch=int(batch),
-        imgsz=int(imgsz),
-        device=device,
-        project=project,
-        name=run_name,
-        exist_ok=True,
-        verbose=True,
-        plots=False,
+    mlflow_params = {
+        "base_model": base_model,
+        "epochs": int(epochs),
+        "batch": int(batch),
+        "imgsz": int(imgsz),
+        "device": str(device),
         **extras,
-    )
+    }
+    mlflow_ctx = _open_mlflow_run(run_name, mlflow_params)
+
+    def _on_train_epoch_end_mlflow(trainer: Any) -> None:
+        if not _mlflow_enabled():
+            return
+        try:
+            import mlflow  # type: ignore[import-not-found]
+
+            metrics = getattr(trainer, "metrics", None)
+            if isinstance(metrics, dict):
+                step = int(getattr(trainer, "epoch", -1)) + 1
+                for k, v in metrics.items():
+                    if isinstance(v, (int, float)) and not isinstance(v, bool):
+                        mlflow.log_metric(str(k), float(v), step=step)
+        except Exception:
+            pass
+
+    model.add_callback("on_train_epoch_end", _on_train_epoch_end_mlflow)
+
+    with mlflow_ctx as mlflow_run_id:
+        model.train(
+            data=data_yaml,
+            epochs=int(epochs),
+            batch=int(batch),
+            imgsz=int(imgsz),
+            device=device,
+            project=project,
+            name=run_name,
+            exist_ok=True,
+            verbose=True,
+            plots=True,
+            **extras,
+        )
 
     trainer = getattr(model, "trainer", None)
     best_src: str | None = None
@@ -185,22 +373,111 @@ def run_yolo_training_sync(
     if not best_src or not os.path.isfile(best_src):
         raise RuntimeError("Training finished but best.pt / last.pt not found under run directory")
 
+    # Phase 1.2: keep per-class metrics + confusion matrix in addition to scalar mAP
     metrics: dict[str, float] = {}
+    full_metrics: dict[str, Any] = {"metrics": {}, "per_class": {}, "confusion_matrix": None, "class_names": []}
     try:
         val_metrics = model.val(
             data=data_yaml,
             split="val",
-            plots=False,
+            plots=True,  # Phase 1.5: keep PR / confusion matrix PNG artifacts
             verbose=False,
             device=device,
+            project=project,
+            name=f"{run_name}_val",
+            exist_ok=True,
         )
-        metrics = _metrics_to_jsonable(val_metrics)
+        full_metrics = extract_full_metrics(val_metrics)
+        metrics = full_metrics.get("metrics") or _metrics_to_jsonable(val_metrics)
     except Exception:
-        metrics = _metrics_to_jsonable(getattr(trainer, "metrics", None) if trainer else None)
+        fallback_obj = getattr(trainer, "metrics", None) if trainer else None
+        try:
+            full_metrics = extract_full_metrics(fallback_obj)
+        except Exception:
+            full_metrics = {"metrics": _metrics_to_jsonable(fallback_obj), "per_class": {}, "confusion_matrix": None, "class_names": []}
+        metrics = full_metrics.get("metrics") or {}
 
-    return os.path.abspath(best_src), metrics
+    out_metrics: dict[str, Any] = dict(metrics)
+    out_metrics["__per_class__"] = full_metrics.get("per_class") or {}
+    cm = full_metrics.get("confusion_matrix")
+    if cm is not None:
+        out_metrics["__confusion_matrix__"] = cm
+    if full_metrics.get("class_names"):
+        out_metrics["__class_names__"] = full_metrics["class_names"]
+
+    # Phase 4.1 — push run artifacts (results.csv, confusion_matrix.png, …) to MLflow.
+    if _mlflow_enabled():
+        try:
+            import mlflow  # type: ignore[import-not-found]
+
+            mlflow.log_metrics({k: v for k, v in metrics.items() if isinstance(v, (int, float))})
+            run_dir = os.path.join(project, run_name)
+            if os.path.isdir(run_dir):
+                mlflow.log_artifacts(run_dir, artifact_path="ultralytics")
+            mlflow.set_tag("training_run_name", run_name)
+        except Exception:
+            logger.exception("MLflow log_artifacts failed for %s", run_name)
+
+    return os.path.abspath(best_src), out_metrics
 
 
 def copy_weights_to_model_store(src_pt: str, dest_pt: str) -> None:
     os.makedirs(os.path.dirname(dest_pt) or ".", exist_ok=True)
     shutil.copy2(src_pt, dest_pt)
+
+
+def run_yolo_sweep_sync(
+    *,
+    data_yaml: str,
+    base_model: str,
+    search_space: dict[str, Any],
+    n_trials: int,
+    models_dir: str,
+    run_name: str,
+    device: str | int,
+    yolo_cache_dir: str,
+) -> dict[str, Any]:
+    """Phase 4.3 MVP — wrap Ultralytics ``model.tune()`` for HP search.
+
+    ``search_space`` mirrors Ultralytics' ``space`` argument; pass an empty
+    dict to use the library default. Returns a summary dict containing the
+    best hyperparameters and the path to the resulting weights, if any.
+    """
+    os.makedirs(yolo_cache_dir, exist_ok=True)
+    os.makedirs(models_dir, exist_ok=True)
+    from ultralytics import YOLO
+
+    data_yaml = os.path.abspath(data_yaml)
+    if not os.path.isfile(data_yaml):
+        raise FileNotFoundError(f"data.yaml not found: {data_yaml}")
+    project = os.path.join(models_dir, "_sweep_runs")
+    os.makedirs(project, exist_ok=True)
+
+    model = YOLO(base_model)
+    tune_kwargs: dict[str, Any] = {
+        "data": data_yaml,
+        "iterations": int(n_trials),
+        "device": device,
+        "project": project,
+        "name": run_name,
+        "exist_ok": True,
+        "plots": False,
+        "save": True,
+    }
+    if search_space:
+        tune_kwargs["space"] = search_space
+
+    result = model.tune(**tune_kwargs)
+
+    summary: dict[str, Any] = {
+        "iterations": int(n_trials),
+        "best_metrics": _metrics_to_jsonable(result) if result is not None else {},
+    }
+    best_dir = os.path.join(project, run_name)
+    best_weights = os.path.join(best_dir, "weights", "best.pt")
+    if os.path.isfile(best_weights):
+        summary["best_weights"] = os.path.abspath(best_weights)
+    csv = os.path.join(best_dir, "tune_results.csv")
+    if os.path.isfile(csv):
+        summary["results_csv"] = os.path.abspath(csv)
+    return summary

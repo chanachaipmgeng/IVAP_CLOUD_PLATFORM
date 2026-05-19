@@ -60,7 +60,11 @@
               <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(139,92,246,0.15);">
                 <mat-icon style="color: var(--accent-purple); font-size: 18px; width: 18px; height: 18px;">psychology</mat-icon>
               </div>
-              <span class="font-medium font-mono text-sm min-w-0 break-all" style="color: var(--text-primary);">{{ row.base_model }}</span>
+              <a
+                [routerLink]="['/app/ai-studio/training', row.id]"
+                class="font-medium font-mono text-sm min-w-0 break-all hover:underline"
+                style="color: var(--text-primary);"
+              >{{ row.base_model }} · {{ row.id.slice(0, 8) }}</a>
             </div>
           </td>
         </ng-container>

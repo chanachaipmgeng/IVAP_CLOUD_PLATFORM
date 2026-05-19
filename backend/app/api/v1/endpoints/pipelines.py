@@ -12,7 +12,7 @@ from app.schemas.vision_schema import (
     PipelineUpdate,
 )
 
-from app.services import vision_service
+from app.services import shadow_model_service, vision_service
 from app.services.redis_service import RedisService
 
 router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
@@ -179,6 +179,35 @@ async def stop_pipeline(
     return await vision_service.stop_pipeline(
         db, pipeline_id, _resolve(current_user, company_id), redis_svc
     )
+
+
+# ── Phase 4.4 — Shadow / A-B routes ────────────────────────────────────────
+
+
+@router.get("/{pipeline_id}/shadow-summary")
+async def shadow_summary(
+    pipeline_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+):
+    """Aggregate primary-vs-shadow comparison metrics for the pipeline."""
+    return await shadow_model_service.get_shadow_comparison_summary(
+        db, pipeline_id=pipeline_id
+    )
+
+
+@router.post("/{pipeline_id}/promote-shadow", response_model=PipelineResponse)
+async def promote_shadow(
+    pipeline_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """Promote the configured shadow model to be the new primary."""
+    pipeline = await shadow_model_service.promote_shadow_model(
+        db, pipeline_id=pipeline_id, company_id=_resolve(current_user, company_id)
+    )
+    return pipeline
 
 
 @router.delete("/{pipeline_id}", status_code=204)

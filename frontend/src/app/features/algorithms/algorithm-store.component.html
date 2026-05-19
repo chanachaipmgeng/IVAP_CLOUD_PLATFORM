@@ -75,6 +75,17 @@
             {{ algo.is_active ? 'Active' : 'Disabled' }}
           </span>
         </div>
+        <div class="mt-3 pt-3 border-t flex justify-end" style="border-color: var(--border-color);">
+          <button
+            mat-stroked-button
+            type="button"
+            class="!rounded-lg !min-h-8 !text-xs"
+            (click)="applyToPipeline(algo); $event.stopPropagation()"
+          >
+            <mat-icon class="!text-base">play_arrow</mat-icon>
+            {{ 'ALGORITHMS.APPLY_TO_PIPELINE' | translate }}
+          </button>
+        </div>
       </div>
     }
   </div>

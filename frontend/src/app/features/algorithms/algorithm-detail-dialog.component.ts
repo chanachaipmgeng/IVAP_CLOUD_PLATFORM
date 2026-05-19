@@ -1,15 +1,26 @@
 import { Component, inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { JsonPipe } from '@angular/common';
+import { Router } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AlgorithmDefinition } from '../../core/models';
+import { JsonSchemaFormComponent } from '../../shared/components/json-schema-form/json-schema-form.component';
 
 @Component({
   selector: 'app-algorithm-detail-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatChipsModule, JsonPipe],
+  imports: [
+    MatDialogModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    JsonPipe,
+    TranslateModule,
+    JsonSchemaFormComponent,
+  ],
   template: `
     <div class="p-2">
       <div class="flex items-center gap-4 mb-4">
@@ -43,7 +54,19 @@ import { AlgorithmDefinition } from '../../core/models';
             </div>
           }
 
-          @if (data.default_config) {
+          @if (data.config_schema) {
+            <div>
+              <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">
+                {{ 'JSON_SCHEMA_FORM.PREVIEW' | translate }}
+              </p>
+              <div class="p-3 rounded-lg cyber-border" style="background: rgba(0,0,0,0.25); border-color: rgba(6,182,212,0.15);">
+                <app-json-schema-form
+                  [schema]="data.config_schema"
+                  [value]="data.default_config ?? {}"
+                />
+              </div>
+            </div>
+          } @else if (data.default_config) {
             <div>
               <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">Default Configuration</p>
               <pre class="text-xs font-mono p-3 rounded-lg overflow-auto" style="background: var(--bg-input); color: var(--text-secondary);">{{ data.default_config | json }}</pre>
@@ -59,12 +82,35 @@ import { AlgorithmDefinition } from '../../core/models';
         </div>
       </mat-dialog-content>
 
-      <mat-dialog-actions align="end" class="mt-4">
-        <button mat-button mat-dialog-close style="color: var(--text-muted);">Close</button>
+      <mat-dialog-actions align="end" class="mt-4 !gap-2">
+        <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CLOSE' | translate }}</button>
+        <button
+          mat-flat-button
+          class="!rounded-xl"
+          (click)="applyToPipeline()"
+          style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
+        >
+          <mat-icon class="mr-1">play_arrow</mat-icon>
+          {{ 'ALGORITHMS.APPLY_TO_PIPELINE' | translate }}
+        </button>
       </mat-dialog-actions>
     </div>
   `,
 })
 export class AlgorithmDetailDialogComponent {
   data: AlgorithmDefinition = inject(MAT_DIALOG_DATA);
+  private dialogRef = inject(MatDialogRef<AlgorithmDetailDialogComponent>);
+  private router = inject(Router);
+
+  /**
+   * Phase 2.5 — Deep-link to ``/app/pipelines?prefill_algorithm=<code>``.
+   * ``pipeline-list`` watches the query param and opens ``PipelineDialog``
+   * with the cascade row pre-seeded for this algorithm.
+   */
+  applyToPipeline(): void {
+    void this.router.navigate(['/app/pipelines'], {
+      queryParams: { prefill_algorithm: this.data.code },
+    });
+    this.dialogRef.close();
+  }
 }

@@ -36,6 +36,8 @@ import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { PlaybackShortcutsDialogComponent } from './playback-shortcuts-dialog.component';
+import { AIStudioService } from '../../core/services/ai-studio.service';
+import { DatasetResponse } from '../../core/models';
 
 @Component({
   selector: 'app-playback',
@@ -89,6 +91,7 @@ export class PlaybackComponent implements OnInit {
   private eventService = inject(EventService);
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
+  private studio = inject(AIStudioService);
   private datePipe = inject(DatePipe);
   private translate = inject(TranslateService);
   private dialog = inject(MatDialog);
@@ -477,6 +480,61 @@ export class PlaybackComponent implements OnInit {
 
   private videoEl(): HTMLVideoElement | null {
     return this.videoSurface?.nativeVideo() ?? null;
+  }
+
+  /**
+   * Phase 2.6 — Save the **current frame** of the playback video as a
+   * training image. Captures via off-screen canvas → Blob → multipart upload
+   * to the dataset's ``/images`` endpoint. Requires the video element to be
+   * paused / available so ``drawImage`` has valid bitmap data.
+   */
+  saveCurrentFrameToDataset(): void {
+    const v = this.videoEl();
+    if (!v || v.videoWidth === 0 || v.videoHeight === 0) {
+      this.toastr.warning(this.translate.instant('PLAYBACK.SAVE_FRAME_NO_VIDEO'));
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = v.videoWidth;
+    canvas.height = v.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    try {
+      ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+    } catch {
+      this.toastr.warning(this.translate.instant('PLAYBACK.SAVE_FRAME_CORS'));
+      return;
+    }
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        this.toastr.error(this.translate.instant('PLAYBACK.SAVE_FRAME_FAIL'));
+        return;
+      }
+      // Frame is a client-side Blob — we can't reuse the shared dataset dialog
+      // (which posts a server-side path). Instead open a tiny picker (reuse
+      // the list-datasets call) and then ``uploadImages`` directly.
+      this.studio.listDatasets().subscribe({
+        next: (rows: DatasetResponse[]) => {
+          if (rows.length === 0) {
+            this.toastr.warning(this.translate.instant('PLAYBACK.SAVE_FRAME_NO_DATASET'));
+            return;
+          }
+          // For now: upload to the first dataset and toast — keep this UX
+          // simple. A proper picker dialog can be wired up in Phase 4.
+          const file = new File([blob], `playback_${Date.now()}.jpg`, { type: 'image/jpeg' });
+          this.studio.uploadImages(rows[0].id, [file]).subscribe({
+            next: () =>
+              this.toastr.success(
+                this.translate.instant('PLAYBACK.SAVE_FRAME_OK', { name: rows[0].name }),
+              ),
+            error: (err) =>
+              this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR')),
+          });
+        },
+        error: (err) =>
+          this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR')),
+      });
+    }, 'image/jpeg', 0.95);
   }
 
   onVideoTimeUpdate(): void {
