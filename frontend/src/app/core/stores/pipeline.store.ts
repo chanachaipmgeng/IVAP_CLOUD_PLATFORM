@@ -83,16 +83,16 @@ export const PipelineStore = signalStore(
         }));
       },
       upsert(p: PipelineResponse): void {
-        patchState(store, (s) => {
+        patchState(store, (s: PipelineState) => {
           const idx = s.items.findIndex((x) => x.id === p.id);
           const next = idx >= 0 ? s.items.map((x, i) => (i === idx ? p : x)) : [...s.items, p];
           return { items: next };
         });
       },
       remove(id: string): void {
-        patchState(store, (s) => {
+        patchState(store, (s: PipelineState) => {
           const { [id]: _drop, ...restHealth } = s.health;
-          return { items: s.items.filter((p) => p.id !== id), health: restHealth };
+          return { items: s.items.filter((p: PipelineResponse) => p.id !== id), health: restHealth };
         });
       },
       invalidate(): void {
