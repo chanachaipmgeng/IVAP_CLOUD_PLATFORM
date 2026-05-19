@@ -312,9 +312,33 @@ def run_yolo_training_sync(
     model.add_callback("on_train_epoch_end", _on_train_epoch_end)
 
     extras = {k: v for k, v in (train_extras or {}).items() if k in _TRAIN_EXTRA_KEYS}
-    # Docker /dev/shm มัก ~64MB — workers>0 + multiprocessing ใช้ shared memory มาก → Errno 28
+    # DataLoader worker processes — Ultralytics default is 8 but Docker's
+    # default /dev/shm (64MB) overflows with workers>0. The compose file
+    # bumps training-worker to shm_size=4gb so we can safely default to
+    # parallel loading; per-job override still possible via train_extras.
     if "workers" not in extras:
-        extras["workers"] = 0
+        try:
+            shm_total_bytes = os.statvfs("/dev/shm").f_blocks * os.statvfs("/dev/shm").f_frsize
+        except (OSError, AttributeError):
+            shm_total_bytes = 0
+        # Need ~512MB per worker for typical YOLO image batches.
+        if shm_total_bytes >= 4 * 1024 * 1024 * 1024:
+            extras["workers"] = 8
+        elif shm_total_bytes >= 1 * 1024 * 1024 * 1024:
+            extras["workers"] = 4
+        elif shm_total_bytes >= 256 * 1024 * 1024:
+            extras["workers"] = 2
+        else:
+            extras["workers"] = 0
+    # Cache decoded images in RAM between epochs to skip the per-epoch
+    # image decode bottleneck. Ultralytics auto-falls-back to 'disk' or
+    # off when RAM is insufficient, so the default is safe.
+    if "cache" not in extras:
+        extras["cache"] = "ram"
+    # AMP (mixed FP16/FP32) is on by default in Ultralytics but be explicit
+    # so the recorded mlflow params reflect what actually ran.
+    if "amp" not in extras:
+        extras["amp"] = True
 
     mlflow_params = {
         "base_model": base_model,
