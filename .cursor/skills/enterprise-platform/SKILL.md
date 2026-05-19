@@ -1,0 +1,144 @@
+---
+name: enterprise-platform
+description: Guides agents working on the IVAP Cloud Platform enterprise stack. Use when adding feature flags, building inference adapters, registering custom_logic algorithms, designing pipeline cascade rules, wiring MLflow / dataset versioning / shadow-model A/B, creating new Alembic migrations, or adding model_type entries. Surfaces the conventions established in the Phased Upgrade Plan (Phases 1-4) so new code follows the same patterns.
+---
+
+# IVAP Enterprise Platform Conventions
+
+This project is a multi-tenant CCTV analytics SaaS. Phases 1-4 of the
+Enterprise Phased Upgrade Plan established a small set of patterns that
+every new feature should follow. Stay inside these patterns unless you have
+a concrete reason not to — see [reference.md](reference.md) for the full
+phase-by-phase audit and migration map.
+
+## Quick start (do these first)
+
+1. **Multi-tenant**: Every new query MUST filter by `company_id` (or via
+   `cameras.company_id` JOIN). Superadmin endpoints accept a
+   `?company_id=` query param.
+2. **Feature flags live in env + `/system/features`**: Read the flag with
+   `_env_truthy("ENABLE_*")` server-side; surface it via the existing
+   `system_features` endpoint; the frontend reads it through
+   `SystemFeaturesService` and uses the cached signal to pick defaults.
+   Never hard-code a transport / backend choice in a component.
+3. **Worker plug-ins use registries, not `if/elif` switches**: Inference
+   model_types live in `worker/adapters/` (subclass `BaseInferenceAdapter`,
+   decorate with `@register_adapter("alias", ...)`). Behavior-on-detections
+   logic lives in `worker/custom_logic/` (decorate with
+   `@register_custom_logic("code", signature)`). The pipeline_runner
+   dispatches through `get_adapter_class()` / `evaluate(code, ...)`.
+4. **Frontend dropdowns come from the API, not constants**: model_type
+   `mat-select` reads from `ModelTypeService`; algorithm config forms render
+   from `algorithm.config_schema` via `JsonSchemaFormComponent`.
+
+## Common tasks
+
+### Add a new feature flag
+
+```python
+# backend/app/api/v1/endpoints/system_features.py
+class SystemFeaturesResponse(BaseModel):
+    my_new_flag: bool = False  # default OFF / safe
+
+def get_system_features() -> SystemFeaturesResponse:
+    return SystemFeaturesResponse(
+        my_new_flag=_env_truthy("ENABLE_MY_NEW_FLAG", "0"),
+        # ...existing fields...
+    )
+```
+
+```yaml
+# docker-compose.yml — add to BOTH api and worker env blocks
+api:
+  environment:
+    ENABLE_MY_NEW_FLAG: ${ENABLE_MY_NEW_FLAG:-0}
+worker:
+  environment:
+    ENABLE_MY_NEW_FLAG: ${ENABLE_MY_NEW_FLAG:-0}
+```
+
+```ts
+// frontend/src/app/core/services/system-features.service.ts
+export interface SystemFeatures {
+  my_new_flag: boolean;  // append + extend DEFAULT_FEATURES
+}
+```
+
+### Add a new inference model_type
+
+1. Create `backend/worker/adapters/<name>_adapter.py`:
+
+```python
+from worker.adapters.base import BaseInferenceAdapter, register_adapter
+
+@register_adapter(
+    "my_model", "my_model_alias",
+    descriptors=(AdapterDescriptor(code="my_model", label="My Model"),),
+)
+class MyModelAdapter(BaseInferenceAdapter):
+    def load(self, weights_path: str, config: dict) -> None: ...
+    def predict(self, frame: np.ndarray) -> list[Detection]: ...
+```
+
+2. Import it in `backend/worker/adapters/__init__.py` `ensure_adapters_loaded()`.
+3. No other change required — `pipeline_runner._load_single_model` calls
+   `get_adapter_class()`, `/model-types` endpoint reflects the new entry,
+   and the frontend `mat-select` populates on next reload.
+
+### Add a new custom_logic algorithm
+
+```python
+# backend/worker/custom_logic/builtin.py (or a new module imported by __init__)
+from worker.custom_logic.base import register_custom_logic, CustomLogicSignature
+
+@register_custom_logic(
+    "my_rule",
+    CustomLogicSignature(inputs=["bboxes"], state="my_rule"),
+)
+def my_rule(state, frame, detections, config) -> list[dict]:
+    """Return a list of trigger payloads when the rule fires."""
+```
+
+Then add an `AlgorithmDefinition` row (in `seed_algorithms.py` for
+project-wide algorithms) with `code="my_rule"` and a JSON Schema in
+`config_schema` so the UI renders the form automatically.
+
+### Write a new Alembic migration
+
+- Filename pattern: `NNN_<snake_case_summary>.py` where `NNN` is the next
+  integer after the current head (currently `020`). Verify with
+  `docker exec ai_vision-postgres-1 psql -U ai_vision_user -d ai_vision_db
+  -c "SELECT version_num FROM alembic_version;"`.
+- Use `down_revision = "<previous_id>"` not `"<previous_filename>"`.
+- For FK loops use `use_alter=True` (see `TrainingSweep.best_job_id`).
+- For columns that may already exist on legacy installs, wrap in a guard
+  using `op.get_bind().dialect.has_column(...)` — never assume a clean DB.
+
+### Add a "Save to dataset" entry point
+
+Reuse the existing `SaveToDatasetDialogComponent`. Open with
+`MatDialog.open(SaveToDatasetDialogComponent, { ...APP_DIALOG_DEFAULTS,
+data: { imageUrl, label, suggestedAnnotations } })`. The dialog calls
+`AIStudioService.saveImageToDataset` which posts to
+`POST /datasets/{id}/save-image`.
+
+## Anti-patterns
+
+- ❌ Hard-coding model_type strings in the frontend (use `ModelTypeService`).
+- ❌ `if model_type == 'yolov8': ... elif ...:` in the worker (use adapter
+  registry).
+- ❌ Hard-coding feature transport choices in components (use
+  `SystemFeaturesService`).
+- ❌ Adding a `dataset_id` FK without considering `dataset_version_id` —
+  any training-job-style table should reference the immutable version.
+- ❌ Skipping the `record_version_row` dual-write when updating
+  `AIModel.file_path` (Phase 3.7 expects every weight change to land in
+  `ai_model_versions` for rollback).
+- ❌ Tracking long-lived state in `pipeline_runner` module globals without
+  keying by `pipeline_id` (use `_CUSTOM_LOGIC_STATE`-style dicts).
+
+## Additional resources
+
+- `reference.md` — phase-by-phase summary, table inventory, and file map.
+- `.cursor/rules/enterprise-platform.mdc` — the always-on rule version of
+  the most critical conventions.
