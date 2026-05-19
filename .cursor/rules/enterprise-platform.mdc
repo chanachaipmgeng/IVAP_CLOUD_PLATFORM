@@ -1,0 +1,101 @@
+---
+description: Enforces Phase 1-4 conventions on the IVAP enterprise platform — feature flags via /system/features, worker plug-in registries (adapters + custom_logic), dataset/model versioning dual-write, and Alembic chain hygiene.
+alwaysApply: true
+---
+
+# Enterprise platform conventions
+
+## Feature flags
+
+- Read flags with `_env_truthy("ENABLE_*")` in Python; expose every new
+  flag in `app/api/v1/endpoints/system_features.py` (both the response
+  model AND the `get_system_features()` body).
+- Propagate the same env var to **both `api` and `worker`** blocks in
+  `docker-compose.yml` using `${ENABLE_*:-<safe_default>}`.
+- Frontend MUST read flags via `SystemFeaturesService` — never via
+  `environment.ts` constants — so the default UX matches the live deploy.
+
+```ts
+// ✅ Good — auto-pick from runtime
+this.systemFeatures.refresh().subscribe((feat) => {
+  if (feat.mediamtx_publish && this.streamMode() === 'websocket') {
+    this.streamMode.set('webrtc');
+  }
+});
+
+// ❌ Bad — hard-coded at build time
+streamMode = signal<'websocket' | 'webrtc'>('webrtc');
+```
+
+## Worker plug-ins (no `if/elif` switches)
+
+- New inference model_type → subclass `BaseInferenceAdapter` under
+  `backend/worker/adapters/` and decorate with
+  `@register_adapter("alias", descriptors=(...))`. Import in
+  `worker/adapters/__init__.py` `ensure_adapters_loaded()`.
+- New behavior algorithm → `@register_custom_logic("code", signature)`
+  under `backend/worker/custom_logic/`. Pair with an
+  `AlgorithmDefinition` row that carries a JSON Schema in `config_schema`
+  so the form renders automatically.
+- The pipeline_runner dispatches through `get_adapter_class()` and
+  `custom_logic.evaluate(code, ...)` — NEVER add a new `if model_type ==`
+  branch to `pipeline_runner` or `pipeline_ai_config`.
+
+## Dataset + model versioning dual-write
+
+- Any write that mutates `AIModel.file_path` MUST call
+  `ai_model_versioning.record_version_row(...)` so the change lands in
+  `ai_model_versions` (Phase 3.7 rollback depends on it).
+- Any new "training-job-like" table that references a dataset MUST add
+  `dataset_version_id` (FK to `dataset_versions`) — not just `dataset_id`.
+- New large uploads should land under `versions/v_<timestamp>/` and use
+  `_refresh_root_from_version` to mirror to the legacy root (Phase 3.6).
+
+## Multi-tenancy
+
+- Every query MUST filter by `company_id` (directly or via
+  `cameras.company_id` JOIN). Superadmin endpoints accept
+  `?company_id=` and use the `companyAdminGuard` or `tenantGuard` chain
+  on the frontend.
+
+## Alembic chain hygiene
+
+- The current head is **`020_camera_health`**. New migrations:
+  - Filename `NNN_<snake_case>.py` (next integer).
+  - `down_revision = "<previous_id>"` (the revision string, not filename).
+  - Use `use_alter=True` for FKs that close a cycle (precedent:
+    `TrainingSweep.best_job_id`).
+  - Guard column additions on legacy installs (`has_column(...)`).
+
+## Backend defaults
+
+- All endpoints are async + use `Depends(get_db)` for the session.
+- Use Pydantic v2 `Field(...)` with descriptive `description=` for OpenAPI.
+- Routes group by capability under `app/api/v1/endpoints/`, registered in
+  `app/api/v1/api.py`. Tag with the same prefix label as the existing
+  endpoints (e.g. `tags=["System"]`).
+
+## Frontend defaults
+
+- Standalone components with `signal()` / `computed()` only (no zone.js).
+- Use `@if` / `@for` / `@switch` instead of `*ngIf` / `*ngFor`.
+- Material dialogs go through `APP_DIALOG_DEFAULTS`.
+- Lists / dropdowns of model_type, dataset format, etc. come from API
+  services (e.g. `ModelTypeService`), not from frontend constants.
+
+## Testing
+
+- Add coverage for new feature flags in
+  `backend/tests/test_enterprise_phases.py` (one or two safe-default
+  assertions is enough — flag stays OFF + endpoint still works).
+- Tests run against in-memory SQLite, so model definitions must not rely
+  on Postgres-only features at import time.
+
+## Anti-patterns to reject
+
+- `if model_type == 'yolov8': ... elif ...:` in `pipeline_runner` or
+  `pipeline_ai_config`.
+- `window.confirm(...)` / `window.alert(...)` in any Angular component
+  (use `ConfirmDialogComponent`).
+- Hard-coding `apiUrl` or transport choices when a flag exists.
+- Writing AIModel weights without a sha256 + size dual-write.
