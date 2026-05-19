@@ -19,6 +19,7 @@ import { Subject, Subscription, bufferTime, filter } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { PipelineService } from '../../core/services/pipeline.service';
+import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { PipelineResponse } from '../../core/models';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
@@ -65,6 +66,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private destroyRef = inject(DestroyRef);
   private wsService = inject(WebSocketService);
   private pipelineService = inject(PipelineService);
+  private systemFeatures = inject(SystemFeaturesService);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
 
@@ -72,7 +74,12 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private eventSubject = new Subject<Record<string, unknown>>();
 
   isFullscreen = signal(false);
-  streamMode = signal<'websocket' | 'webrtc'>('webrtc'); // default to webrtc for Enterprise
+  /**
+   * Default to the always-available WebSocket transport. When
+   * ``ENABLE_MEDIAMTX_PUBLISH`` is on (reported by ``/system/features``)
+   * we promote the default to WebRTC once that snapshot loads.
+   */
+  streamMode = signal<'websocket' | 'webrtc'>('websocket');
 
   pipelineId = signal('');
   pipeline = signal<PipelineResponse | null>(null);
@@ -114,6 +121,14 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.document.addEventListener('fullscreenchange', () => {
       this.isFullscreen.set(!!this.document.fullscreenElement);
+    });
+
+    this.systemFeatures.refresh().subscribe((feat) => {
+      // Promote WebRTC only if the operator left the user on the default
+      // ('websocket') — never override an explicit toggle.
+      if (feat.mediamtx_publish && this.streamMode() === 'websocket') {
+        this.streamMode.set('webrtc');
+      }
     });
 
     this.eventSubject

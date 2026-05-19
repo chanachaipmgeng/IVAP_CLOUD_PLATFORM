@@ -15,6 +15,7 @@ from app.api.v1.endpoints import (
     pipelines,
     settings,
     superadmin,
+    system_features,
     users,
     websockets,
     worker_stats,
@@ -39,3 +40,4 @@ api_router.include_router(api_keys.router)
 api_router.include_router(websockets.router)
 api_router.include_router(drift_alerts.router)
 api_router.include_router(model_types.router)
+api_router.include_router(system_features.router)
