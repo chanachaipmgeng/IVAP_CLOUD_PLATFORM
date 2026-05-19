@@ -44,4 +44,11 @@
 ## เอกสารภาษาอังกฤษและกฎสำหรับผู้พัฒนา
 
 - [README.md](../README.md) ที่รากโปรเจ็กต์ — Quick start, ตาราง API/route แบบย่อ (EN); อ้างอิง **gap_analysis.md** สำหรับสถานะฟีเจอร์ล่าสุด
-- โฟลเดอร์ `.cursor/rules/` — มาตรฐานโค้ดและบริบทสำหรับ IDE/AI (**`project-overview.mdc`**, **`angular-frontend.mdc`**)
+- โฟลเดอร์ `.cursor/rules/` — มาตรฐานโค้ดและบริบทสำหรับ IDE/AI (อัปเดต Enterprise Architecture Gaps Closure ครบ):
+  - **`project-overview.mdc`** — สถาปัตยกรรมรวม + feature flags
+  - **`python-backend.mdc`** — services ใหม่ (`spatial_analytics_service`, `events_partition_maintenance`, `heatmap_mv_refresh`, `kafka_broker`, `clickhouse_client`)
+  - **`api-endpoints.mdc`** — endpoint + background tasks ใน lifespan
+  - **`database-models.mdc`** — migrations 008–010 + partition guidance
+  - **`ai-worker.mdc`** — `hw_video_capture`, `mediamtx_publisher`, `triton_client`, `kafka_publisher`
+  - **`angular-frontend.mdc`** — `@defer`, virtual scroll, NgRx SignalStore
+  - **`testing.mdc`** — `test_enterprise_phases.py` (13 tests) + ยอดรวม 193 pytest
