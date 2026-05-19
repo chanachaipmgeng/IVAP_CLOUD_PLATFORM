@@ -6,6 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.setting import CompanySetting
+from app.models.tenant import Company
 from app.models.user import User
 from app.models.vision import AIModel, Camera, Pipeline
 from app.services.redis_service import EVENT_CHANNEL
@@ -481,3 +482,136 @@ async def test_list_pipelines_status_filter_and_sort(
     assert r_sort.status_code == 200
     names = [row["camera_name"] for row in r_sort.json()["items"]]
     assert names == ["Alpha Cam", "Err Cam", "Zebra Cam"]
+
+
+@pytest.mark.asyncio
+async def test_shadow_summary_forbidden_for_other_company_pipeline(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    company_admin_user: User,
+    test_company,
+):
+    other_co = Company(
+        id=uuid4(),
+        name="Other Corp",
+        slug="other-corp",
+        description="",
+    )
+    primary_id = uuid4()
+    shadow_id = uuid4()
+    cam = Camera(
+        id=uuid4(),
+        company_id=other_co.id,
+        location_id=None,
+        name="Foreign Cam",
+        stream_url="rtsp://other/stream",
+        protocol="rtsp",
+    )
+    primary = AIModel(
+        id=primary_id,
+        company_id=other_co.id,
+        name="Primary",
+        model_type="yolov8",
+        file_path="/app/models_store/p.pt",
+        version="1",
+        config={},
+    )
+    shadow = AIModel(
+        id=shadow_id,
+        company_id=other_co.id,
+        name="Shadow",
+        model_type="yolov8",
+        file_path="/app/models_store/s.pt",
+        version="1",
+        config={},
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=primary_id,
+        shadow_model_id=shadow_id,
+        ai_config={},
+        status="stopped",
+        is_active=False,
+    )
+    db_session.add(other_co)
+    db_session.add(cam)
+    db_session.add(primary)
+    db_session.add(shadow)
+    db_session.add(pipe)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.get(
+        f"/api/v1/pipelines/{pipe.id}/shadow-summary",
+        headers=headers,
+    )
+    assert r.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_promote_shadow_forbidden_for_other_company_pipeline(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    company_admin_user: User,
+):
+    other_co = Company(
+        id=uuid4(),
+        name="Rival Corp",
+        slug="rival-corp",
+        description="",
+    )
+    primary_id = uuid4()
+    shadow_id = uuid4()
+    cam = Camera(
+        id=uuid4(),
+        company_id=other_co.id,
+        location_id=None,
+        name="Rival Cam",
+        stream_url="rtsp://rival/stream",
+        protocol="rtsp",
+    )
+    primary = AIModel(
+        id=primary_id,
+        company_id=other_co.id,
+        name="Primary",
+        model_type="yolov8",
+        file_path="/app/models_store/p2.pt",
+        version="1",
+        config={},
+    )
+    shadow = AIModel(
+        id=shadow_id,
+        company_id=other_co.id,
+        name="Shadow",
+        model_type="yolov8",
+        file_path="/app/models_store/s2.pt",
+        version="1",
+        config={},
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=primary_id,
+        shadow_model_id=shadow_id,
+        ai_config={},
+        status="stopped",
+        is_active=False,
+    )
+    db_session.add(other_co)
+    db_session.add(cam)
+    db_session.add(primary)
+    db_session.add(shadow)
+    db_session.add(pipe)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.post(
+        f"/api/v1/pipelines/{pipe.id}/promote-shadow",
+        headers=headers,
+    )
+    assert r.status_code == 403
+
+    await db_session.refresh(pipe)
+    assert pipe.model_id == primary_id
+    assert pipe.shadow_model_id == shadow_id
