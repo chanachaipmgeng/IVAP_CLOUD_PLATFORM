@@ -32,6 +32,21 @@
 | `CURRENT_USER_CACHE_TTL_SECONDS` | `120` | อายุแคช Redis **`ai_vision:current_user:{user_id}`** ที่ใช้ลดการอ่าน `users` ซ้ำใน **`get_current_user`** |
 | `DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS` | `30` | อายุแคช Redis คีย์ prefix **`ai_vision:dashboard_agg:`** สำหรับ **`GET /dashboard/aggregates`** — คีย์รวมพารามิเตอร์ตัวกรองและ **`heatmap_timezone`** (ดังนั้นเปลี่ยนโซนแล้วไม่ชนแคชของโซนเดิม) |
 | `MODELS_STORE_DIR` | (ว่าง = ใช้ค่าเริ่มใน `model_files`) | โฟลเดอร์เก็บไฟล์น้ำหนักบนเครื่อง — ใช้ในเทสและอัปโหลด; ให้สอดคล้อง **`MODELS_DIR`** ของ worker (`/app/models_store` ใน Compose) |
+| `SPATIAL_HEATMAP_CACHE_TTL_SECONDS` | `60` | TTL Redis cache (prefix `ai_vision:spatial_analytics:`) สำหรับ **`GET /dashboard/spatial-heatmap`** + **`/dwell-time`**; `0` = ปิด |
+| `ENABLE_EVENTS_PARTITION_MAINTENANCE` | `1` | เปิด/ปิด background task `events_partition_maintenance` (สร้าง partition รายเดือนล่วงหน้า) |
+| `EVENTS_PARTITION_CHECK_INTERVAL_SECONDS` | `21600` (6 ชม.) | คาบเช็ค partition |
+| `EVENTS_PARTITION_LOOKAHEAD_MONTHS` | `3` | จำนวนเดือนล่วงหน้าที่สร้าง partition |
+| `ENABLE_HEATMAP_MV_REFRESH` | `1` | เปิด/ปิด background task `heatmap_mv_refresh` (`REFRESH MATERIALIZED VIEW CONCURRENTLY`) |
+| `HEATMAP_MV_REFRESH_INTERVAL_SECONDS` | `300` | คาบรีเฟรช MV `events_heatmap_daily` |
+| `ENABLE_KAFKA_BROKER` | `0` | เปิด aiokafka producer/consumer (mirror events ไป Kafka topics) |
+| `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` | host:port ของ Kafka cluster |
+| `KAFKA_TOPIC_EVENTS` | `ai_vision.events` | Topic สำหรับ events |
+| `KAFKA_TOPIC_PIPELINE_STATUS` | `ai_vision.pipeline_status` | Topic สำหรับ pipeline status |
+| `KAFKA_TOPIC_EVENTS_DLQ` | `ai_vision.events_dlq` | DLQ topic |
+| `ENABLE_CLICKHOUSE_ANALYTICS` | `0` | เปิด ClickHouse client + route heatmap range > 7 วันไป ClickHouse |
+| `CLICKHOUSE_URL` | `http://clickhouse:8123` | URL ClickHouse HTTP |
+| `CLICKHOUSE_DATABASE` | `ai_vision` | ฐานข้อมูล ClickHouse |
+| `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | (ว่าง) | credentials (default user) |
 
 ---
 
@@ -52,6 +67,16 @@
 | `MODELS_DIR` | `/app/models_store` | ที่เก็บไฟล์โมเดล |
 | `DATASETS_DIR` | `/app/datasets` | ต้องตรงกับ API — อ่านชุดข้อมูลเทรนจากดิสก์ (path ใน DB ใต้โฟลเดอร์นี้) |
 | `WORKER_DEVICE` | `cuda:0` | `cpu` หรือ `cuda:0` — Compose override ใน `docker-compose.worker-cpu.yml` |
+| `ENABLE_HW_DECODE` | `0` | เปิด PyAV + NVDEC ใน `hw_video_capture.open_capture()` (RTSP/RTMP); fallback OpenCV เมื่อ HW ไม่พร้อม |
+| `HW_DECODE_DEVICE` | `cuda` | อุปกรณ์ที่ใช้กับ PyAV hwaccel (`cuda` / `cpu`) |
+| `ENABLE_MEDIAMTX_PUBLISH` | `0` | Worker push annotated frame ผ่าน `ffmpeg` ไปยัง MediaMTX RTSP (`mediamtx_publisher`) |
+| `MEDIAMTX_RTSP_URL` | `rtsp://mediamtx:8554` | Base URL ของ MediaMTX RTSP server |
+| `MEDIAMTX_ENCODER` | `auto` | `auto` = ลอง `h264_nvenc` ก่อน, fallback `libx264 -preset ultrafast`; ค่าอื่น = บังคับ encoder นั้น |
+| `MEDIAMTX_BITRATE` | `2500k` | บิตเรตที่ตั้งให้ ffmpeg |
+| `INFERENCE_BACKEND` | `local` | `triton` = ส่ง YOLO ไป Triton gRPC; fallback `local` เมื่อ Triton ติดต่อไม่ได้ |
+| `TRITON_URL` | `triton:8001` | host:port ของ Triton gRPC |
+| `ENABLE_KAFKA_BROKER` | `0` | เปิด `kafka_publisher` mirror payload ไปยัง Kafka |
+| `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` | (เหมือนฝั่ง API) |
 
 ---
 
@@ -98,23 +123,41 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 | `ai_vision:worker_heartbeat:{worker_id}` | heartbeat worker |
 | `ai_vision:current_user:{user_id}` | แคชข้อมูลผู้ใช้สำหรับ **`get_current_user`** — ล้างเมื่อแก้ผู้ใช้ (`invalidate_cached_user`) |
 | `ai_vision:dashboard_agg:*` | แคชผลรวม **`/dashboard/aggregates`** (พารามิเตอร์กรอง + ช่วงวัน) |
+| `ai_vision:spatial_analytics:*` | แคชผล **`/dashboard/spatial-heatmap`** + **`/dwell-time`** (key = sha1 ของพารามิเตอร์, TTL `SPATIAL_HEATMAP_CACHE_TTL_SECONDS`) |
 
 แคช HTTP (fastapi-cache2) ใช้ Redis backend ตามการตั้งค่าในแอป
 
 ---
 
-## 6. Docker Compose — พอร์ตบริการ (ค่าเริ่มต้น)
+## 6. Kafka topics (เมื่อ `ENABLE_KAFKA_BROKER=1`)
 
-| บริการ | พอร์ตโฮสต์ |
-|--------|------------|
-| frontend | 4200 → 80 |
-| api | 8000 |
-| postgres | 5432 |
-| redis | 6379 |
-| prometheus | 9090 |
-| grafana | 3000 |
+| Topic | ใช้กับ |
+|-------|--------|
+| `ai_vision.events` | Worker `kafka_publisher.publish_event()` mirror payload จาก Redis pub/sub; API `event_consumer.consume_events_kafka()` consume (group_id `event_consumer_kafka`) เพื่อ persist + notify |
+| `ai_vision.pipeline_status` | Status messages (queued/starting/running/error/stopped/PIPELINE_HEALTH_DEGRADED) |
+| `ai_vision.events_dlq` | Dead letter queue — มีไว้สำหรับ payload ที่ persist ไม่สำเร็จ |
 
-**Grafana:** ใน compose ใช้ `${GRAFANA_PASSWORD:-admin}` — ตั้งค่าใน `.env` ที่ root
+ClickHouse `events_kafka` (Kafka engine table) subscribe topic `ai_vision.events` → MV → `events_olap` (ReplacingMergeTree) → `events_heatmap_daily` (AggregatingMergeTree)
+
+---
+
+## 7. Docker Compose — พอร์ตบริการ (ค่าเริ่มต้น)
+
+| บริการ | พอร์ตโฮสต์ | หมวด |
+|--------|------------|------|
+| frontend | 4200 → 80 | Core |
+| api | 8000 | Core |
+| postgres | 5432 | Core |
+| pgbouncer | (internal alias `pgbouncer:5432`) | Core |
+| redis | 6379 | Core |
+| mediamtx | 8554 (RTSP) / 8889 (WebRTC/WHEP) | Core |
+| prometheus | 9090 | Core |
+| grafana | 3000 | Core |
+| triton | 8001 (gRPC) / 8000 (HTTP) | Optional |
+| kafka | 9092 | Optional |
+| clickhouse | 8123 (HTTP) / 9000 (native) | Optional |
+
+**Grafana:** ใน compose ใช้ `${GRAFANA_PASSWORD:-admin}` — ตั้งค่าใน `.env` ที่ root. **PgBouncer:** อยู่ใน internal network ไม่ expose ไปโฮสต์
 
 ### Docker Compose — Secrets (ตัวแปรใหม่ใน `.env` ที่ root)
 
@@ -128,18 +171,21 @@ Superadmin จัดการ flags ผ่าน API: `GET/PUT /api/v1/superadmi
 
 ---
 
-## 7. Volumes ที่สำคัญ
+## 8. Volumes ที่สำคัญ
 
 | Volume | ใช้กับ |
 |--------|--------|
 | `pgdata` | ข้อมูล PostgreSQL |
 | `redisdata` | ข้อมูล Redis |
 | (bind mount) | **`./models` → `/app/models_store`** บน **worker** และ **training-worker** — ไฟล์ `.pt` บนโฮสต์ (ไม่ใช่ named volume `ai_models`) |
+| (bind mount) | **`./triton/model_repository` → `/models`** บน **`triton`** (ONNX + `config.pbtxt`) — สร้างด้วย `python -m scripts.export_to_triton` |
 | `snapshots`, `clips` | ภาพและคลิปจากอีเวนต์ |
 | `datasets` | ชุดภาพ AI Studio |
 | `playground` | ไฟล์ Playground — **api** (เขียน pending + เสิร์ฟ `/playground/*`) และ **worker** (อ่าน pending + เขียนรูปผล) ต้อง mount **ชุดเดียวกัน** |
 | `floor_plans` | รูปแผนชั้น E-Map (`POST /locations/{id}/floor-plan`) |
 | `camera_streams` | ไฟล์วิดีโอที่อัปโหลดสำหรับกล้องแบบ `protocol=file` (แชร์ API + Worker) |
+| `kafka_data` | KRaft metadata + log segments (เมื่อเปิด Kafka) |
+| `clickhouse_data` | ข้อมูล ClickHouse OLAP (เมื่อเปิด) |
 | `prometheusdata`, `grafanadata` | monitoring |
 
 เอกสารที่เกี่ยวข้อง: [การติดตั้งและดีพลอย.md](./การติดตั้งและดีพลอย.md) · [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md)

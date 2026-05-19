@@ -12,6 +12,7 @@ class WorkerSettings(BaseSettings):
 
     DEFAULT_CONFIDENCE_THRESHOLD: float = 0.5
     DEFAULT_NMS_THRESHOLD: float = 0.4
+    DATA_RETENTION_DAYS: int = 30
 
     MODELS_DIR: str = "/app/models_store"
     # ต้องตรงกับ API (`dataset_service`) และ volume Compose `datasets:/app/datasets`

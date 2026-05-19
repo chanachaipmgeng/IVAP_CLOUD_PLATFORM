@@ -157,6 +157,7 @@ async def events_by_status(
 @router.get("/spatial-heatmap")
 async def get_spatial_heatmap(
     db: DBSession,
+    redis: RedisClient,
     current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
@@ -174,12 +175,14 @@ async def get_spatial_heatmap(
         pipeline_id=pipeline_id,
         camera_id=camera_id,
         grid_size=grid_size,
+        redis=redis,
     )
 
 
 @router.get("/dwell-time")
 async def get_dwell_time(
     db: DBSession,
+    redis: RedisClient,
     current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
     start_date: datetime | None = Query(default=None),
@@ -195,4 +198,5 @@ async def get_dwell_time(
         end_date=end_date,
         pipeline_id=pipeline_id,
         camera_id=camera_id,
+        redis=redis,
     )

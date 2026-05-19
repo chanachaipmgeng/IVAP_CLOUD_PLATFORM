@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     # TTL แคช Redis ของ GET /dashboard/aggregates (0 = ปิด)
     DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS: int = 30
 
+    # TTL แคช Redis ของ GET /dashboard/spatial-heatmap และ /dwell-time (0 = ปิด)
+    # Spatial heatmap ใช้ jsonb_array_elements ซึ่งหนัก จึงห่อด้วยแคชสั้น 60 วินาที
+    SPATIAL_HEATMAP_CACHE_TTL_SECONDS: int = 60
+
     CORS_ORIGINS: list[str] = [
         "http://localhost:4200",
         "http://localhost:4201",

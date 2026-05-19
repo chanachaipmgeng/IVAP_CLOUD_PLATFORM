@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { browserIngestPath, parseBrowserFeedId } from '../../core/utils/browser-feed';
@@ -27,6 +28,7 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
     MatSelectModule,
     MatButtonModule,
     MatIconModule,
+    MatSlideToggleModule,
     TranslateModule,
     CameraStreamPreviewComponent,
   ],
@@ -78,6 +80,12 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
           }
         </mat-form-field>
 
+        @if (form.get('protocol')?.value === 'http') {
+          <mat-slide-toggle formControlName="force_hls" class="mb-2" color="primary">
+            Force HLS Mode (hls.js)
+          </mat-slide-toggle>
+        }
+
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Location</label>
         <mat-form-field appearance="outline">
           <mat-select formControlName="location_id" placeholder="Select location">
@@ -120,6 +128,7 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
           [streamUrl]="previewStream()"
           [protocol]="previewProtocol()"
           [companyId]="companyIdForPreview()"
+          [forceHls]="form.get('force_hls')?.value ?? false"
         />
       }
     </mat-dialog-content>
@@ -158,6 +167,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     description: [this.data?.description ?? ''],
     map_pos_x: [this.data?.map_pos_x ?? null],
     map_pos_y: [this.data?.map_pos_y ?? null],
+    force_hls: [this.data?.force_hls ?? false],
   });
 
   ngOnInit(): void {
@@ -290,12 +300,14 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
           location_id: raw.location_id ?? undefined, description: raw.description,
           map_pos_x: mapX !== undefined && !Number.isNaN(mapX) ? mapX : null,
           map_pos_y: mapY !== undefined && !Number.isNaN(mapY) ? mapY : null,
+          force_hls: raw.force_hls,
         })
       : this.cameraService.create({
           name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
           company_id: companyId, location_id: raw.location_id ?? undefined, description: raw.description,
           ...(mapX !== undefined && !Number.isNaN(mapX) ? { map_pos_x: mapX } : {}),
           ...(mapY !== undefined && !Number.isNaN(mapY) ? { map_pos_y: mapY } : {}),
+          force_hls: raw.force_hls,
         });
 
     obs.subscribe({

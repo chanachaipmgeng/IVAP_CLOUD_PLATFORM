@@ -101,6 +101,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
             [html5Muted]="true"
             [html5Controls]="!embedInCard()"
             [html5Preload]="'auto'"
+            [html5HlsMode]="forceHls() ? 'force' : 'auto'"
             [html5HostClass]="'absolute inset-0 w-full h-full min-h-0 flex items-stretch justify-stretch'"
             [html5VideoClass]="
               embedInCard() ? 'w-full h-full min-h-0 object-cover bg-black' : 'w-full h-full min-h-0 object-contain bg-black'
@@ -201,6 +202,7 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   streamUrl = input<string>('');
   protocol = input<string>('rtsp');
   companyId = input<string | undefined>(undefined);
+  forceHls = input(false);
   sectionTitle = input<string>('ทดสอบการเชื่อมต่อและพรีวิว');
   autoStartPreview = input(false);
   /** ใช้บนการ์ดที่มี cyber-border อยู่แล้ว — ตัดกรอบ/พื้นหลังชั้นนอกซ้ำ */

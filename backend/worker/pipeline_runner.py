@@ -36,6 +36,8 @@ from worker.utils import (
     write_clip,
 )
 from worker.inference_batcher import global_batcher
+from worker.mediamtx_publisher import MediaMTXPublisher, is_publish_enabled as is_mediamtx_publish_enabled
+from worker import kafka_publisher
 
 logger = logging.getLogger(__name__)
 
@@ -82,23 +84,16 @@ def _event_media_flags(ai_config: dict[str, Any]) -> tuple[bool, bool]:
     )
 
 
-def open_video_capture(stream_url: str, protocol: str | None) -> cv2.VideoCapture:
+def open_video_capture(stream_url: str, protocol: str | None):
     """Open RTSP/HTTP/file-like sources; ``protocol=file`` uses a path visible in the worker
-    (typically under ``CAMERA_STREAMS_DIR`` / shared ``camera_streams`` volume with the API)."""
-    proto = (protocol or "rtsp").lower()
-    if proto == "file" or (stream_url.startswith("/") and os.path.isfile(stream_url)):
-        cap = cv2.VideoCapture(stream_url, cv2.CAP_FFMPEG)
-        if not cap.isOpened():
-            cap.release()
-            cap = cv2.VideoCapture(stream_url)
-        return cap
-    if stream_url.startswith(("http://", "https://", "rtsp://")):
-        cap = cv2.VideoCapture(stream_url, cv2.CAP_FFMPEG)
-        if not cap.isOpened():
-            cap.release()
-            cap = cv2.VideoCapture(stream_url)
-        return cap
-    return cv2.VideoCapture(stream_url)
+    (typically under ``CAMERA_STREAMS_DIR`` / shared ``camera_streams`` volume with the API).
+
+    เมื่อ ``ENABLE_HW_DECODE=1`` จะลอง PyAV+NVDEC ก่อน (Phase 3 plan) แล้ว fallback
+    มาที่ OpenCV เดิม. คืน object ที่มี ``isOpened()`` / ``read()`` / ``release()`` /
+    ``set()`` เหมือน ``cv2.VideoCapture`` (สำหรับ HW decode จะเป็น wrapper PyAV).
+    """
+    from worker.hw_video_capture import open_capture
+    return open_capture(stream_url, protocol)
 
 
 def _sync_open_capture_prime(
@@ -345,6 +340,8 @@ async def run_pipeline(
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
             await redis_client.publish(EVENT_CHANNEL, json.dumps(ev))
+            # Phase 5: mirror to Kafka pipeline_status topic (no-op when disabled)
+            await kafka_publisher.publish_pipeline_status(ev)
         except Exception as e:
             logger.error("Failed to publish %s event: %s", status_str, e)
 
@@ -384,6 +381,26 @@ async def run_pipeline(
     frame_count = 0
     # เมื่อ fatal error — อย่า publish PIPELINE_STOPPED ใน finally (จะทับสถานะ error ใน UI/DB sync)
     skip_final_stop_publish = False
+
+    # MediaMTX RTSP publisher — เปิดเมื่อ ENABLE_MEDIAMTX_PUBLISH=1 (Phase 3 plan)
+    # publisher จะถูก lazy-init ครั้งแรกที่ได้ขนาดเฟรมจริง (browser/RTSP ขนาดต่างกัน)
+    mediamtx_publisher: MediaMTXPublisher | None = None
+    mediamtx_enabled = is_mediamtx_publish_enabled()
+
+    def _ensure_mediamtx_publisher(sample: np.ndarray) -> None:
+        nonlocal mediamtx_publisher
+        if not mediamtx_enabled or mediamtx_publisher is not None:
+            return
+        try:
+            h, w = sample.shape[:2]
+            mediamtx_publisher = MediaMTXPublisher(
+                pipeline_id=pipeline_id, width=w, height=h, fps=float(target_fps),
+            )
+            if not mediamtx_publisher.start():
+                mediamtx_publisher = None
+        except Exception:
+            logger.exception("Failed to start MediaMTX publisher (pipeline=%s)", pipeline_id)
+            mediamtx_publisher = None
 
     async def _heartbeat_periodic() -> None:
         """Refresh Redis key even when no frames publish (browser idle, RTSP reconnect, FPS skip)."""
@@ -481,6 +498,10 @@ async def run_pipeline(
                         clip_buffer.push(annotated.copy())
 
                     await redis_client.publish(stream_channel, frame_bytes)
+                    if mediamtx_enabled:
+                        _ensure_mediamtx_publisher(annotated)
+                        if mediamtx_publisher is not None:
+                            mediamtx_publisher.write_frame(annotated)
                     frame_count += 1
 
                     if ran_ai and should_trigger_event(last_detections, ai_config):
@@ -590,6 +611,8 @@ async def run_pipeline(
                         await redis_client.publish(
                             EVENT_CHANNEL, json.dumps(event_payload)
                         )
+                        # Phase 5: mirror to Kafka events topic — when ENABLE_KAFKA_BROKER=1
+                        await kafka_publisher.publish_event(event_payload)
 
                     await asyncio.sleep(0)
         else:
@@ -705,6 +728,10 @@ async def run_pipeline(
                         clip_buffer.push(annotated.copy())
 
                     await redis_client.publish(stream_channel, frame_bytes)
+                    if mediamtx_enabled:
+                        _ensure_mediamtx_publisher(annotated)
+                        if mediamtx_publisher is not None:
+                            mediamtx_publisher.write_frame(annotated)
                     frame_count += 1
 
                     if ran_ai and should_trigger_event(last_detections, ai_config):
@@ -814,6 +841,8 @@ async def run_pipeline(
                         await redis_client.publish(
                             EVENT_CHANNEL, json.dumps(event_payload)
                         )
+                        # Phase 5: mirror to Kafka events topic — when ENABLE_KAFKA_BROKER=1
+                        await kafka_publisher.publish_event(event_payload)
 
                     await asyncio.sleep(0)
 
@@ -830,6 +859,11 @@ async def run_pipeline(
                 await hb_task
         if cap is not None and cap.isOpened():
             cap.release()
+        if mediamtx_publisher is not None:
+            try:
+                mediamtx_publisher.stop()
+            except Exception:
+                logger.exception("MediaMTX publisher cleanup failed (pipeline=%s)", pipeline_id)
         if loaded_models is not None:
             for entry in loaded_models.values():
                 rel = entry.get("_release")

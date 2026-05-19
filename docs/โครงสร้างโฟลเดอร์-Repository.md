@@ -8,13 +8,15 @@
 
 | ไฟล์ | หน้าที่ |
 |------|--------|
-| `docker-compose.yml` | Full stack + GPU worker + training-worker + healthchecks + env var secrets |
+| `docker-compose.yml` | Full stack + GPU worker + training-worker + **`pgbouncer` + `mediamtx`** + optional services (**`triton`, `kafka`, `clickhouse`**) + healthchecks + env var secrets |
 | `docker-compose.worker-cpu.yml` | Override **worker + training-worker** เป็น CPU |
-| `.env.example` | ตัวอย่าง environment variables สำหรับ production |
+| `.env.example` | ตัวอย่าง environment variables สำหรับ production (รวม feature flags ทั้งหมด) |
 | `.github/workflows/ci.yml` | CI pipeline: lint → test → build Docker images |
 | `scripts/backup.sh` | Backup database + media volumes |
 | `scripts/restore.sh` | Restore from backup |
 | `prometheus/prometheus.yml` | กำหนด scrape targets |
+| **`triton/model_repository/`** | Triton model repository — `yolov8/config.pbtxt`, `insightface/config.pbtxt`, + README. ใช้ `scripts/export_to_triton.py` สร้าง ONNX |
+| **`clickhouse/init.sql`** | Schema bootstrap — `events_olap` (ReplacingMergeTree) + `events_kafka` (Kafka Engine) + MV `events_kafka_mv` + AggregatingMergeTree `events_heatmap_daily` |
 
 ---
 
@@ -26,8 +28,9 @@
 | `nginx.conf` | SPA + proxy API/WS |
 | `.postcssrc.json` | Tailwind v4 PostCSS |
 | `src/app/` | แอปหลัก (core, layouts, features, shared) — superadmin: `audit-logs/`, `feature-flags/`; settings: `api-key-created-dialog` |
+| **`src/app/core/stores/`** | **NgRx SignalStore** — `alarm.store.ts`, `company.store.ts`, `pipeline.store.ts` (ใช้ `@ngrx/signals`) |
 | `src/tailwind.css` | `@import "tailwindcss"` |
-| `src/assets/i18n/` | `en.json`, `th.json` |
+| `src/assets/i18n/` | `en.json`, `th.json` — รวม `VIDEO_WALL.LOADING_SLOT` สำหรับ `@defer` placeholder |
 
 ---
 
@@ -35,20 +38,20 @@
 
 | รายการ | หมายเหตุ |
 |--------|----------|
-| `app/main.py` | FastAPI entry, lifespan, health, metrics |
+| `app/main.py` | FastAPI entry, lifespan, health, metrics; lifespan spawn `event_consumer`, `events_partition_maintenance`, `heatmap_mv_refresh`, optional Kafka consumer |
 | `app/api/v1/` | router รวม + `endpoints/*.py` (15 routers) |
-| `app/services/` | ธุรกิจ 20+ modules (redis, event_consumer, embedding, ai_studio, audit, api_key, …) |
+| `app/services/` | ธุรกิจ 22+ modules (redis, event_consumer, embedding, ai_studio, audit, api_key, dashboard, **`spatial_analytics_service`**, **`events_partition_maintenance`**, **`heatmap_mv_refresh`**, **`kafka_broker`**, **`clickhouse_client`**, …) |
 | `app/models/` | SQLAlchemy ORM |
 | `app/schemas/` | Pydantic |
 | `app/middlewares/` | logging, security, request id, … |
-| `alembic/` | migration |
-| `scripts/` | seed, seed_mockup, seed_algorithms |
-| `tests/` | pytest (**108** tests, หลายไฟล์ `test_*.py`) |
-| `worker/` | inference + training + `pipeline_runner` (รวม **`protocol=browser`** ingest loop), `face_matcher`, `app.utils.browser_feed` (import จาก worker) |
+| `alembic/` | migration — ล่าสุด `008` (GIN payload), `009` (events partition), `010` (events_heatmap_daily MV) |
+| `scripts/` | seed, seed_mockup, seed_algorithms, **`export_to_triton.py`** (สร้าง ONNX ลง `triton/model_repository/`) |
+| `tests/` | pytest (**193** tests รวม `test_enterprise_phases.py` ครอบคลุม Phase 1-6) |
+| `worker/` | inference + training + `pipeline_runner` (รวม **`protocol=browser`** ingest loop, MediaMTX publish, Kafka mirror), `face_matcher`, **`hw_video_capture`** (PyAV+NVDEC/OpenCV), **`mediamtx_publisher`** (ffmpeg/nvenc), **`triton_client`** (gRPC), **`kafka_publisher`** (aiokafka), `inference_batcher`, `app.utils.browser_feed` (import จาก worker) |
 | `models/` (ราก repo) | น้ำหนัก `.pt` — mount เข้า worker เป็น **`/app/models_store`**; seed mockup ลงทะเบียนเฉพาะไฟล์ที่มีจริง |
 | `Dockerfile` | API image |
-| `Dockerfile.worker` / `Dockerfile.worker.cpu` | Worker images |
-| `requirements*.txt` | แยก API vs worker GPU/CPU |
+| `Dockerfile.worker` / `Dockerfile.worker.cpu` | Worker images — **เพิ่ม FFmpeg + libav dev headers สำหรับ PyAV** |
+| `requirements*.txt` | แยก API vs worker GPU/CPU; **เพิ่ม `aiokafka`, `clickhouse-connect`** (API) และ **`av`, `aiokafka`, `tritonclient[grpc]`** (worker) |
 
 ---
 

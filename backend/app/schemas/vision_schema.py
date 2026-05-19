@@ -83,6 +83,7 @@ class CameraCreate(BaseModel):
     location_id: UUID | None = None
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+    force_hls: bool = Field(default=False)
 
     @model_validator(mode="after")
     def _validate_stream_url_for_protocol(self) -> Self:
@@ -105,6 +106,7 @@ class CameraUpdate(BaseModel):
     is_active: bool | None = None
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+    force_hls: bool | None = None
 
     @model_validator(mode="after")
     def _validate_browser_stream_url(self) -> Self:
@@ -146,6 +148,7 @@ class CameraResponse(BaseModel):
     is_active: bool
     map_pos_x: float | None = None
     map_pos_y: float | None = None
+    force_hls: bool = False
     created_at: datetime
     updated_at: datetime
 

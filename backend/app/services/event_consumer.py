@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 from typing import Any, Literal
 from uuid import UUID
 
@@ -289,3 +290,96 @@ async def start_event_background_tasks(
 async def start_event_consumer(redis_client: aioredis.Redis) -> asyncio.Task:
     """Backward-compatible: เฉพาะ pub/sub consumer (ชื่อเดิมในเทสบางตัว)."""
     return asyncio.create_task(consume_events(redis_client), name="event-consumer")
+
+
+# ── Phase 5 plan: Kafka consumer (feature-flagged) ──
+#
+# เมื่อ ENABLE_KAFKA_BROKER=1 และ aiokafka พร้อม — ระบบจะสมัครรับ event เพิ่ม
+# จาก topic ``ai_vision.events`` (กลุ่ม ``event_consumer``) คู่กับ Redis Pub/Sub
+# ตามเดิม. การมีทั้งสอง path ช่วงเปิดตัวเป็น progressive rollout:
+#   * worker ใหม่ → publish ทั้ง Redis + Kafka
+#   * API ใหม่ → consume ทั้งสอง (deduplicate ด้วย event id ในอนาคต)
+#   * ปิด Redis path ภายหลังเมื่อ Kafka เสถียร
+
+
+async def consume_events_kafka() -> None:
+    """ฟัง topic Kafka ``ai_vision.events`` (KAFKA_TOPIC_EVENTS) แล้ว persist เหมือน Redis path.
+
+    ใช้ AIOKafkaConsumer + manual commit (at-least-once) — caller ใน lifespan
+    จะคุม cancel.
+    """
+    from app.services import kafka_broker
+
+    if not kafka_broker.is_enabled():
+        logger.debug("Kafka broker disabled — skip Kafka event consumer")
+        return
+    try:
+        from aiokafka import AIOKafkaConsumer  # type: ignore
+    except Exception:
+        logger.info("aiokafka not installed — skip Kafka event consumer")
+        return
+
+    consumer = AIOKafkaConsumer(
+        kafka_broker.TOPIC_EVENTS,
+        bootstrap_servers=os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092"),
+        group_id="event_consumer",
+        auto_offset_reset="earliest",
+        enable_auto_commit=False,
+    )
+    try:
+        await consumer.start()
+        logger.info("Kafka event consumer started (topic=%s)", kafka_broker.TOPIC_EVENTS)
+    except Exception:
+        logger.exception("Kafka event consumer start failed — skipping")
+        return
+
+    try:
+        batch: list[str] = []
+        import time
+        last_flush = time.monotonic()
+        async for msg in consumer:
+            try:
+                raw = msg.value
+                payload_str = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else str(raw)
+                batch.append(payload_str)
+            except Exception:
+                logger.exception("Kafka message decode failed")
+                continue
+
+            now = time.monotonic()
+            if len(batch) >= 100 or (batch and now - last_flush >= 1.0):
+                # Reuse Redis batch path — DLQ ยังคงไป Redis ตามเดิม
+                from app.db.session import AsyncSessionLocal  # noqa: F401 — for clarity
+                redis_client_local = None
+                try:
+                    redis_client_local = aioredis.from_url(
+                        os.environ.get("REDIS_URL", "redis://redis:6379/0"),
+                        decode_responses=False,
+                    )
+                    await _try_persist_and_notify_batch(batch, redis_client_local)
+                    await consumer.commit()
+                except Exception:
+                    logger.exception("Kafka event batch processing failed")
+                finally:
+                    if redis_client_local is not None:
+                        try:
+                            await redis_client_local.aclose()  # type: ignore[attr-defined]
+                        except Exception:
+                            pass
+                batch.clear()
+                last_flush = now
+    except asyncio.CancelledError:
+        logger.info("Kafka event consumer cancelled")
+    finally:
+        try:
+            await consumer.stop()
+        except Exception:
+            logger.exception("Kafka consumer stop failed")
+
+
+async def start_event_background_tasks_kafka() -> asyncio.Task | None:
+    """Optional Kafka task — return None when disabled."""
+    from app.services import kafka_broker
+    if not kafka_broker.is_enabled():
+        return None
+    return asyncio.create_task(consume_events_kafka(), name="event-consumer-kafka")

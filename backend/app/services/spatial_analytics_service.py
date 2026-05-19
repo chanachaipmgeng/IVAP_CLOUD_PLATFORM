@@ -16,14 +16,18 @@ object type within a camera.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
+import redis.asyncio as aioredis
 from sqlalchemy import func, select, text, literal_column
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.models.event import Event
 from app.services.dashboard_service import apply_event_filters, resolve_company_id
 
@@ -31,6 +35,111 @@ logger = logging.getLogger(__name__)
 
 # ── Grid size for spatial heatmap (NxN cells) ──
 GRID_SIZE = 20  # 20×20 = 400 cells
+
+# Redis key prefix สำหรับแคชผลลัพธ์ heatmap (รวม dwell-time)
+SPATIAL_CACHE_PREFIX = "ai_vision:spatial_analytics:"
+
+
+def _spatial_cache_key(kind: str, parts: dict[str, Any]) -> str:
+    raw = json.dumps(parts, sort_keys=True, default=str, separators=(",", ":"))
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
+    return f"{SPATIAL_CACHE_PREFIX}{kind}:{digest}"
+
+
+async def _cache_get_json(redis: aioredis.Redis | None, key: str) -> dict[str, Any] | None:
+    if redis is None:
+        return None
+    try:
+        raw = await redis.get(key)
+    except Exception:
+        logger.exception("spatial cache get failed (key=%s)", key)
+        return None
+    if not raw:
+        return None
+    if isinstance(raw, (bytes, bytearray)):
+        raw = raw.decode("utf-8")
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+
+
+async def _cache_set_json(
+    redis: aioredis.Redis | None, key: str, value: dict[str, Any], ttl: int
+) -> None:
+    if redis is None or ttl <= 0:
+        return
+    try:
+        await redis.set(key, json.dumps(value, separators=(",", ":")), ex=ttl)
+    except Exception:
+        logger.exception("spatial cache set failed (key=%s)", key)
+
+
+def _range_exceeds_threshold(
+    start_date: datetime | None, end_date: datetime | None, *, hours: int,
+) -> bool:
+    """ช่วงเวลา effective ของ query มากกว่า ``hours`` หรือไม่.
+
+    Heuristic: ถ้า ``start_date`` ไม่ระบุ → ถือเป็น “ทุกอย่าง” (มากเกินเสมอ).
+    """
+    if start_date is None:
+        return True
+    end = end_date or datetime.now(timezone.utc)
+    return (end - start_date).total_seconds() > hours * 3600
+
+
+async def _try_query_heatmap_mv(
+    db: AsyncSession,
+    cid: UUID | None,
+    *,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    camera_id: UUID | None,
+) -> dict[str, Any] | None:
+    """อ่านจาก materialized view ``events_heatmap_daily`` ถ้ามี.
+
+    คืน ``None`` เมื่อ MV ยังไม่อยู่ — ให้ caller fallback ไปยัง on-the-fly
+    """
+    # ตรวจการมีอยู่ของ MV เพียงครั้งเดียวต่อ session (cache ใน app-state ก็ได้ภายหลัง)
+    exists = (await db.execute(text(
+        "SELECT 1 FROM pg_matviews WHERE matviewname = 'events_heatmap_daily'"
+    ))).scalar()
+    if exists is None:
+        return None
+
+    where_parts: list[str] = []
+    params: dict[str, Any] = {}
+    if cid is not None:
+        where_parts.append("company_id = :cid")
+        params["cid"] = str(cid)
+    if camera_id is not None:
+        where_parts.append("camera_id = :camid")
+        params["camid"] = str(camera_id)
+    if start_date is not None:
+        where_parts.append("day >= :sd_day")
+        params["sd_day"] = start_date.date()
+    if end_date is not None:
+        where_parts.append("day <= :ed_day")
+        params["ed_day"] = end_date.date()
+
+    where_clause = " AND ".join(where_parts) if where_parts else "TRUE"
+    sql = text(f"""
+        SELECT col, row_idx, SUM(cnt)::bigint AS cnt
+        FROM events_heatmap_daily
+        WHERE {where_clause}
+        GROUP BY col, row_idx
+        ORDER BY cnt DESC
+    """)
+    try:
+        result = await db.execute(sql, params)
+        rows = result.all()
+    except Exception:
+        logger.exception("heatmap MV query failed — fallback to on-the-fly")
+        return None
+
+    cells = [{"col": int(r.col), "row": int(r.row_idx), "count": int(r.cnt)} for r in rows]
+    max_count = max((c["count"] for c in cells), default=0)
+    return {"grid_size": 20, "cells": cells, "max_count": max_count, "source": "materialized_view"}
 
 
 async def get_spatial_heatmap_payload(
@@ -42,6 +151,7 @@ async def get_spatial_heatmap_payload(
     pipeline_id: UUID | None,
     camera_id: UUID | None,
     grid_size: int = GRID_SIZE,
+    redis: aioredis.Redis | None = None,
 ) -> dict[str, Any]:
     """Aggregate detection centroids into a grid for spatial heatmap.
 
@@ -50,10 +160,59 @@ async def get_spatial_heatmap_payload(
     to a grid cell ``(col, row)`` and counted.
 
     Returns ``{"grid_size": N, "cells": [{"col": int, "row": int, "count": int}, ...], "max_count": int}``.
+
+    Caching: ห่อด้วย Redis JSON cache (TTL = ``SPATIAL_HEATMAP_CACHE_TTL_SECONDS``);
+    ใช้ key รวมตัวกรองทั้งหมด เพื่อให้ผู้เช่าหลายรายไม่ปะทะคีย์.
     """
+    settings = get_settings()
+    ttl = settings.SPATIAL_HEATMAP_CACHE_TTL_SECONDS
+    cache_key = _spatial_cache_key(
+        "heatmap",
+        {
+            "cid": str(cid) if cid else None,
+            "sd": start_date.isoformat() if start_date else None,
+            "ed": end_date.isoformat() if end_date else None,
+            "pid": str(pipeline_id) if pipeline_id else None,
+            "cam": str(camera_id) if camera_id else None,
+            "grid": grid_size,
+            "v": 2,
+        },
+    )
+    cached = await _cache_get_json(redis, cache_key)
+    if cached is not None:
+        return cached
+
     conn = await db.connection()
     if conn.dialect.name != "postgresql":
         return {"grid_size": grid_size, "cells": [], "max_count": 0}
+
+    # ── Route หนทาง (Phase 2 + 6 plan) ──
+    # 1. ช่วง > 7 วัน → ClickHouse OLAP (เร็วที่สุด)
+    # 2. ช่วง > 24 ชั่วโมง → PostgreSQL Materialized View (ปานกลาง)
+    # 3. ช่วง ≤ 24 ชั่วโมง / grid พิเศษ / กรอง pipeline_id → on-the-fly SQL (เดิม)
+    if grid_size == 20 and pipeline_id is None:
+        if _range_exceeds_threshold(start_date, end_date, hours=24 * 7):
+            from app.services import clickhouse_client
+            ch_payload = clickhouse_client.query_heatmap_long_range(
+                cid,
+                start_date=start_date,
+                end_date=end_date,
+                camera_id=camera_id,
+            )
+            if ch_payload is not None:
+                await _cache_set_json(redis, cache_key, ch_payload, ttl)
+                return ch_payload
+            # ตก fallback → ลอง PG MV
+
+        if _range_exceeds_threshold(start_date, end_date, hours=24):
+            mv_payload = await _try_query_heatmap_mv(
+                db, cid,
+                start_date=start_date, end_date=end_date, camera_id=camera_id,
+            )
+            if mv_payload is not None:
+                await _cache_set_json(redis, cache_key, mv_payload, ttl)
+                return mv_payload
+            # ตก fallback → ใช้ on-the-fly ต่อด้านล่าง
 
     # Build base WHERE clause parts
     where_parts: list[str] = ["e.payload IS NOT NULL", "e.payload->'detections' IS NOT NULL"]
@@ -112,7 +271,9 @@ async def get_spatial_heatmap_payload(
 
     cells = [{"col": r.col, "row": r.row_idx, "count": r.cnt} for r in rows]
     max_count = max((c["count"] for c in cells), default=0)
-    return {"grid_size": grid_size, "cells": cells, "max_count": max_count}
+    out = {"grid_size": grid_size, "cells": cells, "max_count": max_count}
+    await _cache_set_json(redis, cache_key, out, ttl)
+    return out
 
 
 async def get_dwell_time_payload(
@@ -123,6 +284,7 @@ async def get_dwell_time_payload(
     end_date: datetime | None,
     pipeline_id: UUID | None,
     camera_id: UUID | None,
+    redis: aioredis.Redis | None = None,
 ) -> dict[str, Any]:
     """Estimate dwell time per camera by analyzing time gaps between sequential events.
 
@@ -133,6 +295,23 @@ async def get_dwell_time_payload(
     Returns ``{"cameras": [{"camera_id": str, "camera_name": str, "avg_dwell_seconds": float, "sessions": int}, ...]}``.
     """
     from app.models.vision import Camera
+
+    settings = get_settings()
+    ttl = settings.SPATIAL_HEATMAP_CACHE_TTL_SECONDS
+    cache_key = _spatial_cache_key(
+        "dwell",
+        {
+            "cid": str(cid) if cid else None,
+            "sd": start_date.isoformat() if start_date else None,
+            "ed": end_date.isoformat() if end_date else None,
+            "pid": str(pipeline_id) if pipeline_id else None,
+            "cam": str(camera_id) if camera_id else None,
+            "v": 1,
+        },
+    )
+    cached = await _cache_get_json(redis, cache_key)
+    if cached is not None:
+        return cached
 
     # Build the query: events ordered by camera + type + time
     query = (
@@ -210,4 +389,6 @@ async def get_dwell_time_payload(
             "sessions": stat["sessions"],
         })
 
-    return {"cameras": cameras}
+    out = {"cameras": cameras}
+    await _cache_set_json(redis, cache_key, out, ttl)
+    return out

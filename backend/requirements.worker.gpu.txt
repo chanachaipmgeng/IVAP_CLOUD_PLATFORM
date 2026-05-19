@@ -7,6 +7,17 @@ opencv-python-headless==4.10.0.84
 numpy==2.2.1
 pillow==11.1.0
 
+# Optional HW decode (Phase 3 plan) — PyAV with FFmpeg.
+# จะถูก import แบบ lazy ใน worker/hw_video_capture.py; ถ้าไม่มี (CPU image)
+# ระบบจะ fallback ไป OpenCV โดยอัตโนมัติ.
+av==13.1.0
+
+# Kafka durable broker (Phase 5 plan) — optional; ปิดด้วย ENABLE_KAFKA_BROKER=0
+aiokafka==0.12.0
+
+# Triton Inference Server client (Phase 4 plan) — optional; เปิดด้วย INFERENCE_BACKEND=triton
+tritonclient[grpc]==2.51.0
+
 redis[hiredis]==5.2.1
 
 sqlalchemy[asyncio]==2.0.36

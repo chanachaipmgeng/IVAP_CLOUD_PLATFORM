@@ -21,21 +21,20 @@ MAX_CONSECUTIVE_OPEN_FAILURES = 10
 OPEN_RETRY_DELAY_SEC = 2.0
 
 
-def _open_video_capture(stream_url: str) -> cv2.VideoCapture:
-    """Prefer FFmpeg backend for RTSP and HTTP(S) (MJPEG / chunked streams in Docker)."""
+def _open_video_capture(stream_url: str):
+    """Prefer FFmpeg backend for RTSP and HTTP(S) (MJPEG / chunked streams in Docker).
+
+    เมื่อ ``ENABLE_HW_DECODE=1`` จะลอง PyAV + NVDEC ก่อน (Phase 3 plan) แล้ว fallback
+    มา OpenCV. คืน adapter ที่มี interface เหมือน cv2.VideoCapture เพื่อให้ caller
+    ใช้ ``isOpened()`` / ``read()`` / ``release()`` ได้เหมือนเดิม.
+    """
+    from worker.hw_video_capture import open_capture
     url = stream_url.strip()
     lower = url.lower()
-    use_ffmpeg_first = (
-        lower.startswith("rtsp")
-        or lower.startswith("http://")
-        or lower.startswith("https://")
-    )
-    if use_ffmpeg_first and hasattr(cv2, "CAP_FFMPEG"):
-        cap_ff = cv2.VideoCapture(url, cv2.CAP_FFMPEG)
-        if cap_ff.isOpened():
-            return cap_ff
-        cap_ff.release()
-    return cv2.VideoCapture(url)
+    proto = "rtsp" if lower.startswith("rtsp") else None
+    if lower.startswith(("http://", "https://", "rtmp://")):
+        proto = lower.split("://", 1)[0]
+    return open_capture(url, proto)
 
 
 async def run_camera_preview(
