@@ -194,12 +194,37 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
         await _push_dlq(redis_client, f, 0)
 
 
+def _kafka_persists_events() -> bool:
+    """When Kafka is the durable ingest path, Redis pub/sub is live-only (WS)."""
+    from app.services import kafka_broker
+
+    return kafka_broker.is_enabled()
+
+
+async def _flush_event_batch(
+    batch: list[str],
+    redis_client: aioredis.Redis,
+    *,
+    persist: bool,
+) -> None:
+    if not batch:
+        return
+    if persist:
+        await _try_persist_and_notify_batch(list(batch), redis_client)
+    batch.clear()
+
+
 async def consume_events(redis_client: aioredis.Redis) -> None:
     pubsub = redis_client.pubsub()
     await pubsub.subscribe(EVENT_CHANNEL)
-    logger.info("Event consumer started, listening on channel: %s", EVENT_CHANNEL)
+    persist_from_redis = not _kafka_persists_events()
+    logger.info(
+        "Event consumer started, listening on channel: %s (persist=%s)",
+        EVENT_CHANNEL,
+        persist_from_redis,
+    )
 
-    batch = []
+    batch: list[str] = []
     import time
     last_flush = time.monotonic()
 
@@ -218,12 +243,12 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
 
             now = time.monotonic()
             if len(batch) >= 100 or (len(batch) > 0 and now - last_flush >= 1.0):
-                await _try_persist_and_notify_batch(batch, redis_client)
-                batch.clear()
+                await _flush_event_batch(batch, redis_client, persist=persist_from_redis)
                 last_flush = now
 
     except asyncio.CancelledError:
         logger.info("Event consumer cancelled")
+        await _flush_event_batch(batch, redis_client, persist=persist_from_redis)
     finally:
         await pubsub.unsubscribe(EVENT_CHANNEL)
         await pubsub.aclose()
@@ -294,12 +319,8 @@ async def start_event_consumer(redis_client: aioredis.Redis) -> asyncio.Task:
 
 # ── Phase 5 plan: Kafka consumer (feature-flagged) ──
 #
-# เมื่อ ENABLE_KAFKA_BROKER=1 และ aiokafka พร้อม — ระบบจะสมัครรับ event เพิ่ม
-# จาก topic ``ai_vision.events`` (กลุ่ม ``event_consumer``) คู่กับ Redis Pub/Sub
-# ตามเดิม. การมีทั้งสอง path ช่วงเปิดตัวเป็น progressive rollout:
-#   * worker ใหม่ → publish ทั้ง Redis + Kafka
-#   * API ใหม่ → consume ทั้งสอง (deduplicate ด้วย event id ในอนาคต)
-#   * ปิด Redis path ภายหลังเมื่อ Kafka เสถียร
+# เมื่อ ENABLE_KAFKA_BROKER=1 — persist + notify มาจาก Kafka consumer เท่านั้น;
+# Redis pub/sub ยังรับข้อความสำหรับ WebSocket live (``/ws/events``) โดยไม่ insert ซ้ำ
 
 
 async def consume_events_kafka() -> None:
@@ -348,15 +369,13 @@ async def consume_events_kafka() -> None:
 
             now = time.monotonic()
             if len(batch) >= 100 or (batch and now - last_flush >= 1.0):
-                # Reuse Redis batch path — DLQ ยังคงไป Redis ตามเดิม
-                from app.db.session import AsyncSessionLocal  # noqa: F401 — for clarity
                 redis_client_local = None
                 try:
                     redis_client_local = aioredis.from_url(
                         os.environ.get("REDIS_URL", "redis://redis:6379/0"),
                         decode_responses=False,
                     )
-                    await _try_persist_and_notify_batch(batch, redis_client_local)
+                    await _flush_event_batch(batch, redis_client_local, persist=True)
                     await consumer.commit()
                 except Exception:
                     logger.exception("Kafka event batch processing failed")
@@ -366,10 +385,26 @@ async def consume_events_kafka() -> None:
                             await redis_client_local.aclose()  # type: ignore[attr-defined]
                         except Exception:
                             pass
-                batch.clear()
                 last_flush = now
     except asyncio.CancelledError:
         logger.info("Kafka event consumer cancelled")
+        if batch:
+            redis_client_local = None
+            try:
+                redis_client_local = aioredis.from_url(
+                    os.environ.get("REDIS_URL", "redis://redis:6379/0"),
+                    decode_responses=False,
+                )
+                await _flush_event_batch(batch, redis_client_local, persist=True)
+                await consumer.commit()
+            except Exception:
+                logger.exception("Kafka event consumer shutdown flush failed")
+            finally:
+                if redis_client_local is not None:
+                    try:
+                        await redis_client_local.aclose()  # type: ignore[attr-defined]
+                    except Exception:
+                        pass
     finally:
         try:
             await consumer.stop()
