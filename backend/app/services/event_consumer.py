@@ -19,6 +19,9 @@ EVENT_CHANNEL = "ai_vision:events"
 EVENTS_DLQ_KEY = "ai_vision:events_dlq"
 EVENTS_DLQ_DEAD_KEY = "ai_vision:events_dlq_dead"
 MAX_DLQ_ATTEMPTS = 10
+# When Kafka + Redis both ingest, only the first claimant persists (SET NX).
+EVENT_INGEST_DEDUPE_PREFIX = "ai_vision:event_ingest:"
+EVENT_INGEST_DEDUPE_TTL_SECONDS = int(os.environ.get("EVENT_INGEST_DEDUPE_TTL_SECONDS", "120"))
 
 
 def _dlq_envelope(raw_payload: str, fail_count: int) -> str:
@@ -32,7 +35,57 @@ async def _push_dlq(redis_client: aioredis.Redis, raw_payload: str, fail_count: 
         logger.exception("Failed to push event to DLQ")
 
 
-async def _try_persist_and_notify(payload_str: str) -> Literal["skip", "ok", "fail"]:
+def _event_ingest_fingerprint(event_data: dict[str, Any]) -> str | None:
+    """Stable id for deduping Redis + Kafka ingest of the same detection."""
+    pipeline_id = event_data.get("pipeline_id")
+    company_id = event_data.get("company_id")
+    if not pipeline_id or not company_id:
+        return None
+    event_type = event_data.get("event_type", "detection")
+    timestamp = event_data.get("timestamp", "")
+    frame_number = ""
+    payload = event_data.get("payload")
+    if isinstance(payload, dict) and payload.get("frame_number") is not None:
+        frame_number = str(payload.get("frame_number"))
+    return f"{company_id}:{pipeline_id}:{event_type}:{timestamp}:{frame_number}"
+
+
+async def _try_acquire_ingest_slot(
+    redis_client: aioredis.Redis | None,
+    fingerprint: str,
+) -> bool:
+    """Return True when this consumer may persist (first claimant)."""
+    if redis_client is None:
+        return True
+    key = f"{EVENT_INGEST_DEDUPE_PREFIX}{fingerprint}"
+    try:
+        claimed = await redis_client.set(
+            key,
+            b"1",
+            nx=True,
+            ex=EVENT_INGEST_DEDUPE_TTL_SECONDS,
+        )
+        return bool(claimed)
+    except Exception:
+        logger.exception("Event ingest dedupe check failed — proceeding without dedupe")
+        return True
+
+
+async def _release_ingest_slot(redis_client: aioredis.Redis | None, fingerprint: str) -> None:
+    if redis_client is None:
+        return
+    try:
+        await redis_client.delete(f"{EVENT_INGEST_DEDUPE_PREFIX}{fingerprint}")
+    except Exception:
+        logger.exception("Failed to release event ingest dedupe slot")
+
+
+async def _try_persist_and_notify(
+    payload_str: str,
+    redis_client: aioredis.Redis | None = None,
+    *,
+    dedupe: bool = False,
+) -> Literal["skip", "ok", "fail"]:
     """Parse Redis payload, persist + notify. ``fail`` = DB persist ล้มเหลว (ควร DLQ)."""
     try:
         event_data: dict[str, Any] = json.loads(payload_str)
@@ -51,6 +104,10 @@ async def _try_persist_and_notify(payload_str: str) -> Literal["skip", "ok", "fa
 
     if isinstance(event_type, str) and event_type.startswith("PIPELINE_"):
         return "skip"
+
+    fingerprint = _event_ingest_fingerprint(event_data) if dedupe else None
+    if dedupe and fingerprint and not await _try_acquire_ingest_slot(redis_client, fingerprint):
+        return "ok"
 
     camera_id = None
     if cam_raw:
@@ -83,6 +140,8 @@ async def _try_persist_and_notify(payload_str: str) -> Literal["skip", "ok", "fa
         except Exception:
             await db.rollback()
             logger.exception("Failed to persist event")
+            if fingerprint:
+                await _release_ingest_slot(redis_client, fingerprint)
             return "fail"
 
         try:
@@ -105,7 +164,12 @@ async def _try_persist_and_notify(payload_str: str) -> Literal["skip", "ok", "fa
     return "ok"
 
 
-async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: aioredis.Redis) -> None:
+async def _try_persist_and_notify_batch(
+    payload_strs: list[str],
+    redis_client: aioredis.Redis,
+    *,
+    dedupe: bool = False,
+) -> None:
     valid_events = []
     failed_payloads = []
     
@@ -121,6 +185,10 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                 continue
 
             if isinstance(event_type, str) and event_type.startswith("PIPELINE_"):
+                continue
+
+            fingerprint = _event_ingest_fingerprint(event_data) if dedupe else None
+            if dedupe and fingerprint and not await _try_acquire_ingest_slot(redis_client, fingerprint):
                 continue
 
             camera_id = None
@@ -140,7 +208,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                 clip_url=event_data.get("clip_url"),
                 confidence=event_data.get("confidence"),
             )
-            valid_events.append((raw, event_data, event_create))
+            valid_events.append((raw, event_data, event_create, fingerprint))
         except Exception:
             failed_payloads.append(raw)
 
@@ -164,7 +232,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
             res = await db.execute(stmt)
             pipe_configs = {r.id: r.ai_config for r in res.all()}
             
-            for raw, event_data, event_create in valid_events:
+            for raw, event_data, event_create, _fingerprint in valid_events:
                 try:
                     ai_config = pipe_configs.get(event_create.pipeline_id)
                     pipeline_notify = None
@@ -184,7 +252,9 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
         except Exception:
             await db.rollback()
             logger.exception("Failed to persist bulk events")
-            for raw, _, _ in valid_events:
+            for raw, _, _, fingerprint in valid_events:
+                if fingerprint:
+                    await _release_ingest_slot(redis_client, fingerprint)
                 await _push_dlq(redis_client, raw, 0)
             for f in failed_payloads:
                 await _push_dlq(redis_client, f, 0)
@@ -195,7 +265,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
 
 
 def _kafka_persists_events() -> bool:
-    """When Kafka is the durable ingest path, Redis pub/sub is live-only (WS)."""
+    """Kafka mirror enabled — Redis ingest still runs with dedupe to avoid duplicates."""
     from app.services import kafka_broker
 
     return kafka_broker.is_enabled()
@@ -210,18 +280,23 @@ async def _flush_event_batch(
     if not batch:
         return
     if persist:
-        await _try_persist_and_notify_batch(list(batch), redis_client)
+        await _try_persist_and_notify_batch(
+            list(batch),
+            redis_client,
+            dedupe=_kafka_persists_events(),
+        )
     batch.clear()
 
 
 async def consume_events(redis_client: aioredis.Redis) -> None:
     pubsub = redis_client.pubsub()
     await pubsub.subscribe(EVENT_CHANNEL)
-    persist_from_redis = not _kafka_persists_events()
+    kafka_dedupe = _kafka_persists_events()
     logger.info(
-        "Event consumer started, listening on channel: %s (persist=%s)",
+        "Event consumer started, listening on channel: %s (persist=%s, kafka_dedupe=%s)",
         EVENT_CHANNEL,
-        persist_from_redis,
+        True,
+        kafka_dedupe,
     )
 
     batch: list[str] = []
@@ -243,12 +318,12 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
 
             now = time.monotonic()
             if len(batch) >= 100 or (len(batch) > 0 and now - last_flush >= 1.0):
-                await _flush_event_batch(batch, redis_client, persist=persist_from_redis)
+                await _flush_event_batch(batch, redis_client, persist=True)
                 last_flush = now
 
     except asyncio.CancelledError:
         logger.info("Event consumer cancelled")
-        await _flush_event_batch(batch, redis_client, persist=persist_from_redis)
+        await _flush_event_batch(batch, redis_client, persist=True)
     finally:
         await pubsub.unsubscribe(EVENT_CHANNEL)
         await pubsub.aclose()
@@ -274,7 +349,11 @@ async def consume_events_dlq(redis_client: aioredis.Redis) -> None:
                     logger.warning("Malformed DLQ envelope, dropping")
                     continue
 
-                outcome = await _try_persist_and_notify(payload_str)
+                outcome = await _try_persist_and_notify(
+                    payload_str,
+                    redis_client,
+                    dedupe=_kafka_persists_events(),
+                )
                 if outcome == "ok":
                     continue
                 if outcome == "skip":
@@ -319,8 +398,8 @@ async def start_event_consumer(redis_client: aioredis.Redis) -> asyncio.Task:
 
 # ── Phase 5 plan: Kafka consumer (feature-flagged) ──
 #
-# เมื่อ ENABLE_KAFKA_BROKER=1 — persist + notify มาจาก Kafka consumer เท่านั้น;
-# Redis pub/sub ยังรับข้อความสำหรับ WebSocket live (``/ws/events``) โดยไม่ insert ซ้ำ
+# เมื่อ ENABLE_KAFKA_BROKER=1 — Redis + Kafka consumer ทั้งคู่ persist แต่ใช้ dedupe SET NX
+# เพื่อไม่ซ้ำ; Redis เป็น fallback เมื่อ Kafka publish/consumer ล้มเหลว
 
 
 async def consume_events_kafka() -> None:
