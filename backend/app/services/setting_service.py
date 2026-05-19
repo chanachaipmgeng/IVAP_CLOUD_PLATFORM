@@ -29,6 +29,11 @@ async def update_notification_settings(
     settings = await get_settings(db, company_id)
 
     update_data = data.model_dump(exclude_unset=True)
+    if "notification_channels" in update_data and update_data["notification_channels"] is not None:
+        incoming = update_data.pop("notification_channels") or {}
+        base = dict(settings.notification_channels or {})
+        base.update(incoming)
+        settings.notification_channels = base
     for field, value in update_data.items():
         setattr(settings, field, value)
 
@@ -43,7 +48,11 @@ async def update_ai_default_config(
     data: AIDefaultConfigUpdate,
 ) -> CompanySetting:
     settings = await get_settings(db, company_id)
-    settings.ai_default_config = data.ai_default_config
+    if data.ai_default_config is None:
+        settings.ai_default_config = None
+    else:
+        merged = {**(settings.ai_default_config or {}), **data.ai_default_config}
+        settings.ai_default_config = merged
     await db.flush()
     await db.refresh(settings)
     return settings

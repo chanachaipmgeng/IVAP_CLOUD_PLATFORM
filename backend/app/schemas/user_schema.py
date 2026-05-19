@@ -3,6 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
+_MISSING_FACE_CACHE = object()
 
 # ── Token ──
 
@@ -54,6 +55,11 @@ class UserResponse(BaseModel):
 
     @classmethod
     def from_user(cls, user) -> "UserResponse":
+        cached = getattr(user, "_ai_vision_cached_face_enrolled", _MISSING_FACE_CACHE)
+        if cached is not _MISSING_FACE_CACHE:
+            has_face = bool(cached)
+        else:
+            has_face = user.face_embedding is not None
         return cls(
             id=user.id,
             email=user.email,
@@ -61,7 +67,7 @@ class UserResponse(BaseModel):
             role=user.role,
             company_id=user.company_id,
             is_active=user.is_active,
-            has_face_enrolled=user.face_embedding is not None,
+            has_face_enrolled=has_face,
             created_at=user.created_at,
             updated_at=user.updated_at,
         )
@@ -69,4 +75,15 @@ class UserResponse(BaseModel):
 
 class UserListResponse(BaseModel):
     items: list[UserResponse]
+    total: int
+
+
+class PlatformUserResponse(UserResponse):
+    """Superadmin list row: tenant company name when ``company_id`` is set."""
+
+    company_name: str | None = None
+
+
+class PlatformUserListResponse(BaseModel):
+    items: list[PlatformUserResponse]
     total: int

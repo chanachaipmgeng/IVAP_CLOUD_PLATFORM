@@ -48,8 +48,31 @@ class FaceRecognizer:
             raise RuntimeError("Model not loaded. Call load() first.")
 
         faces = self._app.get(frame)
-        detections = []
+        return self._faces_to_detections(faces)
 
+    def predict_batch(self, frames: list[np.ndarray]) -> list[list[dict[str, Any]]]:
+        """Batch inference for use with ``worker.inference_batcher``.
+
+        InsightFace's ``FaceAnalysis.get()`` ใช้ ONNX Runtime ที่ภายในจะรัน
+        sub-models (RetinaFace detector + ArcFace recognizer + age/gender)
+        ทีละภาพ จึงไม่มี true-batch API ใน upstream. การวนเรียก ``self._app.get``
+        ยังคงเร็วกว่าการ fallback ผ่าน asyncio.to_thread รายเฟรมใน batcher
+        เพราะ:
+          * ไม่ต้องสลับ thread/coroutine ระหว่างเฟรม
+          * แชร์ GIL/CUDA context ภายใน call เดียว
+          * ลด overhead ของ event loop scheduling เมื่อมีหลาย pipeline ใบหน้า
+
+        Future: เมื่อย้ายไป Triton (Phase 4) จะใช้ true batched gRPC แทน.
+        """
+        if self._app is None:
+            raise RuntimeError("Model not loaded. Call load() first.")
+        if not frames:
+            return []
+        return [self._faces_to_detections(self._app.get(f)) for f in frames]
+
+    @staticmethod
+    def _faces_to_detections(faces: Any) -> list[dict[str, Any]]:
+        detections: list[dict[str, Any]] = []
         for face in faces:
             bbox = face.bbox.tolist()
             det_score = float(face.det_score)
@@ -64,7 +87,6 @@ class FaceRecognizer:
                 detection["embedding"] = face.embedding.tolist()
 
             detections.append(detection)
-
         return detections
 
     def get_embedding(self, frame: np.ndarray) -> np.ndarray | None:

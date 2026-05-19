@@ -39,3 +39,19 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - Multi-tenant isolation (cannot access other company's data)
 - Superadmin company management
 - Face upload with valid/invalid file types
+- **Pipeline `ai_config`:** `test_pipeline_ai_config.py` covers `validate_pipeline_ai_config()` (รวม ROI polygon/rect, smart crop ต่อขั้น, **`event_label_mode` / `event_labels`**) และ worker helpers (`derive_non_face_event_type`, **`should_trigger_event`** รวม label filter, threshold resolution). For `HTTPException` / `BadRequestException` assertions, prefer **`excinfo.value.detail`** (or response JSON) over `pytest.raises(..., match=...)` on exception stringification.
+- **Worker helpers:** `test_worker_roi_filter.py`, `test_worker_smart_crop.py` — กรอง ROI / crop รอบ bbox
+- **กล้อง / Superadmin:** `test_cameras.py` (รวม `stream-upload`; **`GET /cameras`** คาดหวัง **`CameraListResponse`** — `items` + `total` ไม่ใช่ `list` ดิบ), `test_superadmin.py` (`/superadmin/observability`, **`GET /superadmin/users`**, **`GET /superadmin/companies/{id}/usage`**)
+- **Settings / แจ้งเตือน:** `test_settings.py` (merge `notification_channels`, **`POST /settings/test-notification`**), `test_notification_service.py`
+- **Pipeline / โมเดล:** `test_pipelines.py` (รวม **`GET /pipelines/{id}/health`**), `test_ai_model_stats.py`
+- **Enterprise Phases (P1–P6):** `test_enterprise_phases.py` — 13 tests ไม่ต้องใช้ DB ฟิกซ์เจอร์:
+  - **Phase 1**: spatial heatmap Redis cache (hit + miss), `FaceRecognizer.predict_batch()` returns `list[list]`
+  - **Phase 2**: `events_partition_maintenance._ensure_monthly_partitions()` short-circuit เมื่อไม่ใช่ partitioned table; `heatmap_mv_refresh._refresh_once()` short-circuit เมื่อ MV ยังไม่มี
+  - **Phase 3**: `mediamtx_publisher.is_publish_enabled()` + `create_publisher_if_enabled` คืน `None` เมื่อ flag ปิด; `hw_video_capture.open_capture()` fallback ไป OpenCV เมื่อ HW decode ปิด
+  - **Phase 4**: `triton_client.is_triton_enabled() = False` (default) → `predict_yolo` คืน `[[], []]`
+  - **Phase 5**: `kafka_broker.is_enabled() = False` (default) → `publish` คืน `False`, `get_producer()` คืน `None`; worker `kafka_publisher.publish_event/publish_pipeline_status` no-op
+  - **Phase 6**: `clickhouse_client.is_enabled() = False` (default) → `query_heatmap_long_range` คืน `None`; service routing test — เปิด ClickHouse mock + range 14 วัน → service คืน payload ClickHouse + cache ลง Redis
+
+**ใช้ `unittest.mock.patch` + `AsyncMock`** สำหรับ feature-flagged services เพื่อทดสอบทั้ง enabled และ disabled path โดยไม่ต้องสตาร์ท Kafka/Triton/ClickHouse จริงในเทส
+
+ชุด pytest ปัจจุบันรวม **193** tests ใน `tests/test_*.py` (อัปเดตเมื่อรัน `pytest --collect-only`; รวม `test_enterprise_phases` (13), `test_model_files`, `test_ai_models_tenant`, `test_cameras` recordings **`source`**, `test_superadmin` upload/versions ฯลฯ). มี **2 pre-existing failures** ใน `test_cameras` (`test_get_camera_recordings_pagination_and_page_cache`, `test_get_camera_recordings_source_db_skips_filesystem_scan`) ที่ไม่เกี่ยวข้องกับ Enterprise Gaps Closure — อย่าแก้ในชุดนั้น

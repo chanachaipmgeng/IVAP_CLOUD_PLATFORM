@@ -1,14 +1,35 @@
-import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { DatePipe, DOCUMENT } from '@angular/common';
+import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormsModule } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { PipelineResponse } from '../../core/models';
+import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
+import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
+import { ToastrService } from 'ngx-toastr';
+
+const FACE_MODEL_TYPES = new Set(['insightface', 'face_recognition', 'face']);
+
+function pipelineSupportsFace(p: PipelineResponse): boolean {
+  if (p.model_type && FACE_MODEL_TYPES.has(p.model_type)) {
+    return true;
+  }
+  const models = p.ai_config?.['models'];
+  if (Array.isArray(models)) {
+    return models.some(
+      (m: { model_type?: string }) => m?.model_type && FACE_MODEL_TYPES.has(m.model_type),
+    );
+  }
+  return false;
+}
 
 interface FaceEvent {
   id: string;
@@ -22,144 +43,173 @@ interface FaceEvent {
 @Component({
   selector: 'app-face-monitor',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MatSelectModule, MatFormFieldModule, FormsModule, DatePipe],
-  template: `
-    <div class="space-y-4">
-      <div class="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Live Face Monitor</h1>
-          <p class="text-sm mt-1" style="color: var(--text-muted);">Real-time face recognition from camera feed</p>
-        </div>
-        <mat-form-field appearance="outline" class="!w-64">
-          <mat-label>Select Pipeline</mat-label>
-          <mat-select [(value)]="selectedPipeline" (selectionChange)="onPipelineChange()">
-            @for (p of pipelines(); track p.id) {
-              <mat-option [value]="p.id">{{ p.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- Video feed -->
-        <div class="lg:col-span-2">
-          <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
-            <div class="aspect-video bg-black flex items-center justify-center relative">
-              @if (streaming()) {
-                <img #streamImg alt="live stream" class="w-full h-full object-contain" />
-              } @else {
-                <div class="text-center" style="color: var(--text-muted);">
-                  <mat-icon class="!text-5xl !w-12 !h-12 mb-2">videocam_off</mat-icon>
-                  <p>เลือก Pipeline เพื่อเริ่มดูสด</p>
-                </div>
-              }
-
-              @if (streaming()) {
-                <div class="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                     style="background: rgba(239,68,68,0.8); color: white;">
-                  <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> LIVE
-                </div>
-              }
-            </div>
-          </div>
-        </div>
-
-        <!-- Face event log -->
-        <div class="lg:col-span-1">
-          <div class="rounded-xl cyber-border h-full flex flex-col" style="background: var(--bg-card);">
-            <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
-              <h3 class="text-sm font-semibold" style="color: var(--text-primary);">
-                <mat-icon class="!text-base align-middle mr-1" style="color: var(--accent-cyan);">history</mat-icon>
-                Event Log
-              </h3>
-              <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background: rgba(6,182,212,0.1); color: var(--accent-cyan);">
-                {{ faceEvents().length }} events
-              </span>
-            </div>
-            <div class="flex-1 overflow-y-auto max-h-[60vh] p-2 space-y-2">
-              @for (evt of faceEvents(); track evt.id) {
-                <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors"
-                     [style.background]="evt.known ? 'rgba(34,197,94,0.05)' : 'rgba(239,68,68,0.05)'"
-                     [style.border]="'1px solid ' + (evt.known ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)')">
-                  <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                       [style.background]="evt.known ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)'">
-                    <mat-icon class="!text-lg" [style.color]="evt.known ? 'var(--accent-green)' : 'var(--accent-red)'">
-                      {{ evt.known ? 'check_circle' : 'warning' }}
-                    </mat-icon>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium truncate" style="color: var(--text-primary);">
-                      {{ evt.known ? evt.name : 'บุคคลแปลกหน้า' }}
-                    </p>
-                    <p class="text-xs" style="color: var(--text-muted);">
-                      ความมั่นใจ {{ (evt.confidence * 100).toFixed(0) }}% · {{ evt.timestamp | date:'HH:mm:ss' }}
-                    </p>
-                  </div>
-                </div>
-              } @empty {
-                <div class="flex flex-col items-center justify-center py-12" style="color: var(--text-muted);">
-                  <mat-icon class="!text-4xl mb-2">face</mat-icon>
-                  <p class="text-sm">ยังไม่มีการตรวจจับใบหน้า</p>
-                </div>
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `,
+  imports: [
+    MatIconModule,
+    MatSelectModule,
+    MatFormFieldModule,
+    MatButtonModule,
+    FormsModule,
+    DatePipe,
+    TranslateModule,
+    InlineBrowserWebcamPushComponent,
+    MediaPlayerComponent,
+  ],
+  templateUrl: './face-monitor.component.html',
 })
-export class FaceMonitorComponent implements OnInit {
+export class FaceMonitorComponent implements OnInit, OnDestroy {
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
+  private translate = inject(TranslateService);
+  private toastr = inject(ToastrService);
+  private document = inject(DOCUMENT);
 
-  @ViewChild('streamImg') streamImg!: ElementRef<HTMLImageElement>;
+  @ViewChild('faceMedia') faceMedia?: MediaPlayerComponent;
 
-  pipelines = signal<any[]>([]);
+  private ingestEncodeCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('ingestEncodeCanvas');
+
+  isFullscreen = signal(false);
+  framesReceived = signal(0);
+  lastFrameAt = signal<Date | null>(null);
+
+  hasFaceStreamSignal = computed(() => this.framesReceived() > 0);
+
+  pipelines = signal<PipelineResponse[]>([]);
+  facePipelines = computed(() => this.pipelines().filter(pipelineSupportsFace));
+
   selectedPipeline = '';
-  streaming = signal(false);
   faceEvents = signal<FaceEvent[]>([]);
 
+  /** id ไปป์ไลน์ที่เชื่อม WS ได้ (รองรับใบหน้า) — ว่างถ้าเลือกไม่ถูกต้อง */
+  faceStreamConnectionId = computed(() => {
+    const id = this.selectedPipeline?.trim();
+    if (!id) return '';
+    const p = this.pipelines().find((x) => x.id === id);
+    if (!p || !pipelineSupportsFace(p)) return '';
+    return id;
+  });
+
+  faceStreamKinds = computed(() => {
+    const kinds = [MediaStreamKind.PipelineWebSocket];
+    if (this.browserIngestFeedId()) {
+      kinds.push(MediaStreamKind.BrowserWebcamIngest);
+    }
+    return kinds;
+  });
+
+  /** แสดง overlay สด / สถิติ — มี WS หรือมี browser ingest */
+  faceShowOverlays = computed(() => !!this.faceStreamConnectionId() || !!this.browserIngestFeedId());
+
+  /** จำนวน known ที่ detect ได้รวมทั้งหมด */
+  totalKnown = computed(() => this.faceEvents().filter((e) => e.known).length);
+  /** จำนวน unknown ที่ detect ได้รวมทั้งหมด */
+  totalUnknown = computed(() => this.faceEvents().filter((e) => !e.known).length);
+
   private eventCounter = 0;
-  private streamSub?: Subscription;
+
+  private readonly onFullscreenChange = (): void => {
+    this.isFullscreen.set(!!this.document.fullscreenElement);
+  };
 
   ngOnInit(): void {
+    this.document.addEventListener('fullscreenchange', this.onFullscreenChange);
     this.loadPipelines();
     this.listenForFaceEvents();
   }
 
+  ngOnDestroy(): void {
+    this.document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+  }
+
+  onStreamFrames(n: number): void {
+    this.framesReceived.set(n);
+    if (n > 0) {
+      this.lastFrameAt.set(new Date());
+    }
+  }
+
+  onFacePipelineSelection(value: string): void {
+    this.selectedPipeline = value;
+    this.framesReceived.set(0);
+    this.lastFrameAt.set(null);
+  }
+
+  ingestEncodeCanvasEl(): HTMLCanvasElement | null {
+    return this.ingestEncodeCanvasRef()?.nativeElement ?? null;
+  }
+
+  toggleFullscreen(): void {
+    this.faceMedia?.toggleFullscreen();
+  }
+
+  captureScreenshot(): void {
+    const canvas = this.faceMedia?.nativeCanvas();
+    if (!canvas || canvas.width === 0) return;
+    const dataUrl = canvas.toDataURL('image/png');
+    const link = this.document.createElement('a');
+    const id = this.selectedPipeline?.trim().slice(0, 8) || 'face';
+    link.href = dataUrl;
+    link.download = `face_monitor_${id}_${Date.now()}.png`;
+    link.click();
+  }
+
+  /** ไปป์ไลน์ที่เลือกเป็นกล้อง browser — worker รับเฟรมจากหน้า ingest เท่านั้น */
+  browserIngestFeedId(): string | null {
+    const id = this.selectedPipeline;
+    if (!id) return null;
+    const p = this.pipelines().find((x) => x.id === id);
+    if (!p) return null;
+    if ((p.camera_protocol ?? '').toLowerCase() !== 'browser') return null;
+    return parseBrowserFeedId(p.camera_stream_url);
+  }
+
+  /** โปรโตคอล browser แต่ไม่มี ``browser://`` ใน stream_url */
+  browserPipelineMissingFeed(): boolean {
+    const id = this.selectedPipeline;
+    if (!id) return false;
+    const p = this.pipelines().find((x) => x.id === id);
+    if (!p) return false;
+    if ((p.camera_protocol ?? '').toLowerCase() !== 'browser') return false;
+    return parseBrowserFeedId(p.camera_stream_url) === null;
+  }
+
+  /** แสดง canvas เมื่อมี connection หรือเป็น pipeline browser */
+  showStreamCanvas(): boolean {
+    return !!this.faceStreamConnectionId() || !!this.browserIngestFeedId();
+  }
+
+  pipelineLabel(p: PipelineResponse): string {
+    const t = p.model_type ?? this.translate.instant('FACE_MONITOR.PIPELINE_FALLBACK');
+    if (p.camera_name && p.model_name) {
+      return `${p.camera_name} → ${p.model_name} (${t})`;
+    }
+    const short = p.id.substring(0, 8);
+    return `${t} · ${short}`;
+  }
+
+  clearEvents(): void {
+    this.faceEvents.set([]);
+  }
+
   private loadPipelines(): void {
     this.pipelineService.list().subscribe({
-      next: (data: any) => this.pipelines.set(Array.isArray(data) ? data : data.items ?? []),
+      next: (data: PipelineResponse[]) => {
+        const list = Array.isArray(data) ? data : ((data as unknown as { items?: PipelineResponse[] }).items ?? []);
+        this.pipelines.set(list);
+        const face = list.filter(pipelineSupportsFace);
+        if (face.length && !this.selectedPipeline) {
+          this.selectedPipeline = face[0].id;
+        }
+      },
+      error: (err) => {
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      }
     });
   }
 
-  onPipelineChange(): void {
-    if (!this.selectedPipeline) return;
-    this.connectStream();
-  }
-
-  private connectStream(): void {
-    this.streamSub?.unsubscribe();
-    this.streaming.set(true);
-
-    this.streamSub = this.wsService.connectStream(this.selectedPipeline)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (blob: Blob) => {
-          if (!this.streamImg) return;
-          const objectUrl = URL.createObjectURL(blob);
-          this.streamImg.nativeElement.src = objectUrl;
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 100);
-        },
-        error: () => this.streaming.set(false),
-        complete: () => this.streaming.set(false),
-      });
-  }
-
   private listenForFaceEvents(): void {
-    this.wsService.connectEvents()
+    this.wsService
+      .connectEvents()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data: Record<string, unknown>) => {
@@ -168,13 +218,19 @@ export class FaceMonitorComponent implements OnInit {
           const payload = (data['payload'] as Record<string, unknown>) || {};
           const detections = (payload['detections'] as any[]) || [];
 
+          const pipelineId = data['pipeline_id'] as string;
+          if (this.selectedPipeline && pipelineId && pipelineId !== this.selectedPipeline) return;
+
           for (const det of detections) {
-            if (det.label !== 'face') continue;
+            if (!det.label?.startsWith('face')) continue;
             const known = !!det.matched_user;
+            const name =
+              det.matched_user ||
+              (det.label === 'face:Unknown' ? 'Unknown' : det.label?.replace('face:', '') || 'Unknown');
             const evt: FaceEvent = {
               id: `fe-${++this.eventCounter}`,
-              name: det.matched_user || 'Unknown',
-              confidence: det.confidence ?? 0,
+              name,
+              confidence: det.confidence ?? det.similarity ?? 0,
               known,
               timestamp: new Date(),
               snapshot_url: data['snapshot_url'] as string,

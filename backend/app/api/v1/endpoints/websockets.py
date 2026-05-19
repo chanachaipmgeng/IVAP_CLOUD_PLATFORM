@@ -8,7 +8,9 @@ from sqlalchemy.orm import selectinload
 
 from app.core.dependencies import get_db
 from app.core.security import decode_access_token
+from app.models.user import UserRole
 from app.models.vision import Camera, Pipeline
+from app.services import camera_preview_service, camera_service
 from app.services.redis_service import RedisService
 
 logger = logging.getLogger(__name__)
@@ -46,6 +48,71 @@ async def _verify_pipeline_access(
     return False
 
 
+async def _verify_browser_feed_access(
+    redis_client, feed_id: UUID, company_id: str | None, role: str | None
+) -> bool:
+    svc = RedisService(redis_client)
+    meta = await svc.get_browser_feed_meta(str(feed_id))
+    if meta is None:
+        return False
+    if role == UserRole.SUPERADMIN.value:
+        return True
+    if company_id is None:
+        return False
+    return str(meta.get("company_id")) == str(company_id)
+
+
+@router.websocket("/browser-ingest/{feed_id}")
+async def browser_ingest_frames(websocket: WebSocket, feed_id: UUID):
+    """Receive JPEG bytes from mobile/webcam; push to Redis list for the inference worker."""
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    role = payload.get("role")
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    allowed = await _verify_browser_feed_access(
+        redis_client, feed_id, company_id, role
+    )
+    if not allowed:
+        try:
+            async for db in get_db():
+                await camera_service.restore_browser_feed_meta_if_missing(
+                    db, redis_client, str(feed_id), company_id, role
+                )
+                break
+        except Exception:
+            logger.exception("browser-ingest: failed to restore feed meta from DB")
+        allowed = await _verify_browser_feed_access(
+            redis_client, feed_id, company_id, role
+        )
+    if not allowed:
+        await websocket.close(code=4003, reason="Invalid or unknown browser feed")
+        return
+
+    await websocket.accept()
+
+    redis_svc = RedisService(redis_client)
+    await redis_svc.refresh_browser_feed_meta_ttl(str(feed_id))
+    fid = str(feed_id)
+
+    try:
+        while True:
+            data = await websocket.receive_bytes()
+            if len(data) < 10:
+                continue
+            await redis_svc.push_browser_ingest_jpeg(fid, data)
+    except WebSocketDisconnect:
+        pass
+
+
 @router.websocket("/stream/{pipeline_id}")
 async def stream_pipeline(
     websocket: WebSocket,
@@ -81,6 +148,45 @@ async def stream_pipeline(
         pass
 
 
+@router.websocket("/camera-preview/{session_id}")
+async def stream_camera_preview(
+    websocket: WebSocket,
+    session_id: UUID,
+):
+    """Live JPEG frames for camera registration preview (worker → Redis → here)."""
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    role = payload.get("role")
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    allowed = await camera_preview_service.verify_preview_session_for_ws(
+        redis_client, session_id, company_id, role
+    )
+    if not allowed:
+        await websocket.close(code=4003, reason="Invalid or expired preview session")
+        return
+
+    await websocket.accept()
+
+    try:
+        redis_svc = RedisService(redis_client)
+        async for frame_data in redis_svc.subscribe_camera_preview(str(session_id)):
+            try:
+                await websocket.send_bytes(frame_data)
+            except WebSocketDisconnect:
+                break
+    except WebSocketDisconnect:
+        pass
+
+
 @router.websocket("/events")
 async def stream_events(websocket: WebSocket):
     payload = await _authenticate_ws(websocket)
@@ -89,24 +195,124 @@ async def stream_events(websocket: WebSocket):
         return
 
     company_id = payload.get("company_id")
-    await websocket.accept()
+    pipeline_id = websocket.query_params.get("pipeline_id")
 
+    # ✅ ตรวจ Redis ก่อน accept() — เหมือนกับ /ws/stream/ และ /ws/camera-preview/
     redis_client = getattr(websocket.app.state, "redis", None)
     if redis_client is None:
         await websocket.close(code=4002, reason="Redis unavailable")
         return
+
+    await websocket.accept()
 
     try:
         redis_svc = RedisService(redis_client)
         async for event_data in redis_svc.subscribe_events():
             try:
                 event = json.loads(event_data)
+
+                # ข้อความควบคุม pipeline (PIPELINE_*) ต้องใส่ company_id ให้ตรง tenant — ไม่ใส่จะถูกกรองทิ้ง
                 if company_id and event.get("company_id") != company_id:
                     continue
+
+                if pipeline_id and str(event.get("pipeline_id")) != str(pipeline_id):
+                    continue
+
                 await websocket.send_text(event_data)
+
             except WebSocketDisconnect:
                 break
             except json.JSONDecodeError:
                 continue
     except WebSocketDisconnect:
         pass
+
+
+@router.websocket("/training-log/{job_id}")
+async def stream_training_log(websocket: WebSocket, job_id: UUID):
+    """Phase 2.2 — live tail of training events for ``job_id`` (epoch / completed / failed)."""
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    role = payload.get("role")
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    # Tenant guard: only owners may tail the log
+    if role != UserRole.SUPERADMIN.value:
+        from app.db.session import AsyncSessionLocal
+        from app.models.ai_studio import TrainingJob
+        from sqlalchemy import select
+        async with AsyncSessionLocal() as db:
+            row = (await db.execute(select(TrainingJob).where(TrainingJob.id == job_id))).scalar_one_or_none()
+        if row is None or str(row.company_id) != str(company_id):
+            await websocket.close(code=4003, reason="forbidden")
+            return
+
+    await websocket.accept()
+    try:
+        redis_svc = RedisService(redis_client)
+        async for evt_data in redis_svc.subscribe_training_log():
+            try:
+                evt = json.loads(evt_data)
+                if str(evt.get("job_id")) != str(job_id):
+                    continue
+                await websocket.send_text(evt_data)
+            except WebSocketDisconnect:
+                break
+            except json.JSONDecodeError:
+                continue
+    except WebSocketDisconnect:
+        pass
+
+
+@router.websocket("/pipeline-status")
+async def stream_pipeline_status(websocket: WebSocket):
+    """
+    Dedicated channel for pipeline health/status updates.
+    Replaces relying on main /events channel to reduce load on clients.
+    """
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    pipeline_id = websocket.query_params.get("pipeline_id")
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    await websocket.accept()
+
+    try:
+        redis_svc = RedisService(redis_client)
+        async for status_data in redis_svc.subscribe_pipeline_status():
+            try:
+                status_event = json.loads(status_data)
+
+                # Filter by company_id
+                if company_id and status_event.get("company_id") != str(company_id):
+                    continue
+
+                # Filter by pipeline_id if provided
+                if pipeline_id and str(status_event.get("pipeline_id")) != str(pipeline_id):
+                    continue
+
+                await websocket.send_text(status_data)
+
+            except WebSocketDisconnect:
+                break
+            except json.JSONDecodeError:
+                continue
+    except WebSocketDisconnect:
+        pass
+

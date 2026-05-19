@@ -6,7 +6,10 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDialog } from '@angular/material/dialog';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { AlgorithmService } from '../../core/services/algorithm.service';
 import { AlgorithmCategory, AlgorithmDefinition } from '../../core/models';
 import { AlgorithmDetailDialogComponent } from './algorithm-detail-dialog.component';
@@ -29,12 +32,22 @@ const CATEGORY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-algorithm-store',
   standalone: true,
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatChipsModule, MatFormFieldModule, MatInputModule, FormsModule],
+  imports: [
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    FormsModule,
+    TranslateModule,
+  ],
   templateUrl: './algorithm-store.component.html',
 })
 export class AlgorithmStoreComponent implements OnInit {
   private algorithmService = inject(AlgorithmService);
   private dialog = inject(MatDialog);
+  private router = inject(Router);
 
   algorithms = signal<AlgorithmDefinition[]>([]);
   filteredAlgorithms = signal<AlgorithmDefinition[]>([]);
@@ -75,6 +88,13 @@ export class AlgorithmStoreComponent implements OnInit {
   }
 
   openDetail(algo: AlgorithmDefinition): void {
-    this.dialog.open(AlgorithmDetailDialogComponent, { width: '600px', data: algo });
+    this.dialog.open(AlgorithmDetailDialogComponent, { ...APP_DIALOG_DEFAULTS, data: algo });
+  }
+
+  /** Phase 2.5 — quick-action: deep-link to pipelines with this algorithm preseeded. */
+  applyToPipeline(algo: AlgorithmDefinition): void {
+    void this.router.navigate(['/app/pipelines'], {
+      queryParams: { prefill_algorithm: algo.code },
+    });
   }
 }

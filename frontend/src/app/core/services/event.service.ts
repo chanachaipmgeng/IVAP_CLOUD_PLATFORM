@@ -2,7 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EventFilter, EventHandleRequest, EventListResponse, EventResponse } from '../models';
+import {
+  EventFilter,
+  EventHandleRequest,
+  EventListResponse,
+  EventResponse,
+  FaceEventFilter,
+} from '../models';
+import { buildEventFilterParams, buildFaceEventFilterParams } from '../utils/http-params';
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -10,16 +17,13 @@ export class EventService {
   private baseUrl = `${environment.apiUrl}/events`;
 
   list(filters: EventFilter = {}): Observable<EventListResponse> {
-    let params = new HttpParams();
-    if (filters.company_id) params = params.set('company_id', filters.company_id);
-    if (filters.pipeline_id) params = params.set('pipeline_id', filters.pipeline_id);
-    if (filters.event_type) params = params.set('event_type', filters.event_type);
-    if (filters.status) params = params.set('status', filters.status);
-    if (filters.start_date) params = params.set('start_date', filters.start_date);
-    if (filters.end_date) params = params.set('end_date', filters.end_date);
-    if (filters.skip != null) params = params.set('skip', filters.skip);
-    if (filters.limit != null) params = params.set('limit', filters.limit);
+    const params = buildEventFilterParams(filters);
     return this.http.get<EventListResponse>(this.baseUrl, { params });
+  }
+
+  listFaces(filters: FaceEventFilter = {}): Observable<EventListResponse> {
+    const params = buildFaceEventFilterParams(filters);
+    return this.http.get<EventListResponse>(`${this.baseUrl}/faces`, { params });
   }
 
   getById(id: string, companyId?: string): Observable<EventResponse> {
@@ -30,6 +34,17 @@ export class EventService {
 
   handle(id: string, data: EventHandleRequest): Observable<EventResponse> {
     return this.http.put<EventResponse>(`${this.baseUrl}/${id}/handle`, data);
+  }
+
+  /** Bulk update status ของ events หลายรายการพร้อมกัน (เฉพาะ pending events) */
+  bulkHandle(
+    eventIds: string[],
+    status: 'handled' | 'dismissed',
+  ): Observable<{ updated: number; status: string }> {
+    return this.http.post<{ updated: number; status: string }>(
+      `${this.baseUrl}/bulk-handle`,
+      { event_ids: eventIds, status },
+    );
   }
 
   getPendingCount(): Observable<{ count: number }> {

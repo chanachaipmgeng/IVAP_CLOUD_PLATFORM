@@ -22,6 +22,13 @@ bcrypt>=4.0.1,<4.1.0
 # Redis
 redis[hiredis]>=4.2.0
 
+# Kafka durable broker (Phase 5 plan) — opt-in via ENABLE_KAFKA_BROKER=1.
+# ถ้า broker ไม่พร้อม ระบบจะ fallback ไป Redis Pub/Sub ตามเดิม.
+aiokafka==0.12.0
+
+# ClickHouse OLAP analytics (Phase 6 plan) — opt-in via ENABLE_CLICKHOUSE_ANALYTICS=1
+clickhouse-connect==0.8.10
+
 # Rate Limiting & Caching
 slowapi==0.1.9
 fastapi-cache2[redis]>=0.2.2
@@ -32,6 +39,16 @@ prometheus-fastapi-instrumentator==7.0.0
 # Image Processing
 numpy==2.2.1
 pillow==11.1.0
+# AI Studio Playground decodes uploads with cv2; headless = no GUI deps in slim Docker image
+opencv-python-headless==4.10.0.84
+
+# AI Studio Playground — YOLO (CPU wheels; GPU if CUDA available). InsightFace stays on the worker only
+# (insightface has no reliable Windows wheel here; face mode on API falls back to demo until deps exist).
+torch==2.5.1
+torchvision==0.20.1
+ultralytics==8.3.57
+
+# Face enrollment: InsightFace runs on the inference worker; API queues via Redis (see face_enroll_queue).
 
 # HTTP Client
 httpx==0.28.1

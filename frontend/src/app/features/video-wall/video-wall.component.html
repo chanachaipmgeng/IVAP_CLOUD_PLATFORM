@@ -1,0 +1,171 @@
+<div class="flex flex-col xl:flex-row gap-4 xl:items-start px-2 sm:px-0">
+  <div class="flex-1 min-w-0 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'VIDEO_WALL.TITLE' | translate }}</h1>
+        <p class="text-sm mt-1" style="color: var(--text-muted);">{{ 'VIDEO_WALL.SUBTITLE' | translate }}</p>
+      </div>
+      <div class="flex flex-col gap-1 shrink-0">
+        <span class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">
+          {{ 'VIDEO_WALL.LAYOUT' | translate }}
+        </span>
+        <mat-button-toggle-group
+          class="!rounded-lg"
+          [value]="layoutMode()"
+          (change)="setLayoutMode($event.value)"
+        >
+          <mat-button-toggle value="1x1">{{ 'VIDEO_WALL.LAYOUT_1x1' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="2x2">{{ 'VIDEO_WALL.LAYOUT_2x2' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="3x3">{{ 'VIDEO_WALL.LAYOUT_3x3' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+    </div>
+    <div [class]="gridClass()">
+      @for (i of wallSlotIndices(); track i) {
+        <div
+          class="rounded-xl overflow-hidden cyber-border"
+          [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'rgba(15, 23, 42, 0.92)' : 'var(--bg-card)'"
+        >
+          <div class="p-2 border-b border-gray-800">
+            <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
+              <mat-label>{{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}</mat-label>
+              <mat-select [value]="slotIds()[i]" (valueChange)="setSlot(i, $event)">
+                <mat-option value="">— {{ 'VIDEO_WALL.OFF' | translate }} —</mat-option>
+                @for (p of pipelines(); track p.id) {
+                  <mat-option [value]="p.id" [disabled]="p.status !== 'running'">
+                    {{ slotPipelineLabel(p) }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="aspect-video bg-black flex items-center justify-center relative">
+            @if (slotIds()[i]) {
+              @defer (on viewport; prefetch on idle) {
+                <app-wall-slot-player
+                  [pipelineId]="slotIds()[i]"
+                  [pipeline]="pipelineById(slotIds()[i])"
+                  (streamTimedOut)="onWallSlotStreamTimedOut()"
+                />
+              } @placeholder {
+                <div class="flex flex-col items-center justify-center gap-2">
+                  <mat-icon class="!text-3xl" style="color: var(--accent-cyan);">hourglass_empty</mat-icon>
+                  <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
+                    {{ 'VIDEO_WALL.LOADING_SLOT' | translate }}
+                  </span>
+                </div>
+              } @loading (minimum 200ms) {
+                <mat-spinner diameter="28"></mat-spinner>
+              }
+            } @else {
+              <mat-icon class="!text-4xl" style="color: var(--text-muted);">videocam_off</mat-icon>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <aside
+    class="w-full xl:w-80 shrink-0 rounded-xl cyber-border flex flex-col overflow-hidden max-xl:max-h-[min(52vh,560px)] xl:max-h-[min(85vh,900px)]"
+    style="background: var(--bg-card);"
+  >
+    <div class="p-3 border-b border-gray-800 flex flex-wrap items-center gap-2 justify-between">
+      <div class="min-w-0">
+        <h2 class="text-sm font-semibold uppercase tracking-wide m-0" style="color: var(--text-secondary);">
+          {{ 'VIDEO_WALL.EVENTS' | translate }}
+        </h2>
+        <p class="text-[10px] m-0 mt-1 leading-snug" style="color: var(--text-muted);">{{ 'VIDEO_WALL.CLICK_LIVE_HINT' | translate }}</p>
+      </div>
+      <mat-button-toggle-group
+        class="!scale-90 origin-right"
+        [value]="eventFilter()"
+        (change)="onEventFilterChange($event)"
+      >
+        <mat-button-toggle value="wall">{{ 'VIDEO_WALL.FILTER_WALL' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="all">{{ 'VIDEO_WALL.FILTER_ALL' | translate }}</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <div class="p-2 border-b border-gray-800 flex justify-end">
+      <button mat-stroked-button type="button" class="!rounded-lg !min-h-8 !text-xs" (click)="clearEvents()" [disabled]="wallEvents().length === 0">
+        <mat-icon class="!text-base">clear_all</mat-icon>
+        {{ 'VIDEO_WALL.CLEAR' | translate }}
+      </button>
+    </div>
+    <div class="flex-1 flex flex-col min-h-[200px]">
+      @if (wallEvents().length === 0) {
+        <p class="text-xs m-2 leading-relaxed" style="color: var(--text-muted);">
+          @if (eventFilter() === 'wall' && activeSlotCount() === 0) {
+            {{ 'VIDEO_WALL.EMPTY_WALL' | translate }}
+          } @else {
+            {{ 'VIDEO_WALL.EMPTY_LIST' | translate }}
+          }
+        </p>
+      } @else {
+        <cdk-virtual-scroll-viewport
+          itemSize="92"
+          minBufferPx="200"
+          maxBufferPx="400"
+          class="flex-1 p-2"
+        >
+          <div
+            *cdkVirtualFor="let e of wallEvents(); trackBy: trackEventById"
+            role="button"
+            tabindex="0"
+            class="rounded-lg p-2 mb-2 border transition-shadow duration-300 cursor-pointer hover:brightness-110 outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
+            [style.border-color]="'var(--border-color)'"
+            [style.background]="e.onWallSlot ? 'rgba(6,182,212,0.06)' : 'var(--bg-input)'"
+            [style.box-shadow]="e.highlight ? '0 0 0 2px rgba(6,182,212,0.45)' : 'none'"
+            (click)="openLiveFromEventRow($event, e.pipeline_id)"
+            (keydown.enter)="openLiveStream(e.pipeline_id)"
+            (keydown.space)="$event.preventDefault(); openLiveStream(e.pipeline_id)"
+          >
+            <div class="flex gap-2 items-start justify-between">
+              <div class="flex gap-2 min-w-0 flex-1">
+                @if (snapshotUrl(e.snapshot_url); as snap) {
+                  <a
+                    [href]="snap"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="shrink-0 w-16 h-12 rounded overflow-hidden border border-gray-700"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <img [src]="snap" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+                  </a>
+                }
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold m-0 truncate" style="color: var(--accent-cyan);">{{ e.event_type }}</p>
+                  <p class="text-[10px] font-mono m-0 mt-0.5 truncate" style="color: var(--text-muted);">
+                    {{ 'VIDEO_WALL.PIPELINE' | translate }} {{ e.pipeline_id | slice:0:8 }}…
+                  </p>
+                  <p class="text-[10px] m-0 mt-0.5" style="color: var(--text-muted);">
+                    {{ e.at | date: 'mediumTime' }}
+                    @if (e.confidence != null) {
+                      <span class="ml-1">· {{ (e.confidence * 100).toFixed(0) }}%</span>
+                    }
+                  </p>
+                </div>
+              </div>
+              <button
+                mat-icon-button
+                type="button"
+                class="!shrink-0 !-mt-1 !-mr-1"
+                [attr.aria-label]="'VIDEO_WALL.OPEN_DETAIL' | translate"
+                [matTooltip]="'VIDEO_WALL.OPEN_DETAIL' | translate"
+                (click)="openWallEventDetail(e, $event)"
+              >
+                <mat-icon class="!text-lg" style="color: var(--accent-cyan);">info_outline</mat-icon>
+              </button>
+            </div>
+          </div>
+        </cdk-virtual-scroll-viewport>
+      }
+    </div>
+    <div class="p-2 border-t border-gray-800">
+      <a mat-stroked-button routerLink="/app/events" class="w-full !rounded-lg !justify-center !text-xs">
+        <mat-icon class="!text-base">open_in_new</mat-icon>
+        {{ 'VIDEO_WALL.OPEN_EVENTS' | translate }}
+      </a>
+    </div>
+  </aside>
+</div>

@@ -62,17 +62,45 @@ export class SystemLogsComponent implements OnInit {
   ngOnInit(): void { this.refresh(); }
 
   refresh(): void {
-    const base = environment.apiUrl.replace('/api/v1', '');
+    const base = environment.staticUrl;
 
     this.services.set([
       { name: 'API Server', icon: 'dns', status: 'checking', detail: 'Checking...' },
-      { name: 'Prometheus', icon: 'monitoring', status: 'checking', detail: 'Checking...' },
+      { name: 'Database', icon: 'storage', status: 'checking', detail: 'Checking...' },
+      { name: 'Redis', icon: 'memory', status: 'checking', detail: 'Checking...' },
+      { name: 'GPU', icon: 'developer_board', status: 'checking', detail: 'Checking...' },
       { name: 'Metrics Endpoint', icon: 'analytics', status: 'checking', detail: 'Checking...' },
     ]);
 
-    this.http.get<{ status: string; service: string }>(`${base}/health`).subscribe({
-      next: (res) => this.updateService('API Server', 'online', `${res.service} — ${res.status}`),
-      error: () => this.updateService('API Server', 'offline', 'Unreachable'),
+    this.http.get<any>(`${base}/health/detailed`).subscribe({
+      next: (res) => {
+        this.updateService('API Server', 'online', `Overall: ${res.status} (${res.check_duration_ms}ms)`);
+
+        const db = res.components?.database;
+        if (db) {
+          this.updateService('Database', db.status === 'healthy' ? 'online' : 'offline',
+            db.response_time_ms ? `${db.response_time_ms}ms` : (db.message || db.error || db.status));
+        }
+
+        const redis = res.components?.redis;
+        if (redis) {
+          this.updateService('Redis', redis.status === 'healthy' ? 'online' : 'offline',
+            redis.response_time_ms ? `${redis.response_time_ms}ms` : (redis.message || redis.error || redis.status));
+        }
+
+        const gpu = res.components?.gpu;
+        if (gpu) {
+          const gpuOnline = gpu.status === 'available';
+          this.updateService('GPU', gpuOnline ? 'online' : 'offline',
+            gpuOnline ? `${gpu.device_name} (${gpu.device_count} device${gpu.device_count > 1 ? 's' : ''})` : gpu.status);
+        }
+      },
+      error: () => {
+        this.updateService('API Server', 'offline', 'Unreachable');
+        this.updateService('Database', 'offline', 'Unknown');
+        this.updateService('Redis', 'offline', 'Unknown');
+        this.updateService('GPU', 'offline', 'Unknown');
+      },
     });
 
     this.http.get(`${base}/metrics`, { responseType: 'text' }).subscribe({
@@ -81,11 +109,6 @@ export class SystemLogsComponent implements OnInit {
         this.updateService('Metrics Endpoint', 'online', `${lines} metric series`);
       },
       error: () => this.updateService('Metrics Endpoint', 'offline', 'Unreachable'),
-    });
-
-    this.http.get(`http://localhost:9090/api/v1/status/runtimeinfo`, { responseType: 'json' }).subscribe({
-      next: () => this.updateService('Prometheus', 'online', 'Scraping active'),
-      error: () => this.updateService('Prometheus', 'offline', 'Unreachable'),
     });
 
     this.lastChecked.set(new Date());

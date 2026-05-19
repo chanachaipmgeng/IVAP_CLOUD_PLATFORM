@@ -1,48 +1,244 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
-import { CameraService } from '../../core/services/camera.service';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { CameraService, CameraPingResult } from '../../core/services/camera.service';
+import { TokenService } from '../../core/services/token.service';
 import { CameraResponse } from '../../core/models';
 import { CameraDialogComponent } from './camera-dialog.component';
+import { CameraPreviewDialogComponent } from './camera-preview-dialog.component';
+import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
+import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
+import { PingIndicatorComponent } from '../../shared/components/ping-indicator/ping-indicator.component';
+import {
+  DataTableToolbarComponent,
+  DataTableColumn,
+} from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
 
 @Component({
   selector: 'app-camera-list',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatButtonToggleModule],
+  imports: [
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatTooltipModule,
+    MatProgressSpinnerModule,
+    MatPaginatorModule,
+    CameraStreamPreviewComponent,
+    AppBadgeComponent,
+    PingIndicatorComponent,
+    TranslateModule,
+    DataTableToolbarComponent,
+  ],
   templateUrl: './camera-list.component.html',
 })
 export class CameraListComponent implements OnInit {
   private cameraService = inject(CameraService);
+  private tokenService = inject(TokenService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
+  private router = inject(Router);
   cameras = signal<CameraResponse[]>([]);
-  viewMode = signal<'table' | 'grid'>('grid');
-  displayedColumns = ['name', 'rtsp_url', 'is_active', 'actions'];
+  cameraSearchQuery = signal('');
+  cameraProtocolFilter = signal<string>('');
+  cameraStatusFilter = signal<'all' | 'active' | 'inactive'>('all');
 
-  ngOnInit(): void { this.loadCameras(); }
+  totalCameras = signal(0);
+  pageIndex = signal(0);
+  pageSize = signal(20);
+
+  private searchSubject = new Subject<string>();
+
+  /** Map ของ camera_id → ping result — null = ยังไม่ได้ ping, undefined = กำลัง ping */
+  cameraStatus = signal<Map<string, CameraPingResult | null | 'pinging'>>(new Map());
+  pingLoading = signal(false);
+
+  protocolOptions = ['rtsp', 'rtmp', 'http', 'gb28181', 'browser', 'file'];
+
+  filteredCameras = computed(() => this.cameras());
+
+  viewMode = signal<'table' | 'grid'>(
+    (localStorage.getItem('camera_view_mode') as 'table' | 'grid') || 'grid',
+  );
+  readonly tableId = 'cameras';
+  readonly tableColumns: DataTableColumn[] = [
+    { id: 'name', labelKey: 'COMMON.NAME', required: true },
+    { id: 'rtsp_url', labelKey: 'CAMERAS.STREAM_URL' },
+    { id: 'is_active', labelKey: 'COMMON.STATUS' },
+    { id: 'actions', labelKey: 'COMMON.ACTIONS', required: true },
+  ];
+  visibleColumns = signal<string[]>(['name', 'rtsp_url', 'is_active', 'actions']);
+  displayedColumns = computed(() => {
+    const v = this.visibleColumns();
+    if (!v.length) return ['name', 'rtsp_url', 'is_active', 'actions'];
+    return ['name', 'rtsp_url', 'is_active', 'actions'].filter(
+      (id) => v.includes(id) || id === 'name' || id === 'actions',
+    );
+  });
+  private previewDialogRef: MatDialogRef<CameraPreviewDialogComponent> | null = null;
+
+  ngOnInit(): void {
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged()
+    ).subscribe(q => {
+      this.cameraSearchQuery.set(q);
+      this.pageIndex.set(0);
+      this.loadCameras();
+    });
+    this.loadCameras();
+  }
 
   loadCameras(): void {
-    this.cameraService.list().subscribe({
-      next: (data) => this.cameras.set(data),
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to load cameras', 'Error'),
+    const q = this.cameraSearchQuery().trim();
+    const proto = this.cameraProtocolFilter();
+    const st = this.cameraStatusFilter();
+    const isActive = st === 'active' ? true : st === 'inactive' ? false : undefined;
+
+    this.cameraService.listPaged({
+      skip: this.pageIndex() * this.pageSize(),
+      limit: this.pageSize(),
+      q: q || undefined,
+      protocol: proto || undefined,
+      is_active: isActive
+    }).subscribe({
+      next: (data) => {
+        this.cameras.set(data.items);
+        this.totalCameras.set(data.total);
+        // reset ping status เมื่อโหลด cameras ใหม่
+        this.cameraStatus.set(new Map());
+      },
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.CAMERA_LOAD_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 
+  /** Ping กล้องทีละตัว */
+  pingCamera(cam: CameraResponse): void {
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    this.cameraStatus.update((map) => {
+      const next = new Map(map);
+      next.set(cam.id, 'pinging');
+      return next;
+    });
+    this.cameraService.ping(cam.id, companyId).subscribe({
+      next: (result) => {
+        this.cameraStatus.update((map) => {
+          const next = new Map(map);
+          next.set(cam.id, result);
+          return next;
+        });
+      },
+      error: () => {
+        this.cameraStatus.update((map) => {
+          const next = new Map(map);
+          next.set(cam.id, { online: false, latency_ms: null });
+          return next;
+        });
+      },
+    });
+  }
+
+  /** Ping กล้องทุกตัวพร้อมกัน (max 20) */
+  pingAll(): void {
+    const cameras = this.cameras();
+    if (!cameras.length || this.pingLoading()) return;
+    this.pingLoading.set(true);
+    let remaining = cameras.length;
+    cameras.forEach((cam) => this.pingCamera(cam));
+    // ประมาณ 4s สำหรับทุก camera (timeout 3s + overhead)
+    setTimeout(() => this.pingLoading.set(false), 4000);
+  }
+
+  /** Helper สำหรับ template — คืน ping result หรือ null */
+  getPingStatus(camId: string): CameraPingResult | null | 'pinging' {
+    return this.cameraStatus().get(camId) ?? null;
+  }
+
   openDialog(camera?: CameraResponse): void {
-    this.dialog.open(CameraDialogComponent, { width: '550px', data: camera ?? null })
+    this.dialog.open(CameraDialogComponent, { ...APP_DIALOG_DEFAULTS, data: camera ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadCameras(); });
+  }
+
+  onViewModeChange(ev: { value: string }): void {
+    const mode = ev.value as 'table' | 'grid';
+    this.viewMode.set(mode);
+    localStorage.setItem('camera_view_mode', mode);
+  }
+
+  /** สตรีม http(s) เล่นในการ์ดพร้อมกันได้ — เปิด auto พรีวิวเฉพาะกรณีนี้ (ไม่ยิง worker ทุกใบ) */
+  isDirectHttpCamera(cam: CameraResponse): boolean {
+    return isDirectHttpPlayableStream(cam.stream_url, cam.protocol);
+  }
+
+  onCameraSearchInput(ev: Event): void {
+    this.searchSubject.next((ev.target as HTMLInputElement).value);
+  }
+
+  onFilterChange(): void {
+    this.pageIndex.set(0);
+    this.loadCameras();
+  }
+
+  onPageChange(ev: PageEvent): void {
+    this.pageIndex.set(ev.pageIndex);
+    this.pageSize.set(ev.pageSize);
+    this.loadCameras();
+  }
+
+  /** มุมมองตาราง: เปิด dialog พรีวิว — ถ้ามี dialog ค้างอยู่จะปิดก่อน */
+  openPreviewDialog(cam: CameraResponse, ev: Event): void {
+    ev.stopPropagation();
+    ev.preventDefault();
+    this.previewDialogRef?.close();
+    const ref = this.dialog.open(CameraPreviewDialogComponent, {
+      ...APP_DIALOG_DEFAULTS,
+      data: cam,
+    });
+    this.previewDialogRef = ref;
+    ref.afterClosed().subscribe(() => {
+      if (this.previewDialogRef === ref) {
+        this.previewDialogRef = null;
+      }
+    });
+  }
+
+  /** ไปหน้า Pipelines เพื่อตั้งค่า ROI ของ pipeline ที่ผูกกล้องนี้ (หรือสร้าง pipeline ใหม่) */
+  openRoiForCamera(cam: CameraResponse, ev: Event): void {
+    ev.stopPropagation();
+    ev.preventDefault();
+    void this.router.navigate(['/app/pipelines'], {
+      queryParams: { camera_id: cam.id, openRoi: '1' },
+    });
   }
 
   deleteCamera(id: string): void {
     if (!confirm('Are you sure you want to delete this camera?')) return;
     this.cameraService.delete(id).subscribe({
-      next: () => { this.toastr.success('Camera deleted', 'Success'); this.loadCameras(); },
-      error: (err) => this.toastr.error(err.error?.detail || 'Failed to delete camera', 'Error'),
+      next: () => { this.toastr.success(this.translate.instant('TOAST.CAMERA_DELETED'), this.translate.instant('TOAST.SUCCESS')); this.loadCameras(); },
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.CAMERA_DELETE_FAIL'), this.translate.instant('TOAST.ERROR')),
     });
   }
 }

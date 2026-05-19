@@ -1,67 +1,296 @@
 <div class="space-y-6">
   <div class="flex items-center justify-between flex-wrap gap-4">
-    <div>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Pipelines</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">Camera + AI Model pairings for video analysis</p>
+    <div class="min-w-0 flex-1">
+      <h1 class="text-2xl font-bold text-primary">{{ 'PIPELINES.TITLE' | translate }}</h1>
+      <p class="text-sm mt-1 max-w-2xl leading-relaxed text-muted">
+        {{ 'PIPELINES.SUBTITLE_LIST' | translate }}
+      </p>
+      <p class="text-xs mt-2 max-w-2xl leading-relaxed m-0 text-muted opacity-90">
+        {{ 'PIPELINES.ROW_CLICK_HINT' | translate }}
+      </p>
+      @if (pipelines().length > 0) {
+        <div class="flex flex-wrap items-center gap-3 mt-3 text-xs">
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+            style="background: rgba(34, 197, 94, 0.12); color: var(--accent-green);"
+          >
+            <mat-icon class="!text-base !w-4 !h-4">play_circle</mat-icon>
+            {{ 'PIPELINES.STAT_RUNNING' | translate: { n: runningCount() } }}
+          </span>
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+            style="background: rgba(148, 163, 184, 0.1); color: var(--text-muted);"
+          >
+            <mat-icon class="!text-base !w-4 !h-4">pause_circle</mat-icon>
+            {{ 'PIPELINES.STAT_STOPPED' | translate: { n: stoppedCount() } }}
+          </span>
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+            style="background: rgba(251, 113, 133, 0.12); color: var(--accent-red, #fb7185);"
+          >
+            <mat-icon class="!text-base !w-4 !h-4">error_outline</mat-icon>
+            {{ 'PIPELINES.STAT_ERROR' | translate: { n: errorCount() } }}
+          </span>
+          <!-- Real-time WebSocket indicator -->
+          @if (wsConnected()) {
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+              style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);"
+              matTooltip="Status อัปเดต Real-time ผ่าน WebSocket"
+            >
+              <span
+                class="w-2 h-2 rounded-full animate-pulse"
+                style="background: var(--accent-cyan);"
+              ></span>
+              LIVE
+            </span>
+          } @else {
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+              style="background: rgba(148, 163, 184, 0.08); color: var(--text-muted); opacity: 0.6;"
+              matTooltip="WebSocket ไม่ได้เชื่อมต่อ — รอ event แรก"
+            >
+              <span class="w-2 h-2 rounded-full" style="background: var(--text-muted);"></span>
+              Connecting…
+            </span>
+          }
+        </div>
+      }
+
     </div>
-    <button mat-flat-button class="!rounded-xl !px-5 !h-10" (click)="openDialog()"
-            style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-      <mat-icon class="!text-lg mr-1">add_circle</mat-icon> New Pipeline
+    <button
+      mat-button
+      class="btn-cyber-primary shrink-0"
+      (click)="openDialog()"
+    >
+      <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
     </button>
   </div>
 
-  <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
-    <table mat-table [dataSource]="pipelines()" class="w-full">
-      <ng-container matColumnDef="camera_id">
-        <th mat-header-cell *matHeaderCellDef>Camera</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="px-2 py-1 rounded text-xs font-mono" style="background: var(--bg-input); color: var(--accent-cyan);">
-            {{ row.camera_id | slice:0:8 }}...
-          </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="model_id">
-        <th mat-header-cell *matHeaderCellDef>AI Model</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="px-2 py-1 rounded text-xs font-mono" style="background: var(--bg-input); color: var(--accent-purple);">
-            {{ row.model_id | slice:0:8 }}...
-          </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Status</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                [class]="row.status === 'running' ? 'status-live' : 'status-offline'">
-            <span class="w-1.5 h-1.5 rounded-full" [class]="row.status === 'running' ? 'animate-pulse-glow' : ''"
-                  [style.background]="row.status === 'running' ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
-            {{ row.status === 'running' ? 'RUNNING' : 'STOPPED' }}
-          </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Controls</th>
-        <td mat-cell *matCellDef="let row">
-          <div class="flex items-center gap-1">
-            @if (row.status !== 'running') {
-              <button mat-icon-button class="hover:!bg-green-500/10" (click)="startPipeline(row.id)">
-                <mat-icon style="color: var(--accent-green);">play_circle</mat-icon>
+  <!-- Search + Status filter bar -->
+  @if (pipelines().length > 0 || searchQuery() || statusFilter() !== 'all') {
+    <div class="flex flex-wrap items-center gap-3">
+      <mat-form-field appearance="outline" class="dense-field !min-w-[220px] flex-1 max-w-sm">
+        <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+        <input matInput
+               [placeholder]="'COMMON.SEARCH' | translate"
+               [value]="searchQuery()"
+               (input)="onSearchInput($event)" />
+      </mat-form-field>
+      <mat-button-toggle-group
+        [value]="statusFilter()"
+        (change)="onStatusFilterChange($event.value)"
+        class="!h-9"
+      >
+        <mat-button-toggle value="all" class="!text-xs">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="running" class="!text-xs">{{ 'PIPELINES.RUNNING' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="stopped" class="!text-xs">{{ 'PIPELINES.STOPPED' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="error" class="!text-xs">{{ 'PIPELINES.ERROR' | translate }}</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
+  }
+
+  @if (pipelines().length === 0) {
+    <div
+      class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16 bg-surface"
+    >
+      <div
+        class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 bg-cyan-500/10"
+      >
+        <mat-icon class="!text-4xl !w-10 !h-10 text-cyan">account_tree</mat-icon>
+      </div>
+      <h2 class="text-lg font-semibold m-0 mb-2 text-primary">
+        {{ 'PIPELINES.EMPTY_LIST_TITLE' | translate }}
+      </h2>
+      <p class="text-sm m-0 mb-6 max-w-md leading-relaxed text-muted">
+        {{ 'PIPELINES.EMPTY_LIST_DESC' | translate }}
+      </p>
+      <button
+        mat-button
+        class="btn-cyber-primary"
+        (click)="openDialog()"
+      >
+        <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
+      </button>
+    </div>
+  } @else {
+    <div
+      class="rounded-xl overflow-auto max-h-[min(55vh,720px)] sm:max-h-[min(70vh,720px)] cyber-border -mx-1 sm:mx-0"
+      style="background: var(--bg-card);"
+    >
+      <table mat-table matSort [dataSource]="pipelines()" class="w-full min-w-[720px]"
+             (matSortChange)="onSortChange($event)"
+             [matSortActive]="sortActive()"
+             [matSortDirection]="sortDirection()">
+        <ng-container matColumnDef="pipeline">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="camera_name">{{ 'PIPELINES.COL_PIPELINE' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="py-1.5 min-w-0">
+              <div class="font-semibold text-sm truncate" style="color: var(--text-primary);">
+                {{ primaryLabel(row) }}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                @if (row.model_type) {
+                  <span
+                    class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wide"
+                    style="background: rgba(139, 92, 246, 0.15); color: var(--accent-purple);"
+                  >
+                    {{ row.model_type }}
+                  </span>
+                }
+                <span class="text-[10px] font-mono opacity-60" style="color: var(--text-muted);">
+                  {{ 'PIPELINES.ID_SHORT' | translate }} {{ row.id | slice: 0:8 }}…
+                </span>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="stream">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PIPELINES.COL_STREAM' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="py-1 min-w-0 max-w-[220px] md:max-w-xs">
+              @if (row.camera_protocol) {
+                <span
+                  class="inline-block px-1.5 py-0.5 rounded text-[10px] font-mono mb-1"
+                  style="background: var(--bg-input); color: var(--accent-cyan);"
+                >
+                  {{ row.camera_protocol }}
+                </span>
+              }
+              <p
+                class="text-xs font-mono truncate m-0 leading-snug"
+                style="color: var(--text-muted);"
+                [title]="row.camera_stream_url || ''"
+              >
+                {{ truncateUrl(row.camera_stream_url) }}
+              </p>
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="location">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PIPELINES.COL_LOCATION' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="text-sm" style="color: var(--text-secondary);">
+              {{ row.location_name || ('PIPELINES.NO_LOCATION' | translate) }}
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="status">{{ 'PIPELINES.COL_STATUS' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="flex flex-col gap-1.5 items-start">
+              <app-badge [status]="row.status === 'running' ? 'live' : row.status === 'error' ? 'warning' : 'offline'">
+                @if (row.status === 'running') {
+                  {{ 'PIPELINES.RUNNING' | translate }}
+                } @else if (row.status === 'error') {
+                  {{ 'PIPELINES.ERROR' | translate }}
+                } @else {
+                  {{ 'PIPELINES.STOPPED' | translate }}
+                }
+              </app-badge>
+              @if (row.status === 'running') {
+                @if (workerHealthy(row) === undefined) {
+                  <span class="text-[10px] px-2 py-0.5 rounded-md" style="color: var(--text-muted); background: rgba(148,163,184,0.12);">
+                    {{ 'PIPELINES.WORKER_CHECK' | translate }}
+                  </span>
+                } @else if (workerHealthy(row)) {
+                  <span class="text-[10px] px-2 py-0.5 rounded-md" style="color: var(--accent-green); background: rgba(34,197,94,0.12);">
+                    {{ 'PIPELINES.WORKER_OK' | translate }}
+                  </span>
+                } @else {
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded-md"
+                    style="color: var(--accent-orange); background: rgba(245,158,11,0.15);"
+                    [matTooltip]="'PIPELINES.WORKER_WARN' | translate"
+                  >
+                    {{ 'PIPELINES.WORKER_WARN' | translate }}
+                  </span>
+                }
+              }
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ 'PIPELINES.COL_ACTIONS' | translate }}</th>
+          <td mat-cell *matCellDef="let row" (click)="$event.stopPropagation()">
+            <div class="flex items-center gap-1">
+              @if (row.status !== 'running') {
+                <button
+                  mat-icon-button
+                  class="hover:!bg-green-500/10"
+                  [matTooltip]="'PIPELINES.START' | translate"
+                  (click)="startPipeline(row.id)"
+                >
+                  <mat-icon style="color: var(--accent-green);">play_circle</mat-icon>
+                </button>
+              } @else {
+                <button
+                  mat-icon-button
+                  class="hover:!bg-red-500/10"
+                  [matTooltip]="'PIPELINES.STOP' | translate"
+                  (click)="stopPipeline(row.id)"
+                >
+                  <mat-icon style="color: var(--accent-red);">stop_circle</mat-icon>
+                </button>
+                <a
+                  mat-icon-button
+                  [routerLink]="['/app/live', row.id]"
+                  queryParamsHandling="merge"
+                  class="hover:!bg-cyan-500/10"
+                  [matTooltip]="'PIPELINES.VIEW_LIVE' | translate"
+                >
+                  <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon>
+                </a>
+              }
+              <button
+                mat-icon-button
+                class="hover:!bg-white/5"
+                [matTooltip]="'COMMON.EDIT' | translate"
+                (click)="openDialog(row)"
+              >
+                <mat-icon style="color: var(--text-muted);">edit</mat-icon>
               </button>
-            } @else {
-              <button mat-icon-button class="hover:!bg-red-500/10" (click)="stopPipeline(row.id)">
-                <mat-icon style="color: var(--accent-red);">stop_circle</mat-icon>
+              <button
+                mat-icon-button
+                class="hover:!bg-red-500/10"
+                [matTooltip]="'COMMON.DELETE' | translate"
+                (click)="deletePipeline(row)"
+              >
+                <mat-icon style="color: var(--accent-red);">delete</mat-icon>
               </button>
-              <a mat-icon-button [routerLink]="['/app/live', row.id]" class="hover:!bg-cyan-500/10">
-                <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon>
-              </a>
-            }
-            <button mat-icon-button class="hover:!bg-white/5" (click)="openDialog(row)"><mat-icon style="color: var(--text-muted);">edit</mat-icon></button>
-            <button mat-icon-button class="hover:!bg-red-500/10" (click)="deletePipeline(row.id)"><mat-icon style="color: var(--accent-red);">delete</mat-icon></button>
-          </div>
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
-    </table>
-  </div>
+            </div>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          class="transition-colors"
+          [class.cursor-pointer]="row.status === 'running'"
+          [class.hover:!bg-cyan-500/8]="row.status === 'running'"
+          [class.hover:!bg-white/[0.02]]="row.status !== 'running'"
+          [matTooltip]="'PIPELINES.ROW_LIVE_TOOLTIP' | translate"
+          [matTooltipDisabled]="row.status !== 'running'"
+          matTooltipPosition="above"
+          (click)="onPipelineRowClick(row)"
+        ></tr>
+      </table>
+    </div>
+
+    <div class="mt-4 flex justify-end">
+      <mat-paginator
+        [length]="totalPipelines()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[10, 20, 50, 100]"
+        (page)="onPageChange($event)"
+        class="bg-transparent"
+      >
+      </mat-paginator>
+    </div>
+  }
 </div>

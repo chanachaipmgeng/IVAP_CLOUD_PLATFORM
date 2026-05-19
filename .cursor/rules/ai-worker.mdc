@@ -16,34 +16,53 @@ Both run on GPU (CUDA 12.8 + PyTorch nightly).
 
 ## Docker Image
 
-- **GPU (default):** `Dockerfile.worker` based on `nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04`. Installs PyTorch nightly via `pip install --pre torch torchvision --index-url https://download.pytorch.org/whl/nightly/cu128`, then `requirements.worker.gpu.txt` (ultralytics, insightface, onnxruntime-gpu, opencv).
-- **CPU (override):** `Dockerfile.worker.cpu` based on `python:3.12-slim`. Uses `requirements.worker.docker.txt` (onnxruntime CPU).
-- Device controlled by `WORKER_DEVICE` env var (`cuda:0` or `cpu`). Docker Compose sets `cuda:0` by default.
+- **GPU (default):** `Dockerfile.worker` based on `nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04`. Installs `--pre torch torchvision torchaudio` from `https://download.pytorch.org/whl/nightly/cu128`; `requirements.txt` is applied with `torch`/`torchvision`/`ultralytics` lines stripped so they are not downgraded; then `requirements.worker.gpu.txt` (ultralytics, insightface, onnxruntime-gpu, opencv, **`av==13.1.0`** (PyAV/NVDEC), **`aiokafka==0.12.0`** (Kafka mirror), **`tritonclient[grpc]==2.51.0`** (Triton client)). If nightly lacks your GPU arch, YOLO may fall back to CPU via `worker/torch_device.py`. **ffmpeg + libav dev headers** ติดตั้งไว้สำหรับ build PyAV และให้ `mediamtx_publisher` เรียก `ffmpeg`
+- **CPU (override):** `Dockerfile.worker.cpu` based on `python:3.12-slim`. Uses `requirements.worker.docker.txt` (onnxruntime CPU + `av` + `aiokafka` + `tritonclient`). ติดตั้ง **ffmpeg + libav dev headers** เช่นเดียวกับ GPU image.
+- Device controlled by `WORKER_DEVICE` env var (`cuda:0` or `cpu`). Docker Compose sets `cuda:0` by default. `NO_ALBUMENTATIONS_UPDATE=1` in Compose / `Dockerfile.worker` skips albumentations’ HTTPS version ping (avoids `SSL: CERTIFICATE_VERIFY_FAILED` noise in minimal containers).
 
 ## File Map
 
-- `main.py` -- Inference Worker entry point, Redis BLPOP consumer, manages active pipeline tasks + heartbeat
+- `main.py` -- Inference Worker entry point, Redis BLPOP consumer, manages active pipeline tasks + **`camera_preview_start` / `camera_preview_stop`** tasks + **`process_face_enroll_tasks`** (face enrollment queue) + **`process_playground_queue`** (AI Studio Playground — `ai_vision:playground_queue`) + heartbeat
+- **`playground_consumer.py`** -- `BLPOP` **`ai_vision:playground_queue`**, read pending image bytes from shared **`PLAYGROUND_DIR`**, run **`playground_runner.run_playground_inference_sync`**, `SET` JSON result on **`ai_vision:playground_result:{job_id}`**
+- **`playground_runner.py`** -- YOLO / InsightFace single-image inference (same wrappers as pipeline); writes annotated JPEG under **`/app/playground/`**
+- **`camera_preview_runner.py`** -- Preview-only loop (no AI): OpenCV capture → JPEG publish to **`ai_vision:stream:preview:{session_id}`**; gives up after repeated `isOpened()` failures; prefers **`CAP_FFMPEG`** for rtsp/http/https when available
 - `training_worker.py` -- Training Worker entry point, BLPOP from `ai_vision:training_queue`, runs YOLO training with progress updates
-- `pipeline_runner.py` -- Multi-protocol capture loop + inference + snapshot/clip saving + frame publishing
+- `pipeline_runner.py` -- Multi-protocol capture loop (**`file`**, **`browser`** = Redis `BRPOP` from `ai_vision:browser_ingest:{feed_id}` + `cv2.imdecode`, no `VideoCapture`), **RTSP/RTMP** branch: ใช้ **`hw_video_capture.open_capture(url, protocol)`** — PyAV+NVDEC ถ้า **`ENABLE_HW_DECODE=1`** + GPU; fallback `cv2.VideoCapture(CAP_FFMPEG)` พร้อม **`CAP_PROP_BUFFERSIZE=1`** + prime read ใน thread จนได้เฟรมแรก (ลดคิวเก่า; timeout จาก **`ai_config.rtsp_prime_timeout_sec`**, default **8**); **โหลดโมเดล (`asyncio.to_thread`) กับเปิดสตรีม+prime ทำ `asyncio.gather` คู่กัน** เพื่อลดเวลารวมตอน start pipeline; ลูปหลัก — **`cap.read()` และขั้น YOLO/InsightFace `predict` รันใน `asyncio.to_thread`** เพื่อไม่บล็อก event loop ของ pipeline อื่นใน worker เดียว (หลาย RTSP พร้อมกันได้ดีขึ้น; InsightFace ยัง serialize ภายใน `_face_infer_lock` ต่อโปรเซส); ลูปใช้ delay สั้นลงเมื่อ `read()` ล้มเหลวต่อเนื่องและเกณฑ์ reconnect สูงกว่าเดิมก่อน `break` — **ROI rect + polygon**, **smart crop cascade** ใน `models[]`, inference + snapshot/clip + frame publishing; **`resolve_model_path()`** maps legacy `/models/...` to `MODELS_DIR`; **`insightface_bundle_name()`** normalizes truncated InsightFace paths (e.g. `/models/buffalo_l` → bundle name for download dir); อีเวนต์รวม **`camera_id`**. **MediaMTX publishing (optional):** หลังวาด bbox แล้ว ถ้า **`ENABLE_MEDIAMTX_PUBLISH=1`** จะเรียก **`mediamtx_publisher.MediaMTXPublisher.write_frame(annotated)`** — ทำงานคู่ขนานกับ WS canvas; ปิด publisher ใน `finally`. **Kafka mirror (optional):** เมื่อ **`ENABLE_KAFKA_BROKER=1`** จะ `kafka_publisher.publish_event()` และ `publish_pipeline_status()` ขนานกับ Redis pub/sub
+- **`hw_video_capture.py`** -- **`open_capture(url, protocol)`** เลือก PyAV (`av.open` + `hwaccel='cuda'` ถ้าอุปกรณ์รองรับ) หรือ OpenCV (`cv2.VideoCapture` + `CAP_FFMPEG`); ห่อทั้งสองให้มี API เหมือน OpenCV (`isOpened`, `read`, `release`, `set`); `protocol="rtsp"` ใช้ TCP transport; เปิดด้วย **`ENABLE_HW_DECODE=1`** + `HW_DECODE_DEVICE=cuda`
+- **`mediamtx_publisher.py`** -- ห่อ `ffmpeg` subprocess (NVENC ถ้ามี + libx264 fallback) ส่ง annotated JPEG → BGR raw → `rtsp://${MEDIAMTX_RTSP_URL}/${pipeline_id}`; `is_publish_enabled()` ตรวจ **`ENABLE_MEDIAMTX_PUBLISH`**; `create_publisher_if_enabled()` helper สำหรับ `pipeline_runner`; เมธอด `start()`, `write_frame(np.ndarray)`, `stop()` พร้อม stderr drain task เพื่อไม่บล็อก subprocess
+- **`triton_client.py`** -- `tritonclient.grpc.aio.InferenceServerClient` (singleton); `predict_yolo(frames, conf, iou)` — preprocess (`letterbox` 640×640), `InferenceServerClient.infer("yolov8", ...)`, postprocess (NMS + rescale → list[list[dict[bbox/conf/label]]]); `predict_insightface(frames)` (stub สำหรับอนาคต); `is_triton_enabled()` ตรวจ **`INFERENCE_BACKEND=triton`** + `TRITON_URL` (default `triton:8001`)
+- **`kafka_publisher.py`** -- Singleton aiokafka producer (`KAFKA_BOOTSTRAP_SERVERS`, default `kafka:9092`); `publish_event()` → topic **`ai_vision.events`**; `publish_pipeline_status()` → **`ai_vision.pipeline_status`**; `stop()` ใน worker `shutdown()` (`main.py`); ทำงานเงียบเมื่อ **`ENABLE_KAFKA_BROKER`** ไม่ได้เปิด
 - `config.py` -- `WorkerSettings` via pydantic-settings (`extra="ignore"` to tolerate shared `.env`)
-- `utils.py` -- Frame encoding, bounding box drawing (OpenCV; green bbox for known faces, red for unknown), `FPSLimiter`, `FrameRingBuffer` (pre-event frame buffer for clip recording), `write_clip()` (MP4 writer)
+- `utils.py` -- Frame encoding, **`draw_bounding_boxes()`** (OpenCV; green bbox สำหรับใบหน้ารู้จัก, แดง ไม่รู้จัก): ขนาดฟอนต์**สเกลตามขนาดเฟรม** (อ่านชัดบน 1080p+), ข้อความมี**ขอบ/เงา (outline)**, ป้ายกำกับอยู่**เหนือหรือใต้กรอบ**ตามพื้นที่ด้านบน, `LINE_AA`; ใช้กับ `pipeline_runner` สตรีม + `playground_runner`; อีก `FPSLimiter`, `FrameRingBuffer` (pre-event สำหรับ clip), **`write_clip()`** (OpenCV หรือ **ffmpeg `libx264`**) — `Dockerfile.worker` ติดตั้ง **`ffmpeg`**, **`pick_best_bbox_for_crop`**, **`crop_frame_around_bbox`**, **`offset_detection_bboxes`**, ROI, **`derive_non_face_event_type()`**
 - `face_matcher.py` -- pgvector nearest-neighbor match (`psycopg2` pool + `<=>` distance) scoped by `company_id`; `match_face()` (sync) and `match_face_async()` (uses `ThreadPoolExecutor` + `run_in_executor`) both return matched user id/name or None. Pipeline uses `match_face_async()` to avoid blocking the event loop.
-- `models/yolo_detector.py` -- YOLO wrapper (ultralytics), accepts `device` param
-- `models/face_recognizer.py` -- InsightFace wrapper, auto-selects CUDAExecutionProvider or CPUExecutionProvider based on `device`
+- `models/yolo_detector.py` -- YOLO wrapper (ultralytics), accepts `device` param; **`predict_batch(frames, conf, iou) -> list[list[dict]]`** สำหรับ batcher
+- `models/face_recognizer.py` -- InsightFace wrapper, auto-selects CUDAExecutionProvider or CPUExecutionProvider based on `device`; เพิ่ม **`predict_batch(frames) -> list[list[dict]]`** + helper `_faces_to_detections()` เพื่อไม่ตก fallback per-frame ใน `inference_batcher._process_batch`
+- `inference_batcher.py` -- **Batched inference** ต่อ `algorithm_code`: รวมเฟรมจากหลาย pipeline → ส่งเป็น batch ครั้งเดียว. **Routing:** ถ้า `triton_client.is_triton_enabled()` ส่ง YOLO ไป **Triton gRPC** (`predict_yolo`) — fallback local เมื่อ Triton ส่ง list ว่าง; ถ้า model เป็น `FaceRecognizer` หรือมี `predict_batch` ใช้ batch path; อื่น ๆ ใช้ per-frame `predict()`
+
+## Playground queue (AI Studio)
+
+1. API writes `playground/pending/{job_id}.bin`, `RPUSH`s JSON to **`ai_vision:playground_queue`**, then polls **`GET ai_vision:playground_result:{job_id}`** until TTL/timeout (`PLAYGROUND_JOB_TIMEOUT_SEC` on API).
+2. **`playground_consumer`** (async loop in `main.py`) consumes jobs, runs sync inference on GPU/CPU per `WORKER_DEVICE`, stores **`PlaygroundResult`**-shaped JSON (+ `error` on failure).
 
 ## Task Flow
 
 1. `main.py` calls `BLPOP` on `ai_vision:task_queue`
-2. JSON task contains: `action`, `pipeline_id`, `company_id`, `camera_stream_url`, `camera_protocol`, `model_type`, `model_path`, `ai_config`
-3. On `start`: spawns `asyncio.Task` running `pipeline_runner.run_pipeline()`
-4. On `stop`: sets `asyncio.Event` to exit
+2. **Pipeline tasks:** `action` `start`/`stop`, `pipeline_id`, `company_id`, **`camera_id`**, `camera_stream_url`, `camera_protocol` (**`file`** = path on container; **`browser`** = `browser://{uuid}` matching ingest queue), `model_type`, `model_path`, `ai_config`
+3. On pipeline `start`: spawns `asyncio.Task` running `pipeline_runner.run_pipeline()`
+4. On pipeline `stop`: sets `asyncio.Event` to exit
+5. **Camera preview tasks (no pipeline):** `action` **`camera_preview_start`** / **`camera_preview_stop`** with `preview_session_id`, `stream_url` (start only) — runs `run_camera_preview()` in `camera_preview_runner.py`
 
 ## Event Publishing with Artifacts
 
 When a detection triggers an event, the worker:
 1. Saves annotated frame as JPEG to `snapshots/` volume -> sets `snapshot_url`
 2. Records MP4 clip using `FrameRingBuffer` (pre-event) + post-event capture to `clips/` volume via `write_clip()` (configurable `clip_pre_seconds`, `clip_post_seconds`, `clip_fps` in `ai_config`) -> sets `clip_url`
-3. Publishes full event JSON to Redis `ai_vision:events` channel (includes snapshot_url, clip_url, timestamp, company_id)
+3. Publishes full event JSON to Redis `ai_vision:events` channel (includes snapshot_url, clip_url, timestamp, company_id, **`camera_id`** เมื่อมี)
+4. **Optional Kafka mirror** — ถ้า `ENABLE_KAFKA_BROKER=1` จะ `kafka_publisher.publish_event(payload)` ขนานกัน (durable log + consumer groups + ClickHouse Kafka Engine sink). ปิด producer ใน `worker.main.shutdown()` ผ่าน `kafka_publisher.stop()`
+
+**`should_trigger_event`:** For each detection, `event_threshold` is resolved from that detection’s **`algorithm_code`** by looking up the matching entry in **`ai_config.models[]`** (per-model override); otherwise **`ai_config.event_threshold`** (or default) applies. Optional **`event_label_mode`**: **`any`** (default) / **`include`** / **`exclude`** with **`event_labels`**: for **non-face** object detections, `include` fires only if `label` is in the list, `exclude` fires unless `label` is in the list (case-insensitive); **face** detections ignore this and use `face_alert_mode` only.
+
+**`event_type` in the published payload:** If any face-related detection exists → `face_recognition`. Else **`derive_non_face_event_type()`** in `utils.py` picks a type from the strongest non-face detection’s `algorithm_code` when it is a safe identifier; otherwise falls back to `yolov8_detection` / `{model_type}_detection` for legacy tasks.
 
 The `event_consumer.py` in FastAPI then persists this to DB and sends notifications.
 
@@ -62,25 +81,26 @@ Detection format: `{"bbox": [x1,y1,x2,y2], "confidence": float, "label": str}`.
 ## Multi-Model Cascading
 
 Worker supports multiple models per pipeline via `ai_config.models[]` array:
-- `_load_models()` loads N models keyed by `algorithm_code`
+- `_load_models()` loads N models keyed by `algorithm_code`; each entry may include **`model_path`** (per-step weight) in addition to the task-level `model_path`
+- **Smart crop:** ขั้นที่ตั้ง **`crop_from_previous`** (+ ทางเลือก `crop_padding`, `crop_target_labels`, `crop_source_algorithm_code`, `crop_fallback`) จะครอปเฟรมรอบ bbox จากขั้นก่อนหน้า
 - `_run_cascading_inference()` runs models with conditions:
   - `condition: "run_only_if_person_detected"` -- skip if no person in detections
   - `interval_frames: 30` -- run every N frames (e.g., fire check 1/sec)
-- Each detection tagged with `algorithm_code` for event attribution
+- Each detection tagged with `algorithm_code` for event attribution; optional **`event_threshold`** per model row drives `should_trigger_event`
 - Backward compatible: single-model tasks still work
 
 ## Multi-Protocol Support
 
-Worker reads `camera_stream_url` from task. OpenCV `VideoCapture` natively supports RTSP, RTMP, and HTTP. GB28181 requires separate SIP integration.
+Worker reads `camera_stream_url` + `camera_protocol` from task. **`hw_video_capture.open_capture()`** handles RTSP/RTMP/HTTP — เลือก PyAV (NVDEC) เมื่อ `ENABLE_HW_DECODE=1` ไม่งั้น fallback OpenCV (`CAP_FFMPEG`). **`protocol: file`** uses on-disk path under **`CAMERA_STREAMS_DIR`**. **`protocol: browser`** skips `VideoCapture` and pulls JPEG bytes from Redis list (**`BRPOP`**). GB28181 requires separate SIP integration.
 
 ## Device Selection
 
-`WorkerSettings.WORKER_DEVICE` controls inference device. `_load_single_model()` passes `device` to each model wrapper. YOLODetector uses `model.to(device)`, FaceRecognizer selects ONNX provider accordingly. Set via `WORKER_DEVICE` env var in Docker Compose.
+`WorkerSettings.WORKER_DEVICE` controls inference device. `_load_single_model()` passes `device` to each model wrapper. **YOLO (Ultralytics):** `model_cache.acquire_yolo()` maps the requested device through `worker/torch_device.py` — if the PyTorch wheel does not include the host GPU’s SM (e.g. Blackwell `sm_120` missing from `torch.cuda.get_arch_list()`), YOLO runs on **CPU** automatically with a warning; InsightFace may still use **CUDA** via ONNX Runtime. FaceRecognizer selects ONNX provider from `WORKER_DEVICE`. Set via `WORKER_DEVICE` in Docker Compose. **File cameras:** API and worker share `CAMERA_STREAMS_DIR` (default `/app/camera_streams`, volume `camera_streams`).
 
 ## Reliability & Scale (Production-Ready)
 
 - **Worker Heartbeat**: The worker runs a background task `heartbeat_task` that publishes its status (worker ID, active pipelines count, timestamp) to Redis every 10 seconds. This allows the backend to monitor worker health.
-- **RTSP Auto-Reconnect**: If the camera stream drops or fails to read frames for 30 consecutive attempts, the worker will automatically attempt to reconnect using an exponential backoff strategy (up to 30s delay between attempts, max 10 attempts).
+- **RTSP Auto-Reconnect**: If `VideoCapture` fails to open, the outer loop uses exponential backoff (up to 30s, max 10 attempts). If the stream is open but **`read()`** keeps failing, the inner loop backs off with short delays first, then reconnects after many consecutive failures (see `pipeline_runner.py` — tuned for slow RTSP keyframes).
 - **Frame Skipping (Optimization)**: To reduce GPU load, the pipeline separates `target_fps` (for streaming video to the frontend, default 15) and `ai_fps` (for running AI inference, default 5). The AI model only processes frames according to `ai_fps`, while the streaming uses the last known bounding boxes for the intermediate frames.
 
 ## Training Worker
@@ -93,4 +113,4 @@ Worker reads `camera_stream_url` from task. OpenCV `VideoCapture` natively suppo
 5. On completion: saves `.pt` model file to `MODELS_DIR`, updates DB with `completed` status + `result_model_path` + `metrics` (mAP, precision, recall)
 6. On failure: sets `failed` status + `error_message`
 - Docker Compose service: `training-worker` (same Dockerfile as inference worker, different command)
-- Volumes: `ai_models:/app/models_store`, `datasets:/app/datasets`
+- Volumes (root compose): **`./models:/app/models_store`** on both `worker` and `training-worker` (host folder at repo root); **`datasets:/app/datasets`** for training uploads

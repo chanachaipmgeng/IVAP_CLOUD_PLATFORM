@@ -1,0 +1,27 @@
+name: "insightface"
+platform: "onnxruntime_onnx"
+max_batch_size: 16
+input [
+  {
+    name: "input.1"
+    data_type: TYPE_FP32
+    dims: [ 3, 112, 112 ]
+  }
+]
+output [
+  {
+    name: "683"
+    data_type: TYPE_FP32
+    dims: [ 512 ]
+  }
+]
+dynamic_batching {
+  preferred_batch_size: [ 4, 8, 16 ]
+  max_queue_delay_microseconds: 50000
+}
+instance_group [
+  {
+    count: 1
+    kind: KIND_GPU
+  }
+]

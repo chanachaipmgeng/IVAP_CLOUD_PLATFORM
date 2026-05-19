@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 export interface ConfirmDialogData {
   title: string;
@@ -10,12 +11,15 @@ export interface ConfirmDialogData {
   cancelText?: string;
   color?: 'warn' | 'primary' | 'accent';
   icon?: string;
+  /** Optional translate keys — preferred over raw `confirmText`/`cancelText`. */
+  confirmKey?: string;
+  cancelKey?: string;
 }
 
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslateModule],
   template: `
     <h2 mat-dialog-title class="flex items-center gap-2">
       @if (data.icon) {
@@ -24,14 +28,14 @@ export interface ConfirmDialogData {
       {{ data.title }}
     </h2>
     <mat-dialog-content>
-      <p class="text-gray-300">{{ data.message }}</p>
+      <p class="text-gray-300 whitespace-pre-line">{{ data.message }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button (click)="dialogRef.close(false)">
-        {{ data.cancelText || 'ยกเลิก' }}
+        {{ cancelLabel }}
       </button>
       <button mat-flat-button [color]="data.color || 'warn'" (click)="dialogRef.close(true)">
-        {{ data.confirmText || 'ยืนยัน' }}
+        {{ confirmLabel }}
       </button>
     </mat-dialog-actions>
   `,
@@ -39,9 +43,20 @@ export interface ConfirmDialogData {
 export class ConfirmDialogComponent {
   data: ConfirmDialogData = inject(MAT_DIALOG_DATA);
   dialogRef = inject(MatDialogRef<ConfirmDialogComponent>);
+  private translate = inject(TranslateService);
 
   get iconClass(): string {
     const map = { warn: 'text-red-400', primary: 'text-cyan-400', accent: 'text-purple-400' };
     return map[this.data.color || 'warn'];
+  }
+
+  get cancelLabel(): string {
+    if (this.data.cancelKey) return this.translate.instant(this.data.cancelKey);
+    return this.data.cancelText || this.translate.instant('COMMON.CANCEL');
+  }
+
+  get confirmLabel(): string {
+    if (this.data.confirmKey) return this.translate.instant(this.data.confirmKey);
+    return this.data.confirmText || this.translate.instant('COMMON.CONFIRM');
   }
 }

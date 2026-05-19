@@ -1,25 +1,99 @@
 <div class="space-y-6">
   <div>
     <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Model Playground</h1>
-    <p class="text-sm mt-1" style="color: var(--text-muted);">Test AI models with your own images before deploying to cameras</p>
+    <p class="text-sm mt-1" style="color: var(--text-muted);">
+      Test models with an image, a video (first frame), or a webcam capture before deploying to cameras
+    </p>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <!-- Input Panel -->
     <div class="rounded-xl p-5 cyber-border space-y-4" style="background: var(--bg-card);">
-      <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Upload Image</h3>
+      <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Input</h3>
 
-      <div class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
-           style="border-color: var(--border-color);" (click)="fileInput.click()">
-        @if (previewUrl()) {
-          <img [src]="previewUrl()" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
-        } @else {
-          <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">cloud_upload</mat-icon>
-          <p class="text-sm" style="color: var(--text-muted);">Click to upload an image</p>
-          <p class="text-xs mt-1" style="color: var(--text-muted);">JPG, PNG up to 10MB</p>
-        }
-        <input #fileInput type="file" accept="image/*" class="hidden" (change)="onFileSelected($event)" />
-      </div>
+      <mat-tab-group (selectedTabChange)="onTabChange($event)" class="playground-tabs">
+        <mat-tab label="Image">
+          <div class="pt-4 space-y-4">
+            <div
+              class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
+              style="border-color: var(--border-color);"
+              (click)="imgInput.click()"
+            >
+              @if (inputTab() === 'image' && previewUrl()) {
+                <app-media-player
+                  variant="chrome_only"
+                  [kinds]="playgroundStreamKinds"
+                  [shellClass]="'relative w-full max-w-md mx-auto rounded-lg overflow-hidden'"
+                  [hostBg]="'transparent'"
+                >
+                  <div media-player-body class="flex justify-center p-1">
+                    <img [src]="previewUrl()!" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
+                  </div>
+                </app-media-player>
+              } @else {
+                <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">cloud_upload</mat-icon>
+                <p class="text-sm" style="color: var(--text-muted);">Click to upload an image</p>
+                <p class="text-xs mt-1" style="color: var(--text-muted);">JPG, PNG up to 10MB</p>
+              }
+              <input #imgInput type="file" accept="image/*" class="hidden" (change)="onImageFileSelected($event)" />
+            </div>
+          </div>
+        </mat-tab>
+
+        <mat-tab label="Video">
+          <div class="pt-4 space-y-4">
+            <div
+              class="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
+              style="border-color: var(--border-color);"
+              (click)="vidInput.click()"
+            >
+              @if (inputTab() === 'video' && previewUrl()) {
+                <app-media-player
+                  variant="html5"
+                  [kinds]="playgroundStreamKinds"
+                  [shellClass]="'relative w-full'"
+                  [hostBg]="'transparent'"
+                  [html5Src]="previewUrl()!"
+                  [html5Controls]="true"
+                  [html5HostClass]="'w-full'"
+                  [html5HostBg]="'transparent'"
+                  [html5VideoClass]="'max-h-56 mx-auto rounded-lg w-full object-contain bg-black'"
+                />
+              } @else {
+                <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">movie</mat-icon>
+                <p class="text-sm" style="color: var(--text-muted);">Upload mp4 / webm / mov</p>
+                <p class="text-xs mt-1" style="color: var(--text-muted);">Inference uses the first decoded frame</p>
+              }
+              <input #vidInput type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" (change)="onVideoFileSelected($event)" />
+            </div>
+          </div>
+        </mat-tab>
+
+        <mat-tab label="Webcam">
+          <div class="pt-4 space-y-3">
+            <app-media-player
+              variant="chrome_only"
+              [kinds]="webcamStreamKinds"
+              [shellClass]="'rounded-lg overflow-hidden cyber-border relative flex flex-col max-h-72'"
+              [hostBg]="'#000'"
+            >
+              <div media-player-body class="flex justify-center items-center min-h-[200px] max-h-72 overflow-hidden">
+                <webcam
+                  [trigger]="webcamTrigger$"
+                  (imageCapture)="onWebcamImageCaptured($event)"
+                  [videoOptions]="{ facingMode: 'user' }"
+                ></webcam>
+              </div>
+            </app-media-player>
+            <button mat-stroked-button type="button" class="w-full !rounded-lg" (click)="triggerWebcamCapture()">
+              <mat-icon class="!text-lg">photo_camera</mat-icon>
+              Capture frame
+            </button>
+            @if (inputTab() === 'webcam' && webcamImage()) {
+              <p class="text-xs" style="color: var(--text-muted);">Latest capture will be sent when you run inference.</p>
+            }
+          </div>
+        </mat-tab>
+      </mat-tab-group>
 
       <mat-form-field appearance="outline" class="w-full">
         <mat-label>Algorithm</mat-label>
@@ -29,13 +103,34 @@
         </mat-select>
       </mat-form-field>
 
-      <button mat-flat-button class="w-full !rounded-xl !h-11" [disabled]="!selectedFile() || loading()" (click)="runInference()"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        @if (loading()) {
-          <mat-icon class="mr-2 animate-spin">autorenew</mat-icon> Processing...
-        } @else {
-          <mat-icon class="mr-2">play_arrow</mat-icon> Run Inference
-        }
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>Company model weights (optional)</mat-label>
+        <mat-select [value]="modelPath()" (selectionChange)="modelPath.set($event.value)">
+          <mat-option value="">Default (YOLOv8n / buffalo_l)</mat-option>
+          @for (m of aiModels(); track m.id) {
+            @if (m.file_path) {
+              <mat-option [value]="m.file_path">{{ m.name }} — {{ m.file_path }}</mat-option>
+            }
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <button
+        mat-flat-button
+        class="w-full !rounded-xl !h-11"
+        [disabled]="!selectedFile() || loading()"
+        (click)="runInference()"
+        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
+      >
+        <span class="inline-flex items-center justify-center gap-2">
+          @if (loading()) {
+            <mat-icon class="animate-spin">autorenew</mat-icon>
+            <span>Processing…</span>
+          } @else {
+            <mat-icon>play_arrow</mat-icon>
+            <span>Run inference</span>
+          }
+        </span>
       </button>
 
       @if (loading()) {
@@ -43,13 +138,40 @@
       }
     </div>
 
-    <!-- Result Panel -->
     <div class="rounded-xl p-5 cyber-border space-y-4" style="background: var(--bg-card);">
       <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Results</h3>
 
       @if (result(); as r) {
-        @if (r.annotated_image_url) {
-          <img [src]="r.annotated_image_url" alt="Result" class="w-full rounded-lg" />
+        @if (r.demo_mode) {
+          <div class="rounded-lg px-3 py-2 text-sm mb-3" style="background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.35); color: var(--text-primary);">
+            <p class="font-semibold text-amber-200/95">โหมดสาธิต (ไม่ใช่ผลจากโมเดลจริง)</p>
+            @if (r.demo_message) {
+              <p class="mt-1 text-xs font-mono opacity-90" style="color: var(--text-muted);">{{ r.demo_message }}</p>
+            }
+          </div>
+        }
+        @if (playgroundResultImageUrl(r.annotated_image_url); as imgUrl) {
+          <app-media-player
+            variant="chrome_only"
+            [kinds]="playgroundResultKinds"
+            [shellClass]="'relative w-full rounded-lg overflow-hidden'"
+            [hostBg]="'transparent'"
+          >
+            <div media-player-body class="flex justify-center">
+              <img [src]="imgUrl" alt="Result" class="w-full rounded-lg" />
+            </div>
+          </app-media-player>
+          <div class="flex justify-end">
+            <button
+              mat-stroked-button
+              type="button"
+              class="!rounded-lg !text-xs"
+              (click)="saveResultToDataset(r)"
+            >
+              <mat-icon class="!text-base">save_alt</mat-icon>
+              {{ 'SAVE_TO_DATASET.CTA' | translate }}
+            </button>
+          </div>
         }
 
         <div class="flex items-center gap-4">
@@ -76,7 +198,7 @@
       } @else {
         <div class="flex flex-col items-center justify-center py-16" style="color: var(--text-muted);">
           <mat-icon class="!text-5xl !w-12 !h-12 mb-2">science</mat-icon>
-          <p class="text-sm">Upload an image and run inference to see results</p>
+          <p class="text-sm">Choose a source, then run inference to see results</p>
         </div>
       }
     </div>

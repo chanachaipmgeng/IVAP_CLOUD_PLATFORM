@@ -1,17 +1,22 @@
+import os
+from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
+    BadRequestException,
     ConflictException,
     ForbiddenException,
     NotFoundException,
     UnauthorizedException,
 )
 from app.core.security import create_access_token, hash_password, verify_password
+from app.models.tenant import Company
 from app.models.user import User, UserRole
 from app.schemas.user_schema import Token, UserCreate, UserUpdate
+from app.services import current_user_cache
 
 
 async def create_user(db: AsyncSession, data: UserCreate, current_user: User | None = None) -> User:
@@ -87,15 +92,25 @@ async def get_users_by_company(
     company_id: UUID,
     skip: int = 0,
     limit: int = 50,
+    q: str | None = None,
 ) -> tuple[list[User], int]:
+    
+    filters = [User.company_id == company_id]
+    
+    if q is not None and (t := q.strip()):
+        term = f"%{t}%"
+        filters.append(or_(User.email.ilike(term), User.full_name.ilike(term)))
+        
+    wf = and_(*filters)
+    
     count_result = await db.execute(
-        select(func.count()).select_from(User).where(User.company_id == company_id)
+        select(func.count()).select_from(User).where(wf)
     )
     total = count_result.scalar_one()
 
     result = await db.execute(
         select(User)
-        .where(User.company_id == company_id)
+        .where(wf)
         .order_by(User.created_at.desc())
         .offset(skip)
         .limit(limit)
@@ -104,11 +119,61 @@ async def get_users_by_company(
     return users, total
 
 
+async def list_users_platform(
+    db: AsyncSession,
+    *,
+    skip: int = 0,
+    limit: int = 50,
+    company_id: UUID | None = None,
+    role: str | None = None,
+    q: str | None = None,
+) -> tuple[list[tuple[User, str | None]], int]:
+    """List users across all tenants (and platform superadmins with null ``company_id``)."""
+    filters = []
+    if company_id is not None:
+        filters.append(User.company_id == company_id)
+    if role is not None and (r := role.strip()):
+        if r not in (
+            UserRole.SUPERADMIN.value,
+            UserRole.COMPANY_ADMIN.value,
+            UserRole.USER.value,
+        ):
+            raise BadRequestException(detail="Invalid role filter")
+        filters.append(User.role == r)
+    if q is not None and (t := q.strip()):
+        term = f"%{t}%"
+        filters.append(or_(User.email.ilike(term), User.full_name.ilike(term)))
+
+    wf = and_(*filters) if filters else None
+
+    count_stmt = select(func.count()).select_from(User)
+    if wf is not None:
+        count_stmt = count_stmt.where(wf)
+    count_result = await db.execute(count_stmt)
+    total = count_result.scalar_one()
+
+    data_stmt = (
+        select(User, Company.name)
+        .outerjoin(Company, User.company_id == Company.id)
+        .order_by(User.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    if wf is not None:
+        data_stmt = data_stmt.where(wf)
+    rows_result = await db.execute(data_stmt)
+    pairs: list[tuple[User, str | None]] = [
+        (row[0], row[1]) for row in rows_result.all()
+    ]
+    return pairs, total
+
+
 async def update_user(
     db: AsyncSession,
     user_id: UUID,
     data: UserUpdate,
     current_user: User,
+    redis=None,
 ) -> User:
     user = await get_user_by_id(db, user_id)
 
@@ -124,6 +189,7 @@ async def update_user(
 
     await db.flush()
     await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
     return user
 
 
@@ -131,6 +197,7 @@ async def soft_delete_user(
     db: AsyncSession,
     user_id: UUID,
     current_user: User,
+    redis=None,
 ) -> User:
     user = await get_user_by_id(db, user_id)
 
@@ -143,7 +210,16 @@ async def soft_delete_user(
     user.is_active = False
     await db.flush()
     await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
     return user
+
+
+@dataclass(frozen=True)
+class FaceEnrollQueued:
+    """Returned when the API queues enrollment for the GPU worker (no InsightFace on API)."""
+
+    user: User
+    job_id: str
 
 
 async def upload_face_embedding(
@@ -151,23 +227,93 @@ async def upload_face_embedding(
     user_id: UUID,
     image_bytes: bytes,
     current_user: User,
-) -> User:
+    redis,
+) -> User | FaceEnrollQueued:
+    from fastapi import HTTPException
+
     from app.core.exceptions import BadRequestException
-    from app.services.embedding_service import extract_embedding
+    from app.services.embedding_service import extract_embedding, insightface_runtime_available
+    from app.services.face_enroll_queue import enqueue_face_enroll_job
 
     user = await get_user_by_id(db, user_id)
 
     if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
         raise ForbiddenException(detail="Cannot update users from another company")
 
-    embedding = extract_embedding(image_bytes)
-    if embedding is None:
-        raise BadRequestException(
-            detail="No face detected in image, or InsightFace not available. "
-            "Please upload a clear frontal face photo."
+    always_queue = os.environ.get("FACE_ENROLL_ALWAYS_QUEUE", "").lower() in ("1", "true", "yes")
+    if always_queue:
+        if redis is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Redis is not available; cannot queue face enrollment.",
+            )
+        try:
+            job_id = await enqueue_face_enroll_job(redis, user.id, user.company_id, image_bytes)
+        except ValueError as e:
+            raise BadRequestException(detail=str(e)) from e
+        except PermissionError as e:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Cannot write face enrollment staging files under snapshots. "
+                    "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
+                    "/app/snapshots for the API process."
+                ),
+            ) from e
+        await current_user_cache.invalidate_cached_user(redis, user.id)
+        return FaceEnrollQueued(user=user, job_id=job_id)
+
+    if insightface_runtime_available():
+        embedding = extract_embedding(image_bytes)
+        if embedding is None:
+            raise BadRequestException(
+                detail="No face detected in image. Please upload a clear frontal face photo."
+            )
+
+        user.face_embedding = embedding
+        await db.flush()
+        await db.refresh(user)
+        await current_user_cache.invalidate_cached_user(redis, user.id)
+        return user
+
+    if redis is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Redis is not available; cannot queue face enrollment.",
         )
 
-    user.face_embedding = embedding
+    try:
+        job_id = await enqueue_face_enroll_job(redis, user.id, user.company_id, image_bytes)
+    except ValueError as e:
+        raise BadRequestException(detail=str(e)) from e
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Cannot write face enrollment staging files under snapshots. "
+                "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
+                "/app/snapshots for the API process."
+            ),
+        ) from e
+
+    await current_user_cache.invalidate_cached_user(redis, user.id)
+    return FaceEnrollQueued(user=user, job_id=job_id)
+
+
+async def clear_face_embedding(
+    db: AsyncSession,
+    user_id: UUID,
+    current_user: User,
+    redis=None,
+) -> User:
+    """Remove stored face embedding (opt-out from face recognition for this user)."""
+    user = await get_user_by_id(db, user_id)
+
+    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
+        raise ForbiddenException(detail="Cannot update users from another company")
+
+    user.face_embedding = None
     await db.flush()
     await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
     return user

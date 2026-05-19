@@ -1,17 +1,37 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi import APIRouter, Depends, Query, Request, UploadFile
+from fastapi.responses import JSONResponse
 
-from app.core.dependencies import CurrentUser, DBSession, require_role
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
 from app.core.exceptions import BadRequestException, ForbiddenException
+from app.core.limiter import limiter
 from app.models.user import User, UserRole
-from app.schemas.user_schema import UserListResponse, UserResponse, UserUpdate
+from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserUpdate
 from app.schemas.event_schema import EventListResponse
 from app.services import user_service
+from app.services.user_service import FaceEnrollQueued
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+@router.post("", response_model=UserResponse, status_code=201)
+@limiter.limit("10/minute")
+async def create_user(
+    request: Request,
+    data: UserCreate,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+):
+    if current_user.role == UserRole.COMPANY_ADMIN:
+        data.company_id = current_user.company_id
+        if data.role == "superadmin":
+            raise ForbiddenException(detail="Cannot create superadmin accounts")
+
+    user = await user_service.create_user(db, data, current_user)
+    return UserResponse.from_user(user)
 
 
 @router.get("", response_model=UserListResponse)
@@ -19,6 +39,7 @@ async def list_users(
     db: DBSession,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
     company_id: UUID | None = Query(default=None),
+    q: str | None = Query(default=None, description="Search users by name or email"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
 ):
@@ -30,7 +51,7 @@ async def list_users(
         raise BadRequestException(detail="company_id is required for superadmin")
 
     users, total = await user_service.get_users_by_company(
-        db, resolved_company_id, skip, limit
+        db, resolved_company_id, skip, limit, q
     )
     return UserListResponse(
         items=[UserResponse.from_user(u) for u in users],
@@ -59,9 +80,10 @@ async def update_user(
     user_id: UUID,
     data: UserUpdate,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
-    user = await user_service.update_user(db, user_id, data, current_user)
+    user = await user_service.update_user(db, user_id, data, current_user, redis)
     return UserResponse.from_user(user)
 
 
@@ -69,18 +91,22 @@ async def update_user(
 async def deactivate_user(
     user_id: UUID,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
-    user = await user_service.soft_delete_user(db, user_id, current_user)
+    user = await user_service.soft_delete_user(db, user_id, current_user, redis)
     return UserResponse.from_user(user)
 
 
 @router.post("/{user_id}/face", response_model=UserResponse)
 @router.post("/{user_id}/face/enroll", response_model=UserResponse)
+@limiter.limit("20/minute")
 async def upload_face(
+    request: Request,
     user_id: UUID,
     file: UploadFile,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
 ):
     if file.content_type not in ALLOWED_IMAGE_TYPES:
@@ -92,7 +118,30 @@ async def upload_face(
     if len(image_data) > 10 * 1024 * 1024:
         raise BadRequestException(detail="File size exceeds 10MB limit")
 
-    user = await user_service.upload_face_embedding(
-        db, user_id, image_data, current_user
+    result = await user_service.upload_face_embedding(
+        db,
+        user_id,
+        image_data,
+        current_user,
+        redis,
     )
+    if isinstance(result, FaceEnrollQueued):
+        body = UserResponse.from_user(result.user).model_dump(mode="json")
+        body["status"] = "queued"
+        body["job_id"] = result.job_id
+        body["message"] = (
+            "Face enrollment queued; the AI worker will update this user shortly."
+        )
+        return JSONResponse(status_code=202, content=body)
+    return UserResponse.from_user(result)
+
+
+@router.delete("/{user_id}/face", response_model=UserResponse)
+async def clear_face_embedding(
+    user_id: UUID,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+):
+    user = await user_service.clear_face_embedding(db, user_id, current_user, redis)
     return UserResponse.from_user(user)

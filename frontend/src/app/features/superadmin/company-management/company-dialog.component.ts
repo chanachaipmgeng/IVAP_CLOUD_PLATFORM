@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService } from '../../../core/services/company.service';
 import { CompanyResponse } from '../../../core/models';
 
@@ -46,6 +47,7 @@ export class CompanyDialogComponent {
   private dialogRef = inject(MatDialogRef<CompanyDialogComponent>);
   private companyService = inject(CompanyService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   data: CompanyResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
 
@@ -66,8 +68,8 @@ export class CompanyDialogComponent {
       : this.companyService.create({ name: raw.name, slug: raw.slug, description: raw.description });
 
     obs.subscribe({
-      next: (result) => { this.toastr.success('Company saved', 'Success'); this.dialogRef.close(result); },
-      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      next: (result) => { this.toastr.success(this.translate.instant('TOAST.SUCCESS'), this.translate.instant('TOAST.SUCCESS')); this.dialogRef.close(result); },
+      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')); },
     });
   }
 }

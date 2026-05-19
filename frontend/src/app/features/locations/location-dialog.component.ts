@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LocationService } from '../../core/services/location.service';
 import { TokenService } from '../../core/services/token.service';
 import { LocationResponse } from '../../core/models';
@@ -13,9 +14,9 @@ import { LocationResponse } from '../../core/models';
 @Component({
   selector: 'app-location-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TranslateModule],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? 'Edit Location' : 'Add Location' }}</h2>
+    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'LOCATIONS.TITLE' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Name</label>
@@ -25,10 +26,10 @@ import { LocationResponse } from '../../core/models';
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
+      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
       <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
               style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        {{ saving() ? 'Saving...' : 'Save' }}
+        {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>
     </mat-dialog-actions>
   `,
@@ -39,6 +40,7 @@ export class LocationDialogComponent {
   private locationService = inject(LocationService);
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
   data: LocationResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
 
@@ -58,8 +60,8 @@ export class LocationDialogComponent {
       : this.locationService.create({ name: raw.name, address: raw.address, company_id: companyId });
 
     obs.subscribe({
-      next: (result) => { this.toastr.success('Location saved', 'Success'); this.dialogRef.close(result); },
-      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || 'Failed', 'Error'); },
+      next: (result) => { this.toastr.success(this.translate.instant('TOAST.LOCATION_SAVED'), this.translate.instant('TOAST.SUCCESS')); this.dialogRef.close(result); },
+      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')); },
     });
   }
 }

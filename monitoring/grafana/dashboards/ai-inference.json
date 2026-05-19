@@ -1,0 +1,169 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "iteration": 1,
+  "links": [],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Active pipelines",
+      "targets": [
+        {"expr": "sum(ai_vision_pipelines_active)", "refId": "A"}
+      ],
+      "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+      "id": 1,
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "green", "value": null},
+            {"color": "yellow", "value": 50},
+            {"color": "red", "value": 100}
+          ]}
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Detections / sec (5m rate)",
+      "targets": [{"expr": "sum(rate(ai_vision_detection_count_total[5m]))", "refId": "A"}],
+      "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Events published / min",
+      "targets": [{"expr": "sum(rate(ai_vision_events_published_total[5m])) * 60", "refId": "A"}],
+      "gridPos": {"h": 4, "w": 4, "x": 8, "y": 0},
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Inference errors (5m)",
+      "targets": [{"expr": "sum(rate(ai_vision_inference_errors_total[5m]))", "refId": "A"}],
+      "gridPos": {"h": 4, "w": 4, "x": 12, "y": 0},
+      "id": 4,
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "green", "value": null},
+            {"color": "red", "value": 0.1}
+          ]}
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "GPU memory allocated (MB)",
+      "targets": [{"expr": "ai_vision_gpu_memory_allocated_mb", "refId": "A"}],
+      "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
+      "id": 5
+    },
+    {
+      "type": "stat",
+      "title": "Active training jobs",
+      "targets": [{"expr": "sum(ai_vision_training_jobs_active)", "refId": "A"}],
+      "gridPos": {"h": 4, "w": 4, "x": 20, "y": 0},
+      "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "Inference latency p50 / p95 / p99 (by model)",
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum by (model_code, le) (rate(ai_vision_inference_duration_seconds_bucket[5m])))", "legendFormat": "p50 {{model_code}}", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (model_code, le) (rate(ai_vision_inference_duration_seconds_bucket[5m])))", "legendFormat": "p95 {{model_code}}", "refId": "B"},
+        {"expr": "histogram_quantile(0.99, sum by (model_code, le) (rate(ai_vision_inference_duration_seconds_bucket[5m])))", "legendFormat": "p99 {{model_code}}", "refId": "C"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "id": 7,
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "type": "timeseries",
+      "title": "Detections / min by type",
+      "targets": [
+        {"expr": "sum by (detection_type) (rate(ai_vision_detection_count_total[5m]) * 60)", "legendFormat": "{{detection_type}}", "refId": "A"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Confidence distribution p50 / p95 (by model)",
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum by (model_code, le) (rate(ai_vision_detection_confidence_bucket[10m])))", "legendFormat": "p50 {{model_code}}", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (model_code, le) (rate(ai_vision_detection_confidence_bucket[10m])))", "legendFormat": "p95 {{model_code}}", "refId": "B"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Batch size (avg)",
+      "targets": [
+        {"expr": "sum by (model_code) (rate(ai_vision_inference_batch_size_sum[5m])) / sum by (model_code) (rate(ai_vision_inference_batch_size_count[5m]))", "legendFormat": "{{model_code}}", "refId": "A"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "id": 10
+    },
+    {
+      "type": "timeseries",
+      "title": "Pipeline reconnects (5m rate)",
+      "targets": [
+        {"expr": "topk(10, sum by (pipeline_id) (rate(ai_vision_pipeline_reconnects_total[5m])))", "legendFormat": "{{pipeline_id}}", "refId": "A"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+      "id": 11
+    },
+    {
+      "type": "timeseries",
+      "title": "Pipeline status changes",
+      "targets": [
+        {"expr": "sum by (to_status) (rate(ai_vision_pipeline_status_changes_total[10m]))", "legendFormat": "{{to_status}}", "refId": "A"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
+      "id": 12
+    },
+    {
+      "type": "timeseries",
+      "title": "Camera health score (worst 20)",
+      "targets": [
+        {"expr": "bottomk(20, ai_vision_camera_health_score)", "legendFormat": "{{camera_id}}", "refId": "A"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 28},
+      "id": 13
+    },
+    {
+      "type": "timeseries",
+      "title": "Camera blur (worst 20)",
+      "targets": [
+        {"expr": "bottomk(20, ai_vision_camera_blur_score)", "legendFormat": "{{camera_id}}", "refId": "A"}
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 28},
+      "id": 14
+    },
+    {
+      "type": "timeseries",
+      "title": "Final training mAP50 per job",
+      "targets": [
+        {"expr": "ai_vision_training_final_metric{metric=\"mAP50\"}", "legendFormat": "{{job_id}}", "refId": "A"}
+      ],
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 36},
+      "id": 15
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "tags": ["ai_vision", "inference", "training"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "IVAP — AI Inference & Training",
+  "uid": "ivap-ai-inference",
+  "version": 1,
+  "weekStart": ""
+}

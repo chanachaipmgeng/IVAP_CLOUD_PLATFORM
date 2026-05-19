@@ -2,25 +2,110 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AIModelCreate, AIModelResponse, AIModelUpdate } from '../models';
+import {
+  AIModelCreate,
+  AIModelResponse,
+  AIModelRollbackRequest,
+  AIModelStatsResponse,
+  AIModelUpdate,
+  AIModelUploadWeightResponse,
+  AIModelVersionsResponse,
+} from '../models';
+
+/** เรียก API ภายใต้ ``/ai-models`` พร้อม ``company_id`` เมื่อเป็น superadmin */
+export interface AiModelTenantApiOptions {
+  tenantApi: boolean;
+  companyId?: string | null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AIModelService {
   private http = inject(HttpClient);
-  private baseUrl = `${environment.apiUrl}/superadmin/models`;
+  private superadminBase = `${environment.apiUrl}/superadmin/models`;
+  private tenantBase = `${environment.apiUrl}/ai-models`;
 
+  /** All models (superadmin global list). */
   list(params: { skip?: number; limit?: number } = {}): Observable<AIModelResponse[]> {
     let httpParams = new HttpParams();
-    if (params.skip != null) httpParams = httpParams.set('skip', params.skip);
-    if (params.limit != null) httpParams = httpParams.set('limit', params.limit);
-    return this.http.get<AIModelResponse[]>(this.baseUrl, { params: httpParams });
+    if (params.skip != null) httpParams = httpParams.set('skip', String(params.skip));
+    if (params.limit != null) httpParams = httpParams.set('limit', String(params.limit));
+    return this.http.get<AIModelResponse[]>(this.superadminBase, { params: httpParams });
   }
 
-  create(data: AIModelCreate): Observable<AIModelResponse> {
-    return this.http.post<AIModelResponse>(this.baseUrl, data);
+  /** Company-scoped models for pipelines (company_admin; superadmin must pass ``companyId``). */
+  listForCompany(companyId?: string | null): Observable<AIModelResponse[]> {
+    let params = new HttpParams();
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<AIModelResponse[]>(this.tenantBase, { params });
   }
 
-  update(id: string, data: AIModelUpdate): Observable<AIModelResponse> {
-    return this.http.put<AIModelResponse>(`${this.baseUrl}/${id}`, data);
+  /** คืน 1 รายการเมื่อส่ง `company_id` หรือ N รายการเมื่อไม่ส่ง (ทุก company) */
+  create(data: AIModelCreate): Observable<AIModelResponse[]> {
+    const body: Record<string, unknown> = {
+      name: data.name,
+      model_type: data.model_type,
+      file_path: data.file_path,
+      version: data.version,
+      config: data.config,
+    };
+    if (data.company_id != null && data.company_id !== '') {
+      body['company_id'] = data.company_id;
+    }
+    return this.http.post<AIModelResponse[]>(this.superadminBase, body);
+  }
+
+  update(id: string, data: AIModelUpdate, opts?: AiModelTenantApiOptions): Observable<AIModelResponse> {
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.put<AIModelResponse>(`${this.tenantBase}/${id}`, data, { params });
+    }
+    return this.http.put<AIModelResponse>(`${this.superadminBase}/${id}`, data);
+  }
+
+  getVersions(modelId: string, opts?: AiModelTenantApiOptions): Observable<AIModelVersionsResponse> {
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.get<AIModelVersionsResponse>(`${this.tenantBase}/${modelId}/versions`, { params });
+    }
+    return this.http.get<AIModelVersionsResponse>(`${this.superadminBase}/${modelId}/versions`);
+  }
+
+  /** Rollback น้ำหนักกลับไป version เดิม — optional restart pipelines */
+  rollback(
+    modelId: string,
+    body: AIModelRollbackRequest,
+    opts?: AiModelTenantApiOptions,
+  ): Observable<AIModelResponse> {
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.post<AIModelResponse>(`${this.tenantBase}/${modelId}/rollback`, body, { params });
+    }
+    return this.http.post<AIModelResponse>(`${this.superadminBase}/${modelId}/rollback`, body);
+  }
+
+  /** อัปโหลดน้ำหนัก — ชื่อไฟล์มี UUID ไม่ทับของเดิม */
+  uploadWeight(file: File, opts?: AiModelTenantApiOptions): Observable<AIModelUploadWeightResponse> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    if (opts?.tenantApi) {
+      let params = new HttpParams();
+      if (opts.companyId) params = params.set('company_id', opts.companyId);
+      return this.http.post<AIModelUploadWeightResponse>(`${this.tenantBase}/upload-weight`, body, { params });
+    }
+    return this.http.post<AIModelUploadWeightResponse>(
+      `${environment.apiUrl}/superadmin/models/upload-weight`,
+      body,
+    );
+  }
+
+  /** Event aggregates for pipelines using this model (tenant ``company_id`` required for superadmin). */
+  getStats(modelId: string, companyId: string, days = 30): Observable<AIModelStatsResponse> {
+    const params = new HttpParams()
+      .set('company_id', companyId)
+      .set('days', String(days));
+    return this.http.get<AIModelStatsResponse>(`${this.tenantBase}/${modelId}/stats`, { params });
   }
 }

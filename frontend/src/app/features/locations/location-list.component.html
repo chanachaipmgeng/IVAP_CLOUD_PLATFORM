@@ -10,6 +10,10 @@
     </button>
   </div>
 
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
+  }
+
   <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
     <table mat-table [dataSource]="locations()" class="w-full">
       <ng-container matColumnDef="name">
@@ -41,6 +45,9 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>Actions</th>
         <td mat-cell *matCellDef="let row">
+          <a mat-icon-button class="hover:!bg-white/5" [routerLink]="['/app/locations', row.id, 'map']" title="E-Map">
+            <mat-icon style="color: var(--accent-purple);">map</mat-icon>
+          </a>
           <button mat-icon-button class="hover:!bg-white/5" (click)="openDialog(row)"><mat-icon style="color: var(--accent-cyan);">edit</mat-icon></button>
           <button mat-icon-button class="hover:!bg-white/5" (click)="deleteLocation(row.id)"><mat-icon style="color: var(--accent-red);">delete_outline</mat-icon></button>
         </td>

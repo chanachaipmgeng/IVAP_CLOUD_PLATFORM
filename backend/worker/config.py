@@ -12,10 +12,22 @@ class WorkerSettings(BaseSettings):
 
     DEFAULT_CONFIDENCE_THRESHOLD: float = 0.5
     DEFAULT_NMS_THRESHOLD: float = 0.4
+    DATA_RETENTION_DAYS: int = 30
 
     MODELS_DIR: str = "/app/models_store"
+    # ต้องตรงกับ API (`dataset_service`) และ volume Compose `datasets:/app/datasets`
+    DATASETS_DIR: str = "/app/datasets"
+    # Default YOLO nano weights (stable path so warmup + pipelines share one cache + one download)
+    YOLO_CACHE_DIR: str = "/app/.cache/yolo"
     # Inference device: "cpu" or "cuda:0" (Docker Compose defaults to cpu).
     WORKER_DEVICE: str = "cuda:0"
+    # Comma-separated warmup after Redis connect (run worker without Compose: still defaults both)
+    WORKER_MODEL_WARMUP: str = "insightface"
+
+    # Prometheus exporter port for worker (inference + training share port; training worker uses METRICS_PORT_TRAINING)
+    METRICS_PORT: int = 9100
+    METRICS_PORT_TRAINING: int = 9101
+    ENABLE_METRICS_EXPORTER: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",

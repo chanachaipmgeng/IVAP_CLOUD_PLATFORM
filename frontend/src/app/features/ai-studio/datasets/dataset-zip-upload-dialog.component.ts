@@ -1,0 +1,94 @@
+import { Component, inject, signal } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
+import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { DatasetResponse } from '../../../core/models';
+
+@Component({
+  selector: 'app-dataset-zip-upload-dialog',
+  standalone: true,
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
+  template: `
+    <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.ZIP_TITLE' | translate: { name: data.name } }}</h2>
+    <mat-dialog-content>
+      <p class="text-xs mb-3 leading-relaxed" style="color: var(--text-muted);">{{ 'AI_STUDIO.ZIP_HINT' | translate }}</p>
+      <div
+        class="border-2 border-dashed rounded-xl p-6 sm:p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
+        style="border-color: var(--border-color);"
+        (click)="fileInput.click()"
+        (keydown.enter)="fileInput.click()"
+        tabindex="0"
+        role="button"
+        [attr.aria-label]="'AI_STUDIO.ZIP_CLICK' | translate"
+      >
+        <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">folder_zip</mat-icon>
+        <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.ZIP_CLICK' | translate }}</p>
+        <p class="text-xs mt-1 font-mono break-all px-1" style="color: var(--text-secondary);">
+          {{ selectedFile()?.name || ('AI_STUDIO.ZIP_FILE_NONE' | translate) }}
+        </p>
+        <input #fileInput type="file" accept=".zip,application/zip" class="hidden" (change)="onFileSelected($event)" />
+      </div>
+      @if (uploading()) {
+        <mat-progress-bar mode="indeterminate" class="mt-4"></mat-progress-bar>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end" class="flex-wrap gap-2">
+      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button
+        mat-flat-button
+        [disabled]="uploading() || !selectedFile()"
+        (click)="upload()"
+        style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;"
+      >
+        {{ uploading() ? ('AI_STUDIO.ZIP_UPLOADING' | translate) : ('AI_STUDIO.ZIP_UPLOAD' | translate) }}
+      </button>
+    </mat-dialog-actions>
+  `,
+})
+export class DatasetZipUploadDialogComponent {
+  private studioService = inject(AIStudioService);
+  private dialogRef = inject(MatDialogRef<DatasetZipUploadDialogComponent>);
+  private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
+  data: DatasetResponse = inject(MAT_DIALOG_DATA);
+
+  selectedFile = signal<File | null>(null);
+  uploading = signal(false);
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const f = input.files?.[0];
+    if (f && !f.name.toLowerCase().endsWith('.zip')) {
+      this.toastr.warning(this.translate.instant('AI_STUDIO.ZIP_INVALID_EXT'));
+      this.selectedFile.set(null);
+      input.value = '';
+      return;
+    }
+    this.selectedFile.set(f ?? null);
+  }
+
+  upload(): void {
+    const file = this.selectedFile();
+    if (!file) return;
+    this.uploading.set(true);
+    this.studioService.uploadYoloZip(this.data.id, file).subscribe({
+      next: (res) => {
+        this.toastr.success(
+          this.translate.instant('AI_STUDIO.TOAST_ZIP_OK', {
+            files: res.extracted_files,
+            images: res.image_count,
+          }),
+        );
+        this.dialogRef.close(true);
+      },
+      error: (err) => {
+        this.uploading.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('COMMON.ERROR'));
+      },
+    });
+  }
+}

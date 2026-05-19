@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Worker แบบ CPU เท่านั้น (ไม่ต้องมี NVIDIA Container Toolkit)
 FROM python:3.12-slim AS base
 
@@ -7,6 +8,11 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         gcc g++ libpq-dev \
         libglib2.0-0 libgomp1 \
+        # PyAV (Phase 3 plan) ต้องการ FFmpeg dev headers — bind ตอน pip install
+        pkg-config \
+        ffmpeg \
+        libavformat-dev libavcodec-dev libavdevice-dev \
+        libavutil-dev libswscale-dev libswresample-dev libavfilter-dev \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
@@ -21,16 +27,28 @@ WORKDIR /app
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        libpq5 libglib2.0-0 libgomp1 \
+        libpq5 libglib2.0-0 libgomp1 gosu \
+        # ffmpeg runtime (PyAV ใช้ shared libs จาก /usr/lib/x86_64-linux-gnu)
+        ffmpeg \
     && rm -rf /var/lib/apt/lists/* && \
-    addgroup --system appgroup && \
-    adduser --system --ingroup appgroup appuser
+    addgroup --system --gid 10001 appgroup && \
+    adduser --system --ingroup appgroup --uid 10001 appuser
 
 COPY --from=base /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=base /usr/local/bin /usr/local/bin
 
 COPY . .
 
-USER appuser
+RUN cat <<'EOT' > /docker-entrypoint-worker.sh
+#!/bin/sh
+set -e
+mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/models_store /app/datasets
+chown -R appuser:appgroup /app/snapshots /app/clips /app/models_store /app/datasets 2>/dev/null || true
+exec gosu appuser "$@"
+EOT
+RUN sed -i 's/\r$//' /docker-entrypoint-worker.sh && chmod +x /docker-entrypoint-worker.sh
 
+USER root
+
+ENTRYPOINT ["/bin/sh", "/docker-entrypoint-worker.sh"]
 CMD ["python", "-m", "worker.main"]

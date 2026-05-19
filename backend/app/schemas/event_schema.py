@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 class EventCreate(BaseModel):
     pipeline_id: UUID
     company_id: UUID
+    camera_id: UUID | None = None
     event_type: str = Field(min_length=1, max_length=50)
     payload: dict[str, Any] | None = None
     snapshot_url: str | None = None
@@ -19,9 +20,21 @@ class EventHandleRequest(BaseModel):
     status: str = Field(pattern=r"^(handled|dismissed)$")
 
 
+class BulkHandleRequest(BaseModel):
+    """Request body สำหรับ bulk handle events."""
+    event_ids: list[UUID] = Field(min_length=1, max_length=500)
+    status: str = Field(pattern=r"^(handled|dismissed)$")
+
+
+class BulkHandleResponse(BaseModel):
+    updated: int
+    status: str
+
+
 class EventResponse(BaseModel):
     id: UUID
     pipeline_id: UUID
+    camera_id: UUID | None = None
     company_id: UUID
     event_type: str
     payload: dict[str, Any] | None

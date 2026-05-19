@@ -1,0 +1,7 @@
+# Shell scripts checked into the repo should use LF for Linux/Docker
+*.sh text eol=lf
+
+# Dockerfiles: CRLF breaks BuildKit heredocs into generated entrypoint scripts (dash: set: Illegal option -)
+backend/Dockerfile text eol=lf
+backend/Dockerfile.worker text eol=lf
+backend/Dockerfile.worker.cpu text eol=lf
