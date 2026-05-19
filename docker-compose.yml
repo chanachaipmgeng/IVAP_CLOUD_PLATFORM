@@ -39,6 +39,15 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
       # ต้องตรงกับ volume `datasets` และกับ worker / training-worker (AI Studio เก็บชุดข้อมูล + ZIP YOLO)
       DATASETS_DIR: /app/datasets
+      # Feature flags surfaced via GET /system/features — must mirror worker env so
+      # the frontend can auto-pick WebRTC vs WebSocket etc. on the Live page.
+      ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
+      ENABLE_HW_DECODE: ${ENABLE_HW_DECODE:-0}
+      INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
+      ENABLE_KAFKA_BROKER: ${ENABLE_KAFKA_BROKER:-0}
+      ENABLE_CLICKHOUSE_ANALYTICS: ${ENABLE_CLICKHOUSE_ANALYTICS:-0}
+      ENABLE_EVENTS_PARTITION_MAINTENANCE: ${ENABLE_EVENTS_PARTITION_MAINTENANCE:-1}
+      ENABLE_HEATMAP_MV_REFRESH: ${ENABLE_HEATMAP_MV_REFRESH:-1}
     volumes:
       - ./backend/app:/app/app
       - ./backend/alembic:/app/alembic
