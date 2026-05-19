@@ -378,78 +378,66 @@ async def get_dashboard_aggregates(
 
     import asyncio
 
-    (
-        summary,
-        events_by_day,
-        events_by_type,
-        events_by_status,
-        events_by_dow_hour,
-        events_by_day_and_type,
-        top_cameras,
-        top_pipelines,
-        hourly_distribution,
-    ) = await asyncio.gather(
-        get_summary_payload(
-            db, cid, start_date, end_date, pipeline_id, camera_id,
-        ),
-        get_events_by_day_payload(
-            db, cid,
-            days=days,
-            start_date=start_date,
-            end_date=end_date,
-            pipeline_id=pipeline_id,
-            camera_id=camera_id,
-        ),
-        get_events_by_type_payload(
-            db, cid,
-            type_days=effective_type_days,
-            start_date=start_date,
-            end_date=end_date,
-            pipeline_id=pipeline_id,
-            camera_id=camera_id,
-        ),
-        get_events_by_status_payload(
-            db, cid, start_date, end_date, pipeline_id, camera_id,
-        ),
-        get_events_by_dow_hour_payload(
-            db, cid,
-            type_days=effective_type_days,
-            start_date=start_date,
-            end_date=end_date,
-            pipeline_id=pipeline_id,
-            camera_id=camera_id,
-            heatmap_timezone=tz_eff,
-        ),
-        get_events_by_day_and_type_payload(
-            db, cid,
-            type_days=effective_type_days,
-            start_date=start_date,
-            end_date=end_date,
-            pipeline_id=pipeline_id,
-            camera_id=camera_id,
-        ),
-        get_top_cameras_payload(
-            db, cid,
-            start_date=start_date,
-            end_date=end_date,
-            pipeline_id=pipeline_id,
-            camera_id=camera_id,
-        ),
-        get_top_pipelines_payload(
-            db, cid,
-            start_date=start_date,
-            end_date=end_date,
-            pipeline_id=pipeline_id,
-            camera_id=camera_id,
-        ),
-        get_hourly_distribution_payload(
-            db, cid,
-            start_date=start_date,
-            end_date=end_date,
-            pipeline_id=pipeline_id,
-            camera_id=camera_id,
-            heatmap_timezone=tz_eff,
-        ),
+    summary = await get_summary_payload(
+        db, cid, start_date, end_date, pipeline_id, camera_id,
+    )
+    events_by_day = await get_events_by_day_payload(
+        db, cid,
+        days=days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
+    events_by_type = await get_events_by_type_payload(
+        db, cid,
+        type_days=effective_type_days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
+    events_by_status = await get_events_by_status_payload(
+        db, cid, start_date, end_date, pipeline_id, camera_id,
+    )
+    events_by_dow_hour = await get_events_by_dow_hour_payload(
+        db, cid,
+        type_days=effective_type_days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+        heatmap_timezone=tz_eff,
+    )
+    events_by_day_and_type = await get_events_by_day_and_type_payload(
+        db, cid,
+        type_days=effective_type_days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
+    top_cameras = await get_top_cameras_payload(
+        db, cid,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
+    top_pipelines = await get_top_pipelines_payload(
+        db, cid,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
+    hourly_distribution = await get_hourly_distribution_payload(
+        db, cid,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+        heatmap_timezone=tz_eff,
     )
 
     out = {

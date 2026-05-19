@@ -15,6 +15,7 @@ import { MediaStreamKind } from '../../../core/models/media-stream-kind';
 import { Html5VideoSurfaceComponent } from '../html5-video-surface/html5-video-surface.component';
 import { MediaStreamKindBadgeComponent } from '../media-stream-kind-badge/media-stream-kind-badge.component';
 import { WsBlobCanvasComponent, WsBlobCanvasWsType } from '../ws-blob-canvas/ws-blob-canvas.component';
+import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-video-surface.component';
 
 /**
  * ตัวเล่นกลาง: badge ประเภทสตรีม + โหมด HTML5 / canvas+WebSocket / โครง chrome อย่างเดียว (ngx-webcam)
@@ -32,6 +33,7 @@ import { WsBlobCanvasComponent, WsBlobCanvasWsType } from '../ws-blob-canvas/ws-
     TranslateModule,
     Html5VideoSurfaceComponent,
     WsBlobCanvasComponent,
+    WebrtcVideoSurfaceComponent,
     MediaStreamKindBadgeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,7 +70,7 @@ import { WsBlobCanvasComponent, WsBlobCanvasWsType } from '../ws-blob-canvas/ws-
 
       <div
         class="relative flex-1 min-h-0 flex flex-col"
-        [class.bg-black]="variant() === 'ws_canvas'"
+        [class.bg-black]="variant() === 'ws_canvas' || variant() === 'webrtc'"
         [class.bg-transparent]="variant() === 'html5' || variant() === 'chrome_only'"
       >
         @switch (variant()) {
@@ -90,6 +92,19 @@ import { WsBlobCanvasComponent, WsBlobCanvasWsType } from '../ws-blob-canvas/ws-
               (timeupdate)="html5Timeupdate.emit($event)"
               (error)="html5Error.emit($event)"
               (ended)="html5Ended.emit()"
+            />
+          }
+          @case ('webrtc') {
+            <app-webrtc-video-surface
+              #webrtc
+              [url]="webrtcUrl()"
+              [muted]="html5Muted()"
+              [controls]="html5Controls()"
+              [hostClass]="html5HostClass()"
+              [hostBg]="html5HostBg()"
+              [videoClass]="html5VideoClass()"
+              (connected)="webrtcConnected.emit()"
+              (error)="webrtcError.emit($event)"
             />
           }
           @case ('chrome_only') {
@@ -124,8 +139,9 @@ export class MediaPlayerComponent {
   private fsRoot = viewChild<ElementRef<HTMLDivElement>>('fsRoot');
   private wsCanvas = viewChild<WsBlobCanvasComponent>('wsCanvas');
   private html5Surface = viewChild(Html5VideoSurfaceComponent);
+  private webrtcSurface = viewChild(WebrtcVideoSurfaceComponent);
 
-  variant = input<'ws_canvas' | 'html5' | 'chrome_only'>('ws_canvas');
+  variant = input<'ws_canvas' | 'html5' | 'chrome_only' | 'webrtc'>('ws_canvas');
   kinds = input<MediaStreamKind[]>([]);
   /** ปิดมุมซ้ายบน (เช่น video wall ต้องการเฟรมเต็มไม่มีป้าย) */
   showKindBadge = input(true);
@@ -167,11 +183,18 @@ export class MediaPlayerComponent {
   streamTimedOut = output<void>();
   streamError = output<void>();
 
+  webrtcUrl = input<string>('');
+  webrtcConnected = output<void>();
+  webrtcError = output<string>();
+
   nativeCanvas(): HTMLCanvasElement | null {
     return this.wsCanvas()?.nativeCanvas() ?? null;
   }
 
   nativeVideo(): HTMLVideoElement | null {
+    if (this.variant() === 'webrtc') {
+      return this.webrtcSurface()?.nativeVideo() ?? null;
+    }
     return this.html5Surface()?.nativeVideo() ?? null;
   }
 

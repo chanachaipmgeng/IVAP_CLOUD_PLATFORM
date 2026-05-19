@@ -72,6 +72,47 @@ class YOLODetector:
 
         return detections
 
+    def predict_batch(
+        self,
+        frames: list[np.ndarray],
+        *,
+        conf: float | None = None,
+        iou: float | None = None,
+    ) -> list[list[dict[str, Any]]]:
+        if self._model is None:
+            raise RuntimeError("Model not loaded. Call load() first.")
+            
+        if not frames:
+            return []
+
+        results = self._model.predict(
+            frames,
+            conf=self._confidence if conf is None else conf,
+            iou=self._nms_threshold if iou is None else iou,
+            verbose=False,
+        )
+
+        batch_detections = []
+        for result in results:
+            detections = []
+            boxes = result.boxes
+            if boxes is not None:
+                for i in range(len(boxes)):
+                    xyxy = boxes.xyxy[i].cpu().numpy()
+                    c = float(boxes.conf[i].cpu().numpy())
+                    cls = int(boxes.cls[i].cpu().numpy())
+                    label = result.names.get(cls, str(cls))
+
+                    detections.append({
+                        "bbox": xyxy.tolist(),
+                        "confidence": c,
+                        "label": label,
+                        "class_id": cls,
+                    })
+            batch_detections.append(detections)
+
+        return batch_detections
+
     def unload(self) -> None:
         self._model = None
         logger.info("YOLO model unloaded")

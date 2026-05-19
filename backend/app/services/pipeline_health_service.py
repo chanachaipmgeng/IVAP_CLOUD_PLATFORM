@@ -7,7 +7,7 @@ import redis.asyncio as aioredis
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
-from app.models.vision import Pipeline
+from app.models.vision import Pipeline, Camera
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +27,7 @@ async def _pipeline_health_loop(redis_client: aioredis.Redis):
     while True:
         try:
             async with AsyncSessionLocal() as db:
-                stmt = select(Pipeline.id, Pipeline.company_id).where(Pipeline.status == "running")
+                stmt = select(Pipeline.id, Camera.company_id).join(Camera, Camera.id == Pipeline.camera_id).where(Pipeline.status == "running")
                 result = await db.execute(stmt)
                 running_pipelines = result.fetchall()
 

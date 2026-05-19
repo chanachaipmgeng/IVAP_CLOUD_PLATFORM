@@ -30,11 +30,13 @@ services:
     env_file:
       - ./backend/.env
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
     environment:
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
       # ต้องตรงกับ volume `datasets` และกับ worker / training-worker (AI Studio เก็บชุดข้อมูล + ZIP YOLO)
       DATASETS_DIR: /app/datasets
     volumes:
@@ -77,6 +79,8 @@ services:
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
       WORKER_HEALTHCHECK_STRICT: "1"
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     deploy:
       resources:
         reservations:
@@ -85,7 +89,7 @@ services:
               count: all
               capabilities: [gpu]
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -129,6 +133,39 @@ services:
       retries: 5
     restart: unless-stopped
 
+  # ── Connection Pooler (PgBouncer) ──
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
+      MAX_CLIENT_CONN: "1000"
+      DEFAULT_POOL_SIZE: "100"
+      POOL_MODE: "transaction"
+      IGNORE_STARTUP_PARAMETERS: "extra_float_digits"
+    ports:
+      - "6432:5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U ${POSTGRES_USER:-ai_vision_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Media Server (MediaMTX) ──
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    ports:
+      - "8554:8554"   # RTSP
+      - "8888:8888"   # WebRTC API
+      - "8889:8889"   # WebRTC Read
+      - "8189:8189/udp" # WebRTC ICE UDP
+    environment:
+      - MTX_WEBRTCAPIADDRESS=:8888
+    restart: unless-stopped
+
   # ── Cache / Message Broker (Redis) ──
   redis:
     image: redis:7-alpine
@@ -164,6 +201,8 @@ services:
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
       DATASETS_DIR: /app/datasets
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     # PyTorch DataLoader (workers>0) ใช้ /dev/shm — ค่าเริ่มต้น Docker ~64MB มักทำให้ OSError / shm No space left on device
     shm_size: "1gb"
     deploy:
@@ -174,7 +213,7 @@ services:
               count: all
               capabilities: [gpu]
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -203,8 +242,11 @@ services:
       - ./backend/alembic:/app/alembic
       - ./backend/app:/app/app
       - ./backend/scripts:/app/scripts
+    environment:
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy

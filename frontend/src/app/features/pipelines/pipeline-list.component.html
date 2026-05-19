@@ -1,11 +1,11 @@
 <div class="space-y-6">
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div class="min-w-0 flex-1">
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'PIPELINES.TITLE' | translate }}</h1>
-      <p class="text-sm mt-1 max-w-2xl leading-relaxed" style="color: var(--text-muted);">
+      <h1 class="text-2xl font-bold text-primary">{{ 'PIPELINES.TITLE' | translate }}</h1>
+      <p class="text-sm mt-1 max-w-2xl leading-relaxed text-muted">
         {{ 'PIPELINES.SUBTITLE_LIST' | translate }}
       </p>
-      <p class="text-xs mt-2 max-w-2xl leading-relaxed m-0" style="color: var(--text-muted); opacity: 0.9;">
+      <p class="text-xs mt-2 max-w-2xl leading-relaxed m-0 text-muted opacity-90">
         {{ 'PIPELINES.ROW_CLICK_HINT' | translate }}
       </p>
       @if (pipelines().length > 0) {
@@ -59,10 +59,9 @@
 
     </div>
     <button
-      mat-flat-button
-      class="!rounded-xl !px-5 !h-10 shrink-0"
+      mat-button
+      class="btn-cyber-primary shrink-0"
       (click)="openDialog()"
-      style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
     >
       <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
     </button>
@@ -97,26 +96,23 @@
 
   @if (pipelines().length === 0) {
     <div
-      class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16"
-      style="background: var(--bg-card);"
+      class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16 bg-surface"
     >
       <div
-        class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
-        style="background: rgba(6, 182, 212, 0.12);"
+        class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 bg-cyan-500/10"
       >
-        <mat-icon class="!text-4xl !w-10 !h-10" style="color: var(--accent-cyan);">account_tree</mat-icon>
+        <mat-icon class="!text-4xl !w-10 !h-10 text-cyan">account_tree</mat-icon>
       </div>
-      <h2 class="text-lg font-semibold m-0 mb-2" style="color: var(--text-primary);">
+      <h2 class="text-lg font-semibold m-0 mb-2 text-primary">
         {{ 'PIPELINES.EMPTY_LIST_TITLE' | translate }}
       </h2>
-      <p class="text-sm m-0 mb-6 max-w-md leading-relaxed" style="color: var(--text-muted);">
+      <p class="text-sm m-0 mb-6 max-w-md leading-relaxed text-muted">
         {{ 'PIPELINES.EMPTY_LIST_DESC' | translate }}
       </p>
       <button
-        mat-flat-button
-        class="!rounded-xl !px-6 !h-10"
+        mat-button
+        class="btn-cyber-primary"
         (click)="openDialog()"
-        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
       >
         <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
       </button>
@@ -187,27 +183,7 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header="status">{{ 'PIPELINES.COL_STATUS' | translate }}</th>
           <td mat-cell *matCellDef="let row">
             <div class="flex flex-col gap-1.5 items-start">
-              <span
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                [class]="
-                  row.status === 'running'
-                    ? 'status-live'
-                    : row.status === 'error'
-                      ? 'status-error'
-                      : 'status-offline'
-                "
-              >
-                <span
-                  class="w-1.5 h-1.5 rounded-full"
-                  [class]="row.status === 'running' ? 'animate-pulse-glow' : ''"
-                  [style.background]="
-                    row.status === 'running'
-                      ? 'var(--accent-green)'
-                      : row.status === 'error'
-                        ? 'var(--accent-amber, #fbbf24)'
-                        : 'var(--accent-red)'
-                  "
-                ></span>
+              <app-badge [status]="row.status === 'running' ? 'live' : row.status === 'error' ? 'warning' : 'offline'">
                 @if (row.status === 'running') {
                   {{ 'PIPELINES.RUNNING' | translate }}
                 } @else if (row.status === 'error') {
@@ -215,7 +191,7 @@
                 } @else {
                   {{ 'PIPELINES.STOPPED' | translate }}
                 }
-              </span>
+              </app-badge>
               @if (row.status === 'running') {
                 @if (workerHealthy(row) === undefined) {
                   <span class="text-[10px] px-2 py-0.5 rounded-md" style="color: var(--text-muted); background: rgba(148,163,184,0.12);">

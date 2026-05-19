@@ -34,13 +34,15 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2 shrink-0">
-      <span
-        class="px-2.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1"
-        style="background: var(--bg-card); color: var(--accent-cyan); border: 1px solid var(--border-color);"
+      <button
+        (click)="toggleStreamMode()"
+        mat-stroked-button
+        class="!rounded-xl !border-gray-700 !text-gray-300"
+        type="button"
       >
-        <mat-icon class="!text-base">wifi</mat-icon>
-        {{ 'LIVE_VIEW.STREAM_MODE' | translate }}: WebSocket
-      </span>
+        <mat-icon class="mr-1 !text-lg">{{ streamMode() === 'webrtc' ? 'speed' : 'wifi' }}</mat-icon>
+        {{ 'LIVE_VIEW.STREAM_MODE' | translate }}: {{ streamMode() | uppercase }}
+      </button>
       @if (pipeline()) {
         <button
           mat-stroked-button
@@ -95,7 +97,8 @@
 
   <app-media-player
     #videoContainer
-    variant="ws_canvas"
+    [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
+    [webrtcUrl]="webrtcUrl()"
     [kinds]="liveStreamKinds()"
     [minHeight]="'min(72vh, 820px)'"
     [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
@@ -103,6 +106,7 @@
     [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
     (framesTick)="onStreamFrames($event)"
     (streamError)="streamPending.set(false)"
+    (webrtcConnected)="streamPending.set(false); framesReceived.set(1); lastFrameAt.set(null)"
   >
     @if (browserIngestFeedId()) {
       <div media-player-browser-ingest class="px-2 py-2 border-b border-white/10">
@@ -155,7 +159,7 @@
     </div>
     <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.STREAM_MODE' | translate }}</p>
-      <p class="text-sm font-medium" style="color: var(--text-secondary);">WEBSOCKET</p>
+      <p class="text-sm font-medium" style="color: var(--text-secondary);">{{ streamMode() | uppercase }}</p>
     </div>
     <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.PIPELINE_STATUS' | translate }}</p>

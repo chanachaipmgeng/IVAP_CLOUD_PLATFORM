@@ -25,6 +25,7 @@ import { PipelineHealthResponse, PipelineResponse } from '../../core/models';
 import { TokenService } from '../../core/services/token.service';
 import { PipelineDialogComponent, PipelineDialogData } from './pipeline-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -44,6 +45,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
     MatButtonToggleModule,
     TranslateModule,
     MatProgressBarModule,
+    AppBadgeComponent,
   ],
   templateUrl: './pipeline-list.component.html',
 })

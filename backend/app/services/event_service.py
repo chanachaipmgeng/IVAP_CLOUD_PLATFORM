@@ -66,6 +66,63 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     return event
 
 
+async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> list[Event]:
+    events = [
+        Event(
+            pipeline_id=data.pipeline_id,
+            camera_id=data.camera_id,
+            company_id=data.company_id,
+            event_type=data.event_type,
+            payload=data.payload,
+            snapshot_url=data.snapshot_url,
+            clip_url=data.clip_url,
+            confidence=data.confidence,
+        ) for data in data_list
+    ]
+    db.add_all(events)
+    await db.flush()
+
+    recordings = []
+    import os
+    clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
+    for event in events:
+        if event.clip_url and event.camera_id:
+            size_bytes = None
+            if event.clip_url.startswith("/clips/"):
+                rel_path = event.clip_url.replace("/clips/", "", 1)
+                disk_path = os.path.join(clips_dir, rel_path)
+                try:
+                    if os.path.exists(disk_path):
+                        size_bytes = os.path.getsize(disk_path)
+                except Exception:
+                    pass
+                    
+            start_time_str = None
+            try:
+                filename = event.clip_url.rsplit("/", 1)[-1]
+                t_str = filename.split(".")[0].replace("_", ":")
+                if len(t_str) == 8:
+                    start_time_str = t_str
+            except Exception:
+                pass
+                
+            recordings.append(VideoRecording(
+                camera_id=event.camera_id,
+                company_id=event.company_id,
+                pipeline_id=event.pipeline_id,
+                file_path=event.clip_url,
+                start_time=start_time_str,
+                size_bytes=size_bytes,
+                recording_type="event"
+            ))
+            
+    if recordings:
+        db.add_all(recordings)
+        await db.flush()
+
+    return events
+
+
 async def get_event(db: AsyncSession, event_id: UUID, company_id: UUID | None) -> Event:
     stmt = select(Event).where(Event.id == event_id)
     if company_id is not None:

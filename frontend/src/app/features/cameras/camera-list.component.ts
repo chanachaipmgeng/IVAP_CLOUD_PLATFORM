@@ -24,6 +24,8 @@ import { CameraDialogComponent } from './camera-dialog.component';
 import { CameraPreviewDialogComponent } from './camera-preview-dialog.component';
 import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
 import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
+import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
+import { PingIndicatorComponent } from '../../shared/components/ping-indicator/ping-indicator.component';
 
 @Component({
   selector: 'app-camera-list',
@@ -41,6 +43,8 @@ import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
     MatProgressSpinnerModule,
     MatPaginatorModule,
     CameraStreamPreviewComponent,
+    AppBadgeComponent,
+    PingIndicatorComponent,
   ],
   templateUrl: './camera-list.component.html',
 })
