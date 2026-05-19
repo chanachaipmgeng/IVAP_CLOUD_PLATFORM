@@ -21,6 +21,7 @@ from worker.playground_consumer import process_playground_queue
 from worker.camera_preview_runner import run_camera_preview
 from worker.pipeline_runner import run_pipeline
 from worker.worker_activity import ml_background_jobs
+from worker.retention_policy import run_retention_policy_loop
 
 logging.basicConfig(
     level=logging.INFO,
@@ -294,6 +295,12 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
 
     release_warmup_holds()
 
+    try:
+        from worker import kafka_publisher
+        await kafka_publisher.stop()
+    except Exception:
+        logger.exception("kafka_publisher.stop() failed")
+
     await redis_client.aclose()
     logger.info("Worker shutdown complete")
 
@@ -333,6 +340,7 @@ async def main() -> None:
     face_enroll = asyncio.create_task(process_face_enroll_tasks(redis_client))
     playground_q = asyncio.create_task(process_playground_queue(redis_client))
     control = asyncio.create_task(control_listener(redis_client, settings))
+    retention = asyncio.create_task(run_retention_policy_loop(settings))
 
     await shutdown_event.wait()
 

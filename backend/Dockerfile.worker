@@ -17,6 +17,10 @@ RUN apt-get update && \
         libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 \
         libgl1 libgles2 \
         ffmpeg \
+        # PyAV (Phase 3 plan) ต้องการ FFmpeg dev headers — bind ตอน pip install
+        pkg-config \
+        libavformat-dev libavcodec-dev libavdevice-dev \
+        libavutil-dev libswscale-dev libswresample-dev libavfilter-dev \
         gosu \
     && ln -sf /usr/bin/python3 /usr/bin/python \
     && rm -rf /var/lib/apt/lists/*

@@ -13,6 +13,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
+import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { forkJoin } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
@@ -34,10 +35,10 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-emap-location',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink],
+  imports: [MatButtonModule, MatIconModule, RouterLink, DragDropModule],
   template: `
-    <div class="space-y-4">
-      <div class="flex items-center justify-between flex-wrap gap-3">
+    <div class="space-y-4 h-full flex flex-col min-h-0">
+      <div class="flex items-center justify-between flex-wrap gap-3 shrink-0">
         <div>
           <h1 class="text-2xl font-bold" style="color: var(--text-primary);">E-Map</h1>
           <p class="text-sm mt-1" style="color: var(--text-muted);">{{ location()?.name }}</p>
@@ -53,38 +54,75 @@ import { environment } from '../../../environments/environment';
         </a>
       </div>
 
-      @if (!location()?.map_image_url) {
-        <div class="rounded-xl p-6 cyber-border text-sm" style="color: var(--text-muted);">
-          No floor plan for this location. Upload via
-          <code class="font-mono text-xs">POST /locations/.../floor-plan</code> (multipart image), then set camera map
-          positions (0–100%) in camera settings.
-        </div>
-      } @else {
-        <div
-          #floorPlanHost
-          class="relative rounded-xl overflow-hidden cyber-border mx-auto select-none touch-none"
-          style="max-width: 960px; aspect-ratio: 16/10; background: #111;"
-        >
-          <img [src]="planUrl()" alt="Floor plan" class="absolute inset-0 w-full h-full object-contain pointer-events-none" />
-          @for (cam of camerasWithPos(); track cam.id) {
-            <button
-              type="button"
-              class="absolute z-10 w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/80 transition-transform"
-              [class.cursor-grab]="canDragMarkers()"
-              [class.cursor-pointer]="!canDragMarkers()"
-              [class.scale-110]="dragCameraId() === cam.id"
-              [class.animate-pulse]="highlightedCameraId() === cam.id && dragCameraId() !== cam.id"
-              [style.left.%]="cam.map_pos_x!"
-              [style.top.%]="cam.map_pos_y!"
-              [style.background]="highlightedCameraId() === cam.id ? 'var(--accent-red)' : 'var(--accent-cyan)'"
-              [attr.title]="cam.name"
-              [attr.aria-label]="'Camera: ' + cam.name"
-              (click)="onMarkerClick($event, cam)"
-              (pointerdown)="onMarkerPointerDown($event, cam)"
-            ></button>
+      <div class="flex-1 flex gap-4 min-h-0 relative">
+        <!-- Main E-Map Canvas -->
+        <div class="flex-1 min-w-0 rounded-xl overflow-hidden cyber-border relative bg-[#111]">
+          @if (!location()?.map_image_url) {
+            <div class="p-6 text-sm text-center mt-10" style="color: var(--text-muted);">
+              No floor plan for this location. Upload via
+              <code class="font-mono text-xs">POST /locations/.../floor-plan</code> (multipart image), then set camera map
+              positions (0–100%) in camera settings.
+            </div>
+          } @else {
+            <div
+              #floorPlanHost
+              class="w-full h-full relative select-none touch-none overflow-hidden"
+              cdkDropList
+              (cdkDropListDropped)="onDropCamera($event)"
+            >
+              <img [src]="planUrl()" alt="Floor plan" class="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+              @for (cam of camerasWithPos(); track cam.id) {
+                <button
+                  type="button"
+                  class="absolute z-10 w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/80 transition-transform"
+                  [class.cursor-grab]="canDragMarkers()"
+                  [class.cursor-pointer]="!canDragMarkers()"
+                  [class.scale-110]="dragCameraId() === cam.id"
+                  [class.animate-pulse]="highlightedCameraId() === cam.id && dragCameraId() !== cam.id"
+                  [style.left.%]="cam.map_pos_x!"
+                  [style.top.%]="cam.map_pos_y!"
+                  [style.background]="highlightedCameraId() === cam.id ? 'var(--accent-red)' : 'var(--accent-cyan)'"
+                  [attr.title]="cam.name"
+                  [attr.aria-label]="'Camera: ' + cam.name"
+                  (click)="onMarkerClick($event, cam)"
+                  (pointerdown)="onMarkerPointerDown($event, cam)"
+                ></button>
+              }
+            </div>
           }
         </div>
-      }
+
+        <!-- Sidebar for unassigned cameras -->
+        @if (canDragMarkers()) {
+          <div class="w-64 shrink-0 rounded-xl cyber-border bg-gray-900/50 flex flex-col min-h-0 overflow-hidden">
+            <div class="p-3 border-b border-gray-800 shrink-0">
+              <h3 class="text-sm font-semibold m-0" style="color: var(--text-secondary);">Unassigned Cameras</h3>
+              <p class="text-xs mt-1" style="color: var(--text-muted);">Drag onto the map to place</p>
+            </div>
+            <div class="flex-1 overflow-y-auto p-2 space-y-2">
+              @for (cam of unassignedCameras(); track cam.id) {
+                <div
+                  cdkDrag
+                  [cdkDragData]="cam"
+                  class="p-3 rounded-lg border border-gray-800 bg-gray-950 hover:bg-gray-800/80 cursor-grab active:cursor-grabbing text-sm flex items-center gap-2"
+                >
+                  <mat-icon class="!text-lg text-gray-500">videocam</mat-icon>
+                  <span class="truncate">{{ cam.name }}</span>
+                  <div *cdkDragPreview class="p-3 rounded-lg border border-cyan-500/50 bg-gray-950 text-sm shadow-xl flex items-center gap-2" style="color: var(--text-primary); width: 200px;">
+                    <mat-icon class="!text-lg text-cyan-400">videocam</mat-icon>
+                    <span class="truncate">{{ cam.name }}</span>
+                  </div>
+                </div>
+              }
+              @if (unassignedCameras().length === 0) {
+                <div class="text-center p-4 text-xs" style="color: var(--text-muted);">
+                  No unassigned cameras.
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
     </div>
   `,
 })
@@ -104,6 +142,7 @@ export class EmapLocationComponent implements OnInit {
 
   location = signal<LocationResponse | null>(null);
   camerasWithPos = signal<CameraResponse[]>([]);
+  unassignedCameras = signal<CameraResponse[]>([]);
   highlightedCameraId = signal<string | null>(null);
   canDragMarkers = signal(false);
   dragCameraId = signal<string | null>(null);
@@ -138,7 +177,12 @@ export class EmapLocationComponent implements OnInit {
                   (c: CameraResponse) =>
                     c.location_id === lid && c.map_pos_x != null && c.map_pos_y != null,
                 );
+                const unassigned = cams.filter(
+                  (c: CameraResponse) =>
+                    !c.location_id || (c.location_id === lid && (c.map_pos_x == null || c.map_pos_y == null))
+                );
                 this.camerasWithPos.set(at);
+                this.unassignedCameras.set(unassigned);
                 this.pipelineService.list(cid).subscribe({
                   next: (pipes: PipelineResponse[]) => {
                     const list = Array.isArray(pipes) ? pipes : [];
@@ -241,13 +285,41 @@ export class EmapLocationComponent implements OnInit {
       if (!cam || cam.map_pos_x == null || cam.map_pos_y == null) return;
       const companyId = this.tokenService.getCompanyId() ?? undefined;
       this.cameraService
-        .update(camId, { map_pos_x: cam.map_pos_x, map_pos_y: cam.map_pos_y }, companyId)
+        .update(camId, { map_pos_x: cam.map_pos_x, map_pos_y: cam.map_pos_y, location_id: this.location()?.id }, companyId)
         .subscribe({
           next: () =>
             this.toastr.success('บันทึกตำแหน่งกล้องบนแผนที่แล้ว', '', { timeOut: 2000 }),
           error: () => this.toastr.error('บันทึกตำแหน่งไม่สำเร็จ'),
         });
     }
+  }
+
+  onDropCamera(event: CdkDragDrop<CameraResponse[]>): void {
+    if (!this.canDragMarkers()) return;
+    const host = this.floorPlanHost?.nativeElement;
+    const cam = event.item.data as CameraResponse;
+    if (!host || !cam) return;
+
+    // Get drop position relative to the floor plan host
+    const r = host.getBoundingClientRect();
+    const x = ((event.dropPoint.x - r.left) / r.width) * 100;
+    const y = ((event.dropPoint.y - r.top) / r.height) * 100;
+    const nx = Math.round(Math.max(0, Math.min(100, x)) * 100) / 100;
+    const ny = Math.round(Math.max(0, Math.min(100, y)) * 100) / 100;
+
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    const locId = this.location()?.id;
+    if (!locId) return;
+
+    this.cameraService.update(cam.id, { location_id: locId, map_pos_x: nx, map_pos_y: ny }, companyId).subscribe({
+      next: (updatedCam: CameraResponse) => {
+        this.toastr.success('วางกล้องบนแผนที่สำเร็จ');
+        // move from unassigned to with pos
+        this.unassignedCameras.update((list) => list.filter(c => c.id !== updatedCam.id));
+        this.camerasWithPos.update((list) => [...list, updatedCam]);
+      },
+      error: () => this.toastr.error('เพิ่มกล้องลงแผนที่ไม่สำเร็จ'),
+    });
   }
 
   openCameraPreview(cam: CameraResponse): void {

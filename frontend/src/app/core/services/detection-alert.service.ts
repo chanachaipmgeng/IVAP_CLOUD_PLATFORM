@@ -1,10 +1,11 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from './websocket.service';
 import { EventService } from './event.service';
+import { AlarmStore } from '../stores/alarm.store';
 import { filter } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
@@ -15,8 +16,11 @@ export class DetectionAlertService {
   private router = inject(Router);
   private translate = inject(TranslateService);
   private titleService = inject(Title);
+  /** Phase 7 plan: shared SignalStore — navbar badge / dashboard / video-wall read here. */
+  private alarmStore = inject(AlarmStore);
 
-  pendingAlarmCount = signal(0);
+  /** Reactive computed proxy to AlarmStore.pendingCount — keeps API compat with templates. */
+  pendingAlarmCount = computed(() => this.alarmStore.pendingCount());
   private alertSound: HTMLAudioElement | null = null;
   private recentToastKeys: string[] = [];
   private recentToastMax = 10;
@@ -37,11 +41,8 @@ export class DetectionAlertService {
   }
 
   init(): void {
-    // Initial fetch of pending alarms
-    this.eventService.getPendingCount().subscribe({
-      next: (res) => this.pendingAlarmCount.set(res.count),
-      error: () => {}, // Handle silently
-    });
+    // Phase 7 plan: pendingCount เก็บใน AlarmStore — refresh ครั้งแรกผ่าน store
+    this.alarmStore.refreshPendingCount();
 
     this.wsService.connectEvents().pipe(
       filter(event => {
@@ -71,7 +72,25 @@ export class DetectionAlertService {
       this.recentToastKeys.shift();
     }
 
-    this.pendingAlarmCount.update((c) => c + 1);
+    this.alarmStore.incrementPending(1);
+    // also push live event into store for dashboards/video-wall to consume
+    try {
+      const at = event['timestamp'] ? new Date(event['timestamp'] as string) : new Date();
+      this.alarmStore.pushLive({
+        id: (event['id'] as number | string | undefined) ?? Date.now(),
+        pipeline_id: (event['pipeline_id'] as string | null) ?? null,
+        event_type: eventType,
+        confidence: (event['confidence'] as number | null) ?? null,
+        at,
+        snapshot_url: (event['snapshot_url'] as string | null) ?? null,
+        clip_url: (event['clip_url'] as string | null) ?? null,
+        payload: (event['payload'] as Record<string, unknown> | null) ?? null,
+        camera_id: (event['camera_id'] as string | null) ?? null,
+        company_id: (event['company_id'] as string | null) ?? null,
+      });
+    } catch {
+      /* ignore live event mirror errors */
+    }
 
     // Context aware toast logic
     if (this.router.url.includes('/app/video-wall') || this.router.url.includes('/app/dashboard')) {

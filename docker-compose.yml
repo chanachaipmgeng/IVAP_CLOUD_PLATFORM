@@ -81,6 +81,14 @@ services:
       WORKER_HEALTHCHECK_STRICT: "1"
       # Override to use PgBouncer
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      # MediaMTX RTSP publisher (Phase 3 plan) — เปิดด้วย ENABLE_MEDIAMTX_PUBLISH=1
+      ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
+      MEDIAMTX_RTSP_URL: rtsp://mediamtx:8554
+      MEDIAMTX_ENCODER: ${MEDIAMTX_ENCODER:-auto}
+      MEDIAMTX_BITRATE: ${MEDIAMTX_BITRATE:-2500k}
+      # Inference backend (Phase 4 plan): local (default) | triton
+      INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
+      TRITON_URL: ${TRITON_URL:-triton:8001}
     deploy:
       resources:
         reservations:
@@ -93,6 +101,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mediamtx:
+        condition: service_started
     volumes:
       - ./backend/worker:/app/worker
       - ./backend/app:/app/app
@@ -164,6 +174,100 @@ services:
       - "8189:8189/udp" # WebRTC ICE UDP
     environment:
       - MTX_WEBRTCAPIADDRESS=:8888
+    restart: unless-stopped
+
+  # ── Kafka KRaft (Phase 5 plan) ──
+  # ใช้งานเมื่อ API/Worker ตั้ง ENABLE_KAFKA_BROKER=1 (default = 0 → Redis Pub/Sub ตามเดิม).
+  # KRaft mode (no ZooKeeper) — production-grade durable broker สำหรับ event pipeline
+  # ทดแทน Redis Pub/Sub (Pub/Sub ของ Redis ไม่มี durability/consumer group).
+  kafka:
+    image: bitnami/kafka:3.7
+    profiles:
+      - kafka
+    environment:
+      KAFKA_CFG_NODE_ID: 1
+      KAFKA_CFG_PROCESS_ROLES: "controller,broker"
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_CFG_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092"
+      KAFKA_CFG_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092"
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      ALLOW_PLAINTEXT_LISTENER: "yes"
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_CFG_NUM_PARTITIONS: "3"
+      KAFKA_CFG_DEFAULT_REPLICATION_FACTOR: "1"
+    ports:
+      - "29092:29092"
+    volumes:
+      - kafka_data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # ── ClickHouse OLAP (Phase 6 plan) ──
+  # Sink events จาก Kafka topic `ai_vision.events` ผ่าน Kafka Engine table → MV → events_olap.
+  # query heatmap/analytics ระยะยาว (> 7 วัน) ยิงไป ClickHouse เพื่อความเร็วระดับ OLAP.
+  # init schema อัตโนมัติจาก ./clickhouse/init.sql เมื่อเริ่ม container ครั้งแรก.
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.10
+    profiles:
+      - clickhouse
+    environment:
+      CLICKHOUSE_DB: ai_vision
+      CLICKHOUSE_USER: ai_vision_user
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-ai_vision_pass}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "8123:8123"   # HTTP
+      - "9000:9000"   # Native TCP
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # ── NVIDIA Triton Inference Server (Phase 4 plan) ──
+  # ใช้งานเมื่อ worker ตั้ง INFERENCE_BACKEND=triton (default = local). โหลด model_repository
+  # จากโฟลเดอร์ ./triton/model_repository (ดู scripts/export_to_triton.py สำหรับการ export
+  # YOLO/InsightFace → ONNX). Triton ทำ Dynamic Batching ระดับ engine — ดีกว่า batching ใน worker.
+  triton:
+    image: nvcr.io/nvidia/tritonserver:24.10-py3
+    profiles:
+      - triton
+    command: ["tritonserver", "--model-repository=/models", "--strict-model-config=false", "--log-verbose=0"]
+    ports:
+      - "8001:8001"   # gRPC
+      - "8002:8002"   # Metrics
+      - "8003:8000"   # HTTP (avoid clash with FastAPI :8000)
+    volumes:
+      - ./triton/model_repository:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8000/v2/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
 
   # ── Cache / Message Broker (Redis) ──
@@ -299,3 +403,5 @@ volumes:
   yolo_weights:
   prometheusdata:
   grafanadata:
+  kafka_data:
+  clickhouse_data:

@@ -37,6 +37,7 @@ export interface CameraCreate {
   location_id?: string;
   map_pos_x?: number;
   map_pos_y?: number;
+  force_hls?: boolean;
 }
 
 export interface CameraUpdate {
@@ -49,6 +50,7 @@ export interface CameraUpdate {
   /** E-Map position 0–100 (% of floor plan). */
   map_pos_x?: number | null;
   map_pos_y?: number | null;
+  force_hls?: boolean;
 }
 
 export interface CameraResponse {
@@ -62,6 +64,7 @@ export interface CameraResponse {
   is_active: boolean;
   map_pos_x?: number | null;
   map_pos_y?: number | null;
+  force_hls?: boolean;
   created_at: string;
   updated_at: string;
 }

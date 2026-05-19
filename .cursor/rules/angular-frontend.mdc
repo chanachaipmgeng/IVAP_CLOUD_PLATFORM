@@ -8,7 +8,7 @@ alwaysApply: false
 
 ## Framework
 
-Angular 21 standalone components + Zoneless Change Detection + Signals + TailwindCSS v4 + Angular Material + Cyber Dark theme + **`ngx-translate`** (`en.json` / `th.json`; **default language `th`** in `app.config.ts` + `app.ts`, optional `localStorage` key `lang`).
+Angular 21 standalone components + Zoneless Change Detection + Signals + TailwindCSS v4 + Angular Material + Cyber Dark theme + **`ngx-translate`** (`en.json` / `th.json`; **default language `th`** in `app.config.ts` + `app.ts`, optional `localStorage` key `lang`) + **`@ngrx/signals`** SignalStore สำหรับ shared state.
 
 ## Zoneless + Signals (Critical)
 
@@ -105,13 +105,13 @@ loadData(): void {
 
 ## Real-time Alerts (Tenant Layout)
 
-`TenantLayoutComponent` uses Signals + `takeUntilDestroyed(destroyRef)`:
+`TenantLayoutComponent` uses Signals + `takeUntilDestroyed(destroyRef)` (delegates global state ไป **`DetectionAlertService` → `AlarmStore`**):
 1. `currentUser = signal<UserResponse | null>(null)` — loaded via `authService.getMe()`
-2. `pendingAlarmCount = signal(0)` — incremented on WebSocket messages that pass filters below
+2. `detectionAlert.pendingAlarmCount` = `computed(() => alarmStore.pendingCount())` — incremented on WebSocket messages that pass filters below; refresh ครั้งแรกผ่าน `alarmStore.refreshPendingCount()`
 3. **Ignore** `event_type` values starting with **`PIPELINE_`** (lifecycle noise on same Redis channel as detections)
 4. **Dedupe** recent keys `pipeline_id|timestamp|event_type` (bounded queue) เพื่อลด toast ซ้ำ
-5. Shows `ToastrService.warning()` + `alert.mp3` **ยกเว้น**เมื่อ URL มี **`/app/video-wall`**
-6. Badge via `[matBadge]="pendingAlarmCount()"`; ยังคงกรอง `status !== 'pending'` เมื่อมีฟิลด์ `status` จาก API-style payloads
+5. Shows `ToastrService.warning()` + `alert.mp3` **ยกเว้น**เมื่อ URL มี **`/app/video-wall`** หรือ **`/app/dashboard`** (dashboard มี alarm wall ของตัวเอง)
+6. Badge via `[matBadge]="detectionAlert.pendingAlarmCount()"`; เมื่อ live event เข้ามายัง `alarmStore.pushLive()` ด้วย เพื่อให้ dashboard/video-wall consume ได้ตรง store เดียวกัน
 
 ## Dashboard page (`/app/dashboard`)
 
@@ -123,6 +123,32 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 - `@if (condition) { ... } @else { ... }`
 - `@for (item of items(); track item.id) { ... } @empty { ... }`
 - `@switch (value()) { @case ('x') { ... } @default { ... } }`
+- **`@defer`** สำหรับชะลอ component หนัก / WebRTC connection — ตัวอย่าง **Video Wall slot** (3×3 = 9 ช่อง):
+  ```html
+  @defer (on viewport; prefetch on idle) {
+    <app-wall-slot-player [pipelineId]="slotIds()[i]" />
+  } @placeholder {
+    <div class="loading-slot">…</div>
+  } @loading (minimum 200ms) {
+    <mat-spinner diameter="28"></mat-spinner>
+  }
+  ```
+  i18n key `VIDEO_WALL.LOADING_SLOT` สำหรับ placeholder
+
+## Virtual Scrolling (`@angular/cdk/scrolling`)
+
+- ใช้ **`<cdk-virtual-scroll-viewport>`** สำหรับ list ที่อาจยาวมากและไม่ paginate (event sidebar video-wall): import `ScrollingModule` ใน standalone component, ตั้ง `itemSize` (พิกเซลต่อ row), `minBufferPx`/`maxBufferPx`; ผูก `*cdkVirtualFor` + **`trackBy`** ที่คืน id เสมอ (เช่น `trackEventById = (_: number, e) => e.id`) เพื่อกัน DOM thrash เมื่อ prepend event ใหม่
+- หน้า **events**, pipelines, cameras ใช้ `mat-paginator` อยู่แล้ว — ไม่ต้องใช้ virtual scroll ซ้ำ
+
+## NgRx SignalStore (Shared State)
+
+ใต้ `frontend/src/app/core/stores/`:
+
+- **`alarm.store.ts`** -- `AlarmStore` (`{ providedIn: 'root' }`): `pendingCount`, `liveEvents`, methods `refreshPendingCount()`, `incrementPending(by)`, `pushLive(event)`, `markHandled(id)`, `hydrateFromList(events)`. **`DetectionAlertService.pendingAlarmCount`** เป็น `computed()` proxy ของ `alarmStore.pendingCount` (เก็บ API เดิมไว้ — navbar badge ใน `TenantLayoutComponent` ไม่ต้องแก้)
+- **`company.store.ts`** -- `CompanyStore`: cached company list + `currentCompanyId`; methods `load(force)`, `setCurrent(id)`, `upsert(c)`, `remove(id)`, `invalidate()`. ใช้ใน superadmin views ที่สลับบริษัทบ่อย
+- **`pipeline.store.ts`** -- `PipelineStore`: cached pipelines + health map; methods `load(companyId, force)`, `refreshHealth(ids, companyId)` (batch via `forkJoin`), `setStatus(id, status)`, `upsert(p)`, `remove(id)`
+- ใช้ stores **อย่ายิง API ซ้ำกัน**ในแต่ละหน้า — โหลดผ่าน store แล้ว components subscribe `store.x()` (signal)
+- ทั้งสามใช้ pattern `signalStore(withState, withComputed, withMethods)` — ไม่มี effects/reducers แบบ NgRx classic
 
 ## CRUD Dialog Pattern
 
@@ -160,6 +186,8 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 ## Video wall (`/app/video-wall`)
 
 - **`VideoWallComponent`** — layout + grid; ช่องละ **`WallSlotPlayerComponent`**: **`app-media-player`** `ws_canvas` + `wsType` `pipeline` + **`[showKindBadge]="false"`**; พื้นที่วิดีโอ **`object-cover`**; browser pipeline: `media-player-browser-ingest` ซ่อน + **`inline-browser-webcam-push`** **`[chromeless]="true"`** + canvas encode 1px (เหมือน Live แต่ไม่มีปุ่ม/คำอธิบาย)
+- **`@defer (on viewport; prefetch on idle)`** ครอบ `<app-wall-slot-player>` ในแต่ละช่อง (3×3 = 9 ช่อง) — ลด initial WebRTC/WS connection แบบ stagger; `@placeholder` แสดง icon + i18n `VIDEO_WALL.LOADING_SLOT`; `@loading (minimum 200ms)` แสดง `mat-spinner` ขนาดเล็ก
+- **Event sidebar** ใช้ **`<cdk-virtual-scroll-viewport itemSize="92" minBufferPx="200" maxBufferPx="400">`** + `*cdkVirtualFor` + `trackEventById` กัน DOM thrash ตอน prepend event ใหม่; ต้อง import `ScrollingModule` ใน `VideoWallComponent.imports`
 
 ## Routing
 

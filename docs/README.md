@@ -23,8 +23,8 @@
 | [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) | รายการ endpoint REST + WS ทุกกลุ่ม (รวม **`GET /cameras/.../recordings`** แบบ `RecordingListResponse`, **`GET /events`** + `camera_id`) |
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิว worker, WebSocket, MediaMTX / RTSP / HLS; **การ์ดกล้อง** — http(s) + **hls.js** ในเบราว์เซอร์; **`protocol=browser`** (ingest + ฝังบน Live / video wall) |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, โฟลเดอร์ Angular, nginx — **Playback** + **Events** (query จาก Playback) |
-| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง 14 ตาราง (รวม audit_logs), migrations **001–006** (E-Map, `events.camera_id`), tenant, seed |
-| [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, worker settings, คีย์ Redis, พอร์ต, volumes |
+| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง 15 ตาราง (รวม audit_logs + video_recordings), migrations **001–010** (E-Map, `events.camera_id`, **GIN payload**, **events partition**, **`events_heatmap_daily` MV**), tenant, seed |
+| [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, worker settings, คีย์ Redis, พอร์ต, volumes — รวม **feature flags ใหม่** (Triton/Kafka/ClickHouse/MediaMTX/HW decode) และ Kafka topics |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, rate limit, backup, upgrade, scale |
 | [โครงสร้างโฟลเดอร์-Repository.md](./โครงสร้างโฟลเดอร์-Repository.md) | แผนที่ repo ระดับสูง |
 | [QA-ใบหน้า-face-recognition.md](./QA-ใบหน้า-face-recognition.md) | เช็คลิสต์ทดสอบ Face Monitor / enrollment / worker |
@@ -37,6 +37,7 @@
 |--------|------------------|
 | [แผนพัฒนาระบบ.md](./แผนพัฒนาระบบ.md) | Roadmap 6 เฟส ✅ ดำเนินการเสร็จทั้งหมด — บั๊ก, ประสิทธิภาพ, ฟีเจอร์, production, testing, enhancement |
 | [gap_analysis.md](../gap_analysis.md) (ราก repo, EN+ตารางไทย) | **Sync กับโค้ดล่าสุด** — ฟีเจอร์ที่ทำแล้ว (video wall slot player, การ์ดกล้อง+HLS, pipeline heartbeat, ฯลฯ) / ช่องว่างที่เหลือ / priority matrix |
+| `.cursor/plans/enterprise_gaps_closure_bca11c99.plan.md` | Enterprise Architecture Gaps Closure — แผน 7 เฟส (Heatmap cache + GIN + @defer + virtual scroll + InsightFace batch + dev compose; events partition + MV; MediaMTX + PyAV HW decode; Triton; Kafka; ClickHouse; NgRx SignalStore) ✅ **ดำเนินการเสร็จทั้งหมด** |
 
 ---
 

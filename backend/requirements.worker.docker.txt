@@ -11,6 +11,16 @@ opencv-python-headless==4.10.0.84
 numpy==2.2.1
 pillow==11.1.0
 
+# Optional HW decode (Phase 3 plan) — PyAV; CPU image ใช้ FFmpeg พื้นฐาน (ไม่มี NVDEC)
+# แต่ PyAV ยังให้ throughput ดีขึ้นเทียบกับ cv2 ในบาง codec
+av==13.1.0
+
+# Kafka durable broker (Phase 5 plan)
+aiokafka==0.12.0
+
+# Triton client (Phase 4 plan) — gRPC โทรไปยัง Triton Inference Server
+tritonclient[grpc]==2.51.0
+
 # Redis
 redis[hiredis]==5.2.1
 

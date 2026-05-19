@@ -1,3 +1,5 @@
+# Dev compose สำหรับรันเฉพาะ backend (API + Worker) — ใช้ PgBouncer เช่นเดียวกับ
+# `docker-compose.yml` ที่ root เพื่อให้ behavior สอดคล้องกันทั้ง production และ dev
 services:
   api:
     build:
@@ -9,8 +11,10 @@ services:
       - .env
     environment:
       DATASETS_DIR: /app/datasets
+      # Override to use PgBouncer (matches root docker-compose.yml)
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -37,8 +41,10 @@ services:
       WORKER_MODEL_WARMUP: ${WORKER_MODEL_WARMUP:-insightface,yolo}
       NO_ALBUMENTATIONS_UPDATE: "1"
       DATASETS_DIR: /app/datasets
+      # Override to use PgBouncer
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -65,16 +71,37 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_USER: ai_vision_user
-      POSTGRES_PASSWORD: ai_vision_pass
-      POSTGRES_DB: ai_vision_db
+      POSTGRES_USER: ${POSTGRES_USER:-ai_vision_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_vision_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_vision_db}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ai_vision_user -d ai_vision_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_vision_user} -d ${POSTGRES_DB:-ai_vision_db}"]
       interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Connection Pooler (PgBouncer) ──
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
+      MAX_CLIENT_CONN: "1000"
+      DEFAULT_POOL_SIZE: "100"
+      POOL_MODE: "transaction"
+      IGNORE_STARTUP_PARAMETERS: "extra_float_digits"
+    ports:
+      - "6432:5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U ${POSTGRES_USER:-ai_vision_user}"]
+      interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped

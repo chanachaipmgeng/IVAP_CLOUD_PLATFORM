@@ -41,11 +41,22 @@
           </div>
           <div class="aspect-video bg-black flex items-center justify-center relative">
             @if (slotIds()[i]) {
-              <app-wall-slot-player
-                [pipelineId]="slotIds()[i]"
-                [pipeline]="pipelineById(slotIds()[i])"
-                (streamTimedOut)="onWallSlotStreamTimedOut()"
-              />
+              @defer (on viewport; prefetch on idle) {
+                <app-wall-slot-player
+                  [pipelineId]="slotIds()[i]"
+                  [pipeline]="pipelineById(slotIds()[i])"
+                  (streamTimedOut)="onWallSlotStreamTimedOut()"
+                />
+              } @placeholder {
+                <div class="flex flex-col items-center justify-center gap-2">
+                  <mat-icon class="!text-3xl" style="color: var(--accent-cyan);">hourglass_empty</mat-icon>
+                  <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
+                    {{ 'VIDEO_WALL.LOADING_SLOT' | translate }}
+                  </span>
+                </div>
+              } @loading (minimum 200ms) {
+                <mat-spinner diameter="28"></mat-spinner>
+              }
             } @else {
               <mat-icon class="!text-4xl" style="color: var(--text-muted);">videocam_off</mat-icon>
             }
@@ -81,7 +92,7 @@
         {{ 'VIDEO_WALL.CLEAR' | translate }}
       </button>
     </div>
-    <div class="flex-1 overflow-y-auto p-2 space-y-2 min-h-[200px]">
+    <div class="flex-1 flex flex-col min-h-[200px]">
       @if (wallEvents().length === 0) {
         <p class="text-xs m-2 leading-relaxed" style="color: var(--text-muted);">
           @if (eventFilter() === 'wall' && activeSlotCount() === 0) {
@@ -90,57 +101,64 @@
             {{ 'VIDEO_WALL.EMPTY_LIST' | translate }}
           }
         </p>
-      }
-      @for (e of wallEvents(); track e.id) {
-        <div
-          role="button"
-          tabindex="0"
-          class="rounded-lg p-2 border transition-shadow duration-300 cursor-pointer hover:brightness-110 outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
-          [style.border-color]="'var(--border-color)'"
-          [style.background]="e.onWallSlot ? 'rgba(6,182,212,0.06)' : 'var(--bg-input)'"
-          [style.box-shadow]="e.highlight ? '0 0 0 2px rgba(6,182,212,0.45)' : 'none'"
-          (click)="openLiveFromEventRow($event, e.pipeline_id)"
-          (keydown.enter)="openLiveStream(e.pipeline_id)"
-          (keydown.space)="$event.preventDefault(); openLiveStream(e.pipeline_id)"
+      } @else {
+        <cdk-virtual-scroll-viewport
+          itemSize="92"
+          minBufferPx="200"
+          maxBufferPx="400"
+          class="flex-1 p-2"
         >
-          <div class="flex gap-2 items-start justify-between">
-            <div class="flex gap-2 min-w-0 flex-1">
-              @if (snapshotUrl(e.snapshot_url); as snap) {
-                <a
-                  [href]="snap"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="shrink-0 w-16 h-12 rounded overflow-hidden border border-gray-700"
-                  (click)="$event.stopPropagation()"
-                >
-                  <img [src]="snap" alt="" class="w-full h-full object-cover" />
-                </a>
-              }
-              <div class="min-w-0 flex-1">
-                <p class="text-xs font-semibold m-0 truncate" style="color: var(--accent-cyan);">{{ e.event_type }}</p>
-                <p class="text-[10px] font-mono m-0 mt-0.5 truncate" style="color: var(--text-muted);">
-                  {{ 'VIDEO_WALL.PIPELINE' | translate }} {{ e.pipeline_id | slice:0:8 }}…
-                </p>
-                <p class="text-[10px] m-0 mt-0.5" style="color: var(--text-muted);">
-                  {{ e.at | date: 'mediumTime' }}
-                  @if (e.confidence != null) {
-                    <span class="ml-1">· {{ (e.confidence * 100).toFixed(0) }}%</span>
-                  }
-                </p>
+          <div
+            *cdkVirtualFor="let e of wallEvents(); trackBy: trackEventById"
+            role="button"
+            tabindex="0"
+            class="rounded-lg p-2 mb-2 border transition-shadow duration-300 cursor-pointer hover:brightness-110 outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
+            [style.border-color]="'var(--border-color)'"
+            [style.background]="e.onWallSlot ? 'rgba(6,182,212,0.06)' : 'var(--bg-input)'"
+            [style.box-shadow]="e.highlight ? '0 0 0 2px rgba(6,182,212,0.45)' : 'none'"
+            (click)="openLiveFromEventRow($event, e.pipeline_id)"
+            (keydown.enter)="openLiveStream(e.pipeline_id)"
+            (keydown.space)="$event.preventDefault(); openLiveStream(e.pipeline_id)"
+          >
+            <div class="flex gap-2 items-start justify-between">
+              <div class="flex gap-2 min-w-0 flex-1">
+                @if (snapshotUrl(e.snapshot_url); as snap) {
+                  <a
+                    [href]="snap"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="shrink-0 w-16 h-12 rounded overflow-hidden border border-gray-700"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <img [src]="snap" alt="" class="w-full h-full object-cover" />
+                  </a>
+                }
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold m-0 truncate" style="color: var(--accent-cyan);">{{ e.event_type }}</p>
+                  <p class="text-[10px] font-mono m-0 mt-0.5 truncate" style="color: var(--text-muted);">
+                    {{ 'VIDEO_WALL.PIPELINE' | translate }} {{ e.pipeline_id | slice:0:8 }}…
+                  </p>
+                  <p class="text-[10px] m-0 mt-0.5" style="color: var(--text-muted);">
+                    {{ e.at | date: 'mediumTime' }}
+                    @if (e.confidence != null) {
+                      <span class="ml-1">· {{ (e.confidence * 100).toFixed(0) }}%</span>
+                    }
+                  </p>
+                </div>
               </div>
+              <button
+                mat-icon-button
+                type="button"
+                class="!shrink-0 !-mt-1 !-mr-1"
+                [attr.aria-label]="'VIDEO_WALL.OPEN_DETAIL' | translate"
+                [matTooltip]="'VIDEO_WALL.OPEN_DETAIL' | translate"
+                (click)="openWallEventDetail(e, $event)"
+              >
+                <mat-icon class="!text-lg" style="color: var(--accent-cyan);">info_outline</mat-icon>
+              </button>
             </div>
-            <button
-              mat-icon-button
-              type="button"
-              class="!shrink-0 !-mt-1 !-mr-1"
-              [attr.aria-label]="'VIDEO_WALL.OPEN_DETAIL' | translate"
-              [matTooltip]="'VIDEO_WALL.OPEN_DETAIL' | translate"
-              (click)="openWallEventDetail(e, $event)"
-            >
-              <mat-icon class="!text-lg" style="color: var(--accent-cyan);">info_outline</mat-icon>
-            </button>
           </div>
-        </div>
+        </cdk-virtual-scroll-viewport>
       }
     </div>
     <div class="p-2 border-t border-gray-800">

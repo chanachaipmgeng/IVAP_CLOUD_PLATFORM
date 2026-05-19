@@ -23,8 +23,14 @@ from app.middlewares import (
     APIHeadersMiddleware,
     SecurityHeadersMiddleware,
 )
-from app.services.event_consumer import start_event_background_tasks
+from app.services.event_consumer import (
+    start_event_background_tasks,
+    start_event_background_tasks_kafka,
+)
 from app.services.data_cleanup import start_data_cleanup_task
+from app.services.events_partition_maintenance import start_events_partition_maintenance
+from app.services.heatmap_mv_refresh import start_heatmap_mv_refresh
+from app.services.kafka_broker import close_producer as close_kafka_producer
 from app.services.pipeline_health_service import start_pipeline_health_monitor
 
 logger = logging.getLogger(__name__)
@@ -55,16 +61,41 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     health_task = await start_pipeline_health_monitor(app.state.redis)
     logger.info("Pipeline health monitor background task started")
 
+    partition_task = await start_events_partition_maintenance()
+    logger.info("Events partition maintenance background task started")
+
+    heatmap_mv_task = await start_heatmap_mv_refresh()
+    logger.info("Heatmap MV refresh background task started")
+
+    kafka_consumer_task = await start_event_background_tasks_kafka()
+    if kafka_consumer_task is not None:
+        logger.info("Kafka event consumer background task started")
+
     yield
 
     consumer_task.cancel()
     event_dlq_task.cancel()
     cleanup_task.cancel()
     health_task.cancel()
+    partition_task.cancel()
+    heatmap_mv_task.cancel()
+    if kafka_consumer_task is not None:
+        kafka_consumer_task.cancel()
     try:
-        await asyncio.gather(consumer_task, event_dlq_task, cleanup_task, health_task, return_exceptions=True)
+        tasks = [
+            consumer_task,
+            event_dlq_task,
+            cleanup_task,
+            health_task,
+            partition_task,
+            heatmap_mv_task,
+        ]
+        if kafka_consumer_task is not None:
+            tasks.append(kafka_consumer_task)
+        await asyncio.gather(*tasks, return_exceptions=True)
     except asyncio.CancelledError:
         pass
+    await close_kafka_producer()
     await app.state.redis.aclose()
     logger.info("Shutdown complete")
 

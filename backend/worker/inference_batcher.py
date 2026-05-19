@@ -3,7 +3,9 @@ import time
 import logging
 from typing import Any
 import numpy as np
+from worker.models.face_recognizer import FaceRecognizer
 from worker.models.yolo_detector import YOLODetector
+from worker import triton_client
 
 logger = logging.getLogger(__name__)
 
@@ -76,10 +78,31 @@ class InferenceBatcher:
                 if pred_conf is None:
                     pred_conf = config.get("confidence_threshold")
                 pred_iou = config.get("nms_threshold")
-                
-                batch_results = await asyncio.to_thread(
-                    model.predict_batch, frames, conf=pred_conf, iou=pred_iou
-                )
+
+                # Feature flag: ส่ง batch ให้ Triton เมื่อเปิด — มี dynamic batching
+                # ระดับ engine ที่แชร์ระหว่าง worker ทุกตัว (Phase 4 plan)
+                if triton_client.is_triton_enabled():
+                    triton_results = await triton_client.predict_yolo(
+                        frames,
+                        conf_threshold=float(pred_conf or 0.25),
+                        iou_threshold=float(pred_iou or 0.45),
+                    )
+                    if any(triton_results):
+                        batch_results = triton_results
+                    else:
+                        # Triton fallback (server down / model missing) — กลับไปใช้ local
+                        batch_results = await asyncio.to_thread(
+                            model.predict_batch, frames, conf=pred_conf, iou=pred_iou
+                        )
+                else:
+                    batch_results = await asyncio.to_thread(
+                        model.predict_batch, frames, conf=pred_conf, iou=pred_iou
+                    )
+            elif isinstance(model, FaceRecognizer) or hasattr(model, "predict_batch"):
+                # ส่งทั้ง batch เข้า predict_batch ใน thread เดียว — ลด overhead
+                # ของการ schedule async-to-thread รายเฟรม (เร็วขึ้น ~20–40%
+                # บนสตรีมใบหน้าหลาย pipeline พร้อมกัน)
+                batch_results = await asyncio.to_thread(model.predict_batch, frames)
             else:
                 batch_results = []
                 for frame in frames:

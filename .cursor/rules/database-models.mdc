@@ -55,8 +55,16 @@ Alembic chain in `alembic/versions/` (down_revision order):
 5. `005_location_map_camera_positions.py` (`005_location_map`) — `locations.map_image_url`, `cameras.map_pos_x/y`
 6. `006_events_camera_id.py` (`006_events_camera`) — `events.camera_id` FK
 7. `007_events_search_indexes.py` (`007_events_search`) — **`events.payload_text`** (GENERATED STORED จาก `payload`), ดัชนี **`pg_trgm`** + composite `(company_id, created_at DESC)` ฯลฯ
-8. `008_video_recordings.py` (`008_video_recordings`) — สร้างตาราง **`video_recordings`** สำหรับ Enterprise Recording แทนที่การสแกนดิสก์
+8. `6605a96a7e29_add_video_recordings_table.py` (`6605a96a7e29`) — สร้างตาราง **`video_recordings`** สำหรับ Enterprise Recording แทนที่การสแกนดิสก์
+9. `6605a96a7e30_add_force_hls_to_cameras.py` (`6605a96a7e30`) — `cameras.force_hls` flag (UI บังคับเล่นผ่าน hls.js แม้ stream URL จะไม่ลงท้าย `.m3u8`)
+10. `008_events_payload_gin_index.py` (`008_events_payload_gin`) — `CREATE INDEX ix_events_payload_gin ON events USING gin (payload jsonb_path_ops)` เร่ง JSONB filter (`@>`, `jsonb_array_elements`)
+11. `009_events_partition.py` (`009_events_partition`) — **แปลง `events` เป็น partitioned table** ด้วย `PARTITION BY RANGE (created_at)` รายเดือน: rename `events` → `events_legacy`, สร้าง `events` ใหม่ (PK `(id, created_at)`), สร้าง partitions ย้อนหลัง 12 เดือน + ล่วงหน้า 3 เดือน + `events_default`, migrate ข้อมูลผ่าน `INSERT ... SELECT`, สร้าง index ใหม่, drop `events_legacy CASCADE`. ทำงานคู่กับ background task `events_partition_maintenance` ใน lifespan (สร้าง partition ของเดือนใหม่อัตโนมัติ)
+12. `010_events_heatmap_mv.py` (`010_events_heatmap_mv`) — `CREATE MATERIALIZED VIEW events_heatmap_daily` pre-aggregate `(company_id, camera_id, day, col, row_idx, count)` จาก `events.payload->'detections'` กริด 20×20; unique index รองรับ `REFRESH CONCURRENTLY`; refresh ทุก 5 นาทีโดย background task `heatmap_mv_refresh`
 
-ตาราง **`events`**: คอลัมน์ **`payload_text`** ใน ORM ใช้ `Computed(..., persisted=True)` — สอดคล้องกับ DB หลัง migration 007; ใช้สำหรับค้นหา **`q`** แทน `cast(payload)`
+ตาราง **`events`**:
+- คอลัมน์ **`payload_text`** ใน ORM ใช้ `Computed(..., persisted=True)` — สอดคล้องกับ DB หลัง migration 007; ใช้สำหรับค้นหา **`q`** แทน `cast(payload)`
+- **PRIMARY KEY ต้องครอบคอลัมน์ partition** หลัง migration 009 — `PK (id, created_at)` แทน `PK (id)`; FK อื่น ๆ ที่อ้าง `events.id` ต้องระมัดระวัง (ปัจจุบันไม่มี FK ภายนอกชี้มา `events.id`)
+- **เพิ่มบรรทัด data ใหม่**: PostgreSQL routing เฟรมไป partition ที่ตรงตาม `created_at`; `events_default` รับเฟรมที่ไม่ติด partition ใด ๆ (ไม่ควรเกิดถ้า maintenance ทำงานปกติ)
+- **Heatmap queries:** ใช้ MV `events_heatmap_daily` แทน on-the-fly เมื่อช่วงเวลา > 24 ชม. (ดู `app/services/spatial_analytics_service.py`)
 
 Run `alembic revision --autogenerate -m "description"` after model changes. Always review before applying.

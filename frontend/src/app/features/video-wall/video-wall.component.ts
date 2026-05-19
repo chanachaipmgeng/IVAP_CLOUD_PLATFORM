@@ -1,4 +1,5 @@
 import { DatePipe, SlicePipe } from '@angular/common';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import {
   Component,
   computed,
@@ -15,6 +16,7 @@ import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
@@ -64,7 +66,9 @@ export interface VideoWallEventItem {
     MatIconModule,
     MatButtonModule,
     MatButtonToggleModule,
+    MatProgressSpinnerModule,
     MatTooltipModule,
+    ScrollingModule,
     WallSlotPlayerComponent,
   ],
   templateUrl: './video-wall.component.html',
@@ -107,6 +111,9 @@ export class VideoWallComponent implements OnInit {
   });
 
   private nextEventId = 0;
+
+  /** Stable trackBy for cdkVirtualFor — avoid DOM thrash when wallEvents() prepends new items. */
+  trackEventById = (_: number, e: VideoWallEventItem): number => e.id;
 
   private _slotCountForLayout(m: WallLayoutMode): number {
     if (m === '1x1') return 1;
