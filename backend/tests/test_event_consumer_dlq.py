@@ -11,6 +11,8 @@ from app.models.vision import AIModel, Camera, Pipeline
 from app.services import event_consumer as event_consumer_mod
 from app.services.event_consumer import (
     EVENTS_DLQ_KEY,
+    _claim_event_processing,
+    _event_dedup_key,
     _push_dlq,
     _try_persist_and_notify,
 )
@@ -134,3 +136,35 @@ async def test_try_persist_and_notify_fail_on_db(
         "event_type": "yolov8_detection",
     }
     assert await _try_persist_and_notify(json.dumps(payload)) == "fail"
+
+
+@pytest.mark.asyncio
+async def test_event_dedup_key_stable_for_worker_payload():
+    payload = {
+        "pipeline_id": "p1",
+        "company_id": "c1",
+        "event_type": "smoke_alarm",
+        "timestamp": "2026-05-19T10:00:00+00:00",
+        "payload": {"frame_number": 42},
+        "snapshot_url": "/snapshots/x.jpg",
+    }
+    k1 = _event_dedup_key(payload)
+    k2 = _event_dedup_key(dict(payload))
+    assert k1 is not None and k1 == k2
+
+
+@pytest.mark.asyncio
+async def test_claim_event_processing_dedupes_duplicate_delivery():
+    redis = app.state.redis
+    event = {
+        "pipeline_id": str(uuid4()),
+        "company_id": str(uuid4()),
+        "event_type": "yolov8_detection",
+        "timestamp": "2026-05-19T10:00:01+00:00",
+        "payload": {"frame_number": 7},
+    }
+    key = _event_dedup_key(event)
+    assert key is not None
+    await redis.delete(key)
+    assert await _claim_event_processing(redis, event) is True
+    assert await _claim_event_processing(redis, event) is False
