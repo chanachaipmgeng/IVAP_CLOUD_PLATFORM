@@ -72,6 +72,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private eventSubject = new Subject<Record<string, unknown>>();
 
   isFullscreen = signal(false);
+  streamMode = signal<'websocket' | 'webrtc'>('webrtc'); // default to webrtc for Enterprise
 
   pipelineId = signal('');
   pipeline = signal<PipelineResponse | null>(null);
@@ -85,11 +86,23 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   });
 
   liveStreamKinds = computed(() => {
-    const kinds = [MediaStreamKind.PipelineWebSocket];
+    const kinds = [
+      this.streamMode() === 'webrtc' 
+        ? MediaStreamKind.WebRTC 
+        : MediaStreamKind.PipelineWebSocket
+    ];
     if (this.browserIngestFeedId()) {
       kinds.push(MediaStreamKind.BrowserWebcamIngest);
     }
     return kinds;
+  });
+
+  webrtcUrl = computed(() => {
+    const pid = this.pipelineId();
+    if (!pid) return '';
+    // Use the same host but port 8889 for MediaMTX WebRTC (WHEP)
+    const host = window.location.hostname;
+    return `http://${host}:8889/${pid}/whep`;
   });
 
   framesReceived = signal(0);
@@ -207,6 +220,16 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   toggleFullscreen(): void {
     this.videoContainer?.toggleFullscreen();
+  }
+
+  toggleStreamMode(): void {
+    this.streamMode.update(m => m === 'websocket' ? 'webrtc' : 'websocket');
+    this.framesReceived.set(0);
+    if (this.streamMode() === 'websocket') {
+       this.streamPending.set(true);
+    } else {
+       this.streamPending.set(false); // webrtc handles its own loading
+    }
   }
 
   togglePipelineStatus(): void {

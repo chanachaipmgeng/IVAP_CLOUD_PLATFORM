@@ -24,6 +24,8 @@ export enum MediaStreamKind {
   BrowserWebcamIngest = 'browser_webcam_ingest',
   /** กล้อง ngx-webcam (จับเฟรมเดียวใน Playground) */
   WebcamNgxCapture = 'webcam_ngx_capture',
+  /** WebRTC stream directly from MediaMTX */
+  WebRTC = 'webrtc',
 }
 
 /** คีย์ i18n ใต้ `MEDIA_STREAM_KIND.*` */

@@ -197,48 +197,55 @@
               </p>
             </div>
           }
-          <app-media-player
-            #videoSurface
-            variant="html5"
-            [kinds]="playbackStreamKinds"
-            [shellClass]="'relative w-full h-full min-h-[320px]'"
-            [hostBg]="'#000'"
-            [html5Src]="videoUrl"
-            [html5Controls]="true"
-            [html5Autoplay]="false"
-            [html5HostClass]="'w-full h-full min-h-[320px]'"
-            [html5VideoClass]="'w-full h-full object-contain bg-black min-h-[320px]'"
-            (html5Loadstart)="onVideoLoadStart()"
-            (html5Canplay)="onVideoCanPlay()"
-            (html5Loadedmetadata)="onVideoLoadedMetadata()"
-            (html5Timeupdate)="onVideoTimeUpdate()"
-            (html5Error)="onVideoError()"
-            (html5Ended)="onVideoEnded()"
-          >
-            <div
-              media-player-overlay
-              class="absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-black/80 to-transparent pointer-events-none flex justify-between items-start z-[1]"
+          @defer (on viewport) {
+            <app-media-player
+              #videoSurface
+              variant="html5"
+              [kinds]="playbackStreamKinds"
+              [shellClass]="'relative w-full h-full min-h-[320px]'"
+              [hostBg]="'#000'"
+              [html5Src]="videoUrl"
+              [html5Controls]="true"
+              [html5Autoplay]="false"
+              [html5HostClass]="'w-full h-full min-h-[320px]'"
+              [html5VideoClass]="'w-full h-full object-contain bg-black min-h-[320px]'"
+              (html5Loadstart)="onVideoLoadStart()"
+              (html5Canplay)="onVideoCanPlay()"
+              (html5Loadedmetadata)="onVideoLoadedMetadata()"
+              (html5Timeupdate)="onVideoTimeUpdate()"
+              (html5Error)="onVideoError()"
+              (html5Ended)="onVideoEnded()"
             >
-              <div>
-                <h2 class="text-lg font-bold text-white m-0 drop-shadow-md">
-                  {{ selectedCameraName() }}
-                </h2>
-                <p class="text-cyan-400 text-sm m-0 font-medium tracking-wide drop-shadow-md">
-                  {{ filterForm.value.date | date: 'mediumDate' }}&nbsp; • &nbsp;{{
-                    selectedChunk()?.created_at
-                      ? (selectedChunk()?.created_at | date: 'shortTime')
-                      : selectedChunk()?.start_time
-                  }}
-                </p>
-              </div>
               <div
-                class="bg-red-500/20 text-red-500 px-3 py-1 rounded-full border border-red-500/30 text-xs font-bold tracking-widest uppercase flex items-center gap-1"
+                media-player-overlay
+                class="absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-black/80 to-transparent pointer-events-none flex justify-between items-start z-[1]"
               >
-                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                {{ 'PLAYBACK.BADGE' | translate }}
+                <div>
+                  <h2 class="text-lg font-bold text-white m-0 drop-shadow-md">
+                    {{ selectedCameraName() }}
+                  </h2>
+                  <p class="text-cyan-400 text-sm m-0 font-medium tracking-wide drop-shadow-md">
+                    {{ filterForm.value.date | date: 'mediumDate' }}&nbsp; • &nbsp;{{
+                      selectedChunk()?.created_at
+                        ? (selectedChunk()?.created_at | date: 'shortTime')
+                        : selectedChunk()?.start_time
+                    }}
+                  </p>
+                </div>
+                <div
+                  class="bg-red-500/20 text-red-500 px-3 py-1 rounded-full border border-red-500/30 text-xs font-bold tracking-widest uppercase flex items-center gap-1"
+                >
+                  <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                  {{ 'PLAYBACK.BADGE' | translate }}
+                </div>
               </div>
+            </app-media-player>
+          } @placeholder {
+            <div class="absolute inset-0 flex flex-col items-center justify-center bg-black z-0">
+              <mat-spinner diameter="40"></mat-spinner>
+              <p class="text-xs text-muted mt-3">Loading player component...</p>
             </div>
-          </app-media-player>
+          }
         </div>
 
           <!-- Clip Navigation + Auto-play toggle -->

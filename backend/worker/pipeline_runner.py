@@ -35,6 +35,7 @@ from worker.utils import (
     FrameRingBuffer,
     write_clip,
 )
+from worker.inference_batcher import global_batcher
 
 logger = logging.getLogger(__name__)
 
@@ -193,12 +194,13 @@ def _video_capture_read(cap: cv2.VideoCapture) -> tuple[bool, Any]:
     return cap.read()
 
 
-def _sync_cascade_detections_only(
+async def _run_cascading_inference(
     loaded_models: dict[str, Any],
-    frame: Any,
+    frame,
     frame_count: int,
+    task: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """YOLO / InsightFace ``predict`` only — runs in a worker thread; DB face match stays async."""
+    """Run multi-model cascading inference on a single frame using InferenceBatcher."""
     all_detections: list[dict[str, Any]] = []
     codes = list(loaded_models.keys())
 
@@ -246,7 +248,7 @@ def _sync_cascade_detections_only(
                 if fallback == "skip_step":
                     continue
                 else:
-                    bboxes = [None] # ใช้เฟรมเต็ม
+                    bboxes = [None]
                     
             algo_detections = []
             for bbox in bboxes:
@@ -259,14 +261,7 @@ def _sync_cascade_detections_only(
                     else:
                         continue
                 try:
-                    if isinstance(model, YOLODetector):
-                        pred_conf = mcfg.get("confidence")
-                        if pred_conf is None:
-                            pred_conf = mcfg.get("confidence_threshold")
-                        pred_iou = mcfg.get("nms_threshold")
-                        detections = model.predict(work_frame, conf=pred_conf, iou=pred_iou)
-                    else:
-                        detections = model.predict(work_frame)
+                    detections = await global_batcher.enqueue_frame(code, work_frame, model, mcfg, task or {}, frame_count)
                     offset_detection_bboxes(detections, off_x, off_y)
                     for d in detections:
                         d["algorithm_code"] = code
@@ -277,38 +272,13 @@ def _sync_cascade_detections_only(
             all_detections.extend(algo_detections)
             continue
 
-        # กรณีไม่ใช่ crop_from_previous (ประมวลผลทั้งเฟรมตามปกติ)
         try:
-            if isinstance(model, YOLODetector):
-                pred_conf = mcfg.get("confidence")
-                if pred_conf is None:
-                    pred_conf = mcfg.get("confidence_threshold")
-                pred_iou = mcfg.get("nms_threshold")
-                detections = model.predict(frame, conf=pred_conf, iou=pred_iou)
-            else:
-                detections = model.predict(frame)
+            detections = await global_batcher.enqueue_frame(code, frame, model, mcfg, task or {}, frame_count)
             for d in detections:
                 d["algorithm_code"] = code
             all_detections.extend(detections)
         except Exception:
             logger.exception("Inference error for algorithm %s", code)
-
-    return all_detections
-
-
-async def _run_cascading_inference(
-    loaded_models: dict[str, Any],
-    frame,
-    frame_count: int,
-    task: dict[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-    """Run multi-model cascading inference on a single frame."""
-    all_detections = await asyncio.to_thread(
-        _sync_cascade_detections_only,
-        loaded_models,
-        frame,
-        frame_count,
-    )
 
     if task:
         company_id = task.get("company_id")
