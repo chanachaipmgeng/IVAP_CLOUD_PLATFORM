@@ -190,13 +190,13 @@ export class NotificationDrawerComponent {
     void this.router.navigate(['/app/events']);
   }
 
+  /** Dismiss items in the drawer only — pending alarm count stays tied to server state. */
   markRead(): void {
-    this.alarmStore.resetPending();
+    this.alarmStore.clearLatest();
   }
 
   clearAll(): void {
     this.alarmStore.clearLatest();
-    this.alarmStore.resetPending();
   }
 
   @HostListener('document:keydown.escape')
