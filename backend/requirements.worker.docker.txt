@@ -19,7 +19,8 @@ av==13.1.0
 aiokafka==0.12.0
 
 # Triton client (Phase 4 plan) — gRPC โทรไปยัง Triton Inference Server
-tritonclient[grpc]==2.51.0
+# 2.60.0+ ต้องการเพื่อเข้ากันได้กับ numpy>=2 (2.51-2.59 pin numpy<2)
+tritonclient[grpc]==2.60.0
 
 # Redis
 redis[hiredis]==5.2.1
