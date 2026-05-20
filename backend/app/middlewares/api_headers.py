@@ -21,5 +21,4 @@ class APIHeadersMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         response.headers["X-API-Version"] = self.api_version
         response.headers["X-API-Server"] = self.server_name
-        response.headers["X-Powered-By"] = "FastAPI"
         return response
