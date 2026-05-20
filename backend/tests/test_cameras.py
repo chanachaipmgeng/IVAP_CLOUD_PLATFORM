@@ -299,9 +299,8 @@ async def test_restore_browser_feed_meta_when_redis_missing(
 
 @pytest.mark.asyncio
 async def test_get_camera_recordings_empty(
-    client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
+    client: AsyncClient, superadmin_user: User, test_company
 ):
-    monkeypatch.setenv("CLIPS_DIR", str(tmp_path))
     headers = get_auth_headers(superadmin_user)
     create = await client.post(
         "/api/v1/cameras",
@@ -335,9 +334,18 @@ async def test_get_camera_recordings_empty(
 
 @pytest.mark.asyncio
 async def test_get_camera_recordings_pagination_and_page_cache(
-    client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
+    client: AsyncClient,
+    superadmin_user: User,
+    test_company,
+    db_session: AsyncSession,
 ):
-    monkeypatch.setenv("CLIPS_DIR", str(tmp_path))
+    from datetime import datetime, timedelta, timezone
+    from uuid import UUID
+
+    from sqlalchemy import update
+
+    from app.models.vision import VideoRecording
+
     headers = get_auth_headers(superadmin_user)
     create = await client.post(
         "/api/v1/cameras",
@@ -352,10 +360,25 @@ async def test_get_camera_recordings_pagination_and_page_cache(
     assert create.status_code == 201
     cid = create.json()["id"]
     date_str = "2024-06-15"
-    day_dir = tmp_path / str(cid) / date_str
-    day_dir.mkdir(parents=True)
-    for name in ("00_00_01.mp4", "00_00_02.mp4", "00_00_03.mp4"):
-        (day_dir / name).write_bytes(b"x")
+    cam_id = UUID(cid)
+    base_dt = datetime(2024, 6, 15, 0, 0, 0, tzinfo=timezone.utc)
+    for i, name in enumerate(("00_00_01.mp4", "00_00_02.mp4", "00_00_03.mp4")):
+        rec = VideoRecording(
+            camera_id=cam_id,
+            company_id=test_company.id,
+            file_path=f"/clips/{cid}/{date_str}/{name}",
+            start_time=name.split(".")[0].replace("_", ":"),
+            size_bytes=1,
+            recording_type="vod",
+        )
+        db_session.add(rec)
+        await db_session.flush()
+        await db_session.execute(
+            update(VideoRecording)
+            .where(VideoRecording.id == rec.id)
+            .values(created_at=base_dt + timedelta(seconds=i + 1))
+        )
+    await db_session.commit()
 
     base = {
         "date": date_str,
@@ -395,24 +418,21 @@ async def test_get_camera_recordings_pagination_and_page_cache(
 
 
 @pytest.mark.asyncio
-async def test_get_camera_recordings_source_db_skips_filesystem_scan(
+async def test_get_camera_recordings_db_index_ignores_filesystem(
     client: AsyncClient,
     superadmin_user: User,
     test_company,
     tmp_path,
-    monkeypatch,
-    db_session,
+    db_session: AsyncSession,
 ):
-    """``source=db`` รายการจาก events อย่างเดียว — ไม่สแกนโฟลเดอร์คลิปบนดิสก์."""
+    """Playback ดึงจาก ``video_recordings`` เท่านั้น — ไฟล์บนดิสก์ที่ไม่มีแถวในดัชนีไม่นับ."""
     from datetime import datetime, timezone
-    from uuid import UUID, uuid4
+    from uuid import UUID
 
     from sqlalchemy import update
 
-    from app.models.event import Event
-    from app.models.vision import AIModel, Pipeline
+    from app.models.vision import VideoRecording
 
-    monkeypatch.setenv("CLIPS_DIR", str(tmp_path))
     headers = get_auth_headers(superadmin_user)
     create = await client.post(
         "/api/v1/cameras",
@@ -429,41 +449,23 @@ async def test_get_camera_recordings_source_db_skips_filesystem_scan(
     date_str = "2024-06-15"
     day_dir = tmp_path / str(cid) / date_str
     day_dir.mkdir(parents=True)
-    (day_dir / "12_00_00.mp4").write_bytes(b"disk")
+    (day_dir / "12_00_00.mp4").write_bytes(b"disk-only")
 
     cam_id = UUID(cid)
-    mdl = AIModel(
-        id=uuid4(),
-        company_id=test_company.id,
-        name="Y",
-        model_type="yolo",
-        file_path="y.pt",
-        version="1",
-        config=None,
-    )
-    pipe = Pipeline(
-        id=uuid4(),
-        camera_id=cam_id,
-        model_id=mdl.id,
-        ai_config={},
-        status="stopped",
-        is_active=False,
-    )
-    ev_time = datetime(2024, 6, 15, 14, 30, 0, tzinfo=timezone.utc)
-    ev = Event(
-        pipeline_id=pipe.id,
+    rec_time = datetime(2024, 6, 15, 14, 30, 0, tzinfo=timezone.utc)
+    rec = VideoRecording(
         camera_id=cam_id,
         company_id=test_company.id,
-        event_type="test_clip",
-        payload={},
-        status="pending",
-        clip_url=f"/clips/{cid}/{date_str}/from_db_only.mp4",
+        file_path=f"/clips/{cid}/{date_str}/from_db_only.mp4",
+        start_time="14:30:00",
+        size_bytes=10,
+        recording_type="event",
     )
-    db_session.add(mdl)
-    db_session.add(pipe)
-    db_session.add(ev)
+    db_session.add(rec)
     await db_session.commit()
-    await db_session.execute(update(Event).where(Event.id == ev.id).values(created_at=ev_time))
+    await db_session.execute(
+        update(VideoRecording).where(VideoRecording.id == rec.id).values(created_at=rec_time)
+    )
     await db_session.commit()
 
     base = {
@@ -475,30 +477,13 @@ async def test_get_camera_recordings_source_db_skips_filesystem_scan(
         "limit": 20,
     }
 
-    r_all = await client.get(
-        f"/api/v1/cameras/{cid}/recordings",
-        headers=headers,
-        params={**base, "source": "all"},
-    )
-    assert r_all.status_code == 200
-    assert r_all.json()["total"] == 2
-
     r_db = await client.get(
         f"/api/v1/cameras/{cid}/recordings",
         headers=headers,
-        params={**base, "source": "db"},
+        params=base,
     )
     assert r_db.status_code == 200
     body = r_db.json()
     assert body["total"] == 1
     assert body["items"][0]["source"] == "event"
     assert body["items"][0]["filename"] == "from_db_only.mp4"
-
-    r_fs = await client.get(
-        f"/api/v1/cameras/{cid}/recordings",
-        headers=headers,
-        params={**base, "source": "filesystem"},
-    )
-    assert r_fs.status_code == 200
-    assert r_fs.json()["total"] == 1
-    assert r_fs.json()["items"][0]["source"] == "filesystem"

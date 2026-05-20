@@ -16,6 +16,7 @@ for _subdir in (
     "floor_plans",
     "camera_streams",
     "model_artifacts",
+    "datasets",
 ):
     (_pytest_media_root / _subdir).mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("SNAPSHOTS_DIR", str(_pytest_media_root / "snapshots"))
@@ -24,6 +25,7 @@ os.environ.setdefault("PLAYGROUND_DIR", str(_pytest_media_root / "playground"))
 os.environ.setdefault("FLOOR_PLAN_DIR", str(_pytest_media_root / "floor_plans"))
 os.environ.setdefault("CAMERA_STREAMS_DIR", str(_pytest_media_root / "camera_streams"))
 os.environ.setdefault("MODEL_ARTIFACTS_DIR", str(_pytest_media_root / "model_artifacts"))
+os.environ.setdefault("DATASETS_DIR", str(_pytest_media_root / "datasets"))
 
 import pytest
 import pytest_asyncio
