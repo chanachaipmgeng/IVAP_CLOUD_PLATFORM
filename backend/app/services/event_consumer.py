@@ -20,6 +20,15 @@ EVENTS_DLQ_KEY = "ai_vision:events_dlq"
 EVENTS_DLQ_DEAD_KEY = "ai_vision:events_dlq_dead"
 MAX_DLQ_ATTEMPTS = 10
 
+# Set True only while the Kafka event consumer loop is running (after consumer.start()).
+_kafka_consumer_ready = False
+
+
+def set_kafka_consumer_ready(ready: bool) -> None:
+    """Test hook + lifecycle: Redis persists when Kafka ingest is not actually active."""
+    global _kafka_consumer_ready
+    _kafka_consumer_ready = ready
+
 
 def _dlq_envelope(raw_payload: str, fail_count: int) -> str:
     return json.dumps({"raw": raw_payload, "n": fail_count}, separators=(",", ":"))
@@ -195,10 +204,15 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
 
 
 def _kafka_persists_events() -> bool:
-    """When Kafka is the durable ingest path, Redis pub/sub is live-only (WS)."""
+    """Kafka owns DB ingest only while its consumer is connected and reading."""
     from app.services import kafka_broker
 
-    return kafka_broker.is_enabled()
+    return kafka_broker.is_enabled() and _kafka_consumer_ready
+
+
+def _persist_events_from_redis() -> bool:
+    """Redis pub/sub persists when Kafka is off or its consumer is not ready."""
+    return not _kafka_persists_events()
 
 
 async def _flush_event_batch(
@@ -217,11 +231,10 @@ async def _flush_event_batch(
 async def consume_events(redis_client: aioredis.Redis) -> None:
     pubsub = redis_client.pubsub()
     await pubsub.subscribe(EVENT_CHANNEL)
-    persist_from_redis = not _kafka_persists_events()
     logger.info(
         "Event consumer started, listening on channel: %s (persist=%s)",
         EVENT_CHANNEL,
-        persist_from_redis,
+        _persist_events_from_redis(),
     )
 
     batch: list[str] = []
@@ -243,12 +256,14 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
 
             now = time.monotonic()
             if len(batch) >= 100 or (len(batch) > 0 and now - last_flush >= 1.0):
-                await _flush_event_batch(batch, redis_client, persist=persist_from_redis)
+                await _flush_event_batch(
+                    batch, redis_client, persist=_persist_events_from_redis()
+                )
                 last_flush = now
 
     except asyncio.CancelledError:
         logger.info("Event consumer cancelled")
-        await _flush_event_batch(batch, redis_client, persist=persist_from_redis)
+        await _flush_event_batch(batch, redis_client, persist=_persist_events_from_redis())
     finally:
         await pubsub.unsubscribe(EVENT_CHANNEL)
         await pubsub.aclose()
@@ -349,9 +364,13 @@ async def consume_events_kafka() -> None:
     )
     try:
         await consumer.start()
+        set_kafka_consumer_ready(True)
         logger.info("Kafka event consumer started (topic=%s)", kafka_broker.TOPIC_EVENTS)
     except Exception:
-        logger.exception("Kafka event consumer start failed — skipping")
+        logger.exception(
+            "Kafka event consumer start failed — Redis will continue to persist events"
+        )
+        set_kafka_consumer_ready(False)
         return
 
     try:
@@ -406,6 +425,7 @@ async def consume_events_kafka() -> None:
                     except Exception:
                         pass
     finally:
+        set_kafka_consumer_ready(False)
         try:
             await consumer.stop()
         except Exception:
