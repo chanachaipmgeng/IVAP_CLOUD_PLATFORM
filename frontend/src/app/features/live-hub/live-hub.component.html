@@ -136,7 +136,7 @@
                 </div>
                 <div class="mt-1.5 font-mono text-[10px] break-all border-t pt-1.5" style="border-color: rgba(255,255,255,0.05); color: var(--text-secondary);">
                   {{ 'LIVE_HUB.CAMERA' | translate }}:
-                  <span class="text-gray-300">{{ ev.camera_name || ('LIVE_HUB.UNKNOWN_CAMERA' | translate) }}</span>
+                  <span class="text-primary">{{ ev.camera_name || ('LIVE_HUB.UNKNOWN_CAMERA' | translate) }}</span>
                   @if (ev.camera_id) {
                     <span class="opacity-50">({{ ev.camera_id | slice: 0 : 8 }}…)</span>
                   }

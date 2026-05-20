@@ -96,6 +96,8 @@
     "TOOLTIP_ZIP": "อัปโหลด ZIP แบบ YOLO — มี data.yaml และโฟลเดอร์ train/valid/test พร้อม images และ labels",
     "TOOLTIP_DELETE": "ลบชุดข้อมูล",
     "EMPTY": "ยังไม่มีชุดข้อมูล — สร้างก่อน แล้วอัปโหลด ZIP หรือรูป",
+    "EMPTY_TITLE": "ยังไม่มีชุดข้อมูล",
+    "EMPTY_SUBTITLE": "สร้างชุดข้อมูล แล้วอัปโหลดรูปหรือ ZIP แบบ YOLO",
     "TRAINING_TITLE": "ศูนย์เทรนโมเดล",
     "TRAINING_SUBTITLE": "เลือกชุดข้อมูลที่มีรูปหรือโครง YOLO ครบ ไปเตรียมข้อมูลที่หน้าชุดข้อมูลก่อน",
     "TRAINING_HINT": "ใน Docker ให้ mount volume ชุดข้อมูลเดียวกันบน API กับ training worker เพื่อให้ path ในฐานข้อมูลใช้งานบนดิสก์ได้",
@@ -106,6 +108,8 @@
     "COL_STARTED": "เริ่มเมื่อ",
     "COL_PROGRESS": "ความคืบหน้า",
     "TRAINING_EMPTY": "ยังไม่มีงานเทรน — เตรียมชุดข้อมูล (แนะนำ ZIP มี label) แล้วเริ่มงาน",
+    "TRAINING_EMPTY_TITLE": "ยังไม่มีงานเทรน",
+    "TRAINING_EMPTY_SUBTITLE": "เตรียมชุดข้อมูลที่มี label แล้วเริ่มงาน fine-tune",
     "TOOLTIP_CANCEL": "ยกเลิกงาน",
     "RESUME_BTN": "เทรนต่อจาก checkpoint",
     "RESUME_HINT": "ต่อจากไฟล์ last.pt (งานเดิม). ถ้าสถานะยังเป็น running แต่ worker หยุดแล้ว ให้ยกเลิกงานก่อน แล้วค่อยกดต่อ",
@@ -503,7 +507,14 @@
     "BROWSER_STREAM_HINT": "ตั้งชื่อกล้องแล้วกดบันทึกได้เลย — ไม่ต้องใส่ Stream URL หลังบันทึก เปิดลิงก์ ingest บนมือถือหรือ PC ขณะล็อกอิน อนุญาตกล้อง แล้วค่อย Start pipeline",
     "COPY_INGEST_LINK": "คัดลอกลิงก์ ingest",
     "INGEST_LINK_COPIED": "คัดลอกลิงก์แล้ว",
-    "PREVIEW_LOADING": "กำลังโหลดพรีวิว…"
+    "PREVIEW_LOADING": "กำลังโหลดพรีวิว…",
+    "COL_CAMERA": "กล้อง",
+    "COL_STREAM": "สตรีม",
+    "COL_STATUS_PING": "สถานะ / Ping",
+    "NO_DESCRIPTION": "ไม่มีคำอธิบาย",
+    "TOOLTIP_PING": "Ping กล้อง",
+    "TOOLTIP_PREVIEW": "พรีวิวสตรีม",
+    "TOOLTIP_ROI": "ROI / เขตตรวจจับ"
   },
   "BROWSER_INGEST": {
     "TITLE": "ส่งภาพจากกล้องเบราว์เซอร์",
@@ -526,6 +537,10 @@
     "STAT_RUNNING": "กำลังรัน {{n}}",
     "STAT_STOPPED": "หยุด {{n}}",
     "STAT_ERROR": "ข้อผิดพลาด {{n}}",
+    "WS_LIVE": "สด",
+    "WS_CONNECTING": "กำลังเชื่อมต่อ…",
+    "WS_TOOLTIP_LIVE": "อัปเดตสถานะแบบเรียลไทม์ผ่าน WebSocket",
+    "WS_TOOLTIP_CONNECTING": "WebSocket ยังไม่เชื่อมต่อ — รอ event แรก",
     "ERROR": "ข้อผิดพลาด",
     "EMPTY_LIST_TITLE": "ยังไม่มีไปป์ไลน์",
     "EMPTY_LIST_DESC": "สร้างไปป์ไลน์เพื่อเชื่อมกล้องกับโมเดล AI แล้วสตาร์ทเพื่อดูสดและวิดีโอวอลล์",
@@ -820,7 +835,12 @@
   },
   "OBSERVABILITY": {
     "TITLE": "Observability ของแพลตฟอร์ม",
-    "SUBTITLE": "สรุปการทำงานข้ามผู้เช่า รวมถึง worker heartbeat และความลึกของคิว"
+    "SUBTITLE": "สรุปการทำงานข้ามผู้เช่า รวมถึง worker heartbeat และความลึกของคิว",
+    "TASK_QUEUE": "ความยาวคิวงาน",
+    "WORKERS": "Worker (คีย์ heartbeat)",
+    "COL_KEY": "คีย์",
+    "COL_PREVIEW": "ตัวอย่าง payload",
+    "LOAD_FAILED": "โหลดข้อมูล observability ไม่สำเร็จ"
   },
   "PLATFORM_USERS": {
     "TITLE": "ผู้ใช้ทั้งหมด",
@@ -855,7 +875,21 @@
     "COL_CREATED": "วันที่สร้าง",
     "USAGE": "การใช้งาน",
     "MANAGE_MEMBERS": "จัดการสมาชิก",
-    "MANAGE_MODELS": "จัดการโมเดล AI"
+    "MANAGE_MODELS": "จัดการโมเดล AI",
+    "STAT_TOTAL": "บริษัททั้งหมด",
+    "EMPTY_TITLE": "ยังไม่มีบริษัท",
+    "EMPTY_SUBTITLE": "สร้างผู้เช่าเพื่อรองรับกล้อง ผู้ใช้ และโมเดล AI",
+    "DIALOG_EDIT_TITLE": "แก้ไขบริษัท",
+    "DIALOG_NEW_TITLE": "บริษัทใหม่",
+    "FIELD_NAME": "ชื่อบริษัท",
+    "FIELD_SLUG": "Slug",
+    "FIELD_DESCRIPTION": "คำอธิบาย",
+    "PLACEHOLDER_NAME": "Acme Corp",
+    "PLACEHOLDER_SLUG": "acme-corp",
+    "SAVING": "กำลังบันทึก…",
+    "VIEW_DETAILS": "ดูรายละเอียด",
+    "MENU_SUSPEND": "ระงับบริษัท",
+    "MENU_ACTIVATE": "เปิดใช้งานบริษัท"
   },
   "GLOBAL_MODELS": {
     "TITLE": "โมเดล AI ระดับแพลตฟอร์ม",
@@ -951,7 +985,9 @@
     "COL_USER": "ผู้ใช้",
     "COL_DETAIL": "รายละเอียด",
     "VIEW_DETAIL": "ดูรายละเอียด",
-    "DETAIL_TITLE": "รายละเอียด audit log"
+    "DETAIL_TITLE": "รายละเอียด audit log",
+    "EMPTY_TITLE": "ยังไม่มีบันทึก audit",
+    "EMPTY_SUBTITLE": "การกระทำบนแพลตฟอร์มจะแสดงที่นี่เมื่อมีการเปลี่ยนการตั้งค่า pipeline หรือทรัพยากรอื่น"
   },
   "EVENTS": {
     "TITLE": "บันทึกเหตุการณ์",
@@ -1058,7 +1094,19 @@
     "EMPTY_TITLE": "ยังไม่มีผู้ใช้ในผู้เช่านี้",
     "EMPTY_SUBTITLE": "เชิญสมาชิกทีม กำหนดบทบาท หรือลงทะเบียนใบหน้า",
     "EMPTY_SELECT_COMPANY": "เลือกบริษัทจากจัดการบริษัท (หรือเปิดจัดการสมาชิก) เพื่อแสดงรายการผู้ใช้",
-    "ENROLL_FACE": "ลงทะเบียนใบหน้า"
+    "ENROLL_FACE": "ลงทะเบียนใบหน้า",
+    "FACE_ENROLL_TITLE": "ลงทะเบียนใบหน้า",
+    "FACE_ENROLL_TAB_UPLOAD": "อัปโหลดรูป",
+    "FACE_ENROLL_TAB_CAMERA": "เว็บแคม",
+    "FACE_ENROLL_UPLOAD_HINT": "คลิกเพื่อเลือกไฟล์ JPEG, PNG หรือ WebP",
+    "FACE_ENROLL_UPLOAD_LIMITS": "ใบหน้าตรง แสงเพียงพอ คนเดียวในเฟรม",
+    "FACE_ENROLL_BTN_CAPTURE": "ถ่ายภาพ",
+    "FACE_ENROLL_BTN_RETAKE": "ถ่ายใหม่",
+    "FACE_ENROLL_EXTRACTING": "กำลังสร้าง embedding ใบหน้า…",
+    "FACE_ENROLL_BTN_FULLPAGE": "ลงทะเบียนแบบเต็มหน้า",
+    "FACE_ENROLL_BTN_SUBMIT": "บันทึกการลงทะเบียน",
+    "FACE_ENROLL_QUEUED": "ส่งคิวแล้ว — worker จะประมวลผลในไม่ช้า",
+    "FACE_ENROLL_PROCESSING": "กำลังประมวลผล"
   },
   "SETTINGS": {
     "TITLE": "ตั้งค่าบริษัท",
@@ -1213,7 +1261,9 @@
     "FACE_CLEARED": "ล้างข้อมูลใบหน้าแล้ว",
     "USER_DEACTIVATED": "ปิดใช้งานผู้ใช้แล้ว",
     "COMPANY_SAVED": "บันทึกบริษัทแล้ว",
-    "MODEL_UPDATED": "อัปเดตโมเดลแล้ว"
+    "MODEL_UPDATED": "อัปเดตโมเดลแล้ว",
+    "COMPANY_SUSPENDED": "ระงับบริษัทแล้ว",
+    "COMPANY_ACTIVATED": "เปิดใช้งานบริษัทแล้ว"
   },
   "JSON_SCHEMA_FORM": {
     "NO_SCHEMA": "อัลกอริทึมนี้ยังไม่มี schema — ใช้ตัวแก้ JSON แบบเดิม",
