@@ -779,7 +779,7 @@ async def queue_auto_label(
     confidence_threshold: float = 0.35,
     redis: aioredis.Redis | None = None,
 ) -> dict[str, Any]:
-    dataset = await get_dataset(db, dataset_id, company_id)
+    await get_dataset(db, dataset_id, company_id)
 
     model = await db.scalar(
         select(AIModel).where(AIModel.id == ai_model_id)

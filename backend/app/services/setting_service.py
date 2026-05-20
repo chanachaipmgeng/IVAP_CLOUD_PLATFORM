@@ -3,7 +3,6 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundException
 from app.models.setting import CompanySetting
 from app.schemas.setting_schema import AIDefaultConfigUpdate, NotificationSettingsUpdate
 

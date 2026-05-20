@@ -5,7 +5,6 @@ import json as _json
 import os
 from datetime import date as date_cls
 from datetime import datetime, timedelta, timezone
-from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
@@ -14,7 +13,6 @@ from sqlalchemy import select, func as sa_func
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
-from app.models.event import Event
 from app.models.user import User
 from app.models.vision import VideoRecording
 from app.schemas.vision_schema import (
@@ -348,7 +346,7 @@ async def get_camera_recordings(
     for row in rows:
         url = (row.file_path or "").strip()
         filename = url.rsplit("/", 1)[-1]
-        
+
         # Determine event ID from related event if needed (we can fetch it if we want, but for UI we might just use ID)
         items.append(
             RecordingChunk(
@@ -362,7 +360,7 @@ async def get_camera_recordings(
                 created_at=row.created_at,
             )
         )
-    
+
     response = RecordingListResponse(items=items, total=total)
 
     try:

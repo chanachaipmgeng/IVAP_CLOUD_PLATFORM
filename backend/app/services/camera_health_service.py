@@ -28,7 +28,6 @@ def compute_blur_score(image_bgr: Any) -> float | None:
     """Laplacian variance — higher = sharper image. ``None`` when OpenCV missing."""
     try:
         import cv2  # type: ignore[import-not-found]
-        import numpy as np  # type: ignore[import-not-found]
     except ModuleNotFoundError:
         return None
     if image_bgr is None:
@@ -44,7 +43,6 @@ def compute_brightness(image_bgr: Any) -> float | None:
     """Mean V channel (0–255) — proxy for scene brightness."""
     try:
         import cv2  # type: ignore[import-not-found]
-        import numpy as np  # type: ignore[import-not-found]
     except ModuleNotFoundError:
         return None
     if image_bgr is None:

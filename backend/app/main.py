@@ -12,6 +12,8 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
 
 from app.api.v1.api import api_router
 from app.core.config import get_settings
@@ -38,9 +40,6 @@ from app.tasks.silent_failure_detector import start_silent_failure_detector
 
 logger = logging.getLogger(__name__)
 
-
-from fastapi_cache import FastAPICache
-from fastapi_cache.backends.redis import RedisBackend
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:

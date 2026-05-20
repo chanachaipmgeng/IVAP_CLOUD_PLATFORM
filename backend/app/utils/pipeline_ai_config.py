@@ -252,18 +252,18 @@ def _validate_schedule_config(ai_config: dict[str, Any]) -> None:
         return
     if not isinstance(schedule, dict):
         raise BadRequestException(detail="ai_config.schedule must be an object")
-        
+
     for k in ("enabled", "days", "time_start", "time_end"):
         if k not in schedule:
             raise BadRequestException(detail=f"ai_config.schedule must include {k}")
-            
+
     if not isinstance(schedule["enabled"], bool):
         raise BadRequestException(detail="ai_config.schedule.enabled must be a boolean")
-        
+
     days_list = schedule["days"]
     if not isinstance(days_list, list):
         raise BadRequestException(detail="ai_config.schedule.days must be a list of strings")
-        
+
     allowed_days = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
     for day in days_list:
         if day not in allowed_days:

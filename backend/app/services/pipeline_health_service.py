@@ -1,7 +1,6 @@
 import asyncio
 import json
 import logging
-from uuid import UUID
 
 import redis.asyncio as aioredis
 from sqlalchemy import select
