@@ -6,11 +6,6 @@ import { environment } from '../../../environments/environment';
 export interface PaginatedResponse<T> {
   items: T[];
   total: number;
-  page: number;
-  size: number;
-  total_pages: number;
-  has_next: boolean;
-  has_prev: boolean;
 }
 
 /**

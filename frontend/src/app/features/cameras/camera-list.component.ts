@@ -1,4 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -61,6 +62,7 @@ export class CameraListComponent implements OnInit {
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   cameras = signal<CameraResponse[]>([]);
   cameraSearchQuery = signal('');
   cameraProtocolFilter = signal<string>('');
@@ -103,7 +105,8 @@ export class CameraListComponent implements OnInit {
   ngOnInit(): void {
     this.searchSubject.pipe(
       debounceTime(300),
-      distinctUntilChanged()
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe(q => {
       this.cameraSearchQuery.set(q);
       this.pageIndex.set(0);
