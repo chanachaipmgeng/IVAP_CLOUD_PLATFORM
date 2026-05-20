@@ -348,14 +348,15 @@ async def get_camera_recordings(
         filename = url.rsplit("/", 1)[-1]
 
         # Determine event ID from related event if needed (we can fetch it if we want, but for UI we might just use ID)
+        chunk_source = "event" if row.recording_type == "event" else "filesystem"
         items.append(
             RecordingChunk(
                 filename=filename,
                 path=url,
                 start_time=row.start_time or row.created_at.strftime("%H:%M:%S"),
                 size_bytes=row.size_bytes,
-                source="db",
-                event_id=None,  # Or map from DB if needed
+                source=chunk_source,
+                event_id=None,
                 event_type=row.recording_type,
                 created_at=row.created_at,
             )

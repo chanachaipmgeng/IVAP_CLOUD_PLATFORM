@@ -24,10 +24,13 @@ from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion
 from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import DatasetCreate
+from app.utils.runtime_paths import resolve_writable_dir
 
 logger = logging.getLogger(__name__)
 
-DATASETS_DIR = os.environ.get("DATASETS_DIR", "/app/datasets")
+
+def _datasets_root() -> str:
+    return resolve_writable_dir("DATASETS_DIR")
 DATASET_ZIP_MAX_BYTES = int(os.environ.get("DATASET_ZIP_MAX_BYTES", str(500 * 1024 * 1024)))
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 
@@ -35,7 +38,7 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 async def create_dataset(
     db: AsyncSession, data: DatasetCreate, company_id: UUID
 ) -> Dataset:
-    storage = os.path.join(DATASETS_DIR, str(company_id), uuid_mod.uuid4().hex[:12])
+    storage = os.path.join(_datasets_root(), str(company_id), uuid_mod.uuid4().hex[:12])
     os.makedirs(storage, exist_ok=True)
     os.makedirs(os.path.join(storage, "images"), exist_ok=True)
     os.makedirs(os.path.join(storage, "labels"), exist_ok=True)
@@ -90,7 +93,7 @@ async def add_images_to_dataset(
     db: AsyncSession, dataset_id: UUID, company_id: UUID | None, files: list
 ) -> list[DatasetImage]:
     dataset = await get_dataset(db, dataset_id, company_id)
-    images_dir = os.path.join(dataset.storage_path or DATASETS_DIR, "images")
+    images_dir = os.path.join(dataset.storage_path or _datasets_root(), "images")
     os.makedirs(images_dir, exist_ok=True)
 
     saved: list[DatasetImage] = []
@@ -613,7 +616,7 @@ async def copy_external_image_into_dataset(
     if src_resolved is None:
         raise BadRequestException(detail=f"source_path_not_found:{source_path}")
 
-    images_dir = os.path.join(dataset.storage_path or DATASETS_DIR, "images")
+    images_dir = os.path.join(dataset.storage_path or _datasets_root(), "images")
     os.makedirs(images_dir, exist_ok=True)
     ext = os.path.splitext(src_resolved)[1].lower() or ".jpg"
     if ext not in IMAGE_EXTS:

@@ -16,6 +16,7 @@ _ENV_DEFAULTS: dict[str, str] = {
     "FLOOR_PLAN_DIR": "/app/floor_plans",
     "CAMERA_STREAMS_DIR": "/app/camera_streams",
     "MODEL_ARTIFACTS_DIR": "/app/model_artifacts",
+    "DATASETS_DIR": "/app/datasets",
 }
 
 

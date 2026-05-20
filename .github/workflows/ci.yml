@@ -65,6 +65,7 @@ jobs:
           FLOOR_PLAN_DIR: /tmp/ai_vision_test/floor_plans
           CAMERA_STREAMS_DIR: /tmp/ai_vision_test/camera_streams
           MODEL_ARTIFACTS_DIR: /tmp/ai_vision_test/model_artifacts
+          DATASETS_DIR: /tmp/ai_vision_test/datasets
         run: pytest tests/ -v --tb=short
 
   # ── Frontend Lint & Build ──
