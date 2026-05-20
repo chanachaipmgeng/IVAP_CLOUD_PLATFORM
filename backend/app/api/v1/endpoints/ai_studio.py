@@ -151,9 +151,20 @@ async def upload_dataset_yolo_zip(
     company_id: UUID | None = Query(default=None),
 ):
     """Upload a ZIP (YOLO / Roboflow layout: data.yaml, train|valid|test, images+labels). Replaces prior files in dataset storage."""
+    from app.services.dataset_service import DATASET_ZIP_MAX_BYTES, dataset_zip_max_bytes_label
+
     fn = (file.filename or "").lower()
     if not fn.endswith(".zip"):
         raise BadRequestException(detail="File must be a .zip archive")
+    cl = request.headers.get("content-length")
+    if cl:
+        try:
+            if int(cl) > DATASET_ZIP_MAX_BYTES:
+                raise BadRequestException(
+                    detail=f"ZIP file too large (maximum {dataset_zip_max_bytes_label()})",
+                )
+        except ValueError:
+            pass
     resolved = _resolve(current_user, company_id)
     raw = await file.read()
     extracted, image_count = await dataset_service.add_yolo_zip_to_dataset(

@@ -31,7 +31,22 @@ logger = logging.getLogger(__name__)
 
 def _datasets_root() -> str:
     return resolve_writable_dir("DATASETS_DIR")
-DATASET_ZIP_MAX_BYTES = int(os.environ.get("DATASET_ZIP_MAX_BYTES", str(500 * 1024 * 1024)))
+
+# AI Studio YOLO ZIP upload (must match frontend/nginx ``client_max_body_size``)
+_DATASET_ZIP_MAX_DEFAULT = 3 * 1024 * 1024 * 1024  # 3 GiB
+DATASET_ZIP_MAX_BYTES = int(
+    os.environ.get("DATASET_ZIP_MAX_BYTES", str(_DATASET_ZIP_MAX_DEFAULT))
+)
+
+
+def dataset_zip_max_bytes_label() -> str:
+    """Human-readable cap for API error messages and docs."""
+    if DATASET_ZIP_MAX_BYTES >= 1024 * 1024 * 1024:
+        gb = DATASET_ZIP_MAX_BYTES / (1024 * 1024 * 1024)
+        return f"{gb:g} GB" if abs(gb - round(gb)) < 0.05 else f"{gb:.1f} GB"
+    return f"{DATASET_ZIP_MAX_BYTES // (1024 * 1024)} MB"
+
+
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 
 
@@ -214,7 +229,9 @@ def extract_yolo_zip_bytes(storage_root: str, raw: bytes) -> int:
     if not raw:
         raise BadRequestException(detail="Empty file")
     if len(raw) > DATASET_ZIP_MAX_BYTES:
-        raise BadRequestException(detail="ZIP file too large")
+        raise BadRequestException(
+            detail=f"ZIP file too large (maximum {dataset_zip_max_bytes_label()})",
+        )
     if not zipfile.is_zipfile(io.BytesIO(raw)):
         raise BadRequestException(detail="Not a valid ZIP archive")
 

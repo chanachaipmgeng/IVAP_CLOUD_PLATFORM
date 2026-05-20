@@ -39,6 +39,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
       # ต้องตรงกับ volume `datasets` และกับ worker / training-worker (AI Studio เก็บชุดข้อมูล + ZIP YOLO)
       DATASETS_DIR: /app/datasets
+      # AI Studio YOLO ZIP max upload (bytes); must match frontend nginx client_max_body_size
+      DATASET_ZIP_MAX_BYTES: ${DATASET_ZIP_MAX_BYTES:-3221225472}
       # Feature flags surfaced via GET /system/features — must mirror worker env so
       # the frontend can auto-pick WebRTC vs WebSocket etc. on the Live page.
       ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
