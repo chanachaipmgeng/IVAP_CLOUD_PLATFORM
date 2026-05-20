@@ -34,15 +34,24 @@ async def test_flush_event_batch_persists_when_requested():
     assert batch == []
 
 
-def test_kafka_persists_events_follows_broker_flag(monkeypatch):
+def test_kafka_persists_events_requires_active_consumer(monkeypatch):
     from app.services import kafka_broker
 
     monkeypatch.delenv("ENABLE_KAFKA_BROKER", raising=False)
+    ec._kafka_consumer_active = False
     assert ec._kafka_persists_events() is False
+    assert ec._redis_should_persist_events() is True
 
     monkeypatch.setenv("ENABLE_KAFKA_BROKER", "1")
-    assert ec._kafka_persists_events() is True
+    assert kafka_broker.is_enabled() is True
+    assert ec._kafka_persists_events() is False
+    assert ec._redis_should_persist_events() is True
 
+    ec._kafka_consumer_active = True
+    assert ec._kafka_persists_events() is True
+    assert ec._redis_should_persist_events() is False
+
+    ec._kafka_consumer_active = False
     monkeypatch.setenv("ENABLE_KAFKA_BROKER", "0")
     assert kafka_broker.is_enabled() is False
     assert ec._kafka_persists_events() is False
