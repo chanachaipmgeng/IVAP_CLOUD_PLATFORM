@@ -31,6 +31,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { MatSliderModule } from '@angular/material/slider';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ToastrService } from 'ngx-toastr';
@@ -149,26 +150,14 @@ function advancedRoiRectCrossValidator(group: AbstractControl): ValidationErrors
     MatCheckboxModule,
     MatButtonToggleModule,
     MatStepperModule,
+    MatExpansionModule,
     MatSliderModule,
     DragDropModule,
     TranslateModule,
     DecisionFlowComponent,
   ],
   templateUrl: './pipeline-dialog.component.html',
-  styles: `
-    :host ::ng-deep .dense-field .mat-mdc-form-field-infix {
-      width: 100%;
-    }
-    :host ::ng-deep .pipeline-vertical-stepper.mat-stepper-vertical {
-      background: transparent;
-    }
-    :host ::ng-deep .pipeline-vertical-stepper .mat-step-header {
-      padding: 0.5rem 0;
-    }
-    :host ::ng-deep .pipeline-vertical-stepper .mat-stepper-vertical-line::before {
-      border-color: rgba(148, 163, 184, 0.25);
-    }
-  `,
+  styleUrl: './pipeline-dialog.component.scss',
 })
 export class PipelineDialogComponent implements OnInit, AfterViewInit {
   private fb = inject(FormBuilder);
@@ -193,6 +182,14 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   /** Phase 2.5 — algorithm code to pre-seed as a cascade row on open. */
   private readonly prefillAlgorithmCode = this._dialogPayload.prefillAlgorithmCode;
   saving = signal(false);
+  /** Mirrors vertical stepper selection for top nav pills. */
+  currentStepIndex = signal(0);
+
+  readonly stepNavMeta = [
+    { icon: 'videocam', color: 'var(--accent-cyan)', bg: 'rgba(6, 182, 212, 0.2)' },
+    { icon: 'hub', color: '#c4b5fd', bg: 'rgba(139, 92, 246, 0.2)' },
+    { icon: 'tune', color: 'var(--accent-orange)', bg: 'rgba(245, 158, 11, 0.2)' },
+  ] as const;
   cameras = signal<CameraResponse[]>([]);
   models = signal<AIModelResponse[]>([]);
   algorithms = signal<AlgorithmDefinition[]>([]);
@@ -312,6 +309,9 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         event_labels_text: [this._eventLabelsTextFromCfg()],
         record_snapshot: [this._eventMediaFlag('record_snapshot', true)],
         record_clip: [this._eventMediaFlag('record_clip', true)],
+        clip_pre_seconds: [this._clipNumFromCfg('clip_pre_seconds', 3)],
+        clip_post_seconds: [this._clipNumFromCfg('clip_post_seconds', 3)],
+        clip_fps: [this._clipNumFromCfg('clip_fps', 10)],
         notify_enabled: [this._initialNotifyEnabled()],
         notify_for_event_types_text: [this._initialNotifyForEventTypesText()],
         notify_ch_line: [this._initialNotifyChannel('line')],
@@ -418,6 +418,62 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       .map((t) => t.trim())
       .filter(Boolean)
       .slice(0, 50);
+  }
+
+  private _clipNumFromCfg(key: string, fallback: number): number {
+    const v = this.cfg()[key];
+    if (v === null || v === undefined || v === '') return fallback;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  /** Approximate clip length shown in the dialog (pre + post seconds). */
+  clipDurationHintSec(): number {
+    const raw = this.advancedGroup.getRawValue() as Record<string, unknown>;
+    const pre = Math.max(0, Number(raw['clip_pre_seconds']) || 0);
+    const post = Math.max(0, Number(raw['clip_post_seconds']) || 0);
+    return pre + post;
+  }
+
+  /** Flex-grow weights for clip pre / post timeline bar. */
+  clipTimelineFlex(): { pre: number; post: number } {
+    const raw = this.advancedGroup.getRawValue() as Record<string, unknown>;
+    const pre = Math.max(0, Number(raw['clip_pre_seconds']) || 0);
+    const post = Math.max(0, Number(raw['clip_post_seconds']) || 0);
+    const sum = pre + post || 1;
+    return { pre: pre / sum, post: post / sum };
+  }
+
+  onStepperSelectionChange(ev: { selectedIndex: number }): void {
+    this.currentStepIndex.set(ev.selectedIndex);
+  }
+
+  canNavigateToStep(index: number): boolean {
+    if (index <= 0) return true;
+    if (index === 1) return this.streamGroup.valid;
+    if (index === 2) return this.streamGroup.valid;
+    return false;
+  }
+
+  isStepDone(index: number): boolean {
+    return this.currentStepIndex() > index;
+  }
+
+  goToStep(index: number): void {
+    if (!this.canNavigateToStep(index)) {
+      if (index === 1) {
+        this.streamGroup.markAllAsTouched();
+        this.toastr.warning(
+          this.translate.instant('PIPELINES.STEPPER.STEP1_INCOMPLETE'),
+          this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_ERR'),
+        );
+      }
+      return;
+    }
+    const stepper = this.pipelineStepper;
+    if (!stepper) return;
+    stepper.selectedIndex = index;
+    this.currentStepIndex.set(index);
   }
 
   private _eventMediaFlag(
@@ -673,6 +729,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       setTimeout(() => {
         if (this.pipelineStepper) {
           this.pipelineStepper.selectedIndex = 2;
+          this.currentStepIndex.set(2);
         }
         const el = typeof document !== 'undefined' ? document.getElementById('pipeline-roi-section') : null;
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1153,6 +1210,10 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       base['annotation_style'] = ast;
     }
 
+    const clipPre = Math.max(0, Math.min(120, Number(raw['clip_pre_seconds']) || 0));
+    const clipPost = Math.max(0, Math.min(120, Number(raw['clip_post_seconds']) || 0));
+    const clipFps = Math.max(1, Math.min(30, Math.round(Number(raw['clip_fps']) || 10)));
+
     const aiConfig: Record<string, unknown> = {
       ...base,
       confidence_threshold: raw['confidence_threshold'],
@@ -1161,6 +1222,9 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       event_threshold: raw['event_threshold'],
       face_threshold: raw['face_threshold'],
       event_cooldown_seconds: raw['event_cooldown_seconds'],
+      clip_pre_seconds: clipPre,
+      clip_post_seconds: clipPost,
+      clip_fps: clipFps,
     };
 
     const obs = this.data
