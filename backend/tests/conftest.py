@@ -1,8 +1,29 @@
 import asyncio
+import os
 import sys
+import tempfile
 from collections.abc import AsyncGenerator
+from pathlib import Path
 from unittest.mock import MagicMock
 from uuid import uuid4
+
+# Writable media dirs before app.main import (CI has no /app volume).
+_pytest_media_root = Path(tempfile.mkdtemp(prefix="ai_vision_pytest_"))
+for _subdir in (
+    "snapshots",
+    "clips",
+    "playground",
+    "floor_plans",
+    "camera_streams",
+    "model_artifacts",
+):
+    (_pytest_media_root / _subdir).mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("SNAPSHOTS_DIR", str(_pytest_media_root / "snapshots"))
+os.environ.setdefault("CLIPS_DIR", str(_pytest_media_root / "clips"))
+os.environ.setdefault("PLAYGROUND_DIR", str(_pytest_media_root / "playground"))
+os.environ.setdefault("FLOOR_PLAN_DIR", str(_pytest_media_root / "floor_plans"))
+os.environ.setdefault("CAMERA_STREAMS_DIR", str(_pytest_media_root / "camera_streams"))
+os.environ.setdefault("MODEL_ARTIFACTS_DIR", str(_pytest_media_root / "model_artifacts"))
 
 import pytest
 import pytest_asyncio
