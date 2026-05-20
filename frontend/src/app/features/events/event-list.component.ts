@@ -47,6 +47,8 @@ import {
   DataTableToolbarComponent,
   DataTableColumn,
 } from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { UiPrefsService } from '../../core/services/ui-prefs.service';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
@@ -79,6 +81,8 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     TranslateModule,
     MatProgressBarModule,
     DataTableToolbarComponent,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './event-list.component.html',
 })

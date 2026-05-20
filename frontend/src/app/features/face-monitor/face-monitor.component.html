@@ -19,7 +19,7 @@
       </mat-form-field>
       <button
         mat-stroked-button
-        class="!rounded-xl !border-gray-700 !text-gray-300 !min-h-10"
+        class="btn-cyber-secondary !min-h-10"
         type="button"
         (click)="toggleFullscreen()"
         [disabled]="!showStreamCanvas()"
@@ -29,7 +29,7 @@
       </button>
       <button
         mat-stroked-button
-        class="!rounded-xl !border-gray-700 !text-gray-300 !min-h-10"
+        class="btn-cyber-secondary !min-h-10"
         type="button"
         (click)="captureScreenshot()"
         [disabled]="!hasFaceStreamSignal()"
@@ -155,7 +155,7 @@
     <!-- Event Log -->
     <div class="lg:col-span-1">
       <div class="rounded-xl cyber-border h-full flex flex-col" style="background: var(--bg-card);">
-        <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
+        <div class="px-4 py-3 border-b cyber-border flex items-center justify-between">
           <h3 class="text-sm font-semibold" style="color: var(--text-primary);">
             <mat-icon class="!text-base align-middle mr-1" style="color: var(--accent-cyan);">history</mat-icon>
             {{ 'FACE_MONITOR.EVENT_LOG' | translate }}
@@ -181,7 +181,7 @@
           </div>
         </div>
 
-        <div class="px-3 py-2 border-b border-gray-800 flex items-center justify-between">
+        <div class="px-3 py-2 border-b cyber-border flex items-center justify-between">
           <mat-button-toggle-group
             class="!rounded-lg !h-8 !scale-95 origin-left"
             [value]="eventFilter()"

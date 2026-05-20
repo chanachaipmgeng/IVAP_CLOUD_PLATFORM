@@ -8,16 +8,15 @@
     </div>
     <div class="flex items-center gap-2 flex-wrap">
       <button mat-stroked-button type="button" (click)="exportExcelReport()" [disabled]="loading()"
-              class="!rounded-xl">
-        <mat-icon class="mr-1 !text-lg">table_chart</mat-icon> Export Excel
+              class="btn-cyber-secondary">
+        <mat-icon class="mr-1 !text-lg">table_chart</mat-icon> {{ 'COMMON.EXPORT_EXCEL' | translate }}
       </button>
       <button mat-flat-button type="button" (click)="exportPdfReport()" [disabled]="loading()"
-              class="!rounded-xl !border-gray-700 !text-gray-900"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-        <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon> Export PDF
+              class="btn-cyber-primary">
+        <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon> {{ 'COMMON.EXPORT_PDF' | translate }}
       </button>
       <button mat-stroked-button type="button" (click)="exportChartsPng()" [disabled]="loading()"
-              class="!rounded-xl">
+              class="btn-cyber-secondary">
         <mat-icon class="mr-1 !text-lg">image</mat-icon>
         {{ 'ANALYTICS_PAGE.EXPORT_PNG' | translate }}
       </button>

@@ -14,7 +14,7 @@ import { AIModelDialogComponent, AIModelDialogPayload } from './ai-model-dialog.
 @Component({
   selector: 'app-global-models',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule],
+  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, TranslateModule],
   templateUrl: './global-models.component.html',
 })
 export class GlobalModelsComponent implements OnInit {

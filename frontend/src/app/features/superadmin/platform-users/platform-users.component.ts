@@ -25,6 +25,10 @@ import {
   DataTableToolbarComponent,
   DataTableColumn,
 } from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-platform-users',
@@ -182,33 +186,65 @@ export class PlatformUsersComponent implements OnInit {
   }
 
   clearFaceEmbedding(user: PlatformUserResponse): void {
-    if (
-      !confirm(
-        'Remove stored face embedding for this user? They will no longer match until re-enrolled.',
-      )
-    ) {
-      return;
-    }
-    this.userService.clearFace(user.id).subscribe({
-      next: () => {
-        this.toastr.success(this.translate.instant('TOAST.FACE_CLEARED'), this.translate.instant('TOAST.SUCCESS'));
-        this.fetch();
-      },
-      error: (err) =>
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.FACE_CLEAR_FAIL'), this.translate.instant('TOAST.ERROR')),
-    });
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('CONFIRM_DIALOG.CLEAR_FACE_TITLE'),
+      message: this.translate.instant('CONFIRM_DIALOG.CLEAR_FACE_MESSAGE'),
+      confirmText: this.translate.instant('CONFIRM_DIALOG.BTN_REMOVE'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'warn',
+      icon: 'face_retouching_off',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.userService.clearFace(user.id).subscribe({
+          next: () => {
+            this.toastr.success(
+              this.translate.instant('TOAST.FACE_CLEARED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+            this.fetch();
+          },
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.FACE_CLEAR_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
   }
 
   deactivateUser(id: string): void {
-    if (!confirm('Are you sure you want to deactivate this user?')) return;
-    this.userService.deactivate(id).subscribe({
-      next: () => {
-        this.toastr.success(this.translate.instant('TOAST.USER_DEACTIVATED'), this.translate.instant('TOAST.SUCCESS'));
-        this.fetch();
-      },
-      error: (err) =>
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.USER_DEACTIVATE_FAIL'), this.translate.instant('TOAST.ERROR')),
-    });
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('CONFIRM_DIALOG.DEACTIVATE_USER_TITLE'),
+      message: this.translate.instant('CONFIRM_DIALOG.DEACTIVATE_USER_MESSAGE'),
+      confirmText: this.translate.instant('CONFIRM_DIALOG.BTN_DEACTIVATE'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'warn',
+      icon: 'person_off',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.userService.deactivate(id).subscribe({
+          next: () => {
+            this.toastr.success(
+              this.translate.instant('TOAST.USER_DEACTIVATED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+            this.fetch();
+          },
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.USER_DEACTIVATE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
   }
 
 }

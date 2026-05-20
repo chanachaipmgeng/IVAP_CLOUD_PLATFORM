@@ -20,7 +20,7 @@
       <button
         mat-stroked-button
         type="button"
-        class="!rounded-xl !border-gray-700 !text-gray-400"
+        class="btn-cyber-secondary"
         [disabled]="bulkLoading()"
         (click)="openDeleteByRangeDialog()"
         [matTooltip]="'EVENTS.DELETE_RANGE_BTN' | translate"
@@ -31,7 +31,7 @@
       <button
         mat-stroked-button
         [matMenuTriggerFor]="exportMenu"
-        class="!rounded-xl !border-gray-700 !text-gray-400"
+        class="btn-cyber-secondary"
         [attr.aria-label]="'EVENTS.EXPORT' | translate"
       >
         <mat-icon class="mr-1 !text-lg">download</mat-icon>
@@ -189,9 +189,16 @@
   }
 
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
-  }
-  
+    <app-skeleton-loader type="card" [count]="6" />
+  } @else if (events().length === 0) {
+    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+      <app-empty-state
+        icon="notifications_active"
+        [title]="'EVENTS.EMPTY_TITLE' | translate"
+        [subtitle]="'EVENTS.EMPTY_SUBTITLE' | translate"
+      />
+    </div>
+  } @else {
   <div class="rounded-xl overflow-x-auto cyber-border" style="background: var(--bg-card);">
     <table mat-table [dataSource]="events()" class="w-full min-w-[920px]">
 
@@ -368,4 +375,5 @@
       </mat-paginator>
     </div>
   </div>
+  }
 </div>
