@@ -14,10 +14,8 @@ pydantic[email]==2.10.4
 pydantic-settings==2.7.1
 
 # Auth & Security
-python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
-# passlib 1.7.4 reads bcrypt.__about__; removed in bcrypt 4.1+ and 5.x
-bcrypt>=4.0.1,<4.1.0
+PyJWT==2.10.1
+bcrypt==4.2.1
 
 # Redis
 redis[hiredis]>=4.2.0
@@ -42,12 +40,7 @@ pillow==11.1.0
 # AI Studio Playground decodes uploads with cv2; headless = no GUI deps in slim Docker image
 opencv-python-headless==4.10.0.84
 
-# AI Studio Playground — YOLO (CPU wheels; GPU if CUDA available). InsightFace stays on the worker only
-# (insightface has no reliable Windows wheel here; face mode on API falls back to demo until deps exist).
-torch==2.5.1
-torchvision==0.20.1
-ultralytics==8.3.57
-
+# AI Studio Playground — YOLO is moved to worker.
 # Face enrollment: InsightFace runs on the inference worker; API queues via Redis (see face_enroll_queue).
 
 # HTTP Client

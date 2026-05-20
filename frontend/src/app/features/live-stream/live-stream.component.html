@@ -100,12 +100,14 @@
     [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
     [webrtcUrl]="webrtcUrl()"
     [kinds]="liveStreamKinds()"
+    [html5Controls]="false"
     [minHeight]="'min(72vh, 820px)'"
     [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
     [wsConnectionId]="pipelineId()"
     [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
     (framesTick)="onStreamFrames($event)"
     (streamError)="streamPending.set(false)"
+    (webrtcError)="onWebrtcError($event)"
     (webrtcConnected)="streamPending.set(false); framesReceived.set(1); lastFrameAt.set(null)"
   >
     @if (browserIngestFeedId()) {

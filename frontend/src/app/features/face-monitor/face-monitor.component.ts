@@ -6,10 +6,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PipelineResponse } from '../../core/models';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { PipelineService } from '../../core/services/pipeline.service';
+import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
@@ -46,6 +48,7 @@ interface FaceEvent {
   imports: [
     MatIconModule,
     MatSelectModule,
+    MatButtonToggleModule,
     MatFormFieldModule,
     MatButtonModule,
     FormsModule,
@@ -59,6 +62,7 @@ interface FaceEvent {
 export class FaceMonitorComponent implements OnInit, OnDestroy {
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);
+  private systemFeatures = inject(SystemFeaturesService);
   private destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
   private toastr = inject(ToastrService);
@@ -68,6 +72,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
 
   private ingestEncodeCanvasRef = viewChild<ElementRef<HTMLCanvasElement>>('ingestEncodeCanvas');
 
+  streamMode = signal<'websocket' | 'webrtc'>('websocket');
   isFullscreen = signal(false);
   framesReceived = signal(0);
   lastFrameAt = signal<Date | null>(null);
@@ -75,14 +80,23 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
   hasFaceStreamSignal = computed(() => this.framesReceived() > 0);
 
   pipelines = signal<PipelineResponse[]>([]);
-  facePipelines = computed(() => this.pipelines().filter(pipelineSupportsFace));
+  facePipelines = computed(() => this.pipelines().filter(p => pipelineSupportsFace(p) && p.status === 'running'));
 
-  selectedPipeline = '';
+  selectedPipeline = signal('');
   faceEvents = signal<FaceEvent[]>([]);
+  eventFilter = signal<'all' | 'known' | 'unknown'>('all');
+
+  filteredFaceEvents = computed(() => {
+    const filter = this.eventFilter();
+    const events = this.faceEvents();
+    if (filter === 'all') return events;
+    if (filter === 'known') return events.filter(e => e.known);
+    return events.filter(e => !e.known);
+  });
 
   /** id ไปป์ไลน์ที่เชื่อม WS ได้ (รองรับใบหน้า) — ว่างถ้าเลือกไม่ถูกต้อง */
   faceStreamConnectionId = computed(() => {
-    const id = this.selectedPipeline?.trim();
+    const id = this.selectedPipeline().trim();
     if (!id) return '';
     const p = this.pipelines().find((x) => x.id === id);
     if (!p || !pipelineSupportsFace(p)) return '';
@@ -90,7 +104,11 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
   });
 
   faceStreamKinds = computed(() => {
-    const kinds = [MediaStreamKind.PipelineWebSocket];
+    const kinds = [
+      this.streamMode() === 'webrtc' 
+        ? MediaStreamKind.WebRTC 
+        : MediaStreamKind.PipelineWebSocket
+    ];
     if (this.browserIngestFeedId()) {
       kinds.push(MediaStreamKind.BrowserWebcamIngest);
     }
@@ -99,6 +117,13 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
 
   /** แสดง overlay สด / สถิติ — มี WS หรือมี browser ingest */
   faceShowOverlays = computed(() => !!this.faceStreamConnectionId() || !!this.browserIngestFeedId());
+
+  webrtcUrl = computed(() => {
+    const id = this.faceStreamConnectionId();
+    if (!id || this.streamMode() !== 'webrtc') return '';
+    const host = window.location.hostname;
+    return `http://${host}:8889/${id}/whep`;
+  });
 
   /** จำนวน known ที่ detect ได้รวมทั้งหมด */
   totalKnown = computed(() => this.faceEvents().filter((e) => e.known).length);
@@ -113,8 +138,21 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    this.systemFeatures.refresh().subscribe((feat) => {
+      if (feat.mediamtx_publish && this.streamMode() === 'websocket') {
+        this.streamMode.set('webrtc');
+      }
+    });
     this.loadPipelines();
     this.listenForFaceEvents();
+  }
+
+  onWebrtcError(err: string): void {
+    console.error('WebRTC failed, falling back to WebSocket:', err);
+    if (this.streamMode() === 'webrtc') {
+      this.streamMode.set('websocket');
+      this.toastr.warning('การเชื่อมต่อ WebRTC ล้มเหลว ระบบจะสลับไปใช้ WebSocket อัตโนมัติ', 'Live Stream');
+    }
   }
 
   ngOnDestroy(): void {
@@ -129,7 +167,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
   }
 
   onFacePipelineSelection(value: string): void {
-    this.selectedPipeline = value;
+    this.selectedPipeline.set(value);
     this.framesReceived.set(0);
     this.lastFrameAt.set(null);
   }
@@ -147,7 +185,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
     if (!canvas || canvas.width === 0) return;
     const dataUrl = canvas.toDataURL('image/png');
     const link = this.document.createElement('a');
-    const id = this.selectedPipeline?.trim().slice(0, 8) || 'face';
+    const id = this.selectedPipeline().trim().slice(0, 8) || 'face';
     link.href = dataUrl;
     link.download = `face_monitor_${id}_${Date.now()}.png`;
     link.click();
@@ -155,7 +193,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
 
   /** ไปป์ไลน์ที่เลือกเป็นกล้อง browser — worker รับเฟรมจากหน้า ingest เท่านั้น */
   browserIngestFeedId(): string | null {
-    const id = this.selectedPipeline;
+    const id = this.selectedPipeline();
     if (!id) return null;
     const p = this.pipelines().find((x) => x.id === id);
     if (!p) return null;
@@ -165,7 +203,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
 
   /** โปรโตคอล browser แต่ไม่มี ``browser://`` ใน stream_url */
   browserPipelineMissingFeed(): boolean {
-    const id = this.selectedPipeline;
+    const id = this.selectedPipeline();
     if (!id) return false;
     const p = this.pipelines().find((x) => x.id === id);
     if (!p) return false;
@@ -196,9 +234,9 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
       next: (data: PipelineResponse[]) => {
         const list = Array.isArray(data) ? data : ((data as unknown as { items?: PipelineResponse[] }).items ?? []);
         this.pipelines.set(list);
-        const face = list.filter(pipelineSupportsFace);
-        if (face.length && !this.selectedPipeline) {
-          this.selectedPipeline = face[0].id;
+        const face = list.filter(p => pipelineSupportsFace(p) && p.status === 'running');
+        if (face.length && !this.selectedPipeline()) {
+          this.selectedPipeline.set(face[0].id);
         }
       },
       error: (err) => {
@@ -219,7 +257,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
           const detections = (payload['detections'] as any[]) || [];
 
           const pipelineId = data['pipeline_id'] as string;
-          if (this.selectedPipeline && pipelineId && pipelineId !== this.selectedPipeline) return;
+          if (this.selectedPipeline() && pipelineId && pipelineId !== this.selectedPipeline()) return;
 
           for (const det of detections) {
             if (!det.label?.startsWith('face')) continue;

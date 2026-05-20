@@ -179,6 +179,14 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     }
   }
 
+  onWebrtcError(err: string): void {
+    console.error('WebRTC failed, falling back to WebSocket:', err);
+    if (this.streamMode() === 'webrtc') {
+      this.streamMode.set('websocket');
+      this.snackBar.open('การเชื่อมต่อ WebRTC ล้มเหลว ระบบจะสลับไปใช้ WebSocket อัตโนมัติ', 'ปิด', { duration: 3000 });
+    }
+  }
+
   private connectEventsStream(): void {
     this.eventsSub?.unsubscribe();
     this.eventsSub = this.wsService
