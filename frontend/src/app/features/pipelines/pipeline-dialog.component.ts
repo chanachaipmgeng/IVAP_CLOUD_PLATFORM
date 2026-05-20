@@ -870,6 +870,11 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     this.redrawRoiCanvas();
   }
 
+  private themeCssVar(name: string, fallback: string): string {
+    if (typeof document === 'undefined') return fallback;
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
+
   redrawRoiCanvas(): void {
     const wrap = this.roiCanvasWrapRef?.nativeElement;
     const canvas = this.roiCanvasRef?.nativeElement;
@@ -887,7 +892,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const w = wCss;
     const h = hCss;
-    ctx.fillStyle = '#0a0e17';
+    ctx.fillStyle = this.themeCssVar('--bg-primary', '#0a0e17');
     ctx.fillRect(0, 0, w, h);
     // Phase 2.4 — real frame background (preferred over checkerboard)
     if (this.roiSnapshotImg && this.roiSnapshotImg.complete && this.roiSnapshotImg.naturalWidth > 0) {
@@ -930,7 +935,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = this.themeCssVar('--text-primary', '#e2e8f0');
     pts.forEach((p, i) => {
       const px = p.x * w;
       const py = p.y * h;
@@ -940,7 +945,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       ctx.strokeStyle = '#06b6d4';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = '#0a0e17';
+      ctx.fillStyle = this.themeCssVar('--btn-on-accent-fg', '#0a0e17');
       ctx.font = '10px system-ui,sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

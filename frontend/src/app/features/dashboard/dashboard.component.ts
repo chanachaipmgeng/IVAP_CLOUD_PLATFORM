@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, effect, inject, OnInit, signal, computed } from '@angular/core';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -24,6 +24,7 @@ import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { ToastrService } from 'ngx-toastr';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
 
@@ -56,6 +57,7 @@ export class DashboardComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private dialog = inject(MatDialog);
   private chartTheme = inject(ChartThemeService);
+  private themeService = inject(ThemeService);
   private translate = inject(TranslateService);
   private toastr = inject(ToastrService);
   private detectionAlert = inject(DetectionAlertService);
@@ -110,6 +112,11 @@ export class DashboardComponent implements OnInit {
   });
 
   faceProgressPct = computed(() => Math.min(100, Math.round((this.faceEvents24h() / 200) * 100)));
+
+  private readonly themeChartRefresh = effect(() => {
+    this.themeService.theme();
+    this.rebuildChartsFromCachedSources();
+  });
 
   ngOnInit(): void {
     try {

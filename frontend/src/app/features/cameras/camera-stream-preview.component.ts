@@ -60,7 +60,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
       }
 
       <div
-        class="aspect-video bg-black flex items-center justify-center relative overflow-hidden min-h-[200px]"
+        class="aspect-video bg-stream-stage flex items-center justify-center relative overflow-hidden min-h-[200px]"
         [class.mx-3]="!embedInCard()"
         [class.mb-3]="!embedInCard()"
         [class.min-h-0]="embedInCard()"
@@ -70,7 +70,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
             variant="chrome_only"
             [kinds]="browserPreviewKinds()"
             [shellClass]="previewPlayerShellClass"
-            [hostBg]="'#000'"
+            [hostBg]="'var(--media-viewport-bg)'"
           >
             <div media-player-body class="h-full w-full flex flex-col items-center justify-center p-2 overflow-auto">
               @if (browserFeedIdForInline()) {
@@ -95,7 +95,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
             [kinds]="[]"
             [showKindBadge]="false"
             [shellClass]="previewPlayerShellClass + ' flex flex-col min-h-0'"
-            [hostBg]="'#000'"
+            [hostBg]="'var(--media-viewport-bg)'"
             [html5Src]="streamUrl().trim()"
             [html5Autoplay]="true"
             [html5Muted]="true"
@@ -104,7 +104,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
             [html5HlsMode]="forceHls() ? 'force' : 'auto'"
             [html5HostClass]="'absolute inset-0 w-full h-full min-h-0 flex items-stretch justify-stretch'"
             [html5VideoClass]="
-              embedInCard() ? 'w-full h-full min-h-0 object-cover bg-black' : 'w-full h-full min-h-0 object-contain bg-black'
+              embedInCard() ? 'w-full h-full min-h-0 object-cover bg-stream-stage' : 'w-full h-full min-h-0 object-contain bg-stream-stage'
             "
             (html5Error)="onDirectHtml5Error($event)"
           />
@@ -114,7 +114,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
             [kinds]="workerPreviewKinds"
             [showKindBadge]="false"
             [shellClass]="previewPlayerShellClass + ' flex flex-col min-h-0'"
-            [hostBg]="'#000'"
+            [hostBg]="'var(--media-viewport-bg)'"
             [wsType]="'camera_preview'"
             [wsConnectionId]="sid"
             [wsStreamTimeoutMs]="15000"
@@ -140,13 +140,13 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
             variant="chrome_only"
             [kinds]="workerPreviewKinds"
             [shellClass]="previewPlayerShellClass"
-            [hostBg]="'#000'"
+            [hostBg]="'var(--media-viewport-bg)'"
           >
             <div
               media-player-body
               class="h-full flex flex-col items-center justify-center text-center px-4 py-8"
               [class.cursor-pointer]="embedInCard()"
-              [class.hover:bg-white/5]="embedInCard()"
+              [class.hover-row]="embedInCard()"
               (click)="onEmbedIdleTap($event)"
             >
               <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>

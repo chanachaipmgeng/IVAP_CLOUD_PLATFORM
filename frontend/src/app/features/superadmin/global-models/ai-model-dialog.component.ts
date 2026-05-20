@@ -150,7 +150,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
               @for (entry of versionEntriesForUi(); track entry.path) {
                 <li
                   class="rounded-lg px-3 py-2 border flex flex-col gap-1"
-                  [style.background]="entry.isCurrent ? 'rgba(6, 182, 212, 0.08)' : 'rgba(15, 23, 42, 0.35)'"
+                  [style.background]="entry.isCurrent ? 'rgba(6, 182, 212, 0.08)' : 'var(--surface-muted)'"
                   [style.border-color]="entry.isCurrent ? 'rgba(6, 182, 212, 0.3)' : 'rgba(55, 65, 81, 0.5)'"
                 >
                   <div class="flex items-center gap-2">

@@ -40,7 +40,7 @@ import { EventDetailViewComponent } from './event-detail-view.component';
       <app-event-detail-view [event]="data" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-flat-button mat-dialog-close class="!rounded-xl !px-5" style="background: var(--bg-input); color: var(--text-primary);">
+      <button mat-flat-button mat-dialog-close class="btn-cyber-secondary !rounded-xl !px-5">
         {{ 'EVENTS.DETAIL_CLOSE' | translate }}
       </button>
     </mat-dialog-actions>

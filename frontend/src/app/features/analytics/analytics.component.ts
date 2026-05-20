@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   OnInit,
@@ -47,6 +48,7 @@ import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, PipelineResponse } from '../../core/models';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
 
 @Component({
@@ -83,7 +85,15 @@ export class AnalyticsComponent implements OnInit {
   private toastr = inject(ToastrService);
   private datePipe = inject(DatePipe);
   private chartTheme = inject(ChartThemeService);
+  private themeService = inject(ThemeService);
   private translate = inject(TranslateService);
+
+  private readonly themeChartRefresh = effect(() => {
+    this.themeService.theme();
+    if (!this.loading()) {
+      this.rebuildAnalyticsCharts();
+    }
+  });
 
   loading = signal(true);
   

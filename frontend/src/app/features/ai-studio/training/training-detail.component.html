@@ -114,7 +114,8 @@
     <div
       #logContainer
       class="font-mono text-xs whitespace-pre-wrap rounded-md p-3 h-64 overflow-y-auto"
-      style="background: rgba(0,0,0,0.5); color: var(--text-secondary);"
+      class="bg-surface-inset"
+      style="color: var(--text-secondary);"
     >
       @for (l of logs(); track $index) {
         <div class="flex gap-3">

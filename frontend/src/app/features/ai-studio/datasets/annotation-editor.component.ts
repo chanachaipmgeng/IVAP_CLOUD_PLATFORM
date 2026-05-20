@@ -225,7 +225,8 @@ export class AnnotationEditorComponent {
       const m = ctx.measureText(label);
       const py = y > 18 ? y - 4 : y + 14;
       ctx.fillRect(x, py - 12, m.width + 6, 14);
-      ctx.fillStyle = '#000';
+      ctx.fillStyle =
+        getComputedStyle(document.documentElement).getPropertyValue('--btn-on-accent-fg').trim() || '#0a0e17';
       ctx.fillText(label, x + 3, py);
     }
   }

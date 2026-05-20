@@ -149,6 +149,7 @@ export class TrainingDetailComponent {
   });
 
   readonly chartOptions = computed(() => {
+    this.chartTheme.themeEpoch();
     const entries = this.logs().filter((l) => l.kind === 'epoch');
     if (entries.length === 0) return null;
     const theme = this.chartTheme;

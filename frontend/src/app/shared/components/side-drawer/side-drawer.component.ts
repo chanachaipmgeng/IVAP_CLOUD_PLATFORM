@@ -24,7 +24,7 @@ import { MatButtonModule } from '@angular/material/button';
     @if (open) {
       <div
         class="fixed inset-0 z-[900]"
-        style="background: rgba(0,0,0,0.55);"
+        style="background: var(--overlay-scrim);"
         (click)="closed.emit()"
         aria-hidden="true"
       ></div>

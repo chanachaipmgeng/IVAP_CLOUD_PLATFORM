@@ -59,7 +59,7 @@ import { JsonSchemaFormComponent } from '../../shared/components/json-schema-for
               <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">
                 {{ 'JSON_SCHEMA_FORM.PREVIEW' | translate }}
               </p>
-              <div class="p-3 rounded-lg cyber-border" style="background: rgba(0,0,0,0.25); border-color: rgba(6,182,212,0.15);">
+              <div class="p-3 rounded-lg cyber-border bg-surface-inset" style="border-color: rgba(6,182,212,0.15);">
                 <app-json-schema-form
                   [schema]="data.config_schema"
                   [value]="data.default_config ?? {}"
