@@ -59,6 +59,13 @@ jobs:
           REDIS_URL: redis://localhost:6379/0
           SECRET_KEY: test-secret-key
           APP_NAME: AI Vision Test
+          SNAPSHOTS_DIR: /tmp/ai_vision_test/snapshots
+          CLIPS_DIR: /tmp/ai_vision_test/clips
+          PLAYGROUND_DIR: /tmp/ai_vision_test/playground
+          FLOOR_PLAN_DIR: /tmp/ai_vision_test/floor_plans
+          CAMERA_STREAMS_DIR: /tmp/ai_vision_test/camera_streams
+          MODEL_ARTIFACTS_DIR: /tmp/ai_vision_test/model_artifacts
+          DATASETS_DIR: /tmp/ai_vision_test/datasets
         run: pytest tests/ -v --tb=short
 
   # ── Frontend Lint & Build ──

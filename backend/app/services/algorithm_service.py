@@ -1,4 +1,3 @@
-from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,7 +47,7 @@ async def list_categories(db: AsyncSession) -> list[dict]:
             AlgorithmDefinition.category,
             func.count(AlgorithmDefinition.id),
         )
-        .where(AlgorithmDefinition.is_active == True)
+        .where(AlgorithmDefinition.is_active.is_(True))
         .group_by(AlgorithmDefinition.category)
         .order_by(AlgorithmDefinition.category)
     )

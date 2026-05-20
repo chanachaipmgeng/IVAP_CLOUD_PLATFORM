@@ -9,7 +9,7 @@ from sqlalchemy.orm import selectinload
 from app.core.dependencies import get_db
 from app.core.security import decode_access_token
 from app.models.user import UserRole
-from app.models.vision import Camera, Pipeline
+from app.models.vision import Pipeline
 from app.services import camera_preview_service, camera_service
 from app.services.redis_service import RedisService
 
