@@ -195,6 +195,39 @@ async def test_upload_yolo_zip_rejects_path_traversal(
 
 
 @pytest.mark.asyncio
+async def test_upload_yolo_zip_rejects_oversize(
+    client: AsyncClient,
+    company_admin_user: User,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
+):
+    import app.services.dataset_service as ds
+
+    monkeypatch.setenv("DATASETS_DIR", str(tmp_path))
+    monkeypatch.setattr(ds, "DATASET_ZIP_MAX_BYTES", 64)
+
+    headers = get_auth_headers(company_admin_user)
+    create = await client.post(
+        "/api/v1/ai-studio/datasets",
+        headers=headers,
+        json={"name": "Zip Size", "category": "detection"},
+    )
+    ds_id = create.json()["id"]
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("data.yaml", "train: train\nval: val\nnc: 1\nnames: ['a']\n")
+        zf.writestr("train/x.jpg", b"\xff\xd8\xff" + b"\x00" * 128)
+    response = await client.post(
+        f"/api/v1/ai-studio/datasets/{ds_id}/yolo-zip",
+        headers=headers,
+        files={"file": ("big.zip", buf.getvalue(), "application/zip")},
+    )
+    assert response.status_code == 400
+    assert "too large" in response.json()["detail"].lower()
+
+
+@pytest.mark.asyncio
 async def test_upload_yolo_zip_requires_zip_extension(
     client: AsyncClient,
     company_admin_user: User,
