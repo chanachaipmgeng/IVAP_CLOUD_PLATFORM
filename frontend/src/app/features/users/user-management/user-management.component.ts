@@ -22,6 +22,12 @@ import { UserResponse } from '../../../core/models';
 import { TokenService } from '../../../core/services/token.service';
 import { UserDialogComponent } from '../user-dialog.component';
 import { FaceEnrollDialogComponent } from '../face-enroll-dialog.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-user-management',
@@ -38,6 +44,8 @@ import { FaceEnrollDialogComponent } from '../face-enroll-dialog.component';
     MatInputModule,
     ReactiveFormsModule,
     TranslateModule,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './user-management.component.html',
 })
@@ -58,6 +66,7 @@ export class UserManagementComponent implements OnInit {
   searchControl = new FormControl('', { nonNullable: true });
 
   users = signal<UserResponse[]>([]);
+  loading = signal(false);
   total = signal(0);
   pageSize = 20;
   currentSkip = 0;
@@ -96,22 +105,28 @@ export class UserManagementComponent implements OnInit {
     if (!companyId) {
       this.users.set([]);
       this.total.set(0);
+      this.loading.set(false);
       return;
     }
-    
+
     const term = this.searchControl.value.trim() || undefined;
-    
-    this.userService.list({ 
-        company_id: companyId,
-        skip: this.currentSkip,
-        limit: this.pageSize,
-        q: term
+    this.loading.set(true);
+
+    this.userService.list({
+      company_id: companyId,
+      skip: this.currentSkip,
+      limit: this.pageSize,
+      q: term,
     }).subscribe({
       next: (data) => {
         this.users.set(data.items);
         this.total.set(data.total);
+        this.loading.set(false);
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
+      error: (err) => {
+        this.loading.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 
@@ -121,11 +136,34 @@ export class UserManagementComponent implements OnInit {
   }
 
   deactivateUser(id: string): void {
-    if (!confirm('Are you sure you want to deactivate this user?')) return;
-    this.userService.deactivate(id).subscribe({
-      next: () => { this.toastr.success(this.translate.instant('TOAST.USER_DEACTIVATED'), this.translate.instant('TOAST.SUCCESS')); this.loadUsers(); },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.USER_DEACTIVATE_FAIL'), this.translate.instant('TOAST.ERROR')),
-    });
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('CONFIRM_DIALOG.DEACTIVATE_USER_TITLE'),
+      message: this.translate.instant('CONFIRM_DIALOG.DEACTIVATE_USER_MESSAGE'),
+      confirmText: this.translate.instant('CONFIRM_DIALOG.BTN_DEACTIVATE'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'warn',
+      icon: 'person_off',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.userService.deactivate(id).subscribe({
+          next: () => {
+            this.toastr.success(
+              this.translate.instant('TOAST.USER_DEACTIVATED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+            this.loadUsers();
+          },
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.USER_DEACTIVATE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
   }
 
   openDialog(user?: UserResponse): void {
@@ -160,16 +198,34 @@ export class UserManagementComponent implements OnInit {
   }
 
   clearFaceEmbedding(user: UserResponse): void {
-    if (!confirm('Remove stored face embedding for this user? They will no longer match until re-enrolled.')) {
-      return;
-    }
-    this.userService.clearFace(user.id).subscribe({
-      next: () => {
-        this.toastr.success(this.translate.instant('TOAST.FACE_CLEARED'), this.translate.instant('TOAST.SUCCESS'));
-        this.loadUsers();
-      },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.FACE_CLEAR_FAIL'), this.translate.instant('TOAST.ERROR')),
-    });
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('CONFIRM_DIALOG.CLEAR_FACE_TITLE'),
+      message: this.translate.instant('CONFIRM_DIALOG.CLEAR_FACE_MESSAGE'),
+      confirmText: this.translate.instant('CONFIRM_DIALOG.BTN_REMOVE'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'warn',
+      icon: 'face_retouching_off',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.userService.clearFace(user.id).subscribe({
+          next: () => {
+            this.toastr.success(
+              this.translate.instant('TOAST.FACE_CLEARED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+            this.loadUsers();
+          },
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.FACE_CLEAR_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
   }
 
   exportExcel(): void {

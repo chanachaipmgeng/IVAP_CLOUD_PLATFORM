@@ -26,7 +26,7 @@
           class="rounded-xl overflow-hidden cyber-border"
           [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'rgba(15, 23, 42, 0.92)' : 'var(--bg-card)'"
         >
-          <div class="p-2 border-b border-gray-800">
+          <div class="p-2 border-b cyber-border">
             <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
               <mat-label>{{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}</mat-label>
               <mat-select [value]="slotIds()[i]" (valueChange)="setSlot(i, $event)">
@@ -70,7 +70,7 @@
     class="w-full xl:w-80 shrink-0 rounded-xl cyber-border flex flex-col overflow-hidden max-xl:max-h-[min(52vh,560px)] xl:max-h-[min(85vh,900px)]"
     style="background: var(--bg-card);"
   >
-    <div class="p-3 border-b border-gray-800 flex flex-wrap items-center gap-2 justify-between">
+    <div class="p-3 border-b cyber-border flex flex-wrap items-center gap-2 justify-between">
       <div class="min-w-0">
         <h2 class="text-sm font-semibold uppercase tracking-wide m-0" style="color: var(--text-secondary);">
           {{ 'VIDEO_WALL.EVENTS' | translate }}
@@ -86,7 +86,7 @@
         <mat-button-toggle value="all">{{ 'VIDEO_WALL.FILTER_ALL' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
-    <div class="p-2 border-b border-gray-800 flex justify-end">
+    <div class="p-2 border-b cyber-border flex justify-end">
       <button mat-stroked-button type="button" class="!rounded-lg !min-h-8 !text-xs" (click)="clearEvents()" [disabled]="wallEvents().length === 0">
         <mat-icon class="!text-base">clear_all</mat-icon>
         {{ 'VIDEO_WALL.CLEAR' | translate }}
@@ -127,7 +127,7 @@
                     [href]="snap"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="shrink-0 w-16 h-12 rounded overflow-hidden border border-gray-700"
+                    class="shrink-0 w-16 h-12 rounded overflow-hidden cyber-border"
                     (click)="$event.stopPropagation()"
                   >
                     <img [src]="snap" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
@@ -161,7 +161,7 @@
         </cdk-virtual-scroll-viewport>
       }
     </div>
-    <div class="p-2 border-t border-gray-800">
+    <div class="p-2 border-t cyber-border">
       <a mat-stroked-button routerLink="/app/events" class="w-full !rounded-lg !justify-center !text-xs">
         <mat-icon class="!text-base">open_in_new</mat-icon>
         {{ 'VIDEO_WALL.OPEN_EVENTS' | translate }}

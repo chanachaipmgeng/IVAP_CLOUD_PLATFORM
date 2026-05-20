@@ -11,7 +11,7 @@
     <div class="flex items-center gap-2">
       <button
         mat-stroked-button
-        class="!rounded-xl !border-gray-700 !text-gray-400 !h-10"
+        class="btn-cyber-secondary !h-10"
         (click)="pingAll()"
         [disabled]="pingLoading()"
         [matTooltip]="'CAMERAS.PING_ALL_TOOLTIP' | translate"
@@ -85,6 +85,22 @@
     </p>
   </div>
 
+  @if (loading()) {
+    <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" />
+  } @else if (totalCameras() === 0) {
+    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+      <app-empty-state
+        icon="videocam"
+        [title]="'CAMERAS.EMPTY_TITLE' | translate"
+        [subtitle]="'CAMERAS.EMPTY_SUBTITLE' | translate"
+      >
+        <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openDialog()">
+          <mat-icon class="!text-lg mr-1">videocam</mat-icon>
+          {{ 'CAMERAS.ADD' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else {
   <!-- Card Grid View -->
   @if (viewMode() === 'grid') {
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -130,7 +146,7 @@
             } @placeholder {
               <div class="aspect-video bg-black/20 flex flex-col items-center justify-center min-h-[200px]">
                 <mat-spinner diameter="32"></mat-spinner>
-                <p class="text-xs text-muted mt-2">Loading preview...</p>
+                <p class="text-xs text-muted mt-2">{{ 'CAMERAS.PREVIEW_LOADING' | translate }}</p>
               </div>
             }
           </div>
@@ -244,4 +260,5 @@
     >
     </mat-paginator>
   </div>
+  }
 </div>
