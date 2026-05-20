@@ -50,3 +50,20 @@ export interface FaceEventFilter {
 export interface EventHandleRequest {
   status: 'handled' | 'dismissed';
 }
+
+export interface BulkDeleteEventsRequest {
+  event_ids?: string[];
+  pipeline_id?: string;
+  camera_id?: string;
+  event_type?: string;
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+  q?: string;
+  delete_media?: boolean;
+}
+
+export interface BulkDeleteEventsResponse {
+  deleted: number;
+  media_files_removed: number;
+}

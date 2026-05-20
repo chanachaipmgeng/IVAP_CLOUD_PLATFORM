@@ -31,6 +31,33 @@ class BulkHandleResponse(BaseModel):
     status: str
 
 
+class BulkDeleteEventsRequest(BaseModel):
+    """Delete events and optional on-disk snapshot/clip media."""
+
+    event_ids: list[UUID] | None = Field(
+        default=None,
+        max_length=500,
+        description="Explicit event UUIDs to delete (max 500).",
+    )
+    pipeline_id: UUID | None = None
+    camera_id: UUID | None = None
+    event_type: str | None = None
+    status: str | None = None
+    start_date: datetime | None = None
+    end_date: datetime | None = None
+    q: str | None = None
+    delete_media: bool = Field(
+        default=True,
+        description="Remove snapshot JPEG and event clip files from disk when URLs are under /snapshots/ and /clips/.",
+    )
+
+
+class BulkDeleteEventsResponse(BaseModel):
+    deleted: int = Field(ge=0)
+    media_files_removed: int = Field(ge=0)
+
+
+
 class EventResponse(BaseModel):
     id: UUID
     pipeline_id: UUID

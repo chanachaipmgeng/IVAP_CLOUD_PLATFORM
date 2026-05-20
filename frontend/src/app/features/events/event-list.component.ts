@@ -22,10 +22,18 @@ import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
 import { PipelineService } from '../../core/services/pipeline.service';
-import { EventResponse, PipelineResponse } from '../../core/models';
+import { BulkDeleteEventsRequest, EventResponse, PipelineResponse } from '../../core/models';
 import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from './event-detail-dialog.component';
+import {
+  EventDeleteRangeDialogComponent,
+  EventDeleteRangeDialogData,
+} from './event-delete-range-dialog.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
@@ -131,16 +139,16 @@ export class EventListComponent implements OnInit {
   /** true ถ้า select all ในหน้าปัจจุบัน */
   isAllSelected = computed(() => {
     const ids = this.selectedIds();
-    const pending = this.events().filter((e) => e.status === 'pending');
-    return pending.length > 0 && pending.every((e) => ids.has(e.id.toString()));
+    const rows = this.events();
+    return rows.length > 0 && rows.every((e) => ids.has(e.id.toString()));
   });
 
   /** true ถ้าเลือกบางส่วน (สำหรับ indeterminate state) */
   isIndeterminate = computed(() => {
     const ids = this.selectedIds();
-    const pending = this.events().filter((e) => e.status === 'pending');
-    const selected = pending.filter((e) => ids.has(e.id.toString())).length;
-    return selected > 0 && selected < pending.length;
+    const rows = this.events();
+    const selected = rows.filter((e) => ids.has(e.id.toString())).length;
+    return selected > 0 && selected < rows.length;
   });
 
   selectedCount = computed(() => this.selectedIds().size);
@@ -365,11 +373,11 @@ export class EventListComponent implements OnInit {
   // ─── Bulk Selection Methods ───────────────────────────────────────────────
 
   toggleSelectAll(): void {
-    const pending = this.events().filter((e) => e.status === 'pending');
+    const rows = this.events();
     if (this.isAllSelected()) {
       this.selectedIds.set(new Set());
     } else {
-      this.selectedIds.set(new Set(pending.map((e) => e.id.toString())));
+      this.selectedIds.set(new Set(rows.map((e) => e.id.toString())));
     }
   }
 
@@ -394,6 +402,135 @@ export class EventListComponent implements OnInit {
   }
 
   // ─── Bulk Actions ─────────────────────────────────────────────────────────
+
+  private currentDeleteFilters(): Omit<BulkDeleteEventsRequest, 'event_ids' | 'delete_media'> {
+    const qm = this.route.snapshot.queryParamMap;
+    const body: BulkDeleteEventsRequest = {
+      pipeline_id: this.filterPipelineId() || undefined,
+      camera_id: qm.get('camera_id')?.trim() || undefined,
+      status: this.filterStatus() || undefined,
+      q: this.searchControl.value.trim() || undefined,
+      start_date: qm.get('start_date')?.trim() || undefined,
+      end_date: qm.get('end_date')?.trim() || undefined,
+    };
+    if (this.viewMode() === 'faces') {
+      body.event_type = 'face_recognition';
+    }
+    return body;
+  }
+
+  private filterSummaryForDelete(): string {
+    const parts: string[] = [];
+    if (this.viewMode() === 'faces') parts.push('face_recognition');
+    const fp = this.filterPipelineId();
+    if (fp) parts.push(`pipeline=${fp.slice(0, 8)}…`);
+    const st = this.filterStatus();
+    if (st) parts.push(`status=${st}`);
+    const q = this.searchControl.value.trim();
+    if (q) parts.push(`q=${q}`);
+    const qm = this.route.snapshot.queryParamMap;
+    const cam = qm.get('camera_id')?.trim();
+    if (cam) parts.push(`camera=${cam.slice(0, 8)}…`);
+    return parts.length ? parts.join(', ') : this.translate.instant('EVENTS.DELETE_RANGE_NO_EXTRA_FILTERS');
+  }
+
+  bulkDeleteSelected(): void {
+    const ids = [...this.selectedIds()];
+    if (!ids.length) return;
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('EVENTS.DELETE_SELECTED_TITLE'),
+      message: this.translate.instant('EVENTS.DELETE_SELECTED_MSG', { count: ids.length }),
+      confirmText: this.translate.instant('EVENTS.DELETE_CONFIRM_BTN'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'warn',
+      icon: 'delete_forever',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.bulkLoading.set(true);
+        this.eventService
+          .bulkDelete({ event_ids: ids, delete_media: true })
+          .subscribe({
+            next: (res) => {
+              this.bulkLoading.set(false);
+              this.selectedIds.set(new Set());
+              this.toastr.success(
+                this.translate.instant('EVENTS.DELETE_OK', {
+                  deleted: res.deleted,
+                  media: res.media_files_removed,
+                }),
+              );
+              this.loadEvents(this.currentSkip);
+            },
+            error: (err) => {
+              this.bulkLoading.set(false);
+              this.toastr.error(
+                err.error?.detail || this.translate.instant('TOAST.ERROR'),
+                this.translate.instant('TOAST.ERROR'),
+              );
+            },
+          });
+      });
+  }
+
+  openDeleteByRangeDialog(): void {
+    const dialogData: EventDeleteRangeDialogData = {
+      filterSummary: this.filterSummaryForDelete(),
+    };
+    this.dialog
+      .open(EventDeleteRangeDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dialogData })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result: { start_date: string; end_date: string; delete_media: boolean } | undefined) => {
+        if (!result) return;
+        const data: ConfirmDialogData = {
+          title: this.translate.instant('EVENTS.DELETE_RANGE_CONFIRM_TITLE'),
+          message: this.translate.instant('EVENTS.DELETE_RANGE_CONFIRM_MSG'),
+          confirmText: this.translate.instant('EVENTS.DELETE_CONFIRM_BTN'),
+          cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+          color: 'warn',
+          icon: 'warning',
+        };
+        this.dialog
+          .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+          .afterClosed()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((ok) => {
+            if (!ok) return;
+            this.bulkLoading.set(true);
+            this.eventService
+              .bulkDelete({
+                ...this.currentDeleteFilters(),
+                start_date: result.start_date,
+                end_date: result.end_date,
+                delete_media: result.delete_media,
+              })
+              .subscribe({
+                next: (res) => {
+                  this.bulkLoading.set(false);
+                  this.toastr.success(
+                    this.translate.instant('EVENTS.DELETE_OK', {
+                      deleted: res.deleted,
+                      media: res.media_files_removed,
+                    }),
+                  );
+                  this.loadEvents(0);
+                },
+                error: (err) => {
+                  this.bulkLoading.set(false);
+                  this.toastr.error(
+                    err.error?.detail || this.translate.instant('TOAST.ERROR'),
+                    this.translate.instant('TOAST.ERROR'),
+                  );
+                },
+              });
+          });
+      });
+  }
 
   bulkHandleSelected(status: 'handled' | 'dismissed'): void {
     const ids = [...this.selectedIds()];

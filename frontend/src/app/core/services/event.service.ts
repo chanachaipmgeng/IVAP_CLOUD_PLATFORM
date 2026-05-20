@@ -3,6 +3,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  BulkDeleteEventsRequest,
+  BulkDeleteEventsResponse,
   EventFilter,
   EventHandleRequest,
   EventListResponse,
@@ -49,5 +51,10 @@ export class EventService {
 
   getPendingCount(): Observable<{ count: number }> {
     return this.http.get<{ count: number }>(`${this.baseUrl}/pending-count`);
+  }
+
+  /** Delete events by id list and/or filter range (includes snapshot/clip files). */
+  bulkDelete(body: BulkDeleteEventsRequest): Observable<BulkDeleteEventsResponse> {
+    return this.http.post<BulkDeleteEventsResponse>(`${this.baseUrl}/bulk-delete`, body);
   }
 }
