@@ -23,6 +23,22 @@ async def test_flush_event_batch_persists_by_default():
 
 
 @pytest.mark.asyncio
+async def test_prepare_ingest_persist_skips_when_peer_still_processing():
+    redis = AsyncMock()
+    redis.set = AsyncMock(return_value=False)
+    redis.get = AsyncMock(return_value=ec.INGEST_STATUS_PROCESSING)
+
+    event = {
+        "ingest_id": "abc-123",
+        "pipeline_id": "p",
+        "company_id": "c",
+        "event_type": "detection",
+    }
+
+    assert await ec._prepare_ingest_persist(redis, event) is False
+
+
+@pytest.mark.asyncio
 async def test_prepare_ingest_persist_claims_then_skips_when_done():
     redis = AsyncMock()
     redis.set = AsyncMock(side_effect=[True, False])
