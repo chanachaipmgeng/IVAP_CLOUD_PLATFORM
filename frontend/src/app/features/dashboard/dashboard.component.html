@@ -230,7 +230,7 @@
                 (click)="openEventDetail(alarm)"
                 (keydown)="onAlarmCardKeydown($event, alarm)"
               >
-                <div class="aspect-video flex items-center justify-center relative bg-black">
+                <div class="aspect-video flex items-center justify-center relative bg-stream-stage">
                   @if (snapshotUrl(alarm.snapshot_url)) {
                     <img
                       [src]="snapshotUrl(alarm.snapshot_url)!"

@@ -48,7 +48,8 @@ export interface DecisionFlowInput {
       <!-- Step 0 — Frame in -->
       <div class="flex items-center gap-2" style="color: var(--text-muted);">
         <span class="inline-flex w-5 h-5 rounded-full items-center justify-center text-[10px] font-bold"
-          style="background: rgba(255,255,255,0.05); color: var(--text-secondary);">●</span>
+          class="bg-code-inline"
+          style="color: var(--text-secondary);">●</span>
         <span>{{ 'PIPELINES.DIALOG.DF_FRAME_IN' | translate }}</span>
       </div>
       <div class="h-3 ml-2.5 border-l" style="border-color: var(--border-color);"></div>

@@ -39,7 +39,7 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
     @if (open) {
       <div
         class="fixed inset-0 z-[900]"
-        style="background: rgba(0,0,0,0.5);"
+        style="background: var(--overlay-scrim);"
         (click)="close.emit()"
         aria-hidden="true"
       ></div>
@@ -112,7 +112,7 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
                 <li>
                   <button
                     type="button"
-                    class="w-full px-3 py-3 flex items-start gap-3 text-left hover:bg-white/[0.04] transition-colors cursor-pointer"
+                    class="w-full px-3 py-3 flex items-start gap-3 text-left transition-colors cursor-pointer hover:bg-[var(--hover-row)]"
                     (click)="openRow(row)"
                   >
                     @if (snapshotUrl(row.snapshot_url); as thumb) {

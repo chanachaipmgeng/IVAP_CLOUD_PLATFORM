@@ -55,7 +55,8 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
           <button
             mat-stroked-button
             type="button"
-            class="!rounded-xl !border-gray-700 !text-gray-300 !min-h-9"
+            class="!rounded-xl !min-h-9"
+            style="border-color: var(--border-color); color: var(--text-secondary);"
             (click)="toggleFullscreen()"
           >
             <mat-icon class="mr-1 !text-lg">{{ isFullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
@@ -64,13 +65,13 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
         </div>
       }
 
-      <div class="shrink-0 empty:hidden" style="background: rgba(15, 23, 42, 0.95);">
+      <div class="shrink-0 empty:hidden bg-player-chrome">
         <ng-content select="[media-player-browser-ingest]" />
       </div>
 
       <div
         class="relative flex-1 min-h-0 flex flex-col"
-        [class.bg-black]="variant() === 'ws_canvas' || variant() === 'webrtc'"
+        [class.bg-stream-stage]="variant() === 'ws_canvas' || variant() === 'webrtc'"
         [class.bg-transparent]="variant() === 'html5' || variant() === 'chrome_only'"
       >
         @switch (variant()) {
@@ -148,7 +149,7 @@ export class MediaPlayerComponent {
   shellClass = input(
     'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg',
   );
-  hostBg = input<string | undefined>('#000');
+  hostBg = input<string | undefined>('var(--media-viewport-bg)');
   minHeight = input<string | undefined>(undefined);
   showFullscreenButton = input(false);
   isFullscreen = input(false);
@@ -168,7 +169,7 @@ export class MediaPlayerComponent {
   html5Preload = input<'none' | 'metadata' | 'auto'>('metadata');
   html5HostClass = input('');
   html5HostBg = input<string | undefined>(undefined);
-  html5VideoClass = input('w-full max-h-72 object-contain bg-black');
+  html5VideoClass = input('w-full max-h-72 object-contain bg-stream-stage');
 
   html5Loadstart = output<Event>();
   html5Canplay = output<Event>();

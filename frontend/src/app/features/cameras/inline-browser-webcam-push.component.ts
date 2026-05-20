@@ -29,7 +29,8 @@ import { TokenService } from '../../core/services/token.service';
         @if (!drawTarget()) {
           <canvas
             #canvas
-            class="w-full max-h-48 rounded-lg border border-cyan-900/40 bg-black/40"
+            class="w-full max-h-48 rounded-lg border bg-surface-inset"
+            style="border-color: var(--border-color);"
           ></canvas>
         }
       </div>
@@ -59,7 +60,8 @@ import { TokenService } from '../../core/services/token.service';
         @if (!drawTarget()) {
           <canvas
             #canvas
-            class="w-full rounded-lg border border-cyan-900/40 bg-black/40"
+            class="w-full rounded-lg border bg-surface-inset"
+            style="border-color: var(--border-color);"
             [class.max-h-36]="compact()"
             [class.max-h-48]="!compact()"
           ></canvas>

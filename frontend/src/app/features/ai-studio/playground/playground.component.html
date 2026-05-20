@@ -56,7 +56,7 @@
                   [html5Controls]="true"
                   [html5HostClass]="'w-full'"
                   [html5HostBg]="'transparent'"
-                  [html5VideoClass]="'max-h-56 mx-auto rounded-lg w-full object-contain bg-black'"
+                  [html5VideoClass]="'max-h-56 mx-auto rounded-lg w-full object-contain bg-stream-stage'"
                 />
               } @else {
                 <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">movie</mat-icon>
@@ -74,7 +74,7 @@
               variant="chrome_only"
               [kinds]="webcamStreamKinds"
               [shellClass]="'rounded-lg overflow-hidden cyber-border relative flex flex-col max-h-72'"
-              [hostBg]="'#000'"
+              [hostBg]="'var(--media-viewport-bg)'"
             >
               <div media-player-body class="flex justify-center items-center min-h-[200px] max-h-72 overflow-hidden">
                 <webcam

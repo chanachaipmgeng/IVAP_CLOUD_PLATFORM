@@ -30,11 +30,11 @@ import {
       <div class="flex flex-col gap-6 lg:col-span-7 min-w-0">
         <section
           class="rounded-2xl overflow-hidden cyber-border shadow-lg"
-          style="background: linear-gradient(180deg, rgba(26, 35, 56, 0.65) 0%, rgba(15, 22, 35, 0.9) 100%); border-color: rgba(6, 182, 212, 0.15);"
+          style="background: var(--section-panel-gradient); border-color: rgba(6, 182, 212, 0.15);"
         >
           <div
             class="flex items-center gap-2 px-4 py-2.5 border-b"
-            style="border-color: var(--border-color); background: rgba(0,0,0,0.2);"
+            style="border-color: var(--border-color); background: var(--section-header-bg);"
           >
             <mat-icon class="!text-lg" style="color: var(--accent-cyan);">photo_camera</mat-icon>
             <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
@@ -47,9 +47,13 @@ import {
                 variant="chrome_only"
                 [kinds]="snapshotStreamKinds"
                 [shellClass]="'relative rounded-xl overflow-hidden border'"
-                [hostBg]="'#000'"
+                [hostBg]="'var(--media-viewport-bg)'"
               >
-                <div media-player-body class="flex justify-center items-center bg-black/40 min-h-[200px]">
+                <div
+                  media-player-body
+                  class="flex justify-center items-center min-h-[200px]"
+                  style="background: color-mix(in srgb, var(--media-viewport-bg) 65%, transparent);"
+                >
                   <img
                     [src]="snapshotResolved()!"
                     alt=""
@@ -85,11 +89,11 @@ import {
 
         <section
           class="rounded-2xl overflow-hidden cyber-border shadow-lg"
-          style="background: linear-gradient(180deg, rgba(26, 35, 56, 0.65) 0%, rgba(15, 22, 35, 0.9) 100%); border-color: rgba(139, 92, 246, 0.12);"
+          style="background: var(--section-panel-gradient); border-color: rgba(139, 92, 246, 0.12);"
         >
           <div
             class="flex items-center gap-2 px-4 py-2.5 border-b"
-            style="border-color: var(--border-color); background: rgba(0,0,0,0.2);"
+            style="border-color: var(--border-color); background: var(--section-header-bg);"
           >
             <mat-icon class="!text-lg" style="color: var(--accent-purple);">movie</mat-icon>
             <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
@@ -105,8 +109,8 @@ import {
                 [hostBg]="'transparent'"
                 [html5Src]="clipResolved()!"
                 [html5HostClass]="'rounded-xl overflow-hidden border'"
-                [html5HostBg]="'#000'"
-                [html5VideoClass]="'w-full max-h-[min(44vh,400px)] object-contain bg-black'"
+                [html5HostBg]="'var(--media-viewport-bg)'"
+                [html5VideoClass]="'w-full max-h-[min(44vh,400px)] object-contain bg-stream-stage'"
               />
             } @else {
               <div
@@ -155,7 +159,7 @@ import {
 
         <div
           class="rounded-2xl p-4 border shadow-md"
-          style="background: rgba(15, 22, 35, 0.85); border-color: var(--border-color);"
+          style="background: var(--section-panel-bg); border-color: var(--border-color);"
         >
           <div class="grid grid-cols-2 gap-3">
             <div class="rounded-xl p-3.5 border" style="background: var(--bg-input); border-color: var(--border-color);">
@@ -223,11 +227,11 @@ import {
         @if (event().payload) {
           <div
             class="rounded-2xl border overflow-hidden flex flex-col flex-1 min-h-0 shadow-md"
-            style="background: rgba(15, 22, 35, 0.85); border-color: var(--border-color); max-height: min(42vh, 420px);"
+            style="background: var(--section-panel-bg); border-color: var(--border-color); max-height: min(42vh, 420px);"
           >
             <div
               class="flex items-center gap-2 px-4 py-2.5 border-b flex-shrink-0"
-              style="border-color: var(--border-color); background: rgba(0,0,0,0.25);"
+              style="border-color: var(--border-color); background: var(--section-header-bg);"
             >
               <mat-icon class="!text-lg" style="color: var(--text-muted);">data_object</mat-icon>
               <span class="text-[10px] uppercase font-semibold tracking-wider" style="color: var(--text-muted);">
@@ -236,7 +240,7 @@ import {
             </div>
             <pre
               class="text-xs font-mono overflow-auto flex-1 m-0 p-3 leading-relaxed"
-              style="color: var(--text-secondary); background: rgba(0,0,0,0.35);"
+              style="color: var(--text-secondary); background: var(--code-block-bg);"
               >{{ event().payload | json }}</pre
             >
           </div>

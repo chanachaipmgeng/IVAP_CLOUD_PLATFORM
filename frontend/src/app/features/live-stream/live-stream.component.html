@@ -87,7 +87,7 @@
         <div class="text-sm min-w-0 flex-1" style="color: var(--text-secondary);">
           {{ 'LIVE_VIEW.PIPELINE_STOPPED_HINT' | translate }}
         </div>
-        <button mat-flat-button (click)="togglePipelineStatus()" class="!rounded-lg shrink-0" style="background: var(--accent-cyan); color: #0a0e17;">
+        <button mat-flat-button (click)="togglePipelineStatus()" class="!rounded-lg shrink-0 text-on-accent" style="background: var(--accent-cyan);">
           <mat-icon>play_arrow</mat-icon>
           START PIPELINE
         </button>
@@ -141,7 +141,7 @@
       }
 
       <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2">
-        <div class="px-2 py-1 rounded text-[10px] font-mono max-w-[85%]" style="background: rgba(0, 0, 0, 0.75); color: var(--accent-cyan);">
+        <div class="px-2 py-1 rounded text-[10px] font-mono max-w-[85%] bg-stream-badge" style="color: var(--accent-cyan);">
           @if (lastFrameAt(); as t) {
             {{ 'LIVE_VIEW.LAST_FRAME' | translate }} {{ t | date : 'HH:mm:ss.SSS' }}
           } @else {

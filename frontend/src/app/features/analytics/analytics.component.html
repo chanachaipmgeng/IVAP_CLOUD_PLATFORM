@@ -107,7 +107,7 @@
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
               <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-                   style="background: rgba(139, 92, 246, 0.1); color: #c4b5fd;">
+                   style="background: rgba(139, 92, 246, 0.1); color: var(--accent-purple);">
                 <mat-icon class="!w-6 !h-6 !text-[24px]">videocam</mat-icon>
               </div>
               <div class="min-w-0">
@@ -229,7 +229,7 @@
               </thead>
               <tbody>
                 @for (row of topPipelinesData(); track row.pipeline_id; let i = $index) {
-                  <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: rgba(148,163,184,0.08);">
+                  <tr class="border-b hover-row transition-colors" style="border-color: var(--border-color);">
                     <td class="py-2.5 px-3">
                       <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold"
                             [style.background]="i < 3 ? 'rgba(6,182,212,0.15)' : 'rgba(148,163,184,0.1)'"

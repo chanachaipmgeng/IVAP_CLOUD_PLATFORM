@@ -24,7 +24,7 @@
       @for (i of wallSlotIndices(); track i) {
         <div
           class="rounded-xl overflow-hidden cyber-border"
-          [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'rgba(15, 23, 42, 0.92)' : 'var(--bg-card)'"
+          [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'var(--video-wall-slot-empty)' : 'var(--bg-card)'"
         >
           <div class="p-2 border-b cyber-border">
             <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
@@ -39,7 +39,7 @@
               </mat-select>
             </mat-form-field>
           </div>
-          <div class="aspect-video bg-black flex items-center justify-center relative">
+          <div class="aspect-video bg-stream-stage flex items-center justify-center relative">
             @if (slotIds()[i]) {
               @defer (on viewport; prefetch on idle) {
                 <app-wall-slot-player

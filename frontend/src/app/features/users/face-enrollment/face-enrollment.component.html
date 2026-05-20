@@ -43,7 +43,7 @@
           </div>
         </ng-template>
         <div class="flex flex-col items-center gap-4 p-10">
-          <div class="w-80 h-60 rounded-xl overflow-hidden cyber-border" style="background: #000;">
+          <div class="w-80 h-60 rounded-xl overflow-hidden cyber-border bg-stream-stage">
             <webcam [trigger]="triggerObservable" (imageCapture)="onImageCaptured($event)" [width]="320" [height]="240"></webcam>
           </div>
           <button mat-flat-button (click)="captureImage()" class="!rounded-xl"

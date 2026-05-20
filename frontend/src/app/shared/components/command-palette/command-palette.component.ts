@@ -51,7 +51,7 @@ export interface CommandItem {
     @if (open) {
       <div
         class="fixed inset-0 z-[1000] flex items-start justify-center pt-[12vh] px-4"
-        style="background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);"
+        style="background: var(--overlay-scrim); backdrop-filter: blur(6px);"
         (click)="close.emit()"
         aria-hidden="true"
       >

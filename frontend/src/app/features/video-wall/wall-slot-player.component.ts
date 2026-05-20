@@ -26,7 +26,7 @@ import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webc
       [kinds]="slotKinds()"
       [showKindBadge]="false"
       [shellClass]="'absolute inset-0 w-full h-full flex flex-col min-h-0'"
-      [hostBg]="'#000'"
+      [hostBg]="'var(--media-viewport-bg)'"
       [wsType]="'pipeline'"
       [wsConnectionId]="pipelineId()"
       [wsStreamTimeoutMs]="streamTimeoutMs()"

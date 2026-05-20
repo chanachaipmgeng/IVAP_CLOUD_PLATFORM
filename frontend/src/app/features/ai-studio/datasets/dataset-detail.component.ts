@@ -90,6 +90,7 @@ export class DatasetDetailComponent {
   readonly resolveMediaUrl = resolveApiMediaUrl;
 
   readonly classChartOptions = computed(() => {
+    this.chartTheme.themeEpoch();
     const s = this.stats();
     if (!s) return null;
     const theme = this.chartTheme;
