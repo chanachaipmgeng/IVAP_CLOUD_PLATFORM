@@ -307,4 +307,17 @@ async def promote_training_job_to_ai_model(
     db.add(model)
     await db.flush()
     await db.refresh(model)
+
+    from app.services.ai_model_versioning import record_version_row
+
+    await record_version_row(
+        db,
+        ai_model=model,
+        file_path=model.file_path,
+        source="training_promote",
+        label=model.version,
+        trained_from_job_id=job.id,
+        set_current=True,
+    )
+    await db.refresh(model)
     return model
