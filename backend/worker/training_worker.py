@@ -244,6 +244,20 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
     best_src: str | None = None
     metrics: dict = {}
     worker_metrics.training_jobs_active.inc()
+    from worker.training_cuda_guard import (
+        TrainingCudaUnavailableError,
+        cuda_training_failure_hint,
+        is_cuda_training_failure,
+        prepare_cuda_for_training,
+    )
+
+    try:
+        prepare_cuda_for_training(device)
+    except TrainingCudaUnavailableError as e:
+        worker_metrics.training_jobs_total.labels(status="failed").inc()
+        await _fail_job(job_uuid, str(e), redis_client, progress_key)
+        return
+
     await _publish_training_event(
         redis_client,
         job_uuid,
@@ -263,7 +277,10 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
     except Exception as e:
         logger.exception("Training job %s failed", job_id)
         tb = traceback.format_exc()
-        msg = f"{type(e).__name__}: {e}\n{tb}"[:8000]
+        prefix = ""
+        if is_cuda_training_failure(e):
+            prefix = cuda_training_failure_hint() + "\n\n"
+        msg = f"{prefix}{type(e).__name__}: {e}\n{tb}"[:8000]
         worker_metrics.training_jobs_total.labels(status="failed").inc()
         await _fail_job(job_uuid, msg, redis_client, progress_key)
         return

@@ -350,6 +350,10 @@ services:
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
       DATASETS_DIR: /app/datasets
+      # Shared GPU with ``worker``: stop inference worker before training if VRAM is tight (~8GB cards).
+      TRAINING_CUDA_MIN_FREE_MIB: ${TRAINING_CUDA_MIN_FREE_MIB:-2048}
+      TRAINING_YOLO_CACHE: ${TRAINING_YOLO_CACHE:-disk}
+      TRAINING_YOLO_AMP: ${TRAINING_YOLO_AMP:-1}
       # Override to use PgBouncer
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     # PyTorch DataLoader workers ใช้ shared memory ส่งภาพระหว่าง process —

@@ -269,6 +269,12 @@ def extract_full_metrics(metrics_obj: Any) -> dict[str, Any]:
     return out
 
 
+def _device_uses_cuda(device: str | int) -> bool:
+    if isinstance(device, int) and not isinstance(device, bool):
+        return device >= 0
+    return str(device).strip().lower().startswith("cuda")
+
+
 def run_yolo_training_sync(
     *,
     data_yaml: str,
@@ -343,15 +349,21 @@ def run_yolo_training_sync(
             extras["workers"] = 2
         else:
             extras["workers"] = 0
-    # Cache decoded images in RAM between epochs to skip the per-epoch
-    # image decode bottleneck. Ultralytics auto-falls-back to 'disk' or
-    # off when RAM is insufficient, so the default is safe.
+    # Image cache: ``ram`` speeds epochs but uses host RAM; on shared-GPU hosts
+    # prefer ``disk`` (env TRAINING_YOLO_CACHE) to reduce pressure during val.
     if "cache" not in extras:
-        extras["cache"] = "ram"
-    # AMP (mixed FP16/FP32) is on by default in Ultralytics but be explicit
-    # so the recorded mlflow params reflect what actually ran.
+        cache_default = os.environ.get("TRAINING_YOLO_CACHE", "").strip().lower()
+        if cache_default in ("ram", "disk"):
+            extras["cache"] = cache_default
+        elif cache_default in ("0", "false", "off", "none"):
+            extras["cache"] = False
+        elif _device_uses_cuda(device):
+            extras["cache"] = "disk"
+        else:
+            extras["cache"] = "ram"
     if "amp" not in extras:
-        extras["amp"] = True
+        amp_env = os.environ.get("TRAINING_YOLO_AMP", "1").strip().lower()
+        extras["amp"] = amp_env not in ("0", "false", "no", "off")
 
     mlflow_params = {
         "base_model": last_weights if resume else base_model,
