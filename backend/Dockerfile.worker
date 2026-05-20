@@ -45,14 +45,14 @@ COPY . .
 # ── Non-root user (same uid/gid as API image for shared volume writes) ──
 RUN groupadd --system --gid 10001 appgroup && \
     useradd --system --uid 10001 --gid appgroup --home-dir /app --shell /usr/sbin/nologin appuser && \
-    mkdir -p /app/.insightface /app/.cache/yolo /app/snapshots /app/clips /app/models_store /app/playground/pending /app/datasets && \
+    mkdir -p /app/.insightface /app/.cache/yolo /app/snapshots /app/clips /app/models_store /app/playground/pending /app/datasets /app/model_artifacts && \
     chown -R appuser:appgroup /app
 
 RUN cat <<'EOT' > /docker-entrypoint-worker.sh
 #!/bin/sh
 set -e
-mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/models_store /app/playground/pending /app/.cache/yolo /app/datasets
-chown -R appuser:appgroup /app/snapshots /app/clips /app/models_store /app/playground /app/.cache /app/.insightface /app/datasets 2>/dev/null || true
+mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/models_store /app/playground/pending /app/.cache/yolo /app/datasets /app/model_artifacts
+chown -R appuser:appgroup /app/snapshots /app/clips /app/models_store /app/playground /app/.cache /app/.insightface /app/datasets /app/model_artifacts 2>/dev/null || true
 exec gosu appuser "$@"
 EOT
 RUN sed -i 's/\r$//' /docker-entrypoint-worker.sh && chmod +x /docker-entrypoint-worker.sh

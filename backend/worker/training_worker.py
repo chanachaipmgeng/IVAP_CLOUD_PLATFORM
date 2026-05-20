@@ -274,12 +274,16 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
     # Phase 1.5 — persist Ultralytics run artifacts (results.csv, PR_curve.png,
     # confusion_matrix.png) into MODEL_ARTIFACTS_DIR/<job_id>/ so the API can
     # serve them via /training-runs/<job_id>/ StaticFiles mount.
+    # Non-fatal: weights are already saved; a permission error here must not
+    # leave the job stuck at progress=99 in the database.
     artifacts_root = os.environ.get("MODEL_ARTIFACTS_DIR", "/app/model_artifacts")
     job_artifact_dir = os.path.join(artifacts_root, str(job_uuid))
-    os.makedirs(job_artifact_dir, exist_ok=True)
     try:
+        os.makedirs(job_artifact_dir, exist_ok=True)
         run_dir = os.path.dirname(os.path.dirname(best_src)) if best_src else None
         if run_dir and os.path.isdir(run_dir):
+            import shutil
+
             for fname in (
                 "results.csv",
                 "args.yaml",
@@ -297,12 +301,14 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
                 src = os.path.join(run_dir, fname)
                 if os.path.isfile(src):
                     try:
-                        import shutil
                         shutil.copy2(src, os.path.join(job_artifact_dir, fname))
                     except Exception:
                         logger.exception("Failed to copy artifact %s", src)
     except Exception:
-        logger.exception("Failed to persist training run artifacts for %s", job_uuid)
+        logger.exception(
+            "Failed to persist training run artifacts for %s (job will still complete)",
+            job_uuid,
+        )
 
     async with AsyncSessionLocal() as db:
         result = await db.execute(select(TrainingJob).where(TrainingJob.id == job_uuid))
