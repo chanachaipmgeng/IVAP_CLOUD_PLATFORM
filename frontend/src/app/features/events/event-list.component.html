@@ -19,6 +19,17 @@
       />
       <button
         mat-stroked-button
+        type="button"
+        class="!rounded-xl !border-gray-700 !text-gray-400"
+        [disabled]="bulkLoading()"
+        (click)="openDeleteByRangeDialog()"
+        [matTooltip]="'EVENTS.DELETE_RANGE_BTN' | translate"
+      >
+        <mat-icon class="mr-1 !text-lg" style="color: var(--accent-red);">date_range</mat-icon>
+        {{ 'EVENTS.DELETE_RANGE_BTN' | translate }}
+      </button>
+      <button
+        mat-stroked-button
         [matMenuTriggerFor]="exportMenu"
         class="!rounded-xl !border-gray-700 !text-gray-400"
         [attr.aria-label]="'EVENTS.EXPORT' | translate"
@@ -152,6 +163,18 @@
           {{ 'EVENTS.BULK_MARK_DISMISSED' | translate }} ({{ selectedCount() }})
         </button>
         <button
+          mat-flat-button
+          type="button"
+          color="warn"
+          class="!rounded-lg !min-h-8 !text-xs"
+          [disabled]="bulkLoading()"
+          (click)="bulkDeleteSelected()"
+          [matTooltip]="'EVENTS.DELETE_SELECTED_TOOLTIP' | translate"
+        >
+          <mat-icon class="!text-base mr-1" aria-hidden="true">delete_forever</mat-icon>
+          {{ 'EVENTS.DELETE_SELECTED_BTN' | translate }} ({{ selectedCount() }})
+        </button>
+        <button
           mat-icon-button
           type="button"
           class="!w-8 !h-8"
@@ -185,16 +208,12 @@
           />
         </th>
         <td mat-cell *matCellDef="let row" class="!w-12">
-          @if (row.status === 'pending') {
-            <mat-checkbox
-              [checked]="isRowSelected(row.id)"
-              (change)="toggleSelectRow(row.id)"
-              color="primary"
-            />
-          } @else {
-            <!-- placeholder for non-pending rows -->
-            <span class="w-9 h-9 inline-block"></span>
-          }
+          <mat-checkbox
+            [checked]="isRowSelected(row.id)"
+            (change)="toggleSelectRow(row.id)"
+            color="primary"
+            [disabled]="bulkLoading()"
+          />
         </td>
       </ng-container>
 
