@@ -15,12 +15,13 @@ import { TranslateModule } from '@ngx-translate/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
-import { AlarmStore } from '../../../core/stores/alarm.store';
+import { AlarmRowItem, AlarmStore } from '../../../core/stores/alarm.store';
+import { EventDetailLauncherService } from '../../../core/services/event-detail-launcher.service';
+import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
 
 /**
  * Right-side notification drawer powered by `AlarmStore.latest`.
- * Lists the most recent detection events with quick filters and a click-through
- * to the events page or the corresponding live pipeline.
+ * Click a row to open the event detail dialog.
  */
 @Component({
   selector: 'app-notification-drawer',
@@ -100,7 +101,7 @@ import { AlarmStore } from '../../../core/stores/alarm.store';
           >{{ 'NOTIF.MARK_READ' | translate }}</button>
         </div>
 
-        <div class="flex-1 overflow-auto">
+        <div class="flex-1 overflow-auto layout-scrollbar">
           @if (visible().length === 0) {
             <div class="px-4 py-10 text-center text-sm text-muted">
               {{ 'NOTIF.EMPTY' | translate }}
@@ -108,31 +109,46 @@ import { AlarmStore } from '../../../core/stores/alarm.store';
           } @else {
             <ul class="divide-y" style="border-color: var(--border-color);">
               @for (row of visible(); track row.id) {
-                <li class="px-3 py-3 flex items-start gap-3 hover:bg-white/[0.02] transition-colors">
-                  <div
-                    class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    style="background: rgba(245, 158, 11, 0.12);"
-                  >
-                    <mat-icon
-                      class="!text-base"
-                      style="color: var(--accent-orange);"
-                      aria-hidden="true"
-                    >warning_amber</mat-icon>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <p class="text-sm text-primary truncate font-medium">{{ row.event_type }}</p>
-                    <p class="text-[11px] text-muted flex items-center gap-1.5">
-                      <span>{{ row.at | date:'short' }}</span>
-                      @if (row.confidence != null) {
-                        <span class="font-mono">· {{ (row.confidence * 100).toFixed(0) }}%</span>
-                      }
-                    </p>
-                  </div>
+                <li>
                   <button
                     type="button"
-                    class="text-xs underline text-cyan whitespace-nowrap"
+                    class="w-full px-3 py-3 flex items-start gap-3 text-left hover:bg-white/[0.04] transition-colors cursor-pointer"
                     (click)="openRow(row)"
-                  >{{ 'COMMON.OPEN' | translate }}</button>
+                  >
+                    @if (snapshotUrl(row.snapshot_url); as thumb) {
+                      <img
+                        [src]="thumb"
+                        alt=""
+                        class="w-12 h-12 rounded-lg object-cover shrink-0 border"
+                        style="border-color: rgba(148, 163, 184, 0.2);"
+                        loading="lazy"
+                      />
+                    } @else {
+                      <div
+                        class="w-12 h-12 rounded-lg flex items-center justify-center shrink-0"
+                        style="background: rgba(245, 158, 11, 0.12);"
+                      >
+                        <mat-icon
+                          class="!text-xl"
+                          style="color: var(--accent-orange);"
+                          aria-hidden="true"
+                        >warning_amber</mat-icon>
+                      </div>
+                    }
+                    <div class="flex-1 min-w-0">
+                      <p class="text-sm text-primary truncate font-medium">{{ row.event_type }}</p>
+                      <p class="text-[11px] text-muted flex items-center gap-1.5 flex-wrap">
+                        <span>{{ row.at | date:'short' }}</span>
+                        @if (row.confidence != null) {
+                          <span class="font-mono">· {{ (row.confidence * 100).toFixed(0) }}%</span>
+                        }
+                      </p>
+                      <p class="text-[10px] mt-1 m-0" style="color: var(--accent-cyan);">
+                        {{ 'NOTIF.TAP_FOR_DETAIL' | translate }}
+                      </p>
+                    </div>
+                    <mat-icon class="shrink-0 !text-lg" style="color: var(--text-muted);">chevron_right</mat-icon>
+                  </button>
                 </li>
               }
             </ul>
@@ -161,28 +177,22 @@ import { AlarmStore } from '../../../core/stores/alarm.store';
 export class NotificationDrawerComponent {
   protected alarmStore = inject(AlarmStore);
   private router = inject(Router);
+  private eventDetail = inject(EventDetailLauncherService);
 
   @Input() open = false;
   @Output() close = new EventEmitter<void>();
 
   protected filter = signal<'all' | 'pending'>('all');
 
-  protected visible = computed(() => {
-    const list = this.alarmStore.latest();
-    if (this.filter() === 'pending') {
-      // Treat any item without a clip / handled flag as pending — store doesn't carry status today.
-      return list;
-    }
-    return list;
-  });
+  protected visible = computed(() => this.alarmStore.latest());
 
-  openRow(row: { pipeline_id: string | null; id: number | string }): void {
+  snapshotUrl(url: string | null | undefined): string | null {
+    return resolveApiMediaUrl(url);
+  }
+
+  openRow(row: AlarmRowItem): void {
     this.close.emit();
-    if (row.pipeline_id) {
-      void this.router.navigate(['/app/events'], { queryParams: { pipeline_id: row.pipeline_id } });
-    } else {
-      void this.router.navigate(['/app/events']);
-    }
+    this.eventDetail.openFromAlarmRow(row);
   }
 
   goEvents(): void {

@@ -7,6 +7,7 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { WebSocketService } from './websocket.service';
 import { EventService } from './event.service';
 import { AlarmStore } from '../stores/alarm.store';
+import { EventDetailLauncherService } from './event-detail-launcher.service';
 import { filter } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +21,7 @@ export class DetectionAlertService {
   private liveAnnouncer = inject(LiveAnnouncer);
   /** Phase 7 plan: shared SignalStore — navbar badge / dashboard / video-wall read here. */
   private alarmStore = inject(AlarmStore);
+  private eventDetail = inject(EventDetailLauncherService);
 
   /** Reactive computed proxy to AlarmStore.pendingCount — keeps API compat with templates. */
   pendingAlarmCount = computed(() => this.alarmStore.pendingCount());
@@ -107,10 +109,17 @@ export class DetectionAlertService {
     this.playAlertSound();
 
     const titleStr = this.translate.instant('EVENTS.NEW_DETECTION_TITLE', { camera: camName });
-    this.toastr.warning(titleStr, this.translate.instant('WARNING'), {
-      timeOut: 5000,
+    const message = `${titleStr}\n${this.translate.instant('NOTIF.TAP_FOR_DETAIL')}`;
+    const toastRef = this.toastr.warning(message, this.translate.instant('WARNING'), {
+      timeOut: 8000,
       progressBar: true,
       positionClass: 'toast-top-right',
+      tapToDismiss: false,
+      closeButton: true,
+      enableHtml: false,
+    });
+    toastRef.onTap.subscribe(() => {
+      this.eventDetail.openFromWsPayload(event as Record<string, unknown>);
     });
 
     this.announceDetection(String(camName));
