@@ -7,6 +7,7 @@ import {
   input,
   output,
   viewChild,
+  effect,
 } from '@angular/core';
 
 @Component({
@@ -45,8 +46,18 @@ export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
   private pc: RTCPeerConnection | null = null;
   private abortController: AbortController | null = null;
 
+  constructor() {
+    effect(() => {
+      const u = this.url();
+      if (u) {
+        this.connect();
+      } else {
+        this.disconnect();
+      }
+    });
+  }
+
   ngOnInit() {
-    this.connect();
   }
 
   ngOnDestroy() {
@@ -55,6 +66,13 @@ export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
 
   private async connect() {
     this.disconnect();
+    
+    // give Angular a microtask to update videoRef if component just initialized
+    await Promise.resolve();
+
+    const currentUrl = this.url();
+    if (!currentUrl) return;
+
     this.abortController = new AbortController();
 
     try {
@@ -75,7 +93,7 @@ export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
       const offer = await this.pc.createOffer();
       await this.pc.setLocalDescription(offer);
 
-      const res = await fetch(this.url(), {
+      const res = await fetch(currentUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/sdp' },
         body: offer.sdp,

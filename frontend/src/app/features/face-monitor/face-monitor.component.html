@@ -11,7 +11,7 @@
     <div class="flex flex-wrap items-end gap-2 shrink-0">
       <mat-form-field appearance="outline" class="!w-72 min-w-0 flex-1 sm:flex-none">
         <mat-label>{{ 'FACE_MONITOR.SELECT_PIPELINE' | translate }}</mat-label>
-        <mat-select [value]="selectedPipeline" (selectionChange)="onFacePipelineSelection($event.value)">
+        <mat-select [value]="selectedPipeline()" (selectionChange)="onFacePipelineSelection($event.value)">
           @for (p of facePipelines(); track p.id) {
             <mat-option [value]="p.id">{{ pipelineLabel(p) }}</mat-option>
           }
@@ -57,14 +57,31 @@
     </div>
   }
 
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+      <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'FACE_MONITOR.TOTAL_FACES' | translate }}</p>
+      <p class="text-2xl font-bold font-mono" style="color: var(--accent-cyan);">{{ faceEvents().length }}</p>
+    </div>
+    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+      <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'FACE_MONITOR.KNOWN_PERSONS' | translate }}</p>
+      <p class="text-2xl font-bold font-mono" style="color: var(--accent-green);">{{ totalKnown() }}</p>
+    </div>
+    <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+      <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'FACE_MONITOR.UNKNOWN_PERSONS' | translate }}</p>
+      <p class="text-2xl font-bold font-mono" style="color: var(--accent-red);">{{ totalUnknown() }}</p>
+    </div>
+  </div>
+
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <!-- Video Stream -->
     <div class="lg:col-span-2 space-y-3">
       @if (showStreamCanvas()) {
         <app-media-player
           #faceMedia
-          variant="ws_canvas"
+          [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
           [kinds]="faceStreamKinds()"
+          [webrtcUrl]="webrtcUrl()"
+          [html5Controls]="false"
           [minHeight]="'min(72vh, 820px)'"
           [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
           [hostBg]="'#000'"
@@ -72,6 +89,7 @@
           [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
           [wsCanvasClass]="'w-full h-full object-contain'"
           (framesTick)="onStreamFrames($event)"
+          (webrtcError)="onWebrtcError($event)"
         >
           @if (browserIngestFeedId(); as feedId) {
             <div media-player-browser-ingest class="px-2 py-2 border-b border-white/10">
@@ -147,10 +165,10 @@
               class="text-xs font-mono px-2 py-0.5 rounded-full"
               style="background: rgba(6,182,212,0.1); color: var(--accent-cyan);"
             >
-              {{ 'FACE_MONITOR.EVENT_COUNT' | translate: { count: faceEvents().length } }}
+              {{ 'FACE_MONITOR.EVENT_COUNT' | translate: { count: filteredFaceEvents().length } }}
             </span>
             <!-- Clear button -->
-            @if (faceEvents().length > 0) {
+            @if (filteredFaceEvents().length > 0) {
               <button
                 mat-icon-button
                 class="!w-7 !h-7 hover:!bg-white/5"
@@ -163,23 +181,39 @@
           </div>
         </div>
 
+        <div class="px-3 py-2 border-b border-gray-800 flex items-center justify-between">
+          <mat-button-toggle-group
+            class="!rounded-lg !h-8 !scale-95 origin-left"
+            [value]="eventFilter()"
+            (change)="eventFilter.set($event.value)"
+          >
+            <mat-button-toggle value="all">ทั้งหมด</mat-button-toggle>
+            <mat-button-toggle value="known">คนรู้จัก</mat-button-toggle>
+            <mat-button-toggle value="unknown">คนแปลกหน้า</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+
         <div class="flex-1 overflow-y-auto max-h-[60vh] p-2 space-y-2 layout-scrollbar">
-          @for (evt of faceEvents(); track evt.id) {
+          @for (evt of filteredFaceEvents(); track evt.id) {
             <div
               class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors"
-              [style.background]="evt.known ? 'rgba(34,197,94,0.05)' : 'rgba(239,68,68,0.05)'"
-              [style.border]="'1px solid ' + (evt.known ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)')"
+              [style.background]="evt.known ? 'rgba(16,185,129,0.05)' : 'rgba(239,68,68,0.05)'"
+              [style.border]="'1px solid ' + (evt.known ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)')"
             >
-              <div
-                class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                [style.background]="evt.known ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)'"
-              >
-                <mat-icon class="!text-lg" [style.color]="evt.known ? 'var(--accent-green)' : 'var(--accent-red)'">
-                  {{ evt.known ? 'check_circle' : 'warning' }}
-                </mat-icon>
-              </div>
+              @if (evt.snapshot_url) {
+                <img [src]="evt.snapshot_url" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 bg-black" [style.border]="'1px solid ' + (evt.known ? 'var(--accent-green)' : 'var(--accent-red)')" />
+              } @else {
+                <div
+                  class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                  [style.background]="evt.known ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'"
+                >
+                  <mat-icon class="!text-xl" [style.color]="evt.known ? 'var(--accent-green)' : 'var(--accent-red)'">
+                    {{ evt.known ? 'check_circle' : 'warning' }}
+                  </mat-icon>
+                </div>
+              }
               <div class="flex-1 min-w-0">
-                <p class="text-sm font-medium truncate" style="color: var(--text-primary);">
+                <p class="text-sm font-medium truncate" [style.color]="evt.known ? 'var(--accent-green)' : 'var(--accent-red)'">
                   {{ evt.known ? evt.name : ('FACE_MONITOR.UNKNOWN_PERSON' | translate) }}
                 </p>
                 <p class="text-xs" style="color: var(--text-muted);">
