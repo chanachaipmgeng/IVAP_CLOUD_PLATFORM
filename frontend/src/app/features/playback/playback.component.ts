@@ -13,12 +13,13 @@ import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
-import { MatListModule } from '@angular/material/list';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
@@ -39,6 +40,38 @@ import { PlaybackShortcutsDialogComponent } from './playback-shortcuts-dialog.co
 import { AIStudioService } from '../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../core/models';
 
+/** Max calendar span for one list request (matches API limit strategy). */
+const PLAYBACK_MAX_RANGE_DAYS = 31;
+const PLAYBACK_FETCH_LIMIT = 500;
+
+type DateRangePreset = '7' | '30' | 'this_month' | 'last_month' | 'custom';
+type SourceFilter = 'all' | 'event' | 'filesystem';
+
+function startOfDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+}
+
+function endOfDayExclusive(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0);
+}
+
+function addDays(d: Date, days: number): Date {
+  const x = new Date(d);
+  x.setDate(x.getDate() + days);
+  return x;
+}
+
+function dayKeyFromChunk(chunk: RecordingChunk): string {
+  const raw = chunk.created_at ?? chunk.start_time;
+  if (!raw) return 'unknown';
+  const t = new Date(raw);
+  if (!Number.isFinite(t.getTime())) return String(raw).slice(0, 10);
+  const y = t.getFullYear();
+  const m = String(t.getMonth() + 1).padStart(2, '0');
+  const day = String(t.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 @Component({
   selector: 'app-playback',
   standalone: true,
@@ -48,12 +81,13 @@ import { DatasetResponse } from '../../core/models';
     MatCardModule,
     MatIconModule,
     MatButtonModule,
+    MatButtonToggleModule,
     MatSelectModule,
     MatDatepickerModule,
     MatNativeDateModule,
-    MatListModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    MatProgressBarModule,
     MatPaginatorModule,
     MatTooltipModule,
     RouterLink,
@@ -64,16 +98,33 @@ import { DatasetResponse } from '../../core/models';
   templateUrl: './playback.component.html',
   styles: [
     `
-      .chunk-item {
+      .clip-card {
         cursor: pointer;
-        transition: all 0.2s;
+        transition:
+          background 0.2s,
+          border-color 0.2s,
+          transform 0.15s;
+        border: 1px solid transparent;
       }
-      .chunk-item:hover {
-        background: rgba(59, 130, 246, 0.1);
+      .clip-card:hover {
+        background: rgba(6, 182, 212, 0.08);
+        border-color: rgba(6, 182, 212, 0.25);
       }
-      .chunk-item.active {
-        background: rgba(59, 130, 246, 0.2);
-        border-left: 3px solid var(--accent-blue);
+      .clip-card.active {
+        background: rgba(6, 182, 212, 0.14);
+        border-color: rgba(6, 182, 212, 0.45);
+        box-shadow: inset 3px 0 0 var(--accent-cyan);
+      }
+      .day-group-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        backdrop-filter: blur(8px);
+      }
+      .preset-toggle ::ng-deep .mat-button-toggle-label-content {
+        line-height: 28px;
+        padding: 0 10px;
+        font-size: 12px;
       }
     `,
   ],
@@ -82,8 +133,8 @@ export class PlaybackComponent implements OnInit {
   @ViewChild('videoSurface') videoSurface?: MediaPlayerComponent;
 
   readonly playbackStreamKinds = [MediaStreamKind.Html5Recording];
-  readonly defaultRecordingsPageSize = 25;
-  recordingsPageSize = signal(25);
+  readonly defaultListPageSize = 20;
+  readonly maxRangeDays = PLAYBACK_MAX_RANGE_DAYS;
 
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -97,9 +148,11 @@ export class PlaybackComponent implements OnInit {
   private dialog = inject(MatDialog);
 
   cameras = signal<CameraResponse[]>([]);
+  /** Raw items from API (newest first, up to PLAYBACK_FETCH_LIMIT). */
   chunks = signal<RecordingChunk[]>([]);
   recordingsTotal = signal(0);
-  recordingsSkip = signal(0);
+  listPageIndex = signal(0);
+  listPageSize = signal(this.defaultListPageSize);
   loading = signal(false);
   recordingsLoadError = signal(false);
   videoError = signal(false);
@@ -107,10 +160,8 @@ export class PlaybackComponent implements OnInit {
   playbackCurrentSec = signal(0);
   playbackDurationSec = signal(0);
   seekDragging = signal(false);
-  /** CSS linear-gradient under the seek bar (event density for current clip window). */
   heatmapGradient = signal('transparent');
 
-  /** Hover preview on seek bar (JPEG data URL + fixed position). */
   seekPreview = signal<{
     visible: boolean;
     left: number;
@@ -121,14 +172,24 @@ export class PlaybackComponent implements OnInit {
   private seekPreviewGen = 0;
   private seekPreviewTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** true เมื่อ auto-play next clip ถูก enable */
   autoPlayNext = signal(true);
-
-  /** Playback speed rate */
   playbackSpeed = signal(1);
   readonly speedOptions = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 
   selectedChunk = signal<RecordingChunk | null>(null);
+
+  filterForm = this.fb.group({
+    cameraId: [''],
+    dateRange: ['30' as DateRangePreset],
+    startDate: [null as Date | null],
+    endDate: [null as Date | null],
+    sourceFilter: ['all' as SourceFilter],
+    searchQuery: [''],
+  });
+
+  get isCustomDateRange(): boolean {
+    return this.filterForm.value.dateRange === 'custom';
+  }
 
   selectedCameraName = computed(() => {
     const cameraId = this.filterForm.value.cameraId;
@@ -136,61 +197,131 @@ export class PlaybackComponent implements OnInit {
     return this.cameras().find((c) => c.id === cameraId)?.name ?? 'Camera';
   });
 
-  /** URL สำหรับ <video> — ใช้ logic เดียวกับหน้า events (proxy / same-origin) */
   resolvedVideoUrl = computed(() => {
     const chunk = this.selectedChunk();
     if (!chunk?.path) return null;
     return resolveApiMediaUrl(chunk.path);
   });
 
-  /** index ของ selectedChunk ใน chunks list (ใช้สำหรับ prev/next nav) */
+  rangeBounds = computed(() => this.resolveRangeBounds());
+
+  rangeSummaryLabel = computed(() => {
+    const b = this.rangeBounds();
+    if (!b) return '';
+    const s = this.datePipe.transform(b.start, 'd MMM y');
+    const e = this.datePipe.transform(addDays(b.end, -1), 'd MMM y');
+    return s === e ? (s ?? '') : `${s} – ${e}`;
+  });
+
+  filteredChunks = computed(() => {
+    let items = [...this.chunks()];
+    const src = this.filterForm.value.sourceFilter;
+    if (src && src !== 'all') {
+      items = items.filter((c) => c.source === src);
+    }
+    const q = (this.filterForm.value.searchQuery ?? '').trim().toLowerCase();
+    if (q) {
+      items = items.filter((c) => {
+        const parts = [
+          c.filename,
+          c.event_type,
+          c.start_time,
+          c.created_at,
+          c.source,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return parts.includes(q);
+      });
+    }
+    return items;
+  });
+
+  listTruncated = computed(
+    () => this.recordingsTotal() > this.chunks().length && this.chunks().length >= PLAYBACK_FETCH_LIMIT,
+  );
+
+  filteredTotal = computed(() => this.filteredChunks().length);
+
+  pagedChunks = computed(() => {
+    const list = this.filteredChunks();
+    const skip = this.listPageIndex() * this.listPageSize();
+    return list.slice(skip, skip + this.listPageSize());
+  });
+
+  /** Day groups for the current results page (sticky headers). */
+  groupedPagedChunks = computed(() => {
+    const groups: { dayKey: string; items: RecordingChunk[] }[] = [];
+    const map = new Map<string, RecordingChunk[]>();
+    for (const c of this.pagedChunks()) {
+      const key = dayKeyFromChunk(c);
+      map.set(key, [...(map.get(key) ?? []), c]);
+    }
+    for (const [dayKey, items] of map) {
+      groups.push({ dayKey, items });
+    }
+    groups.sort((a, b) => b.dayKey.localeCompare(a.dayKey));
+    return groups;
+  });
+
   currentChunkIndex = computed(() => {
     const cur = this.selectedChunk();
     if (!cur) return -1;
-    return this.chunks().findIndex((c) => c.path === cur.path);
+    return this.filteredChunks().findIndex((c) => c.path === cur.path);
   });
 
-  /** มี clip ถัดไปหรือไม่ */
   hasNextChunk = computed(() => {
     const idx = this.currentChunkIndex();
-    return idx >= 0 && idx < this.chunks().length - 1;
+    return idx >= 0 && idx < this.filteredChunks().length - 1;
   });
 
-  /** มี clip ก่อนหน้าหรือไม่ */
   hasPrevChunk = computed(() => this.currentChunkIndex() > 0);
 
-  /** Query ไปหน้า events ให้ตรงกับช่วงวันที่ในปฏิทินเครื่อง */
   eventsQueryParams = computed(() => {
-    const date = this.filterForm.value.date as Date | null | undefined;
+    const b = this.rangeBounds();
     const cam = this.filterForm.value.cameraId;
-    if (!date || !cam) return null;
-    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
-    const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 0, 0, 0, 0);
+    if (!b || !cam) return null;
     return {
       camera_id: cam,
-      start_date: start.toISOString(),
-      end_date: end.toISOString(),
+      start_date: b.start.toISOString(),
+      end_date: b.end.toISOString(),
     };
   });
 
-  filterForm = this.fb.group({
-    cameraId: [''],
-    date: [new Date()],
-  });
-
   ngOnInit(): void {
+    const today = new Date();
+    this.filterForm.patchValue(
+      {
+        endDate: today,
+        startDate: addDays(today, -29),
+      },
+      { emitEvent: false },
+    );
+
     const companyId = this.tokenService.getCompanyId() ?? undefined;
     this.cameraService.list(companyId).subscribe({
       next: (cams) => {
         this.cameras.set(cams);
         if (cams.length > 0) {
           this.filterForm.patchValue({ cameraId: cams[0].id }, { emitEvent: false });
-          this.recordingsSkip.set(0);
           this.loadRecordings();
         }
       },
       error: () => this.toastr.error(this.translate.instant('TOAST.CAMERA_LOAD_FAIL')),
     });
+
+    const resetListPage = () => this.listPageIndex.set(0);
+
+    this.filterForm
+      .get('searchQuery')!
+      .valueChanges.pipe(debounceTime(200), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => resetListPage());
+
+    this.filterForm
+      .get('sourceFilter')!
+      .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => resetListPage());
 
     this.filterForm.valueChanges
       .pipe(
@@ -198,34 +329,87 @@ export class PlaybackComponent implements OnInit {
         distinctUntilChanged(
           (a, b) =>
             a.cameraId === b.cameraId &&
-            a.date?.toDateString() === b.date?.toDateString(),
+            a.dateRange === b.dateRange &&
+            a.startDate?.toDateString() === b.startDate?.toDateString() &&
+            a.endDate?.toDateString() === b.endDate?.toDateString(),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
-        this.recordingsSkip.set(0);
-        this.recordingsPageSize.set(this.defaultRecordingsPageSize);
+        const preset = this.filterForm.value.dateRange;
+        if (preset && preset !== 'custom') {
+          this.syncPresetDates(preset as DateRangePreset);
+        }
+        resetListPage();
         this.loadRecordings();
       });
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Keyboard Shortcuts
-  // ─────────────────────────────────────────────────────────────────────────
+  onPresetChange(preset: DateRangePreset): void {
+    this.filterForm.patchValue({ dateRange: preset });
+    if (preset !== 'custom') {
+      this.syncPresetDates(preset);
+    }
+  }
 
-  /**
-   * Global keyboard shortcuts สำหรับ Playback:
-   * - **Space** — play / pause
-   * - **← / →** — skip -10s / +10s
-   * - **F** — toggle fullscreen
-   * - **M** — toggle mute
-   * - **N** — play next clip
-   * - **P** — play previous clip
-   */
+  private syncPresetDates(preset: DateRangePreset): void {
+    const b = this.resolveRangeBoundsForPreset(preset);
+    if (!b) return;
+    this.filterForm.patchValue(
+      { startDate: b.start, endDate: addDays(b.end, -1) },
+      { emitEvent: false },
+    );
+  }
+
+  private resolveRangeBoundsForPreset(
+    preset: DateRangePreset,
+  ): { start: Date; end: Date } | null {
+    const today = new Date();
+    if (preset === '7') {
+      return { start: startOfDay(addDays(today, -6)), end: endOfDayExclusive(today) };
+    }
+    if (preset === '30') {
+      return { start: startOfDay(addDays(today, -29)), end: endOfDayExclusive(today) };
+    }
+    if (preset === 'this_month') {
+      return {
+        start: startOfDay(new Date(today.getFullYear(), today.getMonth(), 1)),
+        end: endOfDayExclusive(today),
+      };
+    }
+    if (preset === 'last_month') {
+      const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const last = new Date(today.getFullYear(), today.getMonth(), 0);
+      return { start: startOfDay(first), end: endOfDayExclusive(last) };
+    }
+    return null;
+  }
+
+  resolveRangeBounds(): { start: Date; end: Date } | null {
+    const preset = this.filterForm.value.dateRange as DateRangePreset | undefined;
+    if (!preset) return null;
+    if (preset !== 'custom') {
+      return this.resolveRangeBoundsForPreset(preset);
+    }
+    const s = this.filterForm.value.startDate as Date | null;
+    const e = this.filterForm.value.endDate as Date | null;
+    if (!s || !e) return null;
+    const start = startOfDay(s);
+    const end = endOfDayExclusive(e);
+    if (end <= start) return null;
+    return { start, end };
+  }
+
+  dayGroupLabel(dayKey: string): string {
+    if (dayKey === 'unknown') return dayKey;
+    const d = new Date(dayKey + 'T12:00:00');
+    if (!Number.isFinite(d.getTime())) return dayKey;
+    return this.datePipe.transform(d, 'fullDate') ?? dayKey;
+  }
+
   @HostListener('document:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
-    // ไม่ intercept เมื่อพิมพ์ใน input/textarea/select
     if (['INPUT', 'TEXTAREA', 'SELECT', 'MAT-SELECT'].includes(target.tagName)) return;
 
     switch (event.key) {
@@ -234,53 +418,52 @@ export class PlaybackComponent implements OnInit {
         event.preventDefault();
         this.togglePlayPause();
         break;
-
       case 'ArrowLeft':
         event.preventDefault();
         this.skipPlaybackSec(-10);
-        this.toastr.info('-10s', '', { timeOut: 800, positionClass: 'toast-bottom-center', toastClass: 'toast-mini' });
+        this.toastr.info('-10s', '', {
+          timeOut: 800,
+          positionClass: 'toast-bottom-center',
+          toastClass: 'toast-mini',
+        });
         break;
-
       case 'ArrowRight':
         event.preventDefault();
         this.skipPlaybackSec(10);
-        this.toastr.info('+10s', '', { timeOut: 800, positionClass: 'toast-bottom-center', toastClass: 'toast-mini' });
+        this.toastr.info('+10s', '', {
+          timeOut: 800,
+          positionClass: 'toast-bottom-center',
+          toastClass: 'toast-mini',
+        });
         break;
-
       case 'f':
       case 'F':
         event.preventDefault();
         this.toggleFullscreen();
         break;
-
       case 'm':
       case 'M':
         event.preventDefault();
         this.toggleMute();
         break;
-
       case 'n':
       case 'N':
         event.preventDefault();
         this.playNextChunk();
         break;
-
       case 'p':
       case 'P':
         event.preventDefault();
         this.playPrevChunk();
         break;
-
       case '[':
         event.preventDefault();
         this.cycleSpeed(-1);
         break;
-
       case ']':
         event.preventDefault();
         this.cycleSpeed(1);
         break;
-
       case '?':
         event.preventDefault();
         this.openShortcutsDialog();
@@ -296,18 +479,11 @@ export class PlaybackComponent implements OnInit {
     });
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Playback Controls
-  // ─────────────────────────────────────────────────────────────────────────
-
   togglePlayPause(): void {
     const v = this.videoEl();
     if (!v) return;
-    if (v.paused) {
-      v.play();
-    } else {
-      v.pause();
-    }
+    if (v.paused) v.play();
+    else v.pause();
   }
 
   setPlaybackSpeed(rate: number): void {
@@ -335,7 +511,6 @@ export class PlaybackComponent implements OnInit {
     const parent = v.closest('.video-wrapper') ?? v;
     if (!document.fullscreenElement) {
       parent.requestFullscreen().catch(() => {
-        // fallback: fullscreen บน video element โดยตรง
         v.requestFullscreen?.().catch(() => {});
       });
     } else {
@@ -343,27 +518,21 @@ export class PlaybackComponent implements OnInit {
     }
   }
 
-  /** เล่น clip ถัดไปในรายการ */
   playNextChunk(): void {
     const idx = this.currentChunkIndex();
-    const list = this.chunks();
+    const list = this.filteredChunks();
     if (idx >= 0 && idx < list.length - 1) {
       this.selectChunk(list[idx + 1]);
     }
   }
 
-  /** เล่น clip ก่อนหน้าในรายการ */
   playPrevChunk(): void {
     const idx = this.currentChunkIndex();
-    const list = this.chunks();
+    const list = this.filteredChunks();
     if (idx > 0) {
       this.selectChunk(list[idx - 1]);
     }
   }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // Auto-play Next
-  // ─────────────────────────────────────────────────────────────────────────
 
   onVideoEnded(): void {
     if (this.autoPlayNext() && this.hasNextChunk()) {
@@ -375,23 +544,26 @@ export class PlaybackComponent implements OnInit {
     this.autoPlayNext.update((v) => !v);
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Data Loading
-  // ─────────────────────────────────────────────────────────────────────────
-
   loadRecordings(): void {
     const vals = this.filterForm.value;
-    if (!vals.cameraId || !vals.date) {
+    if (!vals.cameraId) {
       this.chunks.set([]);
       this.recordingsTotal.set(0);
       return;
     }
 
+    const bounds = this.resolveRangeBounds();
+    if (!bounds) return;
+
+    const spanDays =
+      (bounds.end.getTime() - bounds.start.getTime()) / (24 * 60 * 60 * 1000);
+    if (spanDays > PLAYBACK_MAX_RANGE_DAYS) {
+      this.toastr.warning(this.translate.instant('PLAYBACK.RANGE_TOO_LONG', { max: PLAYBACK_MAX_RANGE_DAYS }));
+      return;
+    }
+
     const companyId = this.tokenService.getCompanyId() ?? undefined;
-    const dateStr = this.datePipe.transform(vals.date, 'yyyy-MM-dd')!;
-    const d = vals.date as Date;
-    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
-    const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0);
+    const dateStr = this.datePipe.transform(bounds.start, 'yyyy-MM-dd')!;
 
     this.loading.set(true);
     this.recordingsLoadError.set(false);
@@ -402,22 +574,23 @@ export class PlaybackComponent implements OnInit {
 
     this.cameraService
       .getRecordings(vals.cameraId, dateStr, companyId, {
-        startDateISO: start.toISOString(),
-        endDateISO: end.toISOString(),
-        skip: this.recordingsSkip(),
-        limit: this.recordingsPageSize(),
+        startDateISO: bounds.start.toISOString(),
+        endDateISO: bounds.end.toISOString(),
+        skip: 0,
+        limit: PLAYBACK_FETCH_LIMIT,
       })
       .subscribe({
         next: (res) => {
           this.chunks.set(res.items);
           this.recordingsTotal.set(res.total);
           this.loading.set(false);
-          if (!res.items.length) {
+          const visible = this.filteredChunks();
+          if (!visible.length) {
             this.selectedChunk.set(null);
             return;
           }
-          const match = preservePath ? res.items.find((i) => i.path === preservePath) : undefined;
-          this.selectedChunk.set(match ?? res.items[0]);
+          const match = preservePath ? visible.find((i) => i.path === preservePath) : undefined;
+          this.selectedChunk.set(match ?? visible[0]);
         },
         error: () => {
           this.toastr.error(this.translate.instant('TOAST.RECORDING_LOAD_FAIL'));
@@ -430,19 +603,13 @@ export class PlaybackComponent implements OnInit {
       });
   }
 
-  onRecordingsPage(ev: PageEvent): void {
-    if (ev.pageSize !== this.recordingsPageSize()) {
-      this.recordingsPageSize.set(ev.pageSize);
-      this.recordingsSkip.set(0);
+  onListPage(ev: PageEvent): void {
+    if (ev.pageSize !== this.listPageSize()) {
+      this.listPageSize.set(ev.pageSize);
+      this.listPageIndex.set(0);
     } else {
-      this.recordingsSkip.set(ev.pageIndex * ev.pageSize);
+      this.listPageIndex.set(ev.pageIndex);
     }
-    this.loadRecordings();
-  }
-
-  recordingsPageIndex(): number {
-    const ps = this.recordingsPageSize();
-    return ps ? Math.floor(this.recordingsSkip() / ps) : 0;
   }
 
   isChunkSelected(chunk: RecordingChunk): boolean {
@@ -459,10 +626,6 @@ export class PlaybackComponent implements OnInit {
     this.playbackDurationSec.set(0);
     this.heatmapGradient.set('transparent');
   }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // Video Events
-  // ─────────────────────────────────────────────────────────────────────────
 
   onVideoLoadStart(): void {
     this.videoLoading.set(true);
@@ -482,12 +645,6 @@ export class PlaybackComponent implements OnInit {
     return this.videoSurface?.nativeVideo() ?? null;
   }
 
-  /**
-   * Phase 2.6 — Save the **current frame** of the playback video as a
-   * training image. Captures via off-screen canvas → Blob → multipart upload
-   * to the dataset's ``/images`` endpoint. Requires the video element to be
-   * paused / available so ``drawImage`` has valid bitmap data.
-   */
   saveCurrentFrameToDataset(): void {
     const v = this.videoEl();
     if (!v || v.videoWidth === 0 || v.videoHeight === 0) {
@@ -510,17 +667,12 @@ export class PlaybackComponent implements OnInit {
         this.toastr.error(this.translate.instant('PLAYBACK.SAVE_FRAME_FAIL'));
         return;
       }
-      // Frame is a client-side Blob — we can't reuse the shared dataset dialog
-      // (which posts a server-side path). Instead open a tiny picker (reuse
-      // the list-datasets call) and then ``uploadImages`` directly.
       this.studio.listDatasets().subscribe({
         next: (rows: DatasetResponse[]) => {
           if (rows.length === 0) {
             this.toastr.warning(this.translate.instant('PLAYBACK.SAVE_FRAME_NO_DATASET'));
             return;
           }
-          // For now: upload to the first dataset and toast — keep this UX
-          // simple. A proper picker dialog can be wired up in Phase 4.
           const file = new File([blob], `playback_${Date.now()}.jpg`, { type: 'image/jpeg' });
           this.studio.uploadImages(rows[0].id, [file]).subscribe({
             next: () =>
@@ -552,13 +704,11 @@ export class PlaybackComponent implements OnInit {
     this._loadSeekHeatmap();
   }
 
-  /** Map same-day events into seek-bar buckets for the current clip duration. */
   private _loadSeekHeatmap(): void {
     const chunk = this.selectedChunk();
     const camId = this.filterForm.value.cameraId;
-    const dateVal = this.filterForm.value.date as Date | null | undefined;
     const dur = this.playbackDurationSec();
-    if (!chunk || !camId || !dateVal || !Number.isFinite(dur) || dur < 1) {
+    if (!chunk || !camId || !Number.isFinite(dur) || dur < 1) {
       this.heatmapGradient.set('transparent');
       return;
     }
@@ -568,8 +718,9 @@ export class PlaybackComponent implements OnInit {
       return;
     }
     const clipEndMs = clipStartMs + dur * 1000;
-    const start = new Date(dateVal.getFullYear(), dateVal.getMonth(), dateVal.getDate(), 0, 0, 0, 0);
-    const end = new Date(dateVal.getFullYear(), dateVal.getMonth(), dateVal.getDate() + 1, 0, 0, 0, 0);
+    const clipDay = new Date(clipStartMs);
+    const start = startOfDay(clipDay);
+    const end = endOfDayExclusive(clipDay);
 
     this.eventService
       .list({
@@ -682,9 +833,7 @@ export class PlaybackComponent implements OnInit {
         const ctx = canvas.getContext('2d');
         if (ctx && vw > 0) ctx.drawImage(v, 0, 0, w, h);
         const src = canvas.toDataURL('image/jpeg', 0.72);
-        this.seekPreview.update((s) =>
-          gen === this.seekPreviewGen ? { ...s, src } : s,
-        );
+        this.seekPreview.update((s) => (gen === this.seekPreviewGen ? { ...s, src } : s));
       } finally {
         v.currentTime = restore;
         if (!wasPaused) void v.play().catch(() => {});
@@ -716,5 +865,12 @@ export class PlaybackComponent implements OnInit {
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+
+  clipTimeLabel(chunk: RecordingChunk): string {
+    if (chunk.created_at) {
+      return this.datePipe.transform(chunk.created_at, 'medium') ?? chunk.created_at;
+    }
+    return chunk.start_time ?? '—';
   }
 }
