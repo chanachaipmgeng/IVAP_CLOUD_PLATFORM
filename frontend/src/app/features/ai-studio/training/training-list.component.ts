@@ -13,6 +13,8 @@ import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { TrainingJobResponse } from '../../../core/models';
 import { TrainingCreateDialogComponent } from './training-create-dialog.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-training-list',
@@ -26,6 +28,8 @@ import { TrainingCreateDialogComponent } from './training-create-dialog.componen
     MatProgressBarModule,
     MatTooltipModule,
     DatePipe,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './training-list.component.html',
 })
@@ -37,21 +41,29 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   private pollInterval: ReturnType<typeof setInterval> | null = null;
 
   jobs = signal<TrainingJobResponse[]>([]);
+  loadingInitial = signal(true);
   displayedColumns = ['base_model', 'status', 'progress', 'metrics', 'created_at', 'actions'];
 
   ngOnInit(): void {
-    this.loadJobs();
-    this.pollInterval = setInterval(() => this.loadJobs(), 5000);
+    this.loadJobs(true);
+    this.pollInterval = setInterval(() => this.loadJobs(false), 5000);
   }
 
   ngOnDestroy(): void {
     if (this.pollInterval) clearInterval(this.pollInterval);
   }
 
-  loadJobs(): void {
+  loadJobs(showLoading = false): void {
+    if (showLoading) this.loadingInitial.set(true);
     this.studioService.listTrainingJobs().subscribe({
-      next: (data) => this.jobs.set(data),
-      error: (err: any) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
+      next: (data) => {
+        this.jobs.set(data);
+        this.loadingInitial.set(false);
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.loadingInitial.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 

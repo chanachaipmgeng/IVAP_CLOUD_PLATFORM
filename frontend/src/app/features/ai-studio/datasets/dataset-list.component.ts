@@ -15,6 +15,8 @@ import { DatasetCreateDialogComponent } from './dataset-create-dialog.component'
 import { DatasetUploadDialogComponent } from './dataset-upload-dialog.component';
 import { DatasetZipUploadDialogComponent } from './dataset-zip-upload-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-dataset-list',
@@ -27,6 +29,8 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/compo
     MatIconModule,
     MatTooltipModule,
     DatePipe,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './dataset-list.component.html',
 })
@@ -37,14 +41,24 @@ export class DatasetListComponent implements OnInit {
   private translate = inject(TranslateService);
 
   datasets = signal<DatasetResponse[]>([]);
+  loading = signal(true);
   displayedColumns = ['name', 'category', 'image_count', 'status', 'created_at', 'actions'];
 
-  ngOnInit(): void { this.loadDatasets(); }
+  ngOnInit(): void {
+    this.loadDatasets();
+  }
 
   loadDatasets(): void {
+    this.loading.set(true);
     this.studioService.listDatasets().subscribe({
-      next: (data) => this.datasets.set(data),
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
+      next: (data) => {
+        this.datasets.set(data);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 

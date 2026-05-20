@@ -96,6 +96,8 @@
     "TOOLTIP_ZIP": "Upload YOLO ZIP — data.yaml plus train / valid / test with images and labels",
     "TOOLTIP_DELETE": "Delete dataset",
     "EMPTY": "No datasets yet. Create one, then upload a ZIP export or images.",
+    "EMPTY_TITLE": "No datasets yet",
+    "EMPTY_SUBTITLE": "Create a dataset, then upload images or a YOLO ZIP export.",
     "TRAINING_TITLE": "Training center",
     "TRAINING_SUBTITLE": "Pick a dataset that already has images or a full YOLO tree. Prepare data on the Datasets page first.",
     "TRAINING_HINT": "Use the same Docker volume for datasets on API and training worker so paths in the database resolve on disk.",
@@ -106,6 +108,8 @@
     "COL_STARTED": "Started",
     "COL_PROGRESS": "Progress",
     "TRAINING_EMPTY": "No training jobs yet. Prepare a dataset (ZIP with labels recommended), then start a job.",
+    "TRAINING_EMPTY_TITLE": "No training jobs yet",
+    "TRAINING_EMPTY_SUBTITLE": "Prepare a labeled dataset, then start a fine-tuning job.",
     "TOOLTIP_CANCEL": "Cancel job",
     "RESUME_BTN": "Resume training",
     "RESUME_HINT": "Continue from last.pt checkpoint (same job). Cancel first if status is still \"running\" but the worker stopped.",
@@ -503,7 +507,14 @@
     "BROWSER_STREAM_HINT": "Set a camera name, then save — you do not need a stream URL. After saving, open the ingest link on a phone or PC while logged in, allow the camera, then start the pipeline.",
     "COPY_INGEST_LINK": "Copy ingest link",
     "INGEST_LINK_COPIED": "Ingest link copied",
-    "PREVIEW_LOADING": "Loading preview…"
+    "PREVIEW_LOADING": "Loading preview…",
+    "COL_CAMERA": "Camera",
+    "COL_STREAM": "Stream",
+    "COL_STATUS_PING": "Status / Ping",
+    "NO_DESCRIPTION": "No description",
+    "TOOLTIP_PING": "Ping camera",
+    "TOOLTIP_PREVIEW": "Stream preview",
+    "TOOLTIP_ROI": "ROI / detection zone"
   },
   "BROWSER_INGEST": {
     "TITLE": "Browser camera feed",
@@ -526,6 +537,10 @@
     "STAT_RUNNING": "{{n}} running",
     "STAT_STOPPED": "{{n}} stopped",
     "STAT_ERROR": "{{n}} error(s)",
+    "WS_LIVE": "Live",
+    "WS_CONNECTING": "Connecting…",
+    "WS_TOOLTIP_LIVE": "Status updates in real time via WebSocket",
+    "WS_TOOLTIP_CONNECTING": "WebSocket not connected — waiting for first event",
     "ERROR": "Error",
     "EMPTY_LIST_TITLE": "No pipelines yet",
     "EMPTY_LIST_DESC": "Create a pipeline to link a camera to an AI model, then start it for live view and the video wall.",
@@ -820,7 +835,12 @@
   },
   "OBSERVABILITY": {
     "TITLE": "Platform observability",
-    "SUBTITLE": "Cross-tenant operational snapshot of recent activity, worker heartbeats, and queue depth."
+    "SUBTITLE": "Cross-tenant operational snapshot of recent activity, worker heartbeats, and queue depth.",
+    "TASK_QUEUE": "Task queue length",
+    "WORKERS": "Workers (heartbeat keys)",
+    "COL_KEY": "Key",
+    "COL_PREVIEW": "Payload preview",
+    "LOAD_FAILED": "Failed to load observability data"
   },
   "PLATFORM_USERS": {
     "TITLE": "All users",
@@ -855,7 +875,21 @@
     "COL_CREATED": "Created",
     "USAGE": "Usage",
     "MANAGE_MEMBERS": "Manage members",
-    "MANAGE_MODELS": "Manage AI models"
+    "MANAGE_MODELS": "Manage AI models",
+    "STAT_TOTAL": "Total companies",
+    "EMPTY_TITLE": "No companies yet",
+    "EMPTY_SUBTITLE": "Create a tenant to onboard cameras, users, and AI models.",
+    "DIALOG_EDIT_TITLE": "Edit company",
+    "DIALOG_NEW_TITLE": "New company",
+    "FIELD_NAME": "Company name",
+    "FIELD_SLUG": "Slug",
+    "FIELD_DESCRIPTION": "Description",
+    "PLACEHOLDER_NAME": "Acme Corp",
+    "PLACEHOLDER_SLUG": "acme-corp",
+    "SAVING": "Saving…",
+    "VIEW_DETAILS": "View details",
+    "MENU_SUSPEND": "Suspend company",
+    "MENU_ACTIVATE": "Activate company"
   },
   "GLOBAL_MODELS": {
     "TITLE": "Global AI Models",
@@ -951,7 +985,9 @@
     "COL_USER": "User",
     "COL_DETAIL": "Detail",
     "VIEW_DETAIL": "View detail",
-    "DETAIL_TITLE": "Audit log entry"
+    "DETAIL_TITLE": "Audit log entry",
+    "EMPTY_TITLE": "No audit entries",
+    "EMPTY_SUBTITLE": "Platform actions will appear here after users change settings, pipelines, or other resources."
   },
   "EVENTS": {
     "TITLE": "Event log",
@@ -1058,7 +1094,19 @@
     "EMPTY_TITLE": "No users in this tenant",
     "EMPTY_SUBTITLE": "Invite teammates and assign roles or enroll faces.",
     "EMPTY_SELECT_COMPANY": "Select a company from Company management (or open Manage members) to list users.",
-    "ENROLL_FACE": "Enroll face"
+    "ENROLL_FACE": "Enroll face",
+    "FACE_ENROLL_TITLE": "Face enrollment",
+    "FACE_ENROLL_TAB_UPLOAD": "Upload photo",
+    "FACE_ENROLL_TAB_CAMERA": "Webcam",
+    "FACE_ENROLL_UPLOAD_HINT": "Click to choose a JPEG, PNG, or WebP image",
+    "FACE_ENROLL_UPLOAD_LIMITS": "Frontal face, good lighting, single person",
+    "FACE_ENROLL_BTN_CAPTURE": "Capture photo",
+    "FACE_ENROLL_BTN_RETAKE": "Retake",
+    "FACE_ENROLL_EXTRACTING": "Extracting face embedding…",
+    "FACE_ENROLL_BTN_FULLPAGE": "Full-page enrollment",
+    "FACE_ENROLL_BTN_SUBMIT": "Save enrollment",
+    "FACE_ENROLL_QUEUED": "Enrollment queued — the worker will process shortly",
+    "FACE_ENROLL_PROCESSING": "Processing"
   },
   "SETTINGS": {
     "TITLE": "Company settings",
@@ -1213,7 +1261,9 @@
     "FACE_CLEARED": "Face enrollment cleared",
     "USER_DEACTIVATED": "User deactivated",
     "COMPANY_SAVED": "Company saved",
-    "MODEL_UPDATED": "Model updated"
+    "MODEL_UPDATED": "Model updated",
+    "COMPANY_SUSPENDED": "Company suspended",
+    "COMPANY_ACTIVATED": "Company activated"
   },
   "JSON_SCHEMA_FORM": {
     "NO_SCHEMA": "No schema declared for this algorithm — using the legacy JSON editor.",
