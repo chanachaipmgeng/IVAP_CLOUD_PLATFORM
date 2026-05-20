@@ -24,6 +24,7 @@ from app.utils.browser_feed import (
     parse_browser_feed_id,
 )
 from app.utils.model_files import is_ai_model_visible_in_ui
+from app.utils.runtime_paths import resolve_writable_dir
 
 
 def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
@@ -254,7 +255,7 @@ async def delete_camera(
         await RedisService(redis).delete_browser_feed_meta(old_feed_id)
 
 
-CAMERA_STREAMS_DIR = os.environ.get("CAMERA_STREAMS_DIR", "/app/camera_streams")
+CAMERA_STREAMS_DIR = resolve_writable_dir("CAMERA_STREAMS_DIR")
 ALLOWED_VIDEO_UPLOAD_EXT = frozenset({".mp4", ".webm", ".mov"})
 _MAX_UPLOAD = int(os.environ.get("MAX_CAMERA_UPLOAD_BYTES", str(500 * 1024 * 1024)))
 

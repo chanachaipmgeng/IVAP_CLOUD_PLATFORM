@@ -38,11 +38,17 @@ def test_kafka_persists_events_follows_broker_flag(monkeypatch):
     from app.services import kafka_broker
 
     monkeypatch.delenv("ENABLE_KAFKA_BROKER", raising=False)
+    ec._kafka_consumer_ready = False
     assert ec._kafka_persists_events() is False
 
     monkeypatch.setenv("ENABLE_KAFKA_BROKER", "1")
+    ec._kafka_consumer_ready = False
+    assert ec._kafka_persists_events() is False
+
+    ec._kafka_consumer_ready = True
     assert ec._kafka_persists_events() is True
 
     monkeypatch.setenv("ENABLE_KAFKA_BROKER", "0")
     assert kafka_broker.is_enabled() is False
+    ec._kafka_consumer_ready = True
     assert ec._kafka_persists_events() is False
