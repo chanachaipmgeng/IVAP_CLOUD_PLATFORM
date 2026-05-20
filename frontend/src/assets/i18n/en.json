@@ -1204,7 +1204,8 @@
     "FILTER_ALL": "All",
     "FILTER_PENDING": "Pending",
     "MARK_READ": "Mark all read",
-    "OPEN_DRAWER": "Open notifications"
+    "OPEN_DRAWER": "Open notifications",
+    "TAP_FOR_DETAIL": "Tap to view event details"
   },
   "ERROR": {
     "GENERIC_TITLE": "Something went wrong",
