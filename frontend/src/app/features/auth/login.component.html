@@ -1,0 +1,100 @@
+<div class="auth-wrapper">
+  <app-auth-feature-panel />
+
+  <div class="form-panel">
+    <app-auth-toolbar />
+
+    <div class="form-container">
+      <div class="status-bar">
+        <div class="flex items-center gap-2">
+          <div class="status-dot" aria-hidden="true"></div>
+          <span class="text-xs font-medium" style="color: var(--accent-green);">{{ 'AUTH.SYSTEM_ONLINE' | translate }}</span>
+        </div>
+        <span class="text-xs font-mono" style="color: var(--text-muted);">{{ currentTime() }}</span>
+      </div>
+
+      <div class="logo-section">
+        <div class="logo-mark">
+          <mat-icon style="color: white; font-size: 28px; width: 28px; height: 28px;" aria-hidden="true">visibility</mat-icon>
+        </div>
+        <h1 class="page-title tracking-widest">IVAP VISION</h1>
+        <p class="page-subtitle tracking-wide">{{ 'AUTH.PLATFORM_TAG' | translate }}</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="auth-form" novalidate>
+        <div class="field-wrapper">
+          <label for="login-email" class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+            {{ 'AUTH.EMAIL_LABEL' | translate }}
+          </label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix style="color: var(--accent-cyan);" aria-hidden="true">person_outline</mat-icon>
+            <input id="login-email" matInput formControlName="email" type="email" [placeholder]="'AUTH.EMAIL_PLACEHOLDER' | translate" autocomplete="email" />
+            @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+              <mat-error>{{ 'AUTH.EMAIL_INVALID' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="field-wrapper">
+          <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+            {{ 'AUTH.PASSWORD_LABEL' | translate }}
+          </label>
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix style="color: var(--accent-cyan);" aria-hidden="true">lock_outline</mat-icon>
+            <input id="login-password" matInput formControlName="password" [type]="hidePassword() ? 'password' : 'text'" [placeholder]="'AUTH.PASSWORD_PLACEHOLDER' | translate" autocomplete="current-password" />
+            <button mat-icon-button matSuffix type="button" (click)="hidePassword.set(!hidePassword())" tabindex="-1" [attr.aria-label]="(hidePassword() ? 'AUTH.PASSWORD_SHOW' : 'AUTH.PASSWORD_HIDE') | translate">
+              <mat-icon style="color: var(--text-muted); font-size: 18px;" aria-hidden="true">{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            @if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
+              <mat-error>{{ 'AUTH.PASSWORD_MIN' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="auth-links">
+          <mat-checkbox formControlName="remember" class="!text-xs">
+            <span class="text-xs" style="color: var(--text-secondary);">{{ 'AUTH.REMEMBER' | translate }}</span>
+          </mat-checkbox>
+          <a routerLink="/forgot-password" class="auth-link">{{ 'AUTH.FORGOT_PASSWORD' | translate }}</a>
+        </div>
+
+        <button mat-flat-button type="submit" [disabled]="loading() || form.invalid" class="submit-btn" [attr.aria-busy]="loading() ? 'true' : null">
+          @if (loading()) {
+            <div class="flex items-center justify-center gap-3">
+              <div class="spinner" aria-hidden="true"></div>
+              <span>{{ 'AUTH.AUTHENTICATING' | translate }}</span>
+            </div>
+          } @else {
+            <div class="flex items-center justify-center gap-2">
+              <mat-icon style="font-size: 18px; width: 18px; height: 18px;" aria-hidden="true">login</mat-icon>
+              <span>{{ 'AUTH.ACCESS_SYSTEM' | translate }}</span>
+            </div>
+          }
+        </button>
+      </form>
+
+      <p class="text-center text-xs mt-5" style="color: var(--text-muted);">
+        {{ 'AUTH.NO_ACCOUNT' | translate }}
+        <a routerLink="/register" class="auth-link ml-1">{{ 'AUTH.REQUEST_ACCESS' | translate }}</a>
+      </p>
+
+      <div class="login-footer">
+        <p class="text-xs" style="color: var(--text-muted);">{{ 'AUTH.FOOTER_SECURE' | translate }}</p>
+        <div class="security-badges">
+          <div class="badge">
+            <mat-icon style="color: var(--accent-cyan); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">verified_user</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'AUTH.BADGE_JWT' | translate }}</span>
+          </div>
+          <div class="badge">
+            <mat-icon style="color: var(--accent-purple); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">enhanced_encryption</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'AUTH.BADGE_ENCRYPTED' | translate }}</span>
+          </div>
+          <div class="badge">
+            <mat-icon style="color: var(--accent-green); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">shield</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'AUTH.BADGE_RBAC' | translate }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
