@@ -20,6 +20,9 @@ EVENTS_DLQ_KEY = "ai_vision:events_dlq"
 EVENTS_DLQ_DEAD_KEY = "ai_vision:events_dlq_dead"
 INGEST_DEDUPE_PREFIX = "ai_vision:event_ingest:"
 INGEST_DEDUPE_TTL_SECONDS = 86400
+INGEST_INFLIGHT_TTL_SECONDS = 300
+INGEST_STATUS_PROCESSING = b"processing"
+INGEST_STATUS_DONE = b"done"
 MAX_DLQ_ATTEMPTS = 10
 
 
@@ -27,23 +30,89 @@ def _dlq_envelope(raw_payload: str, fail_count: int) -> str:
     return json.dumps({"raw": raw_payload, "n": fail_count}, separators=(",", ":"))
 
 
-async def _claim_ingest_slot(
+def _ingest_dedupe_key(ingest_id: str) -> str:
+    return f"{INGEST_DEDUPE_PREFIX}{ingest_id}"
+
+
+def _ingest_status_is_done(value: bytes | str | None) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, bytes):
+        return value in (INGEST_STATUS_DONE, b"1")
+    return value in ("done", "1")
+
+
+async def _release_ingest_slot(
+    redis_client: aioredis.Redis | None,
+    ingest_id: str | None,
+) -> None:
+    if not ingest_id or redis_client is None:
+        return
+    try:
+        await redis_client.delete(_ingest_dedupe_key(str(ingest_id)))
+    except Exception:
+        logger.exception("Failed to release ingest dedupe slot for ingest_id=%s", ingest_id)
+
+
+async def _mark_ingest_complete(
+    redis_client: aioredis.Redis | None,
+    ingest_id: str | None,
+) -> None:
+    if not ingest_id or redis_client is None:
+        return
+    try:
+        await redis_client.set(
+            _ingest_dedupe_key(str(ingest_id)),
+            INGEST_STATUS_DONE,
+            ex=INGEST_DEDUPE_TTL_SECONDS,
+        )
+    except Exception:
+        logger.exception("Failed to mark ingest complete for ingest_id=%s", ingest_id)
+
+
+async def _prepare_ingest_persist(
     redis_client: aioredis.Redis | None,
     event_data: dict[str, Any],
+    *,
+    skip_dedupe: bool = False,
 ) -> bool:
-    """Return True when this consumer should persist/notify (first writer wins)."""
+    """Return True when this consumer should persist/notify.
+
+    Dedupe keys use ``processing`` while in-flight and ``done`` after a successful
+    commit so DLQ retries and the peer consumer can recover when the first writer
+    fails. Only skip when the key is already ``done`` (or legacy ``1``).
+    """
     ingest_id = event_data.get("ingest_id")
-    if not ingest_id or redis_client is None:
+    if skip_dedupe or not ingest_id or redis_client is None:
         return True
-    key = f"{INGEST_DEDUPE_PREFIX}{ingest_id}"
+
+    key = _ingest_dedupe_key(str(ingest_id))
     try:
         claimed = await redis_client.set(
             key,
-            b"1",
+            INGEST_STATUS_PROCESSING,
             nx=True,
-            ex=INGEST_DEDUPE_TTL_SECONDS,
+            ex=INGEST_INFLIGHT_TTL_SECONDS,
         )
-        return bool(claimed)
+        if claimed:
+            return True
+
+        for _ in range(20):
+            value = await redis_client.get(key)
+            if _ingest_status_is_done(value):
+                return False
+            if value is None:
+                if await redis_client.set(
+                    key,
+                    INGEST_STATUS_PROCESSING,
+                    nx=True,
+                    ex=INGEST_INFLIGHT_TTL_SECONDS,
+                ):
+                    return True
+                continue
+            await asyncio.sleep(0.05)
+
+        return True
     except Exception:
         logger.exception("Ingest dedupe check failed for ingest_id=%s", ingest_id)
         return True
@@ -59,6 +128,8 @@ async def _push_dlq(redis_client: aioredis.Redis, raw_payload: str, fail_count: 
 async def _try_persist_and_notify(
     payload_str: str,
     redis_client: aioredis.Redis | None = None,
+    *,
+    skip_dedupe: bool = False,
 ) -> Literal["skip", "ok", "fail"]:
     """Parse Redis payload, persist + notify. ``fail`` = DB persist ล้มเหลว (ควร DLQ)."""
     try:
@@ -67,7 +138,10 @@ async def _try_persist_and_notify(
         logger.warning("Invalid JSON in event payload (DLQ or channel)")
         return "skip"
 
-    if not await _claim_ingest_slot(redis_client, event_data):
+    ingest_id = event_data.get("ingest_id")
+    if not await _prepare_ingest_persist(
+        redis_client, event_data, skip_dedupe=skip_dedupe
+    ):
         return "ok"
 
     pipeline_id = event_data.get("pipeline_id")
@@ -113,6 +187,7 @@ async def _try_persist_and_notify(
         except Exception:
             await db.rollback()
             logger.exception("Failed to persist event")
+            await _release_ingest_slot(redis_client, ingest_id)
             return "fail"
 
         try:
@@ -132,6 +207,7 @@ async def _try_persist_and_notify(
         except Exception:
             logger.exception("Failed to send notification for event")
 
+    await _mark_ingest_complete(redis_client, ingest_id)
     return "ok"
 
 
@@ -153,7 +229,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
             if isinstance(event_type, str) and event_type.startswith("PIPELINE_"):
                 continue
 
-            if not await _claim_ingest_slot(redis_client, event_data):
+            if not await _prepare_ingest_persist(redis_client, event_data):
                 continue
 
             camera_id = None
@@ -217,11 +293,18 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
         except Exception:
             await db.rollback()
             logger.exception("Failed to persist bulk events")
+            for _raw, event_data, _ in valid_events:
+                await _release_ingest_slot(
+                    redis_client, event_data.get("ingest_id")
+                )
             for raw, _, _ in valid_events:
                 await _push_dlq(redis_client, raw, 0)
             for f in failed_payloads:
                 await _push_dlq(redis_client, f, 0)
             return
+
+    for _raw, event_data, _ in valid_events:
+        await _mark_ingest_complete(redis_client, event_data.get("ingest_id"))
 
     for f in failed_payloads:
         await _push_dlq(redis_client, f, 0)
@@ -298,7 +381,9 @@ async def consume_events_dlq(redis_client: aioredis.Redis) -> None:
                     logger.warning("Malformed DLQ envelope, dropping")
                     continue
 
-                outcome = await _try_persist_and_notify(payload_str, redis_client)
+                outcome = await _try_persist_and_notify(
+                    payload_str, redis_client, skip_dedupe=True
+                )
                 if outcome == "ok":
                     continue
                 if outcome == "skip":
@@ -344,7 +429,8 @@ async def start_event_consumer(redis_client: aioredis.Redis) -> asyncio.Task:
 # ── Phase 5 plan: Kafka consumer (feature-flagged) ──
 #
 # เมื่อ ENABLE_KAFKA_BROKER=1 — Redis + Kafka consumers อาจ persist คู่กัน;
-# ``ingest_id`` + Redis SET NX กันซ้ำ (Redis เป็น fallback เมื่อ Kafka publish ล้มเหลว)
+# ``ingest_id`` + Redis dedupe (processing/done) กันซ้ำ; ปล่อยคีย์เมื่อ persist ล้มเหลว
+# เพื่อให้ DLQ retry ได้ (Redis เป็น fallback เมื่อ Kafka publish ล้มเหลว)
 
 
 async def consume_events_kafka() -> None:
