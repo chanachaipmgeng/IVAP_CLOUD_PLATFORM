@@ -656,6 +656,7 @@ async def run_pipeline(
                         ]
 
                         event_payload = {
+                            "ingest_id": str(uuid4()),
                             "pipeline_id": pipeline_id,
                             "company_id": task.get("company_id"),
                             "camera_id": task.get("camera_id"),
@@ -888,6 +889,7 @@ async def run_pipeline(
                         ]
 
                         event_payload = {
+                            "ingest_id": str(uuid4()),
                             "pipeline_id": pipeline_id,
                             "company_id": task.get("company_id"),
                             "camera_id": task.get("camera_id"),
