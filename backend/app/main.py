@@ -164,7 +164,6 @@ def create_app() -> FastAPI:
     clips_dir = media_dirs["clips"]
     playground_dir = media_dirs["playground"]
     floor_plans_dir = media_dirs["floor_plans"]
-    camera_streams_dir = media_dirs["camera_streams"]
     model_artifacts_dir = media_dirs["model_artifacts"]
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
