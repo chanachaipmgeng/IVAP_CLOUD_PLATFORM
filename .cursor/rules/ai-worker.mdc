@@ -105,6 +105,8 @@ Worker reads `camera_stream_url` + `camera_protocol` from task. **`hw_video_capt
 
 ## Training Worker
 
+**GPU VRAM:** Inference + training share `cuda:0` by default — see **`.cursor/rules/ai-studio-gpu-training.mdc`** (`training_cuda_guard`, stop `worker` before train on small GPUs).
+
 `training_worker.py` handles model fine-tuning jobs from the AI Studio:
 1. BLPOP from `ai_vision:training_queue`
 2. JSON task contains: `action: "train"`, `job_id`, `company_id`, `dataset_id`, `base_model`, `config` (epochs, batch_size, imgsz)
