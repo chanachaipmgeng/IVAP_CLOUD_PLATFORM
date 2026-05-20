@@ -16,6 +16,23 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
+      @if (job()?.resume_available) {
+        <button
+          mat-flat-button
+          color="primary"
+          class="!rounded-xl"
+          [disabled]="busy()"
+          matTooltip="{{ 'AI_STUDIO.RESUME_HINT' | translate }}"
+          (click)="resume()"
+        >
+          @if (busy()) {
+            <mat-spinner diameter="18" class="mr-2"></mat-spinner>
+          } @else {
+            <mat-icon class="mr-1">restore</mat-icon>
+          }
+          {{ 'AI_STUDIO.RESUME_BTN' | translate }}
+        </button>
+      }
       @if (job()?.status === 'running' || job()?.status === 'queued') {
         <button mat-stroked-button color="warn" (click)="cancel()">
           <mat-icon>cancel</mat-icon>

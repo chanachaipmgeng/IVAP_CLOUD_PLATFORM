@@ -51,6 +51,8 @@ export interface TrainingJobResponse {
   completed_at: string | null;
   error_message: string | null;
   created_at: string;
+  /** Present when API builds training job responses (checkpoint resume hint). */
+  resume_available?: boolean;
 }
 
 export interface PlaygroundDetection {

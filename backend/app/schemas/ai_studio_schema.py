@@ -96,6 +96,10 @@ class TrainingJobResponse(BaseModel):
     completed_at: datetime | None
     error_message: str | None
     created_at: datetime
+    resume_available: bool = Field(
+        default=False,
+        description="True when status is failed and ``_train_runs/<job_id>/weights/last.pt`` exists on MODELS_DIR.",
+    )
 
     model_config = {"from_attributes": True}
 

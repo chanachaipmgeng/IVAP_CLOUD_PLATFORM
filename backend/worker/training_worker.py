@@ -86,7 +86,10 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         return
 
     base_model = task.get("base_model", "yolov8n.pt")
-    config = task.get("config") or {}
+    config = dict(task.get("config") or {})
+    resume = bool(task.get("resume"))
+    config.pop("resume", None)
+
     epochs = int(config.get("epochs", 50))
     batch_size = int(config.get("batch_size", 16))
     imgsz = int(config.get("imgsz", 640))
@@ -110,8 +113,9 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         device = wd
 
     logger.info(
-        "Starting training job %s: base=%s, epochs=%d, DATASETS_DIR=%s, MODELS_DIR=%s, device=%s, train_extras=%s",
+        "Starting training job %s: resume=%s base=%s epochs=%d DATASETS_DIR=%s MODELS_DIR=%s device=%s train_extras=%s",
         job_id,
+        resume,
         base_model,
         epochs,
         settings.DATASETS_DIR,
@@ -138,7 +142,10 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
             return
         job.status = "running"
         job.started_at = datetime.now(timezone.utc)
-        job.progress = 0
+        if not resume:
+            job.progress = 0
+        job.error_message = None
+        job.completed_at = None
         # Phase 4.2 — stamp reproducibility metadata into TrainingJob.config so
         # the run can later be rebuilt with the same versions / seed / extras.
         from worker.yolo_train_runner import collect_runtime_versions
@@ -228,6 +235,7 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
                 yolo_cache_dir=settings.YOLO_CACHE_DIR,
                 on_epoch=_on_epoch,
                 train_extras=train_extras,
+                resume=resume,
             )
         finally:
             training_done.set()
@@ -240,7 +248,11 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         redis_client,
         job_uuid,
         kind="started",
-        message=f"Training started — base={base_model}, epochs={epochs}, batch={batch_size}, imgsz={imgsz}, device={device}",
+        message=(
+            f"Training resumed from checkpoint — epochs={epochs}, device={device}"
+            if resume
+            else f"Training started — base={base_model}, epochs={epochs}, batch={batch_size}, imgsz={imgsz}, device={device}"
+        ),
         progress=0,
         epoch=0,
         total_epochs=epochs,
