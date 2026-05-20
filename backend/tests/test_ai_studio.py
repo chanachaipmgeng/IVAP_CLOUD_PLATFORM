@@ -6,7 +6,6 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import uuid4
 
-import app.services.dataset_service as dataset_service_mod
 from app.models.user import User
 from app.models.ai_studio import Dataset
 from app.models.tenant import Company
@@ -132,7 +131,7 @@ async def test_upload_yolo_zip(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ):
-    monkeypatch.setattr(dataset_service_mod, "DATASETS_DIR", str(tmp_path))
+    monkeypatch.setenv("DATASETS_DIR", str(tmp_path))
     headers = get_auth_headers(company_admin_user)
     create = await client.post(
         "/api/v1/ai-studio/datasets",
@@ -174,7 +173,7 @@ async def test_upload_yolo_zip_rejects_path_traversal(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ):
-    monkeypatch.setattr(dataset_service_mod, "DATASETS_DIR", str(tmp_path))
+    monkeypatch.setenv("DATASETS_DIR", str(tmp_path))
     headers = get_auth_headers(company_admin_user)
     create = await client.post(
         "/api/v1/ai-studio/datasets",
@@ -202,7 +201,7 @@ async def test_upload_yolo_zip_requires_zip_extension(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ):
-    monkeypatch.setattr(dataset_service_mod, "DATASETS_DIR", str(tmp_path))
+    monkeypatch.setenv("DATASETS_DIR", str(tmp_path))
     headers = get_auth_headers(company_admin_user)
     create = await client.post(
         "/api/v1/ai-studio/datasets",
