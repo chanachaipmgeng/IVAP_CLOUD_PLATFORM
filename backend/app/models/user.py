@@ -2,7 +2,7 @@ import uuid
 from enum import Enum as PyEnum
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Boolean, ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,4 +39,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         # Unique email per company (NULL company_id = superadmin)
+        UniqueConstraint(
+            "email", "company_id", name="uix_user_email_company"
+        ),
     )

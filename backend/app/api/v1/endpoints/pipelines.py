@@ -104,20 +104,41 @@ async def get_pipelines_health_batch(
         from app.core.exceptions import BadRequestException
         raise BadRequestException(detail="Maximum 100 pipeline IDs per batch")
     cid = _resolve(current_user, company_id)
-    results: list[PipelineHealthResponse] = []
+    
+    valid_pids = []
     for raw_id in raw_ids:
         try:
-            pid = UUID(raw_id)
+            valid_pids.append(UUID(raw_id))
         except ValueError:
             continue
-        try:
-            p = await vision_service.get_pipeline(db, pid, cid)
-        except Exception:
-            continue
-        key = f"ai_vision:pipeline_heartbeat:{pid}"
-        raw = await redis_client.get(key)
-        worker_hb = raw is not None
-        st = p.status
+
+    if not valid_pids:
+        return []
+
+    from sqlalchemy import select
+    from app.models.vision import Pipeline, Camera
+    
+    stmt = (
+        select(Pipeline.id, Pipeline.status)
+        .join(Camera, Pipeline.camera_id == Camera.id)
+        .where(Pipeline.id.in_(valid_pids))
+        .where(Camera.company_id == cid)
+    )
+    db_rows = (await db.execute(stmt)).all()
+    
+    p_status_map = {row.id: row.status for row in db_rows}
+    found_pids = list(p_status_map.keys())
+    
+    if not found_pids:
+        return []
+
+    redis_keys = [f"ai_vision:pipeline_heartbeat:{pid}" for pid in found_pids]
+    redis_raw_values = await redis_client.mget(redis_keys)
+    
+    results: list[PipelineHealthResponse] = []
+    for pid, raw_val in zip(found_pids, redis_raw_values):
+        st = p_status_map[pid]
+        worker_hb = raw_val is not None
         healthy = st != "running" or worker_hb
         results.append(PipelineHealthResponse(
             pipeline_id=pid,
