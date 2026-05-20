@@ -256,6 +256,18 @@ def test_validate_event_media_bad_type() -> None:
     assert "event_media" in exc.value.detail
 
 
+def test_validate_clip_recording_ok() -> None:
+    validate_pipeline_ai_config(
+        {"clip_pre_seconds": 5, "clip_post_seconds": 5, "clip_fps": 10},
+    )
+
+
+def test_validate_clip_recording_bad_fps() -> None:
+    with pytest.raises(BadRequestException) as exc:
+        validate_pipeline_ai_config({"clip_fps": 0})
+    assert "clip_fps" in exc.value.detail
+
+
 def test_validate_notify_ok() -> None:
     validate_pipeline_ai_config(
         {
