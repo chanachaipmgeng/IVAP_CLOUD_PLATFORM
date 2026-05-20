@@ -119,7 +119,7 @@ async def list_cameras(
     """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด (backward-compat)."""
     from sqlalchemy import func as sa_func, or_, and_
     base_where = Camera.company_id == company_id
-    
+
     conds = [base_where]
     if protocol:
         conds.append(Camera.protocol == protocol)
@@ -131,7 +131,7 @@ async def list_cameras(
             sa_func.lower(Camera.name).contains(q_lower),
             sa_func.lower(Camera.stream_url).contains(q_lower)
         ))
-        
+
     final_where = and_(*conds) if len(conds) > 1 else conds[0]
 
     count_result = await db.execute(

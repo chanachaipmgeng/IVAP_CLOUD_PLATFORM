@@ -94,15 +94,15 @@ async def get_users_by_company(
     limit: int = 50,
     q: str | None = None,
 ) -> tuple[list[User], int]:
-    
+
     filters = [User.company_id == company_id]
-    
+
     if q is not None and (t := q.strip()):
         term = f"%{t}%"
         filters.append(or_(User.email.ilike(term), User.full_name.ilike(term)))
-        
+
     wf = and_(*filters)
-    
+
     count_result = await db.execute(
         select(func.count()).select_from(User).where(wf)
     )

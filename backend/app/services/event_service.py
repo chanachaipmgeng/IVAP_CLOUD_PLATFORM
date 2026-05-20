@@ -29,7 +29,7 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
         import os
         size_bytes = None
         clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-        
+
         # Determine actual file path on disk to get size
         if event.clip_url.startswith("/clips/"):
             rel_path = event.clip_url.replace("/clips/", "", 1)
@@ -39,7 +39,7 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
                     size_bytes = os.path.getsize(disk_path)
             except Exception:
                 pass
-                
+
         # Parse time from filename if possible, otherwise leave empty
         start_time_str = None
         try:
@@ -49,7 +49,7 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
                 start_time_str = t_str
         except Exception:
             pass
-            
+
         recording = VideoRecording(
             camera_id=event.camera_id,
             company_id=event.company_id,
@@ -96,7 +96,7 @@ async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> 
                         size_bytes = os.path.getsize(disk_path)
                 except Exception:
                     pass
-                    
+
             start_time_str = None
             try:
                 filename = event.clip_url.rsplit("/", 1)[-1]
@@ -105,7 +105,7 @@ async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> 
                     start_time_str = t_str
             except Exception:
                 pass
-                
+
             recordings.append(VideoRecording(
                 camera_id=event.camera_id,
                 company_id=event.company_id,
@@ -115,7 +115,7 @@ async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> 
                 size_bytes=size_bytes,
                 recording_type="event"
             ))
-            
+
     if recordings:
         db.add_all(recordings)
         await db.flush()

@@ -70,10 +70,15 @@ class HealthService:
             self.check_gpu(),
             return_exceptions=True,
         )
-        error_fallback = lambda r: {"status": "error", "error": str(r)} if isinstance(r, Exception) else r
-        db_result = error_fallback(results[0])
-        redis_result = error_fallback(results[1])
-        gpu_result = error_fallback(results[2])
+
+        def _component_result(r: Any) -> Dict[str, Any]:
+            if isinstance(r, Exception):
+                return {"status": "error", "error": str(r)}
+            return r
+
+        db_result = _component_result(results[0])
+        redis_result = _component_result(results[1])
+        gpu_result = _component_result(results[2])
 
         statuses = [
             db_result.get("status", "unknown"),

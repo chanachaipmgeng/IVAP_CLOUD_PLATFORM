@@ -24,12 +24,12 @@ from typing import Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from sqlalchemy import func, select, text, literal_column
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.models.event import Event
-from app.services.dashboard_service import apply_event_filters, resolve_company_id
+from app.services.dashboard_service import apply_event_filters
 
 logger = logging.getLogger(__name__)
 

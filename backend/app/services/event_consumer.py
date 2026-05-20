@@ -108,7 +108,7 @@ async def _try_persist_and_notify(payload_str: str) -> Literal["skip", "ok", "fa
 async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: aioredis.Redis) -> None:
     valid_events = []
     failed_payloads = []
-    
+
     for raw in payload_strs:
         try:
             event_data = json.loads(raw)
@@ -158,12 +158,12 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
             saved_events = await create_events_bulk(db, creates)
             await db.commit()
             logger.info("Bulk persisted %d events", len(saved_events))
-            
+
             pipe_ids = list({e[2].pipeline_id for e in valid_events})
             stmt = select(Pipeline.id, Pipeline.ai_config).where(Pipeline.id.in_(pipe_ids))
             res = await db.execute(stmt)
             pipe_configs = {r.id: r.ai_config for r in res.all()}
-            
+
             for raw, event_data, event_create in valid_events:
                 try:
                     ai_config = pipe_configs.get(event_create.pipeline_id)
