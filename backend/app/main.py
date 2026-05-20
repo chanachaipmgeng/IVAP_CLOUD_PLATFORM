@@ -12,6 +12,8 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
 
 from app.api.v1.api import api_router
 from app.core.config import get_settings
@@ -38,9 +40,6 @@ from app.tasks.silent_failure_detector import start_silent_failure_detector
 
 logger = logging.getLogger(__name__)
 
-
-from fastapi_cache import FastAPICache
-from fastapi_cache.backends.redis import RedisBackend
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -158,19 +157,14 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(api_router)
 
-    import os
-    snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
-    clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-    os.makedirs(snapshots_dir, exist_ok=True)
-    os.makedirs(clips_dir, exist_ok=True)
-    playground_dir = os.environ.get("PLAYGROUND_DIR", "/app/playground")
-    os.makedirs(playground_dir, exist_ok=True)
-    floor_plans_dir = os.environ.get("FLOOR_PLAN_DIR", "/app/floor_plans")
-    os.makedirs(floor_plans_dir, exist_ok=True)
-    camera_streams_dir = os.environ.get("CAMERA_STREAMS_DIR", "/app/camera_streams")
-    os.makedirs(camera_streams_dir, exist_ok=True)
-    model_artifacts_dir = os.environ.get("MODEL_ARTIFACTS_DIR", "/app/model_artifacts")
-    os.makedirs(model_artifacts_dir, exist_ok=True)
+    from app.utils.runtime_paths import media_directories
+
+    media_dirs = media_directories()
+    snapshots_dir = media_dirs["snapshots"]
+    clips_dir = media_dirs["clips"]
+    playground_dir = media_dirs["playground"]
+    floor_plans_dir = media_dirs["floor_plans"]
+    model_artifacts_dir = media_dirs["model_artifacts"]
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")

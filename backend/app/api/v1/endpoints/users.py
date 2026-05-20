@@ -8,7 +8,6 @@ from app.core.exceptions import BadRequestException, ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserUpdate
-from app.schemas.event_schema import EventListResponse
 from app.services import user_service
 from app.services.user_service import FaceEnrollQueued
 

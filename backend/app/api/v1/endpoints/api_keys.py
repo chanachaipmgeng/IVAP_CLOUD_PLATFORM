@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 
 from app.core.dependencies import DBSession, require_role
-from app.core.exceptions import BadRequestException, ForbiddenException
+from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.api_key_schema import (

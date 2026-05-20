@@ -376,7 +376,6 @@ async def get_dashboard_aggregates(
         except Exception:
             logger.exception("dashboard aggregates cache get failed")
 
-    import asyncio
 
     summary = await get_summary_payload(
         db, cid, start_date, end_date, pipeline_id, camera_id,

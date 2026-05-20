@@ -119,17 +119,8 @@ async def _detect_once() -> None:
     from app.models.vision import Pipeline
 
     async with AsyncSessionLocal() as db:
-        rows = (
-            await db.execute(
-                select(Pipeline.id, Pipeline.model_id, Pipeline.camera_id)
-                .where(Pipeline.is_active.is_(True))
-            )
-        ).all()
-
-        from app.models.vision import Pipeline as P
-        # Need company_id; fetch full pipelines to extract via camera
         full_pipes = (
-            await db.execute(select(P).where(P.is_active.is_(True)))
+            await db.execute(select(Pipeline).where(Pipeline.is_active.is_(True)))
         ).scalars().all()
 
         for pipe in full_pipes:
