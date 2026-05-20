@@ -797,6 +797,8 @@
     "STATUS_HANDLED": "Handled",
     "STATUS_DISMISSED": "Dismissed",
     "COL_TYPE": "Type",
+    "COL_SNAPSHOT": "Snapshot",
+    "COL_SUMMARY": "Detection / model",
     "COL_STATUS": "Status",
     "COL_CONFIDENCE": "Confidence",
     "COL_PIPELINE": "Pipeline",

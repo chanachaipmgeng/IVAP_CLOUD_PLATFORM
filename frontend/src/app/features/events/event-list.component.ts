@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { DatePipe, SlicePipe, UpperCasePipe } from '@angular/common';
+import { DatePipe, UpperCasePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,6 +23,11 @@ import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { BulkDeleteEventsRequest, EventResponse, PipelineResponse } from '../../core/models';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import {
+  eventListPrimaryLabel,
+  eventListSecondaryHint,
+} from '../../core/utils/event-display';
 import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from './event-detail-dialog.component';
@@ -70,7 +75,6 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatTooltipModule,
     ReactiveFormsModule,
     DatePipe,
-    SlicePipe,
     UpperCasePipe,
     TranslateModule,
     MatProgressBarModule,
@@ -100,11 +104,11 @@ export class EventListComponent implements OnInit {
   readonly tableId = 'events';
   readonly tableColumns: DataTableColumn[] = [
     { id: 'select', labelKey: 'BULK.SELECT_ALL', required: true },
-    { id: 'event_type', labelKey: 'EVENTS.COL_TYPE' },
-    { id: 'face_matches', labelKey: 'EVENTS.DETAIL_FACE_MATCHES' },
+    { id: 'snapshot', labelKey: 'EVENTS.COL_SNAPSHOT' },
+    { id: 'summary', labelKey: 'EVENTS.COL_SUMMARY' },
     { id: 'confidence', labelKey: 'EVENTS.COL_CONFIDENCE' },
     { id: 'status', labelKey: 'EVENTS.COL_STATUS' },
-    { id: 'pipeline_id', labelKey: 'EVENTS.COL_PIPELINE' },
+    { id: 'pipeline', labelKey: 'EVENTS.COL_PIPELINE' },
     { id: 'created_at', labelKey: 'EVENTS.COL_TIME' },
     { id: 'actions', labelKey: 'EVENTS.COL_ACTIONS', required: true },
   ];
@@ -124,6 +128,14 @@ export class EventListComponent implements OnInit {
   filterPipelineId = signal<string>('');
   filterStatus = signal<string>('');
   pipelines = signal<{ id: string; label: string }[]>([]);
+  /** pipeline_id → "Camera → Model" for table rows */
+  pipelineLabelById = computed(() => {
+    const m = new Map<string, string>();
+    for (const p of this.pipelines()) {
+      m.set(p.id, p.label);
+    }
+    return m;
+  });
   pageIndex = signal(0);
 
   /** New detection events while this page is open (WS), matching current filters */
@@ -154,13 +166,18 @@ export class EventListComponent implements OnInit {
   selectedCount = computed(() => this.selectedIds().size);
 
   displayedColumns = computed(() => {
-    const base =
-      this.viewMode() === 'faces'
-        ? ['select', 'face_matches', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions']
-        : ['select', 'event_type', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions'];
+    const base = [
+      'select',
+      'snapshot',
+      'summary',
+      'confidence',
+      'status',
+      'pipeline',
+      'created_at',
+      'actions',
+    ];
     const visible = this.visibleColumns();
     if (!visible.length) return base;
-    // Preserve the base order, filtered by the user's selection (+ required columns).
     return base.filter((id) => visible.includes(id) || id === 'select' || id === 'actions');
   });
 
@@ -316,6 +333,22 @@ export class EventListComponent implements OnInit {
 
   faceSummary(row: EventResponse): string {
     return faceMatchesSummary(row.payload);
+  }
+
+  snapshotUrl(url: string | null | undefined): string | null {
+    return resolveApiMediaUrl(url);
+  }
+
+  primaryLabel(row: EventResponse): string {
+    return eventListPrimaryLabel(row);
+  }
+
+  secondaryHint(row: EventResponse): string | null {
+    return eventListSecondaryHint(row);
+  }
+
+  pipelineLabel(pipelineId: string): string {
+    return this.pipelineLabelById().get(pipelineId) ?? `${pipelineId.slice(0, 8)}…`;
   }
 
   loadEvents(skip: number): void {
@@ -613,39 +646,31 @@ export class EventListComponent implements OnInit {
 
   exportExcel(): void {
     const isFace = this.viewMode() === 'faces';
-    const data: Record<string, unknown>[] = this.events().map((e) => {
-      const base: Record<string, unknown> = {
-        Type: e.event_type,
-        Confidence: e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
-        Pipeline: e.pipeline_id,
-        Time: e.created_at,
-      };
-      if (isFace) base['Face matches'] = faceMatchesSummary(e.payload);
-      return base;
-    });
+    const data: Record<string, unknown>[] = this.events().map((e) => ({
+      Label: eventListPrimaryLabel(e),
+      Pipeline: this.pipelineLabel(e.pipeline_id),
+      Type: eventListSecondaryHint(e) ?? e.event_type,
+      Confidence: e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
+      Time: e.created_at,
+      ...(isFace ? { 'Face matches': faceMatchesSummary(e.payload) } : {}),
+    }));
     this.exportService.exportToExcel(data, 'events', isFace ? 'Face events' : 'Events');
   }
 
   exportPDF(): void {
     const isFace = this.viewMode() === 'faces';
-    const columns = isFace
-      ? ['Face matches', 'Confidence', 'Pipeline', 'Time']
-      : ['Type', 'Confidence', 'Pipeline', 'Time'];
-    const rows = this.events().map((e) =>
-      isFace
-        ? [
-            faceMatchesSummary(e.payload),
-            e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
-            e.pipeline_id.slice(0, 8) + '...',
-            new Date(e.created_at).toLocaleString(),
-          ]
-        : [
-            e.event_type,
-            e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
-            e.pipeline_id.slice(0, 8) + '...',
-            new Date(e.created_at).toLocaleString(),
-          ],
+    const columns = ['Label', 'Pipeline', 'Confidence', 'Time'];
+    const rows = this.events().map((e) => [
+      eventListPrimaryLabel(e),
+      this.pipelineLabel(e.pipeline_id),
+      e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
+      new Date(e.created_at).toLocaleString(),
+    ]);
+    this.exportService.exportToPDF(
+      columns,
+      rows,
+      'events',
+      isFace ? 'Face event report' : 'Event Report',
     );
-    this.exportService.exportToPDF(columns, rows, 'events', isFace ? 'Face event report' : 'Event Report');
   }
 }

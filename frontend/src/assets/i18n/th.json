@@ -797,6 +797,8 @@
     "STATUS_HANDLED": "ดำเนินการแล้ว",
     "STATUS_DISMISSED": "ยกเลิก",
     "COL_TYPE": "ประเภท",
+    "COL_SNAPSHOT": "ภาพ",
+    "COL_SUMMARY": "ป้ายกำกับ / โมเดล",
     "COL_STATUS": "สถานะ",
     "COL_CONFIDENCE": "ความมั่นใจ",
     "COL_PIPELINE": "Pipeline",

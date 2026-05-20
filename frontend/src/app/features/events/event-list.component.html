@@ -193,7 +193,7 @@
   }
   
   <div class="rounded-xl overflow-x-auto cyber-border" style="background: var(--bg-card);">
-    <table mat-table [dataSource]="events()" class="w-full min-w-[800px]">
+    <table mat-table [dataSource]="events()" class="w-full min-w-[920px]">
 
       <!-- Select All Checkbox Column -->
       <ng-container matColumnDef="select">
@@ -217,20 +217,53 @@
         </td>
       </ng-container>
 
-      <ng-container matColumnDef="face_matches">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.DETAIL_FACE_MATCHES' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="text-sm text-primary">{{ faceSummary(row) }}</span>
+      <ng-container matColumnDef="snapshot">
+        <th mat-header-cell *matHeaderCellDef class="!w-[72px]">{{ 'EVENTS.COL_SNAPSHOT' | translate }}</th>
+        <td mat-cell *matCellDef="let row" class="!w-[72px] !py-2">
+          @if (snapshotUrl(row.snapshot_url); as src) {
+            <button
+              type="button"
+              class="block rounded-lg overflow-hidden border border-white/10 hover:border-cyan-500/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
+              (click)="viewDetail(row)"
+              [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate"
+            >
+              <img
+                [src]="src"
+                alt=""
+                class="w-14 h-14 object-cover"
+                loading="lazy"
+                width="56"
+                height="56"
+              />
+            </button>
+          } @else {
+            <div
+              class="w-14 h-14 rounded-lg flex items-center justify-center"
+              style="background: var(--bg-input);"
+              [matTooltip]="'EVENTS.DETAIL_NO_SNAPSHOT' | translate"
+            >
+              <mat-icon class="!text-xl" style="color: var(--text-muted);" aria-hidden="true">hide_image</mat-icon>
+            </div>
+          }
         </td>
       </ng-container>
-      <ng-container matColumnDef="event_type">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_TYPE' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: rgba(245, 158, 11, 0.1);">
-              <mat-icon style="color: var(--accent-orange); font-size: 16px; width: 16px; height: 16px;" aria-hidden="true">warning_amber</mat-icon>
-            </div>
-            <span class="text-sm font-medium text-primary">{{ row.event_type }}</span>
+
+      <ng-container matColumnDef="summary">
+        <th mat-header-cell *matHeaderCellDef class="min-w-[180px]">{{ 'EVENTS.COL_SUMMARY' | translate }}</th>
+        <td mat-cell *matCellDef="let row" class="!py-2 max-w-[280px]">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span
+              class="text-sm font-medium text-primary truncate"
+              [matTooltip]="primaryLabel(row)"
+            >{{ primaryLabel(row) }}</span>
+            <span
+              class="text-xs truncate"
+              style="color: var(--text-muted);"
+              [matTooltip]="pipelineLabel(row.pipeline_id)"
+            >{{ pipelineLabel(row.pipeline_id) }}</span>
+            @if (secondaryHint(row); as hint) {
+              <span class="text-[10px] font-mono truncate" style="color: var(--accent-orange);">{{ hint }}</span>
+            }
           </div>
         </td>
       </ng-container>
@@ -250,12 +283,14 @@
           }
         </td>
       </ng-container>
-      <ng-container matColumnDef="pipeline_id">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_PIPELINE' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="px-2 py-1 rounded text-xs font-mono" style="background: var(--bg-input); color: var(--accent-cyan);">
-            {{ row.pipeline_id | slice:0:8 }}...
-          </span>
+      <ng-container matColumnDef="pipeline">
+        <th mat-header-cell *matHeaderCellDef class="min-w-[140px]">{{ 'EVENTS.COL_PIPELINE' | translate }}</th>
+        <td mat-cell *matCellDef="let row" class="max-w-[200px]">
+          <span
+            class="text-xs truncate block"
+            style="color: var(--accent-cyan);"
+            [matTooltip]="pipelineLabel(row.pipeline_id)"
+          >{{ pipelineLabel(row.pipeline_id) }}</span>
         </td>
       </ng-container>
       <ng-container matColumnDef="created_at">
