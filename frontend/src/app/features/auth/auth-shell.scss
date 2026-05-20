@@ -256,9 +256,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px;
+  padding: 32px 24px;
   position: relative;
-  background: var(--bg-secondary);
+  background: var(--bg-primary);
   overflow-y: auto;
 
   @media (min-width: 1024px) {
@@ -347,49 +347,62 @@
   color: var(--text-muted);
 }
 
+.auth-form-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  box-shadow: var(--shadow-card, 0 8px 32px rgba(0, 0, 0, 0.35));
+}
+
+.auth-form-card__title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 4px;
 }
 
-.field-wrapper .mat-mdc-form-field {
-  width: 100%;
-}
-
-.submit-btn {
-  height: 48px !important;
-  border-radius: 12px !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.5px !important;
-  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important;
-  color: white !important;
-  transition: all 0.3s ease !important;
-  box-shadow: 0 4px 15px rgba(6, 182, 212, 0.25) !important;
-
-  &:hover:not([disabled]) {
-    box-shadow: 0 6px 25px rgba(6, 182, 212, 0.4) !important;
-    transform: translateY(-1px) !important;
+:host ::ng-deep .auth-field {
+  .mat-mdc-form-field-infix {
+    min-height: 44px;
   }
 
-  &[disabled] {
-    opacity: 0.5 !important;
-    box-shadow: none !important;
+  .mat-mdc-floating-label {
+    color: var(--text-secondary) !important;
   }
-}
 
-.submit-btn--secondary {
-  background: transparent !important;
-  color: var(--text-secondary) !important;
-  border: 1px solid var(--border-color) !important;
-  box-shadow: none !important;
-
-  &:hover:not([disabled]) {
+  &.mat-focused .mdc-notched-outline__leading,
+  &.mat-focused .mdc-notched-outline__notch,
+  &.mat-focused .mdc-notched-outline__trailing {
     border-color: var(--accent-cyan) !important;
-    color: var(--accent-cyan) !important;
-    transform: none !important;
   }
+
+  &.mat-focused .mat-mdc-floating-label {
+    color: var(--accent-cyan) !important;
+  }
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 44px !important;
+  letter-spacing: 0.04em;
+}
+
+:host ::ng-deep .auth-form .mat-mdc-checkbox {
+  --mdc-checkbox-selected-icon-color: var(--accent-cyan);
+  --mdc-checkbox-selected-focus-icon-color: var(--accent-cyan);
+  --mdc-checkbox-selected-hover-icon-color: var(--accent-cyan);
 }
 
 .spinner {
@@ -429,15 +442,16 @@
 }
 
 .auth-footer-hint {
-  margin-top: 20px;
-  padding: 12px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(139, 92, 246, 0.06);
-  border: 1px solid rgba(139, 92, 246, 0.15);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
   font-size: 11px;
   line-height: 1.5;
   color: var(--text-muted);
-  text-align: center;
+  text-align: left;
 }
 
 .success-panel {
@@ -497,7 +511,7 @@
     animation: none !important;
   }
   .feature-item,
-  .submit-btn {
+  .auth-submit {
     transition: none !important;
   }
 }

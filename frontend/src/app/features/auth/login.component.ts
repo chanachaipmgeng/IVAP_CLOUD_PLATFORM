@@ -1,8 +1,6 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -12,14 +10,13 @@ import { AuthService } from '../../core/services/auth.service';
 import { TokenService } from '../../core/services/token.service';
 import { AuthFeaturePanelComponent } from './auth-feature-panel.component';
 import { AuthToolbarComponent } from './auth-toolbar.component';
+import { AuthFieldComponent } from './auth-field.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
     MatButtonModule,
     MatIconModule,
     MatCheckboxModule,
@@ -27,6 +24,7 @@ import { AuthToolbarComponent } from './auth-toolbar.component';
     RouterLink,
     AuthFeaturePanelComponent,
     AuthToolbarComponent,
+    AuthFieldComponent,
   ],
   templateUrl: './login.component.html',
   styleUrls: ['./auth-shell.scss', './auth-page.scss'],
@@ -64,7 +62,10 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   onSubmit(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.loading.set(true);
     const { email, password, remember } = this.form.getRawValue();
     this.authService.login({ email, password }, remember).subscribe({
