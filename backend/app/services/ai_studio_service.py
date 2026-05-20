@@ -20,10 +20,43 @@ from app.core.config import get_settings
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.ai_studio import TrainingJob
 from app.models.vision import AIModel
-from app.schemas.ai_studio_schema import TrainingJobCreate
+from app.schemas.ai_studio_schema import TrainingJobCreate, TrainingJobResponse
 
 PLAYGROUND_DIR = os.environ.get("PLAYGROUND_DIR", "/app/playground")
 TRAINING_QUEUE_KEY = "ai_vision:training_queue"
+
+
+def training_job_last_checkpoint_path(job_id: UUID) -> str:
+    """Ultralytics writes ``last.pt`` here (same ``run_name`` as ``job_id.hex``)."""
+    settings = get_settings()
+    root = os.path.abspath(settings.MODELS_DIR)
+    return os.path.join(root, "_train_runs", job_id.hex, "weights", "last.pt")
+
+
+def training_job_resume_available(job: TrainingJob) -> bool:
+    """Expose on API — failed jobs with an on-disk checkpoint can resume."""
+    if job.status != "failed":
+        return False
+    return os.path.isfile(training_job_last_checkpoint_path(job.id))
+
+
+def build_training_job_response(job: TrainingJob) -> TrainingJobResponse:
+    return TrainingJobResponse(
+        id=job.id,
+        company_id=job.company_id,
+        dataset_id=job.dataset_id,
+        base_model=job.base_model,
+        config=job.config,
+        status=job.status,
+        progress=job.progress,
+        result_model_path=job.result_model_path,
+        metrics=job.metrics,
+        started_at=job.started_at,
+        completed_at=job.completed_at,
+        error_message=job.error_message,
+        created_at=job.created_at,
+        resume_available=training_job_resume_available(job),
+    )
 
 _VIDEO_SUFFIX_BY_EXT = {
     ".mp4",
@@ -220,7 +253,7 @@ async def get_training_job(
     return job
 
 
-async def enqueue_training_job(job: TrainingJob, redis_client) -> None:
+async def enqueue_training_job(job: TrainingJob, redis_client, *, resume: bool = False) -> None:
     payload = json.dumps({
         "action": "train",
         "job_id": str(job.id),
@@ -228,8 +261,35 @@ async def enqueue_training_job(job: TrainingJob, redis_client) -> None:
         "dataset_id": str(job.dataset_id),
         "base_model": job.base_model,
         "config": job.config,
+        "resume": resume,
     })
     await redis_client.rpush(TRAINING_QUEUE_KEY, payload)
+
+
+async def resume_training_job(
+    db: AsyncSession, job_id: UUID, company_id: UUID | None
+) -> TrainingJob:
+    """Re-queue a failed job using Ultralytics ``train(resume=True)`` when ``last.pt`` exists."""
+    job = await get_training_job(db, job_id, company_id)
+    if job.status == "completed":
+        raise BadRequestException(detail="Job already completed")
+    if job.status == "queued":
+        raise BadRequestException(detail="Job has not started training yet; nothing to resume")
+    if job.status == "running":
+        raise BadRequestException(
+            detail="Job is still marked running. Cancel it first if the worker stopped, then resume.",
+        )
+    last_pt = training_job_last_checkpoint_path(job.id)
+    if not os.path.isfile(last_pt):
+        raise BadRequestException(
+            detail="No checkpoint found (last.pt). Start a new training job instead.",
+        )
+    job.status = "queued"
+    job.error_message = None
+    job.completed_at = None
+    await db.commit()
+    await db.refresh(job)
+    return job
 
 
 async def cancel_training_job(

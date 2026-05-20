@@ -100,6 +100,11 @@ export class AIStudioService {
     return this.http.post<TrainingJobResponse>(`${this.baseUrl}/train/${id}/cancel`, {});
   }
 
+  /** Resume failed training from Ultralytics ``last.pt`` (same job id). */
+  resumeTrainingJob(id: string): Observable<TrainingJobResponse> {
+    return this.http.post<TrainingJobResponse>(`${this.baseUrl}/train/${id}/resume`, {});
+  }
+
   // ── Phase 2.1: Annotation editor ───────────────────────────────────────
   updateAnnotations(
     imageId: string,

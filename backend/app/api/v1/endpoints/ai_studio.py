@@ -374,7 +374,7 @@ async def create_training_job(
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.create_training_job(db, data, resolved)
     await ai_studio_service.enqueue_training_job(job, redis)
-    return job
+    return ai_studio_service.build_training_job_response(job)
 
 
 @router.get("/train", response_model=list[TrainingJobResponse])
@@ -384,7 +384,8 @@ async def list_training_jobs(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await ai_studio_service.list_training_jobs(db, resolved)
+    jobs = await ai_studio_service.list_training_jobs(db, resolved)
+    return [ai_studio_service.build_training_job_response(j) for j in jobs]
 
 
 @router.get("/train/{job_id}", response_model=TrainingJobResponse)
@@ -395,7 +396,8 @@ async def get_training_job(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await ai_studio_service.get_training_job(db, job_id, resolved)
+    job = await ai_studio_service.get_training_job(db, job_id, resolved)
+    return ai_studio_service.build_training_job_response(job)
 
 
 @router.post("/train/{job_id}/cancel", response_model=TrainingJobResponse)
@@ -406,7 +408,23 @@ async def cancel_training_job(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await ai_studio_service.cancel_training_job(db, job_id, resolved)
+    job = await ai_studio_service.cancel_training_job(db, job_id, resolved)
+    return ai_studio_service.build_training_job_response(job)
+
+
+@router.post("/train/{job_id}/resume", response_model=TrainingJobResponse)
+async def resume_training_run(
+    job_id: UUID,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Continue an interrupted/failed YOLO run from ``last.pt`` (same ``job_id`` / run folder)."""
+    resolved = _resolve(current_user, company_id)
+    job = await ai_studio_service.resume_training_job(db, job_id, resolved)
+    await ai_studio_service.enqueue_training_job(job, redis, resume=True)
+    return ai_studio_service.build_training_job_response(job)
 
 
 @router.get("/train/{job_id}/progress")

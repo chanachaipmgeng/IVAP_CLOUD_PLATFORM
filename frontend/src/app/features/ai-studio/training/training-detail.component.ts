@@ -264,6 +264,23 @@ export class TrainingDetailComponent {
     });
   }
 
+  resume(): void {
+    const id = this.id();
+    if (!id) return;
+    this.busy.set(true);
+    this.studio.resumeTrainingJob(id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toastr.success(this.translate.instant('AI_STUDIO.RESUME_OK'));
+        this.refreshJob();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR'));
+      },
+    });
+  }
+
   promote(): void {
     const j = this.job();
     if (!j) return;

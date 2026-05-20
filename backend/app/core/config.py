@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     """Max seconds API waits for worker playground result (shared Redis + playground volume)."""
     PLAYGROUND_JOB_TIMEOUT_SEC: float = 120.0
 
+    # ต้องตรงกับ worker ``MODELS_DIR`` / compose mount ``./models:/app/models_store``
+    MODELS_DIR: str = "/app/models_store"
+
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30

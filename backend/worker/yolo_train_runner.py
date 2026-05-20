@@ -282,11 +282,15 @@ def run_yolo_training_sync(
     yolo_cache_dir: str,
     on_epoch: Callable[[int, int], None] | None = None,
     train_extras: dict[str, Any] | None = None,
+    resume: bool = False,
 ) -> tuple[str, dict[str, float]]:
     """
     เทรน YOLO แล้วคืน (path ของ best.pt ภายใต้ run, metrics dict).
 
     on_epoch(completed_epochs, total_epochs) ถูกเรียกหลังจบแต่ละ epoch (ใน thread เดียวกับ train).
+
+    ``resume=True`` — โหลด ``{project}/{run_name}/weights/last.pt`` และเรียก Ultralytics
+    ``train(resume=True)`` (ต่อ epoch / hyperparameters จาก checkpoint เดิม).
     """
     os.makedirs(yolo_cache_dir, exist_ok=True)
     os.makedirs(models_dir, exist_ok=True)
@@ -294,13 +298,22 @@ def run_yolo_training_sync(
     from ultralytics import YOLO
 
     data_yaml = os.path.abspath(data_yaml)
-    if not os.path.isfile(data_yaml):
+    if not resume and not os.path.isfile(data_yaml):
         raise FileNotFoundError(f"data.yaml not found: {data_yaml}")
 
     project = os.path.join(models_dir, "_train_runs")
     os.makedirs(project, exist_ok=True)
 
-    model = YOLO(base_model)
+    last_weights = os.path.join(project, run_name, "weights", "last.pt")
+    if resume:
+        if not os.path.isfile(last_weights):
+            raise FileNotFoundError(
+                f"Cannot resume: checkpoint missing ({last_weights}). "
+                "Train from scratch or fix MODELS_DIR volume mount."
+            )
+        model = YOLO(last_weights)
+    else:
+        model = YOLO(base_model)
 
     def _on_train_epoch_end(trainer: Any) -> None:
         if on_epoch is None:
@@ -341,11 +354,12 @@ def run_yolo_training_sync(
         extras["amp"] = True
 
     mlflow_params = {
-        "base_model": base_model,
+        "base_model": last_weights if resume else base_model,
         "epochs": int(epochs),
         "batch": int(batch),
         "imgsz": int(imgsz),
         "device": str(device),
+        "resume": resume,
         **extras,
     }
     mlflow_ctx = _open_mlflow_run(run_name, mlflow_params)
@@ -368,19 +382,23 @@ def run_yolo_training_sync(
     model.add_callback("on_train_epoch_end", _on_train_epoch_end_mlflow)
 
     with mlflow_ctx as mlflow_run_id:
-        model.train(
-            data=data_yaml,
-            epochs=int(epochs),
-            batch=int(batch),
-            imgsz=int(imgsz),
-            device=device,
-            project=project,
-            name=run_name,
-            exist_ok=True,
-            verbose=True,
-            plots=True,
-            **extras,
-        )
+        if resume:
+            # Ultralytics restores run args from checkpoint; ``resume=True`` is required.
+            model.train(resume=True, device=device)
+        else:
+            model.train(
+                data=data_yaml,
+                epochs=int(epochs),
+                batch=int(batch),
+                imgsz=int(imgsz),
+                device=device,
+                project=project,
+                name=run_name,
+                exist_ok=True,
+                verbose=True,
+                plots=True,
+                **extras,
+            )
 
     trainer = getattr(model, "trainer", None)
     best_src: str | None = None
