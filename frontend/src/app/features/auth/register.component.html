@@ -1,0 +1,99 @@
+<div class="auth-wrapper">
+  <app-auth-feature-panel />
+
+  <div class="form-panel">
+    <app-auth-toolbar [showBackToLogin]="true" />
+
+    <div class="form-container">
+      <div class="logo-section">
+        <div class="logo-mark">
+          <mat-icon style="color: white; font-size: 28px; width: 28px; height: 28px;" aria-hidden="true">app_registration</mat-icon>
+        </div>
+        <h1 class="page-title">{{ 'AUTH.REGISTER_TITLE' | translate }}</h1>
+        <p class="page-subtitle">{{ 'AUTH.REGISTER_SUBTITLE' | translate }}</p>
+      </div>
+
+      @if (submitted()) {
+        <div class="success-panel">
+          <mat-icon aria-hidden="true">mark_email_read</mat-icon>
+          <p class="text-sm font-medium mb-2" style="color: var(--text-primary);">{{ 'AUTH.REGISTER_SUCCESS' | translate }}</p>
+          <p class="text-xs mb-6" style="color: var(--text-muted);">{{ 'AUTH.REGISTER_SUCCESS_HINT' | translate }}</p>
+          <a mat-flat-button routerLink="/login" class="submit-btn w-full no-underline">
+            {{ 'AUTH.BACK_LOGIN' | translate }}
+          </a>
+        </div>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="auth-form" novalidate>
+          <div class="field-wrapper">
+            <label for="reg-name" class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+              {{ 'AUTH.REGISTER_FULL_NAME' | translate }}
+            </label>
+            <mat-form-field appearance="outline">
+              <mat-icon matPrefix style="color: var(--accent-cyan);" aria-hidden="true">badge</mat-icon>
+              <input id="reg-name" matInput formControlName="full_name" autocomplete="name" />
+            </mat-form-field>
+          </div>
+
+          <div class="field-wrapper">
+            <label for="reg-email" class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+              {{ 'AUTH.EMAIL_LABEL' | translate }}
+            </label>
+            <mat-form-field appearance="outline">
+              <mat-icon matPrefix style="color: var(--accent-cyan);" aria-hidden="true">mail_outline</mat-icon>
+              <input id="reg-email" matInput formControlName="email" type="email" autocomplete="email" />
+            </mat-form-field>
+          </div>
+
+          <div class="field-wrapper">
+            <label for="reg-company" class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+              {{ 'AUTH.REGISTER_COMPANY' | translate }}
+            </label>
+            <mat-form-field appearance="outline">
+              <mat-icon matPrefix style="color: var(--accent-purple);" aria-hidden="true">business</mat-icon>
+              <input id="reg-company" matInput formControlName="company_name" autocomplete="organization" />
+            </mat-form-field>
+          </div>
+
+          <div class="field-wrapper">
+            <label for="reg-phone" class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+              {{ 'AUTH.REGISTER_PHONE' | translate }}
+              <span class="normal-case font-normal opacity-70">({{ 'AUTH.OPTIONAL' | translate }})</span>
+            </label>
+            <mat-form-field appearance="outline">
+              <mat-icon matPrefix style="color: var(--text-muted);" aria-hidden="true">phone</mat-icon>
+              <input id="reg-phone" matInput formControlName="phone" type="tel" autocomplete="tel" />
+            </mat-form-field>
+          </div>
+
+          <div class="field-wrapper">
+            <label for="reg-message" class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+              {{ 'AUTH.REGISTER_MESSAGE' | translate }}
+              <span class="normal-case font-normal opacity-70">({{ 'AUTH.OPTIONAL' | translate }})</span>
+            </label>
+            <mat-form-field appearance="outline">
+              <textarea id="reg-message" matInput formControlName="message" rows="3"></textarea>
+            </mat-form-field>
+          </div>
+
+          <p class="auth-footer-hint">{{ 'AUTH.REGISTER_HINT' | translate }}</p>
+
+          <button mat-flat-button type="submit" [disabled]="loading() || form.invalid" class="submit-btn">
+            @if (loading()) {
+              <div class="flex items-center justify-center gap-3">
+                <div class="spinner" aria-hidden="true"></div>
+                <span>{{ 'AUTH.REGISTER_SUBMITTING' | translate }}</span>
+              </div>
+            } @else {
+              {{ 'AUTH.REGISTER_SUBMIT' | translate }}
+            }
+          </button>
+        </form>
+
+        <p class="text-center text-xs mt-5" style="color: var(--text-muted);">
+          {{ 'AUTH.HAVE_ACCOUNT' | translate }}
+          <a routerLink="/login" class="auth-link ml-1">{{ 'AUTH.BACK_LOGIN' | translate }}</a>
+        </p>
+      }
+    </div>
+  </div>
+</div>

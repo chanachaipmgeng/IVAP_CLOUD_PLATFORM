@@ -1,0 +1,41 @@
+<div class="login-toolbar">
+  @if (showBackToLogin()) {
+    <a
+      routerLink="/login"
+      class="px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 no-underline"
+      style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary);"
+    >
+      <mat-icon class="!text-[14px] !w-3.5 !h-3.5" aria-hidden="true">arrow_back</mat-icon>
+      <span>{{ 'AUTH.BACK_LOGIN' | translate }}</span>
+    </a>
+  }
+
+  <button
+    type="button"
+    [matMenuTriggerFor]="langMenu"
+    class="px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1"
+    style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary);"
+    [attr.aria-label]="'COMMON.LANGUAGE' | translate"
+  >
+    <mat-icon class="!text-[14px] !w-3.5 !h-3.5" aria-hidden="true">language</mat-icon>
+    <span>{{ currentLang().toUpperCase() }}</span>
+  </button>
+  <mat-menu #langMenu="matMenu" xPosition="before">
+    <button mat-menu-item type="button" (click)="setLang('en')">
+      <span>EN — English</span>
+    </button>
+    <button mat-menu-item type="button" (click)="setLang('th')">
+      <span>TH — ไทย</span>
+    </button>
+  </mat-menu>
+
+  <button
+    type="button"
+    (click)="theme.toggle()"
+    class="w-7 h-7 rounded-md inline-flex items-center justify-center"
+    style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary);"
+    [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
+  >
+    <mat-icon class="!text-[14px] !w-3.5 !h-3.5">{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+  </button>
+</div>

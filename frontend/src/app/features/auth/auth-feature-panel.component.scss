@@ -1,0 +1,12 @@
+// Feature panel must grow to fill space beside the form column
+:host {
+  display: none;
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: stretch;
+  min-height: 100dvh;
+
+  @media (min-width: 1024px) {
+    display: block;
+  }
+}

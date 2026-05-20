@@ -20,7 +20,17 @@ body {
   font-family: 'Inter', 'Roboto', sans-serif;
   margin: 0;
   height: 100%;
+  min-height: 100dvh;
   transition: background-color 0.2s ease, color 0.15s ease;
+}
+
+// Auth routes render as a sibling of router-outlet — ensure full viewport width
+app-login,
+app-register,
+app-forgot-password {
+  display: block;
+  width: 100%;
+  min-height: 100dvh;
 }
 
 // ── Light theme (toggle via `ThemeService` → `document.documentElement.dataset.theme`) ──

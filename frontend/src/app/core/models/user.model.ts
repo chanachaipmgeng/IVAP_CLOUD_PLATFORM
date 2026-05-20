@@ -15,6 +15,22 @@ export interface UserLogin {
   password: string;
 }
 
+export interface AccessRequest {
+  email: string;
+  full_name: string;
+  company_name: string;
+  phone?: string;
+  message?: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface AuthPublicMessage {
+  message: string;
+}
+
 export interface UserCreate {
   email: string;
   password: string;
