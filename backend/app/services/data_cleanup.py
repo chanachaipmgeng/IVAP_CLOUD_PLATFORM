@@ -12,6 +12,8 @@ logger = logging.getLogger(__name__)
 # Default retention days: 30
 RETENTION_DAYS = int(os.environ.get("DATA_RETENTION_DAYS", "30"))
 CLEANUP_INTERVAL_SECONDS = 24 * 60 * 60  # 24 hours
+SNAPSHOTS_DIR = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
+CLIPS_DIR = os.environ.get("CLIPS_DIR", "/app/clips")
 
 async def cleanup_old_data() -> None:
     logger.info("Data cleanup task started, retention: %d days", RETENTION_DAYS)
@@ -30,7 +32,8 @@ async def cleanup_old_data() -> None:
                 for event in old_events:
                     # Delete snapshot file if exists
                     if event.snapshot_url and event.snapshot_url.startswith("/snapshots/"):
-                        file_path = f"/app{event.snapshot_url}"
+                        rel_path = event.snapshot_url.replace("/snapshots/", "", 1)
+                        file_path = os.path.join(SNAPSHOTS_DIR, rel_path)
                         if os.path.exists(file_path):
                             try:
                                 os.remove(file_path)
@@ -40,7 +43,8 @@ async def cleanup_old_data() -> None:
 
                     # Delete clip file if exists
                     if event.clip_url and event.clip_url.startswith("/clips/"):
-                        file_path = f"/app{event.clip_url}"
+                        rel_path = event.clip_url.replace("/clips/", "", 1)
+                        file_path = os.path.join(CLIPS_DIR, rel_path)
                         if os.path.exists(file_path):
                             try:
                                 os.remove(file_path)
