@@ -46,3 +46,40 @@ def test_kafka_persists_events_follows_broker_flag(monkeypatch):
     monkeypatch.setenv("ENABLE_KAFKA_BROKER", "0")
     assert kafka_broker.is_enabled() is False
     assert ec._kafka_persists_events() is False
+
+
+def test_redis_persist_fallback_when_kafka_consumer_not_ingesting(monkeypatch):
+    monkeypatch.setenv("ENABLE_KAFKA_BROKER", "1")
+    ec._kafka_consumer_ingesting = False
+    try:
+        assert ec._kafka_owns_durable_ingest() is False
+        assert ec._redis_should_persist() is True
+    finally:
+        ec._kafka_consumer_ingesting = False
+
+
+def test_redis_skips_persist_when_kafka_consumer_is_ingesting(monkeypatch):
+    monkeypatch.setenv("ENABLE_KAFKA_BROKER", "1")
+    ec._kafka_consumer_ingesting = True
+    try:
+        assert ec._kafka_owns_durable_ingest() is True
+        assert ec._redis_should_persist() is False
+    finally:
+        ec._kafka_consumer_ingesting = False
+
+
+@pytest.mark.asyncio
+async def test_flush_event_batch_persists_from_redis_when_kafka_not_ingesting(monkeypatch):
+    monkeypatch.setenv("ENABLE_KAFKA_BROKER", "1")
+    ec._kafka_consumer_ingesting = False
+    redis = AsyncMock()
+    batch = ['{"pipeline_id":"p","company_id":"c","event_type":"detection"}']
+
+    try:
+        with patch.object(ec, "_try_persist_and_notify_batch", new_callable=AsyncMock) as persist:
+            await ec._flush_event_batch(batch, redis, persist=ec._redis_should_persist())
+
+        persist.assert_awaited_once()
+        assert batch == []
+    finally:
+        ec._kafka_consumer_ingesting = False
