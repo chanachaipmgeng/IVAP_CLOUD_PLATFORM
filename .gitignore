@@ -31,3 +31,6 @@ Thumbs.db
 
 # Cursor
 .cursor/plans/
+
+# YOLO / AI Studio — Ultralytics run dirs on host mount (./models → /app/models_store)
+models/_train_runs/
