@@ -53,6 +53,12 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
 import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
 import { UiPrefsService } from '../../core/services/ui-prefs.service';
+import {
+  DateRangeFilterComponent,
+  DateRangeFilterChange,
+} from '../../shared/components/date-range-filter/date-range-filter.component';
+import { EVENTS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+import { DateRangePreset, parseIsoDateRange } from '../../core/utils/date-range';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
 function pipelineSelectLabel(p: PipelineResponse): string {
@@ -89,6 +95,7 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     EmptyStateComponent,
     StatisticsCardComponent,
     AppBadgeComponent,
+    DateRangeFilterComponent,
   ],
   templateUrl: './event-list.component.html',
   styleUrl: './event-list.component.scss',
@@ -110,6 +117,12 @@ export class EventListComponent implements OnInit {
 
   /** มี query จาก Playback — ใช้แสดงแถบแจ้ง + ปุ่มล้าง */
   playbackQueryActive = signal(false);
+
+  readonly eventsDateProfile = EVENTS_DATE_RANGE_PROFILE;
+
+  datePreset = signal<DateRangePreset>('all');
+  dateStart = signal<Date | null>(null);
+  dateEnd = signal<Date | null>(null);
 
   /** Table column metadata for `app-data-table-toolbar`. `select`/`actions` are required. */
   readonly tableId = 'events';
@@ -208,6 +221,10 @@ export class EventListComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((qm) => {
+      const parsed = parseIsoDateRange(qm.get('start_date'), qm.get('end_date'));
+      this.datePreset.set(parsed.preset);
+      this.dateStart.set(parsed.startDate);
+      this.dateEnd.set(parsed.endDate);
       this.playbackQueryActive.set(
         !!(qm.get('camera_id')?.trim() || qm.get('start_date')?.trim()),
       );
@@ -303,6 +320,27 @@ export class EventListComponent implements OnInit {
       if (!blob.includes(q)) return false;
     }
 
+    const startIso = qm.get('start_date')?.trim();
+    const endIso = qm.get('end_date')?.trim();
+    const createdRaw =
+      typeof ev['created_at'] === 'string'
+        ? (ev['created_at'] as string)
+        : typeof ev['timestamp'] === 'string'
+          ? (ev['timestamp'] as string)
+          : '';
+    if ((startIso || endIso) && createdRaw) {
+      const ts = new Date(createdRaw).getTime();
+      if (!Number.isFinite(ts)) return false;
+      if (startIso) {
+        const s = new Date(startIso).getTime();
+        if (Number.isFinite(s) && ts < s) return false;
+      }
+      if (endIso) {
+        const e = new Date(endIso).getTime();
+        if (Number.isFinite(e) && ts > e) return false;
+      }
+    }
+
     return true;
   }
 
@@ -341,6 +379,22 @@ export class EventListComponent implements OnInit {
 
   clearPlaybackQueryParams(): void {
     void this.router.navigate(['/app/events'], { queryParams: {} });
+  }
+
+  onDateRangeChange(change: DateRangeFilterChange): void {
+    const queryParams: Record<string, string | null> = {};
+    if (change.preset === 'all' || !change.startISO || !change.endISO) {
+      queryParams['start_date'] = null;
+      queryParams['end_date'] = null;
+    } else {
+      queryParams['start_date'] = change.startISO;
+      queryParams['end_date'] = change.endISO;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+    });
   }
 
   setViewMode(mode: 'all' | 'faces'): void {
@@ -626,6 +680,9 @@ export class EventListComponent implements OnInit {
   openDeleteByRangeDialog(): void {
     const dialogData: EventDeleteRangeDialogData = {
       filterSummary: this.filterSummaryForDelete(),
+      initialPreset: this.datePreset(),
+      initialStartDate: this.dateStart(),
+      initialEndDate: this.dateEnd(),
     };
     this.dialog
       .open(EventDeleteRangeDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dialogData })

@@ -13,10 +13,7 @@ import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSelectModule } from '@angular/material/select';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -39,27 +36,27 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { PlaybackShortcutsDialogComponent } from './playback-shortcuts-dialog.component';
 import { AIStudioService } from '../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../core/models';
+import {
+  DateRangeFilterComponent,
+  DateRangeFilterChange,
+} from '../../shared/components/date-range-filter/date-range-filter.component';
+import { PLAYBACK_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+import {
+  DateRangePreset,
+  addDays,
+  coercePresetForBoundedApi,
+  endOfDayExclusive,
+  inclusiveEndDate,
+  resolveActiveBounds,
+  resolvePresetBounds,
+  startOfDay,
+} from '../../core/utils/date-range';
 
 /** Max calendar span for one list request (matches API limit strategy). */
 const PLAYBACK_MAX_RANGE_DAYS = 31;
 const PLAYBACK_FETCH_LIMIT = 500;
 
-type DateRangePreset = '7' | '30' | 'this_month' | 'last_month' | 'custom';
 type SourceFilter = 'all' | 'event' | 'filesystem';
-
-function startOfDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
-}
-
-function endOfDayExclusive(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0);
-}
-
-function addDays(d: Date, days: number): Date {
-  const x = new Date(d);
-  x.setDate(x.getDate() + days);
-  return x;
-}
 
 function dayKeyFromChunk(chunk: RecordingChunk): string {
   const raw = chunk.created_at ?? chunk.start_time;
@@ -81,11 +78,9 @@ function dayKeyFromChunk(chunk: RecordingChunk): string {
     MatCardModule,
     MatIconModule,
     MatButtonModule,
-    MatButtonToggleModule,
     MatSelectModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
     MatInputModule,
+    DateRangeFilterComponent,
     MatProgressSpinnerModule,
     MatProgressBarModule,
     MatPaginatorModule,
@@ -187,9 +182,12 @@ export class PlaybackComponent implements OnInit {
     searchQuery: [''],
   });
 
-  get isCustomDateRange(): boolean {
-    return this.filterForm.value.dateRange === 'custom';
-  }
+  readonly playbackDateProfile = PLAYBACK_DATE_RANGE_PROFILE;
+
+  datePreset = signal<DateRangePreset>('30');
+  dateStart = signal<Date | null>(null);
+  dateEnd = signal<Date | null>(null);
+  readonly playbackHintParams = { max: PLAYBACK_MAX_RANGE_DAYS };
 
   selectedCameraName = computed(() => {
     const cameraId = this.filterForm.value.cameraId;
@@ -209,7 +207,7 @@ export class PlaybackComponent implements OnInit {
     const b = this.rangeBounds();
     if (!b) return '';
     const s = this.datePipe.transform(b.start, 'd MMM y');
-    const e = this.datePipe.transform(addDays(b.end, -1), 'd MMM y');
+    const e = this.datePipe.transform(inclusiveEndDate(b), 'd MMM y');
     return s === e ? (s ?? '') : `${s} – ${e}`;
   });
 
@@ -299,6 +297,12 @@ export class PlaybackComponent implements OnInit {
       { emitEvent: false },
     );
 
+    const initial = resolvePresetBounds('30');
+    if (initial) {
+      this.dateStart.set(initial.start);
+      this.dateEnd.set(inclusiveEndDate(initial));
+    }
+
     const companyId = this.tokenService.getCompanyId() ?? undefined;
     this.cameraService.list(companyId).subscribe({
       next: (cams) => {
@@ -336,68 +340,30 @@ export class PlaybackComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
-        const preset = this.filterForm.value.dateRange;
-        if (preset && preset !== 'custom') {
-          this.syncPresetDates(preset as DateRangePreset);
-        }
         resetListPage();
         this.loadRecordings();
       });
   }
 
-  onPresetChange(preset: DateRangePreset): void {
-    this.filterForm.patchValue({ dateRange: preset });
-    if (preset !== 'custom') {
-      this.syncPresetDates(preset);
-    }
-  }
-
-  private syncPresetDates(preset: DateRangePreset): void {
-    const b = this.resolveRangeBoundsForPreset(preset);
-    if (!b) return;
-    this.filterForm.patchValue(
-      { startDate: b.start, endDate: addDays(b.end, -1) },
-      { emitEvent: false },
-    );
-  }
-
-  private resolveRangeBoundsForPreset(
-    preset: DateRangePreset,
-  ): { start: Date; end: Date } | null {
-    const today = new Date();
-    if (preset === '7') {
-      return { start: startOfDay(addDays(today, -6)), end: endOfDayExclusive(today) };
-    }
-    if (preset === '30') {
-      return { start: startOfDay(addDays(today, -29)), end: endOfDayExclusive(today) };
-    }
-    if (preset === 'this_month') {
-      return {
-        start: startOfDay(new Date(today.getFullYear(), today.getMonth(), 1)),
-        end: endOfDayExclusive(today),
-      };
-    }
-    if (preset === 'last_month') {
-      const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-      const last = new Date(today.getFullYear(), today.getMonth(), 0);
-      return { start: startOfDay(first), end: endOfDayExclusive(last) };
-    }
-    return null;
+  onDateRangeChange(change: DateRangeFilterChange): void {
+    const preset = coercePresetForBoundedApi(change.preset, '30');
+    this.datePreset.set(preset);
+    this.dateStart.set(change.startDate);
+    this.dateEnd.set(change.endDate);
+    this.filterForm.patchValue({
+      dateRange: preset,
+      startDate: change.startDate,
+      endDate: change.endDate,
+    });
   }
 
   resolveRangeBounds(): { start: Date; end: Date } | null {
-    const preset = this.filterForm.value.dateRange as DateRangePreset | undefined;
-    if (!preset) return null;
-    if (preset !== 'custom') {
-      return this.resolveRangeBoundsForPreset(preset);
-    }
-    const s = this.filterForm.value.startDate as Date | null;
-    const e = this.filterForm.value.endDate as Date | null;
-    if (!s || !e) return null;
-    const start = startOfDay(s);
-    const end = endOfDayExclusive(e);
-    if (end <= start) return null;
-    return { start, end };
+    const preset = (this.filterForm.value.dateRange ?? '30') as DateRangePreset;
+    return resolveActiveBounds(
+      preset,
+      this.filterForm.value.startDate ?? null,
+      this.filterForm.value.endDate ?? null,
+    );
   }
 
   dayGroupLabel(dayKey: string): string {
