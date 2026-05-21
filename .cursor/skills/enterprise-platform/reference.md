@@ -80,7 +80,7 @@ state and exposed via `GET /system/features`.
 
 ## Alembic head
 
-Current chain head: `020_camera_health`. Always bump from the latest head;
+Current chain head: `021_train_job_snapshots`. Always bump from the latest head; **`revision` id ≤ 32 chars** (`alembic_version.version_num`).
 `alembic heads` should report a single id.
 
 ## Test surface

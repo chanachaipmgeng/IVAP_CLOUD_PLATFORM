@@ -358,10 +358,11 @@ def run_yolo_training_sync(
     def _on_train_epoch_end(trainer: Any) -> None:
         _report_epoch_progress(trainer, end_of_epoch=True)
 
-    def _on_train_start(trainer: Any) -> None:
-        _report_epoch_progress(trainer, end_of_epoch=False)
+    if not resume:
+        def _on_train_start(trainer: Any) -> None:
+            _report_epoch_progress(trainer, end_of_epoch=False)
 
-    model.add_callback("on_train_start", _on_train_start)
+        model.add_callback("on_train_start", _on_train_start)
     model.add_callback("on_train_epoch_end", _on_train_epoch_end)
 
     extras = {k: v for k, v in (train_extras or {}).items() if k in _TRAIN_EXTRA_KEYS}

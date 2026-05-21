@@ -217,11 +217,13 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         )
         await _update_job_progress(job_uuid, progress)
 
+    epoch_floor = seed_epoch if resume else 0
+
     async def _poll_progress() -> None:
         nonlocal last_logged_epoch
         try:
             while not training_done.is_set():
-                ep = min(progress_holder["epoch"], epochs)
+                ep = min(max(progress_holder["epoch"], epoch_floor), epochs)
                 progress = int(min(99, (ep / max(epochs, 1)) * 100))
                 await redis_client.set(
                     progress_key,
@@ -257,7 +259,8 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         try:
 
             def _on_epoch(done_eps: int, total_eps: int) -> None:
-                progress_holder["epoch"] = int(done_eps)
+                # Ultralytics on_train_start can report epoch 0 before checkpoint state loads.
+                progress_holder["epoch"] = max(progress_holder["epoch"], int(done_eps))
 
             return run_yolo_training_sync(
                 data_yaml=yaml_path,

@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from app.models.ai_studio import TrainingJob
 from app.services.ai_studio_service import (
+    effective_training_job_progress,
     training_job_last_checkpoint_path,
     training_job_resume_available,
 )
@@ -46,3 +47,22 @@ def test_training_job_resume_available_running_with_checkpoint(tmp_path, monkeyp
     )
     assert training_job_resume_available(job) is True
     assert os.path.isfile(training_job_last_checkpoint_path(job_id))
+
+
+def test_effective_training_job_progress_from_csv(tmp_path, monkeypatch):
+    monkeypatch.setenv("MODELS_DIR", str(tmp_path))
+    job_id = uuid4()
+    run_dir = tmp_path / "_train_runs" / job_id.hex
+    run_dir.mkdir(parents=True)
+    (run_dir / "results.csv").write_text("epoch,loss\n44,0.1\n", encoding="utf-8")
+
+    job = TrainingJob(
+        id=job_id,
+        company_id=uuid4(),
+        dataset_id=uuid4(),
+        base_model="yolov8n.pt",
+        status="running",
+        progress=0,
+        config={"epochs": 50},
+    )
+    assert effective_training_job_progress(job) == 88
