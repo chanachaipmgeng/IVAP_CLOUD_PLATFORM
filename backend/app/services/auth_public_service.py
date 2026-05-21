@@ -7,7 +7,7 @@ from fastapi import Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings as app_cfg
+from app.core.config import get_settings
 from app.models.user import User
 from app.schemas.auth_public_schema import AccessRequestBody, ForgotPasswordBody
 from app.services import audit_service
@@ -112,7 +112,8 @@ async def submit_forgot_password(
 
 
 async def _maybe_notify_platform(*, subject: str, body: str) -> None:
-    admin = (app_cfg.SMTP_FROM or app_cfg.SMTP_USER or "").strip()
+    cfg = get_settings()
+    admin = (cfg.SMTP_FROM or cfg.SMTP_USER or "").strip()
     if not admin or not _smtp_ready():
         logger.info("Access/password request logged (SMTP not configured): %s", subject)
         return
@@ -120,11 +121,11 @@ async def _maybe_notify_platform(*, subject: str, body: str) -> None:
         from app.services.notification_providers import EmailProvider
 
         provider = EmailProvider(
-            app_cfg.SMTP_HOST,
-            int(app_cfg.SMTP_PORT or 587),
-            app_cfg.SMTP_USER,
-            app_cfg.SMTP_PASSWORD,
-            from_email=app_cfg.SMTP_FROM or app_cfg.SMTP_USER,
+            cfg.SMTP_HOST,
+            int(cfg.SMTP_PORT or 587),
+            cfg.SMTP_USER,
+            cfg.SMTP_PASSWORD,
+            from_email=cfg.SMTP_FROM or cfg.SMTP_USER,
         )
         await provider.send(admin, subject, body)
     except Exception:
@@ -134,15 +135,16 @@ async def _maybe_notify_platform(*, subject: str, body: str) -> None:
 async def _maybe_email_user(to: str, *, subject: str, body: str) -> None:
     if not _smtp_ready():
         return
+    cfg = get_settings()
     try:
         from app.services.notification_providers import EmailProvider
 
         provider = EmailProvider(
-            app_cfg.SMTP_HOST,
-            int(app_cfg.SMTP_PORT or 587),
-            app_cfg.SMTP_USER,
-            app_cfg.SMTP_PASSWORD,
-            from_email=app_cfg.SMTP_FROM or app_cfg.SMTP_USER,
+            cfg.SMTP_HOST,
+            int(cfg.SMTP_PORT or 587),
+            cfg.SMTP_USER,
+            cfg.SMTP_PASSWORD,
+            from_email=cfg.SMTP_FROM or cfg.SMTP_USER,
         )
         await provider.send(to, subject, body)
     except Exception:
@@ -150,4 +152,5 @@ async def _maybe_email_user(to: str, *, subject: str, body: str) -> None:
 
 
 def _smtp_ready() -> bool:
-    return bool(app_cfg.SMTP_HOST and app_cfg.SMTP_USER and app_cfg.SMTP_PASSWORD)
+    cfg = get_settings()
+    return bool(cfg.SMTP_HOST and cfg.SMTP_USER and cfg.SMTP_PASSWORD)
