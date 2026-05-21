@@ -1,42 +1,84 @@
-<div class="pipeline-dialog-header px-1 pt-1">
-  @if (data) {
-    <h2 mat-dialog-title class="!m-0 !font-semibold !text-lg" style="color: var(--text-primary);">
-      {{ 'PIPELINES.DIALOG.TITLE_EDIT' | translate }}
-    </h2>
-    @if (data.camera_name || data.model_name) {
-      <p class="text-sm font-medium mt-1 mb-0 truncate" style="color: var(--accent-cyan);">
-        {{ data.camera_name || ('PIPELINES.DIALOG.UNKNOWN_CAMERA' | translate) }}
-        <span class="opacity-60 mx-1">→</span>
-        {{ data.model_name || ('PIPELINES.DIALOG.UNKNOWN_MODEL' | translate) }}
+<div class="pd-dialog-header">
+  <div class="flex items-start gap-3">
+    <div
+      class="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center"
+      style="background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan);"
+    >
+      <mat-icon>{{ data ? 'edit_road' : 'add_link' }}</mat-icon>
+    </div>
+    <div class="min-w-0 flex-1">
+      @if (data) {
+        <h2 mat-dialog-title class="!m-0 !font-semibold !text-lg" style="color: var(--text-primary);">
+          {{ 'PIPELINES.DIALOG.TITLE_EDIT' | translate }}
+        </h2>
+        @if (data.camera_name || data.model_name) {
+          <p class="text-sm font-medium mt-1 mb-0 truncate" style="color: var(--accent-cyan);">
+            {{ data.camera_name || ('PIPELINES.DIALOG.UNKNOWN_CAMERA' | translate) }}
+            <span class="opacity-60 mx-1">→</span>
+            {{ data.model_name || ('PIPELINES.DIALOG.UNKNOWN_MODEL' | translate) }}
+          </p>
+        }
+        <p class="text-xs mt-1 mb-0 leading-relaxed" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.SUBTITLE_EDIT' | translate }}
+        </p>
+      } @else {
+        <h2 mat-dialog-title class="!m-0 !font-semibold !text-lg" style="color: var(--text-primary);">
+          {{ 'PIPELINES.DIALOG.TITLE_CREATE' | translate }}
+        </h2>
+        <p class="text-xs mt-1 mb-0 leading-relaxed" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.SUBTITLE_CREATE' | translate }}
+        </p>
+      }
+      <p class="text-[10px] mt-2 mb-0 leading-snug" style="color: var(--text-muted);">
+        {{ 'PIPELINES.STEPPER.ROUTE_HINT' | translate }}
       </p>
-    }
-    <p class="text-xs mt-1 mb-0 leading-relaxed" style="color: var(--text-muted);">
-      {{ 'PIPELINES.DIALOG.SUBTITLE_EDIT' | translate }}
-    </p>
-    <p class="text-[10px] mt-2 mb-0 leading-snug font-medium tracking-wide" style="color: var(--text-muted); opacity: 0.95;">
-      {{ 'PIPELINES.STEPPER.ROUTE_HINT' | translate }}
-    </p>
-  } @else {
-    <h2 mat-dialog-title class="!m-0 !font-semibold !text-lg" style="color: var(--text-primary);">
-      {{ 'PIPELINES.DIALOG.TITLE_CREATE' | translate }}
-    </h2>
-    <p class="text-xs mt-1 mb-0 leading-relaxed" style="color: var(--text-muted);">
-      {{ 'PIPELINES.DIALOG.SUBTITLE_CREATE' | translate }}
-    </p>
-    <p class="text-[10px] mt-2 mb-0 leading-snug font-medium tracking-wide" style="color: var(--text-muted); opacity: 0.95;">
-      {{ 'PIPELINES.STEPPER.ROUTE_HINT' | translate }}
-    </p>
-  }
+    </div>
+  </div>
 </div>
 
-<mat-dialog-content class="!pt-3">
-  <div class="lg:grid lg:grid-cols-[1fr_280px] lg:gap-4">
-  <form [formGroup]="form" class="flex flex-col max-h-[68vh] overflow-y-auto pr-1 -mx-1 px-1">
+<mat-dialog-content class="!pt-2 !px-4">
+  <nav class="pd-step-nav" [attr.aria-label]="'PIPELINES.STEPPER.ROUTE_HINT' | translate">
+    @for (meta of stepNavMeta; track $index; let i = $index) {
+      <button
+        type="button"
+        class="pd-step-pill"
+        [class.active]="currentStepIndex() === i"
+        [class.done]="isStepDone(i)"
+        [disabled]="!canNavigateToStep(i)"
+        (click)="goToStep(i)"
+      >
+        <span
+          class="pd-step-pill-num"
+          [style.background]="currentStepIndex() === i ? meta.bg : 'rgba(148, 163, 184, 0.12)'"
+          [style.color]="currentStepIndex() === i ? meta.color : 'var(--text-muted)'"
+        >
+          @if (isStepDone(i) && currentStepIndex() !== i) {
+            <mat-icon class="!text-sm !w-4 !h-4">check</mat-icon>
+          } @else {
+            {{ i + 1 }}
+          }
+        </span>
+        <span class="pd-step-pill-text">
+          <span class="pd-step-pill-title">
+            @switch (i) {
+              @case (0) { {{ 'PIPELINES.STEPPER.STEP1_TITLE' | translate }} }
+              @case (1) { {{ 'PIPELINES.STEPPER.STEP2_TITLE' | translate }} }
+              @default { {{ 'PIPELINES.STEPPER.STEP3_TITLE' | translate }} }
+            }
+          </span>
+        </span>
+      </button>
+    }
+  </nav>
+
+  <div class="xl:grid xl:grid-cols-[1fr_260px] xl:gap-4">
+  <form [formGroup]="form" class="flex flex-col max-h-[62vh] overflow-y-auto layout-scrollbar pr-1">
     <mat-vertical-stepper
       #pipelineStepper
       class="pipeline-vertical-stepper bg-transparent"
       animationDuration="220ms"
       [linear]="true"
+      (selectionChange)="onStepperSelectionChange($event)"
     >
       <!-- Step 1: Stream -->
       <mat-step [stepControl]="streamGroup">
@@ -55,7 +97,7 @@
           {{ 'PIPELINES.STEPPER.LINEAR_NOTE' | translate }}
         </p>
 
-        <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);" formGroupName="stream">
+        <div class="pd-card pd-card-accent" formGroupName="stream">
           @if (data) {
             <div
               class="rounded-lg p-3 mb-4 text-xs leading-relaxed cyber-border"
@@ -175,13 +217,13 @@
             </div>
           </div>
         </div>
-        <div class="flex justify-end pt-4 mt-4 border-t" style="border-color: var(--border-color);">
+        <div class="pd-step-footer">
+          <span class="text-[10px]" style="color: var(--text-muted);">{{ 'PIPELINES.STEPPER.LINEAR_NOTE' | translate }}</span>
           <button
             mat-flat-button
             matStepperNext
             type="button"
-            class="!rounded-xl !min-h-10 !px-5"
-            style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
+            class="pd-btn-next"
             (click)="streamGroup.markAllAsTouched()"
           >
             {{ 'PIPELINES.STEPPER.NEXT' | translate }}
@@ -202,11 +244,11 @@
           </span>
         </ng-template>
         <p class="text-xs m-0 mb-4" style="color: var(--text-muted);">{{ 'PIPELINES.STEPPER.STEP2_SUB' | translate }}</p>
-        <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);" formGroupName="detection">
+        <div class="pd-card" formGroupName="detection">
           <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
             <p class="text-xs leading-relaxed m-0 flex-1 min-w-0" style="color: var(--text-muted);">
               {{ 'PIPELINES.DIALOG.CASCADE_INTRO_A' | translate }}
-              <code class="rounded px-1 py-0.5 text-[10px] font-mono mx-0.5" style="background: rgba(255, 255, 255, 0.06);">
+              <code class="rounded px-1 py-0.5 text-[10px] font-mono mx-0.5 bg-code-inline">
                 {{ 'PIPELINES.DIALOG.WORKER_PARAM_MODELS' | translate }}
               </code>
               —
@@ -230,10 +272,7 @@
           </div>
 
           @if (cascadeRows.length === 0) {
-            <div
-              class="flex flex-col items-center justify-center rounded-xl py-10 px-4 text-center border border-dashed"
-              style="border-color: rgba(6, 182, 212, 0.25); background: rgba(6, 182, 212, 0.03);"
-            >
+            <div class="pd-empty-cascade">
               <mat-icon class="!text-4xl !w-10 !h-10 mb-2 opacity-50" style="color: var(--accent-cyan);">layers_clear</mat-icon>
               <p class="text-sm font-medium m-0 mb-1" style="color: var(--text-secondary);">
                 {{ 'PIPELINES.DIALOG.EMPTY_TITLE' | translate }}
@@ -252,12 +291,7 @@
           >
             @for (row of cascadeRows.controls; track $index; let i = $index) {
               <div
-                class="relative flex flex-col gap-3 rounded-xl border-l-4 pl-4 pr-3 py-3 border border-solid"
-                style="
-                  border-color: var(--border-color);
-                  border-left-color: var(--accent-cyan);
-                  background: linear-gradient(105deg, rgba(6, 182, 212, 0.06) 0%, rgba(255, 255, 255, 0.02) 48%);
-                "
+                class="pd-cascade-card relative flex flex-col gap-3"
                 [formGroupName]="i"
                 cdkDrag
                 cdkDragLockAxis="y"
@@ -377,7 +411,7 @@
                 </div>
 
                 @if (i > 0) {
-                  <div class="mt-2 p-3 rounded-lg border border-gray-800/80 space-y-3" style="background: rgba(15, 23, 42, 0.35);">
+                  <div class="mt-2 p-3 rounded-lg cyber-border space-y-3 bg-surface-muted">
                     <mat-slide-toggle formControlName="crop_from_previous" class="text-xs">
                       {{ 'PIPELINES.DIALOG.CROP_FROM_PREV' | translate }}
                     </mat-slide-toggle>
@@ -415,11 +449,8 @@
             }
           </div>
         </div>
-        <div
-          class="flex flex-wrap items-center justify-between gap-2 pt-4 mt-4 border-t"
-          style="border-color: var(--border-color);"
-        >
-          <button mat-button matStepperPrevious type="button" class="!rounded-lg" style="color: var(--text-muted);">
+        <div class="pd-step-footer">
+          <button mat-button matStepperPrevious type="button" class="pd-btn-back">
             <mat-icon class="!align-middle !mr-1 !text-lg">chevron_left</mat-icon>
             {{ 'PIPELINES.STEPPER.BACK' | translate }}
           </button>
@@ -427,8 +458,7 @@
             mat-flat-button
             matStepperNext
             type="button"
-            class="!rounded-xl !min-h-10 !px-5"
-            style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
+            class="pd-btn-next"
             (click)="detectionGroup.markAllAsTouched()"
           >
             {{ 'PIPELINES.STEPPER.NEXT' | translate }}
@@ -450,8 +480,22 @@
         </ng-template>
         <p class="text-xs m-0 mb-4" style="color: var(--text-muted);">{{ 'PIPELINES.STEPPER.STEP3_SUB' | translate }}</p>
 
-        <div id="pipeline-roi-section" class="space-y-4" formGroupName="advanced">
-          <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
+        <div id="pipeline-roi-section" formGroupName="advanced">
+          <mat-accordion class="pd-accordion" multi>
+            <mat-expansion-panel [expanded]="focusRoiAfterOpen">
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <mat-icon class="!text-lg" style="color: var(--accent-purple);">crop_free</mat-icon>
+                  {{ 'PIPELINES.DIALOG.SECTION_ROI' | translate }}
+                </mat-panel-title>
+                <mat-panel-description>
+                  @if (advancedGroup.get('roi_enabled')?.value) {
+                    {{ 'PIPELINES.DIALOG.PANEL_ON' | translate }}
+                  } @else {
+                    {{ 'PIPELINES.DIALOG.PANEL_OFF' | translate }}
+                  }
+                </mat-panel-description>
+              </mat-expansion-panel-header>
           <p class="text-xs leading-relaxed m-0 mb-3" style="color: var(--text-muted);">
             {{ 'PIPELINES.DIALOG.ROI_HELP' | translate }}
           </p>
@@ -509,7 +553,7 @@
               <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'PIPELINES.DIALOG.ROI_CANVAS_HINT' | translate }}</p>
               <div
                 #roiCanvasWrap
-                class="relative w-full max-w-xl mx-auto rounded-lg overflow-hidden cyber-border bg-black"
+                class="relative w-full max-w-xl mx-auto rounded-lg overflow-hidden cyber-border bg-stream-stage"
                 style="aspect-ratio: 16 / 9;"
               >
                 <canvas
@@ -568,16 +612,20 @@
               </div>
             </div>
           }
-        </div>
+            </mat-expansion-panel>
 
-          <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
-            <h4
-              class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider m-0 mb-3"
-              style="color: var(--text-secondary);"
-            >
-              <mat-icon class="!text-lg" style="color: var(--accent-cyan);">folder_special</mat-icon>
-              {{ 'PIPELINES.DIALOG.SECTION_EVENT_MEDIA' | translate }}
-            </h4>
+            <mat-expansion-panel [expanded]="!focusRoiAfterOpen">
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <mat-icon class="!text-lg" style="color: var(--accent-cyan);">folder_special</mat-icon>
+                  {{ 'PIPELINES.DIALOG.SECTION_EVENT_MEDIA' | translate }}
+                </mat-panel-title>
+                <mat-panel-description>
+                  @if (advancedGroup.get('record_clip')?.value) {
+                    {{ clipDurationHintSec() }}s
+                  }
+                </mat-panel-description>
+              </mat-expansion-panel-header>
             <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
               {{ 'PIPELINES.DIALOG.EVENT_MEDIA_HELP' | translate }}
             </p>
@@ -589,13 +637,73 @@
                 {{ 'PIPELINES.DIALOG.RECORD_CLIP' | translate }}
               </mat-slide-toggle>
             </div>
-          </div>
+            @if (advancedGroup.get('record_clip')?.value) {
+              <p class="text-xs leading-relaxed m-0 mt-4 mb-2" style="color: var(--text-muted);">
+                {{ 'PIPELINES.DIALOG.CLIP_BUFFER_HELP' | translate }}
+              </p>
+              <div class="pd-clip-timeline" [attr.aria-hidden]="true">
+                <div class="pd-clip-seg-pre" [style.flex-grow]="clipTimelineFlex().pre"></div>
+                <div class="pd-clip-seg-event"></div>
+                <div class="pd-clip-seg-post" [style.flex-grow]="clipTimelineFlex().post"></div>
+              </div>
+              <div class="flex justify-between text-[10px] mb-3" style="color: var(--text-muted);">
+                <span>{{ 'PIPELINES.DIALOG.LABEL_CLIP_PRE' | translate }}</span>
+                <span>{{ 'PIPELINES.DIALOG.CLIP_EVENT_MARKER' | translate }}</span>
+                <span>{{ 'PIPELINES.DIALOG.LABEL_CLIP_POST' | translate }}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_PRE' | translate }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="clip_pre_seconds"
+                    min="0"
+                    max="120"
+                    step="1"
+                  />
+                  <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">s</span>
+                  <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_PRE' | translate }}</mat-hint>
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_POST' | translate }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="clip_post_seconds"
+                    min="0"
+                    max="120"
+                    step="1"
+                  />
+                  <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">s</span>
+                  <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_POST' | translate }}</mat-hint>
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_FPS' | translate }}</mat-label>
+                  <input matInput type="number" formControlName="clip_fps" min="1" max="30" step="1" />
+                  <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_FPS' | translate }}</mat-hint>
+                </mat-form-field>
+              </div>
+              <p class="text-[11px] m-0 mt-2 px-2 py-1.5 rounded-lg" style="color: var(--accent-cyan); background: rgba(6, 182, 212, 0.08);">
+                {{ 'PIPELINES.DIALOG.HINT_CLIP_DURATION' | translate: { sec: clipDurationHintSec() } }}
+              </p>
+            }
+            </mat-expansion-panel>
 
-          <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
-          <h4 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
-            <mat-icon class="!text-lg" style="color: var(--accent-green);">notifications_active</mat-icon>
-            {{ 'PIPELINES.DIALOG.SECTION_ALERTS' | translate }}
-          </h4>
+            <mat-expansion-panel>
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <mat-icon class="!text-lg" style="color: var(--accent-green);">notifications_active</mat-icon>
+                  {{ 'PIPELINES.DIALOG.SECTION_ALERTS' | translate }}
+                </mat-panel-title>
+                <mat-panel-description>
+                  @if (advancedGroup.get('notify_enabled')?.value) {
+                    {{ 'PIPELINES.DIALOG.PANEL_ON' | translate }}
+                  } @else {
+                    {{ 'PIPELINES.DIALOG.PANEL_OFF' | translate }}
+                  }
+                </mat-panel-description>
+              </mat-expansion-panel-header>
           <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
             {{ 'PIPELINES.DIALOG.ALERTS_BODY' | translate }}
           </p>
@@ -701,13 +809,22 @@
               </span>
             </mat-form-field>
           </div>
-        </div>
+            </mat-expansion-panel>
 
-          <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
-          <h4 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
-            <mat-icon class="!text-lg" style="color: var(--accent-blue);">schedule</mat-icon>
-            {{ 'PIPELINES.DIALOG.SECTION_SCHEDULE' | translate }}
-          </h4>
+            <mat-expansion-panel>
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <mat-icon class="!text-lg" style="color: var(--accent-blue);">schedule</mat-icon>
+                  {{ 'PIPELINES.DIALOG.SECTION_SCHEDULE' | translate }}
+                </mat-panel-title>
+                <mat-panel-description>
+                  @if (advancedGroup.get('schedule_enabled')?.value) {
+                    {{ 'PIPELINES.DIALOG.PANEL_ON' | translate }}
+                  } @else {
+                    {{ 'PIPELINES.DIALOG.PANEL_OFF' | translate }}
+                  }
+                </mat-panel-description>
+              </mat-expansion-panel-header>
           <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
             {{ 'PIPELINES.DIALOG.SCHEDULE_INTRO' | translate }}
           </p>
@@ -738,16 +855,16 @@
               </mat-form-field>
             </div>
           }
-        </div>
+            </mat-expansion-panel>
 
-          <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
-            <h4
-              class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider m-0 mb-2"
-              style="color: var(--text-secondary);"
-            >
-              <mat-icon class="!text-lg" style="color: var(--accent-orange);">palette</mat-icon>
-              {{ 'PIPELINES.DIALOG.SECTION_ANNOTATION' | translate }}
-            </h4>
+            <mat-expansion-panel>
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <mat-icon class="!text-lg" style="color: var(--accent-orange);">palette</mat-icon>
+                  {{ 'PIPELINES.DIALOG.SECTION_ANNOTATION' | translate }}
+                </mat-panel-title>
+                <mat-panel-description>{{ annotationMapRows.length }}</mat-panel-description>
+              </mat-expansion-panel-header>
             <p class="text-xs m-0 mb-4" style="color: var(--text-muted);">
               {{ 'PIPELINES.DIALOG.ANNOTATION_INTRO' | translate }}
             </p>
@@ -756,7 +873,8 @@
                 <div
                   [formGroupName]="i"
                   class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-end rounded-lg p-2 border"
-                  style="border-color: rgba(148, 163, 184, 0.2); background: rgba(0, 0, 0, 0.15);"
+                  class="bg-surface-muted"
+                  style="border-color: rgba(148, 163, 184, 0.2);"
                 >
                   <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2 lg:col-span-2">
                     <mat-label>{{ 'PIPELINES.DIALOG.ANN_MAP' | translate }}</mat-label>
@@ -818,18 +936,16 @@
               <mat-icon class="!w-[18px] !h-[18px]">add</mat-icon>
               {{ 'PIPELINES.DIALOG.ANN_ADD_ROW' | translate }}
             </button>
-          </div>
+            </mat-expansion-panel>
+          </mat-accordion>
         </div>
 
-        <div
-          class="flex flex-wrap items-center justify-between gap-2 pt-4 mt-4 border-t"
-          style="border-color: var(--border-color);"
-        >
-          <button mat-button matStepperPrevious type="button" class="!rounded-lg" style="color: var(--text-muted);">
+        <div class="pd-step-footer">
+          <button mat-button matStepperPrevious type="button" class="pd-btn-back">
             <mat-icon class="!align-middle !mr-1 !text-lg">chevron_left</mat-icon>
             {{ 'PIPELINES.STEPPER.BACK' | translate }}
           </button>
-          <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted); opacity: 0.85;">
+          <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
             {{ 'PIPELINES.STEPPER.STEP3_FOOTER' | translate }}
           </span>
         </div>
@@ -837,13 +953,23 @@
     </mat-vertical-stepper>
   </form>
 
-  <aside class="hidden lg:block sticky top-0 self-start max-h-[68vh] overflow-y-auto">
+  <aside class="hidden xl:block pd-flow-rail sticky top-0 self-start max-h-[62vh] overflow-y-auto layout-scrollbar">
+    <p class="text-[10px] font-semibold uppercase tracking-wider m-0 mb-2" style="color: var(--text-muted);">
+      {{ 'PIPELINES.DIALOG.FLOW_RAIL_TITLE' | translate }}
+    </p>
     <app-decision-flow [flow]="decisionFlowSnapshot()" />
   </aside>
   </div>
+
+  <div class="xl:hidden mt-4 pd-flow-rail">
+    <p class="text-[10px] font-semibold uppercase tracking-wider m-0 mb-2" style="color: var(--text-muted);">
+      {{ 'PIPELINES.DIALOG.FLOW_RAIL_TITLE' | translate }}
+    </p>
+    <app-decision-flow [flow]="decisionFlowSnapshot()" />
+  </div>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end" class="!px-6 !pb-4 !pt-2 gap-2 flex-wrap">
+<mat-dialog-actions align="end" class="pd-dialog-actions gap-2 flex-wrap">
   <button mat-button mat-dialog-close type="button" class="!rounded-lg" style="color: var(--text-muted);">
     {{ 'COMMON.CANCEL' | translate }}
   </button>
@@ -852,8 +978,7 @@
     type="button"
     (click)="save()"
     [disabled]="form.invalid || saving()"
-    class="!rounded-xl !min-h-10 !px-5"
-    style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
+    class="pd-btn-next !min-h-10 !px-5"
   >
     <span class="inline-flex items-center gap-1.5">
       @if (saving()) {

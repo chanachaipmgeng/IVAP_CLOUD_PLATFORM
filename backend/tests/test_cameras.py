@@ -414,7 +414,7 @@ async def test_get_camera_recordings_pagination_and_page_cache(
     d2 = r2.json()
     assert d2["total"] == 3
     assert len(d2["items"]) == 1
-    assert d2["items"][0]["filename"] == "00_00_03.mp4"
+    assert d2["items"][0]["filename"] == "00_00_01.mp4"
 
 
 @pytest.mark.asyncio

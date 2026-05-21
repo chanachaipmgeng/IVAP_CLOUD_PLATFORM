@@ -13,7 +13,7 @@
       />
       <button
         mat-stroked-button
-        class="!rounded-xl !border-gray-700 !text-gray-400"
+        class="btn-cyber-secondary"
         (click)="fetch()"
         [attr.aria-label]="'COMMON.REFRESH' | translate"
       >
@@ -29,19 +29,19 @@
     class="rounded-xl p-4 cyber-border grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"
     style="background: var(--bg-card);"
   >
-    <mat-form-field appearance="outline" class="w-full">
+    <mat-form-field appearance="outline" class="dense-field w-full">
       <mat-label>{{ 'AUDIT.FILTER_COMPANY_ID' | translate }}</mat-label>
       <input matInput formControlName="company_id" placeholder="UUID">
     </mat-form-field>
-    <mat-form-field appearance="outline" class="w-full">
+    <mat-form-field appearance="outline" class="dense-field w-full">
       <mat-label>{{ 'AUDIT.FILTER_USER_ID' | translate }}</mat-label>
       <input matInput formControlName="user_id" placeholder="UUID">
     </mat-form-field>
-    <mat-form-field appearance="outline" class="w-full">
+    <mat-form-field appearance="outline" class="dense-field w-full">
       <mat-label>{{ 'AUDIT.FILTER_ACTION' | translate }}</mat-label>
       <input matInput formControlName="action">
     </mat-form-field>
-    <mat-form-field appearance="outline" class="w-full">
+    <mat-form-field appearance="outline" class="dense-field w-full">
       <mat-label>{{ 'AUDIT.FILTER_RESOURCE_TYPE' | translate }}</mat-label>
       <input matInput formControlName="resource_type">
     </mat-form-field>
@@ -53,6 +53,17 @@
     </div>
   </form>
 
+  @if (loading()) {
+    <app-skeleton-loader type="card" [count]="6" />
+  } @else if (items().length === 0) {
+    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+      <app-empty-state
+        icon="history"
+        [title]="'AUDIT.EMPTY_TITLE' | translate"
+        [subtitle]="'AUDIT.EMPTY_SUBTITLE' | translate"
+      />
+    </div>
+  } @else {
   <div class="rounded-xl cyber-border overflow-hidden" style="background: var(--bg-card);">
     <div class="overflow-x-auto">
       <table mat-table [dataSource]="items()" class="w-full">
@@ -112,6 +123,7 @@
       showFirstLastButtons
     />
   </div>
+  }
 
   <app-side-drawer
     [open]="detailOpen()"

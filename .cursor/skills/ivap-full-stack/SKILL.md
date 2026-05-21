@@ -1,0 +1,105 @@
+---
+name: ivap-full-stack
+description: Runs end-to-end IVAP feature work across FastAPI, GPU workers, and Angular 21. Use when adding or fixing a user-facing capability that touches API + UI, when wiring Redis/Kafka events, training or AI Studio flows, pipeline/camera changes, Angular pages, REST endpoints, WebSocket events, or when the user asks for a full-stack implementation or review on this repo (IVAP, AI_VISION).
+disable-model-invocation: false
+---
+
+# IVAP Full-Stack Workflow
+
+Multi-tenant CCTV analytics: **FastAPI** (`backend/app/`), **inference/training workers** (`backend/worker/`), **Angular 21 zoneless** (`frontend/`). Stack overview: `.cursor/rules/project-overview.mdc`.
+
+## When to use this skill
+
+- New or changed **REST endpoint** with **UI** (list, dialog, detail page).
+- **Worker behavior** that surfaces in the app (events, pipeline status, training progress, playground).
+- Bug that spans layers (API returns data UI does not show, WS vs HTTP mismatch).
+
+For narrow scopes, use sibling skills instead:
+
+| Scope | Skill / rule |
+|-------|----------------|
+| Feature flags, adapters, migrations | `enterprise-platform` |
+| Training CUDA OOM / resume | `ai-studio-gpu-training` |
+| Angular-only patterns | `angular-frontend-core.mdc`, `angular-frontend.mdc` |
+| API route style | `api-endpoints.mdc` |
+
+## Pre-flight checklist
+
+Copy and track:
+
+```
+- [ ] Tenant scope: every query filters company_id (or JOIN cameras.company_id)
+- [ ] Touched layers identified: schema / service / endpoint / worker / frontend
+- [ ] i18n: en.json + th.json if user-visible strings added
+- [ ] No window.confirm — ConfirmDialogComponent
+- [ ] Feature flag? → system_features + compose api+worker + SystemFeaturesService
+```
+
+## Standard implementation order
+
+### 1. Backend contract
+
+1. **Pydantic schema** — `backend/app/schemas/` (`Field(..., description=...)`).
+2. **Service** — `backend/app/services/` (async, `company_id` on all reads/writes).
+3. **Router** — `backend/app/api/v1/endpoints/`, register in `app/api/v1/api.py`.
+4. **Response enrichment** — If UI needs labels (e.g. dataset name), resolve in service (bulk query), not only ORM lazy loads:
+
+```python
+async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJobResponse]:
+    # SELECT names by dataset_id / version_id, then build_training_job_response(...)
+```
+
+5. **Tests** — `backend/tests/test_<area>.py` (SQLite in-memory; assert safe defaults for flags in `test_enterprise_phases.py` when adding flags).
+
+### 2. Worker (only if needed)
+
+- **Never** `if model_type == ...` in `pipeline_runner` — use `worker/adapters/` + `custom_logic/`.
+- Events: Redis `ai_vision:events` (+ optional Kafka mirror); pipeline status on `ai_vision:pipeline_status`.
+- Env flags: mirror in **both** `api` and `worker` in `docker-compose.yml`.
+
+### 3. Frontend
+
+1. **Model** — `frontend/src/app/core/models/`.
+2. **Service** — `frontend/src/app/core/services/` (extends patterns in `base-crud.service.ts` where applicable).
+3. **Feature UI** — standalone component, `signal()` / `computed()`, `@if` / `@for`.
+4. **Lists** — skeleton → empty-state → table; poll or WS only when necessary.
+5. **Related labels** — `forkJoin` + id map when API might omit denormalized fields (legacy rows).
+6. **Theme** — `var(--*)` tokens; charts via `ChartThemeService`.
+7. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
+
+### 4. Verify locally
+
+```bash
+# Backend
+cd backend && source .venv/bin/activate  # or Windows venv
+pytest -q path/to/test_file.py
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+# Frontend
+cd frontend && npx ng build
+npx ng serve --host 0.0.0.0 --port 4200
+```
+
+Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. Both processes must run for full UI flows.
+
+## Layer-specific gotchas
+
+| Layer | Gotcha |
+|-------|--------|
+| API | `Depends(get_db)` async session; superadmin uses `?company_id=` |
+| Worker | GPU optional for API/UI dev; training needs `training-worker` |
+| Frontend | Zoneless: async callbacks must `.set()` signals |
+| WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS |
+| DB | Alembic head `021_train_job_snapshots`; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
+
+## Anti-patterns (full-stack)
+
+- UI reads feature behavior from `environment.ts` instead of `SystemFeaturesService`.
+- Endpoint returns only UUIDs when the list page needs human names (add fields or bulk enrichment).
+- Frontend hardcodes model types or algorithm lists (use API services).
+- Changing `AIModel.file_path` without `record_version_row` / version table dual-write.
+
+## Additional resources
+
+- File map and compose services: [reference.md](reference.md)
+- Enterprise conventions: [../enterprise-platform/SKILL.md](../enterprise-platform/SKILL.md)

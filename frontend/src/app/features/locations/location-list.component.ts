@@ -5,18 +5,36 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateService } from '@ngx-translate/core';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { LocationService } from '../../core/services/location.service';
 import { LocationResponse } from '../../core/models';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { LocationDialogComponent } from './location-dialog.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-location-list',
   standalone: true,
-  imports: [RouterLink, MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatProgressBarModule],
+  imports: [
+    RouterLink,
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+    TranslateModule,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
+  ],
   templateUrl: './location-list.component.html',
 })
 export class LocationListComponent implements OnInit {
@@ -28,7 +46,9 @@ export class LocationListComponent implements OnInit {
   loading = signal(false);
   displayedColumns = ['name', 'address', 'is_active', 'actions'];
 
-  ngOnInit(): void { this.loadLocations(); }
+  ngOnInit(): void {
+    this.loadLocations();
+  }
 
   loadLocations(): void {
     this.loading.set(true);
@@ -38,22 +58,52 @@ export class LocationListComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.ERROR'),
+          this.translate.instant('TOAST.ERROR'),
+        );
         this.loading.set(false);
       },
     });
   }
 
   openDialog(location?: LocationResponse): void {
-    this.dialog.open(LocationDialogComponent, { ...APP_DIALOG_DEFAULTS, data: location ?? null })
-      .afterClosed().subscribe((result) => { if (result) this.loadLocations(); });
+    this.dialog
+      .open(LocationDialogComponent, { ...APP_DIALOG_DEFAULTS, data: location ?? null })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadLocations();
+      });
   }
 
   deleteLocation(id: string): void {
-    if (!confirm('Are you sure you want to delete this location?')) return;
-    this.locationService.delete(id).subscribe({
-      next: () => { this.toastr.success(this.translate.instant('TOAST.LOCATION_DELETED'), this.translate.instant('TOAST.SUCCESS')); this.loadLocations(); },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.LOCATION_DELETE_FAIL'), this.translate.instant('TOAST.ERROR')),
-    });
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('CONFIRM_DIALOG.DELETE_LOCATION_TITLE'),
+      message: this.translate.instant('CONFIRM_DIALOG.DELETE_LOCATION_MESSAGE'),
+      confirmText: this.translate.instant('CONFIRM_DIALOG.BTN_DELETE'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'warn',
+      icon: 'delete_forever',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.locationService.delete(id).subscribe({
+          next: () => {
+            this.toastr.success(
+              this.translate.instant('TOAST.LOCATION_DELETED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+            this.loadLocations();
+          },
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.LOCATION_DELETE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
   }
 }

@@ -26,6 +26,7 @@ import { TokenService } from '../../core/services/token.service';
 import { PipelineDialogComponent, PipelineDialogData } from './pipeline-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -46,6 +47,7 @@ import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.c
     TranslateModule,
     MatProgressBarModule,
     AppBadgeComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './pipeline-list.component.html',
 })

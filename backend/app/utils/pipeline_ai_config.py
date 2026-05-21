@@ -321,6 +321,34 @@ def _validate_event_label_filter(ai_config: dict[str, Any]) -> None:
         seen.add(key)
 
 
+def _validate_clip_recording(ai_config: dict[str, Any]) -> None:
+    """Worker ``pipeline_runner``: pre/post buffer seconds and clip encode FPS."""
+    for key, lo, hi in (
+        ("clip_pre_seconds", 0.0, 120.0),
+        ("clip_post_seconds", 0.0, 120.0),
+    ):
+        v = ai_config.get(key)
+        if v is None:
+            continue
+        try:
+            n = float(v)
+        except (TypeError, ValueError):
+            raise BadRequestException(detail=f"ai_config.{key} must be a number") from None
+        if n < lo or n > hi:
+            raise BadRequestException(
+                detail=f"ai_config.{key} must be between {lo} and {hi}",
+            )
+    fps = ai_config.get("clip_fps")
+    if fps is None:
+        return
+    try:
+        f = int(fps)
+    except (TypeError, ValueError):
+        raise BadRequestException(detail="ai_config.clip_fps must be an integer") from None
+    if f < 1 or f > 30:
+        raise BadRequestException(detail="ai_config.clip_fps must be between 1 and 30")
+
+
 def _validate_motion_skip(ai_config: dict[str, Any]) -> None:
     v = ai_config.get("motion_skip_inference")
     if v is None:
@@ -351,6 +379,7 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     _validate_schedule_config(ai_config)
     _validate_event_label_filter(ai_config)
     _validate_event_media(ai_config)
+    _validate_clip_recording(ai_config)
     _validate_notify_config(ai_config)
     _validate_annotation_style(ai_config)
     _validate_motion_skip(ai_config)

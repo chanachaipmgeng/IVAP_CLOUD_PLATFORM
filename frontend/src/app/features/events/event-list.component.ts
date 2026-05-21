@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { DatePipe, SlicePipe, UpperCasePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,10 +22,24 @@ import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
 import { PipelineService } from '../../core/services/pipeline.service';
-import { EventResponse, PipelineResponse } from '../../core/models';
-import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
+import { BulkDeleteEventsRequest, EventResponse, EventSummaryCounts, PipelineResponse } from '../../core/models';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import {
+  eventDetectionLabels,
+  eventListPrimaryLabel,
+  eventListSecondaryHint,
+} from '../../core/utils/event-display';
+import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from './event-detail-dialog.component';
+import {
+  EventDeleteRangeDialogComponent,
+  EventDeleteRangeDialogData,
+} from './event-delete-range-dialog.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../../core/services/websocket.service';
@@ -34,7 +48,17 @@ import {
   DataTableToolbarComponent,
   DataTableColumn,
 } from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
+import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
 import { UiPrefsService } from '../../core/services/ui-prefs.service';
+import {
+  DateRangeFilterComponent,
+  DateRangeFilterChange,
+} from '../../shared/components/date-range-filter/date-range-filter.component';
+import { EVENTS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+import { DateRangePreset, parseIsoDateRange } from '../../core/utils/date-range';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
 function pipelineSelectLabel(p: PipelineResponse): string {
@@ -62,13 +86,19 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatTooltipModule,
     ReactiveFormsModule,
     DatePipe,
+    DecimalPipe,
     SlicePipe,
-    UpperCasePipe,
     TranslateModule,
     MatProgressBarModule,
     DataTableToolbarComponent,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
+    StatisticsCardComponent,
+    AppBadgeComponent,
+    DateRangeFilterComponent,
   ],
   templateUrl: './event-list.component.html',
+  styleUrl: './event-list.component.scss',
 })
 export class EventListComponent implements OnInit {
   private eventService = inject(EventService);
@@ -88,15 +118,21 @@ export class EventListComponent implements OnInit {
   /** มี query จาก Playback — ใช้แสดงแถบแจ้ง + ปุ่มล้าง */
   playbackQueryActive = signal(false);
 
+  readonly eventsDateProfile = EVENTS_DATE_RANGE_PROFILE;
+
+  datePreset = signal<DateRangePreset>('all');
+  dateStart = signal<Date | null>(null);
+  dateEnd = signal<Date | null>(null);
+
   /** Table column metadata for `app-data-table-toolbar`. `select`/`actions` are required. */
   readonly tableId = 'events';
   readonly tableColumns: DataTableColumn[] = [
     { id: 'select', labelKey: 'BULK.SELECT_ALL', required: true },
-    { id: 'event_type', labelKey: 'EVENTS.COL_TYPE' },
-    { id: 'face_matches', labelKey: 'EVENTS.DETAIL_FACE_MATCHES' },
+    { id: 'snapshot', labelKey: 'EVENTS.COL_SNAPSHOT' },
+    { id: 'summary', labelKey: 'EVENTS.COL_SUMMARY' },
     { id: 'confidence', labelKey: 'EVENTS.COL_CONFIDENCE' },
     { id: 'status', labelKey: 'EVENTS.COL_STATUS' },
-    { id: 'pipeline_id', labelKey: 'EVENTS.COL_PIPELINE' },
+    { id: 'pipeline', labelKey: 'EVENTS.COL_PIPELINE' },
     { id: 'created_at', labelKey: 'EVENTS.COL_TIME' },
     { id: 'actions', labelKey: 'EVENTS.COL_ACTIONS', required: true },
   ];
@@ -108,14 +144,24 @@ export class EventListComponent implements OnInit {
 
   events = signal<EventResponse[]>([]);
   total = signal(0);
+  summary = signal<EventSummaryCounts | null>(null);
   currentSkip = 0;
   pageSize = 20;
   loading = signal(false);
 
   viewMode = signal<'all' | 'faces'>('all');
+  layoutMode = signal<'cards' | 'table'>('cards');
   filterPipelineId = signal<string>('');
   filterStatus = signal<string>('');
   pipelines = signal<{ id: string; label: string }[]>([]);
+  /** pipeline_id → "Camera → Model" for table rows */
+  pipelineLabelById = computed(() => {
+    const m = new Map<string, string>();
+    for (const p of this.pipelines()) {
+      m.set(p.id, p.label);
+    }
+    return m;
+  });
   pageIndex = signal(0);
 
   /** New detection events while this page is open (WS), matching current filters */
@@ -131,33 +177,54 @@ export class EventListComponent implements OnInit {
   /** true ถ้า select all ในหน้าปัจจุบัน */
   isAllSelected = computed(() => {
     const ids = this.selectedIds();
-    const pending = this.events().filter((e) => e.status === 'pending');
-    return pending.length > 0 && pending.every((e) => ids.has(e.id.toString()));
+    const rows = this.events();
+    return rows.length > 0 && rows.every((e) => ids.has(e.id.toString()));
   });
 
   /** true ถ้าเลือกบางส่วน (สำหรับ indeterminate state) */
   isIndeterminate = computed(() => {
     const ids = this.selectedIds();
-    const pending = this.events().filter((e) => e.status === 'pending');
-    const selected = pending.filter((e) => ids.has(e.id.toString())).length;
-    return selected > 0 && selected < pending.length;
+    const rows = this.events();
+    const selected = rows.filter((e) => ids.has(e.id.toString())).length;
+    return selected > 0 && selected < rows.length;
   });
 
   selectedCount = computed(() => this.selectedIds().size);
 
+  readonly pageStats = computed(() => {
+    const rows = this.events();
+    const s = this.summary();
+    return {
+      pending: s?.pending ?? rows.filter((e) => e.status === 'pending').length,
+      handled: s?.handled ?? rows.filter((e) => e.status === 'handled').length,
+      dismissed: s?.dismissed ?? rows.filter((e) => e.status === 'dismissed').length,
+      withClip: rows.filter((e) => !!e.clip_url?.trim()).length,
+      withSnapshot: rows.filter((e) => !!e.snapshot_url?.trim()).length,
+    };
+  });
+
   displayedColumns = computed(() => {
-    const base =
-      this.viewMode() === 'faces'
-        ? ['select', 'face_matches', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions']
-        : ['select', 'event_type', 'confidence', 'status', 'pipeline_id', 'created_at', 'actions'];
+    const base = [
+      'select',
+      'snapshot',
+      'summary',
+      'confidence',
+      'status',
+      'pipeline',
+      'created_at',
+      'actions',
+    ];
     const visible = this.visibleColumns();
     if (!visible.length) return base;
-    // Preserve the base order, filtered by the user's selection (+ required columns).
     return base.filter((id) => visible.includes(id) || id === 'select' || id === 'actions');
   });
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((qm) => {
+      const parsed = parseIsoDateRange(qm.get('start_date'), qm.get('end_date'));
+      this.datePreset.set(parsed.preset);
+      this.dateStart.set(parsed.startDate);
+      this.dateEnd.set(parsed.endDate);
       this.playbackQueryActive.set(
         !!(qm.get('camera_id')?.trim() || qm.get('start_date')?.trim()),
       );
@@ -166,8 +233,11 @@ export class EventListComponent implements OnInit {
       this.loadEvents(0);
     });
     this.pipelineService.list().subscribe({
-      next: (rows) =>
-        this.pipelines.set(rows.map((p) => ({ id: p.id, label: pipelineSelectLabel(p) }))),
+      next: (pipelines) => {
+        this.pipelines.set(
+          pipelines.map((p) => ({ id: p.id, label: pipelineSelectLabel(p) })),
+        );
+      },
       error: () => this.pipelines.set([]),
     });
     this.searchControl.valueChanges
@@ -250,6 +320,27 @@ export class EventListComponent implements OnInit {
       if (!blob.includes(q)) return false;
     }
 
+    const startIso = qm.get('start_date')?.trim();
+    const endIso = qm.get('end_date')?.trim();
+    const createdRaw =
+      typeof ev['created_at'] === 'string'
+        ? (ev['created_at'] as string)
+        : typeof ev['timestamp'] === 'string'
+          ? (ev['timestamp'] as string)
+          : '';
+    if ((startIso || endIso) && createdRaw) {
+      const ts = new Date(createdRaw).getTime();
+      if (!Number.isFinite(ts)) return false;
+      if (startIso) {
+        const s = new Date(startIso).getTime();
+        if (Number.isFinite(s) && ts < s) return false;
+      }
+      if (endIso) {
+        const e = new Date(endIso).getTime();
+        if (Number.isFinite(e) && ts > e) return false;
+      }
+    }
+
     return true;
   }
 
@@ -290,6 +381,22 @@ export class EventListComponent implements OnInit {
     void this.router.navigate(['/app/events'], { queryParams: {} });
   }
 
+  onDateRangeChange(change: DateRangeFilterChange): void {
+    const queryParams: Record<string, string | null> = {};
+    if (change.preset === 'all' || !change.startISO || !change.endISO) {
+      queryParams['start_date'] = null;
+      queryParams['end_date'] = null;
+    } else {
+      queryParams['start_date'] = change.startISO;
+      queryParams['end_date'] = change.endISO;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+    });
+  }
+
   setViewMode(mode: 'all' | 'faces'): void {
     if (mode === this.viewMode()) return;
     this.viewMode.set(mode);
@@ -308,6 +415,106 @@ export class EventListComponent implements OnInit {
 
   faceSummary(row: EventResponse): string {
     return faceMatchesSummary(row.payload);
+  }
+
+  snapshotUrl(url: string | null | undefined): string | null {
+    return resolveApiMediaUrl(url);
+  }
+
+  primaryLabel(row: EventResponse): string {
+    return eventListPrimaryLabel(row);
+  }
+
+  secondaryHint(row: EventResponse): string | null {
+    return eventListSecondaryHint(row);
+  }
+
+  pipelineLabel(row: EventResponse): string {
+    const fromApi = row.pipeline_label?.trim();
+    if (fromApi) return fromApi;
+    return this.pipelineLabelById().get(row.pipeline_id) ?? `${row.pipeline_id.slice(0, 8)}…`;
+  }
+
+  cameraLabel(row: EventResponse): string | null {
+    const name = row.camera_name?.trim();
+    if (name) return name;
+    if (row.camera_id) return row.camera_id.slice(0, 8) + '…';
+    return null;
+  }
+
+  playbackCameraLabel(): string | null {
+    const camId = this.route.snapshot.queryParamMap.get('camera_id')?.trim();
+    if (!camId) return null;
+    return camId.slice(0, 8) + '…';
+  }
+
+  listImageUrl(row: EventResponse): string | null {
+    return this.snapshotUrl(row.snapshot_thumbnail_url ?? row.snapshot_url);
+  }
+
+  statusBadge(status: string): BadgeStatus {
+    switch (status) {
+      case 'pending':
+        return 'warning';
+      case 'handled':
+        return 'success';
+      case 'dismissed':
+        return 'offline';
+      default:
+        return 'info';
+    }
+  }
+
+  statusLabel(status: string): string {
+    const key = `EVENTS.STATUS_${status.toUpperCase()}`;
+    const t = this.translate.instant(key);
+    return t !== key ? t : status;
+  }
+
+  eventTypeIcon(row: EventResponse): string {
+    if (row.event_type === 'face_recognition') return 'face';
+    if (row.event_type.includes('fire') || row.event_type.includes('smoke')) return 'local_fire_department';
+    if (row.event_type.includes('vehicle') || row.event_type.includes('traffic')) return 'directions_car';
+    return 'sensors';
+  }
+
+  hasClip(row: EventResponse): boolean {
+    return !!row.clip_url?.trim();
+  }
+
+  detectionCount(row: EventResponse): number {
+    return eventDetectionLabels(row.payload).length;
+  }
+
+  showUnknownFaceHint(row: EventResponse): boolean {
+    return row.event_type === 'face_recognition' && hasUnknownFaceDetection(row.payload);
+  }
+
+  confidencePercent(confidence: number | null): number | null {
+    if (confidence == null || !Number.isFinite(confidence)) return null;
+    return confidence <= 1 ? confidence * 100 : confidence;
+  }
+
+  confidenceColor(confidence: number | null): string {
+    const pct = this.confidencePercent(confidence);
+    if (pct == null) return 'var(--text-muted)';
+    if (pct >= 80) return 'var(--accent-green)';
+    if (pct >= 50) return 'var(--accent-orange)';
+    return 'var(--accent-red)';
+  }
+
+  relativeTime(iso: string): string {
+    const ts = new Date(iso).getTime();
+    if (!Number.isFinite(ts)) return '—';
+    const sec = Math.floor((Date.now() - ts) / 1000);
+    if (sec < 60) return this.translate.instant('EVENTS.TIME_JUST_NOW');
+    if (sec < 3600) {
+      return this.translate.instant('EVENTS.TIME_MINUTES_AGO', { n: Math.floor(sec / 60) });
+    }
+    if (sec < 86400) {
+      return this.translate.instant('EVENTS.TIME_HOURS_AGO', { n: Math.floor(sec / 3600) });
+    }
+    return new Date(iso).toLocaleString();
   }
 
   loadEvents(skip: number): void {
@@ -350,6 +557,7 @@ export class EventListComponent implements OnInit {
       next: (data) => {
         this.events.set(data.items);
         this.total.set(data.total);
+        this.summary.set(data.summary ?? null);
         this.pendingNewCount.set(0);
         // ล้าง selection เมื่อโหลดข้อมูลใหม่
         this.selectedIds.set(new Set());
@@ -365,11 +573,11 @@ export class EventListComponent implements OnInit {
   // ─── Bulk Selection Methods ───────────────────────────────────────────────
 
   toggleSelectAll(): void {
-    const pending = this.events().filter((e) => e.status === 'pending');
+    const rows = this.events();
     if (this.isAllSelected()) {
       this.selectedIds.set(new Set());
     } else {
-      this.selectedIds.set(new Set(pending.map((e) => e.id.toString())));
+      this.selectedIds.set(new Set(rows.map((e) => e.id.toString())));
     }
   }
 
@@ -394,6 +602,138 @@ export class EventListComponent implements OnInit {
   }
 
   // ─── Bulk Actions ─────────────────────────────────────────────────────────
+
+  private currentDeleteFilters(): Omit<BulkDeleteEventsRequest, 'event_ids' | 'delete_media'> {
+    const qm = this.route.snapshot.queryParamMap;
+    const body: BulkDeleteEventsRequest = {
+      pipeline_id: this.filterPipelineId() || undefined,
+      camera_id: qm.get('camera_id')?.trim() || undefined,
+      status: this.filterStatus() || undefined,
+      q: this.searchControl.value.trim() || undefined,
+      start_date: qm.get('start_date')?.trim() || undefined,
+      end_date: qm.get('end_date')?.trim() || undefined,
+    };
+    if (this.viewMode() === 'faces') {
+      body.event_type = 'face_recognition';
+    }
+    return body;
+  }
+
+  private filterSummaryForDelete(): string {
+    const parts: string[] = [];
+    if (this.viewMode() === 'faces') parts.push('face_recognition');
+    const fp = this.filterPipelineId();
+    if (fp) parts.push(`pipeline=${fp.slice(0, 8)}…`);
+    const st = this.filterStatus();
+    if (st) parts.push(`status=${st}`);
+    const q = this.searchControl.value.trim();
+    if (q) parts.push(`q=${q}`);
+    const qm = this.route.snapshot.queryParamMap;
+    const cam = qm.get('camera_id')?.trim();
+    if (cam) parts.push(`camera=${cam.slice(0, 8)}…`);
+    return parts.length ? parts.join(', ') : this.translate.instant('EVENTS.DELETE_RANGE_NO_EXTRA_FILTERS');
+  }
+
+  bulkDeleteSelected(): void {
+    const ids = [...this.selectedIds()];
+    if (!ids.length) return;
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('EVENTS.DELETE_SELECTED_TITLE'),
+      message: this.translate.instant('EVENTS.DELETE_SELECTED_MSG', { count: ids.length }),
+      confirmText: this.translate.instant('EVENTS.DELETE_CONFIRM_BTN'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'warn',
+      icon: 'delete_forever',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.bulkLoading.set(true);
+        this.eventService
+          .bulkDelete({ event_ids: ids, delete_media: true })
+          .subscribe({
+            next: (res) => {
+              this.bulkLoading.set(false);
+              this.selectedIds.set(new Set());
+              this.toastr.success(
+                this.translate.instant('EVENTS.DELETE_OK', {
+                  deleted: res.deleted,
+                  media: res.media_files_removed,
+                }),
+              );
+              this.loadEvents(this.currentSkip);
+            },
+            error: (err) => {
+              this.bulkLoading.set(false);
+              this.toastr.error(
+                err.error?.detail || this.translate.instant('TOAST.ERROR'),
+                this.translate.instant('TOAST.ERROR'),
+              );
+            },
+          });
+      });
+  }
+
+  openDeleteByRangeDialog(): void {
+    const dialogData: EventDeleteRangeDialogData = {
+      filterSummary: this.filterSummaryForDelete(),
+      initialPreset: this.datePreset(),
+      initialStartDate: this.dateStart(),
+      initialEndDate: this.dateEnd(),
+    };
+    this.dialog
+      .open(EventDeleteRangeDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dialogData })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result: { start_date: string; end_date: string; delete_media: boolean } | undefined) => {
+        if (!result) return;
+        const data: ConfirmDialogData = {
+          title: this.translate.instant('EVENTS.DELETE_RANGE_CONFIRM_TITLE'),
+          message: this.translate.instant('EVENTS.DELETE_RANGE_CONFIRM_MSG'),
+          confirmText: this.translate.instant('EVENTS.DELETE_CONFIRM_BTN'),
+          cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+          color: 'warn',
+          icon: 'warning',
+        };
+        this.dialog
+          .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+          .afterClosed()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((ok) => {
+            if (!ok) return;
+            this.bulkLoading.set(true);
+            this.eventService
+              .bulkDelete({
+                ...this.currentDeleteFilters(),
+                start_date: result.start_date,
+                end_date: result.end_date,
+                delete_media: result.delete_media,
+              })
+              .subscribe({
+                next: (res) => {
+                  this.bulkLoading.set(false);
+                  this.toastr.success(
+                    this.translate.instant('EVENTS.DELETE_OK', {
+                      deleted: res.deleted,
+                      media: res.media_files_removed,
+                    }),
+                  );
+                  this.loadEvents(0);
+                },
+                error: (err) => {
+                  this.bulkLoading.set(false);
+                  this.toastr.error(
+                    err.error?.detail || this.translate.instant('TOAST.ERROR'),
+                    this.translate.instant('TOAST.ERROR'),
+                  );
+                },
+              });
+          });
+      });
+  }
 
   bulkHandleSelected(status: 'handled' | 'dismissed'): void {
     const ids = [...this.selectedIds()];
@@ -476,39 +816,31 @@ export class EventListComponent implements OnInit {
 
   exportExcel(): void {
     const isFace = this.viewMode() === 'faces';
-    const data: Record<string, unknown>[] = this.events().map((e) => {
-      const base: Record<string, unknown> = {
-        Type: e.event_type,
-        Confidence: e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
-        Pipeline: e.pipeline_id,
-        Time: e.created_at,
-      };
-      if (isFace) base['Face matches'] = faceMatchesSummary(e.payload);
-      return base;
-    });
+    const data: Record<string, unknown>[] = this.events().map((e) => ({
+      Label: eventListPrimaryLabel(e),
+      Pipeline: this.pipelineLabel(e),
+      Type: eventListSecondaryHint(e) ?? e.event_type,
+      Confidence: e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
+      Time: e.created_at,
+      ...(isFace ? { 'Face matches': faceMatchesSummary(e.payload) } : {}),
+    }));
     this.exportService.exportToExcel(data, 'events', isFace ? 'Face events' : 'Events');
   }
 
   exportPDF(): void {
     const isFace = this.viewMode() === 'faces';
-    const columns = isFace
-      ? ['Face matches', 'Confidence', 'Pipeline', 'Time']
-      : ['Type', 'Confidence', 'Pipeline', 'Time'];
-    const rows = this.events().map((e) =>
-      isFace
-        ? [
-            faceMatchesSummary(e.payload),
-            e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
-            e.pipeline_id.slice(0, 8) + '...',
-            new Date(e.created_at).toLocaleString(),
-          ]
-        : [
-            e.event_type,
-            e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
-            e.pipeline_id.slice(0, 8) + '...',
-            new Date(e.created_at).toLocaleString(),
-          ],
+    const columns = ['Label', 'Pipeline', 'Confidence', 'Time'];
+    const rows = this.events().map((e) => [
+      eventListPrimaryLabel(e),
+      this.pipelineLabel(e),
+      e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
+      new Date(e.created_at).toLocaleString(),
+    ]);
+    this.exportService.exportToPDF(
+      columns,
+      rows,
+      'events',
+      isFace ? 'Face event report' : 'Event Report',
     );
-    this.exportService.exportToPDF(columns, rows, 'events', isFace ? 'Face event report' : 'Event Report');
   }
 }

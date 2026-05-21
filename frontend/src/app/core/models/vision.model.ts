@@ -102,6 +102,14 @@ export interface AIModelResponse {
   updated_at: string;
 }
 
+/** Tenant ``GET /ai-models`` list row (enriched). */
+export interface AIModelListItem extends AIModelResponse {
+  pipelines_count?: number;
+  map50?: number | null;
+  map50_95?: number | null;
+  has_promoted_evaluation?: boolean;
+}
+
 export interface AIModelVersionEntry {
   path: string;
   changed_at?: string | null;

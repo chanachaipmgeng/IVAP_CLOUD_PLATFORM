@@ -3,6 +3,7 @@
 """
 from __future__ import annotations
 
+import csv
 import logging
 import os
 import shutil
@@ -269,6 +270,28 @@ def extract_full_metrics(metrics_obj: Any) -> dict[str, Any]:
     return out
 
 
+def read_completed_epochs_from_run(models_dir: str, run_name: str) -> int:
+    """Last completed epoch from Ultralytics ``results.csv`` (0 if missing)."""
+    csv_path = os.path.join(models_dir, "_train_runs", run_name, "results.csv")
+    if not os.path.isfile(csv_path):
+        return 0
+    max_ep = 0
+    try:
+        with open(csv_path, newline="", encoding="utf-8") as fh:
+            reader = csv.DictReader(fh)
+            for row in reader:
+                raw = (row.get("epoch") or "").strip()
+                if not raw:
+                    continue
+                try:
+                    max_ep = max(max_ep, int(float(raw)))
+                except ValueError:
+                    continue
+    except OSError:
+        return 0
+    return max(0, max_ep)
+
+
 def _device_uses_cuda(device: str | int) -> bool:
     if isinstance(device, int) and not isinstance(device, bool):
         return device >= 0
@@ -321,13 +344,25 @@ def run_yolo_training_sync(
     else:
         model = YOLO(base_model)
 
-    def _on_train_epoch_end(trainer: Any) -> None:
+    def _report_epoch_progress(trainer: Any, *, end_of_epoch: bool) -> None:
         if on_epoch is None:
             return
-        # epoch ที่เพิ่งจบ = index 0-based + 1
-        done = min(epochs, int(getattr(trainer, "epoch", -1)) + 1)
+        idx = int(getattr(trainer, "epoch", 0))
+        if end_of_epoch:
+            done = min(epochs, idx + 1)
+        else:
+            # On resume, ``epoch`` is the next index to run (= epochs already completed).
+            done = min(epochs, max(0, idx))
         on_epoch(done, epochs)
 
+    def _on_train_epoch_end(trainer: Any) -> None:
+        _report_epoch_progress(trainer, end_of_epoch=True)
+
+    if not resume:
+        def _on_train_start(trainer: Any) -> None:
+            _report_epoch_progress(trainer, end_of_epoch=False)
+
+        model.add_callback("on_train_start", _on_train_start)
     model.add_callback("on_train_epoch_end", _on_train_epoch_end)
 
     extras = {k: v for k, v in (train_extras or {}).items() if k in _TRAIN_EXTRA_KEYS}
@@ -395,8 +430,8 @@ def run_yolo_training_sync(
 
     with mlflow_ctx as mlflow_run_id:
         if resume:
-            # Ultralytics restores run args from checkpoint; ``resume=True`` is required.
-            model.train(resume=True, device=device)
+            # Ultralytics restores run args from checkpoint; pass device explicitly.
+            model.train(resume=True, device=device, exist_ok=True)
         else:
             model.train(
                 data=data_yaml,

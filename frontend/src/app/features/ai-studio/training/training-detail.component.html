@@ -66,12 +66,90 @@
       @if (job(); as j) {
         <div class="text-xs">{{ 'AI_STUDIO.COL_PROGRESS' | translate }}: {{ j.progress }}%</div>
         <mat-progress-bar [value]="j.progress" color="primary"></mat-progress-bar>
-        <div class="grid grid-cols-2 gap-3 mt-3 text-xs">
-          <div><span style="color: var(--text-muted);">dataset_id:</span> {{ j.dataset_id?.slice(0, 8) }}</div>
+        <div class="rounded-lg p-3 border text-xs space-y-1" style="background: var(--bg-input); border-color: var(--border-color);">
+          <div class="flex items-center gap-2 flex-wrap">
+            <mat-icon class="!text-base" style="color: var(--accent-cyan);">folder</mat-icon>
+            <span style="color: var(--text-muted);">{{ 'AI_STUDIO.TRAINING_DATASET' | translate }}:</span>
+            @if (j.dataset_id) {
+              <a
+                [routerLink]="['/app/ai-studio/datasets', j.dataset_id]"
+                class="font-medium hover:underline"
+                style="color: var(--accent-cyan);"
+              >{{ j.dataset_name || j.dataset_id.slice(0, 8) }}</a>
+            } @else {
+              <span class="font-medium" style="color: var(--text-muted);">
+                {{ j.dataset_name || ('AI_STUDIO.DATASET_REMOVED' | translate) }}
+              </span>
+              <span class="text-[10px] ml-1" style="color: var(--text-muted);">
+                ({{ 'AI_STUDIO.DATASET_REMOVED_HINT' | translate }})
+              </span>
+            }
+          </div>
+          @if (j.dataset_version_label) {
+            <div style="color: var(--text-muted);">
+              {{ 'AI_STUDIO.TRAINING_DATASET_VERSION' | translate }}:
+              <span class="font-mono" style="color: var(--text-secondary);">{{ j.dataset_version_label }}</span>
+            </div>
+          }
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
           <div><span style="color: var(--text-muted);">base:</span> {{ j.base_model }}</div>
           <div><span style="color: var(--text-muted);">started:</span> {{ j.started_at ? (j.started_at | date: 'medium') : '—' }}</div>
-          <div><span style="color: var(--text-muted);">completed:</span> {{ j.completed_at ? (j.completed_at | date: 'medium') : '—' }}</div>
+          <div class="col-span-2"><span style="color: var(--text-muted);">completed:</span> {{ j.completed_at ? (j.completed_at | date: 'medium') : '—' }}</div>
         </div>
+        @if (j.status === 'completed' && hasTrainingMetrics()) {
+          <div class="border-t pt-3 mt-1 space-y-2" style="border-color: var(--border-color);">
+            <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
+              {{ 'AI_STUDIO.VAL_METRICS' | translate }}
+            </h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              @if (trainingScalars().map50 != null) {
+                <div class="rounded-lg p-2.5 border" style="background: var(--bg-input); border-color: var(--border-color);">
+                  <p class="text-[10px] m-0 uppercase" style="color: var(--text-muted);">{{ 'AI_STUDIO.METRIC_MAP50' | translate }}</p>
+                  <p class="text-base font-mono font-semibold m-0 mt-1" style="color: var(--accent-green);">
+                    {{ formatMetricPercent(trainingScalars().map50) }}
+                  </p>
+                </div>
+              }
+              @if (trainingScalars().map50_95 != null) {
+                <div class="rounded-lg p-2.5 border" style="background: var(--bg-input); border-color: var(--border-color);">
+                  <p class="text-[10px] m-0 uppercase" style="color: var(--text-muted);">{{ 'AI_STUDIO.METRIC_MAP50_95' | translate }}</p>
+                  <p class="text-base font-mono font-semibold m-0 mt-1" style="color: var(--accent-cyan);">
+                    {{ formatMetricPercent(trainingScalars().map50_95) }}
+                  </p>
+                </div>
+              }
+              @if (trainingScalars().precision != null) {
+                <div class="rounded-lg p-2.5 border" style="background: var(--bg-input); border-color: var(--border-color);">
+                  <p class="text-[10px] m-0 uppercase" style="color: var(--text-muted);">{{ 'AI_STUDIO.METRIC_PRECISION' | translate }}</p>
+                  <p class="text-base font-mono font-semibold m-0 mt-1" style="color: var(--text-primary);">
+                    {{ formatMetricPercent(trainingScalars().precision) }}
+                  </p>
+                </div>
+              }
+              @if (trainingScalars().recall != null) {
+                <div class="rounded-lg p-2.5 border" style="background: var(--bg-input); border-color: var(--border-color);">
+                  <p class="text-[10px] m-0 uppercase" style="color: var(--text-muted);">{{ 'AI_STUDIO.METRIC_RECALL' | translate }}</p>
+                  <p class="text-base font-mono font-semibold m-0 mt-1" style="color: var(--text-primary);">
+                    {{ formatMetricPercent(trainingScalars().recall) }}
+                  </p>
+                </div>
+              }
+              @if (trainingScalars().fitness != null) {
+                <div class="rounded-lg p-2.5 border" style="background: var(--bg-input); border-color: var(--border-color);">
+                  <p class="text-[10px] m-0 uppercase" style="color: var(--text-muted);">{{ 'AI_STUDIO.METRIC_FITNESS' | translate }}</p>
+                  <p class="text-base font-mono font-semibold m-0 mt-1" style="color: var(--accent-purple);">
+                    {{ trainingScalars().fitness!.toFixed(3) }}
+                  </p>
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (j.status === 'completed' && !hasTrainingMetrics()) {
+          <p class="text-xs border-t pt-2 mt-2 m-0" style="color: var(--text-muted); border-color: var(--border-color);">
+            {{ 'AI_STUDIO.VAL_METRICS_NONE' | translate }}
+          </p>
+        }
         @if (j.result_model_path) {
           <div class="text-xs font-mono break-all border-t pt-2 mt-2" style="color: var(--accent-green); border-color: var(--border-color);">
             {{ j.result_model_path }}
@@ -94,7 +172,7 @@
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
         {{ 'AI_STUDIO.LOSS_CURVE' | translate }}
       </h2>
-      @if (chartOptions(); as opts) {
+      @if (progressChartOptions(); as opts) {
         <div echarts [options]="opts" class="h-64 w-full"></div>
       } @else {
         <div class="h-64 flex items-center justify-center text-xs" style="color: var(--text-muted);">
@@ -103,6 +181,68 @@
       }
     </div>
   </div>
+
+  @if (job()?.status === 'completed' || job()?.status === 'failed') {
+    <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
+      <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
+        {{ 'AI_STUDIO.LOSS_FROM_RESULTS' | translate }}
+      </h2>
+      @if (artifactsLoading()) {
+        <div class="h-64 flex items-center justify-center">
+          <mat-spinner diameter="28"></mat-spinner>
+        </div>
+      } @else if (lossChartOptions(); as lossOpts) {
+        <div echarts [options]="lossOpts" class="h-72 w-full"></div>
+      } @else {
+        <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.ARTIFACT_NO_CURVE' | translate }}</p>
+      }
+    </div>
+
+    <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
+      <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
+        {{ 'AI_STUDIO.RUN_ARTIFACTS' | translate }}
+      </h2>
+      @if (artifactsLoading()) {
+        <div class="h-24 flex items-center justify-center">
+          <mat-spinner diameter="24"></mat-spinner>
+        </div>
+      } @else if (imageArtifacts().length === 0 && (runArtifacts()?.artifacts?.length ?? 0) === 0) {
+        <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.ARTIFACT_NONE' | translate }}</p>
+      } @else {
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          @for (art of imageArtifacts(); track art.name) {
+            <div class="rounded-lg border overflow-hidden flex flex-col" style="border-color: var(--border-color); background: var(--bg-input);">
+              @if (artifactImageUrls()[art.name]; as src) {
+                <img [src]="src" [alt]="art.name" class="w-full h-32 object-contain bg-stream-stage" />
+              } @else {
+                <div class="h-32 flex items-center justify-center bg-surface-inset">
+                  <mat-spinner diameter="20"></mat-spinner>
+                </div>
+              }
+              <div class="p-2 flex items-center justify-between gap-1">
+                <span class="text-[10px] font-mono truncate" style="color: var(--text-muted);">{{ art.name }}</span>
+                <button mat-icon-button type="button" class="!w-8 !h-8" (click)="downloadArtifact(art.name)" [attr.aria-label]="'AI_STUDIO.ARTIFACT_OPEN' | translate">
+                  <mat-icon class="!text-base">download</mat-icon>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+        @if ((runArtifacts()?.artifacts?.length ?? 0) > imageArtifacts().length) {
+          <div class="flex flex-wrap gap-2 mt-3">
+            @for (art of runArtifacts()!.artifacts; track art.name) {
+              @if (art.kind !== 'image') {
+                <button mat-stroked-button type="button" class="!text-xs !rounded-lg" (click)="downloadArtifact(art.name)">
+                  <mat-icon class="!text-base mr-1">description</mat-icon>
+                  {{ art.name }}
+                </button>
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+  }
 
   <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
     <div class="flex items-center justify-between mb-2">
@@ -113,8 +253,8 @@
     </div>
     <div
       #logContainer
-      class="font-mono text-xs whitespace-pre-wrap rounded-md p-3 h-64 overflow-y-auto"
-      style="background: rgba(0,0,0,0.5); color: var(--text-secondary);"
+      class="font-mono text-xs whitespace-pre-wrap rounded-md p-3 h-64 overflow-y-auto bg-surface-inset"
+      style="color: var(--text-secondary);"
     >
       @for (l of logs(); track $index) {
         <div class="flex gap-3">

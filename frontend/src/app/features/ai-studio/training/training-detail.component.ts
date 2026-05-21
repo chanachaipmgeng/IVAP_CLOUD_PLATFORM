@@ -17,6 +17,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  OnDestroy,
   computed,
   inject,
   signal,
@@ -43,8 +44,13 @@ import { interval } from 'rxjs';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { ChartThemeService } from '../../../core/services/chart-theme.service';
 import { WebSocketService } from '../../../core/services/websocket.service';
-import { TrainingJobResponse } from '../../../core/models';
+import { TrainingJobResponse, TrainingRunArtifactsResponse } from '../../../core/models';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import {
+  extractTrainingScalars,
+  formatMetricPercent,
+  hasTrainingScalars,
+} from '../../../core/utils/training-metrics';
 
 interface LogEntry {
   ts: string;
@@ -137,8 +143,12 @@ export class TrainingDetailComponent {
 
   readonly id = signal<string>('');
   readonly job = signal<TrainingJobResponse | null>(null);
+  readonly runArtifacts = signal<TrainingRunArtifactsResponse | null>(null);
+  readonly artifactImageUrls = signal<Record<string, string>>({});
+  readonly artifactsLoading = signal(false);
   readonly logs = signal<LogEntry[]>([]);
   readonly busy = signal(false);
+  private artifactObjectUrls: string[] = [];
 
   readonly statusColor = computed<string>(() => {
     const s = this.job()?.status ?? '';
@@ -148,7 +158,14 @@ export class TrainingDetailComponent {
     return 'var(--text-muted)';
   });
 
-  readonly chartOptions = computed(() => {
+  readonly trainingScalars = computed(() => extractTrainingScalars(this.job()?.metrics));
+
+  readonly hasTrainingMetrics = computed(() => hasTrainingScalars(this.job()?.metrics));
+
+  protected readonly formatMetricPercent = formatMetricPercent;
+
+  readonly progressChartOptions = computed(() => {
+    this.chartTheme.themeEpoch();
     const entries = this.logs().filter((l) => l.kind === 'epoch');
     if (entries.length === 0) return null;
     const theme = this.chartTheme;
@@ -177,6 +194,41 @@ export class TrainingDetailComponent {
     };
   });
 
+  readonly lossChartOptions = computed(() => {
+    this.chartTheme.themeEpoch();
+    const curve = this.runArtifacts()?.curve;
+    if (!curve?.series?.length) return null;
+    const theme = this.chartTheme;
+    return {
+      tooltip: theme.tooltipAxis(),
+      legend: {
+        bottom: 0,
+        textStyle: { color: theme.labelMuted, fontSize: 10 },
+      },
+      grid: { left: 52, right: 16, top: 24, bottom: 48 },
+      xAxis: {
+        type: 'category',
+        data: curve.epochs.map((e) => String(e)),
+        axisLine: { lineStyle: { color: theme.axisLine } },
+        axisLabel: { color: theme.axisLabel },
+        name: 'epoch',
+        nameTextStyle: { color: theme.nameText },
+      },
+      yAxis: theme.yAxisValue(''),
+      series: curve.series.map((s) => ({
+        name: s.name,
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        data: s.values,
+      })),
+    };
+  });
+
+  readonly imageArtifacts = computed(() =>
+    (this.runArtifacts()?.artifacts ?? []).filter((a) => a.kind === 'image'),
+  );
+
   constructor() {
     this.route.paramMap.subscribe((pm) => {
       this.id.set(pm.get('id') ?? '');
@@ -186,6 +238,10 @@ export class TrainingDetailComponent {
     interval(10_000)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.refreshJob());
+  }
+
+  ngOnDestroy(): void {
+    this.revokeArtifactUrls();
   }
 
   private bootstrap(): void {
@@ -235,8 +291,67 @@ export class TrainingDetailComponent {
     const id = this.id();
     if (!id) return;
     this.studio.getTrainingJob(id).subscribe({
-      next: (j) => this.job.set(j),
+      next: (j) => {
+        this.job.set(j);
+        if (j.status === 'completed' || j.status === 'failed') {
+          this.loadRunArtifacts();
+        }
+      },
       error: () => {/* keep prior state */},
+    });
+  }
+
+  private loadRunArtifacts(): void {
+    const id = this.id();
+    if (!id) return;
+    this.artifactsLoading.set(true);
+    this.studio.getTrainingRunArtifacts(id).subscribe({
+      next: (res) => {
+        this.runArtifacts.set(res);
+        this.artifactsLoading.set(false);
+        this.loadArtifactPreviews(res);
+      },
+      error: () => {
+        this.artifactsLoading.set(false);
+        this.runArtifacts.set(null);
+      },
+    });
+  }
+
+  private loadArtifactPreviews(res: TrainingRunArtifactsResponse): void {
+    this.revokeArtifactUrls();
+    const id = this.id();
+    const images = res.artifacts.filter((a) => a.kind === 'image');
+    for (const art of images) {
+      this.studio.fetchTrainingArtifactBlob(id, art.name).subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          this.artifactObjectUrls.push(url);
+          this.artifactImageUrls.update((m) => ({ ...m, [art.name]: url }));
+        },
+      });
+    }
+  }
+
+  private revokeArtifactUrls(): void {
+    for (const url of this.artifactObjectUrls) {
+      URL.revokeObjectURL(url);
+    }
+    this.artifactObjectUrls = [];
+    this.artifactImageUrls.set({});
+  }
+
+  protected downloadArtifact(filename: string): void {
+    const id = this.id();
+    this.studio.fetchTrainingArtifactBlob(id, filename).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
     });
   }
 

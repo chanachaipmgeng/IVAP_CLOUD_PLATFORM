@@ -1,114 +1,347 @@
 <div class="space-y-6">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
     <div class="min-w-0">
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'AI_STUDIO.DATASETS_TITLE' | translate }}</h1>
-      <p class="text-sm mt-1 max-w-2xl" style="color: var(--text-muted);">{{ 'AI_STUDIO.DATASETS_SUBTITLE' | translate }}</p>
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 class="text-2xl font-bold m-0" style="color: var(--text-primary);">
+          {{ 'AI_STUDIO.DATASETS_TITLE' | translate }}
+        </h1>
+        @if (hasActiveTraining()) {
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+            style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.3);"
+          >
+            <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-cyan);"></span>
+            {{ 'AI_STUDIO.DATASET_TRAINING_NOW' | translate: { count: stats().trainingActive } }}
+          </span>
+        }
+      </div>
+      <p class="text-sm mt-1 max-w-2xl m-0" style="color: var(--text-muted);">
+        {{ 'AI_STUDIO.DATASETS_SUBTITLE' | translate }}
+      </p>
     </div>
     <div class="flex flex-col sm:flex-row gap-2 shrink-0 w-full sm:w-auto">
-      <a
-        mat-stroked-button
-        routerLink="/app/ai-studio/training"
-        class="!rounded-xl !justify-center"
-        style="border-color: var(--border-color); color: var(--accent-cyan);"
-      >
+      <a mat-stroked-button routerLink="/app/ai-studio/training" class="btn-cyber-secondary !justify-center">
         <mat-icon class="!text-lg mr-1">model_training</mat-icon>
         {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
       </a>
-      <button
-        mat-flat-button
-        class="!rounded-xl !px-5 !h-10 !justify-center"
-        (click)="openCreateDialog()"
-        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
-      >
+      <button mat-flat-button class="btn-cyber-primary !h-10 !justify-center" (click)="openCreateDialog()">
         <mat-icon class="!text-lg mr-1">create_new_folder</mat-icon>
         {{ 'AI_STUDIO.NEW_DATASET' | translate }}
       </button>
     </div>
   </div>
 
+  <!-- Summary -->
+  @if (!loading() && datasets().length > 0) {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <app-statistics-card
+        icon="folder_open"
+        [label]="'AI_STUDIO.DATASET_STAT_TOTAL' | translate"
+        [value]="stats().total"
+        iconBg="rgba(6, 182, 212, 0.12)"
+        iconColor="var(--accent-cyan)"
+      />
+      <app-statistics-card
+        icon="photo_library"
+        [label]="'AI_STUDIO.DATASET_STAT_IMAGES' | translate"
+        [value]="stats().images"
+        iconBg="rgba(139, 92, 246, 0.12)"
+        iconColor="var(--accent-purple)"
+      />
+      <app-statistics-card
+        icon="check_circle"
+        [label]="'AI_STUDIO.DATASET_STAT_READY' | translate"
+        [value]="stats().ready"
+        iconBg="rgba(16, 185, 129, 0.12)"
+        iconColor="var(--accent-green)"
+        valueColor="var(--accent-green)"
+      />
+      <app-statistics-card
+        icon="model_training"
+        [label]="'AI_STUDIO.DATASET_STAT_TRAINING' | translate"
+        [value]="stats().trainingActive"
+        [subtitle]="stats().trainingActive > 0 ? ('AI_STUDIO.DATASET_STAT_TRAINING_SUB' | translate) : ''"
+        iconBg="rgba(6, 182, 212, 0.12)"
+        iconColor="var(--accent-cyan)"
+      />
+    </div>
+  }
+
+  <!-- Hint -->
   <div
-    class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed"
+    class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed flex gap-2"
     style="border-color: var(--border-color); background: rgba(139, 92, 246, 0.06); color: var(--text-secondary);"
   >
-    <mat-icon class="!text-base align-middle mr-1" style="color: var(--accent-purple); vertical-align: text-bottom;">info</mat-icon>
-    {{ 'AI_STUDIO.DATASETS_HINT' | translate }}
+    <mat-icon class="shrink-0 !text-lg" style="color: var(--accent-purple);">info</mat-icon>
+    <span>{{ 'AI_STUDIO.DATASETS_HINT' | translate }}</span>
   </div>
 
-  @if (datasets().length === 0) {
-    <div class="rounded-xl cyber-border p-8 text-center" style="background: var(--bg-card);">
-      <mat-icon class="!text-5xl mb-3" style="color: var(--text-muted);">folder_open</mat-icon>
-      <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.EMPTY' | translate }}</p>
-      <button
-        mat-flat-button
-        class="!mt-4 !rounded-xl"
-        (click)="openCreateDialog()"
-        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
+  @if (loading()) {
+    <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" />
+  } @else if (datasets().length === 0) {
+    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+      <app-empty-state
+        icon="folder_open"
+        [title]="'AI_STUDIO.EMPTY_TITLE' | translate"
+        [subtitle]="'AI_STUDIO.EMPTY_SUBTITLE' | translate"
       >
-        {{ 'AI_STUDIO.NEW_DATASET' | translate }}
-      </button>
+        <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openCreateDialog()">
+          <mat-icon class="!text-lg mr-1">create_new_folder</mat-icon>
+          {{ 'AI_STUDIO.NEW_DATASET' | translate }}
+        </button>
+      </app-empty-state>
     </div>
   } @else {
-    <div class="rounded-xl overflow-hidden cyber-border overflow-x-auto" style="background: var(--bg-card);">
-      <table mat-table [dataSource]="datasets()" class="w-full min-w-[640px]">
-        <ng-container matColumnDef="name">
-          <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <div class="flex items-center gap-3 py-1">
-              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(6,182,212,0.15);">
-                <mat-icon style="color: var(--accent-cyan); font-size: 18px; width: 18px; height: 18px;">folder</mat-icon>
-              </div>
-              <a
-                [routerLink]="['/app/ai-studio/datasets', row.id]"
-                class="font-medium min-w-0 break-words hover:underline"
-                style="color: var(--text-primary);"
-              >{{ row.name }}</a>
-            </div>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="category">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_CATEGORY' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <span class="px-2.5 py-1 rounded-full text-xs" style="background: rgba(139,92,246,0.1); color: var(--accent-purple);">{{ row.category || '--' }}</span>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="image_count">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_IMAGES' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <span class="font-bold" style="color: var(--accent-cyan);">{{ row.image_count }}</span>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_STATUS' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <span
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-              [class]="row.status === 'ready' ? 'status-live' : 'status-offline'"
-            >
-              {{ row.status }}
-            </span>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="created_at">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_CREATED' | translate }}</th>
-          <td mat-cell *matCellDef="let row" style="color: var(--text-muted);">{{ row.created_at | date: 'mediumDate' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'COMMON.ACTIONS' | translate }}</th>
-          <td mat-cell *matCellDef="let row" class="text-right whitespace-nowrap">
-            <button mat-icon-button class="hover:!bg-cyan-500/10" (click)="openUploadDialog(row)" [attr.aria-label]="'AI_STUDIO.TOOLTIP_IMAGES' | translate" [matTooltip]="'AI_STUDIO.TOOLTIP_IMAGES' | translate">
-              <mat-icon style="color: var(--accent-cyan);">add_photo_alternate</mat-icon>
-            </button>
-            <button mat-icon-button class="hover:!bg-purple-500/10" (click)="openZipUploadDialog(row)" [attr.aria-label]="'AI_STUDIO.TOOLTIP_ZIP' | translate" [matTooltip]="'AI_STUDIO.TOOLTIP_ZIP' | translate">
-              <mat-icon style="color: var(--accent-purple);">folder_zip</mat-icon>
-            </button>
-            <button mat-icon-button class="hover:!bg-red-500/10" (click)="deleteDataset(row.id, row.name)" [attr.aria-label]="'AI_STUDIO.TOOLTIP_DELETE' | translate" [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE' | translate">
-              <mat-icon style="color: var(--accent-red);">delete</mat-icon>
-            </button>
-          </td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
-      </table>
+    <!-- Filters -->
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <mat-form-field appearance="outline" class="dense-field !min-w-[200px] flex-1 max-w-md !mb-0">
+          <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+          <input
+            matInput
+            [placeholder]="'AI_STUDIO.DATASET_SEARCH_PLACEHOLDER' | translate"
+            [value]="searchQuery()"
+            (input)="onSearchInput($event)"
+          />
+        </mat-form-field>
+
+        <mat-button-toggle-group
+          [value]="statusFilter()"
+          (change)="statusFilter.set($event.value)"
+          class="!h-9 flex-wrap"
+        >
+          <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.DATASET_FILTER_ALL' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="ready" class="!text-xs">{{ 'AI_STUDIO.DATASET_FILTER_READY' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="uploading" class="!text-xs">{{ 'AI_STUDIO.DATASET_FILTER_UPLOADING' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="other" class="!text-xs">{{ 'AI_STUDIO.DATASET_FILTER_OTHER' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
+
+        @if (categories().length > 0) {
+          <mat-button-toggle-group
+            [value]="categoryFilter()"
+            (change)="categoryFilter.set($event.value)"
+            class="!h-9 flex-wrap"
+          >
+            <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.DATASET_CAT_ALL' | translate }}</mat-button-toggle>
+            @for (cat of categories(); track cat) {
+              <mat-button-toggle [value]="cat" class="!text-xs">{{ cat }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+        }
+
+        <div class="flex items-center gap-2 sm:ml-auto">
+          <span class="text-xs whitespace-nowrap" style="color: var(--text-muted);">
+            {{ 'AI_STUDIO.DATASET_SHOWING' | translate: { count: filteredDatasets().length, total: datasets().length } }}
+          </span>
+          <mat-button-toggle-group [value]="viewMode()" (change)="viewMode.set($event.value)" class="!h-9">
+            <mat-button-toggle value="cards" [matTooltip]="'AI_STUDIO.DATASET_VIEW_CARDS' | translate">
+              <mat-icon class="!text-lg">grid_view</mat-icon>
+            </mat-button-toggle>
+            <mat-button-toggle value="table" [matTooltip]="'AI_STUDIO.DATASET_VIEW_TABLE' | translate">
+              <mat-icon class="!text-lg">table_rows</mat-icon>
+            </mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+      </div>
     </div>
+
+    @if (filteredDatasets().length === 0) {
+      <p class="text-sm text-center py-8" style="color: var(--text-muted);">
+        {{ 'AI_STUDIO.DATASET_NO_MATCH' | translate }}
+      </p>
+    } @else if (viewMode() === 'cards') {
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        @for (row of filteredDatasets(); track row.id) {
+          <article
+            class="dataset-card rounded-xl border p-4 flex flex-col gap-3 cyber-border"
+            [class.is-training]="(row.active_training_jobs_count ?? 0) > 0"
+            style="background: var(--bg-card);"
+          >
+            <div class="flex gap-3 items-start">
+              <div
+                class="dataset-thumb w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              >
+                <mat-icon style="color: var(--accent-cyan);">folder</mat-icon>
+              </div>
+              <div class="min-w-0 flex-1">
+                <a
+                  [routerLink]="['/app/ai-studio/datasets', row.id]"
+                  class="font-semibold text-base leading-snug hover:underline block truncate"
+                  style="color: var(--text-primary);"
+                >{{ row.name }}</a>
+                @if (row.description) {
+                  <p class="text-xs mt-1 line-clamp-2 m-0" style="color: var(--text-muted);">
+                    {{ row.description }}
+                  </p>
+                }
+              </div>
+              @let st = statusBadge(row.status);
+              <app-badge [status]="st.badge" [text]="st.key | translate" [showDot]="true" />
+            </div>
+
+            <div class="flex flex-wrap gap-2 text-xs">
+              @if (row.category) {
+                <span
+                  class="px-2 py-0.5 rounded-full"
+                  style="background: rgba(139, 92, 246, 0.12); color: var(--accent-purple);"
+                >{{ row.category }}</span>
+              }
+              <span
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium"
+                style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);"
+              >
+                <mat-icon class="!text-sm !w-4 !h-4">photo_library</mat-icon>
+                {{ row.image_count }}
+              </span>
+              @if ((row.versions_count ?? 0) > 0) {
+                <span
+                  class="px-2 py-0.5 rounded-full"
+                  style="background: rgba(148, 163, 184, 0.1); color: var(--text-secondary);"
+                  [matTooltip]="row.latest_version_label ?? ''"
+                >
+                  {{ 'AI_STUDIO.DATASET_VERSIONS' | translate: { count: row.versions_count } }}
+                </span>
+              }
+            </div>
+
+            <p class="text-xs m-0" style="color: var(--text-secondary);">
+              <mat-icon class="!text-sm align-middle mr-0.5" style="vertical-align: -3px;">model_training</mat-icon>
+              {{ trainingSummary(row) }}
+            </p>
+
+            <p class="text-[11px] m-0" style="color: var(--text-muted);">
+              {{ 'AI_STUDIO.DATASET_UPDATED' | translate }}:
+              {{ (row.updated_at || row.created_at) | date: 'medium' }}
+            </p>
+
+            <div class="flex flex-wrap gap-1.5 pt-1 mt-auto border-t" style="border-color: var(--border-color);">
+              <a
+                mat-stroked-button
+                class="btn-cyber-secondary !min-h-8 !text-xs"
+                [routerLink]="['/app/ai-studio/datasets', row.id]"
+              >
+                <mat-icon class="!text-base">open_in_new</mat-icon>
+                {{ 'AI_STUDIO.DATASET_OPEN' | translate }}
+              </a>
+              <button
+                mat-stroked-button
+                class="btn-cyber-secondary !min-h-8 !text-xs"
+                (click)="openTrainingDialog(row)"
+                [disabled]="!canTrain(row)"
+                [matTooltip]="!canTrain(row) ? ('AI_STUDIO.DATASET_TRAIN_DISABLED' | translate) : ''"
+              >
+                <mat-icon class="!text-base">model_training</mat-icon>
+                {{ 'AI_STUDIO.DATASET_START_TRAIN' | translate }}
+              </button>
+              <button
+                mat-icon-button
+                class="!w-8 !h-8 hover:!bg-cyan-500/10"
+                (click)="openUploadDialog(row)"
+                [matTooltip]="'AI_STUDIO.TOOLTIP_IMAGES' | translate"
+              >
+                <mat-icon class="!text-lg" style="color: var(--accent-cyan);">add_photo_alternate</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                class="!w-8 !h-8 hover:!bg-purple-500/10"
+                (click)="openZipUploadDialog(row)"
+                [matTooltip]="'AI_STUDIO.TOOLTIP_ZIP' | translate"
+              >
+                <mat-icon class="!text-lg" style="color: var(--accent-purple);">folder_zip</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                class="!w-8 !h-8 hover:!bg-red-500/10 ml-auto"
+                (click)="deleteDataset(row.id, row.name)"
+                [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE' | translate"
+              >
+                <mat-icon class="!text-lg" style="color: var(--accent-red);">delete</mat-icon>
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="rounded-xl overflow-hidden cyber-border overflow-x-auto" style="background: var(--bg-card);">
+        <table mat-table [dataSource]="filteredDatasets()" class="w-full min-w-[880px]">
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              <div class="py-2 min-w-[180px]">
+                <a
+                  [routerLink]="['/app/ai-studio/datasets', row.id]"
+                  class="font-medium hover:underline"
+                  style="color: var(--text-primary);"
+                >{{ row.name }}</a>
+                @if (row.description) {
+                  <p class="text-xs mt-0.5 m-0 line-clamp-1" style="color: var(--text-muted);">
+                    {{ row.description | slice: 0 : 80 }}
+                  </p>
+                }
+              </div>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="category">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_CATEGORY' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              <span
+                class="px-2 py-0.5 rounded-full text-xs"
+                style="background: rgba(139,92,246,0.1); color: var(--accent-purple);"
+              >{{ row.category || '—' }}</span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="images">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_IMAGES' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              <span class="font-semibold tabular-nums" style="color: var(--accent-cyan);">{{ row.image_count }}</span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="training">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.DATASET_COL_TRAINING' | translate }}</th>
+            <td mat-cell *matCellDef="let row" class="text-xs" style="color: var(--text-secondary);">
+              {{ trainingSummary(row) }}
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_STATUS' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              @let st = statusBadge(row.status);
+              <app-badge [status]="st.badge" [text]="st.key | translate" />
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="updated">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.DATASET_COL_UPDATED' | translate }}</th>
+            <td mat-cell *matCellDef="let row" class="text-xs whitespace-nowrap" style="color: var(--text-muted);">
+              {{ (row.updated_at || row.created_at) | date: 'short' }}
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'COMMON.ACTIONS' | translate }}</th>
+            <td mat-cell *matCellDef="let row" class="text-right whitespace-nowrap">
+              <button
+                mat-icon-button
+                (click)="openTrainingDialog(row)"
+                [disabled]="!canTrain(row)"
+                [matTooltip]="'AI_STUDIO.DATASET_START_TRAIN' | translate"
+              >
+                <mat-icon style="color: var(--accent-purple);">model_training</mat-icon>
+              </button>
+              <button mat-icon-button (click)="openUploadDialog(row)" [matTooltip]="'AI_STUDIO.TOOLTIP_IMAGES' | translate">
+                <mat-icon style="color: var(--accent-cyan);">add_photo_alternate</mat-icon>
+              </button>
+              <button mat-icon-button (click)="openZipUploadDialog(row)" [matTooltip]="'AI_STUDIO.TOOLTIP_ZIP' | translate">
+                <mat-icon style="color: var(--accent-purple);">folder_zip</mat-icon>
+              </button>
+              <button mat-icon-button (click)="deleteDataset(row.id, row.name)" [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE' | translate">
+                <mat-icon style="color: var(--accent-red);">delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02]"></tr>
+        </table>
+      </div>
+    }
   }
 </div>

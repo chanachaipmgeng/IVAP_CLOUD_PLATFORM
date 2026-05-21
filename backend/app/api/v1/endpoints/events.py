@@ -7,6 +7,8 @@ from app.core.dependencies import CurrentUser, DBSession, require_role, resolve_
 from app.core.exceptions import BadRequestException
 from app.models.user import User
 from app.schemas.event_schema import (
+    BulkDeleteEventsRequest,
+    BulkDeleteEventsResponse,
     BulkHandleRequest,
     BulkHandleResponse,
     EventHandleRequest,
@@ -40,7 +42,7 @@ async def list_events(
     limit: int = Query(default=50, ge=1, le=200),
 ):
     resolved = _resolve(current_user, company_id)
-    events, total = await event_service.list_events(
+    items, total, summary = await event_service.list_events(
         db,
         company_id=resolved,
         pipeline_id=pipeline_id,
@@ -53,7 +55,7 @@ async def list_events(
         skip=skip,
         limit=limit,
     )
-    return EventListResponse(items=events, total=total)
+    return EventListResponse(items=items, total=total, summary=summary)
 
 
 @router.get("/faces", response_model=EventListResponse)
@@ -72,7 +74,7 @@ async def list_face_events(
 ):
     """Face recognition events (both known and unknown faces)."""
     resolved = _resolve(current_user, company_id)
-    events, total = await event_service.list_events(
+    items, total, summary = await event_service.list_events(
         db,
         company_id=resolved,
         pipeline_id=pipeline_id,
@@ -85,7 +87,7 @@ async def list_face_events(
         skip=skip,
         limit=limit,
     )
-    return EventListResponse(items=events, total=total)
+    return EventListResponse(items=items, total=total, summary=summary)
 
 
 @router.get("/pending-count")
@@ -93,6 +95,31 @@ async def get_pending_count(db: DBSession, current_user: CurrentUser):
     resolved = _resolve(current_user)
     count = await event_service.count_pending_events(db, resolved)
     return {"count": count}
+
+
+@router.post("/bulk-delete", response_model=BulkDeleteEventsResponse)
+async def bulk_delete_events(
+    data: BulkDeleteEventsRequest,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """Delete events (and snapshot/clip files + playback rows for event clips)."""
+    resolved = _resolve(current_user, company_id)
+    deleted, media_removed = await event_service.bulk_delete_events(
+        db,
+        resolved,
+        event_ids=data.event_ids,
+        pipeline_id=data.pipeline_id,
+        camera_id=data.camera_id,
+        event_type=data.event_type,
+        status=data.status,
+        start_date=data.start_date,
+        end_date=data.end_date,
+        q=data.q,
+        delete_media=data.delete_media,
+    )
+    return BulkDeleteEventsResponse(deleted=deleted, media_files_removed=media_removed)
 
 
 @router.post("/bulk-handle", response_model=BulkHandleResponse)
@@ -116,7 +143,7 @@ async def get_event(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await event_service.get_event(db, event_id, resolved)
+    return await event_service.get_event_response(db, event_id, resolved)
 
 
 @router.put("/{event_id}/handle", response_model=EventResponse)

@@ -336,7 +336,7 @@ async def get_camera_recordings(
         .where(VideoRecording.camera_id == camera_id)
         .where(VideoRecording.created_at >= ev_start)
         .where(VideoRecording.created_at < ev_end)
-        .order_by(VideoRecording.created_at)
+        .order_by(VideoRecording.created_at.desc())
         .offset(skip)
         .limit(limit)
     )

@@ -60,7 +60,8 @@ export interface SaveToDatasetDialogData {
         {{ 'SAVE_TO_DATASET.HINT' | translate }}
       </p>
       <div class="text-[11px] font-mono break-all rounded-md p-2"
-        style="background: rgba(0,0,0,0.4); color: var(--text-muted);">
+        class="bg-surface-inset"
+        style="color: var(--text-muted);">
         {{ data.sourcePath }}
       </div>
 

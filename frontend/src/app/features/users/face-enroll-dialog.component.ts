@@ -43,14 +43,14 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
         <mat-tab label="{{ 'USERS.FACE_ENROLL_TAB_UPLOAD' | translate }}">
           <div class="py-4">
             <div
-              class="border-2 border-dashed border-gray-600 rounded-xl p-8 text-center transition-colors cursor-pointer hover:border-cyan-500"
+              class="border-2 border-dashed cyber-border rounded-xl p-8 text-center transition-colors cursor-pointer hover:!border-cyan-500/60"
               (click)="fileInput.click()">
               <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
 
               @if (!previewUrl()) {
-                <mat-icon class="!text-5xl text-gray-500 mb-2">cloud_upload</mat-icon>
-                <p class="text-gray-400">{{ 'USERS.FACE_ENROLL_UPLOAD_HINT' | translate }}</p>
-                <p class="text-xs text-gray-500 mt-1">{{ 'USERS.FACE_ENROLL_UPLOAD_LIMITS' | translate }}</p>
+                <mat-icon class="!text-5xl text-muted mb-2">cloud_upload</mat-icon>
+                <p class="text-secondary">{{ 'USERS.FACE_ENROLL_UPLOAD_HINT' | translate }}</p>
+                <p class="text-xs text-muted mt-1">{{ 'USERS.FACE_ENROLL_UPLOAD_LIMITS' | translate }}</p>
               } @else {
                 <img [src]="previewUrl()" alt="preview" class="max-h-64 mx-auto rounded-lg" />
               }
@@ -61,7 +61,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
         <!-- Tab 2: Webcam -->
         <mat-tab label="{{ 'USERS.FACE_ENROLL_TAB_CAMERA' | translate }}">
           <div class="py-4 flex flex-col items-center gap-4">
-            <div class="relative w-80 h-60 bg-gray-900 rounded-xl overflow-hidden">
+            <div class="relative w-80 h-60 rounded-xl overflow-hidden" style="background: var(--bg-deep);">
               <app-media-player
                 #enrollVideo
                 variant="html5"
@@ -100,7 +100,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
 
       @if (saving()) {
         <mat-progress-bar mode="indeterminate" class="mt-2"></mat-progress-bar>
-        <p class="text-xs text-gray-400 text-center mt-1">{{ 'USERS.FACE_ENROLL_EXTRACTING' | translate }}</p>
+        <p class="text-xs text-muted text-center mt-1">{{ 'USERS.FACE_ENROLL_EXTRACTING' | translate }}</p>
       }
     </mat-dialog-content>
 
@@ -111,7 +111,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
       </button>
       <div class="flex flex-wrap gap-2 justify-end">
         <button mat-button (click)="close()">{{ 'COMMON.CANCEL' | translate }}</button>
-        <button mat-flat-button color="primary" [disabled]="!canSave() || saving()" (click)="save()">
+        <button mat-flat-button class="btn-cyber-primary" [disabled]="!canSave() || saving()" (click)="save()">
           <mat-icon>check</mat-icon> {{ 'USERS.FACE_ENROLL_BTN_SUBMIT' | translate }}
         </button>
       </div>

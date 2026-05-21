@@ -1,120 +1,424 @@
 <div class="space-y-6">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
     <div class="min-w-0">
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'AI_STUDIO.TRAINING_TITLE' | translate }}</h1>
-      <p class="text-sm mt-1 max-w-2xl" style="color: var(--text-muted);">{{ 'AI_STUDIO.TRAINING_SUBTITLE' | translate }}</p>
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 class="text-2xl font-bold m-0" style="color: var(--text-primary);">
+          {{ 'AI_STUDIO.TRAINING_TITLE' | translate }}
+        </h1>
+        @if (hasActiveJobs()) {
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+            style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.3);"
+          >
+            <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-cyan);"></span>
+            {{ 'AI_STUDIO.TRAINING_ACTIVE_NOW' | translate }}
+          </span>
+        }
+      </div>
+      <p class="text-sm mt-1 max-w-2xl m-0" style="color: var(--text-muted);">
+        {{ 'AI_STUDIO.TRAINING_SUBTITLE' | translate }}
+      </p>
     </div>
     <div class="flex flex-col sm:flex-row gap-2 shrink-0 w-full sm:w-auto">
-      <a
-        mat-stroked-button
-        routerLink="/app/ai-studio/datasets"
-        class="!rounded-xl !justify-center"
-        style="border-color: var(--border-color); color: var(--accent-cyan);"
-      >
+      <a mat-stroked-button routerLink="/app/ai-studio/datasets" class="btn-cyber-secondary !justify-center">
         <mat-icon class="!text-lg mr-1">folder_open</mat-icon>
         {{ 'AI_STUDIO.LINK_DATASETS' | translate }}
       </a>
-      <button
-        mat-flat-button
-        class="!rounded-xl !px-5 !h-10 !justify-center"
-        (click)="openCreateDialog()"
-        style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;"
-      >
+      <button mat-flat-button class="btn-cyber-primary !h-10 !justify-center" (click)="openCreateDialog()">
         <mat-icon class="!text-lg mr-1">model_training</mat-icon>
         {{ 'AI_STUDIO.NEW_JOB' | translate }}
       </button>
     </div>
   </div>
 
+  <!-- Summary stats -->
+  @if (!loadingInitial() && jobs().length > 0) {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <app-statistics-card
+        icon="inventory_2"
+        [label]="'AI_STUDIO.TRAINING_STAT_TOTAL' | translate"
+        [value]="stats().total"
+        iconBg="rgba(6, 182, 212, 0.12)"
+        iconColor="var(--accent-cyan)"
+      />
+      <app-statistics-card
+        icon="sync"
+        [label]="'AI_STUDIO.TRAINING_STAT_RUNNING' | translate"
+        [value]="stats().running + stats().queued"
+        [subtitle]="stats().queued > 0 ? ('AI_STUDIO.TRAINING_STAT_QUEUED' | translate: { count: stats().queued }) : ''"
+        iconBg="rgba(6, 182, 212, 0.12)"
+        iconColor="var(--accent-cyan)"
+      />
+      <app-statistics-card
+        icon="check_circle"
+        [label]="'AI_STUDIO.TRAINING_STAT_COMPLETED' | translate"
+        [value]="stats().completed"
+        iconBg="rgba(16, 185, 129, 0.12)"
+        iconColor="var(--accent-green)"
+        valueColor="var(--accent-green)"
+      />
+      <app-statistics-card
+        icon="error_outline"
+        [label]="'AI_STUDIO.TRAINING_STAT_FAILED' | translate"
+        [value]="stats().failed"
+        iconBg="rgba(239, 68, 68, 0.12)"
+        iconColor="var(--accent-red)"
+        valueColor="var(--accent-red)"
+      />
+    </div>
+  }
+
+  <!-- Hint -->
   <div
-    class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed"
+    class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed flex gap-2"
     style="border-color: var(--border-color); background: rgba(6, 182, 212, 0.06); color: var(--text-secondary);"
   >
-    <mat-icon class="!text-base align-middle mr-1" style="color: var(--accent-cyan); vertical-align: text-bottom;">storage</mat-icon>
-    {{ 'AI_STUDIO.TRAINING_HINT' | translate }}
+    <mat-icon class="shrink-0 !text-lg" style="color: var(--accent-cyan);">info</mat-icon>
+    <span>{{ 'AI_STUDIO.TRAINING_HINT' | translate }}</span>
   </div>
 
-  @if (jobs().length === 0) {
-    <div class="rounded-xl cyber-border p-8 text-center" style="background: var(--bg-card);">
-      <mat-icon class="!text-5xl mb-3" style="color: var(--text-muted);">model_training</mat-icon>
-      <p class="text-sm m-0 mb-4" style="color: var(--text-muted);">{{ 'AI_STUDIO.TRAINING_EMPTY' | translate }}</p>
-      <a mat-stroked-button routerLink="/app/ai-studio/datasets" class="!rounded-xl mr-2" style="border-color: var(--border-color); color: var(--accent-cyan);">
-        {{ 'AI_STUDIO.LINK_DATASETS' | translate }}
-      </a>
-      <button
-        mat-flat-button
-        class="!rounded-xl"
-        (click)="openCreateDialog()"
-        style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;"
+  @if (loadingInitial()) {
+    <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" />
+  } @else if (jobs().length === 0) {
+    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+      <app-empty-state
+        icon="model_training"
+        [title]="'AI_STUDIO.TRAINING_EMPTY_TITLE' | translate"
+        [subtitle]="'AI_STUDIO.TRAINING_EMPTY_SUBTITLE' | translate"
       >
-        {{ 'AI_STUDIO.NEW_JOB' | translate }}
-      </button>
+        <div class="flex flex-wrap gap-2 justify-center">
+          <a mat-stroked-button routerLink="/app/ai-studio/datasets" class="btn-cyber-secondary">
+            {{ 'AI_STUDIO.LINK_DATASETS' | translate }}
+          </a>
+          <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openCreateDialog()">
+            <mat-icon class="!text-lg mr-1">model_training</mat-icon>
+            {{ 'AI_STUDIO.NEW_JOB' | translate }}
+          </button>
+        </div>
+      </app-empty-state>
     </div>
   } @else {
-    <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-card);">
-      <table mat-table [dataSource]="jobs()" class="w-full min-w-[720px]">
-        <ng-container matColumnDef="base_model">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_BASE_MODEL' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <div class="flex items-center gap-3 py-1">
-              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(139,92,246,0.15);">
-                <mat-icon style="color: var(--accent-purple); font-size: 18px; width: 18px; height: 18px;">psychology</mat-icon>
+    <!-- Filters -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <mat-form-field appearance="outline" class="dense-field !min-w-[200px] flex-1 max-w-md !mb-0">
+        <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+        <input
+          matInput
+          [placeholder]="'AI_STUDIO.TRAINING_SEARCH_PLACEHOLDER' | translate"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+      </mat-form-field>
+
+      <mat-button-toggle-group
+        [value]="statusFilter()"
+        (change)="statusFilter.set($event.value)"
+        class="!h-9 flex-wrap"
+      >
+        <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_ALL' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="running" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_RUNNING' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="queued" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_QUEUED' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="completed" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_COMPLETED' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="failed" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_FAILED' | translate }}</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <div class="flex items-center gap-2 sm:ml-auto">
+        <span class="text-xs" style="color: var(--text-muted);">
+          {{ 'AI_STUDIO.TRAINING_SHOWING' | translate: { count: filteredJobs().length, total: jobs().length } }}
+        </span>
+        <mat-button-toggle-group [value]="viewMode()" (change)="viewMode.set($event.value)" class="!h-9">
+          <mat-button-toggle value="cards" [matTooltip]="'AI_STUDIO.TRAINING_VIEW_CARDS' | translate">
+            <mat-icon class="!text-lg">grid_view</mat-icon>
+          </mat-button-toggle>
+          <mat-button-toggle value="table" [matTooltip]="'AI_STUDIO.TRAINING_VIEW_TABLE' | translate">
+            <mat-icon class="!text-lg">table_rows</mat-icon>
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+    </div>
+
+    @if (filteredJobs().length === 0) {
+      <div class="rounded-xl cyber-border px-6 py-10 text-center" style="background: var(--bg-card);">
+        <mat-icon class="!text-4xl mb-2 opacity-50">filter_list_off</mat-icon>
+        <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.TRAINING_NO_MATCH' | translate }}</p>
+      </div>
+    } @else if (viewMode() === 'cards') {
+      <!-- Card grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        @for (row of filteredJobs(); track row.id) {
+          <article
+            class="training-job-card rounded-xl cyber-border p-4 flex flex-col gap-3 h-full"
+            [class.is-active]="row.status === 'running'"
+            style="background: var(--bg-card);"
+          >
+            <!-- Card header -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-3 min-w-0">
+                <div
+                  class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                  style="background: rgba(139, 92, 246, 0.15);"
+                >
+                  <mat-icon style="color: var(--accent-purple);">psychology</mat-icon>
+                </div>
+                <div class="min-w-0">
+                  <a
+                    [routerLink]="['/app/ai-studio/training', row.id]"
+                    class="font-semibold text-sm block truncate hover:underline"
+                    style="color: var(--text-primary);"
+                  >{{ row.base_model }}</a>
+                  <span class="text-[10px] font-mono block mt-0.5" style="color: var(--text-muted);">
+                    {{ row.id | slice: 0 : 8 }}…
+                  </span>
+                </div>
               </div>
+              <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'running'">
+                {{ statusLabel(row.status) }}
+              </app-badge>
+            </div>
+
+            <!-- Dataset -->
+            <div
+              class="rounded-lg px-3 py-2 text-xs border"
+              style="background: var(--bg-input); border-color: var(--border-color);"
+            >
+              <div class="flex items-center gap-1.5 min-w-0">
+                <mat-icon class="!text-base shrink-0" [style.color]="row.dataset_id ? 'var(--accent-cyan)' : 'var(--text-muted)'">
+                  {{ row.dataset_id ? 'folder' : 'folder_off' }}
+                </mat-icon>
+                @if (row.dataset_id) {
+                  <a
+                    [routerLink]="['/app/ai-studio/datasets', row.dataset_id]"
+                    class="font-medium truncate hover:underline"
+                    style="color: var(--accent-cyan);"
+                    [matTooltip]="datasetLabel(row)"
+                    (click)="$event.stopPropagation()"
+                  >{{ datasetLabel(row) }}</a>
+                } @else {
+                  <span
+                    class="font-medium truncate"
+                    style="color: var(--text-muted);"
+                    [matTooltip]="'AI_STUDIO.DATASET_REMOVED_HINT' | translate"
+                  >{{ datasetLabel(row) }}</span>
+                }
+              </div>
+              @if (row.dataset_version_label) {
+                <div class="mt-1 font-mono text-[10px] truncate" style="color: var(--text-muted);">
+                  {{ 'AI_STUDIO.TRAINING_DATASET_VERSION' | translate }}: {{ row.dataset_version_label }}
+                </div>
+              }
+            </div>
+
+            <!-- Progress -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span style="color: var(--text-muted);">{{ 'AI_STUDIO.COL_PROGRESS' | translate }}</span>
+                <span class="font-mono font-medium" style="color: var(--text-primary);">
+                  {{ row.progress }}%
+                  @if (row.status === 'running' || row.status === 'queued') {
+                    <span style="color: var(--text-muted);"> · {{ 'AI_STUDIO.TRAINING_EPOCH_PROGRESS' | translate: { label: epochsLabel(row) } }}</span>
+                  }
+                </span>
+              </div>
+              <div class="training-progress-track">
+                <div
+                  class="training-progress-fill"
+                  [class.is-running]="row.status === 'running'"
+                  [style.width.%]="row.progress"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Config chips -->
+            @if (trainingParamsChips(row).length > 0) {
+              <div class="flex flex-wrap gap-1.5">
+                @for (chip of trainingParamsChips(row); track chip) {
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-mono"
+                    style="background: rgba(148, 163, 184, 0.1); color: var(--text-secondary);"
+                  >{{ chip }}</span>
+                }
+              </div>
+            }
+
+            <!-- Metrics (completed) -->
+            @if (row.status === 'completed' && hasMetrics(row.metrics)) {
+              <div class="flex flex-wrap gap-2">
+                @for (m of metricChips(row.metrics); track m.label) {
+                  <div
+                    class="px-2.5 py-1 rounded-lg text-[10px]"
+                    style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);"
+                  >
+                    <span style="color: var(--text-muted);">{{ m.label }}</span>
+                    <span class="font-mono font-semibold ml-1" style="color: var(--accent-green);">{{ m.value }}</span>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Error -->
+            @if (row.status === 'failed' && row.error_message) {
+              <p
+                class="text-[11px] m-0 line-clamp-2 rounded-lg px-2 py-1.5"
+                style="background: rgba(239, 68, 68, 0.08); color: var(--accent-red);"
+                [matTooltip]="row.error_message"
+              >
+                {{ row.error_message }}
+              </p>
+            }
+
+            <!-- Timing -->
+            <div class="grid grid-cols-2 gap-2 text-[11px]" style="color: var(--text-muted);">
+              <div>
+                <span class="block opacity-70">{{ 'AI_STUDIO.TRAINING_CREATED' | translate }}</span>
+                <span style="color: var(--text-secondary);">{{ row.created_at | date: 'short' }}</span>
+              </div>
+              <div>
+                <span class="block opacity-70">{{ 'AI_STUDIO.TRAINING_DURATION' | translate }}</span>
+                <span class="font-mono" style="color: var(--text-secondary);">{{ durationLabel(row) }}</span>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-wrap items-center gap-2 pt-1 mt-auto border-t" style="border-color: rgba(148, 163, 184, 0.12);">
+              <a
+                mat-stroked-button
+                class="btn-cyber-secondary !h-8 !text-xs flex-1 min-w-[120px]"
+                [routerLink]="['/app/ai-studio/training', row.id]"
+              >
+                <mat-icon class="!text-base mr-1">open_in_new</mat-icon>
+                {{ 'AI_STUDIO.TRAINING_OPEN_DETAIL' | translate }}
+              </a>
+              @if (row.resume_available) {
+                <button
+                  mat-flat-button
+                  class="btn-cyber-primary !h-8 !text-xs"
+                  [disabled]="resumeBusyId() === row.id"
+                  [matTooltip]="'AI_STUDIO.RESUME_HINT' | translate"
+                  (click)="resumeJob(row, $event)"
+                >
+                  <mat-icon class="!text-base">restore</mat-icon>
+                </button>
+              }
+              @if (row.status === 'running' || row.status === 'queued') {
+                <button
+                  mat-icon-button
+                  class="hover:!bg-red-500/10 !w-8 !h-8"
+                  [matTooltip]="'AI_STUDIO.TOOLTIP_CANCEL' | translate"
+                  (click)="cancelJob(row.id, $event)"
+                >
+                  <mat-icon style="color: var(--accent-red); font-size: 18px;">cancel</mat-icon>
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <!-- Compact table -->
+      <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-card);">
+        <table mat-table [dataSource]="filteredJobs()" class="w-full min-w-[960px]">
+          <ng-container matColumnDef="base_model">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_BASE_MODEL' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
               <a
                 [routerLink]="['/app/ai-studio/training', row.id]"
-                class="font-medium font-mono text-sm min-w-0 break-all hover:underline"
+                class="font-medium font-mono text-sm hover:underline"
                 style="color: var(--text-primary);"
-              >{{ row.base_model }} · {{ row.id.slice(0, 8) }}</a>
-            </div>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_STATUS' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <span
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-              [style.background]="row.status === 'completed' ? 'rgba(16,185,129,0.1)' : row.status === 'running' ? 'rgba(6,182,212,0.1)' : row.status === 'failed' ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)'"
-              [style.color]="row.status === 'completed' ? 'var(--accent-green)' : row.status === 'running' ? 'var(--accent-cyan)' : row.status === 'failed' ? 'var(--accent-red)' : 'var(--accent-orange)'"
-            >
-              @if (row.status === 'running') {
-                <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-cyan);"></span>
+              >{{ row.base_model }}</a>
+              <span class="text-[10px] font-mono block" style="color: var(--text-muted);">{{ row.id | slice: 0 : 8 }}…</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="dataset">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_DATASET' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              @if (row.dataset_id) {
+                <a
+                  [routerLink]="['/app/ai-studio/datasets', row.dataset_id]"
+                  class="text-sm hover:underline block truncate max-w-[180px]"
+                  style="color: var(--accent-cyan);"
+                >{{ datasetLabel(row) }}</a>
+              } @else {
+                <span class="text-sm block truncate max-w-[180px]" style="color: var(--text-muted);">{{ datasetLabel(row) }}</span>
               }
-              {{ row.status }}
-            </span>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="progress">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_PROGRESS' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <div class="flex items-center gap-2 min-w-[120px]">
-              <mat-progress-bar [mode]="'determinate'" [value]="row.progress" class="flex-1"></mat-progress-bar>
-              <span class="text-xs font-mono shrink-0" style="color: var(--text-muted);">{{ row.progress }}%</span>
-            </div>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="metrics">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_METRICS' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <span class="text-xs font-mono" style="color: var(--accent-green);">{{ formatMetrics(row.metrics) }}</span>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="created_at">
-          <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_STARTED' | translate }}</th>
-          <td mat-cell *matCellDef="let row" style="color: var(--text-muted);">{{ row.created_at | date: 'medium' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'COMMON.ACTIONS' | translate }}</th>
-          <td mat-cell *matCellDef="let row" class="text-right">
-            @if (row.status === 'running' || row.status === 'queued') {
-              <button mat-icon-button class="hover:!bg-red-500/10" (click)="cancelJob(row.id)" [matTooltip]="'AI_STUDIO.TOOLTIP_CANCEL' | translate" [attr.aria-label]="'AI_STUDIO.TOOLTIP_CANCEL' | translate">
-                <mat-icon style="color: var(--accent-red);">cancel</mat-icon>
-              </button>
-            }
-          </td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
-      </table>
-    </div>
+              @if (row.dataset_version_label) {
+                <span class="text-[10px] font-mono block" style="color: var(--text-muted);">{{ row.dataset_version_label }}</span>
+              }
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_STATUS' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'running'">
+                {{ statusLabel(row.status) }}
+              </app-badge>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="progress">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_PROGRESS' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              <div class="flex items-center gap-2 min-w-[140px] py-1">
+                <mat-progress-bar mode="determinate" [value]="row.progress" class="flex-1"></mat-progress-bar>
+                <span class="text-xs font-mono shrink-0 w-10 text-right">{{ row.progress }}%</span>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="metrics">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_METRICS' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              <span class="text-xs font-mono" style="color: var(--accent-green);">{{ formatMetrics(row.metrics) }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="timing">
+            <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.TRAINING_DURATION' | translate }}</th>
+            <td mat-cell *matCellDef="let row" class="text-xs" style="color: var(--text-muted);">
+              {{ durationLabel(row) }}
+              <span class="block text-[10px]">{{ row.created_at | date: 'short' }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'COMMON.ACTIONS' | translate }}</th>
+            <td mat-cell *matCellDef="let row" class="text-right whitespace-nowrap">
+              @if (row.resume_available) {
+                <button
+                  mat-icon-button
+                  [disabled]="resumeBusyId() === row.id"
+                  [matTooltip]="'AI_STUDIO.RESUME_BTN' | translate"
+                  (click)="resumeJob(row, $event)"
+                >
+                  <mat-icon style="color: var(--accent-cyan);">restore</mat-icon>
+                </button>
+              }
+              @if (row.status === 'running' || row.status === 'queued') {
+                <button
+                  mat-icon-button
+                  class="hover:!bg-red-500/10"
+                  (click)="cancelJob(row.id, $event)"
+                  [matTooltip]="'AI_STUDIO.TOOLTIP_CANCEL' | translate"
+                >
+                  <mat-icon style="color: var(--accent-red);">cancel</mat-icon>
+                </button>
+              }
+              <a
+                mat-icon-button
+                [routerLink]="['/app/ai-studio/training', row.id]"
+                [matTooltip]="'AI_STUDIO.TRAINING_OPEN_DETAIL' | translate"
+              >
+                <mat-icon>chevron_right</mat-icon>
+              </a>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover-row transition-colors"></tr>
+        </table>
+      </div>
+    }
   }
 </div>

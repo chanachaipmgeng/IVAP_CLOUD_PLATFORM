@@ -125,7 +125,8 @@
             @for (ev of hubEvents(); track ev.id) {
               <div
                 class="rounded-lg px-3 py-2 border text-xs transform transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] hover:border-cyan-500/40 animate-slide-in-right cursor-default"
-                style="border-color: var(--border-color); background: rgba(0,0,0,0.2); animation-fill-mode: both;"
+                class="bg-surface-inset"
+                style="border-color: var(--border-color); animation-fill-mode: both;"
               >
                 <div class="flex flex-wrap justify-between gap-1 gap-y-1 items-center">
                   <span class="font-semibold flex items-center gap-1.5" style="color: var(--accent-cyan);">
@@ -136,7 +137,7 @@
                 </div>
                 <div class="mt-1.5 font-mono text-[10px] break-all border-t pt-1.5" style="border-color: rgba(255,255,255,0.05); color: var(--text-secondary);">
                   {{ 'LIVE_HUB.CAMERA' | translate }}:
-                  <span class="text-gray-300">{{ ev.camera_name || ('LIVE_HUB.UNKNOWN_CAMERA' | translate) }}</span>
+                  <span class="text-primary">{{ ev.camera_name || ('LIVE_HUB.UNKNOWN_CAMERA' | translate) }}</span>
                   @if (ev.camera_id) {
                     <span class="opacity-50">({{ ev.camera_id | slice: 0 : 8 }}…)</span>
                   }
@@ -189,7 +190,7 @@
                 </mat-select>
               </mat-form-field>
             </div>
-            <div class="aspect-video bg-black flex items-center justify-center relative">
+            <div class="aspect-video bg-stream-stage flex items-center justify-center relative">
               @if (quickWallSlots()[i]) {
                 <app-wall-slot-player
                   [pipelineId]="quickWallSlots()[i]"

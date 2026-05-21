@@ -1,206 +1,460 @@
 <div class="space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Model Playground</h1>
-    <p class="text-sm mt-1" style="color: var(--text-muted);">
-      Test models with an image, a video (first frame), or a webcam capture before deploying to cameras
-    </p>
+  <!-- Header -->
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-bold m-0" style="color: var(--text-primary);">
+        {{ 'PLAYGROUND.TITLE' | translate }}
+      </h1>
+      <p class="text-sm mt-1 max-w-2xl m-0" style="color: var(--text-muted);">
+        {{ 'PLAYGROUND.SUBTITLE' | translate }}
+      </p>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+      <a mat-stroked-button routerLink="/app/ai-studio/datasets" class="btn-cyber-secondary !justify-center">
+        <mat-icon class="!text-lg mr-1">folder_open</mat-icon>
+        {{ 'AI_STUDIO.LINK_DATASETS' | translate }}
+      </a>
+      <a mat-stroked-button routerLink="/app/ai-studio/training" class="btn-cyber-secondary !justify-center">
+        <mat-icon class="!text-lg mr-1">model_training</mat-icon>
+        {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
+      </a>
+    </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div class="rounded-xl p-5 cyber-border space-y-4" style="background: var(--bg-card);">
-      <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Input</h3>
+  <div
+    class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed flex gap-2"
+    style="border-color: var(--border-color); background: rgba(6, 182, 212, 0.06); color: var(--text-secondary);"
+  >
+    <mat-icon class="shrink-0 !text-lg" style="color: var(--accent-cyan);">info</mat-icon>
+    <span>{{ 'PLAYGROUND.HINT' | translate }}</span>
+  </div>
 
-      <mat-tab-group (selectedTabChange)="onTabChange($event)" class="playground-tabs">
-        <mat-tab label="Image">
-          <div class="pt-4 space-y-4">
+  @if (modelPath()) {
+    <div
+      class="rounded-lg border px-3 py-2 text-xs flex items-center gap-2"
+      style="border-color: rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.08); color: var(--text-secondary);"
+    >
+      <mat-icon class="!text-base shrink-0" style="color: var(--accent-purple);">model_training</mat-icon>
+      <span>{{ 'PLAYGROUND.PRESET_MODEL' | translate: { name: displayModelName() } }}</span>
+    </div>
+  }
+
+  @if (status(); as st) {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <app-statistics-card
+        icon="memory"
+        [label]="'PLAYGROUND.STAT_WORKERS' | translate"
+        [value]="st.inference_workers_online"
+        [subtitle]="workerOnline() ? ('PLAYGROUND.WORKER_ONLINE' | translate) : ('PLAYGROUND.WORKER_OFFLINE' | translate)"
+        iconBg="rgba(6, 182, 212, 0.12)"
+        [iconColor]="workerOnline() ? 'var(--accent-green)' : 'var(--accent-orange)'"
+        [valueColor]="workerOnline() ? 'var(--accent-green)' : 'var(--accent-orange)'"
+      />
+      <app-statistics-card
+        icon="queue"
+        [label]="'PLAYGROUND.STAT_QUEUE' | translate"
+        [value]="st.playground_queue_length"
+        [subtitle]="st.active_playground_jobs > 0 ? ('PLAYGROUND.STAT_ACTIVE_JOBS' | translate: { count: st.active_playground_jobs }) : ''"
+        iconBg="rgba(139, 92, 246, 0.12)"
+        iconColor="var(--accent-purple)"
+      />
+      <app-statistics-card
+        icon="history"
+        [label]="'PLAYGROUND.STAT_HISTORY' | translate"
+        [value]="history().length"
+        iconBg="rgba(16, 185, 129, 0.12)"
+        iconColor="var(--accent-green)"
+      />
+      <app-statistics-card
+        icon="hub"
+        [label]="'PLAYGROUND.STAT_PIPELINE_QUEUE' | translate"
+        [value]="st.task_queue_length"
+        iconBg="rgba(245, 158, 11, 0.12)"
+        iconColor="var(--accent-orange)"
+      />
+    </div>
+  }
+
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+    <!-- Input column -->
+    <div class="rounded-xl p-4 sm:p-5 cyber-border space-y-4" style="background: var(--bg-card);">
+      <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
+        <mat-icon class="!text-lg" style="color: var(--accent-cyan);">input</mat-icon>
+        {{ 'PLAYGROUND.INPUT_TITLE' | translate }}
+      </h2>
+
+      <mat-tab-group
+        (selectedTabChange)="onTabChange($event)"
+        class="playground-tabs"
+        [selectedIndex]="inputTab() === 'image' ? 0 : inputTab() === 'video' ? 1 : 2"
+      >
+        <mat-tab [label]="'PLAYGROUND.TAB_IMAGE' | translate">
+          <div class="pt-4">
             <div
-              class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
+              class="playground-dropzone border-2 border-dashed rounded-xl p-6 text-center cursor-pointer"
+              [class.has-preview]="inputTab() === 'image' && !!previewUrl()"
               style="border-color: var(--border-color);"
               (click)="imgInput.click()"
             >
               @if (inputTab() === 'image' && previewUrl()) {
-                <app-media-player
-                  variant="chrome_only"
-                  [kinds]="playgroundStreamKinds"
-                  [shellClass]="'relative w-full max-w-md mx-auto rounded-lg overflow-hidden'"
-                  [hostBg]="'transparent'"
-                >
-                  <div media-player-body class="flex justify-center p-1">
-                    <img [src]="previewUrl()!" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
-                  </div>
-                </app-media-player>
+                <img [src]="previewUrl()!" alt="" class="max-h-56 mx-auto rounded-lg object-contain" />
               } @else {
-                <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">cloud_upload</mat-icon>
-                <p class="text-sm" style="color: var(--text-muted);">Click to upload an image</p>
-                <p class="text-xs mt-1" style="color: var(--text-muted);">JPG, PNG up to 10MB</p>
+                <mat-icon class="!text-5xl mb-2 opacity-50">cloud_upload</mat-icon>
+                <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.UPLOAD_IMAGE' | translate }}</p>
+                <p class="text-xs mt-1 m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.UPLOAD_IMAGE_HINT' | translate }}</p>
               }
               <input #imgInput type="file" accept="image/*" class="hidden" (change)="onImageFileSelected($event)" />
             </div>
           </div>
         </mat-tab>
 
-        <mat-tab label="Video">
-          <div class="pt-4 space-y-4">
+        <mat-tab [label]="'PLAYGROUND.TAB_VIDEO' | translate">
+          <div class="pt-4">
             <div
-              class="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
-              style="border-color: var(--border-color);"
+              class="playground-dropzone border-2 border-dashed rounded-xl p-6 text-center cursor-pointer"
+              [class.has-preview]="inputTab() === 'video' && !!previewUrl()"
               (click)="vidInput.click()"
             >
               @if (inputTab() === 'video' && previewUrl()) {
-                <app-media-player
-                  variant="html5"
-                  [kinds]="playgroundStreamKinds"
-                  [shellClass]="'relative w-full'"
-                  [hostBg]="'transparent'"
-                  [html5Src]="previewUrl()!"
-                  [html5Controls]="true"
-                  [html5HostClass]="'w-full'"
-                  [html5HostBg]="'transparent'"
-                  [html5VideoClass]="'max-h-56 mx-auto rounded-lg w-full object-contain bg-black'"
-                />
+                <video
+                  [src]="previewUrl()!"
+                  class="max-h-48 mx-auto rounded-lg w-full object-contain"
+                  controls
+                  muted
+                  playsinline
+                ></video>
               } @else {
-                <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">movie</mat-icon>
-                <p class="text-sm" style="color: var(--text-muted);">Upload mp4 / webm / mov</p>
-                <p class="text-xs mt-1" style="color: var(--text-muted);">Inference uses the first decoded frame</p>
+                <mat-icon class="!text-5xl mb-2 opacity-50">movie</mat-icon>
+                <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.UPLOAD_VIDEO' | translate }}</p>
+                <p class="text-xs mt-1 m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.UPLOAD_VIDEO_HINT' | translate }}</p>
               }
-              <input #vidInput type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" (change)="onVideoFileSelected($event)" />
+              <input
+                #vidInput
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                class="hidden"
+                (change)="onVideoFileSelected($event)"
+              />
             </div>
           </div>
         </mat-tab>
 
-        <mat-tab label="Webcam">
+        <mat-tab [label]="'PLAYGROUND.TAB_WEBCAM' | translate">
           <div class="pt-4 space-y-3">
-            <app-media-player
-              variant="chrome_only"
-              [kinds]="webcamStreamKinds"
-              [shellClass]="'rounded-lg overflow-hidden cyber-border relative flex flex-col max-h-72'"
-              [hostBg]="'#000'"
+            <div
+              class="rounded-lg overflow-hidden border"
+              style="border-color: var(--border-color); background: var(--media-viewport-bg);"
             >
-              <div media-player-body class="flex justify-center items-center min-h-[200px] max-h-72 overflow-hidden">
-                <webcam
-                  [trigger]="webcamTrigger$"
-                  (imageCapture)="onWebcamImageCaptured($event)"
-                  [videoOptions]="{ facingMode: 'user' }"
-                ></webcam>
-              </div>
-            </app-media-player>
-            <button mat-stroked-button type="button" class="w-full !rounded-lg" (click)="triggerWebcamCapture()">
-              <mat-icon class="!text-lg">photo_camera</mat-icon>
-              Capture frame
+              <webcam
+                [trigger]="webcamTrigger$"
+                (imageCapture)="onWebcamImageCaptured($event)"
+                [videoOptions]="{ facingMode: 'user' }"
+              ></webcam>
+            </div>
+            <button mat-stroked-button type="button" class="w-full btn-cyber-secondary" (click)="triggerWebcamCapture()">
+              <mat-icon>photo_camera</mat-icon>
+              {{ 'PLAYGROUND.CAPTURE_FRAME' | translate }}
             </button>
-            @if (inputTab() === 'webcam' && webcamImage()) {
-              <p class="text-xs" style="color: var(--text-muted);">Latest capture will be sent when you run inference.</p>
+            @if (inputTab() === 'webcam' && previewUrl()) {
+              <img [src]="previewUrl()!" alt="" class="max-h-40 mx-auto rounded-lg border" style="border-color: var(--border-color);" />
             }
           </div>
         </mat-tab>
       </mat-tab-group>
 
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Algorithm</mat-label>
-        <mat-select [value]="algorithm()" (selectionChange)="algorithm.set($event.value)">
-          <mat-option value="yolov8">YOLOv8 (Object Detection)</mat-option>
-          <mat-option value="insightface">InsightFace (Face Recognition)</mat-option>
+      @if (fileMeta(); as meta) {
+        <div
+          class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs border"
+          style="border-color: var(--border-color); background: var(--bg-input); color: var(--text-secondary);"
+        >
+          <mat-icon class="!text-base shrink-0" style="color: var(--accent-cyan);">description</mat-icon>
+          <span class="truncate flex-1 font-medium" style="color: var(--text-primary);">{{ meta.name }}</span>
+          <span class="shrink-0 tabular-nums">{{ meta.sizeLabel }}</span>
+          <button mat-icon-button type="button" class="!w-7 !h-7" (click)="clearInput()" [matTooltip]="'PLAYGROUND.CLEAR_INPUT' | translate">
+            <mat-icon class="!text-lg">close</mat-icon>
+          </button>
+        </div>
+      }
+
+      <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+        <mat-label>{{ 'PLAYGROUND.ALGORITHM' | translate }}</mat-label>
+        <mat-select [value]="algorithm()" (selectionChange)="onAlgorithmChange($event.value)">
+          <mat-option value="yolov8">{{ 'PLAYGROUND.ALGO_YOLO' | translate }}</mat-option>
+          <mat-option value="insightface">{{ 'PLAYGROUND.ALGO_FACE' | translate }}</mat-option>
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Company model weights (optional)</mat-label>
-        <mat-select [value]="modelPath()" (selectionChange)="modelPath.set($event.value)">
-          <mat-option value="">Default (YOLOv8n / buffalo_l)</mat-option>
-          @for (m of aiModels(); track m.id) {
-            @if (m.file_path) {
-              <mat-option [value]="m.file_path">{{ m.name }} — {{ m.file_path }}</mat-option>
-            }
+      <div class="space-y-1">
+        <div class="flex justify-between text-xs" style="color: var(--text-muted);">
+          <span>{{ 'PLAYGROUND.CONFIDENCE' | translate }}</span>
+          <span class="font-mono tabular-nums" style="color: var(--accent-cyan);">{{ confidencePercent() }}%</span>
+        </div>
+        <mat-slider min="0.1" max="0.95" step="0.05" discrete class="w-full">
+          <input
+            matSliderThumb
+            [ngModel]="confidence()"
+            (ngModelChange)="confidence.set($event)"
+          />
+        </mat-slider>
+      </div>
+
+      <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+        <mat-label>{{ 'PLAYGROUND.MODEL_WEIGHTS' | translate }}</mat-label>
+        <mat-select [value]="modelPath()" (selectionChange)="onModelPathChange($event.value)">
+          <mat-option value="">{{ 'PLAYGROUND.MODEL_DEFAULT' | translate: { algo: algorithm() } }}</mat-option>
+          @for (m of filteredModels(); track m.id) {
+            <mat-option [value]="m.file_path!">{{ m.name }} ({{ m.model_type }})</mat-option>
           }
         </mat-select>
+        <mat-hint>{{ displayModelName() }}</mat-hint>
       </mat-form-field>
 
-      <button
-        mat-flat-button
-        class="w-full !rounded-xl !h-11"
-        [disabled]="!selectedFile() || loading()"
-        (click)="runInference()"
-        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
-      >
-        <span class="inline-flex items-center justify-center gap-2">
+      @if (displayMetrics(); as metrics) {
+        <div
+          class="rounded-lg border px-3 py-2.5 text-xs space-y-1"
+          style="border-color: var(--border-color); background: var(--bg-input);"
+        >
+          <p class="m-0 font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+            {{ 'PLAYGROUND.METRICS_TITLE' | translate }}
+          </p>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 tabular-nums" style="color: var(--text-primary);">
+            @if (metrics.mAP50 != null) {
+              <span>mAP&#64;0.5 <strong style="color: var(--accent-cyan);">{{ formatMap50(metrics.mAP50) }}</strong></span>
+            }
+            @if (metrics.mAP50_95 != null) {
+              <span>mAP&#64;0.5:0.95 <strong>{{ formatMap50(metrics.mAP50_95) }}</strong></span>
+            }
+            @if (metrics.precision != null) {
+              <span>P <strong>{{ formatMap50(metrics.precision) }}</strong></span>
+            }
+            @if (metrics.recall != null) {
+              <span>R <strong>{{ formatMap50(metrics.recall) }}</strong></span>
+            }
+          </div>
+        </div>
+      } @else if (modelPreviewLoading()) {
+        <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.METRICS_LOADING' | translate }}</p>
+      }
+
+      <div class="flex gap-2">
+        <button
+          mat-flat-button
+          class="btn-cyber-primary flex-1 !h-11"
+          [disabled]="!selectedFile() || loading()"
+          (click)="runInference()"
+        >
           @if (loading()) {
             <mat-icon class="animate-spin">autorenew</mat-icon>
-            <span>Processing…</span>
           } @else {
             <mat-icon>play_arrow</mat-icon>
-            <span>Run inference</span>
           }
-        </span>
-      </button>
+          <span>{{ (loading() ? 'PLAYGROUND.RUNNING' : 'PLAYGROUND.RUN') | translate }}</span>
+        </button>
+        @if (selectedFile()) {
+          <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="clearInput()" [disabled]="loading()">
+            {{ 'PLAYGROUND.CLEAR' | translate }}
+          </button>
+        }
+      </div>
 
       @if (loading()) {
         <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        <p class="text-xs m-0 text-center" style="color: var(--text-muted);">{{ 'PLAYGROUND.RUNNING_HINT' | translate }}</p>
       }
     </div>
 
-    <div class="rounded-xl p-5 cyber-border space-y-4" style="background: var(--bg-card);">
-      <h3 class="text-sm font-semibold" style="color: var(--text-primary);">Results</h3>
+    <!-- Results column -->
+    <div class="rounded-xl p-4 sm:p-5 cyber-border space-y-4 min-h-[320px]" style="background: var(--bg-card);">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
+          <mat-icon class="!text-lg" style="color: var(--accent-purple);">analytics</mat-icon>
+          {{ 'PLAYGROUND.RESULT_TITLE' | translate }}
+        </h2>
+        @if (result()) {
+          <mat-button-toggle-group [value]="resultView()" (change)="resultView.set($event.value)" class="!h-8">
+            <mat-button-toggle value="annotated" class="!text-xs">{{ 'PLAYGROUND.VIEW_ANNOTATED' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="compare" class="!text-xs" [disabled]="!previewUrl()">{{ 'PLAYGROUND.VIEW_COMPARE' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        }
+      </div>
 
       @if (result(); as r) {
         @if (r.demo_mode) {
-          <div class="rounded-lg px-3 py-2 text-sm mb-3" style="background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.35); color: var(--text-primary);">
-            <p class="font-semibold text-amber-200/95">โหมดสาธิต (ไม่ใช่ผลจากโมเดลจริง)</p>
-            @if (r.demo_message) {
-              <p class="mt-1 text-xs font-mono opacity-90" style="color: var(--text-muted);">{{ r.demo_message }}</p>
-            }
+          <div
+            class="rounded-lg px-3 py-2.5 text-sm flex items-start gap-2"
+            style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);"
+          >
+            <mat-icon class="shrink-0 !text-lg" style="color: var(--accent-orange);">science</mat-icon>
+            <div class="min-w-0">
+              <p class="font-semibold m-0" style="color: var(--text-primary);">{{ 'PLAYGROUND.DEMO_TITLE' | translate }}</p>
+              @if (r.demo_message) {
+                <p class="text-xs mt-1 m-0 font-mono break-all" style="color: var(--text-muted);">{{ r.demo_message }}</p>
+              }
+            </div>
           </div>
         }
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <app-statistics-card
+            icon="center_focus_strong"
+            [label]="'PLAYGROUND.STAT_DETECTIONS' | translate"
+            [value]="detectionStats().total"
+            iconBg="rgba(6, 182, 212, 0.12)"
+            iconColor="var(--accent-cyan)"
+          />
+          <app-statistics-card
+            icon="timer"
+            [label]="'PLAYGROUND.STAT_TIME' | translate"
+            [value]="(r.processing_time_ms | number: '1.0-0') + ' ms'"
+            [subtitle]="r.queue_wait_ms != null ? ('PLAYGROUND.QUEUE_WAIT' | translate: { ms: (r.queue_wait_ms | number: '1.0-0') }) : ''"
+            iconBg="rgba(16, 185, 129, 0.12)"
+            iconColor="var(--accent-green)"
+          />
+          <app-statistics-card
+            icon="model_training"
+            [label]="'PLAYGROUND.STAT_MODEL' | translate"
+            [value]="displayModelName()"
+            [subtitle]="r.model_used?.is_default ? ('PLAYGROUND.DEFAULT_WEIGHT' | translate) : ''"
+            iconBg="rgba(139, 92, 246, 0.12)"
+            iconColor="var(--accent-purple)"
+          />
+          <app-statistics-card
+            icon="tune"
+            [label]="'PLAYGROUND.STAT_CONF' | translate"
+            [value]="confidencePercent() + '%'"
+            iconBg="rgba(245, 158, 11, 0.12)"
+            iconColor="var(--accent-orange)"
+          />
+        </div>
+
+        @if (inputMetaSummary(r); as metaLine) {
+          <p class="text-xs m-0 font-mono" style="color: var(--text-muted);">{{ metaLine }}</p>
+        }
+
+        @if (algorithm() === 'insightface' && detectionStats().faces > 0) {
+          <p class="text-xs m-0" style="color: var(--text-muted);">
+            {{ 'PLAYGROUND.FACE_COUNT' | translate: { count: detectionStats().faces } }}
+            @if (detectionStats().knownFaces > 0) {
+              · {{ 'PLAYGROUND.KNOWN_FACES' | translate: { count: detectionStats().knownFaces } }}
+            }
+          </p>
+        }
+
         @if (playgroundResultImageUrl(r.annotated_image_url); as imgUrl) {
-          <app-media-player
-            variant="chrome_only"
-            [kinds]="playgroundResultKinds"
-            [shellClass]="'relative w-full rounded-lg overflow-hidden'"
-            [hostBg]="'transparent'"
-          >
-            <div media-player-body class="flex justify-center">
-              <img [src]="imgUrl" alt="Result" class="w-full rounded-lg" />
+          @if (resultView() === 'compare' && previewUrl()) {
+            <div class="compare-panel">
+              <div class="text-center">
+                <p class="text-[10px] uppercase tracking-wider m-0 mb-1" style="color: var(--text-muted);">{{ 'PLAYGROUND.INPUT_PREVIEW' | translate }}</p>
+                <img [src]="previewUrl()!" alt="" class="w-full rounded-lg border object-contain max-h-52" style="border-color: var(--border-color);" />
+              </div>
+              <div class="text-center">
+                <p class="text-[10px] uppercase tracking-wider m-0 mb-1" style="color: var(--text-muted);">{{ 'PLAYGROUND.OUTPUT_PREVIEW' | translate }}</p>
+                <img [src]="imgUrl" alt="" class="w-full rounded-lg border object-contain max-h-52" style="border-color: var(--border-color);" />
+              </div>
             </div>
-          </app-media-player>
-          <div class="flex justify-end">
-            <button
-              mat-stroked-button
-              type="button"
-              class="!rounded-lg !text-xs"
-              (click)="saveResultToDataset(r)"
-            >
+          } @else {
+            <div class="rounded-lg overflow-hidden border" style="border-color: var(--border-color);">
+              <img [src]="imgUrl" alt="" class="w-full max-h-80 object-contain mx-auto block" />
+            </div>
+          }
+
+          <div class="flex flex-wrap gap-2 justify-end">
+            <button mat-stroked-button type="button" class="btn-cyber-secondary !text-xs" (click)="openAnnotatedInNewTab()">
+              <mat-icon class="!text-base">open_in_new</mat-icon>
+              {{ 'PLAYGROUND.OPEN_IMAGE' | translate }}
+            </button>
+            <button mat-stroked-button type="button" class="btn-cyber-secondary !text-xs" (click)="saveResultToDataset(r)">
               <mat-icon class="!text-base">save_alt</mat-icon>
               {{ 'SAVE_TO_DATASET.CTA' | translate }}
             </button>
           </div>
         }
 
-        <div class="flex items-center gap-4">
-          <div class="px-3 py-2 rounded-lg" style="background: var(--bg-input);">
-            <p class="text-xs" style="color: var(--text-muted);">Detections</p>
-            <p class="text-xl font-bold" style="color: var(--accent-cyan);">{{ r.detections.length }}</p>
-          </div>
-          <div class="px-3 py-2 rounded-lg" style="background: var(--bg-input);">
-            <p class="text-xs" style="color: var(--text-muted);">Time</p>
-            <p class="text-xl font-bold" style="color: var(--accent-green);">{{ r.processing_time_ms }}ms</p>
-          </div>
-        </div>
+        @if (r.detections.length > 0) {
+          <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+            <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+            <input
+              matInput
+              [placeholder]="'PLAYGROUND.FILTER_DETECTIONS' | translate"
+              [ngModel]="detectionFilter()"
+              (ngModelChange)="detectionFilter.set($event)"
+            />
+          </mat-form-field>
 
-        <div class="space-y-2 max-h-48 overflow-auto">
-          @for (det of r.detections; track $index) {
-            <div class="flex items-center justify-between px-3 py-2 rounded-lg" style="background: var(--bg-input);">
-              <span class="text-sm font-medium" style="color: var(--text-primary);">{{ det.label || 'object' }}</span>
-              <span class="text-xs font-mono px-2 py-1 rounded" style="background: rgba(6,182,212,0.1); color: var(--accent-cyan);">
-                {{ ((det.confidence || 0) * 100).toFixed(0) }}%
-              </span>
-            </div>
-          }
+          <div class="space-y-1 max-h-52 overflow-auto pr-1">
+            @for (det of sortedDetections(); track $index) {
+              <div
+                class="detection-row flex items-center justify-between gap-2 px-3 py-2 rounded-lg"
+                style="background: var(--bg-input);"
+              >
+                <div class="min-w-0 flex items-center gap-2">
+                  @if (detectionLabel(det).toLowerCase().startsWith('face')) {
+                    <mat-icon class="!text-base shrink-0" style="color: var(--accent-purple);">face</mat-icon>
+                  } @else {
+                    <mat-icon class="!text-base shrink-0" style="color: var(--accent-cyan);">crop_free</mat-icon>
+                  }
+                  <div class="min-w-0">
+                    <span class="text-sm font-medium truncate block" style="color: var(--text-primary);">
+                      {{ detectionLabel(det) }}
+                    </span>
+                    @if (detectionSubtitle(det); as sub) {
+                      <span class="text-[11px] truncate block" style="color: var(--text-muted);">{{ sub }}</span>
+                    }
+                  </div>
+                </div>
+                <span
+                  class="text-xs font-mono tabular-nums px-2 py-0.5 rounded shrink-0"
+                  style="background: rgba(6,182,212,0.12); color: var(--accent-cyan);"
+                >
+                  {{ ((det.confidence ?? 0) * 100) | number: '1.0-0' }}%
+                </span>
+              </div>
+            }
+            @empty {
+              <p class="text-xs text-center py-4 m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.NO_FILTER_MATCH' | translate }}</p>
+            }
+          </div>
+        }
+      } @else if (loading()) {
+        <div class="py-16 flex flex-col items-center gap-3" style="color: var(--text-muted);">
+          <mat-icon class="!text-5xl animate-pulse">hourglass_top</mat-icon>
+          <p class="text-sm m-0">{{ 'PLAYGROUND.WAITING' | translate }}</p>
         </div>
       } @else {
-        <div class="flex flex-col items-center justify-center py-16" style="color: var(--text-muted);">
-          <mat-icon class="!text-5xl !w-12 !h-12 mb-2">science</mat-icon>
-          <p class="text-sm">Choose a source, then run inference to see results</p>
-        </div>
+        <app-empty-state
+          icon="science"
+          [title]="'PLAYGROUND.EMPTY_TITLE' | translate"
+          [subtitle]="'PLAYGROUND.EMPTY_SUBTITLE' | translate"
+        />
       }
     </div>
   </div>
+
+  @if (history().length > 0) {
+    <div class="rounded-xl p-4 sm:p-5 cyber-border" style="background: var(--bg-card);">
+      <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
+        <mat-icon class="!text-lg" style="color: var(--accent-green);">history</mat-icon>
+        {{ 'PLAYGROUND.RECENT_RUNS' | translate }}
+      </h2>
+      <div class="space-y-2 max-h-56 overflow-auto pr-1">
+        @for (h of history(); track h.job_id) {
+          <div
+            class="history-row flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs"
+            style="background: var(--bg-input);"
+          >
+            <div class="min-w-0 flex items-center gap-2">
+              <mat-icon class="!text-base shrink-0" style="color: var(--accent-cyan);">bolt</mat-icon>
+              <span class="font-medium truncate" style="color: var(--text-primary);">{{ h.model_name || h.algorithm_code }}</span>
+              <span class="shrink-0 opacity-70">{{ historySourceLabel(h) }}</span>
+            </div>
+            <div class="flex items-center gap-3 tabular-nums shrink-0" style="color: var(--text-muted);">
+              <span>{{ h.detection_count }} det</span>
+              <span>{{ h.processing_time_ms | number: '1.0-0' }} ms</span>
+              <span>{{ h.created_at | date: 'short' }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
 </div>

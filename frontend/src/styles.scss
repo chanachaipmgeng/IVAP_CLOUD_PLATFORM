@@ -14,13 +14,23 @@ html {
 }
 
 body {
-  color-scheme: dark;
+  color-scheme: light dark;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: 'Inter', 'Roboto', sans-serif;
   margin: 0;
   height: 100%;
+  min-height: 100dvh;
   transition: background-color 0.2s ease, color 0.15s ease;
+}
+
+// Auth routes render as a sibling of router-outlet — ensure full viewport width
+app-login,
+app-register,
+app-forgot-password {
+  display: block;
+  width: 100%;
+  min-height: 100dvh;
 }
 
 // ── Light theme (toggle via `ThemeService` → `document.documentElement.dataset.theme`) ──
@@ -51,6 +61,31 @@ body {
   --glow-green: 0 0 16px rgba(5, 150, 105, 0.2);
   --glow-purple: 0 0 16px rgba(124, 58, 237, 0.2);
   --glow-red: 0 0 12px rgba(220, 38, 38, 0.2);
+
+  --overlay-scrim: rgba(15, 23, 42, 0.45);
+  --dialog-surface: var(--bg-card);
+  --dialog-surface-border: rgba(8, 145, 178, 0.28);
+  --dialog-actions-bg: var(--bg-secondary);
+  --section-panel-bg: var(--bg-card);
+  --section-panel-gradient: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-secondary) 100%);
+  --section-header-bg: var(--bg-secondary);
+  --code-block-bg: var(--bg-input);
+  --media-viewport-bg: #0f172a;
+  --btn-on-accent-fg: #ffffff;
+  --hover-row: rgba(15, 23, 42, 0.06);
+  --toast-surface: rgba(255, 255, 255, 0.92);
+  --surface-muted: var(--bg-input);
+  --surface-inset: var(--bg-secondary);
+  --stream-badge-bg: rgba(15, 23, 42, 0.78);
+  --sidebar-nav-hover: var(--bg-card-hover);
+  --mobile-menu-scrim: var(--overlay-scrim);
+  --stat-card-bg: var(--bg-card);
+  --video-wall-slot-empty: var(--bg-secondary);
+  --auth-feature-bg: var(--bg-card);
+  --code-inline-bg: var(--bg-input);
+  --player-chrome-bar: var(--bg-secondary);
+  --video-scrim: rgba(15, 23, 42, 0.55);
+  --video-controls-bar: var(--bg-secondary);
 }
 
 // ── Cyber Dark Theme Variables ──
@@ -80,6 +115,31 @@ body {
   --glow-green: 0 0 20px rgba(16, 185, 129, 0.3);
   --glow-purple: 0 0 20px rgba(139, 92, 246, 0.3);
   --glow-red: 0 0 15px rgba(239, 68, 68, 0.3);
+
+  --overlay-scrim: rgba(0, 0, 0, 0.5);
+  --dialog-surface: var(--bg-card);
+  --dialog-surface-border: rgba(6, 182, 212, 0.22);
+  --dialog-actions-bg: rgba(0, 0, 0, 0.22);
+  --section-panel-bg: rgba(15, 22, 35, 0.85);
+  --section-panel-gradient: linear-gradient(180deg, rgba(26, 35, 56, 0.65) 0%, rgba(15, 22, 35, 0.9) 100%);
+  --section-header-bg: rgba(0, 0, 0, 0.2);
+  --code-block-bg: rgba(0, 0, 0, 0.35);
+  --media-viewport-bg: #000000;
+  --btn-on-accent-fg: #0a0e17;
+  --hover-row: rgba(255, 255, 255, 0.04);
+  --toast-surface: rgba(20, 27, 45, 0.65);
+  --surface-muted: rgba(15, 23, 42, 0.35);
+  --surface-inset: rgba(0, 0, 0, 0.4);
+  --stream-badge-bg: rgba(0, 0, 0, 0.75);
+  --sidebar-nav-hover: #1a2338;
+  --mobile-menu-scrim: rgba(0, 0, 0, 0.6);
+  --stat-card-bg: rgba(13, 19, 32, 0.8);
+  --video-wall-slot-empty: rgba(15, 23, 42, 0.92);
+  --auth-feature-bg: rgba(15, 23, 42, 0.4);
+  --code-inline-bg: rgba(255, 255, 255, 0.06);
+  --player-chrome-bar: rgba(15, 23, 42, 0.95);
+  --video-scrim: rgba(0, 0, 0, 0.7);
+  --video-controls-bar: rgba(0, 0, 0, 0.4);
 }
 
 // ── Material Overrides ──
@@ -113,12 +173,10 @@ body {
 .cdk-overlay-pane.app-standard-dialog-pane {
   .mat-mdc-dialog-container .mat-mdc-dialog-surface {
     border-radius: 20px;
-    border: 1px solid rgba(6, 182, 212, 0.22);
-    background: linear-gradient(165deg, rgba(20, 27, 45, 0.98) 0%, rgba(10, 14, 23, 0.99) 100%);
-    box-shadow:
-      0 0 0 1px rgba(139, 92, 246, 0.08),
-      0 28px 90px rgba(0, 0, 0, 0.65),
-      0 0 60px rgba(6, 182, 212, 0.06);
+    border: 1px solid var(--dialog-surface-border);
+    background: var(--dialog-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-modal);
     overflow: hidden;
   }
 
@@ -126,18 +184,20 @@ body {
     border-bottom: 1px solid var(--border-color);
     padding-bottom: 12px;
     margin-bottom: 0;
+    color: var(--text-primary);
   }
 
   .mat-mdc-dialog-content {
     padding-top: 16px !important;
     max-height: min(78vh, 860px) !important;
+    color: var(--text-primary);
   }
 
   .mat-mdc-dialog-actions {
     border-top: 1px solid var(--border-color);
     padding: 14px 20px 18px;
     margin: 0;
-    background: rgba(0, 0, 0, 0.22);
+    background: var(--dialog-actions-bg);
   }
 }
 
@@ -228,6 +288,27 @@ body {
   transition: all 0.3s ease;
 }
 
+.bg-surface-muted { background: var(--surface-muted); }
+.bg-surface-inset { background: var(--surface-inset); }
+.bg-stream-badge { background: var(--stream-badge-bg); }
+.bg-stream-stage { background: var(--media-viewport-bg); }
+.bg-mobile-scrim { background: var(--mobile-menu-scrim); }
+.bg-stat-card { background: var(--stat-card-bg); }
+.bg-auth-feature { background: var(--auth-feature-bg); }
+.bg-code-inline { background: var(--code-inline-bg); }
+.bg-player-chrome { background: var(--player-chrome-bar); }
+.bg-video-scrim { background: var(--video-scrim); }
+.bg-video-controls { background: var(--video-controls-bar); }
+.text-on-accent { color: var(--btn-on-accent-fg); }
+.hover-row:hover { background: var(--hover-row); }
+.nav-sidebar-link:hover { background: var(--sidebar-nav-hover); }
+
+:root[data-theme='light'] .grid-scanline {
+  background-image:
+    linear-gradient(rgba(8, 145, 178, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(8, 145, 178, 0.06) 1px, transparent 1px);
+}
+
 .status-live {
   background: rgba(16, 185, 129, 0.15);
   color: var(--accent-green);
@@ -287,12 +368,12 @@ body {
 
 // ── Custom Ngx-Toastr (Cyber Theme) ──
 #toast-container > .cyber-toast {
-  background-color: rgba(20, 27, 45, 0.65) !important;
+  background-color: var(--toast-surface) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--border-color);
   border-left: 4px solid var(--text-muted);
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255,255,255,0.05);
+  box-shadow: var(--shadow-popover), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
   color: var(--text-primary);
   border-radius: 12px;
   padding: 16px 16px 16px 56px;
@@ -394,3 +475,4 @@ body {
   50% { text-shadow: 0 0 15px rgba(245,158,11,0.8); transform: translateY(-50%) scale(1.1); }
   100% { text-shadow: 0 0 5px rgba(245,158,11,0.2); transform: translateY(-50%) scale(1); }
 }
+

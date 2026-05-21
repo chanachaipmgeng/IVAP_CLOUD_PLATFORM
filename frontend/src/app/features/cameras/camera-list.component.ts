@@ -31,6 +31,12 @@ import {
   DataTableToolbarComponent,
   DataTableColumn,
 } from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-camera-list',
@@ -52,6 +58,8 @@ import {
     PingIndicatorComponent,
     TranslateModule,
     DataTableToolbarComponent,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './camera-list.component.html',
 })
@@ -77,6 +85,7 @@ export class CameraListComponent implements OnInit {
   /** Map ของ camera_id → ping result — null = ยังไม่ได้ ping, undefined = กำลัง ping */
   cameraStatus = signal<Map<string, CameraPingResult | null | 'pinging'>>(new Map());
   pingLoading = signal(false);
+  loading = signal(false);
 
   protocolOptions = ['rtsp', 'rtmp', 'http', 'gb28181', 'browser', 'file'];
 
@@ -121,6 +130,7 @@ export class CameraListComponent implements OnInit {
     const st = this.cameraStatusFilter();
     const isActive = st === 'active' ? true : st === 'inactive' ? false : undefined;
 
+    this.loading.set(true);
     this.cameraService.listPaged({
       skip: this.pageIndex() * this.pageSize(),
       limit: this.pageSize(),
@@ -131,10 +141,13 @@ export class CameraListComponent implements OnInit {
       next: (data) => {
         this.cameras.set(data.items);
         this.totalCameras.set(data.total);
-        // reset ping status เมื่อโหลด cameras ใหม่
         this.cameraStatus.set(new Map());
+        this.loading.set(false);
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.CAMERA_LOAD_FAIL'), this.translate.instant('TOAST.ERROR')),
+      error: (err) => {
+        this.loading.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.CAMERA_LOAD_FAIL'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 
@@ -238,10 +251,33 @@ export class CameraListComponent implements OnInit {
   }
 
   deleteCamera(id: string): void {
-    if (!confirm('Are you sure you want to delete this camera?')) return;
-    this.cameraService.delete(id).subscribe({
-      next: () => { this.toastr.success(this.translate.instant('TOAST.CAMERA_DELETED'), this.translate.instant('TOAST.SUCCESS')); this.loadCameras(); },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.CAMERA_DELETE_FAIL'), this.translate.instant('TOAST.ERROR')),
-    });
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('CONFIRM_DIALOG.DELETE_CAMERA_TITLE'),
+      message: this.translate.instant('CONFIRM_DIALOG.DELETE_CAMERA_MESSAGE'),
+      confirmText: this.translate.instant('CONFIRM_DIALOG.BTN_DELETE'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'warn',
+      icon: 'delete_forever',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.cameraService.delete(id).subscribe({
+          next: () => {
+            this.toastr.success(
+              this.translate.instant('TOAST.CAMERA_DELETED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+            this.loadCameras();
+          },
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.CAMERA_DELETE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
   }
 }

@@ -5,6 +5,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import {
+  DATASET_YOLO_ZIP_MAX_BYTES,
+  DATASET_YOLO_ZIP_MAX_LABEL,
+} from '../../../core/constants/ai-studio-upload';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../../core/models';
 
@@ -27,6 +31,9 @@ import { DatasetResponse } from '../../../core/models';
       >
         <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">folder_zip</mat-icon>
         <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.ZIP_CLICK' | translate }}</p>
+        <p class="text-xs mt-1" style="color: var(--text-muted);">
+          {{ 'AI_STUDIO.ZIP_MAX_SIZE' | translate: { max: maxZipLabel } }}
+        </p>
         <p class="text-xs mt-1 font-mono break-all px-1" style="color: var(--text-secondary);">
           {{ selectedFile()?.name || ('AI_STUDIO.ZIP_FILE_NONE' | translate) }}
         </p>
@@ -56,6 +63,9 @@ export class DatasetZipUploadDialogComponent {
   private translate = inject(TranslateService);
   data: DatasetResponse = inject(MAT_DIALOG_DATA);
 
+  readonly maxZipBytes = DATASET_YOLO_ZIP_MAX_BYTES;
+  readonly maxZipLabel = DATASET_YOLO_ZIP_MAX_LABEL;
+
   selectedFile = signal<File | null>(null);
   uploading = signal(false);
 
@@ -64,6 +74,14 @@ export class DatasetZipUploadDialogComponent {
     const f = input.files?.[0];
     if (f && !f.name.toLowerCase().endsWith('.zip')) {
       this.toastr.warning(this.translate.instant('AI_STUDIO.ZIP_INVALID_EXT'));
+      this.selectedFile.set(null);
+      input.value = '';
+      return;
+    }
+    if (f && f.size > this.maxZipBytes) {
+      this.toastr.warning(
+        this.translate.instant('AI_STUDIO.ZIP_TOO_LARGE', { max: this.maxZipLabel }),
+      );
       this.selectedFile.set(null);
       input.value = '';
       return;

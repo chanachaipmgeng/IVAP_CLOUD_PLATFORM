@@ -4,7 +4,7 @@
 >
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
-    <div class="fixed inset-0 bg-black/60 z-40 md:hidden" (click)="closeMobileMenu()"></div>
+    <div class="fixed inset-0 bg-mobile-scrim z-40 md:hidden" (click)="closeMobileMenu()"></div>
   }
 
   <!-- Sidebar -->
@@ -62,7 +62,7 @@
               queryParamsHandling="merge"
               routerLinkActive="nav-active"
               (click)="closeMobileMenu()"
-              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group hover:bg-[#1a2338]"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group nav-sidebar-link"
               [class.ml-2]="item.nested && !isDesktopCollapsed()"
               [class.pl-2]="item.nested && !isDesktopCollapsed()"
               [class.border-l-2]="item.nested && !isDesktopCollapsed()"

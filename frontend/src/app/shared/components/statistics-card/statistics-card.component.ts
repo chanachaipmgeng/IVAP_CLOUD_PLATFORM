@@ -6,16 +6,16 @@ import { MatIconModule } from '@angular/material/icon';
   standalone: true,
   imports: [MatIconModule],
   template: `
-    <div class="cyber-border rounded-xl p-5 bg-[#0d1320]/80 flex items-center gap-4">
+    <div class="cyber-border rounded-xl p-5 bg-stat-card flex items-center gap-4">
       <div class="w-12 h-12 rounded-lg flex items-center justify-center"
            [style.background]="iconBg">
         <mat-icon [style.color]="iconColor" class="!text-2xl !w-6 !h-6">{{ icon }}</mat-icon>
       </div>
       <div class="flex-1 min-w-0">
-        <p class="text-xs text-gray-400 uppercase tracking-wider truncate">{{ label }}</p>
-        <p class="text-2xl font-bold font-mono" [style.color]="valueColor">{{ value }}</p>
+        <p class="text-xs text-muted uppercase tracking-wider truncate">{{ label }}</p>
+        <p class="text-2xl font-bold font-mono" [style.color]="valueColor || 'var(--text-primary)'">{{ value }}</p>
         @if (subtitle) {
-          <p class="text-xs text-gray-500 truncate">{{ subtitle }}</p>
+          <p class="text-xs text-secondary truncate">{{ subtitle }}</p>
         }
       </div>
       @if (trend) {
@@ -35,5 +35,5 @@ export class StatisticsCardComponent {
   @Input() trend?: number;
   @Input() iconBg = 'rgba(0, 200, 255, 0.12)';
   @Input() iconColor = '#00c8ff';
-  @Input() valueColor = '#e2e8f0';
+  @Input() valueColor = 'var(--text-primary)';
 }

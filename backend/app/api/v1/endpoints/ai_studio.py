@@ -1,8 +1,10 @@
 import json
 from uuid import UUID
 
+import mimetypes
+
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 
 from app.core.dependencies import (
     CurrentUser,
@@ -26,15 +28,28 @@ from app.schemas.ai_studio_schema import (
     DatasetStatsResponse,
     DatasetVersionResponse,
     DatasetZipUploadResponse,
+    PlaygroundHistoryResponse,
+    PlaygroundModelPreviewResponse,
     PlaygroundResult,
+    PlaygroundStatusResponse,
     PromoteTrainingJobRequest,
     SaveToDatasetRequest,
     SaveToDatasetResponse,
     TrainingJobCreate,
     TrainingJobResponse,
+    TrainingResultsCurveResponse,
+    TrainingResultsSeries,
+    TrainingRunArtifactItem,
+    TrainingRunArtifactsResponse,
 )
 from app.schemas.vision_schema import AIModelResponse
-from app.services import ai_studio_service, dataset_format_converters, dataset_service
+from app.services import (
+    ai_studio_service,
+    dataset_format_converters,
+    dataset_service,
+    playground_service,
+    training_run_artifacts_service,
+)
 
 router = APIRouter(
     prefix="/ai-studio",
@@ -45,25 +60,72 @@ router = APIRouter(
 
 # ── Playground ──
 
+@router.get("/playground/status", response_model=PlaygroundStatusResponse)
+async def playground_status(
+    redis: RedisClient,
+    current_user: CurrentUser,
+):
+    """Queue depth and inference worker availability for the Playground UI."""
+    _ = current_user
+    return await playground_service.get_playground_status(redis)
+
+
+@router.get("/playground/history", response_model=PlaygroundHistoryResponse)
+async def playground_history(
+    redis: RedisClient,
+    current_user: CurrentUser,
+    limit: int = Query(15, ge=1, le=25),
+):
+    """Recent playground runs for the current tenant (Redis, last 7 days)."""
+    return await playground_service.list_playground_history(
+        redis, current_user.company_id, limit=limit
+    )
+
+
+@router.get("/playground/model-preview", response_model=PlaygroundModelPreviewResponse)
+async def playground_model_preview(
+    db: DBSession,
+    current_user: CurrentUser,
+    model_path: str | None = Query(default=None),
+    algorithm_code: str = Query(default="yolov8"),
+):
+    """Validation metrics for the selected company weight (before running inference)."""
+    return await playground_service.get_model_preview(
+        db,
+        current_user.company_id,
+        model_path=model_path or None,
+        algorithm_code=algorithm_code,
+    )
+
+
 @router.post("/playground/image", response_model=PlaygroundResult)
 @limiter.limit("30/minute")
 async def playground_image(
     request: Request,
     current_user: CurrentUser,
+    db: DBSession,
     redis: RedisClient,
     file: UploadFile = File(...),
     algorithm_code: str = Form(default="yolov8"),
     confidence: float = Form(default=0.5),
     model_path: str | None = Form(default=None),
+    source_kind: str = Form(default="image"),
 ):
     image_bytes = await file.read()
-    return await ai_studio_service.run_playground_inference_via_worker(
+    sk = source_kind if source_kind in ("image", "webcam") else "image"
+    raw = await ai_studio_service.run_playground_inference_via_worker(
         redis,
         image_bytes,
         algorithm_code,
         confidence,
         model_path=model_path or None,
+        db=db,
+        company_id=current_user.company_id,
+        source_kind=sk,
+        file_size_bytes=len(image_bytes),
+        original_filename=file.filename,
     )
+    return PlaygroundResult.model_validate(raw)
 
 
 @router.post("/playground/video", response_model=PlaygroundResult)
@@ -71,6 +133,7 @@ async def playground_image(
 async def playground_video(
     request: Request,
     current_user: CurrentUser,
+    db: DBSession,
     redis: RedisClient,
     file: UploadFile = File(...),
     algorithm_code: str = Form(default="yolov8"),
@@ -79,15 +142,18 @@ async def playground_video(
 ):
     """Run playground on the first decoded frame from an uploaded video (mp4/webm/mov)."""
     raw = await file.read()
-    return await ai_studio_service.run_playground_inference_from_video(
+    out = await ai_studio_service.run_playground_inference_from_video(
         redis,
         raw,
         algorithm_code,
         confidence,
         model_path=model_path or None,
+        db=db,
+        company_id=current_user.company_id,
         original_filename=file.filename,
         content_type=file.content_type,
     )
+    return PlaygroundResult.model_validate(out)
 
 
 # ── Datasets ──
@@ -109,7 +175,7 @@ async def list_datasets(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await dataset_service.list_datasets(db, resolved)
+    return await dataset_service.list_datasets_for_api(db, resolved)
 
 
 @router.get("/datasets/{dataset_id}", response_model=DatasetDetailResponse)
@@ -120,7 +186,7 @@ async def get_dataset(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await dataset_service.get_dataset(db, dataset_id, resolved)
+    return await dataset_service.get_dataset_for_api(db, dataset_id, resolved)
 
 
 @router.post("/datasets/{dataset_id}/images", status_code=201)
@@ -151,9 +217,20 @@ async def upload_dataset_yolo_zip(
     company_id: UUID | None = Query(default=None),
 ):
     """Upload a ZIP (YOLO / Roboflow layout: data.yaml, train|valid|test, images+labels). Replaces prior files in dataset storage."""
+    from app.services.dataset_service import DATASET_ZIP_MAX_BYTES, dataset_zip_max_bytes_label
+
     fn = (file.filename or "").lower()
     if not fn.endswith(".zip"):
         raise BadRequestException(detail="File must be a .zip archive")
+    cl = request.headers.get("content-length")
+    if cl:
+        try:
+            if int(cl) > DATASET_ZIP_MAX_BYTES:
+                raise BadRequestException(
+                    detail=f"ZIP file too large (maximum {dataset_zip_max_bytes_label()})",
+                )
+        except ValueError:
+            pass
     resolved = _resolve(current_user, company_id)
     raw = await file.read()
     extracted, image_count = await dataset_service.add_yolo_zip_to_dataset(
@@ -374,7 +451,8 @@ async def create_training_job(
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.create_training_job(db, data, resolved)
     await ai_studio_service.enqueue_training_job(job, redis)
-    return ai_studio_service.build_training_job_response(job)
+    responses = await ai_studio_service.training_job_responses(db, [job])
+    return responses[0]
 
 
 @router.get("/train", response_model=list[TrainingJobResponse])
@@ -385,7 +463,7 @@ async def list_training_jobs(
 ):
     resolved = _resolve(current_user, company_id)
     jobs = await ai_studio_service.list_training_jobs(db, resolved)
-    return [ai_studio_service.build_training_job_response(j) for j in jobs]
+    return await ai_studio_service.training_job_responses(db, jobs)
 
 
 @router.get("/train/{job_id}", response_model=TrainingJobResponse)
@@ -397,7 +475,8 @@ async def get_training_job(
 ):
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.get_training_job(db, job_id, resolved)
-    return ai_studio_service.build_training_job_response(job)
+    responses = await ai_studio_service.training_job_responses(db, [job])
+    return responses[0]
 
 
 @router.post("/train/{job_id}/cancel", response_model=TrainingJobResponse)
@@ -409,7 +488,8 @@ async def cancel_training_job(
 ):
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.cancel_training_job(db, job_id, resolved)
-    return ai_studio_service.build_training_job_response(job)
+    responses = await ai_studio_service.training_job_responses(db, [job])
+    return responses[0]
 
 
 @router.post("/train/{job_id}/resume", response_model=TrainingJobResponse)
@@ -424,7 +504,8 @@ async def resume_training_run(
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.resume_training_job(db, job_id, resolved)
     await ai_studio_service.enqueue_training_job(job, redis, resume=True)
-    return ai_studio_service.build_training_job_response(job)
+    responses = await ai_studio_service.training_job_responses(db, [job])
+    return responses[0]
 
 
 @router.get("/train/{job_id}/progress")
@@ -453,6 +534,77 @@ async def get_training_job_progress(
         return {"job_id": str(job_id), "raw": raw}
 
 
+@router.get("/train/{job_id}/run-artifacts", response_model=TrainingRunArtifactsResponse)
+async def get_training_run_artifacts(
+    job_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+):
+    """List persisted Ultralytics artifacts + parsed ``results.csv`` curve for charts."""
+    resolved = _resolve(current_user, company_id)
+    job = await ai_studio_service.get_training_job(db, job_id, resolved)
+    dataset_name = (
+        job.dataset.name
+        if job.dataset
+        else (job.dataset_name_snapshot or "Dataset (removed)")
+    )
+    version_label = (
+        job.dataset_version.version_label
+        if job.dataset_version
+        else job.dataset_version_label_snapshot
+    )
+    dataset_removed = job.dataset_id is None
+    raw_curve = training_run_artifacts_service.build_results_curve(job_id)
+    curve = None
+    if raw_curve:
+        curve = TrainingResultsCurveResponse(
+            epochs=raw_curve["epochs"],
+            series=[
+                TrainingResultsSeries(
+                    name=s["name"],
+                    key=s["key"],
+                    values=s["values"],
+                )
+                for s in raw_curve["series"]
+            ],
+        )
+    artifacts = [
+        TrainingRunArtifactItem(name=a["name"], kind=a["kind"])
+        for a in training_run_artifacts_service.list_training_artifacts(job_id)
+    ]
+    return TrainingRunArtifactsResponse(
+        job_id=job_id,
+        dataset_id=job.dataset_id,
+        dataset_name=dataset_name,
+        dataset_removed=dataset_removed,
+        dataset_version_id=job.dataset_version_id,
+        dataset_version_label=version_label,
+        curve=curve,
+        artifacts=artifacts,
+    )
+
+
+@router.get("/train/{job_id}/artifacts/{filename}")
+async def download_training_artifact(
+    job_id: UUID,
+    filename: str,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+):
+    """Download a single training-run artifact (tenant-scoped, allowlisted filenames)."""
+    resolved = _resolve(current_user, company_id)
+    await ai_studio_service.get_training_job(db, job_id, resolved)
+    path = training_run_artifacts_service.resolve_training_artifact_path(job_id, filename)
+    if not path:
+        from app.core.exceptions import NotFoundException
+
+        raise NotFoundException(detail="Artifact not found")
+    media_type, _ = mimetypes.guess_type(path)
+    return FileResponse(path, media_type=media_type or "application/octet-stream", filename=filename)
+
+
 @router.post("/train/{job_id}/promote", response_model=AIModelResponse, status_code=201)
 async def promote_training_job(
     job_id: UUID,
@@ -466,6 +618,9 @@ async def promote_training_job(
     The training worker has already copied ``best.pt`` into
     ``MODELS_DIR/custom_<id>.pt``. This endpoint adds the catalog entry so
     pipelines can select it (and dataset/algorithm wiring stays intact).
+
+    Also snapshots validation metrics into ``model_evaluations`` (per-class,
+    confusion matrix, scalar mAP/P/R) and sets ``config.promoted_evaluation_id``.
     """
     resolved = _resolve(current_user, company_id)
     return await ai_studio_service.promote_training_job_to_ai_model(

@@ -101,11 +101,11 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
           <input matInput formControlName="version" placeholder="1.0.0" />
         </mat-form-field>
         @if (!dialogCtx().isCreate) {
-          <mat-slide-toggle formControlName="is_active" color="primary">Active</mat-slide-toggle>
+          <mat-slide-toggle formControlName="is_active" color="primary">{{ 'COMMON.ACTIVE' | translate }}</mat-slide-toggle>
         }
       </form>
       @if (!dialogCtx().isCreate) {
-        <div class="mt-4 pt-4 border-t border-gray-800 space-y-3">
+        <div class="mt-4 pt-4 border-t cyber-border space-y-3">
           <h3 class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
             {{ 'SUPERADMIN_MODEL.WEIGHT_VERSIONS' | translate }}
           </h3>
@@ -150,7 +150,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
               @for (entry of versionEntriesForUi(); track entry.path) {
                 <li
                   class="rounded-lg px-3 py-2 border flex flex-col gap-1"
-                  [style.background]="entry.isCurrent ? 'rgba(6, 182, 212, 0.08)' : 'rgba(15, 23, 42, 0.35)'"
+                  [style.background]="entry.isCurrent ? 'rgba(6, 182, 212, 0.08)' : 'var(--surface-muted)'"
                   [style.border-color]="entry.isCurrent ? 'rgba(6, 182, 212, 0.3)' : 'rgba(55, 65, 81, 0.5)'"
                 >
                   <div class="flex items-center gap-2">
@@ -217,7 +217,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
             </div>
           }
         </div>
-        <div class="mt-4 pt-4 border-t border-gray-800 space-y-3">
+        <div class="mt-4 pt-4 border-t cyber-border space-y-3">
           <h3 class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
             Usage stats (30 days)
           </h3>

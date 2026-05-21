@@ -19,7 +19,7 @@
       </mat-form-field>
       <button
         mat-stroked-button
-        class="!rounded-xl !border-gray-700 !text-gray-300 !min-h-10"
+        class="btn-cyber-secondary !min-h-10"
         type="button"
         (click)="toggleFullscreen()"
         [disabled]="!showStreamCanvas()"
@@ -29,7 +29,7 @@
       </button>
       <button
         mat-stroked-button
-        class="!rounded-xl !border-gray-700 !text-gray-300 !min-h-10"
+        class="btn-cyber-secondary !min-h-10"
         type="button"
         (click)="captureScreenshot()"
         [disabled]="!hasFaceStreamSignal()"
@@ -84,7 +84,7 @@
           [html5Controls]="false"
           [minHeight]="'min(72vh, 820px)'"
           [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
-          [hostBg]="'#000'"
+          [hostBg]="'var(--media-viewport-bg)'"
           [wsConnectionId]="faceStreamConnectionId()"
           [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
           [wsCanvasClass]="'w-full h-full object-contain'"
@@ -120,7 +120,7 @@
             }
 
             <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2">
-              <div class="px-2 py-1 rounded text-[10px] font-mono max-w-[55%]" style="background: rgba(0, 0, 0, 0.75); color: var(--accent-cyan);">
+              <div class="px-2 py-1 rounded text-[10px] font-mono max-w-[55%] bg-stream-badge" style="color: var(--accent-cyan);">
                 @if (lastFrameAt(); as t) {
                   {{ 'LIVE_VIEW.LAST_FRAME' | translate }} {{ t | date : 'HH:mm:ss.SSS' }}
                 } @else {
@@ -131,7 +131,8 @@
               @if (faceShowOverlays()) {
                 <div
                   class="flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-mono shrink-0"
-                  style="background: rgba(0, 0, 0, 0.75); color: var(--accent-cyan);"
+                  class="bg-stream-badge"
+                  style="color: var(--accent-cyan);"
                 >
                   <mat-icon class="!text-sm !w-4 !h-4">face</mat-icon>
                   {{ totalKnown() }} known · {{ totalUnknown() }} unknown
@@ -142,7 +143,7 @@
         </app-media-player>
       } @else {
         <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
-          <div class="aspect-video bg-black flex items-center justify-center relative">
+          <div class="aspect-video bg-stream-stage flex items-center justify-center relative">
             <div class="text-center" style="color: var(--text-muted);">
               <mat-icon class="!text-5xl !w-12 !h-12 mb-2">videocam_off</mat-icon>
               <p>{{ 'FACE_MONITOR.SELECT_TO_STREAM' | translate }}</p>
@@ -155,7 +156,7 @@
     <!-- Event Log -->
     <div class="lg:col-span-1">
       <div class="rounded-xl cyber-border h-full flex flex-col" style="background: var(--bg-card);">
-        <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
+        <div class="px-4 py-3 border-b cyber-border flex items-center justify-between">
           <h3 class="text-sm font-semibold" style="color: var(--text-primary);">
             <mat-icon class="!text-base align-middle mr-1" style="color: var(--accent-cyan);">history</mat-icon>
             {{ 'FACE_MONITOR.EVENT_LOG' | translate }}
@@ -181,7 +182,7 @@
           </div>
         </div>
 
-        <div class="px-3 py-2 border-b border-gray-800 flex items-center justify-between">
+        <div class="px-3 py-2 border-b cyber-border flex items-center justify-between">
           <mat-button-toggle-group
             class="!rounded-lg !h-8 !scale-95 origin-left"
             [value]="eventFilter()"

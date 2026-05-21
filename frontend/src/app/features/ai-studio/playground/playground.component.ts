@@ -1,27 +1,52 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import {
+  Component,
+  computed,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule, MatTabChangeEvent } from '@angular/material/tabs';
+import { MatSliderModule } from '@angular/material/slider';
+import { MatInputModule } from '@angular/material/input';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
-import { forkJoin, Observable, Subject } from 'rxjs';
+import { forkJoin, Observable, Subject, Subscription, interval } from 'rxjs';
 import { WebcamImage, WebcamModule } from 'ngx-webcam';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { AIModelResponse, BBoxAnnotation, PlaygroundResult } from '../../../core/models';
+import {
+  AIModelResponse,
+  BBoxAnnotation,
+  PlaygroundDetection,
+  PlaygroundHistoryItem,
+  PlaygroundMetricsPreview,
+  PlaygroundModelPreview,
+  PlaygroundResult,
+  PlaygroundStatus,
+} from '../../../core/models';
 import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
-import { MediaStreamKind } from '../../../core/models/media-stream-kind';
-import { MediaPlayerComponent } from '../../../shared/components/media-player/media-player.component';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import {
   SaveToDatasetDialogComponent,
   SaveToDatasetDialogData,
 } from '../../../shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
+import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';
 
@@ -29,51 +54,404 @@ type PlaygroundInputTab = 'image' | 'video' | 'webcam';
   selector: 'app-playground',
   standalone: true,
   imports: [
+    RouterLink,
+    FormsModule,
+    DecimalPipe,
+    DatePipe,
     MatButtonModule,
     MatIconModule,
     MatSelectModule,
     MatFormFieldModule,
     MatProgressBarModule,
     MatTabsModule,
+    MatSliderModule,
+    MatTooltipModule,
+    MatButtonToggleModule,
     WebcamModule,
-    MediaPlayerComponent,
     TranslateModule,
+    StatisticsCardComponent,
+    MatInputModule,
+    EmptyStateComponent,
   ],
   templateUrl: './playground.component.html',
+  styleUrl: './playground.component.scss',
 })
-export class PlaygroundComponent implements OnInit {
-  readonly playgroundStreamKinds = [MediaStreamKind.Html5Playground];
-  readonly webcamStreamKinds = [MediaStreamKind.WebcamNgxCapture];
-  readonly playgroundResultKinds = [MediaStreamKind.PlaygroundResult];
-
+export class PlaygroundComponent implements OnInit, OnDestroy {
   private studioService = inject(AIStudioService);
   private aiModelService = inject(AIModelService);
   private authService = inject(AuthService);
+  private route = inject(ActivatedRoute);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
   private dialog = inject(MatDialog);
+
+  private statusPoll?: Subscription;
 
   inputTab = signal<PlaygroundInputTab>('image');
   selectedFile = signal<File | null>(null);
   previewUrl = signal<string | null>(null);
   algorithm = signal('yolov8');
   confidence = signal(0.5);
-  /** YOLO / InsightFace weight path under worker (e.g. ``/app/models_store/foo.pt``). */
-  modelPath = signal<string>('');
+  modelPath = signal('');
   aiModels = signal<AIModelResponse[]>([]);
   loading = signal(false);
   result = signal<PlaygroundResult | null>(null);
+  resultView = signal<'annotated' | 'compare'>('annotated');
+  detectionFilter = signal('');
+  status = signal<PlaygroundStatus | null>(null);
+  history = signal<PlaygroundHistoryItem[]>([]);
+  modelPreview = signal<PlaygroundModelPreview | null>(null);
+  modelPreviewLoading = signal(false);
 
-  /** Resolve `/playground/...` for ng serve + Docker (same pattern as snapshots/clips). */
+  webcamImage = signal<WebcamImage | null>(null);
+  private webcamTrigger = new Subject<void>();
+  webcamTrigger$: Observable<void> = this.webcamTrigger.asObservable();
+
+  private queryCompanyId = toSignal(
+    this.route.queryParamMap.pipe(map((m) => m.get('company_id')?.trim() || null)),
+    { initialValue: this.route.snapshot.queryParamMap.get('company_id')?.trim() || null },
+  );
+
+  readonly confidencePercent = computed(() =>
+    Math.round(this.confidence() * 100),
+  );
+
+  readonly workerOnline = computed(
+    () => (this.status()?.inference_workers_online ?? 0) > 0,
+  );
+
+  readonly displayMetrics = computed((): PlaygroundMetricsPreview | null => {
+    const fromResult = this.result()?.metrics_preview;
+    if (fromResult && (fromResult.mAP50 != null || fromResult.mAP50_95 != null)) {
+      return fromResult;
+    }
+    return this.modelPreview()?.metrics_preview ?? null;
+  });
+
+  readonly displayModelName = computed(() => {
+    const fromResult = this.result()?.model_used?.name;
+    if (fromResult) return fromResult;
+    return (
+      this.modelPreview()?.model_used?.name ??
+      this.selectedModelLabel()
+    );
+  });
+
+  readonly filteredModels = computed(() => {
+    const algo = this.algorithm().toLowerCase();
+    return this.aiModels().filter((m) => {
+      if (!m.file_path || !m.is_active) return false;
+      const t = (m.model_type ?? '').toLowerCase();
+      if (algo === 'insightface') {
+        return t.includes('insight') || t.includes('face');
+      }
+      return t.includes('yolo') || t === 'yolov8';
+    });
+  });
+
+  readonly selectedModelLabel = computed(() => {
+    const path = this.modelPath().trim();
+    if (!path) {
+      return this.algorithm() === 'insightface'
+        ? 'buffalo_l (default)'
+        : 'YOLOv8n (default)';
+    }
+    const m = this.aiModels().find((x) => x.file_path === path);
+    return m ? `${m.name}` : path.split('/').pop() ?? path;
+  });
+
+  readonly fileMeta = computed(() => {
+    const f = this.selectedFile();
+    if (!f) return null;
+    const mb = f.size / (1024 * 1024);
+    return {
+      name: f.name,
+      sizeLabel: mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(f.size / 1024)} KB`,
+      type: f.type || '—',
+    };
+  });
+
+  readonly sortedDetections = computed(() => {
+    const r = this.result();
+    if (!r?.detections?.length) return [];
+    const q = this.detectionFilter().trim().toLowerCase();
+    let list = [...r.detections];
+    list.sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0));
+    if (!q) return list;
+    return list.filter((d) => {
+      const label = String(d.label ?? '').toLowerCase();
+      const user = String(d['matched_user'] ?? '').toLowerCase();
+      return label.includes(q) || user.includes(q);
+    });
+  });
+
+  readonly detectionStats = computed(() => {
+    const list = this.result()?.detections ?? [];
+    const faces = list.filter((d) =>
+      String(d.label ?? '').toLowerCase().startsWith('face'),
+    ).length;
+    const known = list.filter((d) => d['matched_user']).length;
+    return {
+      total: list.length,
+      faces,
+      objects: list.length - faces,
+      knownFaces: known,
+    };
+  });
+
   playgroundResultImageUrl(url: string | null | undefined): string | null {
     return resolveApiMediaUrl(url);
   }
 
-  /**
-   * Phase 2.6 — open the shared "Save to dataset" dialog with the playground
-   * result as source. Detections are forwarded as ``suggested_annotations``
-   * so the user can fine-tune via the annotation editor afterwards.
-   */
+  ngOnInit(): void {
+    this.refreshAuxiliary();
+    this.statusPoll = interval(15_000).subscribe(() => this.refreshStatus());
+
+    this.authService.getMe().subscribe({
+      next: (me) => {
+        const cid = this.queryCompanyId() ?? me.company_id ?? undefined;
+        this.aiModelService.listForCompany(cid).subscribe({
+          next: (m) => {
+            this.aiModels.set(m ?? []);
+            this.applyPlaygroundQueryParams();
+            this.refreshModelPreview();
+          },
+          error: (err) => this.toastErr(err),
+        });
+      },
+      error: (err) => this.toastErr(err),
+    });
+  }
+
+  /** Pre-select weights when opened from ``/app/ai-models`` (Test model). */
+  private applyPlaygroundQueryParams(): void {
+    const qp = this.route.snapshot.queryParamMap;
+    const algo = qp.get('algorithm')?.trim();
+    const path = qp.get('model_path')?.trim();
+    const modelId = qp.get('model_id')?.trim();
+    if (algo === 'yolov8' || algo === 'insightface') {
+      this.algorithm.set(algo);
+    }
+    if (path) {
+      this.modelPath.set(path);
+    } else if (modelId) {
+      const m = this.aiModels().find((x) => x.id === modelId);
+      if (m?.file_path) {
+        this.modelPath.set(m.file_path);
+      }
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.statusPoll?.unsubscribe();
+  }
+
+  refreshAuxiliary(): void {
+    forkJoin({
+      status: this.studioService.getPlaygroundStatus(),
+      history: this.studioService.getPlaygroundHistory(12),
+    }).subscribe({
+      next: ({ status, history }) => {
+        this.status.set(status);
+        this.history.set(history.items ?? []);
+      },
+      error: () => {
+        /* non-blocking */
+      },
+    });
+  }
+
+  refreshStatus(): void {
+    this.studioService.getPlaygroundStatus().subscribe({
+      next: (s) => this.status.set(s),
+      error: () => {},
+    });
+  }
+
+  refreshModelPreview(): void {
+    this.modelPreviewLoading.set(true);
+    this.studioService
+      .getPlaygroundModelPreview(this.algorithm(), this.modelPath() || null)
+      .subscribe({
+        next: (p) => {
+          this.modelPreview.set(p);
+          this.modelPreviewLoading.set(false);
+        },
+        error: () => {
+          this.modelPreview.set(null);
+          this.modelPreviewLoading.set(false);
+        },
+      });
+  }
+
+  onAlgorithmChange(code: string): void {
+    this.algorithm.set(code);
+    const path = this.modelPath();
+    if (path && !this.filteredModels().some((m) => m.file_path === path)) {
+      this.modelPath.set('');
+    }
+    this.refreshModelPreview();
+  }
+
+  onModelPathChange(path: string): void {
+    this.modelPath.set(path);
+    this.refreshModelPreview();
+  }
+
+  onTabChange(ev: MatTabChangeEvent): void {
+    const tabs: PlaygroundInputTab[] = ['image', 'video', 'webcam'];
+    this.inputTab.set(tabs[ev.index] ?? 'image');
+    this.clearInput();
+  }
+
+  clearInput(): void {
+    const u = this.previewUrl();
+    if (u?.startsWith('blob:')) {
+      URL.revokeObjectURL(u);
+    }
+    this.selectedFile.set(null);
+    this.previewUrl.set(null);
+    this.webcamImage.set(null);
+    this.result.set(null);
+    this.detectionFilter.set('');
+  }
+
+  onImageFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files?.[0]) {
+      this.setFile(input.files[0]);
+    }
+  }
+
+  onVideoFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files?.[0]) {
+      this.setFile(input.files[0]);
+    }
+  }
+
+  private setFile(file: File): void {
+    const u = this.previewUrl();
+    if (u?.startsWith('blob:')) {
+      URL.revokeObjectURL(u);
+    }
+    this.selectedFile.set(file);
+    this.previewUrl.set(URL.createObjectURL(file));
+    this.result.set(null);
+    this.detectionFilter.set('');
+  }
+
+  triggerWebcamCapture(): void {
+    this.webcamTrigger.next();
+  }
+
+  onWebcamImageCaptured(image: WebcamImage): void {
+    this.webcamImage.set(image);
+    const blob = this.dataURItoBlob(image.imageAsDataUrl);
+    const file = new File([blob], 'webcam-frame.jpg', { type: 'image/jpeg' });
+    this.selectedFile.set(file);
+    this.previewUrl.set(image.imageAsDataUrl);
+    this.result.set(null);
+    this.detectionFilter.set('');
+  }
+
+  runInference(): void {
+    const file = this.selectedFile();
+    if (!file) return;
+    this.loading.set(true);
+    this.result.set(null);
+    const path = this.modelPath().trim();
+    const useVideo =
+      this.inputTab() === 'video' ||
+      (file.type.startsWith('video/') && this.inputTab() !== 'webcam');
+    const req = useVideo
+      ? this.studioService.playgroundVideo(
+          file,
+          this.algorithm(),
+          this.confidence(),
+          path || null,
+        )
+      : this.studioService.playgroundImage(
+          file,
+          this.algorithm(),
+          this.confidence(),
+          path || null,
+          this.inputTab() === 'webcam' ? 'webcam' : 'image',
+        );
+    req.subscribe({
+      next: (res) => {
+        this.result.set(res);
+        this.loading.set(false);
+        this.resultView.set('annotated');
+        this.refreshAuxiliary();
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.toastErr(err);
+      },
+    });
+  }
+
+  formatMap50(value: number | null | undefined): string {
+    if (value == null || Number.isNaN(value)) return '—';
+    return `${(value * 100).toFixed(1)}%`;
+  }
+
+  inputMetaSummary(r: PlaygroundResult): string | null {
+    const m = r.input_meta;
+    if (!m) return null;
+    const parts: string[] = [];
+    if (m.width && m.height) {
+      parts.push(`${m.width}×${m.height}`);
+    }
+    if (m.video_frame_count != null) {
+      parts.push(
+        this.translate.instant('PLAYGROUND.VIDEO_FRAMES', {
+          used: m.video_frames_used ?? 1,
+          total: m.video_frame_count,
+        }),
+      );
+    }
+    if (m.video_duration_sec != null) {
+      parts.push(
+        this.translate.instant('PLAYGROUND.VIDEO_DURATION', {
+          sec: m.video_duration_sec,
+        }),
+      );
+    }
+    return parts.length ? parts.join(' · ') : null;
+  }
+
+  historySourceLabel(item: PlaygroundHistoryItem): string {
+    const key =
+      item.source_kind === 'video_first_frame'
+        ? 'PLAYGROUND.SOURCE_VIDEO'
+        : item.source_kind === 'webcam'
+          ? 'PLAYGROUND.SOURCE_WEBCAM'
+          : 'PLAYGROUND.SOURCE_IMAGE';
+    return this.translate.instant(key);
+  }
+
+  detectionSubtitle(det: PlaygroundDetection): string | null {
+    const matched = det['matched_user'];
+    const sim = det['similarity'];
+    if (matched && typeof sim === 'number') {
+      return this.translate.instant('PLAYGROUND.MATCHED_USER', {
+        name: String(matched),
+        pct: Math.round(sim * 100),
+      });
+    }
+    if (matched) {
+      return String(matched);
+    }
+    return null;
+  }
+
+  openAnnotatedInNewTab(): void {
+    const url = this.playgroundResultImageUrl(this.result()?.annotated_image_url);
+    if (url) window.open(url, '_blank', 'noopener');
+  }
+
   saveResultToDataset(r: PlaygroundResult): void {
     if (!r.annotated_image_url) return;
     const suggested: BBoxAnnotation[] = (r.detections || [])
@@ -93,92 +471,15 @@ export class PlaygroundComponent implements OnInit {
     this.dialog.open(SaveToDatasetDialogComponent, { ...APP_DIALOG_DEFAULTS, data });
   }
 
-  webcamImage = signal<WebcamImage | null>(null);
-  private webcamTrigger = new Subject<void>();
-  webcamTrigger$: Observable<void> = this.webcamTrigger.asObservable();
-
-  ngOnInit(): void {
-    forkJoin({ me: this.authService.getMe() }).subscribe({
-      next: ({ me }) => {
-        this.aiModelService.listForCompany(me.company_id ?? undefined).subscribe({
-          next: (m) => this.aiModels.set(m),
-          error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
-        });
-      },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
-    });
+  detectionLabel(det: PlaygroundDetection): string {
+    return String(det.label ?? this.translate.instant('PLAYGROUND.DET_UNKNOWN'));
   }
 
-  onTabChange(ev: MatTabChangeEvent): void {
-    const tabs: PlaygroundInputTab[] = ['image', 'video', 'webcam'];
-    this.inputTab.set(tabs[ev.index] ?? 'image');
-    this.clearInput();
-  }
-
-  clearInput(): void {
-    const u = this.previewUrl();
-    if (u?.startsWith('blob:')) {
-      URL.revokeObjectURL(u);
-    }
-    this.selectedFile.set(null);
-    this.previewUrl.set(null);
-    this.webcamImage.set(null);
-    this.result.set(null);
-  }
-
-  onImageFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      this.selectedFile.set(file);
-      this.previewUrl.set(URL.createObjectURL(file));
-      this.result.set(null);
-    }
-  }
-
-  onVideoFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      this.selectedFile.set(file);
-      this.previewUrl.set(URL.createObjectURL(file));
-      this.result.set(null);
-    }
-  }
-
-  triggerWebcamCapture(): void {
-    this.webcamTrigger.next();
-  }
-
-  onWebcamImageCaptured(image: WebcamImage): void {
-    this.webcamImage.set(image);
-    const blob = this.dataURItoBlob(image.imageAsDataUrl);
-    const file = new File([blob], 'webcam-frame.jpg', { type: 'image/jpeg' });
-    this.selectedFile.set(file);
-    this.previewUrl.set(image.imageAsDataUrl);
-    this.result.set(null);
-  }
-
-  runInference(): void {
-    const file = this.selectedFile();
-    if (!file) return;
-    this.loading.set(true);
-    const path = this.modelPath().trim();
-    const useVideo =
-      this.inputTab() === 'video' || (file.type.startsWith('video/') && this.inputTab() !== 'webcam');
-    const req = useVideo
-      ? this.studioService.playgroundVideo(file, this.algorithm(), this.confidence(), path || null)
-      : this.studioService.playgroundImage(file, this.algorithm(), this.confidence(), path || null);
-    req.subscribe({
-      next: (res) => {
-        this.result.set(res);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.loading.set(false);
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
-      },
-    });
+  private toastErr(err: { error?: { detail?: string } }): void {
+    this.toastr.error(
+      err.error?.detail || this.translate.instant('TOAST.ERROR'),
+      this.translate.instant('TOAST.ERROR'),
+    );
   }
 
   private dataURItoBlob(dataURI: string): Blob {

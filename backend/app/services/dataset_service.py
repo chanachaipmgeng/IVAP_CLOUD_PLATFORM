@@ -14,16 +14,16 @@ from typing import Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from datetime import datetime, timezone
 
 from app.core.exceptions import BadRequestException, NotFoundException
-from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion
+from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion, TrainingJob, TrainingSweep
 from app.models.vision import AIModel
-from app.schemas.ai_studio_schema import DatasetCreate
+from app.schemas.ai_studio_schema import DatasetCreate, DatasetResponse
 from app.utils.runtime_paths import resolve_writable_dir
 
 logger = logging.getLogger(__name__)
@@ -31,7 +31,22 @@ logger = logging.getLogger(__name__)
 
 def _datasets_root() -> str:
     return resolve_writable_dir("DATASETS_DIR")
-DATASET_ZIP_MAX_BYTES = int(os.environ.get("DATASET_ZIP_MAX_BYTES", str(500 * 1024 * 1024)))
+
+# AI Studio YOLO ZIP upload (must match frontend/nginx ``client_max_body_size``)
+_DATASET_ZIP_MAX_DEFAULT = 3 * 1024 * 1024 * 1024  # 3 GiB
+DATASET_ZIP_MAX_BYTES = int(
+    os.environ.get("DATASET_ZIP_MAX_BYTES", str(_DATASET_ZIP_MAX_DEFAULT))
+)
+
+
+def dataset_zip_max_bytes_label() -> str:
+    """Human-readable cap for API error messages and docs."""
+    if DATASET_ZIP_MAX_BYTES >= 1024 * 1024 * 1024:
+        gb = DATASET_ZIP_MAX_BYTES / (1024 * 1024 * 1024)
+        return f"{gb:g} GB" if abs(gb - round(gb)) < 0.05 else f"{gb:.1f} GB"
+    return f"{DATASET_ZIP_MAX_BYTES // (1024 * 1024)} MB"
+
+
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 
 
@@ -68,6 +83,95 @@ async def list_datasets(
     return list(result.scalars().all())
 
 
+_ACTIVE_TRAINING_FOR_DATASET = ("queued", "running")
+
+
+async def _dataset_list_aggregates(
+    db: AsyncSession, dataset_ids: list[UUID]
+) -> dict[UUID, dict[str, Any]]:
+    if not dataset_ids:
+        return {}
+
+    out: dict[UUID, dict[str, Any]] = {did: {} for did in dataset_ids}
+
+    job_rows = (
+        await db.execute(
+            select(
+                TrainingJob.dataset_id,
+                func.count().label("total"),
+                func.sum(
+                    case(
+                        (TrainingJob.status.in_(_ACTIVE_TRAINING_FOR_DATASET), 1),
+                        else_=0,
+                    )
+                ).label("active"),
+                func.sum(
+                    case((TrainingJob.status == "completed", 1), else_=0)
+                ).label("completed"),
+            )
+            .where(TrainingJob.dataset_id.in_(dataset_ids))
+            .group_by(TrainingJob.dataset_id)
+        )
+    ).all()
+    for dataset_id, total, active, completed in job_rows:
+        if dataset_id is None:
+            continue
+        out[dataset_id] = {
+            "training_jobs_count": int(total or 0),
+            "active_training_jobs_count": int(active or 0),
+            "completed_training_jobs_count": int(completed or 0),
+        }
+
+    version_rows = (
+        await db.execute(
+            select(DatasetVersion)
+            .where(DatasetVersion.dataset_id.in_(dataset_ids))
+            .order_by(DatasetVersion.dataset_id, DatasetVersion.created_at.desc())
+        )
+    ).scalars().all()
+    seen_version_ds: set[UUID] = set()
+    for ver in version_rows:
+        bucket = out.setdefault(ver.dataset_id, {})
+        bucket["versions_count"] = int(bucket.get("versions_count", 0)) + 1
+        if ver.dataset_id not in seen_version_ds:
+            bucket["latest_version_label"] = ver.version_label
+            seen_version_ds.add(ver.dataset_id)
+
+    return out
+
+
+def dataset_to_response(dataset: Dataset, aggregates: dict[str, Any] | None = None) -> DatasetResponse:
+    """Build API payload with optional list aggregates."""
+    agg = aggregates or {}
+    return DatasetResponse(
+        id=dataset.id,
+        company_id=dataset.company_id,
+        name=dataset.name,
+        description=dataset.description,
+        category=dataset.category,
+        image_count=dataset.image_count,
+        storage_path=dataset.storage_path,
+        status=dataset.status,
+        created_at=dataset.created_at,
+        updated_at=dataset.updated_at,
+        training_jobs_count=int(agg.get("training_jobs_count", 0)),
+        active_training_jobs_count=int(agg.get("active_training_jobs_count", 0)),
+        completed_training_jobs_count=int(agg.get("completed_training_jobs_count", 0)),
+        versions_count=int(agg.get("versions_count", 0)),
+        latest_version_label=agg.get("latest_version_label"),
+    )
+
+
+async def list_datasets_for_api(
+    db: AsyncSession, company_id: UUID | None
+) -> list[DatasetResponse]:
+    rows = await list_datasets(db, company_id)
+    if not rows:
+        return []
+    agg_map = await _dataset_list_aggregates(db, [r.id for r in rows])
+    return [dataset_to_response(r, agg_map.get(r.id)) for r in rows]
+
+
 async def get_dataset(
     db: AsyncSession, dataset_id: UUID, company_id: UUID | None
 ) -> Dataset:
@@ -81,12 +185,70 @@ async def get_dataset(
     return dataset
 
 
+async def get_dataset_for_api(
+    db: AsyncSession, dataset_id: UUID, company_id: UUID | None
+) -> "DatasetDetailResponse":
+    """Detail payload with images + list aggregates (training counts, versions)."""
+    from app.schemas.ai_studio_schema import DatasetDetailResponse, DatasetImageResponse
+
+    dataset = await get_dataset(db, dataset_id, company_id)
+    agg_map = await _dataset_list_aggregates(db, [dataset.id])
+    base = dataset_to_response(dataset, agg_map.get(dataset.id))
+    images = [DatasetImageResponse.model_validate(img) for img in dataset.images]
+    return DatasetDetailResponse(**base.model_dump(), images=images)
+
+
+_ACTIVE_TRAINING_STATUSES = ("queued", "running")
+_ACTIVE_SWEEP_STATUSES = ("queued", "running")
+
+
 async def delete_dataset(
     db: AsyncSession, dataset_id: UUID, company_id: UUID | None
 ) -> None:
+    """Remove dataset files and DB row; training history keeps name snapshots."""
     dataset = await get_dataset(db, dataset_id, company_id)
+
+    active_jobs = await db.execute(
+        select(func.count())
+        .select_from(TrainingJob)
+        .where(
+            TrainingJob.dataset_id == dataset_id,
+            TrainingJob.status.in_(_ACTIVE_TRAINING_STATUSES),
+        )
+    )
+    if (active_jobs.scalar() or 0) > 0:
+        raise BadRequestException(
+            detail=(
+                "Cannot delete this dataset while a training job is queued or running. "
+                "Cancel the job first, then delete the dataset."
+            )
+        )
+
+    active_sweeps = await db.execute(
+        select(func.count())
+        .select_from(TrainingSweep)
+        .where(
+            TrainingSweep.dataset_id == dataset_id,
+            TrainingSweep.status.in_(_ACTIVE_SWEEP_STATUSES),
+        )
+    )
+    if (active_sweeps.scalar() or 0) > 0:
+        raise BadRequestException(
+            detail=(
+                "Cannot delete this dataset while a hyperparameter sweep is active. "
+                "Wait for it to finish or cancel related jobs first."
+            )
+        )
+
+    storage_path = dataset.storage_path
     await db.delete(dataset)
     await db.flush()
+
+    if storage_path and os.path.isdir(storage_path):
+        try:
+            shutil.rmtree(storage_path, ignore_errors=True)
+        except OSError:
+            logger.warning("Could not remove dataset storage at %s", storage_path, exc_info=True)
 
 
 async def add_images_to_dataset(
@@ -214,7 +376,9 @@ def extract_yolo_zip_bytes(storage_root: str, raw: bytes) -> int:
     if not raw:
         raise BadRequestException(detail="Empty file")
     if len(raw) > DATASET_ZIP_MAX_BYTES:
-        raise BadRequestException(detail="ZIP file too large")
+        raise BadRequestException(
+            detail=f"ZIP file too large (maximum {dataset_zip_max_bytes_label()})",
+        )
     if not zipfile.is_zipfile(io.BytesIO(raw)):
         raise BadRequestException(detail="Not a valid ZIP archive")
 

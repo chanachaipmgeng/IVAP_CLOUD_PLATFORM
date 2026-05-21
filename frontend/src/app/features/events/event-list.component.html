@@ -1,8 +1,22 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between flex-wrap gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-primary">{{ 'EVENTS.TITLE' | translate }}</h1>
-      <p class="text-sm mt-1 text-muted">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 class="text-2xl font-bold m-0" style="color: var(--text-primary);">
+          {{ 'EVENTS.TITLE' | translate }}
+        </h1>
+        @if (pendingNewCount() > 0) {
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+            style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.3);"
+          >
+            <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-orange);"></span>
+            {{ 'EVENTS.LIVE_NEW_SHORT' | translate: { count: pendingNewCount() } }}
+          </span>
+        }
+      </div>
+      <p class="text-sm mt-1 m-0 max-w-2xl" style="color: var(--text-muted);">
         @if (viewMode() === 'faces') {
           {{ 'EVENTS.SUBTITLE_FACES' | translate }}
         } @else {
@@ -10,17 +24,30 @@
         }
       </p>
     </div>
-    <div class="flex items-center gap-2">
-      <app-data-table-toolbar
-        [tableId]="tableId"
-        [columns]="tableColumns"
-        [visibleColumns]="visibleColumns()"
-        (visibleColumnsChange)="visibleColumns.set($event)"
-      />
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      @if (layoutMode() === 'table') {
+        <app-data-table-toolbar
+          [tableId]="tableId"
+          [columns]="tableColumns"
+          [visibleColumns]="visibleColumns()"
+          (visibleColumnsChange)="visibleColumns.set($event)"
+        />
+      }
+      <button
+        mat-stroked-button
+        type="button"
+        class="btn-cyber-secondary"
+        [disabled]="bulkLoading()"
+        (click)="openDeleteByRangeDialog()"
+        [matTooltip]="'EVENTS.DELETE_RANGE_BTN' | translate"
+      >
+        <mat-icon class="mr-1 !text-lg" style="color: var(--accent-red);">date_range</mat-icon>
+        {{ 'EVENTS.DELETE_RANGE_BTN' | translate }}
+      </button>
       <button
         mat-stroked-button
         [matMenuTriggerFor]="exportMenu"
-        class="!rounded-xl !border-gray-700 !text-gray-400"
+        class="btn-cyber-secondary"
         [attr.aria-label]="'EVENTS.EXPORT' | translate"
       >
         <mat-icon class="mr-1 !text-lg">download</mat-icon>
@@ -39,12 +66,58 @@
     </div>
   </div>
 
+  <!-- Summary stats -->
+  @if (!loading() && total() > 0) {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <app-statistics-card
+        icon="notifications"
+        [label]="'EVENTS.STAT_TOTAL' | translate"
+        [value]="summary()?.total ?? total()"
+        [subtitle]="'EVENTS.STAT_TOTAL_HINT' | translate"
+        iconBg="rgba(6, 182, 212, 0.12)"
+        iconColor="var(--accent-cyan)"
+      />
+      <app-statistics-card
+        icon="schedule"
+        [label]="'EVENTS.STAT_PENDING' | translate"
+        [value]="pageStats().pending"
+        iconBg="rgba(245, 158, 11, 0.12)"
+        iconColor="var(--accent-orange)"
+        valueColor="var(--accent-orange)"
+      />
+      <app-statistics-card
+        icon="check_circle"
+        [label]="'EVENTS.STAT_HANDLED' | translate"
+        [value]="pageStats().handled"
+        iconBg="rgba(16, 185, 129, 0.12)"
+        iconColor="var(--accent-green)"
+        valueColor="var(--accent-green)"
+      />
+      <app-statistics-card
+        icon="perm_media"
+        [label]="'EVENTS.STAT_MEDIA_PAGE' | translate"
+        [value]="pageStats().withSnapshot"
+        [subtitle]="'EVENTS.STAT_CLIP_HINT' | translate: { count: pageStats().withClip }"
+        iconBg="rgba(139, 92, 246, 0.12)"
+        iconColor="var(--accent-purple)"
+      />
+    </div>
+  }
+
   @if (playbackQueryActive()) {
     <div
       class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
-      style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.25); color: var(--text-primary);"
+      style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.25);"
     >
-      <span style="color: var(--text-muted);">{{ 'EVENTS.PLAYBACK_FILTER_HINT' | translate }}</span>
+      <div class="flex items-start gap-2 min-w-0">
+        <mat-icon class="shrink-0" style="color: var(--accent-cyan);">filter_alt</mat-icon>
+        <span style="color: var(--text-secondary);">
+          {{ 'EVENTS.PLAYBACK_FILTER_HINT' | translate }}
+          @if (playbackCameraLabel(); as cam) {
+            <span class="font-medium" style="color: var(--accent-cyan);"> · {{ cam }}</span>
+          }
+        </span>
+      </div>
       <button mat-stroked-button type="button" class="!rounded-lg shrink-0" (click)="clearPlaybackQueryParams()">
         {{ 'EVENTS.CLEAR_PLAYBACK_FILTER' | translate }}
       </button>
@@ -54,69 +127,108 @@
   @if (pendingNewCount() > 0) {
     <div
       class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
-      style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: var(--text-primary);"
+      style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);"
     >
-      <span>{{ 'EVENTS.LIVE_NEW_BANNER' | translate: { count: pendingNewCount() } }}</span>
+      <span style="color: var(--text-primary);">{{ 'EVENTS.LIVE_NEW_BANNER' | translate: { count: pendingNewCount() } }}</span>
       <div class="flex flex-wrap items-center gap-3">
         <mat-slide-toggle [checked]="livePrepend()" (change)="toggleLivePrepend($event.checked)">
           {{ 'EVENTS.LIVE_MODE' | translate }}
         </mat-slide-toggle>
-        <button mat-flat-button type="button" class="!rounded-lg shrink-0" (click)="refreshNewFromServer()">
+        <button mat-flat-button type="button" class="btn-cyber-primary !rounded-lg shrink-0" (click)="refreshNewFromServer()">
           {{ 'EVENTS.REFRESH_NEW' | translate }}
         </button>
       </div>
     </div>
   }
 
-  <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-4">
-    <mat-button-toggle-group
-      [value]="viewMode()"
-      (change)="setViewMode($event.value)"
-      class="!rounded-xl"
-      style="border: 1px solid var(--border-color);"
-    >
-      <mat-button-toggle value="all" class="!px-4">All events</mat-button-toggle>
-      <mat-button-toggle value="faces" class="!px-4">Face recognition</mat-button-toggle>
-    </mat-button-toggle-group>
-
-    <mat-form-field appearance="outline" class="w-full lg:w-56 min-w-0">
-      <mat-label>{{ 'EVENTS.PIPELINE' | translate }}</mat-label>
-      <mat-select
-        [value]="filterPipelineId()"
-        (selectionChange)="filterPipelineId.set($event.value); onFilterChange()"
+  <!-- Filters -->
+  <div
+    class="rounded-xl cyber-border p-4 flex flex-col gap-4"
+    style="background: var(--bg-card);"
+  >
+    <div class="flex flex-col xl:flex-row xl:items-center gap-3">
+      <mat-button-toggle-group
+        [value]="viewMode()"
+        (change)="setViewMode($event.value)"
+        class="!rounded-xl shrink-0"
       >
-        <mat-option value="">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-option>
-        @for (p of pipelines(); track p.id) {
-          <mat-option [value]="p.id">{{ p.label }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+        <mat-button-toggle value="all" class="!px-3 !text-xs">
+          <mat-icon class="!text-base mr-1 align-middle">sensors</mat-icon>
+          {{ 'EVENTS.VIEW_ALL' | translate }}
+        </mat-button-toggle>
+        <mat-button-toggle value="faces" class="!px-3 !text-xs">
+          <mat-icon class="!text-base mr-1 align-middle">face</mat-icon>
+          {{ 'EVENTS.VIEW_FACES' | translate }}
+        </mat-button-toggle>
+      </mat-button-toggle-group>
 
-    <mat-form-field appearance="outline" class="w-full lg:w-44 min-w-0">
-      <mat-label>Status</mat-label>
-      <mat-select
-        [value]="filterStatus()"
-        (selectionChange)="filterStatus.set($event.value); onFilterChange()"
-      >
-        <mat-option value="">All</mat-option>
-        <mat-option value="pending">pending</mat-option>
-        <mat-option value="handled">handled</mat-option>
-        <mat-option value="dismissed">dismissed</mat-option>
-      </mat-select>
-    </mat-form-field>
+      <mat-form-field appearance="outline" class="dense-field !mb-0 w-full xl:w-52 min-w-0">
+        <mat-label>{{ 'EVENTS.PIPELINE' | translate }}</mat-label>
+        <mat-select
+          [value]="filterPipelineId()"
+          (selectionChange)="filterPipelineId.set($event.value); onFilterChange()"
+        >
+          <mat-option value="">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-option>
+          @for (p of pipelines(); track p.id) {
+            <mat-option [value]="p.id">{{ p.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
 
-    <mat-form-field appearance="outline" class="w-full lg:flex-1 min-w-0 lg:min-w-[220px]">
-      <mat-label>ค้นหา (ประเภท / payload)</mat-label>
-      <input matInput type="search" [formControl]="searchControl" placeholder="เช่น person, license_plate, ชื่อใบหน้า…" autocomplete="off" />
-      <mat-icon matSuffix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
-    </mat-form-field>
+      <mat-form-field appearance="outline" class="dense-field !mb-0 w-full xl:w-40 min-w-0">
+        <mat-label>{{ 'EVENTS.COL_STATUS' | translate }}</mat-label>
+        <mat-select
+          [value]="filterStatus()"
+          (selectionChange)="filterStatus.set($event.value); onFilterChange()"
+        >
+          <mat-option value="">{{ 'EVENTS.FILTER_STATUS_ALL' | translate }}</mat-option>
+          <mat-option value="pending">{{ 'EVENTS.STATUS_PENDING' | translate }}</mat-option>
+          <mat-option value="handled">{{ 'EVENTS.STATUS_HANDLED' | translate }}</mat-option>
+          <mat-option value="dismissed">{{ 'EVENTS.STATUS_DISMISSED' | translate }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="dense-field !mb-0 flex-1 min-w-0">
+        <mat-label>{{ 'EVENTS.SEARCH_LABEL' | translate }}</mat-label>
+        <input
+          matInput
+          type="search"
+          [formControl]="searchControl"
+          [placeholder]="'EVENTS.SEARCH_PLACEHOLDER' | translate"
+          autocomplete="off"
+        />
+        <mat-icon matSuffix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+      </mat-form-field>
+
+      <div class="flex items-center gap-2 xl:ml-auto shrink-0">
+        <span class="text-xs hidden sm:inline" style="color: var(--text-muted);">
+          {{ 'EVENTS.SHOWING' | translate: { count: events().length, total: total() } }}
+        </span>
+        <mat-button-toggle-group [value]="layoutMode()" (change)="layoutMode.set($event.value)" class="!h-9">
+          <mat-button-toggle value="cards" [matTooltip]="'EVENTS.VIEW_CARDS' | translate">
+            <mat-icon class="!text-lg">grid_view</mat-icon>
+          </mat-button-toggle>
+          <mat-button-toggle value="table" [matTooltip]="'EVENTS.VIEW_TABLE' | translate">
+            <mat-icon class="!text-lg">table_rows</mat-icon>
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+    </div>
+
+    <app-date-range-filter
+      [profile]="eventsDateProfile"
+      [preset]="datePreset()"
+      [startDate]="dateStart()"
+      [endDate]="dateEnd()"
+      hintKey="EVENTS.DATE_RANGE_HINT"
+      (rangeChange)="onDateRangeChange($event)"
+    />
   </div>
 
-  <!-- ─── Bulk Action Bar ─────────────────────────────────────────── -->
   @if (selectedCount() > 0) {
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm transition-all"
-      style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.3); color: var(--text-primary);"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
+      style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.3);"
       role="region"
       [attr.aria-label]="'BULK.SELECTED_REGION' | translate"
     >
@@ -134,10 +246,9 @@
           style="background: rgba(16,185,129,0.15) !important; color: var(--accent-green) !important; border: 1px solid rgba(16,185,129,0.3);"
           [disabled]="bulkLoading()"
           (click)="bulkHandleSelected('handled')"
-          [matTooltip]="'EVENTS.BULK_MARK_HANDLED' | translate"
         >
-          <mat-icon class="!text-base mr-1" aria-hidden="true">check_circle</mat-icon>
-          {{ 'EVENTS.BULK_MARK_HANDLED' | translate }} ({{ selectedCount() }})
+          <mat-icon class="!text-base mr-1">check_circle</mat-icon>
+          {{ 'EVENTS.BULK_MARK_HANDLED' | translate }}
         </button>
         <button
           mat-flat-button
@@ -146,172 +257,326 @@
           style="background: rgba(100,116,139,0.15) !important; color: var(--text-muted) !important; border: 1px solid rgba(100,116,139,0.3);"
           [disabled]="bulkLoading()"
           (click)="bulkHandleSelected('dismissed')"
-          [matTooltip]="'EVENTS.BULK_MARK_DISMISSED' | translate"
         >
-          <mat-icon class="!text-base mr-1" aria-hidden="true">cancel</mat-icon>
-          {{ 'EVENTS.BULK_MARK_DISMISSED' | translate }} ({{ selectedCount() }})
+          <mat-icon class="!text-base mr-1">cancel</mat-icon>
+          {{ 'EVENTS.BULK_MARK_DISMISSED' | translate }}
         </button>
         <button
-          mat-icon-button
+          mat-flat-button
           type="button"
-          class="!w-8 !h-8"
-          (click)="clearSelection()"
-          [matTooltip]="'BULK.CLEAR' | translate"
-          [attr.aria-label]="'BULK.CLEAR' | translate"
+          color="warn"
+          class="!rounded-lg !min-h-8 !text-xs"
+          [disabled]="bulkLoading()"
+          (click)="bulkDeleteSelected()"
         >
-          <mat-icon class="!text-base" style="color: var(--text-muted);" aria-hidden="true">close</mat-icon>
+          <mat-icon class="!text-base mr-1">delete_forever</mat-icon>
+          {{ 'EVENTS.DELETE_SELECTED_BTN' | translate }}
+        </button>
+        <button mat-icon-button type="button" (click)="clearSelection()" [matTooltip]="'BULK.CLEAR' | translate">
+          <mat-icon style="color: var(--text-muted);">close</mat-icon>
         </button>
       </div>
     </div>
   }
 
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
-  }
-  
-  <div class="rounded-xl overflow-x-auto cyber-border" style="background: var(--bg-card);">
-    <table mat-table [dataSource]="events()" class="w-full min-w-[800px]">
-
-      <!-- Select All Checkbox Column -->
-      <ng-container matColumnDef="select">
-        <th mat-header-cell *matHeaderCellDef class="!w-12">
-          <mat-checkbox
-            [checked]="isAllSelected()"
-            [indeterminate]="isIndeterminate()"
-            (change)="toggleSelectAll()"
-            color="primary"
-            [matTooltip]="'BULK.SELECT_ALL' | translate"
-            [attr.aria-label]="'BULK.SELECT_ALL' | translate"
-          />
-        </th>
-        <td mat-cell *matCellDef="let row" class="!w-12">
-          @if (row.status === 'pending') {
-            <mat-checkbox
-              [checked]="isRowSelected(row.id)"
-              (change)="toggleSelectRow(row.id)"
-              color="primary"
-            />
-          } @else {
-            <!-- placeholder for non-pending rows -->
-            <span class="w-9 h-9 inline-block"></span>
-          }
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="face_matches">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.DETAIL_FACE_MATCHES' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="text-sm text-primary">{{ faceSummary(row) }}</span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="event_type">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_TYPE' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: rgba(245, 158, 11, 0.1);">
-              <mat-icon style="color: var(--accent-orange); font-size: 16px; width: 16px; height: 16px;" aria-hidden="true">warning_amber</mat-icon>
-            </div>
-            <span class="text-sm font-medium text-primary">{{ row.event_type }}</span>
-          </div>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="confidence">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_CONFIDENCE' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          @if (row.confidence != null) {
-            <div class="flex items-center gap-2">
-              <div class="w-16 h-1.5 rounded-full overflow-hidden" style="background: var(--bg-input);">
-                <div class="h-full rounded-full" [style.width.%]="row.confidence * 100"
-                     [style.background]="row.confidence >= 0.8 ? 'var(--accent-green)' : row.confidence >= 0.5 ? 'var(--accent-orange)' : 'var(--accent-red)'"></div>
+    <app-skeleton-loader type="card" [count]="8" containerClass="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4" />
+  } @else if (events().length === 0) {
+    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+      <app-empty-state
+        icon="notifications_active"
+        [title]="'EVENTS.EMPTY_TITLE' | translate"
+        [subtitle]="'EVENTS.EMPTY_SUBTITLE' | translate"
+      />
+    </div>
+  } @else if (layoutMode() === 'cards') {
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+      @for (row of events(); track row.id) {
+        <article
+          class="event-card rounded-xl cyber-border overflow-hidden flex flex-col"
+          [class.is-pending]="row.status === 'pending'"
+          [class.is-selected]="isRowSelected(row.id)"
+          style="background: var(--bg-card);"
+        >
+          <!-- Snapshot -->
+          <div class="relative event-snapshot-wrap">
+            @if (listImageUrl(row); as src) {
+              <button
+                type="button"
+                class="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
+                (click)="viewDetail(row)"
+              >
+                <img [src]="src" alt="" class="w-full h-full" loading="lazy" />
+              </button>
+            } @else {
+              <div class="w-full h-full flex items-center justify-center">
+                <mat-icon class="!text-4xl" style="color: var(--text-muted);">hide_image</mat-icon>
               </div>
-              <span class="text-xs font-mono" style="color: var(--text-secondary);">{{ (row.confidence * 100).toFixed(0) }}%</span>
+            }
+            <div class="absolute top-2 left-2 flex flex-wrap gap-1">
+              <span
+                class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide"
+                style="background: rgba(0,0,0,0.65); color: white;"
+              >
+                <mat-icon class="!text-[12px] align-middle mr-0.5" style="vertical-align: -2px;">{{ eventTypeIcon(row) }}</mat-icon>
+                {{ row.event_type | slice: 0 : 18 }}
+              </span>
             </div>
-          } @else {
-            <span class="text-xs text-muted">--</span>
-          }
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="pipeline_id">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_PIPELINE' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="px-2 py-1 rounded text-xs font-mono" style="background: var(--bg-input); color: var(--accent-cyan);">
-            {{ row.pipeline_id | slice:0:8 }}...
-          </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="created_at">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_TIME' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="text-xs font-mono text-muted">{{ row.created_at | date:'medium' }}</span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_STATUS' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                [style.background]="row.status === 'pending' ? 'rgba(245,158,11,0.1)' : row.status === 'handled' ? 'rgba(16,185,129,0.1)' : 'rgba(100,116,139,0.1)'"
-                [style.color]="row.status === 'pending' ? 'var(--accent-orange)' : row.status === 'handled' ? 'var(--accent-green)' : 'var(--text-muted)'">
-            <mat-icon class="!text-sm !w-3.5 !h-3.5" aria-hidden="true">{{
-              row.status === 'pending' ? 'schedule' : row.status === 'handled' ? 'check_circle' : 'remove_circle_outline'
-            }}</mat-icon>
-            {{ ('EVENTS.STATUS_' + (row.status | uppercase)) | translate }}
-          </span>
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_ACTIONS' | translate }}</th>
-        <td mat-cell *matCellDef="let row">
-          <div class="flex items-center gap-1">
-            <button
-              mat-icon-button
-              class="hover:!bg-white/5"
-              (click)="viewDetail(row)"
-              [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate"
-              [attr.aria-label]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate"
-            >
-              <mat-icon style="color: var(--accent-cyan);" aria-hidden="true">{{ row.snapshot_url ? 'image' : 'info_outline' }}</mat-icon>
-            </button>
-            @if (row.status === 'pending') {
-              <button
-                mat-icon-button
-                class="hover:!bg-green-500/10"
-                (click)="handleEvent(row.id, 'handled')"
-                [matTooltip]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
-                [attr.aria-label]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
-              >
-                <mat-icon style="color: var(--accent-green);" aria-hidden="true">check_circle</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                class="hover:!bg-red-500/10"
-                (click)="handleEvent(row.id, 'dismissed')"
-                [matTooltip]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
-                [attr.aria-label]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
-              >
-                <mat-icon style="color: var(--text-muted);" aria-hidden="true">cancel</mat-icon>
-              </button>
+            <div class="absolute top-2 right-2 flex gap-1">
+              @if (hasClip(row)) {
+                <span
+                  class="w-7 h-7 rounded-full flex items-center justify-center"
+                  style="background: rgba(0,0,0,0.55);"
+                  [matTooltip]="'EVENTS.HAS_CLIP' | translate"
+                >
+                  <mat-icon class="!text-base text-white">videocam</mat-icon>
+                </span>
+              }
+              <mat-checkbox
+                class="!bg-black/40 !rounded"
+                [checked]="isRowSelected(row.id)"
+                (change)="toggleSelectRow(row.id)"
+                (click)="$event.stopPropagation()"
+                color="primary"
+                [disabled]="bulkLoading()"
+              />
+            </div>
+            @if (confidencePercent(row.confidence); as pct) {
+              <div class="absolute bottom-2 left-2 right-2">
+                <div class="h-1 rounded-full overflow-hidden" style="background: rgba(0,0,0,0.45);">
+                  <div class="h-full rounded-full" [style.width.%]="pct" [style.background]="confidenceColor(row.confidence)"></div>
+                </div>
+              </div>
             }
           </div>
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
-      <tr
-        mat-row
-        *matRowDef="let row; columns: displayedColumns();"
-        class="hover:!bg-white/[0.02] transition-colors"
-        [class.!bg-cyan-500/5]="isRowSelected(row.id)"
-      ></tr>
-    </table>
 
-    <div class="px-4 py-2" style="border-top: 1px solid var(--border-color);">
+          <!-- Body -->
+          <div class="p-3 flex flex-col gap-2 flex-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p
+                  class="text-sm font-semibold m-0 truncate"
+                  style="color: var(--text-primary);"
+                  [matTooltip]="primaryLabel(row)"
+                >{{ primaryLabel(row) }}</p>
+                @if (secondaryHint(row); as hint) {
+                  <p class="text-[10px] font-mono m-0 mt-0.5 truncate" style="color: var(--accent-orange);">{{ hint }}</p>
+                }
+              </div>
+              <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'pending'">
+                {{ statusLabel(row.status) }}
+              </app-badge>
+            </div>
+
+            <div class="text-[11px] space-y-1" style="color: var(--text-muted);">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <mat-icon class="!text-sm shrink-0" style="color: var(--accent-cyan);">account_tree</mat-icon>
+                <span class="truncate" [matTooltip]="pipelineLabel(row)">{{ pipelineLabel(row) }}</span>
+              </div>
+              @if (cameraLabel(row); as camName) {
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <mat-icon class="!text-sm shrink-0">videocam</mat-icon>
+                  <span class="truncate">{{ camName }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-[10px]">
+              @if (confidencePercent(row.confidence); as pct) {
+                <span class="font-mono font-medium" [style.color]="confidenceColor(row.confidence)">{{ pct | number: '1.0-0' }}%</span>
+              }
+              <span style="color: var(--text-muted);">{{ relativeTime(row.created_at) }}</span>
+              @if (detectionCount(row) > 0) {
+                <span class="px-1.5 py-0.5 rounded" style="background: rgba(148,163,184,0.12);">
+                  {{ 'EVENTS.DETECTION_COUNT' | translate: { count: detectionCount(row) } }}
+                </span>
+              }
+              @if (showUnknownFaceHint(row)) {
+                <span class="px-1.5 py-0.5 rounded" style="background: rgba(245,158,11,0.12); color: var(--accent-orange);">
+                  {{ 'EVENTS.UNKNOWN_FACE' | translate }}
+                </span>
+              }
+            </div>
+
+            @if (viewMode() === 'faces' && faceSummary(row) !== '—') {
+              <p class="text-xs m-0 truncate" style="color: var(--accent-purple);">{{ faceSummary(row) }}</p>
+            }
+
+            @if (row.handled_by_name && row.status !== 'pending') {
+              <p class="text-[10px] m-0 truncate" style="color: var(--text-muted);">
+                {{ 'EVENTS.HANDLED_BY' | translate }}:
+                <span style="color: var(--text-secondary);">{{ row.handled_by_name }}</span>
+              </p>
+            }
+
+            <div class="flex items-center gap-1 pt-1 mt-auto">
+              <button
+                mat-stroked-button
+                type="button"
+                class="btn-cyber-secondary !h-8 !text-xs flex-1"
+                (click)="viewDetail(row)"
+              >
+                <mat-icon class="!text-base mr-1">open_in_new</mat-icon>
+                {{ 'EVENTS.OPEN_DETAIL' | translate }}
+              </button>
+              @if (row.status === 'pending') {
+                <button
+                  mat-icon-button
+                  class="hover:!bg-green-500/10 !w-8 !h-8"
+                  (click)="handleEvent(row.id, 'handled')"
+                  [matTooltip]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
+                >
+                  <mat-icon style="color: var(--accent-green); font-size: 18px;">check_circle</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  class="hover:!bg-red-500/10 !w-8 !h-8"
+                  (click)="handleEvent(row.id, 'dismissed')"
+                  [matTooltip]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
+                >
+                  <mat-icon style="color: var(--text-muted); font-size: 18px;">cancel</mat-icon>
+                </button>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    <div class="rounded-xl cyber-border px-2" style="background: var(--bg-card);">
       <mat-paginator
         [length]="total()"
         [pageSize]="pageSize"
         [pageIndex]="pageIndex()"
-        [pageSizeOptions]="[10, 20, 50]"
+        [pageSizeOptions]="[12, 20, 50]"
         (page)="onPage($event)"
-        style="background: transparent !important; color: var(--text-muted) !important;">
-      </mat-paginator>
+        style="background: transparent !important; color: var(--text-muted) !important;"
+      />
     </div>
-  </div>
+  } @else {
+    <div class="rounded-xl overflow-x-auto cyber-border" style="background: var(--bg-card);">
+      <table mat-table [dataSource]="events()" class="w-full min-w-[960px]">
+        <ng-container matColumnDef="select">
+          <th mat-header-cell *matHeaderCellDef class="!w-12">
+            <mat-checkbox
+              [checked]="isAllSelected()"
+              [indeterminate]="isIndeterminate()"
+              (change)="toggleSelectAll()"
+              color="primary"
+            />
+          </th>
+          <td mat-cell *matCellDef="let row" class="!w-12">
+            <mat-checkbox
+              [checked]="isRowSelected(row.id)"
+              (change)="toggleSelectRow(row.id)"
+              color="primary"
+              [disabled]="bulkLoading()"
+            />
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="snapshot">
+          <th mat-header-cell *matHeaderCellDef class="!w-[72px]">{{ 'EVENTS.COL_SNAPSHOT' | translate }}</th>
+          <td mat-cell *matCellDef="let row" class="!w-[72px] !py-2">
+            @if (listImageUrl(row); as src) {
+              <button type="button" class="block rounded-lg overflow-hidden border border-white/10" (click)="viewDetail(row)">
+                <img [src]="src" alt="" class="w-14 h-14 object-cover" loading="lazy" width="56" height="56" />
+              </button>
+            } @else {
+              <div class="w-14 h-14 rounded-lg flex items-center justify-center" style="background: var(--bg-input);">
+                <mat-icon class="!text-xl" style="color: var(--text-muted);">hide_image</mat-icon>
+              </div>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="summary">
+          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_SUMMARY' | translate }}</th>
+          <td mat-cell *matCellDef="let row" class="!py-2 max-w-[260px]">
+            <span class="text-sm font-medium block truncate" style="color: var(--text-primary);">{{ primaryLabel(row) }}</span>
+            <span class="text-xs block truncate" style="color: var(--text-muted);">{{ pipelineLabel(row) }}</span>
+            @if (cameraLabel(row); as cam) {
+              <span class="text-[10px] block truncate">{{ cam }}</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="confidence">
+          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_CONFIDENCE' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            @if (confidencePercent(row.confidence); as pct) {
+              <span class="text-xs font-mono" [style.color]="confidenceColor(row.confidence)">{{ pct | number: '1.0-0' }}%</span>
+            } @else {
+              <span class="text-xs text-muted">—</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_STATUS' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'pending'">
+              {{ statusLabel(row.status) }}
+            </app-badge>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="pipeline">
+          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_PIPELINE' | translate }}</th>
+          <td mat-cell *matCellDef="let row" class="max-w-[180px]">
+            <span class="text-xs truncate block" style="color: var(--accent-cyan);">{{ pipelineLabel(row) }}</span>
+            @if (hasClip(row)) {
+              <mat-icon class="!text-sm" style="color: var(--accent-purple);" [matTooltip]="'EVENTS.HAS_CLIP' | translate">videocam</mat-icon>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="created_at">
+          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_TIME' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="text-xs block" style="color: var(--text-secondary);">{{ relativeTime(row.created_at) }}</span>
+            <span class="text-[10px] font-mono block" style="color: var(--text-muted);">{{ row.created_at | date: 'short' }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_ACTIONS' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="flex items-center gap-1">
+              <button mat-icon-button (click)="viewDetail(row)" [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate">
+                <mat-icon style="color: var(--accent-cyan);">open_in_new</mat-icon>
+              </button>
+              @if (row.status === 'pending') {
+                <button mat-icon-button class="hover:!bg-green-500/10" (click)="handleEvent(row.id, 'handled')">
+                  <mat-icon style="color: var(--accent-green);">check_circle</mat-icon>
+                </button>
+                <button mat-icon-button class="hover:!bg-red-500/10" (click)="handleEvent(row.id, 'dismissed')">
+                  <mat-icon style="color: var(--text-muted);">cancel</mat-icon>
+                </button>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns();"
+          class="hover:!bg-white/[0.02]"
+          [class.!bg-cyan-500/5]="isRowSelected(row.id)"
+        ></tr>
+      </table>
+
+      <div class="px-4 py-2" style="border-top: 1px solid var(--border-color);">
+        <mat-paginator
+          [length]="total()"
+          [pageSize]="pageSize"
+          [pageIndex]="pageIndex()"
+          [pageSizeOptions]="[10, 20, 50]"
+          (page)="onPage($event)"
+          style="background: transparent !important; color: var(--text-muted) !important;"
+        />
+      </div>
+    </div>
+  }
 </div>

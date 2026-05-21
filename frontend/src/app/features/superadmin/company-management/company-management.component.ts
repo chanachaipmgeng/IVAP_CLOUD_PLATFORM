@@ -19,6 +19,8 @@ import {
   DataTableToolbarComponent,
   DataTableColumn,
 } from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-company-management',
@@ -33,6 +35,8 @@ import {
     TranslateModule,
     DatePipe,
     DataTableToolbarComponent,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './company-management.component.html',
 })
@@ -43,6 +47,7 @@ export class CompanyManagementComponent implements OnInit {
   private translate = inject(TranslateService);
   private router = inject(Router);
   companies = signal<CompanyResponse[]>([]);
+  loading = signal(false);
   readonly tableId = 'companies';
   readonly tableColumns: DataTableColumn[] = [
     { id: 'name', labelKey: 'COMPANY_MGMT.COL_COMPANY', required: true },
@@ -64,10 +69,14 @@ export class CompanyManagementComponent implements OnInit {
   ngOnInit(): void { this.loadCompanies(); }
 
   loadCompanies(): void {
+    this.loading.set(true);
     this.companyService.list().subscribe({
-      next: (data) => this.companies.set(data),
+      next: (data) => {
+        this.companies.set(data);
+        this.loading.set(false);
+      },
       error: (err) => {
-        console.error('Failed to load companies', err);
+        this.loading.set(false);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });

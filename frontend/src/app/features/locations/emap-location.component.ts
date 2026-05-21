@@ -16,6 +16,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { forkJoin } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraPreviewDialogComponent } from '../cameras/camera-preview-dialog.component';
 import {
@@ -35,33 +36,31 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-emap-location',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink, DragDropModule],
+  imports: [MatButtonModule, MatIconModule, RouterLink, DragDropModule, TranslateModule],
   template: `
     <div class="space-y-4 h-full flex flex-col min-h-0">
       <div class="flex items-center justify-between flex-wrap gap-3 shrink-0">
         <div>
-          <h1 class="text-2xl font-bold" style="color: var(--text-primary);">E-Map</h1>
-          <p class="text-sm mt-1" style="color: var(--text-muted);">{{ location()?.name }}</p>
+          <h1 class="text-2xl font-bold text-primary">{{ 'EMAP.TITLE' | translate }}</h1>
+          <p class="text-sm mt-1 text-muted">{{ location()?.name }}</p>
           @if (canDragMarkers()) {
             <p class="text-xs mt-1" style="color: var(--accent-cyan);">
-              ลากหมุดกล้องบนแผนที่เพื่อบันทึกตำแหน่ง (บันทึกอัตโนมัติเมื่อปล่อย)
+              {{ 'EMAP.DRAG_HINT' | translate }}
             </p>
           }
         </div>
-        <a mat-stroked-button routerLink="/app/locations" class="!rounded-lg">
+        <a mat-stroked-button routerLink="/app/locations" class="btn-cyber-secondary !rounded-lg">
           <mat-icon class="!text-lg">arrow_back</mat-icon>
-          Locations
+          {{ 'EMAP.BACK_LOCATIONS' | translate }}
         </a>
       </div>
 
       <div class="flex-1 flex gap-4 min-h-0 relative">
         <!-- Main E-Map Canvas -->
-        <div class="flex-1 min-w-0 rounded-xl overflow-hidden cyber-border relative bg-[#111]">
+        <div class="flex-1 min-w-0 rounded-xl overflow-hidden cyber-border relative" style="background: var(--bg-deep);">
           @if (!location()?.map_image_url) {
-            <div class="p-6 text-sm text-center mt-10" style="color: var(--text-muted);">
-              No floor plan for this location. Upload via
-              <code class="font-mono text-xs">POST /locations/.../floor-plan</code> (multipart image), then set camera map
-              positions (0–100%) in camera settings.
+            <div class="p-6 text-sm text-center mt-10 text-muted">
+              {{ 'EMAP.NO_FLOOR_PLAN' | translate }}
             </div>
           } @else {
             <div
@@ -70,7 +69,7 @@ import { environment } from '../../../environments/environment';
               cdkDropList
               (cdkDropListDropped)="onDropCamera($event)"
             >
-              <img [src]="planUrl()" alt="Floor plan" class="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+              <img [src]="planUrl()" [attr.alt]="'EMAP.FLOOR_PLAN_ALT' | translate" class="absolute inset-0 w-full h-full object-contain pointer-events-none" />
               @for (cam of camerasWithPos(); track cam.id) {
                 <button
                   type="button"
@@ -83,7 +82,7 @@ import { environment } from '../../../environments/environment';
                   [style.top.%]="cam.map_pos_y!"
                   [style.background]="highlightedCameraId() === cam.id ? 'var(--accent-red)' : 'var(--accent-cyan)'"
                   [attr.title]="cam.name"
-                  [attr.aria-label]="'Camera: ' + cam.name"
+                  [attr.aria-label]="'EMAP.MARKER_ARIA' | translate: { name: cam.name }"
                   (click)="onMarkerClick($event, cam)"
                   (pointerdown)="onMarkerPointerDown($event, cam)"
                 ></button>
@@ -94,29 +93,30 @@ import { environment } from '../../../environments/environment';
 
         <!-- Sidebar for unassigned cameras -->
         @if (canDragMarkers()) {
-          <div class="w-64 shrink-0 rounded-xl cyber-border bg-gray-900/50 flex flex-col min-h-0 overflow-hidden">
-            <div class="p-3 border-b border-gray-800 shrink-0">
-              <h3 class="text-sm font-semibold m-0" style="color: var(--text-secondary);">Unassigned Cameras</h3>
-              <p class="text-xs mt-1" style="color: var(--text-muted);">Drag onto the map to place</p>
+          <div class="w-64 shrink-0 rounded-xl cyber-border flex flex-col min-h-0 overflow-hidden" style="background: var(--bg-card);">
+            <div class="p-3 border-b cyber-border shrink-0">
+              <h3 class="text-sm font-semibold m-0 text-secondary">{{ 'EMAP.UNASSIGNED_TITLE' | translate }}</h3>
+              <p class="text-xs mt-1 text-muted">{{ 'EMAP.UNASSIGNED_HINT' | translate }}</p>
             </div>
             <div class="flex-1 overflow-y-auto p-2 space-y-2">
               @for (cam of unassignedCameras(); track cam.id) {
                 <div
                   cdkDrag
                   [cdkDragData]="cam"
-                  class="p-3 rounded-lg border border-gray-800 bg-gray-950 hover:bg-gray-800/80 cursor-grab active:cursor-grabbing text-sm flex items-center gap-2"
+                  class="p-3 rounded-lg cyber-border cursor-grab active:cursor-grabbing text-sm flex items-center gap-2 hover:opacity-90"
+                  style="background: var(--bg-deep);"
                 >
-                  <mat-icon class="!text-lg text-gray-500">videocam</mat-icon>
-                  <span class="truncate">{{ cam.name }}</span>
-                  <div *cdkDragPreview class="p-3 rounded-lg border border-cyan-500/50 bg-gray-950 text-sm shadow-xl flex items-center gap-2" style="color: var(--text-primary); width: 200px;">
-                    <mat-icon class="!text-lg text-cyan-400">videocam</mat-icon>
+                  <mat-icon class="!text-lg text-muted">videocam</mat-icon>
+                  <span class="truncate text-primary">{{ cam.name }}</span>
+                  <div *cdkDragPreview class="p-3 rounded-lg cyber-border text-sm shadow-xl flex items-center gap-2 text-primary" style="background: var(--bg-card); width: 200px;">
+                    <mat-icon class="!text-lg" style="color: var(--accent-cyan);">videocam</mat-icon>
                     <span class="truncate">{{ cam.name }}</span>
                   </div>
                 </div>
               }
               @if (unassignedCameras().length === 0) {
-                <div class="text-center p-4 text-xs" style="color: var(--text-muted);">
-                  No unassigned cameras.
+                <div class="text-center p-4 text-xs text-muted">
+                  {{ 'EMAP.UNASSIGNED_EMPTY' | translate }}
                 </div>
               }
             </div>
@@ -139,6 +139,7 @@ export class EmapLocationComponent implements OnInit {
   private dialog = inject(MatDialog);
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   location = signal<LocationResponse | null>(null);
   camerasWithPos = signal<CameraResponse[]>([]);
@@ -288,8 +289,16 @@ export class EmapLocationComponent implements OnInit {
         .update(camId, { map_pos_x: cam.map_pos_x, map_pos_y: cam.map_pos_y, location_id: this.location()?.id }, companyId)
         .subscribe({
           next: () =>
-            this.toastr.success('บันทึกตำแหน่งกล้องบนแผนที่แล้ว', '', { timeOut: 2000 }),
-          error: () => this.toastr.error('บันทึกตำแหน่งไม่สำเร็จ'),
+            this.toastr.success(
+              this.translate.instant('EMAP.POSITION_SAVED'),
+              this.translate.instant('TOAST.SUCCESS'),
+              { timeOut: 2000 },
+            ),
+          error: () =>
+            this.toastr.error(
+              this.translate.instant('EMAP.POSITION_SAVE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
         });
     }
   }
@@ -313,12 +322,19 @@ export class EmapLocationComponent implements OnInit {
 
     this.cameraService.update(cam.id, { location_id: locId, map_pos_x: nx, map_pos_y: ny }, companyId).subscribe({
       next: (updatedCam: CameraResponse) => {
-        this.toastr.success('วางกล้องบนแผนที่สำเร็จ');
+        this.toastr.success(
+          this.translate.instant('EMAP.PLACED_SUCCESS'),
+          this.translate.instant('TOAST.SUCCESS'),
+        );
         // move from unassigned to with pos
         this.unassignedCameras.update((list) => list.filter(c => c.id !== updatedCam.id));
         this.camerasWithPos.update((list) => [...list, updatedCam]);
       },
-      error: () => this.toastr.error('เพิ่มกล้องลงแผนที่ไม่สำเร็จ'),
+      error: () =>
+        this.toastr.error(
+          this.translate.instant('EMAP.PLACE_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        ),
     });
   }
 

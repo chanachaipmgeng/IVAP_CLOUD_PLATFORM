@@ -1,0 +1,68 @@
+---
+description: Angular 21 essentials — signals, i18n, theme tokens, dialogs, lists (always on)
+alwaysApply: true
+---
+
+# Angular Frontend (Core)
+
+IVAP frontend: Angular 21 standalone, zoneless, Tailwind v4, Material, Cyber theme. Full reference: `angular-frontend.mdc` when editing `frontend/src/**`.
+
+## Zoneless + signals
+
+- Mutable UI state: `signal()` / `computed()`; async handlers use `.set()` / `.update()` — never assign plain properties that drive the template.
+- Templates read signals with `()`: `{{ count() }}`, `@if (items().length)`, `@for (item of items(); track item.id)`.
+- Use built-in control flow only — no `*ngIf` / `*ngFor` / `*ngSwitch`.
+
+```typescript
+items = signal<Item[]>([]);
+load(): void {
+  this.service.list().subscribe({
+    next: (data) => this.items.set(data),
+    error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+  });
+}
+```
+
+## i18n
+
+- User-facing copy via `ngx-translate` (`{{ 'KEY' | translate }}`); add keys to **both** `assets/i18n/en.json` and `th.json`.
+- Default language is **`th`** (`app.config.ts`).
+
+## Theme / styling
+
+- Use semantic CSS variables (`var(--text-primary)`, `--bg-card`, `--accent-cyan`, `--border-color`) — avoid hardcoded dark hex/rgba in components.
+- Cards: `cyber-border`; table rows: `hover-row` (from `styles.scss`).
+- ECharts: `ChartThemeService`; refresh charts when theme toggles (`themeEpoch`).
+
+## Dialogs & confirms
+
+- Open dialogs with `APP_DIALOG_DEFAULTS` from `core/dialog/app-dialog-defaults`.
+- Never `window.confirm` / `window.alert` — use `ConfirmDialogComponent`.
+
+## List / table pages
+
+- Initial load: `loadingInitial = signal(true)` + `<app-skeleton-loader>`.
+- Empty data: `<app-empty-state>` with actions in projected content.
+- `mat-table` + `displayedColumns`; link rows with `routerLink` where appropriate.
+
+## Related entities on lists (e.g. training jobs)
+
+Prefer API fields (`dataset_name`, `dataset_version_label`). If missing, load related data once and map by id:
+
+```typescript
+forkJoin({ jobs: this.studio.listTrainingJobs(), datasets: this.studio.listDatasets() })
+  .subscribe(({ jobs, datasets }) => {
+    const nameById = Object.fromEntries(datasets.map((d) => [d.id, d.name]));
+    this.datasetNameById.set(nameById);
+    this.jobs.set(jobs);
+  });
+
+datasetLabel(row: TrainingJobResponse): string {
+  return row.dataset_name?.trim() || this.datasetNameById()[row.dataset_id] || row.dataset_id.slice(0, 8) + '…';
+}
+```
+
+## Feature flags & media
+
+- Runtime flags: `SystemFeaturesService` — not `environment.ts` booleans.
+- Backend media paths (`/snapshots`, `/clips`, `/playground`): `resolveApiMediaUrl()`.

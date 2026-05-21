@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   OnInit,
@@ -15,8 +16,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsOption } from 'echarts';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -47,15 +46,32 @@ import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, PipelineResponse } from '../../core/models';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
+import {
+  DateRangeFilterComponent,
+  DateRangeFilterChange,
+} from '../../shared/components/date-range-filter/date-range-filter.component';
+import { ANALYTICS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+import {
+  DateRangePreset,
+  buildDashboardFilterDates,
+  inclusiveEndDate,
+  resolveActiveBounds,
+  resolvePresetBounds,
+} from '../../core/utils/date-range';
 
 @Component({
   selector: 'app-analytics',
   standalone: true,
   imports: [
     CommonModule, ReactiveFormsModule, MatCardModule, MatIconModule, MatButtonModule,
-    MatFormFieldModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule,
-    NgxEchartsDirective, SkeletonLoaderComponent, TranslateModule
+    MatFormFieldModule,
+    MatSelectModule,
+    NgxEchartsDirective,
+    SkeletonLoaderComponent,
+    TranslateModule,
+    DateRangeFilterComponent,
   ],
   providers: [DatePipe],
   templateUrl: './analytics.component.html',
@@ -83,7 +99,15 @@ export class AnalyticsComponent implements OnInit {
   private toastr = inject(ToastrService);
   private datePipe = inject(DatePipe);
   private chartTheme = inject(ChartThemeService);
+  private themeService = inject(ThemeService);
   private translate = inject(TranslateService);
+
+  private readonly themeChartRefresh = effect(() => {
+    this.themeService.theme();
+    if (!this.loading()) {
+      this.rebuildAnalyticsCharts();
+    }
+  });
 
   loading = signal(true);
   
@@ -125,14 +149,26 @@ export class AnalyticsComponent implements OnInit {
 
   // Filter Form
   filterForm = this.fb.group({
-    dateRange: ['30'], // default 30 days
+    dateRange: ['30'],
     startDate: [null as Date | null],
     endDate: [null as Date | null],
     pipelineId: [''],
-    cameraId: ['']
+    cameraId: [''],
   });
 
+  readonly analyticsDateProfile = ANALYTICS_DATE_RANGE_PROFILE;
+
+  datePreset = signal<DateRangePreset>('30');
+  dateStart = signal<Date | null>(null);
+  dateEnd = signal<Date | null>(null);
+
   ngOnInit(): void {
+    const initial = resolvePresetBounds('30');
+    if (initial) {
+      this.dateStart.set(initial.start);
+      this.dateEnd.set(inclusiveEndDate(initial));
+    }
+
     const companyId = this.tokenService.getCompanyId() ?? undefined;
 
     // Load available filters
@@ -180,12 +216,15 @@ export class AnalyticsComponent implements OnInit {
     this.buildDwellTimeChart(this.dwellTimeData());
   }
 
-  get isCustomDateRange(): boolean {
-    return this.filterForm.get('dateRange')?.value === 'custom';
-  }
-
-  onFilterChange() {
-    // Will be picked up by valueChanges
+  onDateRangeChange(change: DateRangeFilterChange): void {
+    this.datePreset.set(change.preset);
+    this.dateStart.set(change.startDate);
+    this.dateEnd.set(change.endDate);
+    this.filterForm.patchValue({
+      dateRange: change.preset,
+      startDate: change.startDate,
+      endDate: change.endDate,
+    });
   }
 
   private buildFilters(): DashboardFilterOptions {
@@ -196,12 +235,11 @@ export class AnalyticsComponent implements OnInit {
     if (vals.pipelineId) opts.pipeline_id = vals.pipelineId;
     if (vals.cameraId) opts.camera_id = vals.cameraId;
 
-    if (vals.dateRange !== 'custom' && vals.dateRange) {
-      opts.days = Number(vals.dateRange);
-    } else if (vals.dateRange === 'custom' && vals.startDate && vals.endDate) {
-      opts.start_date = vals.startDate.toISOString();
-      opts.end_date = vals.endDate.toISOString();
-    }
+    const preset = (vals.dateRange ?? '30') as DateRangePreset;
+    Object.assign(
+      opts,
+      buildDashboardFilterDates(preset, vals.startDate ?? null, vals.endDate ?? null),
+    );
 
     try {
       opts.heatmap_timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -404,11 +442,24 @@ export class AnalyticsComponent implements OnInit {
 
   private _exportFilterPeriodLine(): string {
     const vals = this.filterForm.value;
-    if (vals.dateRange === 'custom' && vals.startDate && vals.endDate) {
-      return `${this.datePipe.transform(vals.startDate, 'mediumDate')} — ${this.datePipe.transform(vals.endDate, 'mediumDate')}`;
+    const preset = (vals.dateRange ?? '30') as DateRangePreset;
+    if (preset === 'all') {
+      return this.translate.instant('COMMON.DATE_ALL');
     }
-    const d = Number(vals.dateRange) || 30;
-    return `Last ${d} days`;
+    const bounds = resolveActiveBounds(
+      preset,
+      vals.startDate ?? null,
+      vals.endDate ?? null,
+    );
+    if (!bounds) return this.translate.instant('COMMON.DATE_CUSTOM');
+    if (preset === '7') return this.translate.instant('COMMON.DATE_7D');
+    if (preset === '30') return this.translate.instant('COMMON.DATE_30D');
+    if (preset === '90') return this.translate.instant('COMMON.DATE_90D');
+    if (preset === '24h') return this.translate.instant('COMMON.DATE_24H');
+    if (preset === 'this_month') return this.translate.instant('COMMON.DATE_THIS_MONTH');
+    if (preset === 'last_month') return this.translate.instant('COMMON.DATE_LAST_MONTH');
+    const end = inclusiveEndDate(bounds);
+    return `${this.datePipe.transform(bounds.start, 'mediumDate')} — ${this.datePipe.transform(end, 'mediumDate')}`;
   }
 
   private _exportSubtitleLines(): string[] {

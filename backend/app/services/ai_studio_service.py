@@ -4,6 +4,7 @@ import os
 import time
 import uuid as uuid_mod
 from datetime import datetime, timezone
+from typing import Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
@@ -33,22 +34,72 @@ def training_job_last_checkpoint_path(job_id: UUID) -> str:
     return os.path.join(root, "_train_runs", job_id.hex, "weights", "last.pt")
 
 
+_RESUMABLE_TRAINING_STATUSES = frozenset({"failed", "cancelled", "running"})
+
+
+def _training_progress_from_run_csv(job: TrainingJob) -> int | None:
+    """Best-effort progress from Ultralytics results.csv (running jobs on shared MODELS_DIR)."""
+    if job.status != "running":
+        return None
+    settings = get_settings()
+    try:
+        from worker.yolo_train_runner import read_completed_epochs_from_run
+
+        cfg = job.config if isinstance(job.config, dict) else {}
+        epochs = int(cfg.get("epochs") or 50)
+        if epochs < 1:
+            return None
+        done = read_completed_epochs_from_run(settings.MODELS_DIR, job.id.hex)
+        if done <= 0:
+            return None
+        return int(min(99, (done / epochs) * 100))
+    except Exception:
+        return None
+
+
+def effective_training_job_progress(job: TrainingJob) -> int:
+    """DB progress, elevated by on-disk epoch log when the worker snapshot is stale."""
+    base = int(job.progress or 0)
+    csv_pct = _training_progress_from_run_csv(job)
+    if csv_pct is None:
+        return base
+    return max(base, csv_pct)
+
+
 def training_job_resume_available(job: TrainingJob) -> bool:
-    """Expose on API — failed jobs with an on-disk checkpoint can resume."""
-    if job.status != "failed":
+    """Expose on API — jobs with ``last.pt`` can resume (incl. stuck ``running``)."""
+    if job.status in ("completed", "queued"):
+        return False
+    if job.status not in _RESUMABLE_TRAINING_STATUSES:
         return False
     return os.path.isfile(training_job_last_checkpoint_path(job.id))
 
 
-def build_training_job_response(job: TrainingJob) -> TrainingJobResponse:
+def build_training_job_response(
+    job: TrainingJob,
+    *,
+    dataset_name: str | None = None,
+    dataset_version_label: str | None = None,
+) -> TrainingJobResponse:
+    resolved_name = dataset_name or job.dataset_name_snapshot
+    if resolved_name is None and getattr(job, "dataset", None) is not None:
+        resolved_name = job.dataset.name
+    resolved_version = dataset_version_label or job.dataset_version_label_snapshot
+    if resolved_version is None and getattr(job, "dataset_version", None) is not None:
+        resolved_version = job.dataset_version.version_label
+    dataset_removed = job.dataset_id is None and bool(resolved_name)
     return TrainingJobResponse(
         id=job.id,
         company_id=job.company_id,
         dataset_id=job.dataset_id,
+        dataset_name=resolved_name,
+        dataset_removed=dataset_removed,
+        dataset_version_id=job.dataset_version_id,
+        dataset_version_label=resolved_version,
         base_model=job.base_model,
         config=job.config,
         status=job.status,
-        progress=job.progress,
+        progress=effective_training_job_progress(job),
         result_model_path=job.result_model_path,
         metrics=job.metrics,
         started_at=job.started_at,
@@ -165,6 +216,13 @@ async def run_playground_inference_via_worker(
     algorithm_code: str,
     confidence: float,
     model_path: str | None = None,
+    *,
+    db: AsyncSession | None = None,
+    company_id: UUID | None = None,
+    source_kind: str = "image",
+    file_size_bytes: int | None = None,
+    original_filename: str | None = None,
+    video_meta: dict | None = None,
 ) -> dict:
     """
     Enqueue image to the inference worker; block until PlaygroundResult dict is ready.
@@ -187,10 +245,46 @@ async def run_playground_inference_via_worker(
             "confidence": confidence,
             "model_path": model_path,
             "pending_rel": pending_rel,
+            "company_id": str(company_id) if company_id else None,
         }
     )
+    enqueued_at = time.monotonic()
     await redis.rpush(PLAYGROUND_QUEUE_KEY, payload.encode("utf-8"))
-    return await _wait_playground_worker_result(redis, job_id, full_path, timeout_sec)
+    raw = await _wait_playground_worker_result(redis, job_id, full_path, timeout_sec)
+    queue_wait_ms = (time.monotonic() - enqueued_at) * 1000 - float(
+        raw.get("processing_time_ms") or 0
+    )
+    queue_wait_ms = max(0.0, queue_wait_ms)
+    raw["queue_wait_ms"] = round(queue_wait_ms, 1)
+    raw["job_id"] = job_id
+    if video_meta:
+        raw.setdefault("input_meta", {})
+        if isinstance(raw["input_meta"], dict):
+            raw["input_meta"].update(
+                {
+                    k: v
+                    for k, v in video_meta.items()
+                    if k in ("frame_count", "duration_sec", "frames_used")
+                }
+            )
+    if company_id is not None and db is not None:
+        from app.services import playground_service
+
+        return await playground_service.finalize_playground_result(
+            db,
+            redis,
+            company_id,
+            raw,
+            job_id=job_id,
+            algorithm_code=algorithm_code,
+            model_path=model_path,
+            source_kind=source_kind,
+            queue_wait_ms=queue_wait_ms,
+            file_size_bytes=file_size_bytes,
+            original_filename=original_filename,
+            video_meta=video_meta,
+        )
+    return raw
 
 
 async def run_playground_inference_from_video(
@@ -200,52 +294,139 @@ async def run_playground_inference_from_video(
     confidence: float,
     model_path: str | None = None,
     *,
+    db: AsyncSession | None = None,
+    company_id: UUID | None = None,
     original_filename: str | None = None,
     content_type: str | None = None,
 ) -> dict:
+    from app.services import playground_service
+
+    video_meta = playground_service.probe_video_metadata(
+        video_bytes,
+        filename=original_filename,
+        content_type=content_type,
+    )
     image_bytes = extract_first_frame_jpeg_from_video(
         video_bytes,
         filename=original_filename,
         content_type=content_type,
     )
     return await run_playground_inference_via_worker(
-        redis, image_bytes, algorithm_code, confidence, model_path=model_path
+        redis,
+        image_bytes,
+        algorithm_code,
+        confidence,
+        model_path=model_path,
+        db=db,
+        company_id=company_id,
+        source_kind="video_first_frame",
+        file_size_bytes=len(video_bytes),
+        original_filename=original_filename,
+        video_meta=video_meta,
     )
 
 
 async def create_training_job(
     db: AsyncSession, data: TrainingJobCreate, company_id: UUID
 ) -> TrainingJob:
+    from app.services import dataset_service
+
+    dataset = await dataset_service.get_dataset(db, data.dataset_id, company_id)
+    dataset_version_id = None
+    version_label_snapshot = None
+    try:
+        versions = await dataset_service.list_dataset_versions(
+            db, data.dataset_id, company_id
+        )
+        if versions:
+            dataset_version_id = versions[0].id
+            version_label_snapshot = versions[0].version_label
+    except Exception:
+        dataset_version_id = None
+
     job = TrainingJob(
         company_id=company_id,
         dataset_id=data.dataset_id,
+        dataset_name_snapshot=dataset.name,
+        dataset_version_id=dataset_version_id,
+        dataset_version_label_snapshot=version_label_snapshot,
         base_model=data.base_model,
         config=data.config,
         status="queued",
     )
     db.add(job)
     await db.flush()
-    await db.refresh(job)
-    return job
+    return await get_training_job(db, job.id, company_id)
+
+
+def _training_job_query(company_id: UUID | None):
+    from sqlalchemy.orm import selectinload
+
+    stmt = select(TrainingJob).options(
+        selectinload(TrainingJob.dataset),
+        selectinload(TrainingJob.dataset_version),
+    )
+    if company_id is not None:
+        stmt = stmt.where(TrainingJob.company_id == company_id)
+    return stmt
 
 
 async def list_training_jobs(
     db: AsyncSession, company_id: UUID | None
 ) -> list[TrainingJob]:
-    stmt = select(TrainingJob)
-    if company_id is not None:
-        stmt = stmt.where(TrainingJob.company_id == company_id)
-    stmt = stmt.order_by(TrainingJob.created_at.desc())
+    stmt = _training_job_query(company_id).order_by(TrainingJob.created_at.desc())
     result = await db.execute(stmt)
     return list(result.scalars().all())
+
+
+async def training_job_responses(
+    db: AsyncSession, jobs: list[TrainingJob]
+) -> list[TrainingJobResponse]:
+    """Build API rows with dataset name/version resolved even when ORM relations are not loaded."""
+    if not jobs:
+        return []
+
+    from app.models.ai_studio import Dataset, DatasetVersion
+
+    dataset_ids = list({j.dataset_id for j in jobs if j.dataset_id})
+    version_ids = list({j.dataset_version_id for j in jobs if j.dataset_version_id})
+
+    name_by_id: dict[UUID, str] = {}
+    if dataset_ids:
+        rows = await db.execute(
+            select(Dataset.id, Dataset.name).where(Dataset.id.in_(dataset_ids))
+        )
+        name_by_id = {row[0]: row[1] for row in rows.all()}
+
+    label_by_id: dict[UUID, str] = {}
+    if version_ids:
+        rows = await db.execute(
+            select(DatasetVersion.id, DatasetVersion.version_label).where(
+                DatasetVersion.id.in_(version_ids)
+            )
+        )
+        label_by_id = {row[0]: row[1] for row in rows.all()}
+
+    return [
+        build_training_job_response(
+            job,
+            dataset_name=(
+                name_by_id.get(job.dataset_id) if job.dataset_id else job.dataset_name_snapshot
+            ),
+            dataset_version_label=(
+                label_by_id.get(job.dataset_version_id)
+                if job.dataset_version_id
+                else job.dataset_version_label_snapshot
+            ),
+        )
+        for job in jobs
+    ]
 
 
 async def get_training_job(
     db: AsyncSession, job_id: UUID, company_id: UUID | None
 ) -> TrainingJob:
-    stmt = select(TrainingJob).where(TrainingJob.id == job_id)
-    if company_id is not None:
-        stmt = stmt.where(TrainingJob.company_id == company_id)
+    stmt = _training_job_query(company_id).where(TrainingJob.id == job_id)
     result = await db.execute(stmt)
     job = result.scalar_one_or_none()
     if job is None:
@@ -275,9 +456,9 @@ async def resume_training_job(
         raise BadRequestException(detail="Job already completed")
     if job.status == "queued":
         raise BadRequestException(detail="Job has not started training yet; nothing to resume")
-    if job.status == "running":
+    if job.status not in _RESUMABLE_TRAINING_STATUSES:
         raise BadRequestException(
-            detail="Job is still marked running. Cancel it first if the worker stopped, then resume.",
+            detail=f"Cannot resume job with status '{job.status}'.",
         )
     last_pt = training_job_last_checkpoint_path(job.id)
     if not os.path.isfile(last_pt):
@@ -339,20 +520,13 @@ async def promote_training_job_to_ai_model(
         # Superadmin must pin a tenant when promoting
         company_id = job.company_id
 
-    metrics = job.metrics or {}
-    config = {
+    from app.services import model_evaluation_service
+
+    metric_parts = model_evaluation_service.split_training_job_metrics(job.metrics)
+    config: dict[str, Any] = {
         "promoted_from_training_job": str(job.id),
         "base_model": job.base_model,
-        "metrics": {
-            k: v
-            for k, v in metrics.items()
-            if isinstance(v, (int, float, str, bool))
-            and k in (
-                "metrics/mAP50(B)", "metrics/mAP50-95(B)",
-                "metrics/precision(B)", "metrics/recall(B)",
-                "mAP50", "mAP50-95", "precision", "recall",
-            )
-        },
+        "metrics": metric_parts.get("metrics") or {},
     }
 
     model = AIModel(
@@ -379,5 +553,17 @@ async def promote_training_job_to_ai_model(
         trained_from_job_id=job.id,
         set_current=True,
     )
+
+    eval_row = await model_evaluation_service.create_evaluation_from_training_promote(
+        db,
+        company_id=company_id,
+        ai_model_id=model.id,
+        job=job,
+    )
+    if eval_row is not None:
+        config["promoted_evaluation_id"] = str(eval_row.id)
+        model.config = config
+        await db.flush()
+
     await db.refresh(model)
     return model

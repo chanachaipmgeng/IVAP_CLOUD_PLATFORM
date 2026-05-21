@@ -89,8 +89,14 @@ class TrainingJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     company_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False
     )
-    dataset_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("datasets.id"), nullable=False
+    dataset_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("datasets.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    dataset_name_snapshot: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    dataset_version_label_snapshot: Mapped[str | None] = mapped_column(
+        String(80), nullable=True
     )
     # Phase 3.6 — when set, points at the immutable snapshot the job trained on.
     # Nullable for legacy jobs predating dataset versioning.
@@ -120,7 +126,7 @@ class TrainingJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         nullable=True,
     )
 
-    dataset: Mapped["Dataset"] = relationship(back_populates="training_jobs")
+    dataset: Mapped["Dataset | None"] = relationship(back_populates="training_jobs")
     dataset_version: Mapped["DatasetVersion | None"] = relationship(
         back_populates="training_jobs", foreign_keys=[dataset_version_id]
     )

@@ -1,4 +1,34 @@
 import { EventResponse } from '../../core/models';
+import type { AlarmRowItem } from '../../core/stores/alarm.store';
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** True when the id came from the events table (not a synthetic live-* key). */
+export function isPersistedEventId(id: number | string): boolean {
+  return typeof id === 'string' && UUID_RE.test(id.trim());
+}
+
+/** Map notification / alarm store row → `EventResponse` for the detail dialog. */
+export function eventResponseFromAlarmRow(row: AlarmRowItem, companyId: string): EventResponse {
+  const id = String(row.id);
+  const pipelineId = row.pipeline_id?.trim() ?? '';
+  return {
+    id: isPersistedEventId(id) ? id : `live-${pipelineId || 'unknown'}-${row.at.getTime()}`,
+    pipeline_id: pipelineId,
+    camera_id: row.camera_id,
+    company_id: companyId,
+    event_type: row.event_type,
+    payload: row.payload,
+    snapshot_url: row.snapshot_url,
+    clip_url: row.clip_url,
+    confidence: row.confidence,
+    status: 'pending',
+    handled_by: null,
+    handled_at: null,
+    created_at: row.at.toISOString(),
+  };
+}
 
 /** สร้าง `EventResponse` สำหรับเปิด `EventDetailDialog` จากอีเวนต์สด (WebSocket) ที่ยังไม่มี id จาก DB */
 export function eventResponseFromLivePayload(

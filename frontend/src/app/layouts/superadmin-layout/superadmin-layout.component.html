@@ -4,7 +4,7 @@
 >
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
-    <div class="fixed inset-0 bg-black/60 z-40 md:hidden" (click)="closeMobileMenu()"></div>
+    <div class="fixed inset-0 bg-mobile-scrim z-40 md:hidden" (click)="closeMobileMenu()"></div>
   }
 
   <aside class="flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
@@ -71,7 +71,7 @@
               [routerLink]="item.path"
               routerLinkActive="nav-active"
               (click)="closeMobileMenu()"
-              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group hover:bg-[#1a2338]"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group nav-sidebar-link"
               style="color: var(--text-secondary);"
               [matTooltip]="isDesktopCollapsed() ? (item.labelKey | translate) : ''"
               matTooltipPosition="right"

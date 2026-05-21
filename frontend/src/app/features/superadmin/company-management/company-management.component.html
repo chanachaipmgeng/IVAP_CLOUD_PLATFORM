@@ -22,7 +22,7 @@
   <!-- Stats Row -->
   <div class="grid grid-cols-3 gap-4">
     <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
-      <p class="text-xs uppercase tracking-wider text-muted">Total Companies</p>
+      <p class="text-xs uppercase tracking-wider text-muted">{{ 'COMPANY_MGMT.STAT_TOTAL' | translate }}</p>
       <p class="text-2xl font-bold mt-1 text-primary">{{ companies().length }}</p>
     </div>
     <div class="rounded-xl p-4 cyber-border" style="background: var(--bg-card);">
@@ -35,7 +35,22 @@
     </div>
   </div>
 
-  <!-- Table -->
+  @if (loading()) {
+    <app-skeleton-loader type="card" [count]="4" />
+  } @else if (companies().length === 0) {
+    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+      <app-empty-state
+        icon="business"
+        [title]="'COMPANY_MGMT.EMPTY_TITLE' | translate"
+        [subtitle]="'COMPANY_MGMT.EMPTY_SUBTITLE' | translate"
+      >
+        <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openDialog()">
+          <mat-icon class="!text-lg mr-1">add_business</mat-icon>
+          {{ 'COMPANY_MGMT.NEW_COMPANY' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else {
   <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
     <table mat-table [dataSource]="companies()" class="w-full">
       <ng-container matColumnDef="name">
@@ -135,14 +150,15 @@
               <mat-icon style="color: var(--accent-green);">analytics</mat-icon>
               {{ 'SUPERADMIN.MENU_USAGE' | translate }}
             </button>
-            <button mat-menu-item (click)="openDialog(row)">
-              <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon> View Details
+            <button mat-menu-item type="button" (click)="openDialog(row)">
+              <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon>
+              {{ 'COMPANY_MGMT.VIEW_DETAILS' | translate }}
             </button>
-            <button mat-menu-item (click)="toggleActive(row)">
+            <button mat-menu-item type="button" (click)="toggleActive(row)">
               <mat-icon [style.color]="row.is_active ? 'var(--accent-red)' : 'var(--accent-green)'">
                 {{ row.is_active ? 'block' : 'check_circle' }}
               </mat-icon>
-              {{ row.is_active ? 'Suspend' : 'Activate' }}
+              {{ row.is_active ? ('COMPANY_MGMT.MENU_SUSPEND' | translate) : ('COMPANY_MGMT.MENU_ACTIVATE' | translate) }}
             </button>
           </mat-menu>
         </td>
@@ -152,4 +168,5 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
     </table>
   </div>
+  }
 </div>

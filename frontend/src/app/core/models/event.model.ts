@@ -1,3 +1,10 @@
+export interface EventSummaryCounts {
+  total: number;
+  pending: number;
+  handled: number;
+  dismissed: number;
+}
+
 export interface EventResponse {
   id: string;
   pipeline_id: string;
@@ -12,11 +19,16 @@ export interface EventResponse {
   handled_by: string | null;
   handled_at: string | null;
   created_at: string;
+  camera_name?: string | null;
+  pipeline_label?: string | null;
+  handled_by_name?: string | null;
+  snapshot_thumbnail_url?: string | null;
 }
 
 export interface EventListResponse {
   items: EventResponse[];
   total: number;
+  summary?: EventSummaryCounts | null;
 }
 
 export interface EventFilter {
@@ -49,4 +61,21 @@ export interface FaceEventFilter {
 
 export interface EventHandleRequest {
   status: 'handled' | 'dismissed';
+}
+
+export interface BulkDeleteEventsRequest {
+  event_ids?: string[];
+  pipeline_id?: string;
+  camera_id?: string;
+  event_type?: string;
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+  q?: string;
+  delete_media?: boolean;
+}
+
+export interface BulkDeleteEventsResponse {
+  deleted: number;
+  media_files_removed: number;
 }

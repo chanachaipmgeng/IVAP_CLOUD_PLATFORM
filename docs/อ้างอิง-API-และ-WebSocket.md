@@ -123,13 +123,24 @@
 
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
-| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, **`camera_id`** (UUID), `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** ที่ DB สร้างจาก `payload` แบบ persisted; ลดการ `cast(payload)` ต่อแถว — migration **007** + ดัชนี `pg_trgm`), `skip`, `limit` |
-| GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query เดียวกับด้านบน (รวม **`camera_id`**, **`q`**) ยกเว้นไม่ต้องส่ง `event_type` (เซิร์ฟเวอร์บังคับประเภทใบหน้า) |
-| GET | `/events/pending-count` | จำนวนอีเวนต์ค้าง (badge แดชบอร์ด) |
-| GET | `/events/{event_id}` |
-| PUT | `/events/{event_id}/handle` | อัปเดตสถานะ handled/dismissed ฯลฯ |
+| GET | `/events` | รายการอีเวนต์ — query: `company_id` (superadmin), `pipeline_id`, **`camera_id`** (UUID), `event_type`, `status`, `start_date`, `end_date`, **`q`** (คำค้น — `ilike` กับ `event_type` และคอลัมน์ **`payload_text`** แบบ persisted; migration **007** + ดัชนี `pg_trgm`), `skip`, `limit`. ตอบกลับ **`EventListResponse`**: `items`, `total`, **`summary`** (`total` / `pending` / `handled` / `dismissed` ตามตัวกรองเดียวกัน — ไม่จำกัดแค่หน้า pagination) |
+| GET | `/events/faces` | อีเวนต์ `face_recognition` เท่านั้น — query และ **`summary`** เหมือน `/events` |
+| GET | `/events/pending-count` | จำนวนอีเวนต์ `pending` ทั้ง tenant (ไม่รวม `PIPELINE_*`) — badge แดชบอร์ด |
+| GET | `/events/{event_id}` | รายละเอียด — ฟิลด์ enriched เหมือนรายการใน list |
+| PUT | `/events/{event_id}/handle` | อัปเดตสถานะ `handled` / `dismissed` (admin+) |
+| POST | `/events/bulk-handle` | อัปเดตสถานะหลายรายการ (เฉพาะ `pending`) |
+| POST | `/events/bulk-delete` | ลบตาม `event_ids` หรือช่วงวันที่ + ตัวกรอง (admin+) — ลบไฟล์ snapshot/clip ได้ |
 
-ฟิลด์สำคัญของอีเวนต์: `event_type`, **`camera_id`** (nullable — อ้างอิงกล้องที่ pipeline ใช้), `payload` (JSONB), `snapshot_url`, `clip_url`, `confidence`, `status`, `handled_by`, `handled_at` — ข้อความ WebSocket `/ws/events` และ payload จาก worker รวม `camera_id` เมื่อทราบ — **`snapshot_url` / `clip_url` มักเป็น path สัมพัทธ์** (`/snapshots/...`, `/clips/...`); ฝั่ง Angular ใช้ **`resolveApiMediaUrl()`** (`core/utils/api-media-url.ts`) ก่อนผูก `<img>` / `<video>`
+**ฟิลด์ใน `EventResponse` (นอกจากคอลัมน์ DB):**
+
+| ฟิลด์ | คำอธิบาย |
+|--------|-----------|
+| `camera_name` | ชื่อกล้องจาก JOIN `cameras` |
+| `pipeline_label` | สตริงอ่านง่าย เช่น `Main Gate → YOLOv8m` |
+| `handled_by_name` | ชื่อผู้ใช้ที่ handle/dismiss |
+| `snapshot_thumbnail_url` | URL รูปย่อ `/snapshots/{stem}_thumb.jpg` เมื่อ worker/API สร้างไฟล์บนดิสก์แล้ว — ไม่มีไฟล์ → `null` (UI fallback ไป `snapshot_url`) |
+
+ฟิลด์หลักจาก DB: `event_type`, **`camera_id`**, `payload`, `snapshot_url`, `clip_url`, `confidence`, `status`, `handled_by`, `handled_at`, `created_at` — WebSocket `/ws/events` และ worker รวม `camera_id` เมื่อทราบ. **`snapshot_url` / `clip_url`** มักเป็น path สัมพัทธ์; Angular ใช้ **`resolveApiMediaUrl()`** ก่อน `<img>` / `<video>`. Worker สร้าง **`{filename}_thumb.jpg`** คู่ snapshot ใหม่ (`app/utils/snapshot_thumbnails.py`, `pipeline_runner`)
 
 ---
 
@@ -168,10 +179,14 @@
 | GET | `/ai-studio/datasets/{dataset_id}` |
 | POST | `/ai-studio/datasets/{dataset_id}/images` | admin+ — อัปโหลดหลายไฟล์ |
 | DELETE | `/ai-studio/datasets/{dataset_id}` | admin+ |
-| POST | `/ai-studio/train` | admin+ — สร้างงานฝึก |
-| GET | `/ai-studio/train` |
+| POST | `/ai-studio/train` | admin+ — สร้างงานฝึก (enqueue `ai_vision:training_queue`) |
+| GET | `/ai-studio/train` | รายการงาน — แต่ละแถวมี **`dataset_name`**, **`dataset_version_label`**, **`dataset_removed`**, **`resume_available`** |
 | GET | `/ai-studio/train/{job_id}` |
 | POST | `/ai-studio/train/{job_id}/cancel` | admin+ |
+| POST | `/ai-studio/train/{job_id}/resume` | admin+ — ต่อจาก `last.pt` + `results.csv` เมื่อมี checkpoint (`resume_available=true`; รวมงาน `failed` / `cancelled` / `running` ที่ค้าง) |
+| POST | `/ai-studio/train/{job_id}/promote` | admin+ — ลงทะเบียน `AIModel` จาก `result_model_path` + สร้างแถว **`model_evaluations`** (`status=completed`) จาก metrics ช่วง val ของงานเทรน (per-class, confusion matrix, scalar mAP/P/R); ใส่ `config.promoted_evaluation_id` |
+
+**Training progress:** Redis `ai_vision:training_progress:{job_id}`; worker seed ความคืบหน้าจาก `results.csv` ตอน resume; UI อ่าน `progress` จาก DB + polling/WS log
 
 ---
 

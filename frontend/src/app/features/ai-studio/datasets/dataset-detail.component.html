@@ -1,106 +1,271 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between gap-3 flex-wrap">
-    <div class="flex items-center gap-3 min-w-0">
-      <a mat-icon-button routerLink="/app/ai-studio/datasets" aria-label="back">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div class="flex items-start gap-3 min-w-0">
+      <a
+        mat-icon-button
+        routerLink="/app/ai-studio/datasets"
+        class="shrink-0 mt-0.5"
+        [attr.aria-label]="'AI_STUDIO.DATASET_DETAIL_BACK' | translate"
+      >
         <mat-icon>arrow_back</mat-icon>
       </a>
-      <div class="min-w-0">
-        <h1 class="text-2xl font-bold m-0 truncate" style="color: var(--text-primary);">
-          {{ dataset()?.name || ('AI_STUDIO.DATASET' | translate) }}
-        </h1>
-        <p class="text-xs mt-1" style="color: var(--text-muted);">
-          {{ dataset()?.description }}
-        </p>
-      </div>
+      @if (loading()) {
+        <div class="min-w-0 flex-1 pt-1">
+          <div class="h-7 w-48 rounded bg-white/5 animate-pulse"></div>
+        </div>
+      } @else if (dataset(); as d) {
+        <div
+          class="dataset-hero-icon w-14 h-14 rounded-xl flex items-center justify-center shrink-0"
+        >
+          <mat-icon class="!text-3xl" style="color: var(--accent-cyan);">folder</mat-icon>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-2xl font-bold m-0 truncate" style="color: var(--text-primary);">
+              {{ d.name }}
+            </h1>
+            @let st = statusBadge(d.status);
+            <app-badge [status]="st.badge" [text]="st.key | translate" />
+            @if ((d.active_training_jobs_count ?? 0) > 0) {
+              <span
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px]"
+                style="background: rgba(6,182,212,0.12); color: var(--accent-cyan); border: 1px solid rgba(6,182,212,0.25);"
+              >
+                <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-cyan);"></span>
+                {{ 'AI_STUDIO.DATASET_DETAIL_TRAINING_ACTIVE' | translate }}
+              </span>
+            }
+          </div>
+          @if (d.description) {
+            <p class="text-sm mt-1 m-0 max-w-2xl" style="color: var(--text-muted);">{{ d.description }}</p>
+          }
+          <div class="flex flex-wrap gap-2 mt-2 text-xs" style="color: var(--text-secondary);">
+            @if (d.category) {
+              <span class="px-2 py-0.5 rounded-full" style="background: rgba(139,92,246,0.12); color: var(--accent-purple);">
+                {{ d.category }}
+              </span>
+            }
+            <span>{{ 'AI_STUDIO.COL_CREATED' | translate }}: {{ d.created_at | date: 'medium' }}</span>
+            @if (d.updated_at) {
+              <span>{{ 'AI_STUDIO.DATASET_UPDATED' | translate }}: {{ d.updated_at | date: 'medium' }}</span>
+            }
+            @if (d.latest_version_label) {
+              <span [matTooltip]="'AI_STUDIO.DATASET_DETAIL_VERSION_HINT' | translate">
+                {{ 'AI_STUDIO.DATASET_DETAIL_LATEST_VERSION' | translate }}: {{ d.latest_version_label }}
+              </span>
+            }
+          </div>
+        </div>
+      }
     </div>
+
+    @if (!loading() && dataset()) {
+      <div class="flex flex-wrap gap-2 shrink-0">
+        <button mat-stroked-button class="btn-cyber-secondary !text-xs" (click)="openUploadDialog()">
+          <mat-icon>add_photo_alternate</mat-icon>
+          {{ 'AI_STUDIO.TOOLTIP_IMAGES' | translate }}
+        </button>
+        <button mat-stroked-button class="btn-cyber-secondary !text-xs" (click)="openZipDialog()">
+          <mat-icon>folder_zip</mat-icon>
+          {{ 'AI_STUDIO.TOOLTIP_ZIP' | translate }}
+        </button>
+        <button
+          mat-flat-button
+          class="btn-cyber-primary !text-xs"
+          (click)="openTrainingDialog()"
+          [disabled]="!canTrain()"
+          [matTooltip]="!canTrain() ? ('AI_STUDIO.DATASET_TRAIN_DISABLED' | translate) : ''"
+        >
+          <mat-icon>model_training</mat-icon>
+          {{ 'AI_STUDIO.DATASET_START_TRAIN' | translate }}
+        </button>
+        <button mat-stroked-button class="!text-xs" color="warn" (click)="deleteDataset()">
+          <mat-icon>delete</mat-icon>
+          {{ 'COMMON.DELETE' | translate }}
+        </button>
+      </div>
+    }
   </div>
 
   @if (loading()) {
-    <div class="h-64 flex items-center justify-center">
-      <mat-spinner diameter="32"></mat-spinner>
+    <app-skeleton-loader type="card" [count]="4" containerClass="grid grid-cols-2 lg:grid-cols-4 gap-3" />
+    <app-skeleton-loader type="card" [count]="2" containerClass="grid grid-cols-1 lg:grid-cols-2 gap-4" />
+  } @else if (dataset(); as d) {
+    <!-- Quick stats -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <app-statistics-card
+        icon="photo_library"
+        [label]="'AI_STUDIO.STAT_TOTAL' | translate"
+        [value]="stats()?.total_images ?? d.image_count"
+        iconBg="rgba(6, 182, 212, 0.12)"
+        iconColor="var(--accent-cyan)"
+      />
+      <app-statistics-card
+        icon="label"
+        [label]="'AI_STUDIO.STAT_LABELED' | translate"
+        [value]="stats()?.labeled_images ?? 0"
+        [subtitle]="('AI_STUDIO.LABEL_PROGRESS' | translate) + ': ' + labelPercent() + '%'"
+        iconBg="rgba(16, 185, 129, 0.12)"
+        iconColor="var(--accent-green)"
+        valueColor="var(--accent-green)"
+      />
+      <app-statistics-card
+        icon="help_outline"
+        [label]="'AI_STUDIO.STAT_UNLABELED' | translate"
+        [value]="stats()?.unlabeled_images ?? 0"
+        iconBg="rgba(245, 158, 11, 0.12)"
+        iconColor="var(--accent-orange)"
+        valueColor="var(--accent-orange)"
+      />
+      <app-statistics-card
+        icon="model_training"
+        [label]="'AI_STUDIO.DATASET_DETAIL_JOBS' | translate"
+        [value]="d.training_jobs_count ?? 0"
+        [subtitle]="(d.completed_training_jobs_count ?? 0) + ' ' + ('AI_STUDIO.DATASET_DETAIL_JOBS_DONE' | translate)"
+        iconBg="rgba(139, 92, 246, 0.12)"
+        iconColor="var(--accent-purple)"
+      />
     </div>
-  } @else {
-    <!-- Stats card -->
+
     @if (stats(); as s) {
-      <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-4">
-        <div class="rounded-xl cyber-border p-4 space-y-3" style="background: var(--bg-card);">
+      <!-- Label progress -->
+      <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-sm font-medium" style="color: var(--text-primary);">
+            {{ 'AI_STUDIO.LABEL_PROGRESS' | translate }}
+          </span>
+          <span class="text-sm font-mono tabular-nums" style="color: var(--accent-cyan);">{{ labelPercent() }}%</span>
+        </div>
+        <div class="label-progress-track">
+          <div class="label-progress-fill" [style.width.%]="labelPercent()"></div>
+        </div>
+      </div>
+
+      <!-- Analytics row -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="rounded-xl cyber-border p-4 xl:col-span-1 space-y-3" style="background: var(--bg-card);">
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
-            {{ 'AI_STUDIO.DATASET_HEALTH' | translate }}
+            {{ 'AI_STUDIO.DATASET_DETAIL_SPLIT' | translate }}
           </h2>
-          <div class="grid grid-cols-3 gap-3 text-center">
-            <div>
-              <div class="text-2xl font-bold" style="color: var(--accent-cyan);">{{ s.total_images }}</div>
-              <div class="text-xs" style="color: var(--text-muted);">{{ 'AI_STUDIO.STAT_TOTAL' | translate }}</div>
-            </div>
-            <div>
-              <div class="text-2xl font-bold" style="color: var(--accent-green);">{{ s.labeled_images }}</div>
-              <div class="text-xs" style="color: var(--text-muted);">{{ 'AI_STUDIO.STAT_LABELED' | translate }}</div>
-            </div>
-            <div>
-              <div class="text-2xl font-bold" style="color: var(--accent-orange);">{{ s.unlabeled_images }}</div>
-              <div class="text-xs" style="color: var(--text-muted);">{{ 'AI_STUDIO.STAT_UNLABELED' | translate }}</div>
-            </div>
-          </div>
-          <div>
-            <div class="text-xs mb-1" style="color: var(--text-muted);">
-              {{ 'AI_STUDIO.LABEL_PROGRESS' | translate }}: {{ s.total_images > 0 ? ((s.labeled_images / s.total_images) * 100).toFixed(0) : 0 }}%
-            </div>
-            <mat-progress-bar
-              [value]="s.total_images > 0 ? (s.labeled_images / s.total_images) * 100 : 0"
-              color="primary"
-            ></mat-progress-bar>
-          </div>
-          <div class="grid grid-cols-3 gap-3 text-center pt-2 border-t" style="border-color: var(--border-color);">
-            <div>
-              <div class="text-base font-semibold" style="color: var(--text-primary);">{{ s.train_count }}</div>
-              <div class="text-xs" style="color: var(--text-muted);">train</div>
-            </div>
-            <div>
-              <div class="text-base font-semibold" style="color: var(--text-primary);">{{ s.val_count }}</div>
-              <div class="text-xs" style="color: var(--text-muted);">val</div>
-            </div>
-            <div>
-              <div class="text-base font-semibold" style="color: var(--text-primary);">{{ s.test_count }}</div>
-              <div class="text-xs" style="color: var(--text-muted);">test</div>
-            </div>
-          </div>
-          @if (s.warnings.length > 0) {
-            <div class="space-y-1 pt-2 border-t" style="border-color: var(--border-color);">
-              @for (w of s.warnings; track w) {
-                <div class="flex items-start gap-2 text-xs" style="color: var(--accent-orange);">
-                  <mat-icon class="!text-base shrink-0">warning</mat-icon>
-                  <span>{{ w }}</span>
-                </div>
-              }
-            </div>
+          @if (splitChartOptions(); as splitOpts) {
+            <div echarts [options]="splitOpts" class="h-52 w-full"></div>
+          } @else {
+            <p class="text-xs py-8 text-center m-0" style="color: var(--text-muted);">
+              {{ 'AI_STUDIO.DATASET_DETAIL_NO_SPLIT' | translate }}
+            </p>
           }
+          <div class="grid grid-cols-3 gap-2 text-center text-xs pt-2 border-t" style="border-color: var(--border-color);">
+            <div>
+              <div class="font-bold" style="color: var(--accent-cyan);">{{ s.train_count }}</div>
+              <div style="color: var(--text-muted);">train</div>
+            </div>
+            <div>
+              <div class="font-bold" style="color: var(--accent-purple);">{{ s.val_count }}</div>
+              <div style="color: var(--text-muted);">val</div>
+            </div>
+            <div>
+              <div class="font-bold" style="color: var(--accent-green);">{{ s.test_count }}</div>
+              <div style="color: var(--text-muted);">test</div>
+            </div>
+          </div>
         </div>
 
-        <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
+        <div class="rounded-xl cyber-border p-4 xl:col-span-2" style="background: var(--bg-card);">
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
             {{ 'AI_STUDIO.CLASS_DISTRIBUTION' | translate }}
           </h2>
           @if (s.class_distribution.length === 0) {
-            <div class="h-48 flex items-center justify-center text-xs" style="color: var(--text-muted);">
+            <p class="text-sm py-16 text-center m-0" style="color: var(--text-muted);">
               {{ 'AI_STUDIO.NO_LABELS_YET' | translate }}
-            </div>
+            </p>
           } @else if (classChartOptions(); as opts) {
             <div echarts [options]="opts" class="h-64 w-full"></div>
           }
         </div>
       </div>
 
-      <!-- Auto-label card -->
-      <div class="rounded-xl cyber-border p-4 space-y-3" style="background: var(--bg-card);">
-        <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
-          <mat-icon class="!text-base align-middle mr-1" style="color: var(--accent-purple); vertical-align: text-bottom;">auto_awesome</mat-icon>
-          {{ 'AI_STUDIO.AUTOLABEL_TITLE' | translate }}
-        </h2>
-        <p class="text-xs m-0" style="color: var(--text-muted);">
-          {{ 'AI_STUDIO.AUTOLABEL_HINT' | translate }}
-        </p>
-        <div class="flex flex-col sm:flex-row gap-3 items-end">
-          <mat-form-field appearance="outline" class="flex-1">
+      @if (s.warnings.length > 0) {
+        <div
+          class="rounded-xl border p-4 space-y-2"
+          style="border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.06);"
+        >
+          <h3 class="text-sm font-semibold m-0 flex items-center gap-2" style="color: var(--accent-orange);">
+            <mat-icon class="!text-lg">warning</mat-icon>
+            {{ 'AI_STUDIO.DATASET_DETAIL_WARNINGS' | translate }}
+          </h3>
+          @for (w of s.warnings; track w) {
+            <p class="text-xs m-0" style="color: var(--text-secondary);">{{ w }}</p>
+          }
+        </div>
+      }
+    }
+
+    <!-- Versions + training sidebar row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      @if (versions().length > 0) {
+        <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
+            {{ 'AI_STUDIO.DATASET_DETAIL_VERSIONS' | translate }} ({{ versions().length }})
+          </h2>
+          <ul class="space-y-2 m-0 p-0 list-none">
+            @for (v of versions(); track v.id) {
+              <li
+                class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs border"
+                style="border-color: var(--border-color); background: var(--bg-input);"
+              >
+                <span class="font-mono truncate" style="color: var(--accent-purple);">{{ v.version_label }}</span>
+                <span class="shrink-0 tabular-nums" style="color: var(--text-muted);">
+                  {{ v.image_count }} {{ 'AI_STUDIO.COL_IMAGES' | translate }}
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+            {{ 'AI_STUDIO.DATASET_DETAIL_RECENT_JOBS' | translate }}
+          </h2>
+          <a mat-stroked-button routerLink="/app/ai-studio/training" class="btn-cyber-secondary !min-h-8 !text-xs">
+            {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
+          </a>
+        </div>
+        @if (recentTrainingJobs().length === 0) {
+          <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.DATASET_DETAIL_NO_JOBS' | translate }}</p>
+        } @else {
+          <ul class="space-y-2 m-0 p-0 list-none">
+            @for (j of recentTrainingJobs(); track j.id) {
+              <li>
+                <a
+                  [routerLink]="['/app/ai-studio/training', j.id]"
+                  class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs border hover:border-cyan-500/40 transition-colors"
+                  style="border-color: var(--border-color); background: var(--bg-input); color: var(--text-primary);"
+                >
+                  <span class="truncate font-medium">{{ j.base_model }} · {{ j.status }}</span>
+                  <span class="shrink-0 tabular-nums" style="color: var(--accent-cyan);">{{ j.progress }}%</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    <!-- Auto-label -->
+    @if (stats(); as s) {
+      <div class="rounded-xl cyber-border p-4 space-y-4" style="background: var(--bg-card);">
+        <div>
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
+            <mat-icon class="!text-lg" style="color: var(--accent-purple);">auto_awesome</mat-icon>
+            {{ 'AI_STUDIO.AUTOLABEL_TITLE' | translate }}
+          </h2>
+          <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.AUTOLABEL_HINT' | translate }}</p>
+        </div>
+        <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-end">
+          <mat-form-field appearance="outline" class="flex-1 dense-field !mb-0">
             <mat-label>{{ 'AI_STUDIO.AUTOLABEL_MODEL' | translate }}</mat-label>
             <mat-select [ngModel]="selectedModelId()" (ngModelChange)="selectedModelId.set($event)">
               @for (m of aiModels(); track m.id) {
@@ -108,20 +273,26 @@
               }
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="!w-32">
+          <mat-form-field appearance="outline" class="dense-field !w-28 !mb-0">
             <mat-label>conf</mat-label>
-            <input matInput type="number" min="0.1" max="0.95" step="0.05"
-              [ngModel]="autoLabelConf()" (ngModelChange)="autoLabelConf.set($event)" />
+            <input
+              matInput
+              type="number"
+              min="0.1"
+              max="0.95"
+              step="0.05"
+              [ngModel]="autoLabelConf()"
+              (ngModelChange)="autoLabelConf.set($event)"
+            />
           </mat-form-field>
           <button
             mat-flat-button
-            class="!rounded-xl !h-12"
+            class="btn-cyber-primary !h-12 shrink-0"
             [disabled]="!selectedModelId() || autoLabelBusy() || s.unlabeled_images === 0"
             (click)="queueAutoLabel()"
-            style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;"
           >
             @if (autoLabelBusy()) {
-              <mat-spinner diameter="18" class="mr-2"></mat-spinner>
+              <mat-spinner diameter="18" class="inline-block mr-2"></mat-spinner>
             } @else {
               <mat-icon class="mr-1">auto_awesome</mat-icon>
             }
@@ -131,51 +302,93 @@
       </div>
     }
 
-    <!-- Image gallery -->
+    <!-- Gallery -->
     <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
-      <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-4" style="color: var(--text-secondary);">
-        {{ 'AI_STUDIO.IMAGE_GALLERY' | translate }} ({{ dataset()?.images?.length || 0 }})
-      </h2>
-      @if ((dataset()?.images?.length || 0) === 0) {
-        <div class="h-48 flex items-center justify-center text-xs" style="color: var(--text-muted);">
-          {{ 'AI_STUDIO.EMPTY' | translate }}
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+          {{ 'AI_STUDIO.IMAGE_GALLERY' | translate }}
+          <span class="font-normal normal-case ml-1" style="color: var(--text-muted);">
+            ({{ filteredImages().length }} / {{ d.images.length }})
+          </span>
+        </h2>
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <mat-form-field appearance="outline" class="dense-field !min-w-[180px] !mb-0">
+            <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+            <input
+              matInput
+              [placeholder]="'AI_STUDIO.DATASET_DETAIL_GALLERY_SEARCH' | translate"
+              [value]="gallerySearch()"
+              (input)="onGallerySearch($event)"
+            />
+          </mat-form-field>
+          <mat-button-toggle-group
+            [value]="galleryFilter()"
+            (change)="galleryFilter.set($event.value)"
+            class="!h-9"
+          >
+            <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.DATASET_DETAIL_GALLERY_ALL' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="labeled" class="!text-xs">{{ 'AI_STUDIO.DATASET_DETAIL_GALLERY_LABELED' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="unlabeled" class="!text-xs">{{ 'AI_STUDIO.DATASET_DETAIL_GALLERY_UNLABELED' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
         </div>
+      </div>
+
+      @if (d.images.length === 0) {
+        <div class="py-16 text-center">
+          <mat-icon class="!text-5xl mb-2 opacity-40">photo_library</mat-icon>
+          <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.EMPTY_SUBTITLE' | translate }}</p>
+          <div class="flex flex-wrap gap-2 justify-center mt-4">
+            <button mat-stroked-button class="btn-cyber-secondary" (click)="openUploadDialog()">
+              <mat-icon>add_photo_alternate</mat-icon>
+              {{ 'AI_STUDIO.TOOLTIP_IMAGES' | translate }}
+            </button>
+            <button mat-stroked-button class="btn-cyber-secondary" (click)="openZipDialog()">
+              <mat-icon>folder_zip</mat-icon>
+              {{ 'AI_STUDIO.TOOLTIP_ZIP' | translate }}
+            </button>
+          </div>
+        </div>
+      } @else if (filteredImages().length === 0) {
+        <p class="text-sm text-center py-12 m-0" style="color: var(--text-muted);">
+          {{ 'AI_STUDIO.DATASET_NO_MATCH' | translate }}
+        </p>
       } @else {
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          @for (img of dataset()?.images || []; let idx = $index; track img.id) {
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+          @for (img of filteredImages(); track img.id) {
             <a
-              [routerLink]="['/app/ai-studio/datasets', id(), 'annotate', idx]"
-              class="relative block aspect-square overflow-hidden rounded-md group cursor-pointer"
-              style="background: rgba(0,0,0,0.4);"
+              [routerLink]="['/app/ai-studio/datasets', id(), 'annotate', imageIndex(img.id)]"
+              class="gallery-tile relative block aspect-square overflow-hidden rounded-lg border group"
+              style="border-color: var(--border-color); background: var(--bg-input);"
               [matTooltip]="img.file_path"
             >
               <img
                 [src]="resolveMediaUrl(img.file_path)"
                 [alt]="img.label || ''"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                class="w-full h-full object-cover"
                 loading="lazy"
                 referrerpolicy="no-referrer"
               />
               @if (img.annotations) {
                 <span
-                  class="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[10px] font-medium"
-                  style="background: rgba(34,197,94,0.85); color: #fff;"
+                  class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                  style="background: rgba(16, 185, 129, 0.9); color: #fff;"
                 >
-                  ✓
+                  {{ 'AI_STUDIO.DATASET_DETAIL_LABELED_BADGE' | translate }}
                 </span>
               } @else {
                 <span
-                  class="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[10px] font-medium"
-                  style="background: rgba(234,179,8,0.85); color: #000;"
+                  class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                  style="background: rgba(245, 158, 11, 0.9); color: #000;"
                 >
-                  ?
+                  {{ 'AI_STUDIO.DATASET_DETAIL_UNLABELED_BADGE' | translate }}
                 </span>
               }
               <div
-                class="absolute inset-x-0 bottom-0 px-2 py-1 text-[10px] truncate opacity-0 group-hover:opacity-100 transition-opacity"
-                style="background: rgba(0,0,0,0.7); color: #fff;"
+                class="absolute inset-x-0 bottom-0 px-2 py-1.5 text-[10px] truncate opacity-0 group-hover:opacity-100 transition-opacity"
+                style="background: linear-gradient(transparent, rgba(0,0,0,0.75)); color: #fff;"
               >
-                #{{ idx + 1 }}
+                #{{ imageIndex(img.id) + 1 }}
+                @if (img.label) { · {{ img.label }} }
               </div>
             </a>
           }

@@ -31,6 +31,42 @@ class BulkHandleResponse(BaseModel):
     status: str
 
 
+class BulkDeleteEventsRequest(BaseModel):
+    """Delete events and optional on-disk snapshot/clip media."""
+
+    event_ids: list[UUID] | None = Field(
+        default=None,
+        max_length=500,
+        description="Explicit event UUIDs to delete (max 500).",
+    )
+    pipeline_id: UUID | None = None
+    camera_id: UUID | None = None
+    event_type: str | None = None
+    status: str | None = None
+    start_date: datetime | None = None
+    end_date: datetime | None = None
+    q: str | None = None
+    delete_media: bool = Field(
+        default=True,
+        description="Remove snapshot JPEG and event clip files from disk when URLs are under /snapshots/ and /clips/.",
+    )
+
+
+class BulkDeleteEventsResponse(BaseModel):
+    deleted: int = Field(ge=0)
+    media_files_removed: int = Field(ge=0)
+
+
+
+class EventSummaryCounts(BaseModel):
+    """Status breakdown for the current list filters (tenant-wide, not page-limited)."""
+
+    total: int = Field(ge=0)
+    pending: int = Field(ge=0)
+    handled: int = Field(ge=0)
+    dismissed: int = Field(ge=0)
+
+
 class EventResponse(BaseModel):
     id: UUID
     pipeline_id: UUID
@@ -45,6 +81,22 @@ class EventResponse(BaseModel):
     handled_by: UUID | None
     handled_at: datetime | None
     created_at: datetime
+    camera_name: str | None = Field(
+        default=None,
+        description="Resolved camera name for list/detail UI.",
+    )
+    pipeline_label: str | None = Field(
+        default=None,
+        description="Human-readable pipeline: Camera → model name.",
+    )
+    handled_by_name: str | None = Field(
+        default=None,
+        description="Full name of user who handled/dismissed the event.",
+    )
+    snapshot_thumbnail_url: str | None = Field(
+        default=None,
+        description="Smaller JPEG for list cards when ``{stem}_thumb`` exists on disk.",
+    )
 
     model_config = {"from_attributes": True}
 
@@ -60,3 +112,7 @@ class EventFilter(BaseModel):
 class EventListResponse(BaseModel):
     items: list[EventResponse]
     total: int
+    summary: EventSummaryCounts | None = Field(
+        default=None,
+        description="Counts by status for the same filters as this list (all matching rows).",
+    )

@@ -8,11 +8,14 @@ Phase 1.2 — เก็บ per-class metrics + confusion matrix แยกออ�
      consume — worker จะรัน ``model.val()`` (Ultralytics) แล้วเขียนผลกลับ.
   2. Worker อัปเดต status ``running`` → ``completed`` หรือ ``failed``
      และเขียน ``metrics`` / ``per_class`` / ``confusion_matrix`` / ``artifact_dir``.
+  3. ``create_evaluation_from_training_promote()`` — คัดลอกผล val จาก ``training_jobs.metrics``
+     ตอน promote (สถานะ ``completed`` ทันที ไม่เข้าคิว worker).
 """
 from __future__ import annotations
 
 import json
 import logging
+import os
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -21,14 +24,111 @@ import redis.asyncio as aioredis
 from sqlalchemy import desc, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.models.model_evaluation import ModelEvaluation
 from app.models.vision import AIModel
-from app.models.ai_studio import Dataset
+from app.models.ai_studio import Dataset, TrainingJob
 
 logger = logging.getLogger(__name__)
 
 EVALUATION_QUEUE_KEY = "ai_vision:evaluation_queue"
 EVALUATION_RESULT_PREFIX = "ai_vision:evaluation_result:"
+
+# Keys copied from ``training_jobs.metrics`` into ``AIModel.config.metrics`` and evaluations.
+TRAINING_JOB_SCALAR_METRIC_KEYS = frozenset({
+    "metrics/mAP50(B)", "metrics/mAP50-95(B)",
+    "metrics/precision(B)", "metrics/recall(B)",
+    "mAP50", "mAP50-95", "precision", "recall",
+    "fitness",
+})
+
+
+def split_training_job_metrics(
+    job_metrics: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Split ``training_jobs.metrics`` into evaluation column payloads."""
+    raw = job_metrics or {}
+    scalar = {
+        k: v
+        for k, v in raw.items()
+        if isinstance(v, (int, float, str, bool)) and k in TRAINING_JOB_SCALAR_METRIC_KEYS
+    }
+    per_class = raw.get("__per_class__")
+    if not isinstance(per_class, dict):
+        per_class = None
+
+    confusion_matrix = raw.get("__confusion_matrix__")
+    if not isinstance(confusion_matrix, list):
+        confusion_matrix = None
+
+    class_names_raw = raw.get("__class_names__")
+    names_list: list[str] | None = None
+    if isinstance(class_names_raw, list):
+        names_list = [str(x) for x in class_names_raw]
+    elif isinstance(class_names_raw, dict) and isinstance(class_names_raw.get("names"), list):
+        names_list = [str(x) for x in class_names_raw["names"]]
+
+    return {
+        "metrics": scalar or None,
+        "per_class": per_class,
+        "confusion_matrix": confusion_matrix,
+        "class_names": names_list,
+    }
+
+
+def training_val_artifact_dir(job_id: UUID) -> str:
+    """Ultralytics val run folder written by ``yolo_train_runner`` (``{hex}_val``)."""
+    root = os.path.abspath(get_settings().MODELS_DIR)
+    return os.path.join(root, "_train_runs", f"{job_id.hex}_val")
+
+
+async def create_evaluation_from_training_promote(
+    db: AsyncSession,
+    *,
+    company_id: UUID,
+    ai_model_id: UUID,
+    job: TrainingJob,
+) -> ModelEvaluation | None:
+    """Persist validation metrics from a completed training job (no Redis queue)."""
+    parts = split_training_job_metrics(job.metrics)
+    if not any(
+        (
+            parts["metrics"],
+            parts["per_class"],
+            parts["confusion_matrix"],
+            parts["class_names"],
+        )
+    ):
+        return None
+
+    now = datetime.now(timezone.utc)
+    completed = job.completed_at or now
+    row = ModelEvaluation(
+        company_id=company_id,
+        ai_model_id=ai_model_id,
+        training_job_id=job.id,
+        dataset_id=job.dataset_id,
+        dataset_version_id=job.dataset_version_id,
+        split="val",
+        status="completed",
+        metrics=parts["metrics"],
+        per_class=parts["per_class"],
+        confusion_matrix=(
+            {"matrix": parts["confusion_matrix"]}
+            if parts["confusion_matrix"] is not None
+            else None
+        ),
+        class_names=(
+            {"names": parts["class_names"]} if parts["class_names"] is not None else None
+        ),
+        artifact_dir=training_val_artifact_dir(job.id),
+        notes="Validation metrics snapshot from training promote",
+        started_at=job.started_at or completed,
+        completed_at=completed,
+    )
+    db.add(row)
+    await db.flush()
+    return row
 
 
 async def create_evaluation(

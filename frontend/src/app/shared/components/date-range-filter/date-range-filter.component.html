@@ -1,0 +1,68 @@
+<div class="date-range-filter" [class.date-range-filter--compact]="compact">
+  <div class="flex flex-col gap-3">
+    <mat-button-toggle-group
+      class="preset-toggle flex flex-wrap !h-auto !rounded-xl"
+      [value]="form.value.preset"
+      (change)="onPresetChange($event.value)"
+      style="border: 1px solid var(--border-color);"
+    >
+      @if (showAllPreset) {
+        <mat-button-toggle value="all">{{ 'COMMON.DATE_ALL' | translate }}</mat-button-toggle>
+      }
+      @if (show24hPreset) {
+        <mat-button-toggle value="24h">{{ 'COMMON.DATE_24H' | translate }}</mat-button-toggle>
+      }
+      <mat-button-toggle value="7">{{ 'COMMON.DATE_7D' | translate }}</mat-button-toggle>
+      <mat-button-toggle value="30">{{ 'COMMON.DATE_30D' | translate }}</mat-button-toggle>
+      @if (show90Preset) {
+        <mat-button-toggle value="90">{{ 'COMMON.DATE_90D' | translate }}</mat-button-toggle>
+      }
+      @if (showThisMonthPreset) {
+        <mat-button-toggle value="this_month">{{ 'COMMON.DATE_THIS_MONTH' | translate }}</mat-button-toggle>
+      }
+      @if (showLastMonthPreset) {
+        <mat-button-toggle value="last_month">{{ 'COMMON.DATE_LAST_MONTH' | translate }}</mat-button-toggle>
+      }
+      <mat-button-toggle value="custom">{{ 'COMMON.DATE_CUSTOM' | translate }}</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    @if (isCustom) {
+      <mat-form-field appearance="outline" class="w-full max-w-md dense-field !mb-0">
+        <mat-label>{{ 'COMMON.DATE_RANGE_LABEL' | translate }}</mat-label>
+        <mat-date-range-input [rangePicker]="rangePicker">
+          <input
+            matStartDate
+            formControlName="startDate"
+            [placeholder]="'COMMON.DATE_START' | translate"
+          />
+          <input
+            matEndDate
+            formControlName="endDate"
+            [placeholder]="'COMMON.DATE_END' | translate"
+          />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="rangePicker"></mat-datepicker-toggle>
+        <mat-date-range-picker #rangePicker></mat-date-range-picker>
+      </mat-form-field>
+    }
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (hintKey) {
+        <p class="text-xs m-0 flex-1 min-w-[200px] leading-relaxed" style="color: var(--text-muted);">
+          {{ hintKey | translate: (hintParams ?? {}) }}
+        </p>
+      }
+      @if (hasActiveRange) {
+        <button
+          mat-stroked-button
+          type="button"
+          class="!rounded-lg !text-xs shrink-0"
+          (click)="clearRange()"
+        >
+          <mat-icon class="!text-base mr-1">close</mat-icon>
+          {{ 'COMMON.DATE_CLEAR' | translate }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

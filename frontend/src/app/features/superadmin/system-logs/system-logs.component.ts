@@ -3,118 +3,183 @@ import { HttpClient } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 
+type ServiceKey = 'api' | 'database' | 'redis' | 'gpu' | 'metrics';
+
 interface ServiceStatus {
-  name: string;
+  key: ServiceKey;
   icon: string;
   status: 'online' | 'offline' | 'checking';
   detail: string;
 }
 
+const SVC_NAME_KEYS: Record<ServiceKey, string> = {
+  api: 'SYSTEM_LOGS.SVC_API',
+  database: 'SYSTEM_LOGS.SVC_DATABASE',
+  redis: 'SYSTEM_LOGS.SVC_REDIS',
+  gpu: 'SYSTEM_LOGS.SVC_GPU',
+  metrics: 'SYSTEM_LOGS.SVC_METRICS',
+};
+
 @Component({
   selector: 'app-system-logs',
   standalone: true,
-  imports: [MatIconModule, MatButtonModule, DatePipe],
+  imports: [MatIconModule, MatButtonModule, DatePipe, TranslateModule],
   template: `
     <div class="space-y-6">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 class="text-2xl font-bold" style="color: var(--text-primary);">System Health</h1>
-          <p class="text-sm mt-1" style="color: var(--text-muted);">Platform services status and monitoring</p>
+          <h1 class="text-2xl font-bold text-primary">{{ 'SYSTEM_LOGS.TITLE' | translate }}</h1>
+          <p class="text-sm mt-1 text-muted">{{ 'SYSTEM_LOGS.SUBTITLE' | translate }}</p>
         </div>
-        <button mat-stroked-button class="!rounded-xl !border-gray-700 !text-gray-400" (click)="refresh()">
-          <mat-icon class="mr-1 !text-lg">refresh</mat-icon> Refresh
+        <button mat-stroked-button class="btn-cyber-secondary" (click)="refresh()">
+          <mat-icon class="mr-1 !text-lg" aria-hidden="true">refresh</mat-icon>
+          {{ 'SYSTEM_LOGS.REFRESH' | translate }}
         </button>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        @for (svc of services(); track svc.name) {
+        @for (svc of services(); track svc.key) {
           <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
             <div class="flex items-center gap-3 mb-3">
-              <div class="w-10 h-10 rounded-lg flex items-center justify-center"
-                   [style.background]="svc.status === 'online' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'">
-                <mat-icon [style.color]="svc.status === 'online' ? 'var(--accent-green)' : 'var(--accent-red)'">{{ svc.icon }}</mat-icon>
+              <div
+                class="w-10 h-10 rounded-lg flex items-center justify-center"
+                [style.background]="svc.status === 'online' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'"
+              >
+                <mat-icon [style.color]="svc.status === 'online' ? 'var(--accent-green)' : 'var(--accent-red)'">{{
+                  svc.icon
+                }}</mat-icon>
               </div>
-              <div class="flex-1">
-                <p class="text-sm font-semibold" style="color: var(--text-primary);">{{ svc.name }}</p>
-                <p class="text-xs" style="color: var(--text-muted);">{{ svc.detail }}</p>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-primary">{{ nameKey(svc.key) | translate }}</p>
+                <p class="text-xs text-muted truncate">{{ svc.detail }}</p>
               </div>
-              <div class="w-2.5 h-2.5 rounded-full"
-                   [class]="svc.status === 'online' ? 'animate-pulse-glow' : ''"
-                   [style.background]="svc.status === 'online' ? 'var(--accent-green)' : svc.status === 'checking' ? 'var(--accent-orange)' : 'var(--accent-red)'"></div>
+              <div
+                class="w-2.5 h-2.5 rounded-full shrink-0"
+                [class]="svc.status === 'online' ? 'animate-pulse-glow' : ''"
+                [style.background]="
+                  svc.status === 'online'
+                    ? 'var(--accent-green)'
+                    : svc.status === 'checking'
+                      ? 'var(--accent-orange)'
+                      : 'var(--accent-red)'
+                "
+              ></div>
             </div>
           </div>
         }
       </div>
 
       @if (lastChecked()) {
-        <p class="text-xs text-center" style="color: var(--text-muted);">Last checked: {{ lastChecked() | date:'medium' }}</p>
+        <p class="text-xs text-center text-muted">
+          {{ 'SYSTEM_LOGS.LAST_CHECKED' | translate: { time: (lastChecked() | date: 'medium') } }}
+        </p>
       }
     </div>
   `,
 })
 export class SystemLogsComponent implements OnInit {
   private http = inject(HttpClient);
+  private translate = inject(TranslateService);
   services = signal<ServiceStatus[]>([]);
   lastChecked = signal<Date | null>(null);
 
-  ngOnInit(): void { this.refresh(); }
+  nameKey(key: ServiceKey): string {
+    return SVC_NAME_KEYS[key];
+  }
+
+  ngOnInit(): void {
+    this.refresh();
+  }
 
   refresh(): void {
     const base = environment.staticUrl;
+    const checking = this.translate.instant('SYSTEM_LOGS.CHECKING');
+    const unreachable = this.translate.instant('SYSTEM_LOGS.UNREACHABLE');
+    const unknown = this.translate.instant('SYSTEM_LOGS.UNKNOWN');
 
     this.services.set([
-      { name: 'API Server', icon: 'dns', status: 'checking', detail: 'Checking...' },
-      { name: 'Database', icon: 'storage', status: 'checking', detail: 'Checking...' },
-      { name: 'Redis', icon: 'memory', status: 'checking', detail: 'Checking...' },
-      { name: 'GPU', icon: 'developer_board', status: 'checking', detail: 'Checking...' },
-      { name: 'Metrics Endpoint', icon: 'analytics', status: 'checking', detail: 'Checking...' },
+      { key: 'api', icon: 'dns', status: 'checking', detail: checking },
+      { key: 'database', icon: 'storage', status: 'checking', detail: checking },
+      { key: 'redis', icon: 'memory', status: 'checking', detail: checking },
+      { key: 'gpu', icon: 'developer_board', status: 'checking', detail: checking },
+      { key: 'metrics', icon: 'analytics', status: 'checking', detail: checking },
     ]);
 
     this.http.get<any>(`${base}/health/detailed`).subscribe({
       next: (res) => {
-        this.updateService('API Server', 'online', `Overall: ${res.status} (${res.check_duration_ms}ms)`);
+        this.updateService(
+          'api',
+          'online',
+          this.translate.instant('SYSTEM_LOGS.OVERALL_STATUS', {
+            status: res.status,
+            ms: res.check_duration_ms,
+          }),
+        );
 
         const db = res.components?.database;
         if (db) {
-          this.updateService('Database', db.status === 'healthy' ? 'online' : 'offline',
-            db.response_time_ms ? `${db.response_time_ms}ms` : (db.message || db.error || db.status));
+          this.updateService(
+            'database',
+            db.status === 'healthy' ? 'online' : 'offline',
+            db.response_time_ms
+              ? `${db.response_time_ms}ms`
+              : db.message || db.error || db.status,
+          );
         }
 
         const redis = res.components?.redis;
         if (redis) {
-          this.updateService('Redis', redis.status === 'healthy' ? 'online' : 'offline',
-            redis.response_time_ms ? `${redis.response_time_ms}ms` : (redis.message || redis.error || redis.status));
+          this.updateService(
+            'redis',
+            redis.status === 'healthy' ? 'online' : 'offline',
+            redis.response_time_ms
+              ? `${redis.response_time_ms}ms`
+              : redis.message || redis.error || redis.status,
+          );
         }
 
         const gpu = res.components?.gpu;
         if (gpu) {
           const gpuOnline = gpu.status === 'available';
-          this.updateService('GPU', gpuOnline ? 'online' : 'offline',
-            gpuOnline ? `${gpu.device_name} (${gpu.device_count} device${gpu.device_count > 1 ? 's' : ''})` : gpu.status);
+          this.updateService(
+            'gpu',
+            gpuOnline ? 'online' : 'offline',
+            gpuOnline
+              ? this.translate.instant('SYSTEM_LOGS.GPU_DEVICES', {
+                  name: gpu.device_name,
+                  count: gpu.device_count,
+                })
+              : gpu.status,
+          );
         }
       },
       error: () => {
-        this.updateService('API Server', 'offline', 'Unreachable');
-        this.updateService('Database', 'offline', 'Unknown');
-        this.updateService('Redis', 'offline', 'Unknown');
-        this.updateService('GPU', 'offline', 'Unknown');
+        this.updateService('api', 'offline', unreachable);
+        this.updateService('database', 'offline', unknown);
+        this.updateService('redis', 'offline', unknown);
+        this.updateService('gpu', 'offline', unknown);
       },
     });
 
     this.http.get(`${base}/metrics`, { responseType: 'text' }).subscribe({
       next: (text) => {
-        const lines = text.split('\n').filter(l => l && !l.startsWith('#')).length;
-        this.updateService('Metrics Endpoint', 'online', `${lines} metric series`);
+        const lines = text.split('\n').filter((l) => l && !l.startsWith('#')).length;
+        this.updateService(
+          'metrics',
+          'online',
+          this.translate.instant('SYSTEM_LOGS.METRIC_SERIES', { count: lines }),
+        );
       },
-      error: () => this.updateService('Metrics Endpoint', 'offline', 'Unreachable'),
+      error: () => this.updateService('metrics', 'offline', unreachable),
     });
 
     this.lastChecked.set(new Date());
   }
 
-  private updateService(name: string, status: 'online' | 'offline', detail: string): void {
-    this.services.update(svcs => svcs.map(s => s.name === name ? { ...s, status, detail } : s));
+  private updateService(key: ServiceKey, status: 'online' | 'offline', detail: string): void {
+    this.services.update((svcs) => svcs.map((s) => (s.key === key ? { ...s, status, detail } : s)));
   }
 }

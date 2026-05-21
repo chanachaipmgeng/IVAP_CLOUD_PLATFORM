@@ -77,6 +77,41 @@ async def test_register_forbidden_for_non_superadmin(
 
 
 @pytest.mark.asyncio
+async def test_access_request_public(client: AsyncClient):
+    response = await client.post(
+        "/api/v1/auth/access-request",
+        json={
+            "email": "new.tenant@example.com",
+            "full_name": "Jane Doe",
+            "company_name": "Acme Security",
+            "phone": "+66123456789",
+            "message": "Need 10 cameras",
+        },
+    )
+    assert response.status_code == 202
+    assert "message" in response.json()
+
+
+@pytest.mark.asyncio
+async def test_forgot_password_public(client: AsyncClient, superadmin_user: User):
+    response = await client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": "superadmin@test.com"},
+    )
+    assert response.status_code == 202
+    assert "message" in response.json()
+
+
+@pytest.mark.asyncio
+async def test_forgot_password_unknown_email_still_202(client: AsyncClient):
+    response = await client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": "nobody@example.com"},
+    )
+    assert response.status_code == 202
+
+
+@pytest.mark.asyncio
 async def test_get_me(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
     response = await client.get("/api/v1/auth/me", headers=headers)

@@ -65,7 +65,7 @@ export interface FilterChip {
               @if (chip.removable !== false) {
                 <button
                   type="button"
-                  class="-mr-1 ml-1 rounded-full hover:bg-white/10 p-0.5"
+                  class="-mr-1 ml-1 rounded-full hover-row p-0.5"
                   (click)="remove.emit(chip.key)"
                   [attr.aria-label]="'FILTER.REMOVE' | translate"
                 >

@@ -16,19 +16,30 @@ import { LocationResponse } from '../../core/models';
   standalone: true,
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TranslateModule],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'LOCATIONS.TITLE' | translate }}</h2>
+    <h2 mat-dialog-title class="text-primary">
+      {{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'LOCATIONS.TITLE' | translate }}
+    </h2>
     <mat-dialog-content>
-      <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Name</label>
-        <mat-form-field appearance="outline"><input matInput formControlName="name" placeholder="Building A"></mat-form-field>
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Address</label>
-        <mat-form-field appearance="outline"><textarea matInput formControlName="address" rows="2"></textarea></mat-form-field>
+      <form [formGroup]="form" class="flex flex-col gap-2 mt-2">
+        <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-label>{{ 'LOCATIONS.FIELD_NAME' | translate }}</mat-label>
+          <input matInput formControlName="name" [placeholder]="'LOCATIONS.NAME_PLACEHOLDER' | translate" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-label>{{ 'LOCATIONS.FIELD_ADDRESS' | translate }}</mat-label>
+          <textarea matInput formControlName="address" rows="2"></textarea>
+        </mat-form-field>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <button mat-button mat-dialog-close type="button" class="text-muted">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button
+        mat-flat-button
+        type="button"
+        class="btn-cyber-primary"
+        (click)="save()"
+        [disabled]="form.invalid || saving()"
+      >
         {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>
     </mat-dialog-actions>

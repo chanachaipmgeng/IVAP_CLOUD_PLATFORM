@@ -52,7 +52,7 @@ export class Html5VideoSurfaceComponent {
   muted = input(false);
   preload = input<'none' | 'metadata' | 'auto'>('metadata');
   /** class บนแท็ก `<video>` */
-  videoClass = input('w-full max-h-72 object-contain bg-black');
+  videoClass = input('w-full max-h-72 object-contain bg-stream-stage');
 
   /**
    * auto: ใช้ hls.js เมื่อ URL ลงท้าย .m3u8 (และเบราว์เซอร์รองรับ)

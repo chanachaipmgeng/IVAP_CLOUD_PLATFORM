@@ -1,149 +1,166 @@
 <div class="max-w-5xl space-y-6">
   <div>
-    <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Company Settings</h1>
-    <p class="text-sm mt-1" style="color: var(--text-muted);">Configure notifications and AI detection parameters</p>
+    <h1 class="text-2xl font-bold text-primary">{{ 'SETTINGS.TITLE' | translate }}</h1>
+    <p class="text-sm mt-1 text-muted">{{ 'SETTINGS.SUBTITLE' | translate }}</p>
   </div>
 
   @if (settingsLoading()) {
-    <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
+    <mat-progress-bar mode="indeterminate" class="mb-4" />
   }
 
   <div class="rounded-xl cyber-border overflow-hidden" style="background: var(--bg-card);">
     <mat-tab-group>
-      <!-- Notifications Tab -->
       <mat-tab>
         <ng-template mat-tab-label>
           <div class="flex items-center gap-2">
-            <mat-icon style="font-size: 18px; width: 18px; height: 18px;">notifications</mat-icon>
-            <span>Notifications</span>
+            <mat-icon class="!text-lg">notifications</mat-icon>
+            <span>{{ 'SETTINGS.NOTIFICATIONS' | translate }}</span>
           </div>
         </ng-template>
         <div class="p-8">
           <form [formGroup]="notificationForm" (ngSubmit)="saveNotifications()" class="flex flex-col gap-5">
-            <div class="flex items-center justify-between p-4 rounded-xl" style="background: var(--bg-input); border: 1px solid var(--border-color);">
+            <div
+              class="flex items-center justify-between p-4 rounded-xl"
+              style="background: var(--bg-input); border: 1px solid var(--border-color);"
+            >
               <div>
-                <p class="text-sm font-medium" style="color: var(--text-primary);">Enable Notifications</p>
-                <p class="text-xs" style="color: var(--text-muted);">Receive alerts when events are detected</p>
+                <p class="text-sm font-medium text-primary">{{ 'SETTINGS.ENABLE_NOTIFICATIONS' | translate }}</p>
+                <p class="text-xs text-muted">{{ 'SETTINGS.ENABLE_NOTIFICATIONS_DESC' | translate }}</p>
               </div>
-              <mat-slide-toggle formControlName="notification_enabled"></mat-slide-toggle>
+              <mat-slide-toggle formControlName="notification_enabled" />
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">LINE Notify Token</label>
-              <mat-form-field appearance="outline" class="w-full">
-                <mat-icon matPrefix style="color: var(--accent-green);">chat</mat-icon>
-                <input matInput formControlName="line_notify_token" placeholder="Enter LINE token">
-              </mat-form-field>
-            </div>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'SETTINGS.LINE_TOKEN' | translate }}</mat-label>
+              <mat-icon matPrefix style="color: var(--accent-green);">chat</mat-icon>
+              <input matInput formControlName="line_notify_token" [placeholder]="'SETTINGS.LINE_PLACEHOLDER' | translate" />
+            </mat-form-field>
 
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">Webhook URL</label>
-              <mat-form-field appearance="outline" class="w-full">
-                <mat-icon matPrefix style="color: var(--accent-purple);">webhook</mat-icon>
-                <input matInput formControlName="webhook_url" placeholder="https://hooks.example.com/...">
-              </mat-form-field>
-            </div>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'SETTINGS.WEBHOOK_URL' | translate }}</mat-label>
+              <mat-icon matPrefix style="color: var(--accent-purple);">webhook</mat-icon>
+              <input matInput formControlName="webhook_url" [placeholder]="'SETTINGS.WEBHOOK_PLACEHOLDER' | translate" />
+            </mat-form-field>
 
-            <div class="flex items-center justify-between p-4 rounded-xl" style="background: var(--bg-input); border: 1px solid var(--border-color);">
+            <div
+              class="flex items-center justify-between p-4 rounded-xl"
+              style="background: var(--bg-input); border: 1px solid var(--border-color);"
+            >
               <div>
-                <p class="text-sm font-medium" style="color: var(--text-primary);">Email alerts (SMTP)</p>
-                <p class="text-xs" style="color: var(--text-muted);">
-                  ใช้ SMTP จากตัวแปรสภาพแวดล้อมของแพลตฟอร์ม (SMTP_HOST, SMTP_USER, …) — ระบุอีเมลผู้รับด้านล่าง
-                </p>
+                <p class="text-sm font-medium text-primary">{{ 'SETTINGS.EMAIL_ALERTS' | translate }}</p>
+                <p class="text-xs text-muted">{{ 'SETTINGS.EMAIL_ALERTS_DESC' | translate }}</p>
               </div>
-              <mat-slide-toggle formControlName="email_alerts_enabled"></mat-slide-toggle>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">Email recipients</label>
-              <mat-form-field appearance="outline" class="w-full">
-                <mat-icon matPrefix style="color: var(--accent-cyan);">mail</mat-icon>
-                <input matInput formControlName="email_recipients" placeholder="ops@company.com, security@company.com">
-              </mat-form-field>
+              <mat-slide-toggle formControlName="email_alerts_enabled" />
             </div>
 
-            <button mat-flat-button type="submit" class="!rounded-xl !h-11 self-start !px-6"
-                    style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
-              <mat-icon class="mr-1 !text-lg">save</mat-icon> Save Notifications
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'SETTINGS.EMAIL_RECIPIENTS' | translate }}</mat-label>
+              <mat-icon matPrefix style="color: var(--accent-cyan);">mail</mat-icon>
+              <input matInput formControlName="email_recipients" [placeholder]="'SETTINGS.EMAIL_PLACEHOLDER' | translate" />
+            </mat-form-field>
+
+            <button mat-flat-button type="submit" class="btn-cyber-primary self-start">
+              <mat-icon class="mr-1 !text-lg">save</mat-icon>
+              {{ 'SETTINGS.SAVE_NOTIFICATIONS' | translate }}
             </button>
 
             <div class="rounded-xl p-4 space-y-3" style="background: var(--bg-input); border: 1px solid var(--border-color);">
-              <p class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
-                Test channels
+              <p class="text-xs font-semibold uppercase tracking-wider m-0 text-secondary">
+                {{ 'SETTINGS.TEST_CHANNELS' | translate }}
               </p>
-              <p class="text-xs m-0" style="color: var(--text-muted);">
-                Sends a sample message using saved settings (save first if you changed tokens). Telegram / Discord use values in <code class="text-[10px]">notification_channels</code> via API merge.
-              </p>
+              <p class="text-xs m-0 text-muted">{{ 'SETTINGS.TEST_CHANNELS_HINT' | translate }}</p>
               <div class="flex flex-wrap gap-2 items-center">
                 @if (testNotifying()) {
                   <mat-spinner diameter="22" />
                 }
-                <button mat-stroked-button type="button" class="!rounded-lg"
-                        [disabled]="!!testNotifying()"
-                        (click)="testNotificationChannel('line')">Test LINE</button>
-                <button mat-stroked-button type="button" class="!rounded-lg"
-                        [disabled]="!!testNotifying()"
-                        (click)="testNotificationChannel('webhook')">Test Webhook</button>
-                <button mat-stroked-button type="button" class="!rounded-lg"
-                        [disabled]="!!testNotifying()"
-                        (click)="testNotificationChannel('email')">Test Email</button>
-                <button mat-stroked-button type="button" class="!rounded-lg"
-                        [disabled]="!!testNotifying()"
-                        (click)="testNotificationChannel('telegram')">Test Telegram</button>
-                <button mat-stroked-button type="button" class="!rounded-lg"
-                        [disabled]="!!testNotifying()"
-                        (click)="testNotificationChannel('discord')">Test Discord</button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="btn-cyber-secondary !rounded-lg"
+                  [disabled]="!!testNotifying()"
+                  (click)="testNotificationChannel('line')"
+                >
+                  {{ 'SETTINGS.TEST_LINE' | translate }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="btn-cyber-secondary !rounded-lg"
+                  [disabled]="!!testNotifying()"
+                  (click)="testNotificationChannel('webhook')"
+                >
+                  {{ 'SETTINGS.TEST_WEBHOOK' | translate }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="btn-cyber-secondary !rounded-lg"
+                  [disabled]="!!testNotifying()"
+                  (click)="testNotificationChannel('email')"
+                >
+                  {{ 'SETTINGS.TEST_EMAIL' | translate }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="btn-cyber-secondary !rounded-lg"
+                  [disabled]="!!testNotifying()"
+                  (click)="testNotificationChannel('telegram')"
+                >
+                  {{ 'SETTINGS.TEST_TELEGRAM' | translate }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="btn-cyber-secondary !rounded-lg"
+                  [disabled]="!!testNotifying()"
+                  (click)="testNotificationChannel('discord')"
+                >
+                  {{ 'SETTINGS.TEST_DISCORD' | translate }}
+                </button>
               </div>
             </div>
           </form>
         </div>
       </mat-tab>
 
-      <!-- AI Config Tab -->
       <mat-tab>
         <ng-template mat-tab-label>
           <div class="flex items-center gap-2">
-            <mat-icon style="font-size: 18px; width: 18px; height: 18px;">tune</mat-icon>
-            <span>AI Thresholds</span>
+            <mat-icon class="!text-lg">tune</mat-icon>
+            <span>{{ 'SETTINGS.AI_THRESHOLDS' | translate }}</span>
           </div>
         </ng-template>
         <div class="p-8">
           <form [formGroup]="aiConfigForm" (ngSubmit)="saveAIConfig()" class="flex flex-col gap-5">
             <div class="p-4 rounded-xl" style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.1);">
-              <p class="text-xs" style="color: var(--accent-cyan);">
+              <p class="text-xs m-0" style="color: var(--accent-cyan);">
                 <mat-icon class="!text-sm !w-4 !h-4 mr-1 align-middle">info</mat-icon>
                 {{ 'SETTINGS.FACE_THRESHOLD_HINT' | translate }}
               </p>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">Confidence Threshold</label>
-              <mat-form-field appearance="outline" class="w-full">
-                <input matInput type="number" formControlName="confidence_threshold" min="0" max="1" step="0.05">
-                <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">0.0 - 1.0</span>
-              </mat-form-field>
-            </div>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'SETTINGS.CONFIDENCE_THRESHOLD' | translate }}</mat-label>
+              <input matInput type="number" formControlName="confidence_threshold" min="0" max="1" step="0.05" />
+              <span matSuffix class="text-xs pr-2 text-muted">{{ 'SETTINGS.THRESHOLD_RANGE' | translate }}</span>
+            </mat-form-field>
 
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">NMS Threshold</label>
-              <mat-form-field appearance="outline" class="w-full">
-                <input matInput type="number" formControlName="nms_threshold" min="0" max="1" step="0.05">
-                <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">0.0 - 1.0</span>
-              </mat-form-field>
-            </div>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'SETTINGS.NMS_THRESHOLD' | translate }}</mat-label>
+              <input matInput type="number" formControlName="nms_threshold" min="0" max="1" step="0.05" />
+              <span matSuffix class="text-xs pr-2 text-muted">{{ 'SETTINGS.THRESHOLD_RANGE' | translate }}</span>
+            </mat-form-field>
 
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
-                {{ 'SETTINGS.FACE_THRESHOLD' | translate }}
-              </label>
-              <mat-form-field appearance="outline" class="w-full">
-                <input matInput type="number" formControlName="face_threshold" min="0" max="1" step="0.05">
-                <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">0.0 - 1.0</span>
-              </mat-form-field>
-            </div>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'SETTINGS.FACE_THRESHOLD' | translate }}</mat-label>
+              <input matInput type="number" formControlName="face_threshold" min="0" max="1" step="0.05" />
+              <span matSuffix class="text-xs pr-2 text-muted">{{ 'SETTINGS.THRESHOLD_RANGE' | translate }}</span>
+            </mat-form-field>
 
-            <button mat-flat-button type="submit" class="!rounded-xl !h-11 self-start !px-6"
-                    style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;">
-              <mat-icon class="mr-1 !text-lg">save</mat-icon> Save AI Config
+            <button mat-flat-button type="submit" class="btn-cyber-primary self-start">
+              <mat-icon class="mr-1 !text-lg">save</mat-icon>
+              {{ 'SETTINGS.SAVE_AI_CONFIG' | translate }}
             </button>
           </form>
         </div>
@@ -153,7 +170,7 @@
         <mat-tab>
           <ng-template mat-tab-label>
             <div class="flex items-center gap-2">
-              <mat-icon style="font-size: 18px; width: 18px; height: 18px;">memory</mat-icon>
+              <mat-icon class="!text-lg">memory</mat-icon>
               <span>{{ 'SETTINGS.WORKER_INFERENCE_TAB' | translate }}</span>
             </div>
           </ng-template>
@@ -167,48 +184,50 @@
         <mat-tab>
           <ng-template mat-tab-label>
             <div class="flex items-center gap-2">
-              <mat-icon style="font-size: 18px; width: 18px; height: 18px;">vpn_key</mat-icon>
-              <span>API Keys</span>
+              <mat-icon class="!text-lg">vpn_key</mat-icon>
+              <span>{{ 'SETTINGS.API_KEYS_TAB' | translate }}</span>
             </div>
           </ng-template>
           <div class="p-8 space-y-8">
             <div class="p-4 rounded-xl" style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.1);">
-              <p class="text-xs" style="color: var(--accent-cyan);">
+              <p class="text-xs m-0" style="color: var(--accent-cyan);">
                 <mat-icon class="!text-sm !w-4 !h-4 mr-1 align-middle">info</mat-icon>
-                Keys are scoped to your company. Store secrets safely; the full key is shown only once after creation.
+                {{ 'SETTINGS.API_KEYS_HINT' | translate }}
               </p>
             </div>
 
             <form [formGroup]="newKeyForm" (ngSubmit)="createApiKey()" class="flex flex-col gap-4 max-w-xl">
               <div class="flex flex-col sm:flex-row gap-3 sm:items-end">
-                <mat-form-field appearance="outline" class="flex-1 w-full">
-                  <mat-label>Key name</mat-label>
-                  <input matInput formControlName="name" placeholder="e.g. Production integration">
+                <mat-form-field appearance="outline" class="flex-1 w-full dense-field">
+                  <mat-label>{{ 'SETTINGS.KEY_NAME' | translate }}</mat-label>
+                  <input matInput formControlName="name" [placeholder]="'SETTINGS.KEY_NAME_PLACEHOLDER' | translate" />
                 </mat-form-field>
-                <mat-form-field appearance="outline" class="flex-1 w-full">
-                  <mat-label>Scopes (optional)</mat-label>
-                  <input matInput formControlName="scopesText" placeholder="read events, comma or space separated">
+                <mat-form-field appearance="outline" class="flex-1 w-full dense-field">
+                  <mat-label>{{ 'SETTINGS.SCOPES_OPTIONAL' | translate }}</mat-label>
+                  <input matInput formControlName="scopesText" [placeholder]="'SETTINGS.SCOPES_PLACEHOLDER' | translate" />
                 </mat-form-field>
-                <button mat-flat-button type="submit" class="!rounded-xl !h-14 shrink-0 !px-6"
-                        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+                <button mat-flat-button type="submit" class="btn-cyber-primary shrink-0 !min-h-14">
                   <mat-icon class="mr-1">add</mat-icon>
-                  Create
+                  {{ 'SETTINGS.CREATE_KEY' | translate }}
                 </button>
               </div>
             </form>
 
-            <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-input); border-color: var(--border-color);">
+            <div
+              class="rounded-xl overflow-hidden cyber-border"
+              style="background: var(--bg-input); border-color: var(--border-color);"
+            >
               <table mat-table [dataSource]="apiKeys()" class="w-full">
                 <ng-container matColumnDef="name">
-                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Name</th>
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'COMMON.NAME' | translate }}</th>
                   <td mat-cell *matCellDef="let k">{{ k.name }}</td>
                 </ng-container>
                 <ng-container matColumnDef="prefix">
-                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Prefix</th>
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'SETTINGS.COL_PREFIX' | translate }}</th>
                   <td mat-cell *matCellDef="let k" class="font-mono text-xs">{{ k.prefix }}…</td>
                 </ng-container>
                 <ng-container matColumnDef="scopes">
-                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Scopes</th>
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'SETTINGS.COL_SCOPES' | translate }}</th>
                   <td mat-cell *matCellDef="let k">
                     @if (k.scopes?.length) {
                       <mat-chip-set>
@@ -217,39 +236,45 @@
                         }
                       </mat-chip-set>
                     } @else {
-                      <span class="text-xs" style="color: var(--text-muted);">—</span>
+                      <span class="text-xs text-muted">—</span>
                     }
                   </td>
                 </ng-container>
                 <ng-container matColumnDef="last_used_at">
-                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Last used</th>
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'SETTINGS.COL_LAST_USED' | translate }}</th>
                   <td mat-cell *matCellDef="let k" class="text-xs whitespace-nowrap">
                     {{ k.last_used_at ? (k.last_used_at | date:'medium') : '—' }}
                   </td>
                 </ng-container>
                 <ng-container matColumnDef="created_at">
-                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">Created</th>
+                  <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'SETTINGS.COL_CREATED' | translate }}</th>
                   <td mat-cell *matCellDef="let k" class="text-xs whitespace-nowrap">{{ k.created_at | date:'medium' }}</td>
                 </ng-container>
                 <ng-container matColumnDef="actions">
                   <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase"></th>
                   <td mat-cell *matCellDef="let k">
                     @if (k.is_active) {
-                      <button mat-icon-button color="warn" type="button" (click)="revokeApiKey(k)" matTooltip="Revoke">
+                      <button
+                        mat-icon-button
+                        color="warn"
+                        type="button"
+                        (click)="revokeApiKey(k)"
+                        [matTooltip]="'SETTINGS.REVOKE_TOOLTIP' | translate"
+                      >
                         <mat-icon>block</mat-icon>
                       </button>
                     } @else {
-                      <span class="text-xs" style="color: var(--text-muted);">Revoked</span>
+                      <span class="text-xs text-muted">{{ 'SETTINGS.REVOKED' | translate }}</span>
                     }
                   </td>
                 </ng-container>
                 <tr mat-header-row *matHeaderRowDef="apiKeyColumns"></tr>
-                <tr mat-row *matRowDef="let row; columns: apiKeyColumns;"></tr>
+                <tr mat-row *matRowDef="let row; columns: apiKeyColumns"></tr>
               </table>
               @if (apiKeysLoading()) {
-                <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+                <mat-progress-bar mode="indeterminate" />
               } @else if (!apiKeys().length) {
-                <p class="text-xs text-center py-6" style="color: var(--text-muted);">No API keys yet</p>
+                <p class="text-xs text-center py-6 text-muted">{{ 'SETTINGS.NO_API_KEYS' | translate }}</p>
               }
             </div>
           </div>

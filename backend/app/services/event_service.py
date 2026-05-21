@@ -1,14 +1,24 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import func, or_, select, not_, update
+from sqlalchemy import delete, func, not_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
 
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.event import Event
+from app.models.event_feedback import EventFeedback
 from app.models.user import User
-from app.models.vision import VideoRecording
-from app.schemas.event_schema import EventCreate
+from app.models.vision import AIModel, Camera, Pipeline, VideoRecording
+from app.schemas.event_schema import EventCreate, EventResponse, EventSummaryCounts
+from app.utils.event_media import clip_disk_path, remove_media_file, snapshot_disk_path
+from app.utils.snapshot_thumbnails import (
+    thumbnail_disk_path_for_snapshot,
+    thumbnail_url_for_snapshot,
+)
+
+MAX_BULK_DELETE_IDS = 500
+_FILTER_DELETE_BATCH = 500
 
 
 async def create_event(db: AsyncSession, data: EventCreate) -> Event:
@@ -123,6 +133,40 @@ async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> 
     return events
 
 
+def _pipeline_label(camera_name: str | None, model_name: str | None) -> str:
+    cam = (camera_name or "").strip() or "Camera"
+    mod = (model_name or "").strip() or "Model"
+    return f"{cam} → {mod}"
+
+
+def event_to_response(
+    event: Event,
+    *,
+    camera_name: str | None = None,
+    model_name: str | None = None,
+    handled_by_name: str | None = None,
+) -> EventResponse:
+    return EventResponse(
+        id=event.id,
+        pipeline_id=event.pipeline_id,
+        camera_id=event.camera_id,
+        company_id=event.company_id,
+        event_type=event.event_type,
+        payload=event.payload,
+        snapshot_url=event.snapshot_url,
+        clip_url=event.clip_url,
+        confidence=event.confidence,
+        status=event.status,
+        handled_by=event.handled_by,
+        handled_at=event.handled_at,
+        created_at=event.created_at,
+        camera_name=camera_name,
+        pipeline_label=_pipeline_label(camera_name, model_name),
+        handled_by_name=handled_by_name,
+        snapshot_thumbnail_url=thumbnail_url_for_snapshot(event.snapshot_url),
+    )
+
+
 async def get_event(db: AsyncSession, event_id: UUID, company_id: UUID | None) -> Event:
     stmt = select(Event).where(Event.id == event_id)
     if company_id is not None:
@@ -134,20 +178,122 @@ async def get_event(db: AsyncSession, event_id: UUID, company_id: UUID | None) -
     return event
 
 
+async def get_event_response(
+    db: AsyncSession, event_id: UUID, company_id: UUID | None
+) -> EventResponse:
+    stmt = (
+        select(
+            Event,
+            Camera.name.label("camera_name"),
+            AIModel.name.label("model_name"),
+            User.full_name.label("handled_by_name"),
+        )
+        .join(Pipeline, Event.pipeline_id == Pipeline.id)
+        .join(AIModel, Pipeline.model_id == AIModel.id)
+        .outerjoin(Camera, Event.camera_id == Camera.id)
+        .outerjoin(User, Event.handled_by == User.id)
+        .where(Event.id == event_id)
+    )
+    if company_id is not None:
+        stmt = stmt.where(Event.company_id == company_id)
+    row = (await db.execute(stmt)).one_or_none()
+    if row is None:
+        raise NotFoundException(detail="Event not found")
+    ev, cam_name, mdl_name, handler_name = row
+    return event_to_response(
+        ev,
+        camera_name=cam_name,
+        model_name=mdl_name,
+        handled_by_name=handler_name,
+    )
+
+
 async def handle_event(
     db: AsyncSession,
     event_id: UUID,
     company_id: UUID | None,
     status: str,
     user: User,
-) -> Event:
+) -> EventResponse:
     event = await get_event(db, event_id, company_id)
     event.status = status
     event.handled_by = user.id
     event.handled_at = datetime.now(timezone.utc)
     await db.flush()
     await db.refresh(event)
-    return event
+    return await get_event_response(db, event_id, company_id)
+
+
+def _apply_event_list_filters(
+    query: Select,
+    *,
+    company_id: UUID | None,
+    pipeline_id: UUID | None = None,
+    camera_id: UUID | None = None,
+    event_type: str | None = None,
+    status: str | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    q: str | None = None,
+) -> Select:
+    if company_id is not None:
+        query = query.where(Event.company_id == company_id)
+    query = query.where(not_(Event.event_type.startswith("PIPELINE_")))
+    if camera_id:
+        query = query.where(Event.camera_id == camera_id)
+    if pipeline_id:
+        query = query.where(Event.pipeline_id == pipeline_id)
+    if event_type:
+        query = query.where(Event.event_type == event_type)
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        query = query.where(or_(Event.event_type.ilike(term), Event.payload_text.ilike(term)))
+    if status:
+        query = query.where(Event.status == status)
+    if start_date:
+        query = query.where(Event.created_at >= start_date)
+    if end_date:
+        query = query.where(Event.created_at <= end_date)
+    return query
+
+
+async def events_status_summary(
+    db: AsyncSession,
+    company_id: UUID | None,
+    pipeline_id: UUID | None = None,
+    camera_id: UUID | None = None,
+    event_type: str | None = None,
+    status: str | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    q: str | None = None,
+) -> EventSummaryCounts:
+    """Count by status for current filters (ignores pagination)."""
+    base = _apply_event_list_filters(
+        select(Event.status, func.count()).select_from(Event),
+        company_id=company_id,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+        event_type=event_type,
+        status=status,
+        start_date=start_date,
+        end_date=end_date,
+        q=q,
+    )
+    rows = await db.execute(base.group_by(Event.status))
+    counts = {str(st): int(n) for st, n in rows.all()}
+    pending = counts.get("pending", 0)
+    handled = counts.get("handled", 0)
+    dismissed = counts.get("dismissed", 0)
+    total = pending + handled + dismissed + sum(
+        v for k, v in counts.items() if k not in ("pending", "handled", "dismissed")
+    )
+    return EventSummaryCounts(
+        total=total,
+        pending=pending,
+        handled=handled,
+        dismissed=dismissed,
+    )
 
 
 async def list_events(
@@ -162,50 +308,174 @@ async def list_events(
     q: str | None = None,
     skip: int = 0,
     limit: int = 50,
-) -> tuple[list[Event], int]:
-    query = select(Event)
-    count_query = select(func.count()).select_from(Event)
+) -> tuple[list[EventResponse], int, EventSummaryCounts]:
+    filter_kwargs = dict(
+        company_id=company_id,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+        event_type=event_type,
+        status=status,
+        start_date=start_date,
+        end_date=end_date,
+        q=q,
+    )
+    summary = await events_status_summary(db, **filter_kwargs)
 
-    if company_id is not None:
-        query = query.where(Event.company_id == company_id)
-        count_query = count_query.where(Event.company_id == company_id)
+    query = _apply_event_list_filters(
+        select(
+            Event,
+            Camera.name.label("camera_name"),
+            AIModel.name.label("model_name"),
+            User.full_name.label("handled_by_name"),
+        )
+        .join(Pipeline, Event.pipeline_id == Pipeline.id)
+        .join(AIModel, Pipeline.model_id == AIModel.id)
+        .outerjoin(Camera, Event.camera_id == Camera.id)
+        .outerjoin(User, Event.handled_by == User.id),
+        **filter_kwargs,
+    )
+    count_query = _apply_event_list_filters(
+        select(func.count()).select_from(Event),
+        **filter_kwargs,
+    )
 
-    # ซ่อนสถานะไปป์ไลน์จาก UI (แถวเก่าที่เคยถูกบันทึกก่อนมีกฎนี้)
-    query = query.where(not_(Event.event_type.startswith("PIPELINE_")))
-    count_query = count_query.where(not_(Event.event_type.startswith("PIPELINE_")))
-
-    if camera_id:
-        query = query.where(Event.camera_id == camera_id)
-        count_query = count_query.where(Event.camera_id == camera_id)
-    if pipeline_id:
-        query = query.where(Event.pipeline_id == pipeline_id)
-        count_query = count_query.where(Event.pipeline_id == pipeline_id)
-    if event_type:
-        query = query.where(Event.event_type == event_type)
-        count_query = count_query.where(Event.event_type == event_type)
-    if q and q.strip():
-        term = f"%{q.strip()}%"
-        kw = or_(Event.event_type.ilike(term), Event.payload_text.ilike(term))
-        query = query.where(kw)
-        count_query = count_query.where(kw)
-    if status:
-        query = query.where(Event.status == status)
-        count_query = count_query.where(Event.status == status)
-    if start_date:
-        query = query.where(Event.created_at >= start_date)
-        count_query = count_query.where(Event.created_at >= start_date)
-    if end_date:
-        query = query.where(Event.created_at <= end_date)
-        count_query = count_query.where(Event.created_at <= end_date)
-
-    count_result = await db.execute(count_query)
-    total = count_result.scalar_one()
+    total = (await db.execute(count_query)).scalar_one()
 
     result = await db.execute(
         query.order_by(Event.created_at.desc()).offset(skip).limit(limit)
     )
-    events = list(result.scalars().all())
-    return events, total
+    items = [
+        event_to_response(
+            ev,
+            camera_name=cam_name,
+            model_name=mdl_name,
+            handled_by_name=handler_name,
+        )
+        for ev, cam_name, mdl_name, handler_name in result.all()
+    ]
+    return items, total, summary
+
+
+async def _delete_events_batch(
+    db: AsyncSession,
+    events: list[Event],
+    *,
+    company_id: UUID | None,
+    delete_media: bool,
+) -> tuple[int, int]:
+    if not events:
+        return 0, 0
+
+    ids = [e.id for e in events]
+    clip_urls = {e.clip_url for e in events if e.clip_url}
+
+    fb_stmt = delete(EventFeedback).where(EventFeedback.event_id.in_(ids))
+    if company_id is not None:
+        fb_stmt = fb_stmt.where(EventFeedback.company_id == company_id)
+    await db.execute(fb_stmt)
+
+    if clip_urls:
+        rec_stmt = delete(VideoRecording).where(VideoRecording.file_path.in_(clip_urls))
+        if company_id is not None:
+            rec_stmt = rec_stmt.where(VideoRecording.company_id == company_id)
+        rec_stmt = rec_stmt.where(VideoRecording.recording_type == "event")
+        await db.execute(rec_stmt)
+
+    ev_stmt = delete(Event).where(Event.id.in_(ids))
+    if company_id is not None:
+        ev_stmt = ev_stmt.where(Event.company_id == company_id)
+    result = await db.execute(ev_stmt)
+    deleted = int(result.rowcount or 0)
+
+    media_removed = 0
+    if delete_media:
+        seen_paths: set[str] = set()
+        for ev in events:
+            paths = (
+                snapshot_disk_path(ev.snapshot_url),
+                thumbnail_disk_path_for_snapshot(ev.snapshot_url),
+                clip_disk_path(ev.clip_url),
+            )
+            for disk in paths:
+                if disk and disk not in seen_paths:
+                    seen_paths.add(disk)
+                    if remove_media_file(disk):
+                        media_removed += 1
+
+    await db.flush()
+    return deleted, media_removed
+
+
+async def bulk_delete_events(
+    db: AsyncSession,
+    company_id: UUID | None,
+    *,
+    event_ids: list[UUID] | None = None,
+    pipeline_id: UUID | None = None,
+    camera_id: UUID | None = None,
+    event_type: str | None = None,
+    status: str | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    q: str | None = None,
+    delete_media: bool = True,
+) -> tuple[int, int]:
+    """Delete events (+ feedback, event clips in playback index, media files)."""
+    total_deleted = 0
+    total_media = 0
+
+    if event_ids:
+        if len(event_ids) > MAX_BULK_DELETE_IDS:
+            raise BadRequestException(
+                detail=f"At most {MAX_BULK_DELETE_IDS} event_ids per request",
+            )
+        stmt = select(Event).where(Event.id.in_(event_ids))
+        if company_id is not None:
+            stmt = stmt.where(Event.company_id == company_id)
+        stmt = stmt.where(not_(Event.event_type.startswith("PIPELINE_")))
+        result = await db.execute(stmt)
+        rows = list(result.scalars().all())
+        if len(rows) != len(set(event_ids)):
+            raise BadRequestException(detail="One or more events were not found for this tenant")
+        d, m = await _delete_events_batch(
+            db, rows, company_id=company_id, delete_media=delete_media
+        )
+        await db.commit()
+        return d, m
+
+    if start_date is None and end_date is None:
+        raise BadRequestException(
+            detail="Provide event_ids or a start_date/end_date range for filter-based delete",
+        )
+
+    while True:
+        query = _apply_event_list_filters(
+            select(Event),
+            company_id=company_id,
+            pipeline_id=pipeline_id,
+            camera_id=camera_id,
+            event_type=event_type,
+            status=status,
+            start_date=start_date,
+            end_date=end_date,
+            q=q,
+        )
+        result = await db.execute(
+            query.order_by(Event.created_at.asc()).limit(_FILTER_DELETE_BATCH)
+        )
+        batch = list(result.scalars().all())
+        if not batch:
+            break
+        d, m = await _delete_events_batch(
+            db, batch, company_id=company_id, delete_media=delete_media
+        )
+        total_deleted += d
+        total_media += m
+        await db.commit()
+        if len(batch) < _FILTER_DELETE_BATCH:
+            break
+
+    return total_deleted, total_media
 
 
 async def count_pending_events(db: AsyncSession, company_id: UUID | None) -> int:

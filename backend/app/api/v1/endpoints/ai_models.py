@@ -8,6 +8,7 @@ from app.core.dependencies import DBSession, RedisClient, require_role, resolve_
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.user import User
 from app.schemas.vision_schema import (
+    AIModelListItemResponse,
     AIModelResponse,
     AIModelRollbackRequest,
     AIModelStatsResponse,
@@ -20,22 +21,27 @@ from app.schemas.model_evaluation_schema import (
     EvaluationListResponse,
     EvaluationResponse,
 )
-from app.services import ai_model_stats_service, camera_service, model_evaluation_service, superadmin_service
+from app.services import (
+    ai_model_list_service,
+    ai_model_stats_service,
+    camera_service,
+    model_evaluation_service,
+    superadmin_service,
+)
 
 router = APIRouter(prefix="/ai-models", tags=["AI Models"])
 
 _MAX_WEIGHT_UPLOAD_BYTES = 512 * 1024 * 1024
 
 
-@router.get("", response_model=list[AIModelResponse])
+@router.get("", response_model=list[AIModelListItemResponse])
 async def list_company_ai_models(
     db: DBSession,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     cid = _resolve_company_id(current_user, company_id)
-    models = await camera_service.list_ai_models(db, cid)
-    return models
+    return await ai_model_list_service.list_ai_models_for_api(db, cid)
 
 
 @router.post("/upload-weight", response_model=AIModelUploadWeightResponse)

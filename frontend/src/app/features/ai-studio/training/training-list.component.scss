@@ -1,0 +1,50 @@
+.training-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  overflow: hidden;
+}
+
+.training-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.4s ease;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+}
+
+.training-progress-fill.is-running {
+  background: linear-gradient(
+    90deg,
+    var(--accent-cyan),
+    var(--accent-purple),
+    var(--accent-cyan)
+  );
+  background-size: 200% 100%;
+  animation: training-progress-shimmer 2s linear infinite;
+}
+
+@keyframes training-progress-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.training-job-card {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+.training-job-card:hover {
+  border-color: rgba(6, 182, 212, 0.35);
+  box-shadow: 0 0 24px rgba(6, 182, 212, 0.08);
+}
+
+.training-job-card.is-active {
+  border-color: rgba(6, 182, 212, 0.45);
+  box-shadow: 0 0 28px rgba(6, 182, 212, 0.12);
+}

@@ -1,5 +1,15 @@
 # AGENTS.md
 
+## Agent Skills (auto-load)
+
+Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at task start** — the user does not need to type `/skill-name`. Routing table: `.cursor/rules/agent-skills.mdc` (always applied).
+
+| Skill | Path |
+|-------|------|
+| Full-stack (API + worker + Angular) | `.cursor/skills/ivap-full-stack/SKILL.md` |
+| Enterprise conventions (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
+| GPU training failures / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
+
 ## Cursor Cloud specific instructions
 
 ### Services overview
@@ -41,4 +51,4 @@
 - The frontend uses `npm` (not pnpm/yarn) — confirmed by `package-lock.json` and `packageManager` field.
 - Angular 21 uses Zoneless + Signals — all components are standalone with lazy-loaded routes.
 - TailwindCSS v4 is configured via `.postcssrc.json` (PostCSS plugin), not a `tailwind.config.js` file.
-- The frontend dev server (Vite-based via `@angular/build`) serves on port 4200 but does NOT proxy `/api/*` to the backend automatically in dev mode — when testing the full UI flow, both backend (:8000) and frontend (:4200) must run, and the frontend `environment.ts` uses `http://localhost:8000` as the API base URL.
+- Dev frontend (`ng serve`) ใช้ `environment.ts` กับ **`apiUrl: '/api/v1'`** และ **`proxy.conf.json`** (โปร็กซี `/api`, `/snapshots`, `/clips` ไป backend) — รัน API ที่ :8000 คู่กับ :4200; ถ้าไม่ใช้ proxy ให้ตั้ง `apiUrl` ชี้ backend โดยตรงและตั้ง `CORS_ORIGINS` ให้ครบ

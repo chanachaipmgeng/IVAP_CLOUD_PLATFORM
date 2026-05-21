@@ -3,7 +3,15 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { Token, UserCreate, UserLogin, UserResponse } from '../models';
+import {
+  AccessRequest,
+  AuthPublicMessage,
+  ForgotPasswordRequest,
+  Token,
+  UserCreate,
+  UserLogin,
+  UserResponse,
+} from '../models';
 import { TokenService } from './token.service';
 import { FeatureFlagsService } from './feature-flags.service';
 import { WebSocketService } from './websocket.service';
@@ -25,6 +33,14 @@ export class AuthService {
 
   register(data: UserCreate): Observable<UserResponse> {
     return this.http.post<UserResponse>(`${this.baseUrl}/register`, data);
+  }
+
+  requestAccess(data: AccessRequest): Observable<AuthPublicMessage> {
+    return this.http.post<AuthPublicMessage>(`${this.baseUrl}/access-request`, data);
+  }
+
+  forgotPassword(data: ForgotPasswordRequest): Observable<AuthPublicMessage> {
+    return this.http.post<AuthPublicMessage>(`${this.baseUrl}/forgot-password`, data);
   }
 
   getMe(): Observable<UserResponse> {

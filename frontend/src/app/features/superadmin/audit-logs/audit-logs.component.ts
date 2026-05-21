@@ -19,6 +19,8 @@ import {
   DataTableToolbarComponent,
   DataTableColumn,
 } from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-audit-logs',
@@ -36,6 +38,8 @@ import {
     TranslateModule,
     SideDrawerComponent,
     DataTableToolbarComponent,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './audit-logs.component.html',
 })

@@ -5,8 +5,10 @@ import { environment } from '../../../environments/environment';
 import {
   AnnotationResponse, AnnotationUpdateRequest, AutoLabelJobResponse,
   DatasetCreate, DatasetResponse, DatasetDetailResponse, DatasetStatsResponse,
+  DatasetVersionResponse,
   SaveToDatasetRequest, SaveToDatasetResponse,
-  TrainingJobCreate, TrainingJobResponse, PlaygroundResult,
+  TrainingJobCreate, TrainingJobResponse, TrainingRunArtifactsResponse, PlaygroundResult,
+  PlaygroundStatus, PlaygroundHistoryResponse, PlaygroundModelPreview,
 } from '../models';
 
 @Injectable({ providedIn: 'root' })
@@ -20,11 +22,13 @@ export class AIStudioService {
     algorithmCode = 'yolov8',
     confidence = 0.5,
     modelPath?: string | null,
+    sourceKind: 'image' | 'webcam' = 'image',
   ): Observable<PlaygroundResult> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('algorithm_code', algorithmCode);
     formData.append('confidence', confidence.toString());
+    formData.append('source_kind', sourceKind);
     if (modelPath) {
       formData.append('model_path', modelPath);
     }
@@ -48,6 +52,30 @@ export class AIStudioService {
     return this.http.post<PlaygroundResult>(`${this.baseUrl}/playground/video`, formData);
   }
 
+  getPlaygroundStatus(): Observable<PlaygroundStatus> {
+    return this.http.get<PlaygroundStatus>(`${this.baseUrl}/playground/status`);
+  }
+
+  getPlaygroundHistory(limit = 15): Observable<PlaygroundHistoryResponse> {
+    const params = new HttpParams().set('limit', String(limit));
+    return this.http.get<PlaygroundHistoryResponse>(`${this.baseUrl}/playground/history`, {
+      params,
+    });
+  }
+
+  getPlaygroundModelPreview(
+    algorithmCode: string,
+    modelPath?: string | null,
+  ): Observable<PlaygroundModelPreview> {
+    let params = new HttpParams().set('algorithm_code', algorithmCode);
+    if (modelPath) {
+      params = params.set('model_path', modelPath);
+    }
+    return this.http.get<PlaygroundModelPreview>(`${this.baseUrl}/playground/model-preview`, {
+      params,
+    });
+  }
+
   // Datasets
   createDataset(data: DatasetCreate): Observable<DatasetResponse> {
     return this.http.post<DatasetResponse>(`${this.baseUrl}/datasets`, data);
@@ -59,6 +87,12 @@ export class AIStudioService {
 
   getDataset(id: string): Observable<DatasetDetailResponse> {
     return this.http.get<DatasetDetailResponse>(`${this.baseUrl}/datasets/${id}`);
+  }
+
+  listDatasetVersions(datasetId: string): Observable<DatasetVersionResponse[]> {
+    return this.http.get<DatasetVersionResponse[]>(
+      `${this.baseUrl}/datasets/${datasetId}/versions`,
+    );
   }
 
   uploadImages(datasetId: string, files: File[]): Observable<{ uploaded: number }> {
@@ -103,6 +137,23 @@ export class AIStudioService {
   /** Resume failed training from Ultralytics ``last.pt`` (same job id). */
   resumeTrainingJob(id: string): Observable<TrainingJobResponse> {
     return this.http.post<TrainingJobResponse>(`${this.baseUrl}/train/${id}/resume`, {});
+  }
+
+  getTrainingRunArtifacts(jobId: string): Observable<TrainingRunArtifactsResponse> {
+    return this.http.get<TrainingRunArtifactsResponse>(
+      `${this.baseUrl}/train/${jobId}/run-artifacts`,
+    );
+  }
+
+  /** Authenticated download (JWT via interceptor) — use with blob URLs for ``<img>``. */
+  fetchTrainingArtifactBlob(jobId: string, filename: string) {
+    return this.http.get(`${this.baseUrl}/train/${jobId}/artifacts/${encodeURIComponent(filename)}`, {
+      responseType: 'blob',
+    });
+  }
+
+  trainingArtifactDownloadUrl(jobId: string, filename: string): string {
+    return `${this.baseUrl}/train/${jobId}/artifacts/${encodeURIComponent(filename)}`;
   }
 
   // ── Phase 2.1: Annotation editor ───────────────────────────────────────

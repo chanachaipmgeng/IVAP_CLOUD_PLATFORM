@@ -1,0 +1,43 @@
+.playground-dropzone {
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.playground-dropzone:hover {
+  border-color: rgba(6, 182, 212, 0.45);
+  background: rgba(6, 182, 212, 0.04);
+}
+
+.playground-dropzone.has-preview {
+  border-style: solid;
+  border-color: rgba(6, 182, 212, 0.25);
+}
+
+.detection-row {
+  transition: background 0.15s ease;
+}
+
+.detection-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.compare-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .compare-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+.history-row {
+  transition: background 0.15s ease;
+}
+
+.history-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}

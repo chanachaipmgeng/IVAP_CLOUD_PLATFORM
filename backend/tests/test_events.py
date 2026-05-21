@@ -90,3 +90,155 @@ async def test_list_events_keyword_q(
     r_payload = await client.get("/api/v1/events", headers=headers, params={"q": "golden_ticket"})
     assert r_payload.status_code == 200
     assert r_payload.json()["total"] == 1
+
+
+@pytest.mark.asyncio
+async def test_list_events_enriched_fields(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    snap_dir = tmp_path / "snapshots"
+    snap_dir.mkdir()
+    monkeypatch.setenv("SNAPSHOTS_DIR", str(snap_dir))
+
+    snap_name = "gate_ev.jpg"
+    (snap_dir / snap_name).write_bytes(b"jpeg")
+    (snap_dir / "gate_ev_thumb.jpg").write_bytes(b"thumb")
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Main Gate",
+        stream_url="rtsp://192.168.0.1/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Smoke YOLO",
+        model_type="yolo",
+        file_path="y.pt",
+        version="1.0",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config={"target_fps": 5},
+        status="stopped",
+        is_active=False,
+    )
+    ev = Event(
+        pipeline_id=pipe.id,
+        camera_id=cam.id,
+        company_id=test_company.id,
+        event_type="smoke_alarm",
+        payload={"detections": [{"label": "smoke"}]},
+        snapshot_url=f"/snapshots/{snap_name}",
+        status="pending",
+    )
+    db_session.add(cam)
+    db_session.add(mdl)
+    db_session.add(pipe)
+    db_session.add(ev)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.get("/api/v1/events", headers=headers)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["summary"]["total"] >= 1
+    assert body["summary"]["pending"] >= 1
+    item = body["items"][0]
+    assert item["camera_name"] == "Main Gate"
+    assert "Main Gate" in item["pipeline_label"]
+    assert "Smoke YOLO" in item["pipeline_label"]
+    assert item["snapshot_thumbnail_url"] == f"/snapshots/gate_ev_thumb.jpg"
+
+
+@pytest.mark.asyncio
+async def test_bulk_delete_events_by_ids(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import os
+
+    snap_dir = tmp_path / "snapshots"
+    clip_dir = tmp_path / "clips"
+    snap_dir.mkdir()
+    clip_dir.mkdir()
+    monkeypatch.setenv("SNAPSHOTS_DIR", str(snap_dir))
+    monkeypatch.setenv("CLIPS_DIR", str(clip_dir))
+
+    snap_name = "ev_snap.jpg"
+    clip_name = "ev_clip.mp4"
+    (snap_dir / snap_name).write_bytes(b"jpeg")
+    (clip_dir / clip_name).write_bytes(b"mp4")
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Gate",
+        stream_url="rtsp://192.168.0.1/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Yolo",
+        model_type="yolo",
+        file_path="y.pt",
+        version="1.0",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config={"target_fps": 5},
+        status="stopped",
+        is_active=False,
+    )
+    ev = Event(
+        id=uuid4(),
+        pipeline_id=pipe.id,
+        camera_id=cam.id,
+        company_id=test_company.id,
+        event_type="smoke_alarm",
+        payload={"x": 1},
+        status="pending",
+        snapshot_url=f"/snapshots/{snap_name}",
+        clip_url=f"/clips/{clip_name}",
+    )
+    db_session.add(cam)
+    db_session.add(mdl)
+    db_session.add(pipe)
+    db_session.add(ev)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.post(
+        "/api/v1/events/bulk-delete",
+        headers=headers,
+        json={"event_ids": [str(ev.id)], "delete_media": True},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["deleted"] == 1
+    assert body["media_files_removed"] >= 1
+    assert not os.path.isfile(snap_dir / snap_name)
+    assert not os.path.isfile(clip_dir / clip_name)
+
+    r_list = await client.get("/api/v1/events", headers=headers)
+    assert r_list.json()["total"] == 0
