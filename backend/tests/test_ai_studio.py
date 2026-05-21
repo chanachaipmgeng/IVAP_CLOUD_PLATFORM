@@ -308,6 +308,92 @@ async def test_upload_yolo_zip_requires_zip_extension(
     assert response.status_code == 400
 
 
+@pytest.mark.asyncio
+async def test_promote_training_job_creates_model_evaluation(
+    client: AsyncClient,
+    company_admin_user: User,
+    db_session: AsyncSession,
+    test_company: Company,
+):
+    ds = await _create_dataset(db_session, test_company)
+    job_id = uuid4()
+    job = TrainingJob(
+        id=job_id,
+        company_id=test_company.id,
+        dataset_id=ds.id,
+        dataset_name_snapshot=ds.name,
+        base_model="yolov8n.pt",
+        status="completed",
+        progress=100,
+        result_model_path=f"/app/models_store/custom_{job_id.hex[:8]}.pt",
+        metrics={
+            "metrics/precision(B)": 0.82,
+            "metrics/recall(B)": 0.71,
+            "metrics/mAP50(B)": 0.79,
+            "metrics/mAP50-95(B)": 0.54,
+            "__per_class__": {
+                "Fire": {"AP50": 0.8, "precision": 0.81, "recall": 0.7},
+                "Smoke": {"AP50": 0.75, "precision": 0.78, "recall": 0.65},
+            },
+            "__confusion_matrix__": [[10, 1], [2, 20]],
+            "__class_names__": ["Fire", "Smoke"],
+        },
+    )
+    db_session.add(job)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        f"/api/v1/ai-studio/train/{job_id}/promote",
+        headers=headers,
+        json={"name": "Promoted Fire Smoke", "model_type": "yolov8"},
+    )
+    assert response.status_code == 201
+    model_id = response.json()["id"]
+    assert response.json()["config"]["metrics"]["metrics/mAP50(B)"] == 0.79
+    assert response.json()["config"]["promoted_evaluation_id"]
+
+    eval_id = response.json()["config"]["promoted_evaluation_id"]
+    eval_resp = await client.get(
+        f"/api/v1/ai-models/evaluations/{eval_id}",
+        headers=headers,
+    )
+    assert eval_resp.status_code == 200
+    body = eval_resp.json()
+    assert body["status"] == "completed"
+    assert body["training_job_id"] == str(job_id)
+    assert body["dataset_id"] == str(ds.id)
+    assert body["metrics"]["metrics/precision(B)"] == 0.82
+    assert body["per_class"]["Fire"]["AP50"] == 0.8
+    assert body["confusion_matrix"] == [[10, 1], [2, 20]]
+    assert body["class_names"] == ["Fire", "Smoke"]
+
+    evals = await client.get(
+        f"/api/v1/ai-models/{model_id}/evaluations",
+        headers=headers,
+    )
+    assert evals.status_code == 200
+    assert evals.json()["total"] == 1
+
+
+def test_split_training_job_metrics():
+    from app.services.model_evaluation_service import split_training_job_metrics
+
+    parts = split_training_job_metrics(
+        {
+            "metrics/mAP50(B)": 0.5,
+            "__per_class__": {"a": {"AP50": 1.0}},
+            "__confusion_matrix__": [[1, 0], [0, 1]],
+            "__class_names__": ["a", "b"],
+            "noise": {"x": 1},
+        }
+    )
+    assert parts["metrics"] == {"metrics/mAP50(B)": 0.5}
+    assert parts["per_class"] == {"a": {"AP50": 1.0}}
+    assert parts["confusion_matrix"] == [[1, 0], [0, 1]]
+    assert parts["class_names"] == ["a", "b"]
+
+
 def test_sanitize_train_extras_whitelist():
     from worker.yolo_train_runner import sanitize_train_extras
 

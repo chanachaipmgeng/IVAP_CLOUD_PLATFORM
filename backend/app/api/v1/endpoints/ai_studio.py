@@ -563,6 +563,9 @@ async def promote_training_job(
     The training worker has already copied ``best.pt`` into
     ``MODELS_DIR/custom_<id>.pt``. This endpoint adds the catalog entry so
     pipelines can select it (and dataset/algorithm wiring stays intact).
+
+    Also snapshots validation metrics into ``model_evaluations`` (per-class,
+    confusion matrix, scalar mAP/P/R) and sets ``config.promoted_evaluation_id``.
     """
     resolved = _resolve(current_user, company_id)
     return await ai_studio_service.promote_training_job_to_ai_model(

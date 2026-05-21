@@ -4,6 +4,7 @@ import os
 import time
 import uuid as uuid_mod
 from datetime import datetime, timezone
+from typing import Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
@@ -457,20 +458,13 @@ async def promote_training_job_to_ai_model(
         # Superadmin must pin a tenant when promoting
         company_id = job.company_id
 
-    metrics = job.metrics or {}
-    config = {
+    from app.services import model_evaluation_service
+
+    metric_parts = model_evaluation_service.split_training_job_metrics(job.metrics)
+    config: dict[str, Any] = {
         "promoted_from_training_job": str(job.id),
         "base_model": job.base_model,
-        "metrics": {
-            k: v
-            for k, v in metrics.items()
-            if isinstance(v, (int, float, str, bool))
-            and k in (
-                "metrics/mAP50(B)", "metrics/mAP50-95(B)",
-                "metrics/precision(B)", "metrics/recall(B)",
-                "mAP50", "mAP50-95", "precision", "recall",
-            )
-        },
+        "metrics": metric_parts.get("metrics") or {},
     }
 
     model = AIModel(
@@ -497,5 +491,17 @@ async def promote_training_job_to_ai_model(
         trained_from_job_id=job.id,
         set_current=True,
     )
+
+    eval_row = await model_evaluation_service.create_evaluation_from_training_promote(
+        db,
+        company_id=company_id,
+        ai_model_id=model.id,
+        job=job,
+    )
+    if eval_row is not None:
+        config["promoted_evaluation_id"] = str(eval_row.id)
+        model.config = config
+        await db.flush()
+
     await db.refresh(model)
     return model
