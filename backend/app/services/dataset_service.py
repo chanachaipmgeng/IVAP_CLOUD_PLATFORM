@@ -21,7 +21,7 @@ from sqlalchemy.orm import selectinload
 from datetime import datetime, timezone
 
 from app.core.exceptions import BadRequestException, NotFoundException
-from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion
+from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion, TrainingJob, TrainingSweep
 from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import DatasetCreate
 from app.utils.runtime_paths import resolve_writable_dir
@@ -96,12 +96,57 @@ async def get_dataset(
     return dataset
 
 
+_ACTIVE_TRAINING_STATUSES = ("queued", "running")
+_ACTIVE_SWEEP_STATUSES = ("queued", "running")
+
+
 async def delete_dataset(
     db: AsyncSession, dataset_id: UUID, company_id: UUID | None
 ) -> None:
+    """Remove dataset files and DB row; training history keeps name snapshots."""
     dataset = await get_dataset(db, dataset_id, company_id)
+
+    active_jobs = await db.execute(
+        select(func.count())
+        .select_from(TrainingJob)
+        .where(
+            TrainingJob.dataset_id == dataset_id,
+            TrainingJob.status.in_(_ACTIVE_TRAINING_STATUSES),
+        )
+    )
+    if (active_jobs.scalar() or 0) > 0:
+        raise BadRequestException(
+            detail=(
+                "Cannot delete this dataset while a training job is queued or running. "
+                "Cancel the job first, then delete the dataset."
+            )
+        )
+
+    active_sweeps = await db.execute(
+        select(func.count())
+        .select_from(TrainingSweep)
+        .where(
+            TrainingSweep.dataset_id == dataset_id,
+            TrainingSweep.status.in_(_ACTIVE_SWEEP_STATUSES),
+        )
+    )
+    if (active_sweeps.scalar() or 0) > 0:
+        raise BadRequestException(
+            detail=(
+                "Cannot delete this dataset while a hyperparameter sweep is active. "
+                "Wait for it to finish or cancel related jobs first."
+            )
+        )
+
+    storage_path = dataset.storage_path
     await db.delete(dataset)
     await db.flush()
+
+    if storage_path and os.path.isdir(storage_path):
+        try:
+            shutil.rmtree(storage_path, ignore_errors=True)
+        except OSError:
+            logger.warning("Could not remove dataset storage at %s", storage_path, exc_info=True)
 
 
 async def add_images_to_dataset(

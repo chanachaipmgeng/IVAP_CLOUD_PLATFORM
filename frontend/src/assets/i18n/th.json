@@ -80,7 +80,7 @@
   },
   "DATASETS": {
     "DELETE_TITLE": "ลบ Dataset",
-    "DELETE_MESSAGE": "ต้องการลบ Dataset “{{name}}” และไฟล์ภาพทั้งหมดอย่างถาวรหรือไม่? ไม่สามารถกู้คืนได้"
+    "DELETE_MESSAGE": "ลบ Dataset “{{name}}” และไฟล์ภาพบนดิสก์ถาวรหรือไม่? งานเทรนที่เสร็จแล้วยังเห็นประวัติและน้ำหนักโมเดลได้ — ลบเฉพาะข้อมูลชุดนี้ ไม่สามารถกู้คืนได้"
   },
   "AI_STUDIO": {
     "DATASETS_TITLE": "จัดการชุดข้อมูล",
@@ -106,6 +106,8 @@
     "COL_BASE_MODEL": "โมเดลฐาน",
     "COL_DATASET": "ชุดข้อมูล",
     "TRAINING_DATASET": "ชุดข้อมูล",
+    "DATASET_REMOVED": "ลบชุดข้อมูลแล้ว",
+    "DATASET_REMOVED_HINT": "ชุดข้อมูลต้นทางถูกลบแล้ว — ยังเก็บประวัติการเทรนและโมเดลไว้",
     "TRAINING_DATASET_VERSION": "เวอร์ชันสแนปช็อต",
     "LOSS_FROM_RESULTS": "Loss / เมตริก (จาก results.csv)",
     "ARTIFACT_NO_CURVE": "ไม่พบ results.csv — ไฟล์จะถูกบันทึกเมื่อ training-worker เทรนสำเร็จ",

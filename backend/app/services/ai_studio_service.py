@@ -46,17 +46,19 @@ def build_training_job_response(
     dataset_name: str | None = None,
     dataset_version_label: str | None = None,
 ) -> TrainingJobResponse:
-    resolved_name = dataset_name
+    resolved_name = dataset_name or job.dataset_name_snapshot
     if resolved_name is None and getattr(job, "dataset", None) is not None:
         resolved_name = job.dataset.name
-    resolved_version = dataset_version_label
+    resolved_version = dataset_version_label or job.dataset_version_label_snapshot
     if resolved_version is None and getattr(job, "dataset_version", None) is not None:
         resolved_version = job.dataset_version.version_label
+    dataset_removed = job.dataset_id is None and bool(resolved_name)
     return TrainingJobResponse(
         id=job.id,
         company_id=job.company_id,
         dataset_id=job.dataset_id,
         dataset_name=resolved_name,
+        dataset_removed=dataset_removed,
         dataset_version_id=job.dataset_version_id,
         dataset_version_label=resolved_version,
         base_model=job.base_model,
@@ -232,20 +234,25 @@ async def create_training_job(
 ) -> TrainingJob:
     from app.services import dataset_service
 
+    dataset = await dataset_service.get_dataset(db, data.dataset_id, company_id)
     dataset_version_id = None
+    version_label_snapshot = None
     try:
         versions = await dataset_service.list_dataset_versions(
             db, data.dataset_id, company_id
         )
         if versions:
             dataset_version_id = versions[0].id
+            version_label_snapshot = versions[0].version_label
     except Exception:
         dataset_version_id = None
 
     job = TrainingJob(
         company_id=company_id,
         dataset_id=data.dataset_id,
+        dataset_name_snapshot=dataset.name,
         dataset_version_id=dataset_version_id,
+        dataset_version_label_snapshot=version_label_snapshot,
         base_model=data.base_model,
         config=data.config,
         status="queued",
@@ -284,7 +291,7 @@ async def training_job_responses(
 
     from app.models.ai_studio import Dataset, DatasetVersion
 
-    dataset_ids = list({j.dataset_id for j in jobs})
+    dataset_ids = list({j.dataset_id for j in jobs if j.dataset_id})
     version_ids = list({j.dataset_version_id for j in jobs if j.dataset_version_id})
 
     name_by_id: dict[UUID, str] = {}
@@ -306,9 +313,13 @@ async def training_job_responses(
     return [
         build_training_job_response(
             job,
-            dataset_name=name_by_id.get(job.dataset_id),
+            dataset_name=(
+                name_by_id.get(job.dataset_id) if job.dataset_id else job.dataset_name_snapshot
+            ),
             dataset_version_label=(
-                label_by_id.get(job.dataset_version_id) if job.dataset_version_id else None
+                label_by_id.get(job.dataset_version_id)
+                if job.dataset_version_id
+                else job.dataset_version_label_snapshot
             ),
         )
         for job in jobs

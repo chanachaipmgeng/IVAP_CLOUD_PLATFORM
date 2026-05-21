@@ -40,8 +40,10 @@ export interface TrainingJobCreate {
 export interface TrainingJobResponse {
   id: string;
   company_id: string;
-  dataset_id: string;
+  dataset_id: string | null;
   dataset_name?: string | null;
+  /** True when the source dataset was deleted but the job history remains. */
+  dataset_removed?: boolean;
   dataset_version_id?: string | null;
   dataset_version_label?: string | null;
   base_model: string;

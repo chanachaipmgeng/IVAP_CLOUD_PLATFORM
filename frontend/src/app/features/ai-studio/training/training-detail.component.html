@@ -70,11 +70,20 @@
           <div class="flex items-center gap-2 flex-wrap">
             <mat-icon class="!text-base" style="color: var(--accent-cyan);">folder</mat-icon>
             <span style="color: var(--text-muted);">{{ 'AI_STUDIO.TRAINING_DATASET' | translate }}:</span>
-            <a
-              [routerLink]="['/app/ai-studio/datasets', j.dataset_id]"
-              class="font-medium hover:underline"
-              style="color: var(--accent-cyan);"
-            >{{ j.dataset_name || j.dataset_id.slice(0, 8) }}</a>
+            @if (j.dataset_id) {
+              <a
+                [routerLink]="['/app/ai-studio/datasets', j.dataset_id]"
+                class="font-medium hover:underline"
+                style="color: var(--accent-cyan);"
+              >{{ j.dataset_name || j.dataset_id.slice(0, 8) }}</a>
+            } @else {
+              <span class="font-medium" style="color: var(--text-muted);">
+                {{ j.dataset_name || ('AI_STUDIO.DATASET_REMOVED' | translate) }}
+              </span>
+              <span class="text-[10px] ml-1" style="color: var(--text-muted);">
+                ({{ 'AI_STUDIO.DATASET_REMOVED_HINT' | translate }})
+              </span>
+            }
           </div>
           @if (j.dataset_version_label) {
             <div style="color: var(--text-muted);">
