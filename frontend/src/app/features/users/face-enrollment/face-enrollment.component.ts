@@ -8,11 +8,12 @@ import { ToastrService } from 'ngx-toastr';
 import { WebcamImage, WebcamModule } from 'ngx-webcam';
 import { Subject, Observable } from 'rxjs';
 import { UserService } from '../../../core/services/user.service';
+import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-face-enrollment',
   standalone: true,
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule, RouterLink],
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule, RouterLink, FileDropZoneDirective],
   templateUrl: './face-enrollment.component.html',
 })
 export class FaceEnrollmentComponent {
@@ -30,10 +31,20 @@ export class FaceEnrollmentComponent {
 
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (input.files?.length) {
-      this.selectedFile.set(input.files[0]);
-      this.webcamImage.set(null);
+    if (input.files?.[0]) {
+      this.applySelectedFile(input.files[0]);
+      input.value = '';
     }
+  }
+
+  onFilesDropped(files: File[]): void {
+    const file = files[0];
+    if (file) this.applySelectedFile(file);
+  }
+
+  private applySelectedFile(file: File): void {
+    this.selectedFile.set(file);
+    this.webcamImage.set(null);
   }
 
   captureImage(): void {

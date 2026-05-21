@@ -48,6 +48,11 @@ import {
   TrainingCreateDialogComponent,
   TrainingCreateDialogData,
 } from '../training/training-create-dialog.component';
+import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
+import {
+  DatasetDropUploadError,
+  uploadFilesToDataset,
+} from './dataset-drop-upload';
 
 export type GalleryFilter = 'all' | 'labeled' | 'unlabeled';
 
@@ -74,6 +79,7 @@ export type GalleryFilter = 'all' | 'labeled' | 'unlabeled';
     AppBadgeComponent,
     StatisticsCardComponent,
     SkeletonLoaderComponent,
+    FileDropZoneDirective,
   ],
   templateUrl: './dataset-detail.component.html',
   styleUrl: './dataset-detail.component.scss',
@@ -101,6 +107,7 @@ export class DatasetDetailComponent {
 
   readonly galleryFilter = signal<GalleryFilter>('all');
   readonly gallerySearch = signal('');
+  readonly dropUploading = signal(false);
 
   readonly resolveMediaUrl = resolveApiMediaUrl;
 
@@ -248,6 +255,44 @@ export class DatasetDetailComponent {
 
   onGallerySearch(event: Event): void {
     this.gallerySearch.set((event.target as HTMLInputElement).value);
+  }
+
+  onDetailFilesDropped(fileList: File[]): void {
+    const id = this.id();
+    if (!id || fileList.length === 0) return;
+    this.dropUploading.set(true);
+    uploadFilesToDataset(this.studio, id, fileList).subscribe({
+      next: (res) => {
+        if (res.kind === 'zip') {
+          this.toastr.success(
+            this.translate.instant('AI_STUDIO.TOAST_ZIP_OK', {
+              files: res.extracted_files,
+              images: res.image_count,
+            }),
+          );
+        } else {
+          this.toastr.success(
+            this.translate.instant('AI_STUDIO.IMG_TOAST_OK', { count: res.uploaded }),
+          );
+        }
+        this.dropUploading.set(false);
+        this.load();
+      },
+      error: (err) => {
+        this.dropUploading.set(false);
+        if (err instanceof DatasetDropUploadError) {
+          if (err.code === 'invalid') {
+            this.toastr.warning(this.translate.instant('AI_STUDIO.DATASET_DROP_INVALID'));
+          } else {
+            this.toastr.warning(
+              this.translate.instant('AI_STUDIO.ZIP_TOO_LARGE', { max: err.message }),
+            );
+          }
+          return;
+        }
+        this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR'));
+      },
+    });
   }
 
   openUploadDialog(): void {

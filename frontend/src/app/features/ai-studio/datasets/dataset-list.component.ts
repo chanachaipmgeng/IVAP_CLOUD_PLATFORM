@@ -26,6 +26,11 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
 import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
+import { allowDatasetFileDrop } from '../../../core/utils/dataset-file-drop';
+import {
+  DatasetDropUploadError,
+  uploadFilesToDataset,
+} from './dataset-drop-upload';
 
 export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
 
@@ -64,6 +69,8 @@ export class DatasetListComponent implements OnInit {
   statusFilter = signal<DatasetStatusFilter>('all');
   categoryFilter = signal<string>('all');
   viewMode = signal<'cards' | 'table'>('cards');
+  dropHighlightId = signal<string | null>(null);
+  uploadingDatasetId = signal<string | null>(null);
 
   displayedColumns = [
     'name',
@@ -179,6 +186,66 @@ export class DatasetListComponent implements OnInit {
       .subscribe((result) => {
         if (result) this.loadDatasets();
       });
+  }
+
+  onDatasetDragOver(event: DragEvent, row: DatasetResponse): void {
+    if (this.uploadingDatasetId()) return;
+    allowDatasetFileDrop(event);
+    this.dropHighlightId.set(row.id);
+  }
+
+  onDatasetDragLeave(event: DragEvent, row: DatasetResponse): void {
+    event.preventDefault();
+    const related = event.relatedTarget as Node | null;
+    const current = event.currentTarget as HTMLElement;
+    if (related && current.contains(related)) return;
+    if (this.dropHighlightId() === row.id) {
+      this.dropHighlightId.set(null);
+    }
+  }
+
+  onDatasetDrop(event: DragEvent, row: DatasetResponse): void {
+    allowDatasetFileDrop(event);
+    this.dropHighlightId.set(null);
+    const files = event.dataTransfer?.files;
+    if (!files?.length || this.uploadingDatasetId()) return;
+    this.uploadDroppedFiles(row, files);
+  }
+
+  uploadDroppedFiles(dataset: DatasetResponse, fileList: FileList): void {
+    this.uploadingDatasetId.set(dataset.id);
+    uploadFilesToDataset(this.studioService, dataset.id, fileList).subscribe({
+      next: (res) => {
+        if (res.kind === 'zip') {
+          this.toastr.success(
+            this.translate.instant('AI_STUDIO.TOAST_ZIP_OK', {
+              files: res.extracted_files,
+              images: res.image_count,
+            }),
+          );
+        } else {
+          this.toastr.success(
+            this.translate.instant('AI_STUDIO.IMG_TOAST_OK', { count: res.uploaded }),
+          );
+        }
+        this.uploadingDatasetId.set(null);
+        this.loadDatasets();
+      },
+      error: (err) => {
+        this.uploadingDatasetId.set(null);
+        if (err instanceof DatasetDropUploadError) {
+          if (err.code === 'invalid') {
+            this.toastr.warning(this.translate.instant('AI_STUDIO.DATASET_DROP_INVALID'));
+          } else {
+            this.toastr.warning(
+              this.translate.instant('AI_STUDIO.ZIP_TOO_LARGE', { max: err.message }),
+            );
+          }
+          return;
+        }
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'));
+      },
+    });
   }
 
   openUploadDialog(dataset: DatasetResponse): void {

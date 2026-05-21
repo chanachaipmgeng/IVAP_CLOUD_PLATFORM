@@ -91,16 +91,20 @@
         <mat-tab [label]="'PLAYGROUND.TAB_IMAGE' | translate">
           <div class="pt-4">
             <div
-              class="playground-dropzone border-2 border-dashed rounded-xl p-6 text-center cursor-pointer"
+              class="playground-dropzone file-drop-zone border-2 border-dashed rounded-xl p-6 text-center cursor-pointer"
               [class.has-preview]="inputTab() === 'image' && !!previewUrl()"
               style="border-color: var(--border-color);"
+              appFileDropZone
+              accept="image/*"
+              [dropDisabled]="loading()"
+              (filesDropped)="onImageDropped($event)"
               (click)="imgInput.click()"
             >
               @if (inputTab() === 'image' && previewUrl()) {
                 <img [src]="previewUrl()!" alt="" class="max-h-56 mx-auto rounded-lg object-contain" />
               } @else {
                 <mat-icon class="!text-5xl mb-2 opacity-50">cloud_upload</mat-icon>
-                <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.UPLOAD_IMAGE' | translate }}</p>
+                <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'COMMON.FILE_DROP_OR_CLICK' | translate }}</p>
                 <p class="text-xs mt-1 m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.UPLOAD_IMAGE_HINT' | translate }}</p>
               }
               <input #imgInput type="file" accept="image/*" class="hidden" (change)="onImageFileSelected($event)" />
@@ -111,8 +115,12 @@
         <mat-tab [label]="'PLAYGROUND.TAB_VIDEO' | translate">
           <div class="pt-4">
             <div
-              class="playground-dropzone border-2 border-dashed rounded-xl p-6 text-center cursor-pointer"
+              class="playground-dropzone file-drop-zone border-2 border-dashed rounded-xl p-6 text-center cursor-pointer"
               [class.has-preview]="inputTab() === 'video' && !!previewUrl()"
+              appFileDropZone
+              accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+              [dropDisabled]="loading()"
+              (filesDropped)="onVideoDropped($event)"
               (click)="vidInput.click()"
             >
               @if (inputTab() === 'video' && previewUrl()) {
@@ -125,7 +133,7 @@
                 ></video>
               } @else {
                 <mat-icon class="!text-5xl mb-2 opacity-50">movie</mat-icon>
-                <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.UPLOAD_VIDEO' | translate }}</p>
+                <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'COMMON.FILE_DROP_OR_CLICK' | translate }}</p>
                 <p class="text-xs mt-1 m-0" style="color: var(--text-muted);">{{ 'PLAYGROUND.UPLOAD_VIDEO_HINT' | translate }}</p>
               }
               <input
