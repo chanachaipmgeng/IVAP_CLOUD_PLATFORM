@@ -21,6 +21,30 @@ class DatasetResponse(BaseModel):
     storage_path: str | None
     status: str
     created_at: datetime
+    updated_at: datetime | None = Field(
+        default=None,
+        description="Last metadata change (upload, ZIP import, etc.).",
+    )
+    training_jobs_count: int = Field(
+        default=0,
+        description="Total training jobs ever started on this dataset.",
+    )
+    active_training_jobs_count: int = Field(
+        default=0,
+        description="Jobs queued or running.",
+    )
+    completed_training_jobs_count: int = Field(
+        default=0,
+        description="Jobs that finished successfully.",
+    )
+    versions_count: int = Field(
+        default=0,
+        description="Immutable dataset snapshots (Phase 3.6).",
+    )
+    latest_version_label: str | None = Field(
+        default=None,
+        description="Most recent snapshot label, if any.",
+    )
 
     model_config = {"from_attributes": True}
 

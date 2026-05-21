@@ -51,13 +51,29 @@ async def test_list_datasets(
     db_session: AsyncSession,
     test_company: Company,
 ):
-    await _create_dataset(db_session, test_company)
+    ds = await _create_dataset(db_session, test_company)
+    job = TrainingJob(
+        id=uuid4(),
+        company_id=test_company.id,
+        dataset_id=ds.id,
+        dataset_name_snapshot=ds.name,
+        base_model="yolov8n.pt",
+        status="completed",
+        progress=100,
+    )
+    db_session.add(job)
+    await db_session.commit()
+
     headers = get_auth_headers(company_admin_user)
     response = await client.get("/api/v1/ai-studio/datasets", headers=headers)
     assert response.status_code == 200
     data = response.json()
     assert isinstance(data, list)
     assert len(data) >= 1
+    row = next(d for d in data if d["id"] == str(ds.id))
+    assert row["training_jobs_count"] == 1
+    assert row["completed_training_jobs_count"] == 1
+    assert "updated_at" in row
 
 
 @pytest.mark.asyncio

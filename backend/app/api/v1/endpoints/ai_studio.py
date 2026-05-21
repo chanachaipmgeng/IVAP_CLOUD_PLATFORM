@@ -120,7 +120,7 @@ async def list_datasets(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await dataset_service.list_datasets(db, resolved)
+    return await dataset_service.list_datasets_for_api(db, resolved)
 
 
 @router.get("/datasets/{dataset_id}", response_model=DatasetDetailResponse)
@@ -131,7 +131,7 @@ async def get_dataset(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await dataset_service.get_dataset(db, dataset_id, resolved)
+    return await dataset_service.get_dataset_for_api(db, dataset_id, resolved)
 
 
 @router.post("/datasets/{dataset_id}/images", status_code=201)

@@ -14,7 +14,7 @@ from typing import Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion, TrainingJob, TrainingSweep
 from app.models.vision import AIModel
-from app.schemas.ai_studio_schema import DatasetCreate
+from app.schemas.ai_studio_schema import DatasetCreate, DatasetResponse
 from app.utils.runtime_paths import resolve_writable_dir
 
 logger = logging.getLogger(__name__)
@@ -83,6 +83,95 @@ async def list_datasets(
     return list(result.scalars().all())
 
 
+_ACTIVE_TRAINING_FOR_DATASET = ("queued", "running")
+
+
+async def _dataset_list_aggregates(
+    db: AsyncSession, dataset_ids: list[UUID]
+) -> dict[UUID, dict[str, Any]]:
+    if not dataset_ids:
+        return {}
+
+    out: dict[UUID, dict[str, Any]] = {did: {} for did in dataset_ids}
+
+    job_rows = (
+        await db.execute(
+            select(
+                TrainingJob.dataset_id,
+                func.count().label("total"),
+                func.sum(
+                    case(
+                        (TrainingJob.status.in_(_ACTIVE_TRAINING_FOR_DATASET), 1),
+                        else_=0,
+                    )
+                ).label("active"),
+                func.sum(
+                    case((TrainingJob.status == "completed", 1), else_=0)
+                ).label("completed"),
+            )
+            .where(TrainingJob.dataset_id.in_(dataset_ids))
+            .group_by(TrainingJob.dataset_id)
+        )
+    ).all()
+    for dataset_id, total, active, completed in job_rows:
+        if dataset_id is None:
+            continue
+        out[dataset_id] = {
+            "training_jobs_count": int(total or 0),
+            "active_training_jobs_count": int(active or 0),
+            "completed_training_jobs_count": int(completed or 0),
+        }
+
+    version_rows = (
+        await db.execute(
+            select(DatasetVersion)
+            .where(DatasetVersion.dataset_id.in_(dataset_ids))
+            .order_by(DatasetVersion.dataset_id, DatasetVersion.created_at.desc())
+        )
+    ).scalars().all()
+    seen_version_ds: set[UUID] = set()
+    for ver in version_rows:
+        bucket = out.setdefault(ver.dataset_id, {})
+        bucket["versions_count"] = int(bucket.get("versions_count", 0)) + 1
+        if ver.dataset_id not in seen_version_ds:
+            bucket["latest_version_label"] = ver.version_label
+            seen_version_ds.add(ver.dataset_id)
+
+    return out
+
+
+def dataset_to_response(dataset: Dataset, aggregates: dict[str, Any] | None = None) -> DatasetResponse:
+    """Build API payload with optional list aggregates."""
+    agg = aggregates or {}
+    return DatasetResponse(
+        id=dataset.id,
+        company_id=dataset.company_id,
+        name=dataset.name,
+        description=dataset.description,
+        category=dataset.category,
+        image_count=dataset.image_count,
+        storage_path=dataset.storage_path,
+        status=dataset.status,
+        created_at=dataset.created_at,
+        updated_at=dataset.updated_at,
+        training_jobs_count=int(agg.get("training_jobs_count", 0)),
+        active_training_jobs_count=int(agg.get("active_training_jobs_count", 0)),
+        completed_training_jobs_count=int(agg.get("completed_training_jobs_count", 0)),
+        versions_count=int(agg.get("versions_count", 0)),
+        latest_version_label=agg.get("latest_version_label"),
+    )
+
+
+async def list_datasets_for_api(
+    db: AsyncSession, company_id: UUID | None
+) -> list[DatasetResponse]:
+    rows = await list_datasets(db, company_id)
+    if not rows:
+        return []
+    agg_map = await _dataset_list_aggregates(db, [r.id for r in rows])
+    return [dataset_to_response(r, agg_map.get(r.id)) for r in rows]
+
+
 async def get_dataset(
     db: AsyncSession, dataset_id: UUID, company_id: UUID | None
 ) -> Dataset:
@@ -94,6 +183,19 @@ async def get_dataset(
     if dataset is None:
         raise NotFoundException(detail="Dataset not found")
     return dataset
+
+
+async def get_dataset_for_api(
+    db: AsyncSession, dataset_id: UUID, company_id: UUID | None
+) -> "DatasetDetailResponse":
+    """Detail payload with images + list aggregates (training counts, versions)."""
+    from app.schemas.ai_studio_schema import DatasetDetailResponse, DatasetImageResponse
+
+    dataset = await get_dataset(db, dataset_id, company_id)
+    agg_map = await _dataset_list_aggregates(db, [dataset.id])
+    base = dataset_to_response(dataset, agg_map.get(dataset.id))
+    images = [DatasetImageResponse.model_validate(img) for img in dataset.images]
+    return DatasetDetailResponse(**base.model_dump(), images=images)
 
 
 _ACTIVE_TRAINING_STATUSES = ("queued", "running")
