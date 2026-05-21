@@ -10,6 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
+import { forkJoin } from 'rxjs';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { TrainingJobResponse } from '../../../core/models';
 import { TrainingCreateDialogComponent } from './training-create-dialog.component';
@@ -43,6 +44,8 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   private pollInterval: ReturnType<typeof setInterval> | null = null;
 
   jobs = signal<TrainingJobResponse[]>([]);
+  /** Fallback map when API omits ``dataset_name`` (legacy rows). */
+  private datasetNameById = signal<Record<string, string>>({});
   loadingInitial = signal(true);
   displayedColumns = ['base_model', 'dataset', 'status', 'progress', 'metrics', 'created_at', 'actions'];
 
@@ -57,9 +60,17 @@ export class TrainingListComponent implements OnInit, OnDestroy {
 
   loadJobs(showLoading = false): void {
     if (showLoading) this.loadingInitial.set(true);
-    this.studioService.listTrainingJobs().subscribe({
-      next: (data) => {
-        this.jobs.set(data);
+    forkJoin({
+      jobs: this.studioService.listTrainingJobs(),
+      datasets: this.studioService.listDatasets(),
+    }).subscribe({
+      next: ({ jobs, datasets }) => {
+        const nameMap: Record<string, string> = {};
+        for (const d of datasets) {
+          nameMap[d.id] = d.name;
+        }
+        this.datasetNameById.set(nameMap);
+        this.jobs.set(jobs);
         this.loadingInitial.set(false);
       },
       error: (err: { error?: { detail?: string } }) => {
@@ -67,6 +78,15 @@ export class TrainingListComponent implements OnInit, OnDestroy {
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
+  }
+
+  /** Human-readable dataset label for table + tooltips. */
+  datasetLabel(row: TrainingJobResponse): string {
+    const fromApi = row.dataset_name?.trim();
+    if (fromApi) return fromApi;
+    const fromList = this.datasetNameById()[row.dataset_id];
+    if (fromList) return fromList;
+    return row.dataset_id.slice(0, 8) + '…';
   }
 
   openCreateDialog(): void {

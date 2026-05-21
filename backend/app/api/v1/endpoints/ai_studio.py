@@ -396,7 +396,8 @@ async def create_training_job(
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.create_training_job(db, data, resolved)
     await ai_studio_service.enqueue_training_job(job, redis)
-    return ai_studio_service.build_training_job_response(job)
+    responses = await ai_studio_service.training_job_responses(db, [job])
+    return responses[0]
 
 
 @router.get("/train", response_model=list[TrainingJobResponse])
@@ -407,7 +408,7 @@ async def list_training_jobs(
 ):
     resolved = _resolve(current_user, company_id)
     jobs = await ai_studio_service.list_training_jobs(db, resolved)
-    return [ai_studio_service.build_training_job_response(j) for j in jobs]
+    return await ai_studio_service.training_job_responses(db, jobs)
 
 
 @router.get("/train/{job_id}", response_model=TrainingJobResponse)
@@ -419,7 +420,8 @@ async def get_training_job(
 ):
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.get_training_job(db, job_id, resolved)
-    return ai_studio_service.build_training_job_response(job)
+    responses = await ai_studio_service.training_job_responses(db, [job])
+    return responses[0]
 
 
 @router.post("/train/{job_id}/cancel", response_model=TrainingJobResponse)
@@ -431,7 +433,8 @@ async def cancel_training_job(
 ):
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.cancel_training_job(db, job_id, resolved)
-    return ai_studio_service.build_training_job_response(job)
+    responses = await ai_studio_service.training_job_responses(db, [job])
+    return responses[0]
 
 
 @router.post("/train/{job_id}/resume", response_model=TrainingJobResponse)
@@ -446,7 +449,8 @@ async def resume_training_run(
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.resume_training_job(db, job_id, resolved)
     await ai_studio_service.enqueue_training_job(job, redis, resume=True)
-    return ai_studio_service.build_training_job_response(job)
+    responses = await ai_studio_service.training_job_responses(db, [job])
+    return responses[0]
 
 
 @router.get("/train/{job_id}/progress")

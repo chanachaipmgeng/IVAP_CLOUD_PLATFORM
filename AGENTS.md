@@ -1,5 +1,15 @@
 # AGENTS.md
 
+## Agent Skills (auto-load)
+
+Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at task start** — the user does not need to type `/skill-name`. Routing table: `.cursor/rules/agent-skills.mdc` (always applied).
+
+| Skill | Path |
+|-------|------|
+| Full-stack (API + worker + Angular) | `.cursor/skills/ivap-full-stack/SKILL.md` |
+| Enterprise conventions (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
+| GPU training failures / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
+
 ## Cursor Cloud specific instructions
 
 ### Services overview

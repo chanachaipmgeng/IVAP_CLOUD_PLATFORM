@@ -40,20 +40,25 @@ def training_job_resume_available(job: TrainingJob) -> bool:
     return os.path.isfile(training_job_last_checkpoint_path(job.id))
 
 
-def build_training_job_response(job: TrainingJob) -> TrainingJobResponse:
-    dataset_name: str | None = None
-    dataset_version_label: str | None = None
-    if getattr(job, "dataset", None) is not None:
-        dataset_name = job.dataset.name
-    if getattr(job, "dataset_version", None) is not None:
-        dataset_version_label = job.dataset_version.version_label
+def build_training_job_response(
+    job: TrainingJob,
+    *,
+    dataset_name: str | None = None,
+    dataset_version_label: str | None = None,
+) -> TrainingJobResponse:
+    resolved_name = dataset_name
+    if resolved_name is None and getattr(job, "dataset", None) is not None:
+        resolved_name = job.dataset.name
+    resolved_version = dataset_version_label
+    if resolved_version is None and getattr(job, "dataset_version", None) is not None:
+        resolved_version = job.dataset_version.version_label
     return TrainingJobResponse(
         id=job.id,
         company_id=job.company_id,
         dataset_id=job.dataset_id,
-        dataset_name=dataset_name,
+        dataset_name=resolved_name,
         dataset_version_id=job.dataset_version_id,
-        dataset_version_label=dataset_version_label,
+        dataset_version_label=resolved_version,
         base_model=job.base_model,
         config=job.config,
         status=job.status,
@@ -268,6 +273,46 @@ async def list_training_jobs(
     stmt = _training_job_query(company_id).order_by(TrainingJob.created_at.desc())
     result = await db.execute(stmt)
     return list(result.scalars().all())
+
+
+async def training_job_responses(
+    db: AsyncSession, jobs: list[TrainingJob]
+) -> list[TrainingJobResponse]:
+    """Build API rows with dataset name/version resolved even when ORM relations are not loaded."""
+    if not jobs:
+        return []
+
+    from app.models.ai_studio import Dataset, DatasetVersion
+
+    dataset_ids = list({j.dataset_id for j in jobs})
+    version_ids = list({j.dataset_version_id for j in jobs if j.dataset_version_id})
+
+    name_by_id: dict[UUID, str] = {}
+    if dataset_ids:
+        rows = await db.execute(
+            select(Dataset.id, Dataset.name).where(Dataset.id.in_(dataset_ids))
+        )
+        name_by_id = {row[0]: row[1] for row in rows.all()}
+
+    label_by_id: dict[UUID, str] = {}
+    if version_ids:
+        rows = await db.execute(
+            select(DatasetVersion.id, DatasetVersion.version_label).where(
+                DatasetVersion.id.in_(version_ids)
+            )
+        )
+        label_by_id = {row[0]: row[1] for row in rows.all()}
+
+    return [
+        build_training_job_response(
+            job,
+            dataset_name=name_by_id.get(job.dataset_id),
+            dataset_version_label=(
+                label_by_id.get(job.dataset_version_id) if job.dataset_version_id else None
+            ),
+        )
+        for job in jobs
+    ]
 
 
 async def get_training_job(
