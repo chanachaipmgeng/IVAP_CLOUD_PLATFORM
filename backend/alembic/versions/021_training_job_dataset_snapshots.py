@@ -1,6 +1,6 @@
 """Training jobs keep dataset name after dataset delete (SET NULL FK).
 
-Revision ID: 021_training_job_dataset_snapshots
+Revision ID: 021_train_job_snapshots
 Revises: 020_camera_health
 Create Date: 2026-05-21
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
 
 
-revision = "021_training_job_dataset_snapshots"
+revision = "021_train_job_snapshots"
 down_revision = "020_camera_health"
 branch_labels = None
 depends_on = None
