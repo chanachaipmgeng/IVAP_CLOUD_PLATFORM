@@ -90,7 +90,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 | Worker | GPU optional for API/UI dev; training needs `training-worker` |
 | Frontend | Zoneless: async callbacks must `.set()` signals |
 | WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS |
-| DB | Alembic head `020_camera_health`; new migration `NNN_<name>.py` |
+| DB | Alembic head `021_train_job_snapshots`; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
 
 ## Anti-patterns (full-stack)
 

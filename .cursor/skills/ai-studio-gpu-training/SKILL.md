@@ -41,7 +41,7 @@ Job config on tight VRAM: `batch_size` 1–2, `imgsz` 320–416, optional `"work
 - API: `POST /api/v1/ai-studio/train/{job_id}/resume` → `resume_training_job()` + `enqueue_training_job(..., resume=True)`.
 - Worker: `training_worker.py` reads `task["resume"]`; `yolo_train_runner.run_yolo_training_sync(..., resume=True)` loads `last.pt` and calls `model.train(resume=True, device=...)`.
 - UI: `resume_available` when `last.pt` exists and status is `failed`, `cancelled`, or stuck `running`.
-- On resume, worker seeds progress from `results.csv` (no reset to 0%); Ultralytics `on_train_start` syncs epoch.
+- On resume, worker seeds progress from `results.csv` (no reset to 0%); **`yolo_train_runner`** ข้าม `on_train_start` เมื่อ `resume=True`; poll/`_on_epoch` ใช้ `max()` + epoch floor กัน progress ย้อน
 
 ## Code touchpoints
 

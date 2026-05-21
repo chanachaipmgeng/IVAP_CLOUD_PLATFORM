@@ -36,6 +36,35 @@ def training_job_last_checkpoint_path(job_id: UUID) -> str:
 _RESUMABLE_TRAINING_STATUSES = frozenset({"failed", "cancelled", "running"})
 
 
+def _training_progress_from_run_csv(job: TrainingJob) -> int | None:
+    """Best-effort progress from Ultralytics results.csv (running jobs on shared MODELS_DIR)."""
+    if job.status != "running":
+        return None
+    settings = get_settings()
+    try:
+        from worker.yolo_train_runner import read_completed_epochs_from_run
+
+        cfg = job.config if isinstance(job.config, dict) else {}
+        epochs = int(cfg.get("epochs") or 50)
+        if epochs < 1:
+            return None
+        done = read_completed_epochs_from_run(settings.MODELS_DIR, job.id.hex)
+        if done <= 0:
+            return None
+        return int(min(99, (done / epochs) * 100))
+    except Exception:
+        return None
+
+
+def effective_training_job_progress(job: TrainingJob) -> int:
+    """DB progress, elevated by on-disk epoch log when the worker snapshot is stale."""
+    base = int(job.progress or 0)
+    csv_pct = _training_progress_from_run_csv(job)
+    if csv_pct is None:
+        return base
+    return max(base, csv_pct)
+
+
 def training_job_resume_available(job: TrainingJob) -> bool:
     """Expose on API — jobs with ``last.pt`` can resume (incl. stuck ``running``)."""
     if job.status in ("completed", "queued"):
@@ -69,7 +98,7 @@ def build_training_job_response(
         base_model=job.base_model,
         config=job.config,
         status=job.status,
-        progress=job.progress,
+        progress=effective_training_job_progress(job),
         result_model_path=job.result_model_path,
         metrics=job.metrics,
         started_at=job.started_at,

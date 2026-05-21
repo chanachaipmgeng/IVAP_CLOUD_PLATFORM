@@ -26,7 +26,7 @@
 | `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + **สปินเนอร์โหลดต่อช่อง** จนได้เฟรมแรก; sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; ปุ่ม **info** เปิด **`EventDetailDialogComponent`**; toast + เสียงในเพจ (layout ไม่ซ้ำบน path นี้) |
 | `/app/pipelines` | auth + tenant | Pipeline — รองรับ query **`camera_id`** + **`openRoi=1`** (เปิด dialog แก้ ROI) หรือ **`newPipelineCamera`** (สร้าง pipeline พร้อมเลือกกล้อง) |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
-| `/app/events` | auth + tenant | ประวัติอีเวนต์ — โหมด All / **Face recognition** + กรอง pipeline/status + **ช่องค้นคำ (`q`)** debounce → API; รองรับ query **`camera_id`**, **`start_date`**, **`end_date`** (จากหน้า Playback — แถบแจ้ง +ปุ่มล้างตัวกรอง); รายละเอียดผ่าน **`EventDetailDialogComponent`** / **`EventDetailViewComponent`** |
+| `/app/events` | auth + tenant | **บันทึกเหตุการณ์** — สรุปสถิติ (`summary` จาก API), มุมมอง **การ์ด/ตาราง**, กรอง pipeline/status/ค้นหา, โหมด All / Face; แถบ live + bulk handle/dismiss/delete; รูป list ใช้ **`snapshot_thumbnail_url`**; แสดง **`camera_name`**, **`pipeline_label`**, **`handled_by_name`**; query จาก Playback (`camera_id`, ช่วงเวลา); **`EventDetailDialogComponent`** |
 | `/app/ai-models` | auth + tenant + **`companyAdminGuard`** | **โมเดล AI ต่อบริษัท** — `CompanyAiModelsComponent`; **`company_admin`** ใช้บริษัทจาก JWT; **superadmin** ต้องมี **`?company_id=`** (reactive query — เปลี่ยน company แล้วโหลดใหม่); API **`GET/PUT /ai-models`**, **`POST /ai-models/upload-weight`**, **`GET .../versions`** (ดูเอกสาร API) |
 | `/app/users` | auth + tenant | จัดการผู้ใช้ — **superadmin** เข้าได้เมื่อ URL มี **`?company_id=`** (ดู `tenantGuard`); รองรับลงทะเบียนใบหน้า / **ล้าง embedding** (`DELETE /users/{id}/face`) |
 | `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม ngx-webcam) — superadmin ควรมี **`?company_id=`** เหมือนกัน |
@@ -35,7 +35,7 @@
 | `/app/live/:pipelineId` | auth + tenant | สตรีมสด — **`app-media-player`** + WS; ตั้ง **`pipelineId` จาก `route.snapshot`** เพื่อต่อสตรีมเร็วขึ้น; กล้อง **browser**: canvas ซ่อน + **`drawTarget`** ให้ inline ingest (ไม่ซ้อนสองวิดีโอ) |
 | `/app/ai-studio/playground` | auth + tenant | ทดสอบรูปและ/หรือคลิปวิดีโอ (Playground) |
 | `/app/ai-studio/datasets` | auth + tenant | ชุดข้อมูล |
-| `/app/ai-studio/training` | auth + tenant | ศูนย์ฝึก |
+| `/app/ai-studio/training` | auth + tenant | **ศูนย์ฝึก** — สรุปงาน, การ์ด/ตาราง, ชื่อชุดข้อมูลจาก API, ปุ่ม **Resume** เมื่อ `resume_available`, ความคืบหน้า + metrics |
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
 | `**` | — | 404 |
 
