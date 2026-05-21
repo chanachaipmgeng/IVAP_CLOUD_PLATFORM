@@ -6,7 +6,7 @@ import {
   AnnotationResponse, AnnotationUpdateRequest, AutoLabelJobResponse,
   DatasetCreate, DatasetResponse, DatasetDetailResponse, DatasetStatsResponse,
   SaveToDatasetRequest, SaveToDatasetResponse,
-  TrainingJobCreate, TrainingJobResponse, PlaygroundResult,
+  TrainingJobCreate, TrainingJobResponse, TrainingRunArtifactsResponse, PlaygroundResult,
 } from '../models';
 
 @Injectable({ providedIn: 'root' })
@@ -103,6 +103,23 @@ export class AIStudioService {
   /** Resume failed training from Ultralytics ``last.pt`` (same job id). */
   resumeTrainingJob(id: string): Observable<TrainingJobResponse> {
     return this.http.post<TrainingJobResponse>(`${this.baseUrl}/train/${id}/resume`, {});
+  }
+
+  getTrainingRunArtifacts(jobId: string): Observable<TrainingRunArtifactsResponse> {
+    return this.http.get<TrainingRunArtifactsResponse>(
+      `${this.baseUrl}/train/${jobId}/run-artifacts`,
+    );
+  }
+
+  /** Authenticated download (JWT via interceptor) — use with blob URLs for ``<img>``. */
+  fetchTrainingArtifactBlob(jobId: string, filename: string) {
+    return this.http.get(`${this.baseUrl}/train/${jobId}/artifacts/${encodeURIComponent(filename)}`, {
+      responseType: 'blob',
+    });
+  }
+
+  trainingArtifactDownloadUrl(jobId: string, filename: string): string {
+    return `${this.baseUrl}/train/${jobId}/artifacts/${encodeURIComponent(filename)}`;
   }
 
   // ── Phase 2.1: Annotation editor ───────────────────────────────────────

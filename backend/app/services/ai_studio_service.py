@@ -41,10 +41,19 @@ def training_job_resume_available(job: TrainingJob) -> bool:
 
 
 def build_training_job_response(job: TrainingJob) -> TrainingJobResponse:
+    dataset_name: str | None = None
+    dataset_version_label: str | None = None
+    if getattr(job, "dataset", None) is not None:
+        dataset_name = job.dataset.name
+    if getattr(job, "dataset_version", None) is not None:
+        dataset_version_label = job.dataset_version.version_label
     return TrainingJobResponse(
         id=job.id,
         company_id=job.company_id,
         dataset_id=job.dataset_id,
+        dataset_name=dataset_name,
+        dataset_version_id=job.dataset_version_id,
+        dataset_version_label=dataset_version_label,
         base_model=job.base_model,
         config=job.config,
         status=job.status,
@@ -216,26 +225,47 @@ async def run_playground_inference_from_video(
 async def create_training_job(
     db: AsyncSession, data: TrainingJobCreate, company_id: UUID
 ) -> TrainingJob:
+    from app.services import dataset_service
+
+    dataset_version_id = None
+    try:
+        versions = await dataset_service.list_dataset_versions(
+            db, data.dataset_id, company_id
+        )
+        if versions:
+            dataset_version_id = versions[0].id
+    except Exception:
+        dataset_version_id = None
+
     job = TrainingJob(
         company_id=company_id,
         dataset_id=data.dataset_id,
+        dataset_version_id=dataset_version_id,
         base_model=data.base_model,
         config=data.config,
         status="queued",
     )
     db.add(job)
     await db.flush()
-    await db.refresh(job)
-    return job
+    return await get_training_job(db, job.id, company_id)
+
+
+def _training_job_query(company_id: UUID | None):
+    from sqlalchemy.orm import selectinload
+
+    stmt = select(TrainingJob).options(
+        selectinload(TrainingJob.dataset),
+        selectinload(TrainingJob.dataset_version),
+    )
+    if company_id is not None:
+        stmt = stmt.where(TrainingJob.company_id == company_id)
+    return stmt
 
 
 async def list_training_jobs(
     db: AsyncSession, company_id: UUID | None
 ) -> list[TrainingJob]:
-    stmt = select(TrainingJob)
-    if company_id is not None:
-        stmt = stmt.where(TrainingJob.company_id == company_id)
-    stmt = stmt.order_by(TrainingJob.created_at.desc())
+    stmt = _training_job_query(company_id).order_by(TrainingJob.created_at.desc())
     result = await db.execute(stmt)
     return list(result.scalars().all())
 
@@ -243,9 +273,7 @@ async def list_training_jobs(
 async def get_training_job(
     db: AsyncSession, job_id: UUID, company_id: UUID | None
 ) -> TrainingJob:
-    stmt = select(TrainingJob).where(TrainingJob.id == job_id)
-    if company_id is not None:
-        stmt = stmt.where(TrainingJob.company_id == company_id)
+    stmt = _training_job_query(company_id).where(TrainingJob.id == job_id)
     result = await db.execute(stmt)
     job = result.scalar_one_or_none()
     if job is None:

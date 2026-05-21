@@ -41,6 +41,9 @@ export interface TrainingJobResponse {
   id: string;
   company_id: string;
   dataset_id: string;
+  dataset_name?: string | null;
+  dataset_version_id?: string | null;
+  dataset_version_label?: string | null;
   base_model: string;
   config: Record<string, unknown> | null;
   status: string;
@@ -53,6 +56,32 @@ export interface TrainingJobResponse {
   created_at: string;
   /** Present when API builds training job responses (checkpoint resume hint). */
   resume_available?: boolean;
+}
+
+export interface TrainingResultsSeries {
+  name: string;
+  key: string;
+  values: (number | null)[];
+}
+
+export interface TrainingResultsCurve {
+  epochs: number[];
+  series: TrainingResultsSeries[];
+}
+
+export interface TrainingRunArtifactItem {
+  name: string;
+  kind: 'image' | 'data' | 'other' | string;
+}
+
+export interface TrainingRunArtifactsResponse {
+  job_id: string;
+  dataset_id: string;
+  dataset_name: string;
+  dataset_version_id?: string | null;
+  dataset_version_label?: string | null;
+  curve: TrainingResultsCurve | null;
+  artifacts: TrainingRunArtifactItem[];
 }
 
 export interface PlaygroundDetection {
