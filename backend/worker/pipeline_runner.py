@@ -599,6 +599,12 @@ async def run_pipeline(
                             snap_path = os.path.join(snapshots_dir, snap_filename)
                             cv2.imwrite(snap_path, annotated)
                             snapshot_url = f"/snapshots/{snap_filename}"
+                            try:
+                                from app.utils.snapshot_thumbnails import write_snapshot_thumbnail
+
+                                write_snapshot_thumbnail(snap_path)
+                            except Exception:
+                                pass
 
                         if record_clip:
                             clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
@@ -832,6 +838,12 @@ async def run_pipeline(
                             snap_path = os.path.join(snapshots_dir, snap_filename)
                             cv2.imwrite(snap_path, annotated)
                             snapshot_url = f"/snapshots/{snap_filename}"
+                            try:
+                                from app.utils.snapshot_thumbnails import write_snapshot_thumbnail
+
+                                write_snapshot_thumbnail(snap_path)
+                            except Exception:
+                                pass
 
                         if record_clip:
                             clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")

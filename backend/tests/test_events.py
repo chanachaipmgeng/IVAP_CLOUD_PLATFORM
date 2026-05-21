@@ -93,6 +93,76 @@ async def test_list_events_keyword_q(
 
 
 @pytest.mark.asyncio
+async def test_list_events_enriched_fields(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    snap_dir = tmp_path / "snapshots"
+    snap_dir.mkdir()
+    monkeypatch.setenv("SNAPSHOTS_DIR", str(snap_dir))
+
+    snap_name = "gate_ev.jpg"
+    (snap_dir / snap_name).write_bytes(b"jpeg")
+    (snap_dir / "gate_ev_thumb.jpg").write_bytes(b"thumb")
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Main Gate",
+        stream_url="rtsp://192.168.0.1/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Smoke YOLO",
+        model_type="yolo",
+        file_path="y.pt",
+        version="1.0",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config={"target_fps": 5},
+        status="stopped",
+        is_active=False,
+    )
+    ev = Event(
+        pipeline_id=pipe.id,
+        camera_id=cam.id,
+        company_id=test_company.id,
+        event_type="smoke_alarm",
+        payload={"detections": [{"label": "smoke"}]},
+        snapshot_url=f"/snapshots/{snap_name}",
+        status="pending",
+    )
+    db_session.add(cam)
+    db_session.add(mdl)
+    db_session.add(pipe)
+    db_session.add(ev)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.get("/api/v1/events", headers=headers)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["summary"]["total"] >= 1
+    assert body["summary"]["pending"] >= 1
+    item = body["items"][0]
+    assert item["camera_name"] == "Main Gate"
+    assert "Main Gate" in item["pipeline_label"]
+    assert "Smoke YOLO" in item["pipeline_label"]
+    assert item["snapshot_thumbnail_url"] == f"/snapshots/gate_ev_thumb.jpg"
+
+
+@pytest.mark.asyncio
 async def test_bulk_delete_events_by_ids(
     client: AsyncClient,
     db_session: AsyncSession,

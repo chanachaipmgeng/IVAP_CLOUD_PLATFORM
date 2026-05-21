@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { DatePipe, UpperCasePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,13 +22,14 @@ import { ToastrService } from 'ngx-toastr';
 import { EventService } from '../../core/services/event.service';
 import { ExportService } from '../../core/services/export.service';
 import { PipelineService } from '../../core/services/pipeline.service';
-import { BulkDeleteEventsRequest, EventResponse, PipelineResponse } from '../../core/models';
+import { BulkDeleteEventsRequest, EventResponse, EventSummaryCounts, PipelineResponse } from '../../core/models';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import {
+  eventDetectionLabels,
   eventListPrimaryLabel,
   eventListSecondaryHint,
 } from '../../core/utils/event-display';
-import { faceMatchesSummary } from '../../core/utils/face-matches-summary';
+import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from './event-detail-dialog.component';
 import {
@@ -49,6 +50,8 @@ import {
 } from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
+import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
 import { UiPrefsService } from '../../core/services/ui-prefs.service';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
@@ -77,14 +80,18 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatTooltipModule,
     ReactiveFormsModule,
     DatePipe,
-    UpperCasePipe,
+    DecimalPipe,
+    SlicePipe,
     TranslateModule,
     MatProgressBarModule,
     DataTableToolbarComponent,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    StatisticsCardComponent,
+    AppBadgeComponent,
   ],
   templateUrl: './event-list.component.html',
+  styleUrl: './event-list.component.scss',
 })
 export class EventListComponent implements OnInit {
   private eventService = inject(EventService);
@@ -124,11 +131,13 @@ export class EventListComponent implements OnInit {
 
   events = signal<EventResponse[]>([]);
   total = signal(0);
+  summary = signal<EventSummaryCounts | null>(null);
   currentSkip = 0;
   pageSize = 20;
   loading = signal(false);
 
   viewMode = signal<'all' | 'faces'>('all');
+  layoutMode = signal<'cards' | 'table'>('cards');
   filterPipelineId = signal<string>('');
   filterStatus = signal<string>('');
   pipelines = signal<{ id: string; label: string }[]>([]);
@@ -169,6 +178,18 @@ export class EventListComponent implements OnInit {
 
   selectedCount = computed(() => this.selectedIds().size);
 
+  readonly pageStats = computed(() => {
+    const rows = this.events();
+    const s = this.summary();
+    return {
+      pending: s?.pending ?? rows.filter((e) => e.status === 'pending').length,
+      handled: s?.handled ?? rows.filter((e) => e.status === 'handled').length,
+      dismissed: s?.dismissed ?? rows.filter((e) => e.status === 'dismissed').length,
+      withClip: rows.filter((e) => !!e.clip_url?.trim()).length,
+      withSnapshot: rows.filter((e) => !!e.snapshot_url?.trim()).length,
+    };
+  });
+
   displayedColumns = computed(() => {
     const base = [
       'select',
@@ -195,8 +216,11 @@ export class EventListComponent implements OnInit {
       this.loadEvents(0);
     });
     this.pipelineService.list().subscribe({
-      next: (rows) =>
-        this.pipelines.set(rows.map((p) => ({ id: p.id, label: pipelineSelectLabel(p) }))),
+      next: (pipelines) => {
+        this.pipelines.set(
+          pipelines.map((p) => ({ id: p.id, label: pipelineSelectLabel(p) })),
+        );
+      },
       error: () => this.pipelines.set([]),
     });
     this.searchControl.valueChanges
@@ -351,8 +375,92 @@ export class EventListComponent implements OnInit {
     return eventListSecondaryHint(row);
   }
 
-  pipelineLabel(pipelineId: string): string {
-    return this.pipelineLabelById().get(pipelineId) ?? `${pipelineId.slice(0, 8)}…`;
+  pipelineLabel(row: EventResponse): string {
+    const fromApi = row.pipeline_label?.trim();
+    if (fromApi) return fromApi;
+    return this.pipelineLabelById().get(row.pipeline_id) ?? `${row.pipeline_id.slice(0, 8)}…`;
+  }
+
+  cameraLabel(row: EventResponse): string | null {
+    const name = row.camera_name?.trim();
+    if (name) return name;
+    if (row.camera_id) return row.camera_id.slice(0, 8) + '…';
+    return null;
+  }
+
+  playbackCameraLabel(): string | null {
+    const camId = this.route.snapshot.queryParamMap.get('camera_id')?.trim();
+    if (!camId) return null;
+    return camId.slice(0, 8) + '…';
+  }
+
+  listImageUrl(row: EventResponse): string | null {
+    return this.snapshotUrl(row.snapshot_thumbnail_url ?? row.snapshot_url);
+  }
+
+  statusBadge(status: string): BadgeStatus {
+    switch (status) {
+      case 'pending':
+        return 'warning';
+      case 'handled':
+        return 'success';
+      case 'dismissed':
+        return 'offline';
+      default:
+        return 'info';
+    }
+  }
+
+  statusLabel(status: string): string {
+    const key = `EVENTS.STATUS_${status.toUpperCase()}`;
+    const t = this.translate.instant(key);
+    return t !== key ? t : status;
+  }
+
+  eventTypeIcon(row: EventResponse): string {
+    if (row.event_type === 'face_recognition') return 'face';
+    if (row.event_type.includes('fire') || row.event_type.includes('smoke')) return 'local_fire_department';
+    if (row.event_type.includes('vehicle') || row.event_type.includes('traffic')) return 'directions_car';
+    return 'sensors';
+  }
+
+  hasClip(row: EventResponse): boolean {
+    return !!row.clip_url?.trim();
+  }
+
+  detectionCount(row: EventResponse): number {
+    return eventDetectionLabels(row.payload).length;
+  }
+
+  showUnknownFaceHint(row: EventResponse): boolean {
+    return row.event_type === 'face_recognition' && hasUnknownFaceDetection(row.payload);
+  }
+
+  confidencePercent(confidence: number | null): number | null {
+    if (confidence == null || !Number.isFinite(confidence)) return null;
+    return confidence <= 1 ? confidence * 100 : confidence;
+  }
+
+  confidenceColor(confidence: number | null): string {
+    const pct = this.confidencePercent(confidence);
+    if (pct == null) return 'var(--text-muted)';
+    if (pct >= 80) return 'var(--accent-green)';
+    if (pct >= 50) return 'var(--accent-orange)';
+    return 'var(--accent-red)';
+  }
+
+  relativeTime(iso: string): string {
+    const ts = new Date(iso).getTime();
+    if (!Number.isFinite(ts)) return '—';
+    const sec = Math.floor((Date.now() - ts) / 1000);
+    if (sec < 60) return this.translate.instant('EVENTS.TIME_JUST_NOW');
+    if (sec < 3600) {
+      return this.translate.instant('EVENTS.TIME_MINUTES_AGO', { n: Math.floor(sec / 60) });
+    }
+    if (sec < 86400) {
+      return this.translate.instant('EVENTS.TIME_HOURS_AGO', { n: Math.floor(sec / 3600) });
+    }
+    return new Date(iso).toLocaleString();
   }
 
   loadEvents(skip: number): void {
@@ -395,6 +503,7 @@ export class EventListComponent implements OnInit {
       next: (data) => {
         this.events.set(data.items);
         this.total.set(data.total);
+        this.summary.set(data.summary ?? null);
         this.pendingNewCount.set(0);
         // ล้าง selection เมื่อโหลดข้อมูลใหม่
         this.selectedIds.set(new Set());
@@ -652,7 +761,7 @@ export class EventListComponent implements OnInit {
     const isFace = this.viewMode() === 'faces';
     const data: Record<string, unknown>[] = this.events().map((e) => ({
       Label: eventListPrimaryLabel(e),
-      Pipeline: this.pipelineLabel(e.pipeline_id),
+      Pipeline: this.pipelineLabel(e),
       Type: eventListSecondaryHint(e) ?? e.event_type,
       Confidence: e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
       Time: e.created_at,
@@ -666,7 +775,7 @@ export class EventListComponent implements OnInit {
     const columns = ['Label', 'Pipeline', 'Confidence', 'Time'];
     const rows = this.events().map((e) => [
       eventListPrimaryLabel(e),
-      this.pipelineLabel(e.pipeline_id),
+      this.pipelineLabel(e),
       e.confidence != null ? `${(e.confidence * 100).toFixed(0)}%` : '--',
       new Date(e.created_at).toLocaleString(),
     ]);
