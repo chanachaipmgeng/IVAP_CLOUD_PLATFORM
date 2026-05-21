@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class EvaluationCreate(BaseModel):
@@ -48,6 +48,20 @@ class EvaluationResponse(BaseModel):
     started_at: datetime | None = None
     completed_at: datetime | None = None
     created_at: datetime
+
+    @field_validator("confusion_matrix", mode="before")
+    @classmethod
+    def _flatten_confusion_matrix(cls, value: Any) -> Any:
+        if isinstance(value, dict) and "matrix" in value:
+            return value["matrix"]
+        return value
+
+    @field_validator("class_names", mode="before")
+    @classmethod
+    def _flatten_class_names(cls, value: Any) -> Any:
+        if isinstance(value, dict) and "names" in value:
+            return value["names"]
+        return value
 
     model_config = {"from_attributes": True}
 

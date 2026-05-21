@@ -184,6 +184,7 @@
 | GET | `/ai-studio/train/{job_id}` |
 | POST | `/ai-studio/train/{job_id}/cancel` | admin+ |
 | POST | `/ai-studio/train/{job_id}/resume` | admin+ — ต่อจาก `last.pt` + `results.csv` เมื่อมี checkpoint (`resume_available=true`; รวมงาน `failed` / `cancelled` / `running` ที่ค้าง) |
+| POST | `/ai-studio/train/{job_id}/promote` | admin+ — ลงทะเบียน `AIModel` จาก `result_model_path` + สร้างแถว **`model_evaluations`** (`status=completed`) จาก metrics ช่วง val ของงานเทรน (per-class, confusion matrix, scalar mAP/P/R); ใส่ `config.promoted_evaluation_id` |
 
 **Training progress:** Redis `ai_vision:training_progress:{job_id}`; worker seed ความคืบหน้าจาก `results.csv` ตอน resume; UI อ่าน `progress` จาก DB + polling/WS log
 
