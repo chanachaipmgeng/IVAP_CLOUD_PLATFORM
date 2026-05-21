@@ -80,7 +80,7 @@
   },
   "DATASETS": {
     "DELETE_TITLE": "Delete dataset",
-    "DELETE_MESSAGE": "Permanently delete dataset “{{name}}” and all of its images? This cannot be undone."
+    "DELETE_MESSAGE": "Permanently delete dataset “{{name}}” and all image files on disk? Completed training jobs will keep their history and model weights; only the dataset record and files are removed. Cannot be undone."
   },
   "AI_STUDIO": {
     "DATASETS_TITLE": "Dataset manager",
@@ -106,6 +106,8 @@
     "COL_BASE_MODEL": "Base model",
     "COL_DATASET": "Dataset",
     "TRAINING_DATASET": "Dataset",
+    "DATASET_REMOVED": "Dataset removed",
+    "DATASET_REMOVED_HINT": "Source dataset was deleted; training history and model are kept",
     "TRAINING_DATASET_VERSION": "Snapshot version",
     "LOSS_FROM_RESULTS": "Loss & metrics (from results.csv)",
     "ARTIFACT_NO_CURVE": "No results.csv found for this run. Artifacts are saved when the training worker completes successfully.",

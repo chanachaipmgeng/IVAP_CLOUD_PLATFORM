@@ -489,10 +489,17 @@ async def get_training_run_artifacts(
     """List persisted Ultralytics artifacts + parsed ``results.csv`` curve for charts."""
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.get_training_job(db, job_id, resolved)
-    dataset_name = job.dataset.name if job.dataset else str(job.dataset_id)
-    version_label = (
-        job.dataset_version.version_label if job.dataset_version else None
+    dataset_name = (
+        job.dataset.name
+        if job.dataset
+        else (job.dataset_name_snapshot or "Dataset (removed)")
     )
+    version_label = (
+        job.dataset_version.version_label
+        if job.dataset_version
+        else job.dataset_version_label_snapshot
+    )
+    dataset_removed = job.dataset_id is None
     raw_curve = training_run_artifacts_service.build_results_curve(job_id)
     curve = None
     if raw_curve:
@@ -515,6 +522,7 @@ async def get_training_run_artifacts(
         job_id=job_id,
         dataset_id=job.dataset_id,
         dataset_name=dataset_name,
+        dataset_removed=dataset_removed,
         dataset_version_id=job.dataset_version_id,
         dataset_version_label=version_label,
         curve=curve,

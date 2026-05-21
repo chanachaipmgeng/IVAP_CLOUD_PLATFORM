@@ -85,10 +85,17 @@ class TrainingJobCreate(BaseModel):
 class TrainingJobResponse(BaseModel):
     id: UUID
     company_id: UUID
-    dataset_id: UUID
+    dataset_id: UUID | None = Field(
+        default=None,
+        description="Null after the source dataset was deleted; use dataset_name.",
+    )
     dataset_name: str | None = Field(
         default=None,
-        description="Human-readable dataset name at job creation time.",
+        description="Human-readable dataset name (snapshot survives dataset delete).",
+    )
+    dataset_removed: bool = Field(
+        default=False,
+        description="True when dataset_id is null but a name snapshot exists.",
     )
     dataset_version_id: UUID | None = Field(
         default=None,
@@ -134,8 +141,9 @@ class TrainingRunArtifactItem(BaseModel):
 
 class TrainingRunArtifactsResponse(BaseModel):
     job_id: UUID
-    dataset_id: UUID
+    dataset_id: UUID | None = None
     dataset_name: str
+    dataset_removed: bool = False
     dataset_version_id: UUID | None = None
     dataset_version_label: str | None = None
     curve: TrainingResultsCurveResponse | None = None

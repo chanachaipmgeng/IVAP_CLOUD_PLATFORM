@@ -84,9 +84,12 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   datasetLabel(row: TrainingJobResponse): string {
     const fromApi = row.dataset_name?.trim();
     if (fromApi) return fromApi;
-    const fromList = this.datasetNameById()[row.dataset_id];
-    if (fromList) return fromList;
-    return row.dataset_id.slice(0, 8) + '…';
+    if (row.dataset_id) {
+      const fromList = this.datasetNameById()[row.dataset_id];
+      if (fromList) return fromList;
+      return row.dataset_id.slice(0, 8) + '…';
+    }
+    return this.translate.instant('AI_STUDIO.DATASET_REMOVED');
   }
 
   openCreateDialog(): void {
