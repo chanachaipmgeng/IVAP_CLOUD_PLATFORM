@@ -160,6 +160,7 @@
     "ARTIFACT_NO_CURVE": "ไม่พบ results.csv — ไฟล์จะถูกบันทึกเมื่อ training-worker เทรนสำเร็จ",
     "RUN_ARTIFACTS": "ไฟล์ผลการเทรน (PR curve, confusion matrix)",
     "ARTIFACT_NONE": "ยังไม่มีไฟล์ artifact บนดิสก์",
+    "ARTIFACT_LOAD_FAIL": "โหลด {{name}} ไม่สำเร็จ — ลองรีเฟรชหน้าหรือตรวจว่า proxy ไป API ทำงานอยู่",
     "ARTIFACT_OPEN": "ดาวน์โหลดไฟล์",
     "COL_METRICS": "เมตริก",
     "COL_STARTED": "เริ่มเมื่อ",

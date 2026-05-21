@@ -545,16 +545,17 @@ async def get_training_run_artifacts(
     resolved = _resolve(current_user, company_id)
     job = await ai_studio_service.get_training_job(db, job_id, resolved)
     dataset_name = (
-        job.dataset.name
-        if job.dataset
-        else (job.dataset_name_snapshot or "Dataset (removed)")
+        (job.dataset.name if job.dataset and job.dataset.name else None)
+        or job.dataset_name_snapshot
+        or "Dataset (removed)"
     )
     version_label = (
-        job.dataset_version.version_label
-        if job.dataset_version
-        else job.dataset_version_label_snapshot
+        (job.dataset_version.version_label if job.dataset_version else None)
+        or job.dataset_version_label_snapshot
     )
-    dataset_removed = job.dataset_id is None
+    dataset_removed = job.dataset_id is None and bool(
+        job.dataset_name_snapshot or dataset_name != "Dataset (removed)"
+    )
     raw_curve = training_run_artifacts_service.build_results_curve(job_id)
     curve = None
     if raw_curve:
