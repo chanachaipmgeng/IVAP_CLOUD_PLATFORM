@@ -28,7 +28,10 @@ from app.schemas.ai_studio_schema import (
     DatasetStatsResponse,
     DatasetVersionResponse,
     DatasetZipUploadResponse,
+    PlaygroundHistoryResponse,
+    PlaygroundModelPreviewResponse,
     PlaygroundResult,
+    PlaygroundStatusResponse,
     PromoteTrainingJobRequest,
     SaveToDatasetRequest,
     SaveToDatasetResponse,
@@ -44,6 +47,7 @@ from app.services import (
     ai_studio_service,
     dataset_format_converters,
     dataset_service,
+    playground_service,
     training_run_artifacts_service,
 )
 
@@ -56,25 +60,72 @@ router = APIRouter(
 
 # ── Playground ──
 
+@router.get("/playground/status", response_model=PlaygroundStatusResponse)
+async def playground_status(
+    redis: RedisClient,
+    current_user: CurrentUser,
+):
+    """Queue depth and inference worker availability for the Playground UI."""
+    _ = current_user
+    return await playground_service.get_playground_status(redis)
+
+
+@router.get("/playground/history", response_model=PlaygroundHistoryResponse)
+async def playground_history(
+    redis: RedisClient,
+    current_user: CurrentUser,
+    limit: int = Query(15, ge=1, le=25),
+):
+    """Recent playground runs for the current tenant (Redis, last 7 days)."""
+    return await playground_service.list_playground_history(
+        redis, current_user.company_id, limit=limit
+    )
+
+
+@router.get("/playground/model-preview", response_model=PlaygroundModelPreviewResponse)
+async def playground_model_preview(
+    db: DBSession,
+    current_user: CurrentUser,
+    model_path: str | None = Query(default=None),
+    algorithm_code: str = Query(default="yolov8"),
+):
+    """Validation metrics for the selected company weight (before running inference)."""
+    return await playground_service.get_model_preview(
+        db,
+        current_user.company_id,
+        model_path=model_path or None,
+        algorithm_code=algorithm_code,
+    )
+
+
 @router.post("/playground/image", response_model=PlaygroundResult)
 @limiter.limit("30/minute")
 async def playground_image(
     request: Request,
     current_user: CurrentUser,
+    db: DBSession,
     redis: RedisClient,
     file: UploadFile = File(...),
     algorithm_code: str = Form(default="yolov8"),
     confidence: float = Form(default=0.5),
     model_path: str | None = Form(default=None),
+    source_kind: str = Form(default="image"),
 ):
     image_bytes = await file.read()
-    return await ai_studio_service.run_playground_inference_via_worker(
+    sk = source_kind if source_kind in ("image", "webcam") else "image"
+    raw = await ai_studio_service.run_playground_inference_via_worker(
         redis,
         image_bytes,
         algorithm_code,
         confidence,
         model_path=model_path or None,
+        db=db,
+        company_id=current_user.company_id,
+        source_kind=sk,
+        file_size_bytes=len(image_bytes),
+        original_filename=file.filename,
     )
+    return PlaygroundResult.model_validate(raw)
 
 
 @router.post("/playground/video", response_model=PlaygroundResult)
@@ -82,6 +133,7 @@ async def playground_image(
 async def playground_video(
     request: Request,
     current_user: CurrentUser,
+    db: DBSession,
     redis: RedisClient,
     file: UploadFile = File(...),
     algorithm_code: str = Form(default="yolov8"),
@@ -90,15 +142,18 @@ async def playground_video(
 ):
     """Run playground on the first decoded frame from an uploaded video (mp4/webm/mov)."""
     raw = await file.read()
-    return await ai_studio_service.run_playground_inference_from_video(
+    out = await ai_studio_service.run_playground_inference_from_video(
         redis,
         raw,
         algorithm_code,
         confidence,
         model_path=model_path or None,
+        db=db,
+        company_id=current_user.company_id,
         original_filename=file.filename,
         content_type=file.content_type,
     )
+    return PlaygroundResult.model_validate(out)
 
 
 # ── Datasets ──

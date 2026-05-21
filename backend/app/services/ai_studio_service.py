@@ -216,6 +216,13 @@ async def run_playground_inference_via_worker(
     algorithm_code: str,
     confidence: float,
     model_path: str | None = None,
+    *,
+    db: AsyncSession | None = None,
+    company_id: UUID | None = None,
+    source_kind: str = "image",
+    file_size_bytes: int | None = None,
+    original_filename: str | None = None,
+    video_meta: dict | None = None,
 ) -> dict:
     """
     Enqueue image to the inference worker; block until PlaygroundResult dict is ready.
@@ -238,10 +245,46 @@ async def run_playground_inference_via_worker(
             "confidence": confidence,
             "model_path": model_path,
             "pending_rel": pending_rel,
+            "company_id": str(company_id) if company_id else None,
         }
     )
+    enqueued_at = time.monotonic()
     await redis.rpush(PLAYGROUND_QUEUE_KEY, payload.encode("utf-8"))
-    return await _wait_playground_worker_result(redis, job_id, full_path, timeout_sec)
+    raw = await _wait_playground_worker_result(redis, job_id, full_path, timeout_sec)
+    queue_wait_ms = (time.monotonic() - enqueued_at) * 1000 - float(
+        raw.get("processing_time_ms") or 0
+    )
+    queue_wait_ms = max(0.0, queue_wait_ms)
+    raw["queue_wait_ms"] = round(queue_wait_ms, 1)
+    raw["job_id"] = job_id
+    if video_meta:
+        raw.setdefault("input_meta", {})
+        if isinstance(raw["input_meta"], dict):
+            raw["input_meta"].update(
+                {
+                    k: v
+                    for k, v in video_meta.items()
+                    if k in ("frame_count", "duration_sec", "frames_used")
+                }
+            )
+    if company_id is not None and db is not None:
+        from app.services import playground_service
+
+        return await playground_service.finalize_playground_result(
+            db,
+            redis,
+            company_id,
+            raw,
+            job_id=job_id,
+            algorithm_code=algorithm_code,
+            model_path=model_path,
+            source_kind=source_kind,
+            queue_wait_ms=queue_wait_ms,
+            file_size_bytes=file_size_bytes,
+            original_filename=original_filename,
+            video_meta=video_meta,
+        )
+    return raw
 
 
 async def run_playground_inference_from_video(
@@ -251,16 +294,35 @@ async def run_playground_inference_from_video(
     confidence: float,
     model_path: str | None = None,
     *,
+    db: AsyncSession | None = None,
+    company_id: UUID | None = None,
     original_filename: str | None = None,
     content_type: str | None = None,
 ) -> dict:
+    from app.services import playground_service
+
+    video_meta = playground_service.probe_video_metadata(
+        video_bytes,
+        filename=original_filename,
+        content_type=content_type,
+    )
     image_bytes = extract_first_frame_jpeg_from_video(
         video_bytes,
         filename=original_filename,
         content_type=content_type,
     )
     return await run_playground_inference_via_worker(
-        redis, image_bytes, algorithm_code, confidence, model_path=model_path
+        redis,
+        image_bytes,
+        algorithm_code,
+        confidence,
+        model_path=model_path,
+        db=db,
+        company_id=company_id,
+        source_kind="video_first_frame",
+        file_size_bytes=len(video_bytes),
+        original_filename=original_filename,
+        video_meta=video_meta,
     )
 
 

@@ -410,6 +410,34 @@ def test_split_training_job_metrics():
     assert parts["class_names"] == ["a", "b"]
 
 
+@pytest.mark.asyncio
+async def test_playground_status_endpoint(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.get("/api/v1/ai-studio/playground/status", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert "playground_queue_length" in data
+    assert "inference_workers_online" in data
+    assert "active_playground_jobs" in data
+
+
+@pytest.mark.asyncio
+async def test_playground_model_preview_default(
+    client: AsyncClient,
+    company_admin_user: User,
+):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.get(
+        "/api/v1/ai-studio/playground/model-preview",
+        headers=headers,
+        params={"algorithm_code": "yolov8"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_used"]["is_default"] is True
+    assert "YOLO" in body["model_used"]["name"] or "yolov" in body["model_used"]["name"].lower()
+
+
 def test_sanitize_train_extras_whitelist():
     from worker.yolo_train_runner import sanitize_train_extras
 
