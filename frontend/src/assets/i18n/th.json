@@ -263,6 +263,7 @@
     "METRIC_RECALL": "Recall",
     "METRIC_FITNESS": "Fitness",
     "LOSS_CURVE": "เส้นความคืบหน้าการเทรน",
+    "CURVE_FROM_ARTIFACTS_HINT": "สร้างจาก results.csv ที่บันทึกไว้ (สตรีม epoch สดไม่เก็บหลังออกจากหน้านี้)",
     "TRAINING_LOG": "บันทึกการเทรน",
     "LOG_LINES": "บรรทัด",
     "WAITING_FOR_DATA": "กำลังรอข้อมูลแต่ละ epoch…",

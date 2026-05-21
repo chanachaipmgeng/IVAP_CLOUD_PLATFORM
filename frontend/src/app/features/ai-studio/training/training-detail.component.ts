@@ -44,7 +44,11 @@ import { interval } from 'rxjs';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { ChartThemeService } from '../../../core/services/chart-theme.service';
 import { WebSocketService } from '../../../core/services/websocket.service';
-import { TrainingJobResponse, TrainingRunArtifactsResponse } from '../../../core/models';
+import {
+  TrainingJobResponse,
+  TrainingResultsCurve,
+  TrainingRunArtifactsResponse,
+} from '../../../core/models';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import {
   extractTrainingScalars,
@@ -147,6 +151,8 @@ export class TrainingDetailComponent {
   readonly artifactImageUrls = signal<Record<string, string>>({});
   readonly artifactsLoading = signal(false);
   readonly logs = signal<LogEntry[]>([]);
+  /** True when progress chart epochs were rebuilt from persisted results.csv (not live WS). */
+  readonly progressCurveFromArtifacts = signal(false);
   readonly busy = signal(false);
   private artifactObjectUrls: string[] = [];
 
@@ -247,6 +253,10 @@ export class TrainingDetailComponent {
   private bootstrap(): void {
     const id = this.id();
     if (!id) return;
+    this.logs.set([]);
+    this.progressCurveFromArtifacts.set(false);
+    this.runArtifacts.set(null);
+    this.revokeArtifactUrls();
     this.refreshJob();
     this.studio.getTrainingProgress(id).subscribe({
       next: (p) => {
@@ -309,6 +319,7 @@ export class TrainingDetailComponent {
       next: (res) => {
         this.runArtifacts.set(res);
         this.artifactsLoading.set(false);
+        this.hydrateProgressChartFromArtifacts(res.curve);
         this.loadArtifactPreviews(res);
       },
       error: () => {
@@ -364,7 +375,31 @@ export class TrainingDetailComponent {
     });
   }
 
+  /**
+   * Live WS epoch events are not stored server-side. For completed jobs, rebuild a
+   * progress-% curve from Ultralytics results.csv so revisiting the page still shows a chart.
+   */
+  private hydrateProgressChartFromArtifacts(curve: TrainingResultsCurve | null | undefined): void {
+    if (!curve?.epochs?.length || this.logs().some((l) => l.kind === 'epoch')) {
+      return;
+    }
+    const totalEpoch = curve.epochs[curve.epochs.length - 1] ?? curve.epochs.length;
+    const entries: LogEntry[] = curve.epochs.map((ep) => ({
+      ts: new Date().toISOString(),
+      kind: 'epoch',
+      message: `epoch ${ep}/${totalEpoch}`,
+      epoch: ep,
+      total_epochs: totalEpoch,
+      progress: Math.min(99, Math.round((ep / Math.max(totalEpoch, 1)) * 100)),
+    }));
+    this.progressCurveFromArtifacts.set(true);
+    this.logs.set(entries);
+  }
+
   private appendLog(entry: LogEntry): void {
+    if (entry.kind === 'epoch') {
+      this.progressCurveFromArtifacts.set(false);
+    }
     const next = [...this.logs(), entry];
     if (next.length > 500) next.splice(0, next.length - 500);
     this.logs.set(next);
