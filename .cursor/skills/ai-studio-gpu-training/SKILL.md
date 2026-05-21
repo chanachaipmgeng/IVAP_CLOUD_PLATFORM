@@ -40,7 +40,8 @@ Job config on tight VRAM: `batch_size` 1–2, `imgsz` 320–416, optional `"work
 - Checkpoint: `MODELS_DIR/_train_runs/{job_id.hex}/weights/last.pt` (compose: `./models:/app/models_store` on **api** + **training-worker**).
 - API: `POST /api/v1/ai-studio/train/{job_id}/resume` → `resume_training_job()` + `enqueue_training_job(..., resume=True)`.
 - Worker: `training_worker.py` reads `task["resume"]`; `yolo_train_runner.run_yolo_training_sync(..., resume=True)` loads `last.pt` and calls `model.train(resume=True, device=...)`.
-- UI: `resume_available` on `TrainingJobResponse` when `status=failed` and file exists.
+- UI: `resume_available` when `last.pt` exists and status is `failed`, `cancelled`, or stuck `running`.
+- On resume, worker seeds progress from `results.csv` (no reset to 0%); Ultralytics `on_train_start` syncs epoch.
 
 ## Code touchpoints
 

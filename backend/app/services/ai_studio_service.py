@@ -33,9 +33,14 @@ def training_job_last_checkpoint_path(job_id: UUID) -> str:
     return os.path.join(root, "_train_runs", job_id.hex, "weights", "last.pt")
 
 
+_RESUMABLE_TRAINING_STATUSES = frozenset({"failed", "cancelled", "running"})
+
+
 def training_job_resume_available(job: TrainingJob) -> bool:
-    """Expose on API — failed jobs with an on-disk checkpoint can resume."""
-    if job.status != "failed":
+    """Expose on API — jobs with ``last.pt`` can resume (incl. stuck ``running``)."""
+    if job.status in ("completed", "queued"):
+        return False
+    if job.status not in _RESUMABLE_TRAINING_STATUSES:
         return False
     return os.path.isfile(training_job_last_checkpoint_path(job.id))
 
@@ -359,9 +364,9 @@ async def resume_training_job(
         raise BadRequestException(detail="Job already completed")
     if job.status == "queued":
         raise BadRequestException(detail="Job has not started training yet; nothing to resume")
-    if job.status == "running":
+    if job.status not in _RESUMABLE_TRAINING_STATUSES:
         raise BadRequestException(
-            detail="Job is still marked running. Cancel it first if the worker stopped, then resume.",
+            detail=f"Cannot resume job with status '{job.status}'.",
         )
     last_pt = training_job_last_checkpoint_path(job.id)
     if not os.path.isfile(last_pt):
