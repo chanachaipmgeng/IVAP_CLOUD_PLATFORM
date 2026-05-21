@@ -177,9 +177,45 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
     models_dir = settings.MODELS_DIR
     run_name = job_uuid.hex
 
+    from worker.yolo_train_runner import read_completed_epochs_from_run
+
+    seed_epoch = read_completed_epochs_from_run(models_dir, run_name) if resume else 0
+    if resume and seed_epoch > 0:
+        seed_progress = int(min(99, (seed_epoch / max(epochs, 1)) * 100))
+        async with AsyncSessionLocal() as db:
+            result = await db.execute(select(TrainingJob).where(TrainingJob.id == job_uuid))
+            job_row = result.scalar_one_or_none()
+            if job_row:
+                job_row.progress = seed_progress
+                await db.commit()
+        logger.info(
+            "Job %s: resume from epoch %d/%d (%d%%) per results.csv",
+            job_id,
+            seed_epoch,
+            epochs,
+            seed_progress,
+        )
+
     training_done = threading.Event()
-    progress_holder: dict[str, int] = {"epoch": 0}
-    last_logged_epoch = -1
+    progress_holder: dict[str, int] = {"epoch": seed_epoch}
+    last_logged_epoch = seed_epoch if seed_epoch > 0 else -1
+
+    async def _push_progress_snapshot(ep: int) -> None:
+        progress = int(min(99, (ep / max(epochs, 1)) * 100))
+        await redis_client.set(
+            progress_key,
+            json.dumps(
+                {
+                    "job_id": job_id,
+                    "epoch": ep,
+                    "total_epochs": epochs,
+                    "progress": progress,
+                    "status": "running",
+                }
+            ),
+            ex=86400,
+        )
+        await _update_job_progress(job_uuid, progress)
 
     async def _poll_progress() -> None:
         nonlocal last_logged_epoch
@@ -258,17 +294,25 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         await _fail_job(job_uuid, str(e), redis_client, progress_key)
         return
 
+    start_progress = int(min(99, (seed_epoch / max(epochs, 1)) * 100))
+    if resume and seed_epoch > 0:
+        await _push_progress_snapshot(seed_epoch)
+
     await _publish_training_event(
         redis_client,
         job_uuid,
         kind="started",
         message=(
-            f"Training resumed from checkpoint — epochs={epochs}, device={device}"
-            if resume
-            else f"Training started — base={base_model}, epochs={epochs}, batch={batch_size}, imgsz={imgsz}, device={device}"
+            f"Training resumed from epoch {seed_epoch}/{epochs} — device={device}"
+            if resume and seed_epoch > 0
+            else (
+                f"Training resumed from checkpoint — epochs={epochs}, device={device}"
+                if resume
+                else f"Training started — base={base_model}, epochs={epochs}, batch={batch_size}, imgsz={imgsz}, device={device}"
+            )
         ),
-        progress=0,
-        epoch=0,
+        progress=start_progress,
+        epoch=seed_epoch,
         total_epochs=epochs,
     )
     try:
