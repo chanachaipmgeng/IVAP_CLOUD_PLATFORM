@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, OnDestroy } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -8,6 +8,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
@@ -16,7 +19,16 @@ import { TrainingJobResponse } from '../../../core/models';
 import { TrainingCreateDialogComponent } from './training-create-dialog.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { formatTrainingMetricsShort } from '../../../core/utils/training-metrics';
+import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
+import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
+import {
+  extractTrainingScalars,
+  formatMetricPercent,
+  formatTrainingMetricsShort,
+  hasTrainingScalars,
+} from '../../../core/utils/training-metrics';
+
+export type TrainingStatusFilter = 'all' | 'running' | 'queued' | 'completed' | 'failed' | 'cancelled';
 
 @Component({
   selector: 'app-training-list',
@@ -29,12 +41,18 @@ import { formatTrainingMetricsShort } from '../../../core/utils/training-metrics
     MatIconModule,
     MatProgressBarModule,
     MatTooltipModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonToggleModule,
     DatePipe,
     SlicePipe,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    StatisticsCardComponent,
+    AppBadgeComponent,
   ],
   templateUrl: './training-list.component.html',
+  styleUrl: './training-list.component.scss',
 })
 export class TrainingListComponent implements OnInit, OnDestroy {
   private studioService = inject(AIStudioService);
@@ -44,10 +62,58 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   private pollInterval: ReturnType<typeof setInterval> | null = null;
 
   jobs = signal<TrainingJobResponse[]>([]);
-  /** Fallback map when API omits ``dataset_name`` (legacy rows). */
   private datasetNameById = signal<Record<string, string>>({});
   loadingInitial = signal(true);
-  displayedColumns = ['base_model', 'dataset', 'status', 'progress', 'metrics', 'created_at', 'actions'];
+  searchQuery = signal('');
+  statusFilter = signal<TrainingStatusFilter>('all');
+  viewMode = signal<'cards' | 'table'>('cards');
+  resumeBusyId = signal<string | null>(null);
+
+  displayedColumns = [
+    'base_model',
+    'dataset',
+    'status',
+    'progress',
+    'metrics',
+    'timing',
+    'actions',
+  ];
+
+  readonly stats = computed(() => {
+    const list = this.jobs();
+    return {
+      total: list.length,
+      running: list.filter((j) => j.status === 'running').length,
+      queued: list.filter((j) => j.status === 'queued').length,
+      completed: list.filter((j) => j.status === 'completed').length,
+      failed: list.filter((j) => j.status === 'failed').length,
+    };
+  });
+
+  readonly filteredJobs = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const filter = this.statusFilter();
+    return this.jobs().filter((row) => {
+      if (filter !== 'all' && row.status !== filter) return false;
+      if (!q) return true;
+      const dataset = this.datasetLabel(row).toLowerCase();
+      const hay = [
+        row.base_model,
+        row.id,
+        dataset,
+        row.dataset_version_label ?? '',
+        row.status,
+        row.error_message ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  });
+
+  readonly hasActiveJobs = computed(() =>
+    this.jobs().some((j) => j.status === 'running' || j.status === 'queued'),
+  );
 
   ngOnInit(): void {
     this.loadJobs(true);
@@ -75,12 +141,19 @@ export class TrainingListComponent implements OnInit, OnDestroy {
       },
       error: (err: { error?: { detail?: string } }) => {
         this.loadingInitial.set(false);
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.ERROR'),
+          this.translate.instant('TOAST.ERROR'),
+        );
       },
     });
   }
 
-  /** Human-readable dataset label for table + tooltips. */
+  onSearchInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value ?? '';
+    this.searchQuery.set(value);
+  }
+
   datasetLabel(row: TrainingJobResponse): string {
     const fromApi = row.dataset_name?.trim();
     if (fromApi) return fromApi;
@@ -92,19 +165,145 @@ export class TrainingListComponent implements OnInit, OnDestroy {
     return this.translate.instant('AI_STUDIO.DATASET_REMOVED');
   }
 
-  openCreateDialog(): void {
-    this.dialog.open(TrainingCreateDialogComponent, { ...APP_DIALOG_DEFAULTS })
-      .afterClosed().subscribe((result) => { if (result) this.loadJobs(); });
+  configNumber(row: TrainingJobResponse, key: string): number | null {
+    const cfg = row.config;
+    if (!cfg || typeof cfg !== 'object') return null;
+    const raw = cfg[key];
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    return null;
   }
 
-  cancelJob(id: string): void {
+  epochsLabel(row: TrainingJobResponse): string {
+    const total = this.configNumber(row, 'epochs') ?? 50;
+    const done = Math.round((row.progress / 100) * total);
+    if (row.status === 'running' || row.status === 'queued') {
+      return `${Math.min(done, total)} / ${total}`;
+    }
+    return String(total);
+  }
+
+  trainingParamsChips(row: TrainingJobResponse): string[] {
+    const chips: string[] = [];
+    const epochs = this.configNumber(row, 'epochs');
+    const batch = this.configNumber(row, 'batch') ?? this.configNumber(row, 'batch_size');
+    const imgsz = this.configNumber(row, 'imgsz');
+    if (epochs != null) chips.push(`epochs ${epochs}`);
+    if (batch != null) chips.push(`batch ${batch}`);
+    if (imgsz != null) chips.push(`${imgsz}px`);
+    const device = row.config?.['device'];
+    if (typeof device === 'string' && device.trim()) chips.push(device.trim());
+    return chips;
+  }
+
+  durationLabel(row: TrainingJobResponse): string {
+    const start = row.started_at ?? row.created_at;
+    if (!start) return '—';
+    const endMs = row.completed_at
+      ? new Date(row.completed_at).getTime()
+      : row.status === 'running'
+        ? Date.now()
+        : null;
+    if (endMs == null) return '—';
+    const sec = Math.max(0, Math.floor((endMs - new Date(start).getTime()) / 1000));
+    if (sec < 60) return `${sec}s`;
+    if (sec < 3600) return `${Math.floor(sec / 60)}m`;
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  }
+
+  statusBadge(status: string): BadgeStatus {
+    switch (status) {
+      case 'running':
+        return 'live';
+      case 'completed':
+        return 'success';
+      case 'failed':
+        return 'error';
+      case 'queued':
+        return 'info';
+      case 'cancelled':
+        return 'offline';
+      default:
+        return 'warning';
+    }
+  }
+
+  statusLabel(status: string): string {
+    const key = `AI_STUDIO.TRAINING_STATUS_${status}`;
+    const translated = this.translate.instant(key);
+    return translated !== key ? translated : status;
+  }
+
+  openCreateDialog(): void {
+    this.dialog
+      .open(TrainingCreateDialogComponent, { ...APP_DIALOG_DEFAULTS })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadJobs();
+      });
+  }
+
+  cancelJob(id: string, event?: Event): void {
+    event?.stopPropagation();
+    event?.preventDefault();
     this.studioService.cancelTrainingJob(id).subscribe({
-      next: () => { this.toastr.success(this.translate.instant('TOAST.TRAINING_CANCELLED'), this.translate.instant('TOAST.SUCCESS')); this.loadJobs(); },
-      error: (err: any) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.TRAINING_CANCEL_FAIL'), this.translate.instant('TOAST.ERROR')),
+      next: () => {
+        this.toastr.success(
+          this.translate.instant('TOAST.TRAINING_CANCELLED'),
+          this.translate.instant('TOAST.SUCCESS'),
+        );
+        this.loadJobs();
+      },
+      error: (err: { error?: { detail?: string } }) =>
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.TRAINING_CANCEL_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        ),
+    });
+  }
+
+  resumeJob(row: TrainingJobResponse, event?: Event): void {
+    event?.stopPropagation();
+    event?.preventDefault();
+    if (!row.resume_available) return;
+    this.resumeBusyId.set(row.id);
+    this.studioService.resumeTrainingJob(row.id).subscribe({
+      next: () => {
+        this.resumeBusyId.set(null);
+        this.toastr.success(this.translate.instant('AI_STUDIO.RESUME_OK'));
+        this.loadJobs();
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.resumeBusyId.set(null);
+        this.toastr.error(err.error?.detail ?? this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 
   formatMetrics(metrics: Record<string, unknown> | null): string {
     return formatTrainingMetricsShort(metrics);
+  }
+
+  hasMetrics(metrics: Record<string, unknown> | null): boolean {
+    return hasTrainingScalars(metrics);
+  }
+
+  metricChips(metrics: Record<string, unknown> | null): { label: string; value: string }[] {
+    const s = extractTrainingScalars(metrics);
+    const chips: { label: string; value: string }[] = [];
+    if (s.map50 != null) {
+      chips.push({
+        label: this.translate.instant('AI_STUDIO.METRIC_MAP50'),
+        value: formatMetricPercent(s.map50),
+      });
+    }
+    if (s.map50_95 != null) {
+      chips.push({
+        label: this.translate.instant('AI_STUDIO.METRIC_MAP50_95'),
+        value: formatMetricPercent(s.map50_95),
+      });
+    }
+    return chips;
   }
 }
