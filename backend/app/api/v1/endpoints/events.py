@@ -42,7 +42,7 @@ async def list_events(
     limit: int = Query(default=50, ge=1, le=200),
 ):
     resolved = _resolve(current_user, company_id)
-    events, total = await event_service.list_events(
+    items, total, summary = await event_service.list_events(
         db,
         company_id=resolved,
         pipeline_id=pipeline_id,
@@ -55,7 +55,7 @@ async def list_events(
         skip=skip,
         limit=limit,
     )
-    return EventListResponse(items=events, total=total)
+    return EventListResponse(items=items, total=total, summary=summary)
 
 
 @router.get("/faces", response_model=EventListResponse)
@@ -74,7 +74,7 @@ async def list_face_events(
 ):
     """Face recognition events (both known and unknown faces)."""
     resolved = _resolve(current_user, company_id)
-    events, total = await event_service.list_events(
+    items, total, summary = await event_service.list_events(
         db,
         company_id=resolved,
         pipeline_id=pipeline_id,
@@ -87,7 +87,7 @@ async def list_face_events(
         skip=skip,
         limit=limit,
     )
-    return EventListResponse(items=events, total=total)
+    return EventListResponse(items=items, total=total, summary=summary)
 
 
 @router.get("/pending-count")
@@ -143,7 +143,7 @@ async def get_event(
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
-    return await event_service.get_event(db, event_id, resolved)
+    return await event_service.get_event_response(db, event_id, resolved)
 
 
 @router.put("/{event_id}/handle", response_model=EventResponse)
