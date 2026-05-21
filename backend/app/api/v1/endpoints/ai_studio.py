@@ -1,8 +1,10 @@
 import json
 from uuid import UUID
 
+import mimetypes
+
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 
 from app.core.dependencies import (
     CurrentUser,
@@ -32,9 +34,18 @@ from app.schemas.ai_studio_schema import (
     SaveToDatasetResponse,
     TrainingJobCreate,
     TrainingJobResponse,
+    TrainingResultsCurveResponse,
+    TrainingResultsSeries,
+    TrainingRunArtifactItem,
+    TrainingRunArtifactsResponse,
 )
 from app.schemas.vision_schema import AIModelResponse
-from app.services import ai_studio_service, dataset_format_converters, dataset_service
+from app.services import (
+    ai_studio_service,
+    dataset_format_converters,
+    dataset_service,
+    training_run_artifacts_service,
+)
 
 router = APIRouter(
     prefix="/ai-studio",
@@ -462,6 +473,69 @@ async def get_training_job_progress(
         return json.loads(raw)
     except Exception:
         return {"job_id": str(job_id), "raw": raw}
+
+
+@router.get("/train/{job_id}/run-artifacts", response_model=TrainingRunArtifactsResponse)
+async def get_training_run_artifacts(
+    job_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+):
+    """List persisted Ultralytics artifacts + parsed ``results.csv`` curve for charts."""
+    resolved = _resolve(current_user, company_id)
+    job = await ai_studio_service.get_training_job(db, job_id, resolved)
+    dataset_name = job.dataset.name if job.dataset else str(job.dataset_id)
+    version_label = (
+        job.dataset_version.version_label if job.dataset_version else None
+    )
+    raw_curve = training_run_artifacts_service.build_results_curve(job_id)
+    curve = None
+    if raw_curve:
+        curve = TrainingResultsCurveResponse(
+            epochs=raw_curve["epochs"],
+            series=[
+                TrainingResultsSeries(
+                    name=s["name"],
+                    key=s["key"],
+                    values=s["values"],
+                )
+                for s in raw_curve["series"]
+            ],
+        )
+    artifacts = [
+        TrainingRunArtifactItem(name=a["name"], kind=a["kind"])
+        for a in training_run_artifacts_service.list_training_artifacts(job_id)
+    ]
+    return TrainingRunArtifactsResponse(
+        job_id=job_id,
+        dataset_id=job.dataset_id,
+        dataset_name=dataset_name,
+        dataset_version_id=job.dataset_version_id,
+        dataset_version_label=version_label,
+        curve=curve,
+        artifacts=artifacts,
+    )
+
+
+@router.get("/train/{job_id}/artifacts/{filename}")
+async def download_training_artifact(
+    job_id: UUID,
+    filename: str,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+):
+    """Download a single training-run artifact (tenant-scoped, allowlisted filenames)."""
+    resolved = _resolve(current_user, company_id)
+    await ai_studio_service.get_training_job(db, job_id, resolved)
+    path = training_run_artifacts_service.resolve_training_artifact_path(job_id, filename)
+    if not path:
+        from app.core.exceptions import NotFoundException
+
+        raise NotFoundException(detail="Artifact not found")
+    media_type, _ = mimetypes.guess_type(path)
+    return FileResponse(path, media_type=media_type or "application/octet-stream", filename=filename)
 
 
 @router.post("/train/{job_id}/promote", response_model=AIModelResponse, status_code=201)

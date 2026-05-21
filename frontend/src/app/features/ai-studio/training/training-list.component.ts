@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal, OnDestroy } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MatTableModule } from '@angular/material/table';
@@ -15,6 +15,7 @@ import { TrainingJobResponse } from '../../../core/models';
 import { TrainingCreateDialogComponent } from './training-create-dialog.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { formatTrainingMetricsShort } from '../../../core/utils/training-metrics';
 
 @Component({
   selector: 'app-training-list',
@@ -28,6 +29,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
     MatProgressBarModule,
     MatTooltipModule,
     DatePipe,
+    SlicePipe,
     SkeletonLoaderComponent,
     EmptyStateComponent,
   ],
@@ -42,7 +44,7 @@ export class TrainingListComponent implements OnInit, OnDestroy {
 
   jobs = signal<TrainingJobResponse[]>([]);
   loadingInitial = signal(true);
-  displayedColumns = ['base_model', 'status', 'progress', 'metrics', 'created_at', 'actions'];
+  displayedColumns = ['base_model', 'dataset', 'status', 'progress', 'metrics', 'created_at', 'actions'];
 
   ngOnInit(): void {
     this.loadJobs(true);
@@ -80,8 +82,6 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   }
 
   formatMetrics(metrics: Record<string, unknown> | null): string {
-    if (!metrics) return '--';
-    const mAP = metrics['mAP50'] as number;
-    return mAP != null ? `mAP: ${(mAP * 100).toFixed(1)}%` : '--';
+    return formatTrainingMetricsShort(metrics);
   }
 }

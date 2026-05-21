@@ -86,6 +86,18 @@ class TrainingJobResponse(BaseModel):
     id: UUID
     company_id: UUID
     dataset_id: UUID
+    dataset_name: str | None = Field(
+        default=None,
+        description="Human-readable dataset name at job creation time.",
+    )
+    dataset_version_id: UUID | None = Field(
+        default=None,
+        description="Immutable dataset snapshot used for this job (Phase 3.6).",
+    )
+    dataset_version_label: str | None = Field(
+        default=None,
+        description="Label of the pinned dataset version, e.g. v_20250101T120000.",
+    )
     base_model: str
     config: dict[str, Any] | None
     status: str
@@ -102,6 +114,32 @@ class TrainingJobResponse(BaseModel):
     )
 
     model_config = {"from_attributes": True}
+
+
+class TrainingResultsSeries(BaseModel):
+    name: str
+    key: str
+    values: list[float | None]
+
+
+class TrainingResultsCurveResponse(BaseModel):
+    epochs: list[int]
+    series: list[TrainingResultsSeries]
+
+
+class TrainingRunArtifactItem(BaseModel):
+    name: str
+    kind: str = Field(description="image | data | other")
+
+
+class TrainingRunArtifactsResponse(BaseModel):
+    job_id: UUID
+    dataset_id: UUID
+    dataset_name: str
+    dataset_version_id: UUID | None = None
+    dataset_version_label: str | None = None
+    curve: TrainingResultsCurveResponse | None = None
+    artifacts: list[TrainingRunArtifactItem] = Field(default_factory=list)
 
 
 class PlaygroundRequest(BaseModel):
