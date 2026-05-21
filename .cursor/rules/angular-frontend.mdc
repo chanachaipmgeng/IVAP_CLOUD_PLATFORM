@@ -1,10 +1,12 @@
 ---
-description: Angular 21 frontend coding standards and conventions
-globs: frontend/src/**/*.ts
+description: Angular 21 frontend deep reference (streaming, stores, feature pages)
+globs: frontend/src/**/*
 alwaysApply: false
 ---
 
 # Angular Frontend Standards
+
+> Always-on checklist: **`angular-frontend-core.mdc`**. This file adds detail when working under `frontend/src/`.
 
 ## Framework
 

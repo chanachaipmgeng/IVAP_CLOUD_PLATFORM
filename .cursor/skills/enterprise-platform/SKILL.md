@@ -1,6 +1,7 @@
 ---
 name: enterprise-platform
-description: Guides agents working on the IVAP Cloud Platform enterprise stack. Use when adding feature flags, building inference adapters, registering custom_logic algorithms, designing pipeline cascade rules, wiring MLflow / dataset versioning / shadow-model A/B, creating new Alembic migrations, or adding model_type entries. Surfaces the conventions established in the Phased Upgrade Plan (Phases 1-4) so new code follows the same patterns.
+description: Guides agents working on the IVAP Cloud Platform enterprise stack. Use when adding feature flags, building inference adapters, registering custom_logic algorithms, designing pipeline cascade rules, wiring MLflow / dataset versioning / shadow-model A/B, creating new Alembic migrations, model_type entries, AIModel rollback, or docker-compose ENABLE_* env vars on this repo (IVAP, AI_VISION).
+disable-model-invocation: false
 ---
 
 # IVAP Enterprise Platform Conventions

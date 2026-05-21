@@ -46,7 +46,7 @@
     </div>
   } @else {
     <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-card);">
-      <table mat-table [dataSource]="jobs()" class="w-full min-w-[720px]">
+      <table mat-table [dataSource]="jobs()" class="w-full min-w-[880px]">
         <ng-container matColumnDef="base_model">
           <th mat-header-cell *matHeaderCellDef>{{ 'AI_STUDIO.COL_BASE_MODEL' | translate }}</th>
           <td mat-cell *matCellDef="let row">
@@ -54,11 +54,22 @@
               <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(139,92,246,0.15);">
                 <mat-icon style="color: var(--accent-purple); font-size: 18px; width: 18px; height: 18px;">psychology</mat-icon>
               </div>
-              <a
-                [routerLink]="['/app/ai-studio/training', row.id]"
-                class="font-medium font-mono text-sm min-w-0 break-all hover:underline"
-                style="color: var(--text-primary);"
-              >{{ row.base_model }} · {{ row.id.slice(0, 8) }}</a>
+              <div class="min-w-0">
+                <a
+                  [routerLink]="['/app/ai-studio/training', row.id]"
+                  class="font-medium font-mono text-sm block hover:underline"
+                  style="color: var(--text-primary);"
+                >{{ row.base_model }} · {{ row.id.slice(0, 8) }}</a>
+                <a
+                  [routerLink]="['/app/ai-studio/datasets', row.dataset_id]"
+                  class="text-xs block truncate max-w-[220px] mt-0.5 hover:underline"
+                  style="color: var(--accent-cyan);"
+                  [matTooltip]="datasetLabel(row)"
+                >
+                  <mat-icon class="!text-[14px] align-middle mr-0.5" style="vertical-align: -2px;">folder</mat-icon>
+                  {{ datasetLabel(row) }}
+                </a>
+              </div>
             </div>
           </td>
         </ng-container>
@@ -67,12 +78,14 @@
           <td mat-cell *matCellDef="let row">
             <a
               [routerLink]="['/app/ai-studio/datasets', row.dataset_id]"
-              class="text-sm hover:underline truncate block max-w-[140px]"
+              class="text-sm font-medium hover:underline block truncate max-w-[200px]"
               style="color: var(--accent-cyan);"
-              [matTooltip]="row.dataset_name || row.dataset_id"
-            >{{ row.dataset_name || (row.dataset_id | slice:0:8) }}</a>
+              [matTooltip]="datasetLabel(row)"
+            >{{ datasetLabel(row) }}</a>
             @if (row.dataset_version_label) {
-              <span class="text-[10px] font-mono block" style="color: var(--text-muted);">{{ row.dataset_version_label }}</span>
+              <span class="text-[10px] font-mono block truncate max-w-[200px]" style="color: var(--text-muted);">{{ row.dataset_version_label }}</span>
+            } @else {
+              <span class="text-[10px] block" style="color: var(--text-muted);">{{ row.dataset_id | slice:0:8 }}…</span>
             }
           </td>
         </ng-container>
@@ -121,7 +134,7 @@
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02] transition-colors"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover-row transition-colors"></tr>
       </table>
     </div>
   }

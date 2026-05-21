@@ -1,6 +1,7 @@
 ---
 name: ai-studio-gpu-training
-description: Diagnoses and fixes IVAP AI Studio YOLO training failures (CUDA OOM, shared GPU with inference worker, resume from last.pt). Use when training jobs fail with AcceleratorError or cudaErrorUnknown, when debugging training-worker, resume/cancel flows, or running Docker smoke tests for training.
+description: Diagnoses and fixes IVAP AI Studio YOLO training failures (CUDA OOM, shared GPU with inference worker, resume from last.pt). Use when training jobs fail with AcceleratorError or cudaErrorUnknown, when debugging training-worker, resume/cancel flows, YOLO metrics, training queue, or running Docker smoke tests for training on this repo (IVAP, AI_VISION).
+disable-model-invocation: false
 ---
 
 # AI Studio GPU Training
