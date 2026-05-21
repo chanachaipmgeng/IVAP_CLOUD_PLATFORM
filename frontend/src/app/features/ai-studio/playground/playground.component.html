@@ -29,6 +29,16 @@
     <span>{{ 'PLAYGROUND.HINT' | translate }}</span>
   </div>
 
+  @if (modelPath()) {
+    <div
+      class="rounded-lg border px-3 py-2 text-xs flex items-center gap-2"
+      style="border-color: rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.08); color: var(--text-secondary);"
+    >
+      <mat-icon class="!text-base shrink-0" style="color: var(--accent-purple);">model_training</mat-icon>
+      <span>{{ 'PLAYGROUND.PRESET_MODEL' | translate: { name: displayModelName() } }}</span>
+    </div>
+  }
+
   @if (status(); as st) {
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <app-statistics-card

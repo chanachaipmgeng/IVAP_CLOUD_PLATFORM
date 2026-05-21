@@ -1,0 +1,13 @@
+.model-card {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.model-card:hover {
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
+.model-card--inactive {
+  opacity: 0.72;
+}
