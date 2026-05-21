@@ -242,6 +242,15 @@ class AIModelResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AIModelListItemResponse(AIModelResponse):
+    """Tenant list row — pipeline usage + validation metrics from ``config``."""
+
+    pipelines_count: int = 0
+    map50: float | None = None
+    map50_95: float | None = None
+    has_promoted_evaluation: bool = False
+
+
 class AIModelVersionEntry(BaseModel):
     """รายละเอียดน้ำหนัก 1 version — ทั้ง current และ previous."""
 

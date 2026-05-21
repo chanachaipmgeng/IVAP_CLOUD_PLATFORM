@@ -8,7 +8,9 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
@@ -78,6 +80,7 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
   private studioService = inject(AIStudioService);
   private aiModelService = inject(AIModelService);
   private authService = inject(AuthService);
+  private route = inject(ActivatedRoute);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
   private dialog = inject(MatDialog);
@@ -103,6 +106,11 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
   webcamImage = signal<WebcamImage | null>(null);
   private webcamTrigger = new Subject<void>();
   webcamTrigger$: Observable<void> = this.webcamTrigger.asObservable();
+
+  private queryCompanyId = toSignal(
+    this.route.queryParamMap.pipe(map((m) => m.get('company_id')?.trim() || null)),
+    { initialValue: this.route.snapshot.queryParamMap.get('company_id')?.trim() || null },
+  );
 
   readonly confidencePercent = computed(() =>
     Math.round(this.confidence() * 100),
@@ -201,9 +209,11 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
 
     this.authService.getMe().subscribe({
       next: (me) => {
-        this.aiModelService.listForCompany(me.company_id ?? undefined).subscribe({
+        const cid = this.queryCompanyId() ?? me.company_id ?? undefined;
+        this.aiModelService.listForCompany(cid).subscribe({
           next: (m) => {
             this.aiModels.set(m ?? []);
+            this.applyPlaygroundQueryParams();
             this.refreshModelPreview();
           },
           error: (err) => this.toastErr(err),
@@ -211,6 +221,25 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
       },
       error: (err) => this.toastErr(err),
     });
+  }
+
+  /** Pre-select weights when opened from ``/app/ai-models`` (Test model). */
+  private applyPlaygroundQueryParams(): void {
+    const qp = this.route.snapshot.queryParamMap;
+    const algo = qp.get('algorithm')?.trim();
+    const path = qp.get('model_path')?.trim();
+    const modelId = qp.get('model_id')?.trim();
+    if (algo === 'yolov8' || algo === 'insightface') {
+      this.algorithm.set(algo);
+    }
+    if (path) {
+      this.modelPath.set(path);
+    } else if (modelId) {
+      const m = this.aiModels().find((x) => x.id === modelId);
+      if (m?.file_path) {
+        this.modelPath.set(m.file_path);
+      }
+    }
   }
 
   ngOnDestroy(): void {

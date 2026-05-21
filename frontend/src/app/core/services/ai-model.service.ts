@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AIModelCreate,
+  AIModelListItem,
   AIModelResponse,
   AIModelRollbackRequest,
   AIModelStatsResponse,
@@ -33,10 +34,10 @@ export class AIModelService {
   }
 
   /** Company-scoped models for pipelines (company_admin; superadmin must pass ``companyId``). */
-  listForCompany(companyId?: string | null): Observable<AIModelResponse[]> {
+  listForCompany(companyId?: string | null): Observable<AIModelListItem[]> {
     let params = new HttpParams();
     if (companyId) params = params.set('company_id', companyId);
-    return this.http.get<AIModelResponse[]>(this.tenantBase, { params });
+    return this.http.get<AIModelListItem[]>(this.tenantBase, { params });
   }
 
   /** คืน 1 รายการเมื่อส่ง `company_id` หรือ N รายการเมื่อไม่ส่ง (ทุก company) */
