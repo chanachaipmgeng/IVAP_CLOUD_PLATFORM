@@ -14,6 +14,12 @@ export interface DatasetResponse {
   storage_path: string | null;
   status: string;
   created_at: string;
+  updated_at?: string | null;
+  training_jobs_count?: number;
+  active_training_jobs_count?: number;
+  completed_training_jobs_count?: number;
+  versions_count?: number;
+  latest_version_label?: string | null;
 }
 
 export interface DatasetImageResponse {
@@ -24,6 +30,18 @@ export interface DatasetImageResponse {
   annotations: Record<string, unknown> | null;
   width: number | null;
   height: number | null;
+  created_at: string;
+}
+
+export interface DatasetVersionResponse {
+  id: string;
+  dataset_id: string;
+  version_label: string;
+  storage_path: string;
+  image_count: number;
+  manifest: Record<string, unknown> | null;
+  parent_version_id: string | null;
+  created_by: string | null;
   created_at: string;
 }
 

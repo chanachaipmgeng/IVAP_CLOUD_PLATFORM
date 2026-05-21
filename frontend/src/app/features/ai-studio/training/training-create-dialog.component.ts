@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatDialogRef, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -9,6 +9,10 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../../core/models';
+
+export interface TrainingCreateDialogData {
+  datasetId?: string;
+}
 
 @Component({
   selector: 'app-training-create-dialog',
@@ -84,6 +88,9 @@ export class TrainingCreateDialogComponent implements OnInit {
   private dialogRef = inject(MatDialogRef<TrainingCreateDialogComponent>);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  private dialogData = inject<TrainingCreateDialogData | null>(MAT_DIALOG_DATA, {
+    optional: true,
+  });
 
   datasets = signal<DatasetResponse[]>([]);
   saving = signal(false);
@@ -100,6 +107,10 @@ export class TrainingCreateDialogComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    const preset = this.dialogData?.datasetId;
+    if (preset) {
+      this.form.patchValue({ dataset_id: preset });
+    }
     this.studioService.listDatasets().subscribe({
       next: (data) => this.datasets.set(data),
     });

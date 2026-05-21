@@ -1,14 +1,7 @@
 /**
- * Phase 2.1 + 2.7 — Dataset Detail page.
- *
- * - Gallery view of all DatasetImage rows with quick "Annotate" CTA.
- * - Dataset health card showing total/labeled/unlabeled, train/val/test split,
- *   class distribution bar chart, and warnings (e.g., missing val split,
- *   class imbalance).
- * - Phase 3.8 hook: "Auto-label" button enqueues a YOLO inference pass on
- *   un-annotated images.
+ * Dataset detail — health stats, versions, training context, gallery, auto-label.
  */
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe, SlicePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,8 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -32,27 +24,42 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { ToastrService } from 'ngx-toastr';
-import { combineLatest } from 'rxjs';
+import { forkJoin } from 'rxjs';
 
+import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import {
   DatasetDetailResponse,
   DatasetStatsResponse,
+  DatasetVersionResponse,
   AIModelResponse,
+  TrainingJobResponse,
 } from '../../../core/models';
 import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
 import { ChartThemeService } from '../../../core/services/chart-theme.service';
+import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
+import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { DatasetUploadDialogComponent } from './dataset-upload-dialog.component';
+import { DatasetZipUploadDialogComponent } from './dataset-zip-upload-dialog.component';
+import {
+  TrainingCreateDialogComponent,
+  TrainingCreateDialogData,
+} from '../training/training-create-dialog.component';
+
+export type GalleryFilter = 'all' | 'labeled' | 'unlabeled';
 
 @Component({
   selector: 'app-dataset-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
-    FormsModule,
     RouterLink,
+    FormsModule,
     DatePipe,
+    SlicePipe,
     TranslateModule,
     NgxEchartsDirective,
     MatButtonModule,
@@ -60,13 +67,16 @@ import { ChartThemeService } from '../../../core/services/chart-theme.service';
     MatTooltipModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
-    MatCardModule,
-    MatChipsModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    MatButtonToggleModule,
+    AppBadgeComponent,
+    StatisticsCardComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './dataset-detail.component.html',
+  styleUrl: './dataset-detail.component.scss',
 })
 export class DatasetDetailComponent {
   private route = inject(ActivatedRoute);
@@ -77,26 +87,58 @@ export class DatasetDetailComponent {
   private chartTheme = inject(ChartThemeService);
   private dialog = inject(MatDialog);
 
-  readonly id = signal<string>('');
+  readonly id = signal('');
   readonly dataset = signal<DatasetDetailResponse | null>(null);
   readonly stats = signal<DatasetStatsResponse | null>(null);
-  readonly loading = signal<boolean>(true);
+  readonly versions = signal<DatasetVersionResponse[]>([]);
+  readonly trainingJobs = signal<TrainingJobResponse[]>([]);
+  readonly loading = signal(true);
 
   readonly aiModels = signal<AIModelResponse[]>([]);
-  readonly selectedModelId = signal<string>('');
-  readonly autoLabelConf = signal<number>(0.35);
-  readonly autoLabelBusy = signal<boolean>(false);
+  readonly selectedModelId = signal('');
+  readonly autoLabelConf = signal(0.35);
+  readonly autoLabelBusy = signal(false);
+
+  readonly galleryFilter = signal<GalleryFilter>('all');
+  readonly gallerySearch = signal('');
 
   readonly resolveMediaUrl = resolveApiMediaUrl;
+
+  readonly labelPercent = computed(() => {
+    const s = this.stats();
+    if (!s || s.total_images <= 0) return 0;
+    return Math.round((s.labeled_images / s.total_images) * 100);
+  });
+
+  readonly filteredImages = computed(() => {
+    const ds = this.dataset();
+    if (!ds?.images) return [];
+    const q = this.gallerySearch().trim().toLowerCase();
+    const f = this.galleryFilter();
+    return ds.images.filter((img, idx) => {
+      const labeled = !!img.annotations;
+      if (f === 'labeled' && !labeled) return false;
+      if (f === 'unlabeled' && labeled) return false;
+      if (!q) return true;
+      const hay = [img.label ?? '', img.file_path, String(idx + 1)].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  });
+
+  readonly recentTrainingJobs = computed(() =>
+    this.trainingJobs()
+      .filter((j) => j.dataset_id === this.id())
+      .slice(0, 5),
+  );
 
   readonly classChartOptions = computed(() => {
     this.chartTheme.themeEpoch();
     const s = this.stats();
-    if (!s) return null;
+    if (!s?.class_distribution.length) return null;
     const theme = this.chartTheme;
     return {
       tooltip: theme.tooltipAxis(),
-      grid: { left: 50, right: 16, top: 24, bottom: 70 },
+      grid: { left: 48, right: 16, top: 24, bottom: 72 },
       xAxis: theme.xAxisCategory(s.class_distribution.map((c) => c.class_name)),
       yAxis: theme.yAxisValue(''),
       series: [
@@ -104,7 +146,36 @@ export class DatasetDetailComponent {
           type: 'bar',
           data: s.class_distribution.map((c) => c.count),
           itemStyle: { color: theme.barGradient },
-          barMaxWidth: 32,
+          barMaxWidth: 36,
+        },
+      ],
+    };
+  });
+
+  readonly splitChartOptions = computed(() => {
+    this.chartTheme.themeEpoch();
+    const s = this.stats();
+    if (!s) return null;
+    const total = s.train_count + s.val_count + s.test_count;
+    if (total <= 0) return null;
+    const theme = this.chartTheme;
+    return {
+      tooltip: { trigger: 'item' as const },
+      legend: {
+        bottom: 0,
+        textStyle: { color: theme.axisLabel },
+      },
+      series: [
+        {
+          type: 'pie',
+          radius: ['42%', '68%'],
+          center: ['50%', '45%'],
+          data: [
+            { name: 'train', value: s.train_count, itemStyle: { color: '#06b6d4' } },
+            { name: 'val', value: s.val_count, itemStyle: { color: '#8b5cf6' } },
+            { name: 'test', value: s.test_count, itemStyle: { color: '#10b981' } },
+          ].filter((d) => d.value > 0),
+          label: { color: theme.axisLabel, fontSize: 11 },
         },
       ],
     };
@@ -121,16 +192,20 @@ export class DatasetDetailComponent {
     const id = this.id();
     if (!id) return;
     this.loading.set(true);
-    combineLatest([
-      this.studio.getDataset(id),
-      this.studio.getDatasetStats(id),
-      this.modelSvc.listForCompany(),
-    ]).subscribe({
-      next: ([ds, stats, models]) => {
+    forkJoin({
+      ds: this.studio.getDataset(id),
+      stats: this.studio.getDatasetStats(id),
+      models: this.modelSvc.listForCompany(),
+      versions: this.studio.listDatasetVersions(id),
+      jobs: this.studio.listTrainingJobs(),
+    }).subscribe({
+      next: ({ ds, stats, models, versions, jobs }) => {
         this.dataset.set(ds);
         this.stats.set(stats);
+        this.versions.set(versions ?? []);
+        this.trainingJobs.set(jobs ?? []);
         const yolo = (models ?? []).filter((m: AIModelResponse) =>
-          (m.model_type ?? '').toLowerCase().startsWith('yolo'),
+          (m.model_type ?? '').toLowerCase().includes('yolo'),
         );
         this.aiModels.set(yolo);
         if (yolo.length && !this.selectedModelId()) {
@@ -143,6 +218,104 @@ export class DatasetDetailComponent {
         this.toastr.error(err?.error?.detail ?? this.translate.instant('TOAST.ERROR'));
       },
     });
+  }
+
+  statusBadge(status: string): { badge: BadgeStatus; key: string } {
+    switch (status) {
+      case 'ready':
+        return { badge: 'success', key: 'AI_STUDIO.DATASET_STATUS_ready' };
+      case 'uploading':
+        return { badge: 'warning', key: 'AI_STUDIO.DATASET_STATUS_uploading' };
+      default:
+        return { badge: 'offline', key: 'AI_STUDIO.DATASET_STATUS_other' };
+    }
+  }
+
+  canTrain(): boolean {
+    const d = this.dataset();
+    return (
+      !!d &&
+      d.status === 'ready' &&
+      d.image_count > 0 &&
+      (d.active_training_jobs_count ?? 0) === 0
+    );
+  }
+
+  imageIndex(imgId: string): number {
+    const imgs = this.dataset()?.images ?? [];
+    return imgs.findIndex((i) => i.id === imgId);
+  }
+
+  onGallerySearch(event: Event): void {
+    this.gallerySearch.set((event.target as HTMLInputElement).value);
+  }
+
+  openUploadDialog(): void {
+    const ds = this.dataset();
+    if (!ds) return;
+    this.dialog
+      .open(DatasetUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: ds })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) this.load();
+      });
+  }
+
+  openZipDialog(): void {
+    const ds = this.dataset();
+    if (!ds) return;
+    this.dialog
+      .open(DatasetZipUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: ds })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) this.load();
+      });
+  }
+
+  openTrainingDialog(): void {
+    const data: TrainingCreateDialogData = { datasetId: this.id() };
+    this.dialog
+      .open(TrainingCreateDialogComponent, {
+        ...APP_DIALOG_DEFAULTS,
+        data,
+        minWidth: 'min(480px, 96vw)',
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) this.load();
+      });
+  }
+
+  deleteDataset(): void {
+    const ds = this.dataset();
+    if (!ds) return;
+    const dialogData: ConfirmDialogData = {
+      title: this.translate.instant('DATASETS.DELETE_TITLE'),
+      message: this.translate.instant('DATASETS.DELETE_MESSAGE', { name: ds.name }),
+      icon: 'delete_forever',
+      color: 'warn',
+      confirmKey: 'COMMON.DELETE',
+      cancelKey: 'COMMON.CANCEL',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dialogData })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.studio.deleteDataset(ds.id).subscribe({
+          next: () => {
+            this.toastr.success(
+              this.translate.instant('TOAST.DATASET_DELETED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+            window.history.back();
+          },
+          error: (err) =>
+            this.toastr.error(
+              err?.error?.detail ?? this.translate.instant('TOAST.ERROR'),
+            ),
+        });
+      });
   }
 
   queueAutoLabel(): void {

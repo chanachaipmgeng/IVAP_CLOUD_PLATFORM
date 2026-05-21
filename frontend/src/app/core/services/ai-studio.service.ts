@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   AnnotationResponse, AnnotationUpdateRequest, AutoLabelJobResponse,
   DatasetCreate, DatasetResponse, DatasetDetailResponse, DatasetStatsResponse,
+  DatasetVersionResponse,
   SaveToDatasetRequest, SaveToDatasetResponse,
   TrainingJobCreate, TrainingJobResponse, TrainingRunArtifactsResponse, PlaygroundResult,
 } from '../models';
@@ -59,6 +60,12 @@ export class AIStudioService {
 
   getDataset(id: string): Observable<DatasetDetailResponse> {
     return this.http.get<DatasetDetailResponse>(`${this.baseUrl}/datasets/${id}`);
+  }
+
+  listDatasetVersions(datasetId: string): Observable<DatasetVersionResponse[]> {
+    return this.http.get<DatasetVersionResponse[]>(
+      `${this.baseUrl}/datasets/${datasetId}/versions`,
+    );
   }
 
   uploadImages(datasetId: string, files: File[]): Observable<{ uploaded: number }> {

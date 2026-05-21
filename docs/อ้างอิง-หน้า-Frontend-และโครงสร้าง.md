@@ -34,7 +34,9 @@
 | `/app/settings` | auth + tenant | ตั้งค่าบริษัท — แท็บ Notifications (LINE, Webhook, **อีเมล** + SMTP ระดับแพลตฟอร์ม), AI Thresholds, **API Keys** (แสดงเมื่อ `company_admin` หรือ `superadmin` ที่มี `company_id`) |
 | `/app/live/:pipelineId` | auth + tenant | สตรีมสด — **`app-media-player`** + WS; ตั้ง **`pipelineId` จาก `route.snapshot`** เพื่อต่อสตรีมเร็วขึ้น; กล้อง **browser**: canvas ซ่อน + **`drawTarget`** ให้ inline ingest (ไม่ซ้อนสองวิดีโอ) |
 | `/app/ai-studio/playground` | auth + tenant | ทดสอบรูปและ/หรือคลิปวิดีโอ (Playground) |
-| `/app/ai-studio/datasets` | auth + tenant | ชุดข้อมูล |
+| `/app/ai-studio/datasets` | auth + tenant | **ชุดข้อมูล** — สรุปสถิติ, การ์ด/ตาราง, ค้นหา/กรองสถานะ+หมวด, แสดงจำนวนรูป/งานเทรน/สแนปช็อต, ปุ่มเทรนจากการ์ด |
+| `/app/ai-studio/datasets/:id` | auth + tenant | **รายละเอียดชุดข้อมูล** — health/split/class charts, สแนปช็อต, งานเทรนล่าสุด, auto-label, แกลเลอรี+annotate |
+| `/app/ai-studio/datasets/:id/annotate/:imageIndex` | auth + tenant | แก้ไข annotation รูปในชุด |
 | `/app/ai-studio/training` | auth + tenant | **ศูนย์ฝึก** — สรุปงาน, การ์ด/ตาราง, ชื่อชุดข้อมูลจาก API, ปุ่ม **Resume** เมื่อ `resume_available`, ความคืบหน้า + metrics |
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
 | `**` | — | 404 |

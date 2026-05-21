@@ -1,12 +1,15 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
-import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -14,9 +17,17 @@ import { DatasetResponse } from '../../../core/models';
 import { DatasetCreateDialogComponent } from './dataset-create-dialog.component';
 import { DatasetUploadDialogComponent } from './dataset-upload-dialog.component';
 import { DatasetZipUploadDialogComponent } from './dataset-zip-upload-dialog.component';
+import {
+  TrainingCreateDialogComponent,
+  TrainingCreateDialogData,
+} from '../training/training-create-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
+import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
+
+export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
 
 @Component({
   selector: 'app-dataset-list',
@@ -28,11 +39,18 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonToggleModule,
     DatePipe,
+    SlicePipe,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    StatisticsCardComponent,
+    AppBadgeComponent,
   ],
   templateUrl: './dataset-list.component.html',
+  styleUrl: './dataset-list.component.scss',
 })
 export class DatasetListComponent implements OnInit {
   private studioService = inject(AIStudioService);
@@ -42,7 +60,64 @@ export class DatasetListComponent implements OnInit {
 
   datasets = signal<DatasetResponse[]>([]);
   loading = signal(true);
-  displayedColumns = ['name', 'category', 'image_count', 'status', 'created_at', 'actions'];
+  searchQuery = signal('');
+  statusFilter = signal<DatasetStatusFilter>('all');
+  categoryFilter = signal<string>('all');
+  viewMode = signal<'cards' | 'table'>('cards');
+
+  displayedColumns = [
+    'name',
+    'category',
+    'images',
+    'training',
+    'status',
+    'updated',
+    'actions',
+  ];
+
+  readonly stats = computed(() => {
+    const list = this.datasets();
+    return {
+      total: list.length,
+      images: list.reduce((sum, d) => sum + (d.image_count ?? 0), 0),
+      ready: list.filter((d) => d.status === 'ready').length,
+      trainingActive: list.reduce((sum, d) => sum + (d.active_training_jobs_count ?? 0), 0),
+    };
+  });
+
+  readonly categories = computed(() => {
+    const set = new Set<string>();
+    for (const d of this.datasets()) {
+      const c = d.category?.trim();
+      if (c) set.add(c);
+    }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  });
+
+  readonly hasActiveTraining = computed(() => this.stats().trainingActive > 0);
+
+  readonly filteredDatasets = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const status = this.statusFilter();
+    const cat = this.categoryFilter();
+    return this.datasets().filter((row) => {
+      if (status === 'ready' && row.status !== 'ready') return false;
+      if (status === 'uploading' && row.status !== 'uploading') return false;
+      if (status === 'other' && (row.status === 'ready' || row.status === 'uploading')) return false;
+      if (cat !== 'all' && (row.category ?? '') !== cat) return false;
+      if (!q) return true;
+      const hay = [
+        row.name,
+        row.description ?? '',
+        row.category ?? '',
+        row.status,
+        row.latest_version_label ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  });
 
   ngOnInit(): void {
     this.loadDatasets();
@@ -57,28 +132,89 @@ export class DatasetListComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.ERROR'),
+          this.translate.instant('TOAST.ERROR'),
+        );
       },
     });
   }
 
+  onSearchInput(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  statusBadge(status: string): { badge: BadgeStatus; key: string } {
+    switch (status) {
+      case 'ready':
+        return { badge: 'success', key: 'AI_STUDIO.DATASET_STATUS_ready' };
+      case 'uploading':
+        return { badge: 'warning', key: 'AI_STUDIO.DATASET_STATUS_uploading' };
+      default:
+        return { badge: 'offline', key: 'AI_STUDIO.DATASET_STATUS_other' };
+    }
+  }
+
+  canTrain(row: DatasetResponse): boolean {
+    return row.status === 'ready' && row.image_count > 0 && (row.active_training_jobs_count ?? 0) === 0;
+  }
+
+  trainingSummary(row: DatasetResponse): string {
+    const total = row.training_jobs_count ?? 0;
+    const active = row.active_training_jobs_count ?? 0;
+    const done = row.completed_training_jobs_count ?? 0;
+    if (active > 0) {
+      return this.translate.instant('AI_STUDIO.DATASET_TRAINING_ACTIVE', { active, total });
+    }
+    if (total === 0) {
+      return this.translate.instant('AI_STUDIO.DATASET_TRAINING_NONE');
+    }
+    return this.translate.instant('AI_STUDIO.DATASET_TRAINING_DONE', { done, total });
+  }
+
   openCreateDialog(): void {
-    this.dialog.open(DatasetCreateDialogComponent, { ...APP_DIALOG_DEFAULTS })
-      .afterClosed().subscribe((result) => { if (result) this.loadDatasets(); });
+    this.dialog
+      .open(DatasetCreateDialogComponent, { ...APP_DIALOG_DEFAULTS })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadDatasets();
+      });
   }
 
   openUploadDialog(dataset: DatasetResponse): void {
-    this.dialog.open(DatasetUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dataset })
-      .afterClosed().subscribe((result) => { if (result) this.loadDatasets(); });
+    this.dialog
+      .open(DatasetUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dataset })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadDatasets();
+      });
   }
 
   openZipUploadDialog(dataset: DatasetResponse): void {
-    this.dialog.open(DatasetZipUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dataset })
-      .afterClosed().subscribe((result) => { if (result) this.loadDatasets(); });
+    this.dialog
+      .open(DatasetZipUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dataset })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadDatasets();
+      });
+  }
+
+  openTrainingDialog(dataset: DatasetResponse): void {
+    const data: TrainingCreateDialogData = { datasetId: dataset.id };
+    this.dialog
+      .open(TrainingCreateDialogComponent, {
+        ...APP_DIALOG_DEFAULTS,
+        data,
+        minWidth: 'min(480px, 96vw)',
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadDatasets();
+      });
   }
 
   deleteDataset(id: string, name?: string): void {
-    const data: ConfirmDialogData = {
+    const dialogData: ConfirmDialogData = {
       title: this.translate.instant('DATASETS.DELETE_TITLE'),
       message: this.translate.instant('DATASETS.DELETE_MESSAGE', { name: name ?? '' }),
       icon: 'delete_forever',
@@ -87,7 +223,7 @@ export class DatasetListComponent implements OnInit {
       cancelKey: 'COMMON.CANCEL',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dialogData })
       .afterClosed()
       .subscribe((ok) => {
         if (!ok) return;
