@@ -322,12 +322,21 @@ export class TrainingDetailComponent {
     this.revokeArtifactUrls();
     const id = this.id();
     const images = res.artifacts.filter((a) => a.kind === 'image');
+    if (!images.length) return;
     for (const art of images) {
       this.studio.fetchTrainingArtifactBlob(id, art.name).subscribe({
         next: (blob) => {
+          if (!blob?.size) return;
           const url = URL.createObjectURL(blob);
           this.artifactObjectUrls.push(url);
           this.artifactImageUrls.update((m) => ({ ...m, [art.name]: url }));
+        },
+        error: () => {
+          this.toastr.warning(
+            this.translate.instant('AI_STUDIO.ARTIFACT_LOAD_FAIL', { name: art.name }),
+            this.translate.instant('TOAST.ERROR'),
+            { timeOut: 5000 },
+          );
         },
       });
     }

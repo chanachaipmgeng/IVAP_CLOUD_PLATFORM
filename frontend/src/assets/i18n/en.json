@@ -160,6 +160,7 @@
     "ARTIFACT_NO_CURVE": "No results.csv found for this run. Artifacts are saved when the training worker completes successfully.",
     "RUN_ARTIFACTS": "Run artifacts (PR curve, confusion matrix)",
     "ARTIFACT_NONE": "No artifact files on disk yet.",
+    "ARTIFACT_LOAD_FAIL": "Could not load {{name}}. Refresh the page or check that the API proxy is running.",
     "ARTIFACT_OPEN": "Download artifact",
     "COL_METRICS": "Metrics",
     "COL_STARTED": "Started",
