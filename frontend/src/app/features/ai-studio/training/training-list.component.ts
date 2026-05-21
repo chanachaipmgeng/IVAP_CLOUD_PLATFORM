@@ -17,6 +17,11 @@ import { forkJoin } from 'rxjs';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { TrainingJobResponse } from '../../../core/models';
 import { TrainingCreateDialogComponent } from './training-create-dialog.component';
+import {
+  TrainingDeleteDialogComponent,
+  TrainingDeleteDialogData,
+  TrainingDeleteDialogResult,
+} from './training-delete-dialog.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
@@ -68,6 +73,7 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   statusFilter = signal<TrainingStatusFilter>('all');
   viewMode = signal<'cards' | 'table'>('cards');
   resumeBusyId = signal<string | null>(null);
+  deleteBusyId = signal<string | null>(null);
 
   displayedColumns = [
     'base_model',
@@ -241,6 +247,52 @@ export class TrainingListComponent implements OnInit, OnDestroy {
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadJobs();
+      });
+  }
+
+  canDeleteJob(row: TrainingJobResponse): boolean {
+    return row.status === 'completed' || row.status === 'failed';
+  }
+
+  deleteJob(row: TrainingJobResponse, event?: Event): void {
+    event?.stopPropagation();
+    event?.preventDefault();
+    if (!this.canDeleteJob(row)) return;
+
+    const label = `${row.base_model} · ${row.id.slice(0, 8)}…`;
+    const data: TrainingDeleteDialogData = {
+      jobLabel: label,
+      hasWeights: !!row.result_model_path?.trim(),
+    };
+
+    this.dialog
+      .open(TrainingDeleteDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .subscribe((result: TrainingDeleteDialogResult | undefined) => {
+        if (!result) return;
+        this.deleteBusyId.set(row.id);
+        this.studioService
+          .deleteTrainingJob(row.id, {
+            deleteArtifacts: result.deleteArtifacts,
+            deleteWeights: result.deleteWeights,
+          })
+          .subscribe({
+            next: () => {
+              this.deleteBusyId.set(null);
+              this.toastr.success(
+                this.translate.instant('TOAST.TRAINING_DELETED'),
+                this.translate.instant('TOAST.SUCCESS'),
+              );
+              this.loadJobs();
+            },
+            error: (err: { error?: { detail?: string } }) => {
+              this.deleteBusyId.set(null);
+              this.toastr.error(
+                err.error?.detail || this.translate.instant('TOAST.TRAINING_DELETE_FAIL'),
+                this.translate.instant('TOAST.ERROR'),
+              );
+            },
+          });
       });
   }
 
