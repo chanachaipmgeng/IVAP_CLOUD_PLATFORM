@@ -310,6 +310,17 @@
                   <mat-icon style="color: var(--accent-red); font-size: 18px;">cancel</mat-icon>
                 </button>
               }
+              @if (canDeleteJob(row)) {
+                <button
+                  mat-icon-button
+                  class="hover:!bg-red-500/10 !w-8 !h-8"
+                  [disabled]="deleteBusyId() === row.id"
+                  [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE_JOB' | translate"
+                  (click)="deleteJob(row, $event)"
+                >
+                  <mat-icon style="color: var(--accent-red); font-size: 18px;">delete</mat-icon>
+                </button>
+              }
             </div>
           </article>
         }
@@ -403,6 +414,17 @@
                   [matTooltip]="'AI_STUDIO.TOOLTIP_CANCEL' | translate"
                 >
                   <mat-icon style="color: var(--accent-red);">cancel</mat-icon>
+                </button>
+              }
+              @if (canDeleteJob(row)) {
+                <button
+                  mat-icon-button
+                  class="hover:!bg-red-500/10"
+                  [disabled]="deleteBusyId() === row.id"
+                  [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE_JOB' | translate"
+                  (click)="deleteJob(row, $event)"
+                >
+                  <mat-icon style="color: var(--accent-red);">delete</mat-icon>
                 </button>
               }
               <a

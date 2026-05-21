@@ -136,6 +136,118 @@ async def test_delete_dataset_after_completed_training(
 
 
 @pytest.mark.asyncio
+async def test_delete_training_job_completed(
+    client: AsyncClient,
+    company_admin_user: User,
+    db_session: AsyncSession,
+    test_company: Company,
+):
+    ds = await _create_dataset(db_session, test_company)
+    job_id = uuid4()
+    job = TrainingJob(
+        id=job_id,
+        company_id=test_company.id,
+        dataset_id=ds.id,
+        dataset_name_snapshot=ds.name,
+        base_model="yolov8n.pt",
+        status="completed",
+        progress=100,
+    )
+    db_session.add(job)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.delete(
+        f"/api/v1/ai-studio/train/{job_id}",
+        headers=headers,
+        params={"delete_artifacts": "false"},
+    )
+    assert response.status_code == 204
+
+    gone = await client.get(f"/api/v1/ai-studio/train/{job_id}", headers=headers)
+    assert gone.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_delete_training_job_running_blocked(
+    client: AsyncClient,
+    company_admin_user: User,
+    db_session: AsyncSession,
+    test_company: Company,
+):
+    ds = await _create_dataset(db_session, test_company)
+    job_id = uuid4()
+    job = TrainingJob(
+        id=job_id,
+        company_id=test_company.id,
+        dataset_id=ds.id,
+        dataset_name_snapshot=ds.name,
+        base_model="yolov8n.pt",
+        status="running",
+        progress=10,
+    )
+    db_session.add(job)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.delete(f"/api/v1/ai-studio/train/{job_id}", headers=headers)
+    assert response.status_code == 400
+    assert "completed or failed" in response.json()["detail"].lower()
+
+
+@pytest.mark.asyncio
+async def test_delete_training_job_removes_artifact_dirs(
+    client: AsyncClient,
+    company_admin_user: User,
+    db_session: AsyncSession,
+    test_company: Company,
+    tmp_path,
+    monkeypatch,
+):
+    ds = await _create_dataset(db_session, test_company)
+    job_id = uuid4()
+    art_root = tmp_path / "artifacts" / str(job_id)
+    art_root.mkdir(parents=True)
+    (art_root / "results.csv").write_text("epoch,loss\n1,0.5\n", encoding="utf-8")
+    run_root = tmp_path / "runs" / job_id.hex
+    run_root.mkdir(parents=True)
+    (run_root / "weights").mkdir()
+    (run_root / "weights" / "last.pt").write_bytes(b"fake")
+
+    monkeypatch.setattr(
+        "app.services.training_run_artifacts_service.training_job_artifact_dir",
+        lambda jid: str(tmp_path / "artifacts" / str(jid)),
+    )
+    monkeypatch.setattr(
+        "app.services.ai_studio_service.training_job_run_dir",
+        lambda jid: str(tmp_path / "runs" / jid.hex),
+    )
+
+    job = TrainingJob(
+        id=job_id,
+        company_id=test_company.id,
+        dataset_id=ds.id,
+        dataset_name_snapshot=ds.name,
+        base_model="yolov8n.pt",
+        status="failed",
+        progress=0,
+        error_message="Cancelled by user",
+    )
+    db_session.add(job)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.delete(
+        f"/api/v1/ai-studio/train/{job_id}",
+        headers=headers,
+        params={"delete_artifacts": "true"},
+    )
+    assert response.status_code == 204
+    assert not art_root.exists()
+    assert not run_root.exists()
+
+
+@pytest.mark.asyncio
 async def test_delete_dataset_blocked_while_training_running(
     client: AsyncClient,
     company_admin_user: User,

@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import shutil
 import time
 import uuid as uuid_mod
 from datetime import datetime, timezone
@@ -34,7 +35,14 @@ def training_job_last_checkpoint_path(job_id: UUID) -> str:
     return os.path.join(root, "_train_runs", job_id.hex, "weights", "last.pt")
 
 
+def training_job_run_dir(job_id: UUID) -> str:
+    settings = get_settings()
+    root = os.path.abspath(settings.MODELS_DIR)
+    return os.path.join(root, "_train_runs", job_id.hex)
+
+
 _RESUMABLE_TRAINING_STATUSES = frozenset({"failed", "cancelled", "running"})
+_DELETABLE_TRAINING_STATUSES = frozenset({"completed", "failed"})
 
 
 def _training_progress_from_run_csv(job: TrainingJob) -> int | None:
@@ -485,6 +493,55 @@ async def cancel_training_job(
     await db.flush()
     await db.refresh(job)
     return job
+
+
+def _safe_rmtree(path: str) -> None:
+    if os.path.isdir(path):
+        shutil.rmtree(path, ignore_errors=True)
+    elif os.path.isfile(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+async def delete_training_job(
+    db: AsyncSession,
+    job_id: UUID,
+    company_id: UUID | None,
+    *,
+    delete_artifacts: bool = True,
+    delete_weights: bool = False,
+) -> None:
+    """Remove a finished training job row and optionally on-disk artifacts."""
+    job = await get_training_job(db, job_id, company_id)
+    if job.status not in _DELETABLE_TRAINING_STATUSES:
+        raise BadRequestException(
+            detail="Only completed or failed training jobs can be deleted. Cancel queued/running jobs first.",
+        )
+
+    if delete_weights and job.result_model_path:
+        weights_path = os.path.abspath(job.result_model_path)
+        ref = await db.execute(
+            select(AIModel.id).where(
+                AIModel.company_id == job.company_id,
+                AIModel.file_path == job.result_model_path,
+            )
+        )
+        if ref.first() is not None:
+            raise BadRequestException(
+                detail="Cannot delete weight file: an AI model catalog entry still references it.",
+            )
+        _safe_rmtree(weights_path)
+
+    if delete_artifacts:
+        from app.services.training_run_artifacts_service import training_job_artifact_dir
+
+        _safe_rmtree(training_job_artifact_dir(job_id))
+        _safe_rmtree(training_job_run_dir(job_id))
+
+    await db.delete(job)
+    await db.commit()
 
 
 # ── Phase 2.2: Promote training job → AIModel ─────────────────────────────

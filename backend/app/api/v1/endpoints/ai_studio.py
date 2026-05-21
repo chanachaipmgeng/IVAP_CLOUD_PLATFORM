@@ -479,6 +479,34 @@ async def get_training_job(
     return responses[0]
 
 
+@router.delete("/train/{job_id}", status_code=204)
+async def delete_training_job(
+    job_id: UUID,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+    delete_artifacts: bool = Query(
+        True,
+        description="Remove MODEL_ARTIFACTS_DIR/<job_id> and YOLO _train_runs/<job_id> on disk.",
+    ),
+    delete_weights: bool = Query(
+        False,
+        description="Also remove result_model_path (.pt). Blocked when an AIModel still references it.",
+    ),
+):
+    """Delete a completed or failed training job (not queued/running)."""
+    resolved = _resolve(current_user, company_id)
+    await ai_studio_service.delete_training_job(
+        db,
+        job_id,
+        resolved,
+        delete_artifacts=delete_artifacts,
+        delete_weights=delete_weights,
+    )
+    await redis.delete(f"ai_vision:training_progress:{job_id}")
+
+
 @router.post("/train/{job_id}/cancel", response_model=TrainingJobResponse)
 async def cancel_training_job(
     job_id: UUID,

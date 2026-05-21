@@ -139,6 +139,20 @@ export class AIStudioService {
     return this.http.post<TrainingJobResponse>(`${this.baseUrl}/train/${id}/resume`, {});
   }
 
+  deleteTrainingJob(
+    id: string,
+    options?: { deleteArtifacts?: boolean; deleteWeights?: boolean },
+  ): Observable<void> {
+    let params = new HttpParams();
+    if (options?.deleteArtifacts !== undefined) {
+      params = params.set('delete_artifacts', String(options.deleteArtifacts));
+    }
+    if (options?.deleteWeights !== undefined) {
+      params = params.set('delete_weights', String(options.deleteWeights));
+    }
+    return this.http.delete<void>(`${this.baseUrl}/train/${id}`, { params });
+  }
+
   getTrainingRunArtifacts(jobId: string): Observable<TrainingRunArtifactsResponse> {
     return this.http.get<TrainingRunArtifactsResponse>(
       `${this.baseUrl}/train/${jobId}/run-artifacts`,
