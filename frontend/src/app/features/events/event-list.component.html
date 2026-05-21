@@ -214,6 +214,15 @@
         </mat-button-toggle-group>
       </div>
     </div>
+
+    <app-date-range-filter
+      [profile]="eventsDateProfile"
+      [preset]="datePreset()"
+      [startDate]="dateStart()"
+      [endDate]="dateEnd()"
+      hintKey="EVENTS.DATE_RANGE_HINT"
+      (rangeChange)="onDateRangeChange($event)"
+    />
   </div>
 
   @if (selectedCount() > 0) {

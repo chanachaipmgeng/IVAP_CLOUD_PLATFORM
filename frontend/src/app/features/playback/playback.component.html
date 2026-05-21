@@ -71,36 +71,15 @@
         </mat-form-field>
       </div>
 
-      <div class="flex flex-col gap-3">
-        <mat-button-toggle-group
-          class="preset-toggle flex flex-wrap !h-auto !rounded-xl"
-          [value]="filterForm.value.dateRange"
-          (change)="onPresetChange($event.value)"
-          style="border: 1px solid var(--border-color);"
-        >
-          <mat-button-toggle value="7">{{ 'PLAYBACK.PRESET_7' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="30">{{ 'PLAYBACK.PRESET_30' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="this_month">{{ 'PLAYBACK.PRESET_THIS_MONTH' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="last_month">{{ 'PLAYBACK.PRESET_LAST_MONTH' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="custom">{{ 'PLAYBACK.PRESET_CUSTOM' | translate }}</mat-button-toggle>
-        </mat-button-toggle-group>
-
-        @if (isCustomDateRange) {
-          <mat-form-field appearance="outline" class="w-full max-w-md dense-field">
-            <mat-label>{{ 'PLAYBACK.DATE_RANGE' | translate }}</mat-label>
-            <mat-date-range-input [rangePicker]="rangePicker">
-              <input matStartDate formControlName="startDate" [placeholder]="'PLAYBACK.RANGE_START' | translate" />
-              <input matEndDate formControlName="endDate" [placeholder]="'PLAYBACK.RANGE_END' | translate" />
-            </mat-date-range-input>
-            <mat-datepicker-toggle matIconSuffix [for]="rangePicker"></mat-datepicker-toggle>
-            <mat-date-range-picker #rangePicker></mat-date-range-picker>
-          </mat-form-field>
-        }
-      </div>
-
-      <p class="text-xs m-0 leading-relaxed" style="color: var(--text-muted);">
-        {{ 'PLAYBACK.DATE_RANGE_HINT' | translate: { max: maxRangeDays } }}
-      </p>
+      <app-date-range-filter
+        [profile]="playbackDateProfile"
+        [preset]="datePreset()"
+        [startDate]="dateStart()"
+        [endDate]="dateEnd()"
+        hintKey="PLAYBACK.DATE_RANGE_HINT"
+        [hintParams]="playbackHintParams"
+        (rangeChange)="onDateRangeChange($event)"
+      />
     </form>
   </div>
 
