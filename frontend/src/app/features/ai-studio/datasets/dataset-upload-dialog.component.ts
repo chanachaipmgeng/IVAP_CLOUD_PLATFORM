@@ -7,18 +7,27 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../../core/models';
+import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-dataset-upload-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule, FileDropZoneDirective],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.IMG_TITLE' | translate: { name: data.name } }}</h2>
     <mat-dialog-content>
-      <div class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors mt-2"
-           style="border-color: var(--border-color);" (click)="fileInput.click()">
+      <div
+        class="file-drop-zone border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors mt-2"
+        style="border-color: var(--border-color);"
+        appFileDropZone
+        accept="image/*"
+        [multiple]="true"
+        [dropDisabled]="uploading()"
+        (filesDropped)="onFilesDropped($event)"
+        (click)="fileInput.click()"
+      >
         <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">add_photo_alternate</mat-icon>
-        <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.IMG_CLICK' | translate }}</p>
+        <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.IMG_DROP' | translate }}</p>
         <p class="text-xs mt-1" style="color: var(--text-muted);">{{ 'AI_STUDIO.IMG_SELECTED' | translate: { count: selectedFiles().length } }}</p>
         <input #fileInput type="file" accept="image/*" multiple class="hidden" (change)="onFilesSelected($event)" />
       </div>
@@ -49,7 +58,16 @@ export class DatasetUploadDialogComponent {
     const input = event.target as HTMLInputElement;
     if (input.files) {
       this.selectedFiles.set(Array.from(input.files));
+      input.value = '';
     }
+  }
+
+  onFilesDropped(files: File[]): void {
+    if (files.length === 0) {
+      this.toastr.warning(this.translate.instant('AI_STUDIO.DATASET_DROP_IMAGES_ONLY'));
+      return;
+    }
+    this.selectedFiles.set(files);
   }
 
   upload(): void {

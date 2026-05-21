@@ -302,8 +302,24 @@
       </div>
     }
 
+    <div
+      class="rounded-xl border border-dashed p-3 sm:p-4 flex items-center gap-3 text-xs sm:text-sm mb-4"
+      style="border-color: rgba(6, 182, 212, 0.35); background: rgba(6, 182, 212, 0.05); color: var(--text-secondary);"
+    >
+      <mat-icon class="shrink-0 !text-xl" style="color: var(--accent-cyan);">cloud_upload</mat-icon>
+      <span>{{ 'AI_STUDIO.DATASET_PAGE_DROP_HINT' | translate }}</span>
+    </div>
+
     <!-- Gallery -->
-    <div class="rounded-xl cyber-border p-4" style="background: var(--bg-card);">
+    <div
+      class="rounded-xl cyber-border p-4 file-drop-zone"
+      style="background: var(--bg-card);"
+      appFileDropZone
+      accept="image/*,.zip,application/zip"
+      [multiple]="true"
+      [dropDisabled]="dropUploading()"
+      (filesDropped)="onDetailFilesDropped($event)"
+    >
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
         <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
           {{ 'AI_STUDIO.IMAGE_GALLERY' | translate }}
@@ -333,10 +349,17 @@
         </div>
       </div>
 
+      @if (dropUploading()) {
+        <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
+      }
       @if (d.images.length === 0) {
-        <div class="py-16 text-center">
+        <div
+          class="py-16 text-center file-drop-zone border-2 border-dashed rounded-xl"
+          style="border-color: var(--border-color);"
+        >
           <mat-icon class="!text-5xl mb-2 opacity-40">photo_library</mat-icon>
           <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.EMPTY_SUBTITLE' | translate }}</p>
+          <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.DATASET_PAGE_DROP_HINT' | translate }}</p>
           <div class="flex flex-wrap gap-2 justify-center mt-4">
             <button mat-stroked-button class="btn-cyber-secondary" (click)="openUploadDialog()">
               <mat-icon>add_photo_alternate</mat-icon>

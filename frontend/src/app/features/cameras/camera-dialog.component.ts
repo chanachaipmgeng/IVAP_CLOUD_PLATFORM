@@ -16,6 +16,7 @@ import { LocationService } from '../../core/services/location.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, LocationResponse } from '../../core/models';
 import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-camera-dialog',
@@ -31,6 +32,7 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
     MatSlideToggleModule,
     TranslateModule,
     CameraStreamPreviewComponent,
+    FileDropZoneDirective,
   ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'CAMERAS.TITLE' | translate }}</h2>
@@ -112,10 +114,19 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
         <mat-form-field appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
 
         @if (data) {
-          <div class="rounded-lg p-3 border border-cyan-900/30 text-xs space-y-2" style="color: var(--text-muted);">
+          <div
+            class="file-drop-zone rounded-lg p-4 border-2 border-dashed border-cyan-900/30 text-xs space-y-2"
+            style="color: var(--text-muted);"
+            appFileDropZone
+            accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
+            [dropDisabled]="uploadingVod()"
+            (filesDropped)="onVodFilesDropped($event)"
+            (click)="vodInput.click()"
+          >
             <p class="m-0 font-semibold" style="color: var(--text-secondary);">Universal camera (SRS)</p>
             <p class="m-0">Upload MP4 / WebM / MOV — saved on server volume readable by the worker; protocol switches to <code class="text-cyan-400">file</code>.</p>
-            <input type="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" class="block w-full text-xs"
+            <p class="m-0 mt-2 text-center" style="color: var(--accent-cyan);">{{ 'COMMON.FILE_DROP_OR_CLICK' | translate }}</p>
+            <input #vodInput type="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" class="hidden"
                    [disabled]="uploadingVod()" (change)="onVodFileSelected($event)" />
           </div>
         }
@@ -255,10 +266,20 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     this.streamPreview?.stop();
   }
 
+  onVodFilesDropped(files: File[]): void {
+    const file = files[0];
+    if (file) this.uploadVodFile(file);
+  }
+
   onVodFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file || !this.data) return;
+    input.value = '';
+    if (file) this.uploadVodFile(file);
+  }
+
+  private uploadVodFile(file: File): void {
+    if (!this.data) return;
     this.uploadingVod.set(true);
     this.cameraService.uploadStreamFile(this.data.id, file, this.companyIdForPreview()).subscribe({
       next: (cam: CameraResponse) => {
@@ -273,7 +294,6 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
-    input.value = '';
   }
 
   companyIdForPreview(): string | undefined {

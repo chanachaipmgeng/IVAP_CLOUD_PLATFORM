@@ -77,6 +77,16 @@
     <span>{{ 'AI_STUDIO.DATASETS_HINT' | translate }}</span>
   </div>
 
+  @if (!loading() && datasets().length > 0) {
+    <div
+      class="rounded-xl border border-dashed p-3 sm:p-4 flex items-center gap-3 text-xs sm:text-sm"
+      style="border-color: rgba(6, 182, 212, 0.35); background: rgba(6, 182, 212, 0.05); color: var(--text-secondary);"
+    >
+      <mat-icon class="shrink-0 !text-xl" style="color: var(--accent-cyan);">cloud_upload</mat-icon>
+      <span>{{ 'AI_STUDIO.DATASET_PAGE_DROP_HINT' | translate }}</span>
+    </div>
+  }
+
   @if (loading()) {
     <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" />
   } @else if (datasets().length === 0) {
@@ -156,7 +166,12 @@
           <article
             class="dataset-card rounded-xl border p-4 flex flex-col gap-3 cyber-border"
             [class.is-training]="(row.active_training_jobs_count ?? 0) > 0"
+            [class.drop-active]="dropHighlightId() === row.id"
+            [class.is-uploading]="uploadingDatasetId() === row.id"
             style="background: var(--bg-card);"
+            (dragover)="onDatasetDragOver($event, row)"
+            (dragleave)="onDatasetDragLeave($event, row)"
+            (drop)="onDatasetDrop($event, row)"
           >
             <div class="flex gap-3 items-start">
               <div
@@ -339,7 +354,16 @@
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover:!bg-white/[0.02]"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns;"
+            class="hover:!bg-white/[0.02]"
+            [class.drop-active]="dropHighlightId() === row.id"
+            [class.is-uploading]="uploadingDatasetId() === row.id"
+            (dragover)="onDatasetDragOver($event, row)"
+            (dragleave)="onDatasetDragLeave($event, row)"
+            (drop)="onDatasetDrop($event, row)"
+          ></tr>
         </table>
       </div>
     }

@@ -12,6 +12,7 @@ import { TokenService } from '../../core/services/token.service';
 import { UserResponse } from '../../core/models';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-face-enroll-dialog',
@@ -24,6 +25,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
     MatProgressBarModule,
     MediaPlayerComponent,
     TranslateModule,
+    FileDropZoneDirective,
   ],
   template: `
     <h2 mat-dialog-title class="flex items-center gap-2">
@@ -43,13 +45,17 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
         <mat-tab label="{{ 'USERS.FACE_ENROLL_TAB_UPLOAD' | translate }}">
           <div class="py-4">
             <div
-              class="border-2 border-dashed cyber-border rounded-xl p-8 text-center transition-colors cursor-pointer hover:!border-cyan-500/60"
+              class="file-drop-zone border-2 border-dashed cyber-border rounded-xl p-8 text-center transition-colors cursor-pointer hover:!border-cyan-500/60"
+              appFileDropZone
+              accept="image/jpeg,image/png,image/webp"
+              [dropDisabled]="saving()"
+              (filesDropped)="onFilesDropped($event)"
               (click)="fileInput.click()">
               <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
 
               @if (!previewUrl()) {
                 <mat-icon class="!text-5xl text-muted mb-2">cloud_upload</mat-icon>
-                <p class="text-secondary">{{ 'USERS.FACE_ENROLL_UPLOAD_HINT' | translate }}</p>
+                <p class="text-secondary">{{ 'COMMON.FILE_DROP_OR_CLICK' | translate }}</p>
                 <p class="text-xs text-muted mt-1">{{ 'USERS.FACE_ENROLL_UPLOAD_LIMITS' | translate }}</p>
               } @else {
                 <img [src]="previewUrl()" alt="preview" class="max-h-64 mx-auto rounded-lg" />
@@ -158,14 +164,23 @@ export class FaceEnrollDialogComponent {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files?.[0]) {
-      const file = input.files[0];
-      this.selectedFile.set(file);
-      this.revokeUrl(this.previewUrl());
-      this.previewUrl.set(URL.createObjectURL(file));
-      this.revokeUrl(this.capturedUrl());
-      this.capturedBlob.set(null);
-      this.capturedUrl.set(null);
+      this.applySelectedFile(input.files[0]);
+      input.value = '';
     }
+  }
+
+  onFilesDropped(files: File[]): void {
+    const file = files[0];
+    if (file) this.applySelectedFile(file);
+  }
+
+  private applySelectedFile(file: File): void {
+    this.selectedFile.set(file);
+    this.revokeUrl(this.previewUrl());
+    this.previewUrl.set(URL.createObjectURL(file));
+    this.revokeUrl(this.capturedUrl());
+    this.capturedBlob.set(null);
+    this.capturedUrl.set(null);
   }
 
   async startCamera(): Promise<void> {

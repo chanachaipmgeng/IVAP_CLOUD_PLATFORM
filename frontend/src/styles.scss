@@ -1,5 +1,6 @@
 @use '@angular/material' as mat;
 @use 'app/core/theme/tokens';
+@use 'app/shared/styles/file-drop-zone';
 
 html {
   height: 100%;
