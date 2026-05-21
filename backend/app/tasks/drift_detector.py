@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 logger = logging.getLogger(__name__)
 
@@ -120,11 +121,15 @@ async def _detect_once() -> None:
 
     async with AsyncSessionLocal() as db:
         full_pipes = (
-            await db.execute(select(Pipeline).where(Pipeline.is_active.is_(True)))
+            await db.execute(
+                select(Pipeline)
+                .options(selectinload(Pipeline.camera))
+                .where(Pipeline.is_active.is_(True))
+            )
         ).scalars().all()
 
         for pipe in full_pipes:
-            camera = pipe.camera if pipe.camera is not None else None
+            camera = pipe.camera
             if camera is None:
                 continue
             try:

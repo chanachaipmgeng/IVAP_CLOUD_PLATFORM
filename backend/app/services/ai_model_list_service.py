@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.vision import Pipeline
+from app.models.vision import Camera, Pipeline
 from app.schemas.vision_schema import AIModelListItemResponse
 from app.services import camera_service
 
@@ -34,8 +34,9 @@ async def list_ai_models_for_api(
     model_ids = [m.id for m in models]
     pipe_stmt = (
         select(Pipeline.model_id, func.count())
+        .join(Camera, Pipeline.camera_id == Camera.id)
         .where(
-            Pipeline.company_id == company_id,
+            Camera.company_id == company_id,
             Pipeline.model_id.in_(model_ids),
         )
         .group_by(Pipeline.model_id)
