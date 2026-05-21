@@ -179,12 +179,82 @@ class PlaygroundRequest(BaseModel):
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
 
 
+class PlaygroundModelUsed(BaseModel):
+    ai_model_id: UUID | None = None
+    name: str
+    file_path: str | None = None
+    model_type: str | None = None
+    version: str | None = None
+    is_default: bool = False
+
+
+class PlaygroundInputMeta(BaseModel):
+    width: int | None = None
+    height: int | None = None
+    source_kind: str = Field(
+        description="image | video_first_frame | webcam",
+    )
+    file_size_bytes: int | None = None
+    original_filename: str | None = None
+    video_frame_count: int | None = Field(
+        default=None,
+        description="Total frames reported by container (video only)",
+    )
+    video_duration_sec: float | None = None
+    video_frames_used: int | None = Field(
+        default=None,
+        description="Frames sent to the model (playground video uses 1)",
+    )
+
+
+class PlaygroundMetricsPreview(BaseModel):
+    evaluation_id: UUID | None = None
+    mAP50: float | None = None
+    mAP50_95: float | None = None
+    precision: float | None = None
+    recall: float | None = None
+    completed_at: datetime | None = None
+
+
 class PlaygroundResult(BaseModel):
     detections: list[dict[str, Any]]
     annotated_image_url: str | None = None
     processing_time_ms: float
     demo_mode: bool = False
     demo_message: str | None = None
+    job_id: str | None = None
+    queue_wait_ms: float | None = None
+    model_used: PlaygroundModelUsed | None = None
+    input_meta: PlaygroundInputMeta | None = None
+    metrics_preview: PlaygroundMetricsPreview | None = None
+
+
+class PlaygroundStatusResponse(BaseModel):
+    playground_queue_length: int = 0
+    inference_workers_online: int = 0
+    active_playground_jobs: int = 0
+    task_queue_length: int = 0
+
+
+class PlaygroundHistoryItem(BaseModel):
+    job_id: str
+    created_at: datetime
+    algorithm_code: str
+    source_kind: str
+    detection_count: int = 0
+    processing_time_ms: float = 0.0
+    queue_wait_ms: float | None = None
+    model_name: str | None = None
+    demo_mode: bool = False
+
+
+class PlaygroundHistoryResponse(BaseModel):
+    items: list[PlaygroundHistoryItem] = Field(default_factory=list)
+
+
+class PlaygroundModelPreviewResponse(BaseModel):
+    model_used: PlaygroundModelUsed
+    metrics_preview: PlaygroundMetricsPreview | None = None
 
 
 # ── Phase 2.1: Annotation editor ───────────────────────────────────────────

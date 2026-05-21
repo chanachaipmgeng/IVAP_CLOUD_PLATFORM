@@ -208,6 +208,19 @@ class _FakeRedis:
         lst = self._data.get(key, [])
         return len(lst) if isinstance(lst, list) else 0
 
+    async def lrange(self, key, start: int, end: int):
+        lst = self._data.get(key, [])
+        if not isinstance(lst, list):
+            return []
+        return lst[start : end + 1 if end >= 0 else None]
+
+    async def ltrim(self, key, start: int, end: int):
+        lst = self._data.get(key, [])
+        if not isinstance(lst, list):
+            return True
+        self._data[key] = lst[start : end + 1]
+        return True
+
     async def brpop(self, *keys: str, timeout: int = 0):
         """จำลอง BRPOP — pop จากหางของ list (ฝั่งขวา) ตรงกับ LPUSH ที่หัว."""
         import asyncio

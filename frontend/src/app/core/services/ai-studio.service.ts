@@ -8,6 +8,7 @@ import {
   DatasetVersionResponse,
   SaveToDatasetRequest, SaveToDatasetResponse,
   TrainingJobCreate, TrainingJobResponse, TrainingRunArtifactsResponse, PlaygroundResult,
+  PlaygroundStatus, PlaygroundHistoryResponse, PlaygroundModelPreview,
 } from '../models';
 
 @Injectable({ providedIn: 'root' })
@@ -21,11 +22,13 @@ export class AIStudioService {
     algorithmCode = 'yolov8',
     confidence = 0.5,
     modelPath?: string | null,
+    sourceKind: 'image' | 'webcam' = 'image',
   ): Observable<PlaygroundResult> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('algorithm_code', algorithmCode);
     formData.append('confidence', confidence.toString());
+    formData.append('source_kind', sourceKind);
     if (modelPath) {
       formData.append('model_path', modelPath);
     }
@@ -47,6 +50,30 @@ export class AIStudioService {
       formData.append('model_path', modelPath);
     }
     return this.http.post<PlaygroundResult>(`${this.baseUrl}/playground/video`, formData);
+  }
+
+  getPlaygroundStatus(): Observable<PlaygroundStatus> {
+    return this.http.get<PlaygroundStatus>(`${this.baseUrl}/playground/status`);
+  }
+
+  getPlaygroundHistory(limit = 15): Observable<PlaygroundHistoryResponse> {
+    const params = new HttpParams().set('limit', String(limit));
+    return this.http.get<PlaygroundHistoryResponse>(`${this.baseUrl}/playground/history`, {
+      params,
+    });
+  }
+
+  getPlaygroundModelPreview(
+    algorithmCode: string,
+    modelPath?: string | null,
+  ): Observable<PlaygroundModelPreview> {
+    let params = new HttpParams().set('algorithm_code', algorithmCode);
+    if (modelPath) {
+      params = params.set('model_path', modelPath);
+    }
+    return this.http.get<PlaygroundModelPreview>(`${this.baseUrl}/playground/model-preview`, {
+      params,
+    });
   }
 
   // Datasets

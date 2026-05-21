@@ -80,6 +80,7 @@ async def process_playground_queue(redis_client: aioredis.Redis) -> None:
                         str(task.get("algorithm_code", "yolov8")),
                         float(task.get("confidence", 0.5)),
                         task.get("model_path"),
+                        company_id=task.get("company_id"),
                     )
                     await redis_client.set(rkey, json.dumps(out).encode("utf-8"), ex=RESULT_TTL_SEC)
                 except Exception as exc:

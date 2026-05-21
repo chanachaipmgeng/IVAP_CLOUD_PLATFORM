@@ -33,7 +33,7 @@
 | `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า — **`app-media-player`** (`ws_canvas`) โครง overlay เดียวกับหน้า Live (มุม cyan, REC, เวลาเฟรมล่าสุด/นับเฟรม, เต็มจอ/แคป); log `face_recognition`; กล้อง browser ใช้ canvas ซ่อน + `drawTarget` สำหรับ ingest |
 | `/app/settings` | auth + tenant | ตั้งค่าบริษัท — แท็บ Notifications (LINE, Webhook, **อีเมล** + SMTP ระดับแพลตฟอร์ม), AI Thresholds, **API Keys** (แสดงเมื่อ `company_admin` หรือ `superadmin` ที่มี `company_id`) |
 | `/app/live/:pipelineId` | auth + tenant | สตรีมสด — **`app-media-player`** + WS; ตั้ง **`pipelineId` จาก `route.snapshot`** เพื่อต่อสตรีมเร็วขึ้น; กล้อง **browser**: canvas ซ่อน + **`drawTarget`** ให้ inline ingest (ไม่ซ้อนสองวิดีโอ) |
-| `/app/ai-studio/playground` | auth + tenant | ทดสอบรูปและ/หรือคลิปวิดีโอ (Playground) |
+| `/app/ai-studio/playground` | auth + tenant | **Playground** — สถานะ worker/คิว, ประวัติรัน 7 วัน, แท็บรูป/วิดีโอ/เว็บแคม, เมตริก mAP จาก promote/eval, จับคู่ใบหน้า, ขนาดภาพ/เฟรมวิดีโอ, โมเดลที่ใช้จริง + queue wait |
 | `/app/ai-studio/datasets` | auth + tenant | **ชุดข้อมูล** — สรุปสถิติ, การ์ด/ตาราง, ค้นหา/กรองสถานะ+หมวด, แสดงจำนวนรูป/งานเทรน/สแนปช็อต, ปุ่มเทรนจากการ์ด |
 | `/app/ai-studio/datasets/:id` | auth + tenant | **รายละเอียดชุดข้อมูล** — health/split/class charts, สแนปช็อต, งานเทรนล่าสุด, auto-label, แกลเลอรี+annotate |
 | `/app/ai-studio/datasets/:id/annotate/:imageIndex` | auth + tenant | แก้ไข annotation รูปในชุด |

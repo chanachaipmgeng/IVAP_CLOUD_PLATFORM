@@ -108,7 +108,39 @@ export interface PlaygroundDetection {
   label?: string;
   confidence?: number;
   bbox?: number[];
+  matched_user?: string | null;
+  matched_user_id?: string | null;
+  similarity?: number;
   [key: string]: unknown;
+}
+
+export interface PlaygroundModelUsed {
+  ai_model_id?: string | null;
+  name: string;
+  file_path?: string | null;
+  model_type?: string | null;
+  version?: string | null;
+  is_default?: boolean;
+}
+
+export interface PlaygroundInputMeta {
+  width?: number | null;
+  height?: number | null;
+  source_kind: string;
+  file_size_bytes?: number | null;
+  original_filename?: string | null;
+  video_frame_count?: number | null;
+  video_duration_sec?: number | null;
+  video_frames_used?: number | null;
+}
+
+export interface PlaygroundMetricsPreview {
+  evaluation_id?: string | null;
+  mAP50?: number | null;
+  mAP50_95?: number | null;
+  precision?: number | null;
+  recall?: number | null;
+  completed_at?: string | null;
 }
 
 export interface PlaygroundResult {
@@ -117,6 +149,39 @@ export interface PlaygroundResult {
   processing_time_ms: number;
   demo_mode?: boolean;
   demo_message?: string | null;
+  job_id?: string | null;
+  queue_wait_ms?: number | null;
+  model_used?: PlaygroundModelUsed | null;
+  input_meta?: PlaygroundInputMeta | null;
+  metrics_preview?: PlaygroundMetricsPreview | null;
+}
+
+export interface PlaygroundStatus {
+  playground_queue_length: number;
+  inference_workers_online: number;
+  active_playground_jobs: number;
+  task_queue_length: number;
+}
+
+export interface PlaygroundHistoryItem {
+  job_id: string;
+  created_at: string;
+  algorithm_code: string;
+  source_kind: string;
+  detection_count: number;
+  processing_time_ms: number;
+  queue_wait_ms?: number | null;
+  model_name?: string | null;
+  demo_mode?: boolean;
+}
+
+export interface PlaygroundHistoryResponse {
+  items: PlaygroundHistoryItem[];
+}
+
+export interface PlaygroundModelPreview {
+  model_used: PlaygroundModelUsed;
+  metrics_preview?: PlaygroundMetricsPreview | null;
 }
 
 // ── Phase 2.1: Annotation editor ─────────────────────────────────────────
