@@ -467,6 +467,18 @@ async def test_promote_training_job_creates_model_evaluation(
             "__class_names__": ["Fire", "Smoke"],
         },
     )
+    from app.models.algorithm import AlgorithmDefinition
+
+    db_session.add(
+        AlgorithmDefinition(
+            code="smoke_alarm",
+            name="Smoke Alarm",
+            category="fire_hazard",
+            description="Test",
+            model_type="yolov8",
+            is_active=True,
+        )
+    )
     db_session.add(job)
     await db_session.commit()
 
@@ -474,10 +486,15 @@ async def test_promote_training_job_creates_model_evaluation(
     response = await client.post(
         f"/api/v1/ai-studio/train/{job_id}/promote",
         headers=headers,
-        json={"name": "Promoted Fire Smoke", "model_type": "yolov8"},
+        json={
+            "name": "Promoted Fire Smoke",
+            "algorithm_code": "smoke_alarm",
+            "model_type": "yolov8",
+        },
     )
     assert response.status_code == 201
     model_id = response.json()["id"]
+    assert response.json()["algorithm_code"] == "smoke_alarm"
     assert response.json()["config"]["metrics"]["metrics/mAP50(B)"] == 0.79
     assert response.json()["config"]["promoted_evaluation_id"]
 
@@ -502,6 +519,80 @@ async def test_promote_training_job_creates_model_evaluation(
     )
     assert evals.status_code == 200
     assert evals.json()["total"] == 1
+
+
+@pytest.mark.asyncio
+async def test_promote_training_job_requires_algorithm_code(
+    client: AsyncClient,
+    company_admin_user: User,
+    db_session: AsyncSession,
+    test_company: Company,
+):
+    ds = await _create_dataset(db_session, test_company)
+    job_id = uuid4()
+    job = TrainingJob(
+        id=job_id,
+        company_id=test_company.id,
+        dataset_id=ds.id,
+        dataset_name_snapshot=ds.name,
+        base_model="yolov8n.pt",
+        status="completed",
+        progress=100,
+        result_model_path=f"/app/models_store/custom_{job_id.hex[:8]}.pt",
+    )
+    db_session.add(job)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        f"/api/v1/ai-studio/train/{job_id}/promote",
+        headers=headers,
+        json={"name": "No Algo"},
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_promote_training_job_rejects_inactive_algorithm(
+    client: AsyncClient,
+    company_admin_user: User,
+    db_session: AsyncSession,
+    test_company: Company,
+):
+    from app.models.algorithm import AlgorithmDefinition
+
+    ds = await _create_dataset(db_session, test_company)
+    job_id = uuid4()
+    job = TrainingJob(
+        id=job_id,
+        company_id=test_company.id,
+        dataset_id=ds.id,
+        dataset_name_snapshot=ds.name,
+        base_model="yolov8n.pt",
+        status="completed",
+        progress=100,
+        result_model_path=f"/app/models_store/custom_{job_id.hex[:8]}.pt",
+    )
+    db_session.add(
+        AlgorithmDefinition(
+            code="disabled_algo",
+            name="Disabled",
+            category="custom",
+            description="",
+            model_type="yolov8",
+            is_active=False,
+        )
+    )
+    db_session.add(job)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        f"/api/v1/ai-studio/train/{job_id}/promote",
+        headers=headers,
+        json={"name": "Bad", "algorithm_code": "disabled_algo"},
+    )
+    assert response.status_code == 400
 
 
 def test_split_training_job_metrics():

@@ -95,6 +95,7 @@ export interface AIModelResponse {
   name: string;
   model_type: string;
   file_path: string | null;
+  algorithm_code?: string | null;
   version: string | null;
   config: Record<string, unknown> | null;
   is_active: boolean;
@@ -108,6 +109,8 @@ export interface AIModelListItem extends AIModelResponse {
   map50?: number | null;
   map50_95?: number | null;
   has_promoted_evaluation?: boolean;
+  file_exists?: boolean;
+  runtime_ready?: boolean;
 }
 
 export interface AIModelVersionEntry {

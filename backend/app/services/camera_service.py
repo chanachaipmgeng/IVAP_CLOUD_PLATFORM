@@ -374,7 +374,12 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
         .where(AIModel.company_id == company_id)
         .order_by(AIModel.created_at.desc())
     )
-    models = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
+    from app.utils.model_files import include_in_tenant_ai_model_list
+
+    models = [
+        m for m in result.scalars().all()
+        if include_in_tenant_ai_model_list(m.model_type, m.file_path)
+    ]
     if not any((m.model_type or "").lower() in _FACE_MODEL_TYPES for m in models):
         db.add(
             AIModel(
@@ -392,7 +397,10 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
             .where(AIModel.company_id == company_id)
             .order_by(AIModel.created_at.desc())
         )
-        models = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
+        models = [
+            m for m in result.scalars().all()
+            if include_in_tenant_ai_model_list(m.model_type, m.file_path)
+        ]
     return models
 
 

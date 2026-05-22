@@ -219,7 +219,13 @@ export class AIStudioService {
 
   promoteTrainingJob(
     id: string,
-    body: { name: string; model_type?: string; version?: string | null; set_active?: boolean },
+    body: {
+      name: string;
+      algorithm_code: string;
+      model_type?: string;
+      version?: string | null;
+      set_active?: boolean;
+    },
   ): Observable<unknown> {
     return this.http.post(`${this.baseUrl}/train/${id}/promote`, body);
   }
