@@ -283,6 +283,7 @@
     "PROMOTE_TITLE": "เลื่อนผลการเทรนเป็น AIModel",
     "PROMOTE_BTN": "เพิ่มเป็น AIModel",
     "PROMOTE_OK": "เพิ่มเป็น AIModel เรียบร้อย",
+    "PROMOTE_ALGORITHM": "อัลกอริทึม (บังคับ)",
     "MODEL_TYPE": "ประเภทโมเดล",
     "TRAIN_IMGSZ": "ขนาดภาพ (imgsz)",
     "TRAIN_WORKERS": "จำนวน workers โหลดข้อมูล (ไม่บังคับ)",
@@ -491,7 +492,10 @@
   "COMPANY_AI_MODELS": {
     "TITLE": "โมเดล AI (องค์กร)",
     "SUBTITLE": "จัดการน้ำหนัก ดูเมตริก validation และทดสอบโมเดลใน Playground ก่อนนำไปใช้กับ pipeline",
-    "HINT": "อัปโหลดหรือ rollback น้ำหนักในเมนูแก้ไข กดทดสอบโมเดลเพื่อเปิด Playground พร้อมเลือกน้ำหนักนี้แล้ว ค่า mAP มาจาก promote หลังเทรนหรือ model evaluation",
+    "HINT": "ไฟล์น้ำหนัก (.pt) ของบริษัท — ไม่ใช่แคตตาล็อกที่หน้า AI Algorithms พร้อมใช้ = เปิดใช้งานและมีไฟล์บนดิสก์ (หรือ InsightFace แบบ built-in)",
+    "BADGE_READY": "พร้อมใช้",
+    "BADGE_FILE_MISSING": "ไฟล์หาย",
+    "BADGE_NOT_READY": "ยังไม่พร้อม",
     "STAT_TOTAL": "โมเดลทั้งหมด",
     "STAT_ACTIVE": "เปิดใช้งาน",
     "STAT_METRICS": "มีเมตริก",
@@ -505,7 +509,7 @@
     "VIEW_TABLE": "มุมมองตาราง",
     "OPEN_PLAYGROUND": "เปิด Playground",
     "TEST_MODEL": "ทดสอบโมเดล",
-    "TEST_DISABLED_HINT": "เปิดใช้งานโมเดลและตั้ง path น้ำหนักก่อน",
+    "TEST_DISABLED_HINT": "โมเดลต้องอยู่ในสถานะพร้อมใช้ (เปิดใช้งานและมีไฟล์น้ำหนักบนดิสก์)",
     "EDIT": "แก้ไข / อัปโหลด",
     "PIPELINES": "Pipeline",
     "UPDATED": "อัปเดต",
@@ -1088,6 +1092,13 @@
   "ALGORITHMS": {
     "TITLE": "คลังอัลกอริทึม AI",
     "SUBTITLE": "อัลกอริทึมในตัว 119 แบบใน 12 หมวด คลิกการ์ดเพื่อดู config เริ่มต้นและประเภท event ที่รองรับ",
+    "STORE_HINT": "แคตตาล็อกพฤติกรรมสำหรับ Pipeline — ไม่ใช่ไฟล์น้ำหนัก (.pt) ของบริษัท อัปโหลดและจัดการน้ำหนักที่หน้า AI Models",
+    "LINK_AI_MODELS": "เปิด AI Models",
+    "MODELS_READY_COUNT": "โมเดลพร้อมใช้: {{count}}",
+    "MODELS_READY_TOOLTIP": "นับจาก AI Models ของบริษัทที่สถานะพร้อมใช้ และ match อัลกอริทึมนี้ (algorithm code หรือ model type ที่เข้ากัน)",
+    "MODELS_READY_UNKNOWN": "—",
+    "CATALOG_ACTIVE": "เปิดในแคตตาล็อก",
+    "CATALOG_INACTIVE": "ปิดในแคตตาล็อก",
     "APPLY_TO_PIPELINE": "ใช้กับ Pipeline"
   },
   "LOCATIONS": {

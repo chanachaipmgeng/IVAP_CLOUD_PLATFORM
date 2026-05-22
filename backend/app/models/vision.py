@@ -59,6 +59,9 @@ class AIModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(50), nullable=False
     )
     file_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    algorithm_code: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, index=True
+    )
     version: Mapped[str | None] = mapped_column(String(50), nullable=True)
     config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

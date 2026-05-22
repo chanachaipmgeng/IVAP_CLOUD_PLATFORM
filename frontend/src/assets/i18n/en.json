@@ -283,6 +283,7 @@
     "PROMOTE_TITLE": "Promote training result to AIModel",
     "PROMOTE_BTN": "Promote to AIModel",
     "PROMOTE_OK": "Training result registered as an AIModel.",
+    "PROMOTE_ALGORITHM": "Algorithm (required)",
     "MODEL_TYPE": "Model type",
     "TRAIN_IMGSZ": "Image size (imgsz)",
     "TRAIN_WORKERS": "DataLoader workers (optional)",
@@ -491,7 +492,10 @@
   "COMPANY_AI_MODELS": {
     "TITLE": "AI models (company)",
     "SUBTITLE": "Manage weights, view validation metrics, and test any model in Playground before assigning it to pipelines.",
-    "HINT": "Upload or roll back weights in Edit. Use Test model to open Playground with this weight pre-selected. mAP values come from training promote or model evaluation.",
+    "HINT": "Weight files (.pt) for your company — not the algorithm catalog at AI Algorithms. Ready means active and the file is on disk (or InsightFace bundled weights).",
+    "BADGE_READY": "Ready",
+    "BADGE_FILE_MISSING": "File missing",
+    "BADGE_NOT_READY": "Not ready",
     "STAT_TOTAL": "Models",
     "STAT_ACTIVE": "Active",
     "STAT_METRICS": "With metrics",
@@ -505,7 +509,7 @@
     "VIEW_TABLE": "Table view",
     "OPEN_PLAYGROUND": "Open Playground",
     "TEST_MODEL": "Test model",
-    "TEST_DISABLED_HINT": "Enable the model and set a weight file path first.",
+    "TEST_DISABLED_HINT": "Model must be ready (active and weight file on disk).",
     "EDIT": "Edit / upload",
     "PIPELINES": "Pipelines",
     "UPDATED": "Updated",
@@ -1088,6 +1092,13 @@
   "ALGORITHMS": {
     "TITLE": "AI algorithm store",
     "SUBTITLE": "119 built-in algorithms across 12 categories. Click a card for default config and supported events.",
+    "STORE_HINT": "Behavior catalog for pipelines — not your company’s weight files (.pt). Upload and manage weights on AI Models.",
+    "LINK_AI_MODELS": "Open AI Models",
+    "MODELS_READY_COUNT": "Ready models: {{count}}",
+    "MODELS_READY_TOOLTIP": "Tenant AI models marked ready (active + weight on disk) that match this algorithm by code or compatible model type.",
+    "MODELS_READY_UNKNOWN": "—",
+    "CATALOG_ACTIVE": "In catalog",
+    "CATALOG_INACTIVE": "Catalog off",
     "APPLY_TO_PIPELINE": "Apply to pipeline"
   },
   "LOCATIONS": {

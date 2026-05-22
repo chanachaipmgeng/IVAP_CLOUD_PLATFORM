@@ -18,6 +18,7 @@ import {
   Component,
   ElementRef,
   OnDestroy,
+  OnInit,
   computed,
   inject,
   signal,
@@ -42,8 +43,11 @@ import { ToastrService } from 'ngx-toastr';
 import { interval } from 'rxjs';
 
 import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { AlgorithmService } from '../../../core/services/algorithm.service';
 import { ChartThemeService } from '../../../core/services/chart-theme.service';
 import { WebSocketService } from '../../../core/services/websocket.service';
+import { AlgorithmDefinition } from '../../../core/models';
+import { isPromotableAlgorithmType } from '../../../core/utils/algorithm-model-match';
 import {
   TrainingJobResponse,
   TrainingResultsCurve,
@@ -86,6 +90,14 @@ interface LogEntry {
         <input matInput [(ngModel)]="name" />
       </mat-form-field>
       <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ 'AI_STUDIO.PROMOTE_ALGORITHM' | translate }}</mat-label>
+        <mat-select [(ngModel)]="algorithmCode" (ngModelChange)="onAlgorithmChange($event)" required>
+          @for (algo of promotableAlgorithms(); track algo.code) {
+            <mat-option [value]="algo.code">{{ algo.name }} ({{ algo.code }})</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="w-full">
         <mat-label>{{ 'AI_STUDIO.MODEL_TYPE' | translate }}</mat-label>
         <mat-select [(ngModel)]="modelType">
           <mat-option value="yolov8">yolov8</mat-option>
@@ -100,18 +112,47 @@ interface LogEntry {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button (click)="ref.close()">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button color="primary" (click)="ref.close({ name, modelType, version })" [disabled]="!name.trim()">
+      <button
+        mat-flat-button
+        color="primary"
+        (click)="ref.close({ name, algorithmCode, modelType, version })"
+        [disabled]="!name.trim() || !algorithmCode"
+      >
         {{ 'AI_STUDIO.PROMOTE_BTN' | translate }}
       </button>
     </mat-dialog-actions>
   `,
 })
-export class TrainingDetailPromoteDialogComponent {
+export class TrainingDetailPromoteDialogComponent implements OnInit {
+  private algorithmService = inject(AlgorithmService);
+
   ref = inject(MatDialogRef<TrainingDetailPromoteDialogComponent>);
   data = inject<{ defaultName?: string }>(MAT_DIALOG_DATA);
   name = this.data?.defaultName ?? '';
+  algorithmCode = '';
   modelType = 'yolov8';
   version = '';
+  promotableAlgorithms = signal<AlgorithmDefinition[]>([]);
+
+  ngOnInit(): void {
+    this.algorithmService.list({ is_active: true }).subscribe({
+      next: (rows) => {
+        const filtered = rows.filter((a) => isPromotableAlgorithmType(a.model_type));
+        this.promotableAlgorithms.set(filtered);
+        if (filtered.length && !this.algorithmCode) {
+          this.onAlgorithmChange(filtered[0].code);
+        }
+      },
+    });
+  }
+
+  onAlgorithmChange(code: string): void {
+    this.algorithmCode = code;
+    const algo = this.promotableAlgorithms().find((a) => a.code === code);
+    if (algo?.model_type) {
+      this.modelType = algo.model_type;
+    }
+  }
 }
 
 @Component({
@@ -449,12 +490,18 @@ export class TrainingDetailComponent {
         data: { defaultName: `${j.base_model} fine-tune ${j.id.slice(0, 6)}` },
       })
       .afterClosed()
-      .subscribe((result: { name: string; modelType: string; version: string } | undefined) => {
+      .subscribe(
+        (
+          result:
+            | { name: string; algorithmCode: string; modelType: string; version: string }
+            | undefined,
+        ) => {
         if (!result) return;
         this.busy.set(true);
         this.studio
           .promoteTrainingJob(this.id(), {
             name: result.name,
+            algorithm_code: result.algorithmCode,
             model_type: result.modelType,
             version: result.version || null,
           })

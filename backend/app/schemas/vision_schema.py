@@ -222,6 +222,7 @@ class AIModelCreate(BaseModel):
 class AIModelUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     file_path: str | None = None
+    algorithm_code: str | None = Field(default=None, max_length=100)
     version: str | None = None
     config: dict[str, Any] | None = None
     is_active: bool | None = None
@@ -233,6 +234,7 @@ class AIModelResponse(BaseModel):
     name: str
     model_type: str
     file_path: str | None
+    algorithm_code: str | None = None
     version: str | None
     config: dict[str, Any] | None
     is_active: bool
@@ -249,6 +251,8 @@ class AIModelListItemResponse(AIModelResponse):
     map50: float | None = None
     map50_95: float | None = None
     has_promoted_evaluation: bool = False
+    file_exists: bool = False
+    runtime_ready: bool = False
 
 
 class AIModelVersionEntry(BaseModel):

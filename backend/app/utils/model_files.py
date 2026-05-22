@@ -64,6 +64,48 @@ def weight_file_exists_resolvable(file_path: str) -> bool:
     return False
 
 
+def is_face_like_model_type(model_type: str | None) -> bool:
+    return (model_type or "").lower() in _FACE_LIKE_TYPES
+
+
+def ai_model_file_exists(file_path: str | None) -> bool:
+    return weight_file_exists_resolvable(file_path or "")
+
+
+def ai_model_runtime_ready(
+    model_type: str | None,
+    file_path: str | None,
+    *,
+    is_active: bool,
+) -> bool:
+    if not is_active:
+        return False
+    return is_ai_model_visible_in_ui(model_type, file_path)
+
+
+def ai_model_file_missing_on_disk(
+    model_type: str | None,
+    file_path: str | None,
+) -> bool:
+    """True when a weight path is set but the file is not on disk (non-face models)."""
+    if is_face_like_model_type(model_type):
+        return False
+    fp = (file_path or "").strip()
+    if not fp:
+        return False
+    return not weight_file_exists_resolvable(fp)
+
+
+def include_in_tenant_ai_model_list(
+    model_type: str | None,
+    file_path: str | None,
+) -> bool:
+    """Tenant ``/ai-models`` list — show configured weights even when the file is missing."""
+    if is_face_like_model_type(model_type):
+        return True
+    return bool((file_path or "").strip())
+
+
 def is_ai_model_visible_in_ui(
     model_type: str | None,
     file_path: str | None,

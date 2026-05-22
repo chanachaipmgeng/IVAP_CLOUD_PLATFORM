@@ -547,13 +547,35 @@ async def delete_training_job(
 # ── Phase 2.2: Promote training job → AIModel ─────────────────────────────
 
 
+async def _resolve_active_algorithm(
+    db: AsyncSession,
+    algorithm_code: str,
+) -> "AlgorithmDefinition":
+    from app.models.algorithm import AlgorithmDefinition
+    from sqlalchemy import select
+
+    code = (algorithm_code or "").strip()
+    if not code:
+        raise BadRequestException(detail="algorithm_code is required")
+    result = await db.execute(
+        select(AlgorithmDefinition).where(AlgorithmDefinition.code == code)
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        raise BadRequestException(detail=f"Unknown algorithm_code: {code!r}")
+    if not row.is_active:
+        raise BadRequestException(detail=f"Algorithm {code!r} is not active in the catalog")
+    return row
+
+
 async def promote_training_job_to_ai_model(
     db: AsyncSession,
     *,
     job_id: UUID,
     company_id: UUID | None,
     name: str,
-    model_type: str = "yolov8",
+    algorithm_code: str,
+    model_type: str | None = None,
     version: str | None = None,
     set_active: bool = True,
 ) -> AIModel:
@@ -573,6 +595,9 @@ async def promote_training_job_to_ai_model(
     if not name or not name.strip():
         raise BadRequestException(detail="name is required")
 
+    algo = await _resolve_active_algorithm(db, algorithm_code)
+    resolved_model_type = (model_type or "").strip() or algo.model_type
+
     if company_id is None:
         # Superadmin must pin a tenant when promoting
         company_id = job.company_id
@@ -583,13 +608,15 @@ async def promote_training_job_to_ai_model(
     config: dict[str, Any] = {
         "promoted_from_training_job": str(job.id),
         "base_model": job.base_model,
+        "algorithm_code": algo.code,
         "metrics": metric_parts.get("metrics") or {},
     }
 
     model = AIModel(
         company_id=company_id,
         name=name.strip(),
-        model_type=model_type,
+        model_type=resolved_model_type,
+        algorithm_code=algo.code,
         file_path=job.result_model_path,
         version=version or f"job-{str(job.id)[:8]}",
         config=config,

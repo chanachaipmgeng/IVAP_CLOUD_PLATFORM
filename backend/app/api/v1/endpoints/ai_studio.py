@@ -657,6 +657,7 @@ async def promote_training_job(
         job_id=job_id,
         company_id=resolved,
         name=body.name,
+        algorithm_code=body.algorithm_code,
         model_type=body.model_type,
         version=body.version,
         set_active=body.set_active,
