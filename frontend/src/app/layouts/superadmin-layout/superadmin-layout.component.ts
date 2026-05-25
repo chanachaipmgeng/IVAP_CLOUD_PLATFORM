@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ChildrenOutletContexts,
   RouterLink,
@@ -11,6 +12,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
@@ -49,12 +51,19 @@ export type SuperadminNavGroup = {
   templateUrl: './superadmin-layout.component.html',
   animations: [routeFadeAnimation],
 })
-export class SuperadminLayoutComponent {
+export class SuperadminLayoutComponent implements OnInit {
   private authService = inject(AuthService);
   private contexts = inject(ChildrenOutletContexts);
+  private breakpointObserver = inject(BreakpointObserver);
+  private destroyRef = inject(DestroyRef);
   readonly theme = inject(ThemeService);
+
+  /** Persisted across sessions so power users keep their preferred sidebar state. */
+  private static readonly DESKTOP_COLLAPSED_KEY = 'ivap.superadmin.sidebarCollapsed';
+
   isMobileMenuOpen = signal(false);
-  isDesktopCollapsed = signal(false);
+  isDesktopCollapsed = signal<boolean>(this.readPersistedCollapsed());
+  private isMobile = signal(false);
 
   readonly navGroups: SuperadminNavGroup[] = [
     {
@@ -81,6 +90,35 @@ export class SuperadminLayoutComponent {
     },
   ];
 
+  ngOnInit(): void {
+    // Track mobile vs desktop via the CDK BreakpointObserver (same as tenant layout)
+    this.breakpointObserver
+      .observe(['(max-width: 767.98px)'])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((state) => {
+        this.isMobile.set(state.matches);
+        if (state.matches) {
+          this.isMobileMenuOpen.set(false);
+        }
+      });
+  }
+
+  private readPersistedCollapsed(): boolean {
+    try {
+      return localStorage.getItem(SuperadminLayoutComponent.DESKTOP_COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private persistCollapsed(value: boolean): void {
+    try {
+      localStorage.setItem(SuperadminLayoutComponent.DESKTOP_COLLAPSED_KEY, value ? '1' : '0');
+    } catch {
+      /* localStorage is unavailable — in-memory only. */
+    }
+  }
+
   getRouteAnimationData() {
     return this.contexts.getContext('primary')?.route?.snapshot?.url;
   }
@@ -90,10 +128,14 @@ export class SuperadminLayoutComponent {
   }
 
   toggleSidebar(): void {
-    if (window.innerWidth < 768) {
+    if (this.isMobile()) {
       this.isMobileMenuOpen.update((v) => !v);
     } else {
-      this.isDesktopCollapsed.update((v) => !v);
+      this.isDesktopCollapsed.update((v) => {
+        const next = !v;
+        this.persistCollapsed(next);
+        return next;
+      });
     }
   }
 

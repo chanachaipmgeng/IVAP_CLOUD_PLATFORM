@@ -1,5 +1,5 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between flex-wrap gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
     <div class="min-w-0 flex-1">
       <h1 class="text-2xl font-bold text-primary">{{ 'PIPELINES.TITLE' | translate }}</h1>
       <p class="text-sm mt-1 max-w-2xl leading-relaxed text-muted">
@@ -69,24 +69,26 @@
 
   <!-- Search + Status filter bar -->
   @if (pipelines().length > 0 || searchQuery() || statusFilter() !== 'all') {
-    <div class="flex flex-wrap items-center gap-3">
-      <mat-form-field appearance="outline" class="dense-field !min-w-[220px] flex-1 max-w-sm">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+      <mat-form-field appearance="outline" class="dense-field !min-w-0 w-full sm:w-auto sm:flex-1 sm:max-w-sm">
         <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
         <input matInput
                [placeholder]="'COMMON.SEARCH' | translate"
                [value]="searchQuery()"
                (input)="onSearchInput($event)" />
       </mat-form-field>
-      <mat-button-toggle-group
-        [value]="statusFilter()"
-        (change)="onStatusFilterChange($event.value)"
-        class="!h-9"
-      >
-        <mat-button-toggle value="all" class="!text-xs">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-button-toggle>
-        <mat-button-toggle value="running" class="!text-xs">{{ 'PIPELINES.RUNNING' | translate }}</mat-button-toggle>
-        <mat-button-toggle value="stopped" class="!text-xs">{{ 'PIPELINES.STOPPED' | translate }}</mat-button-toggle>
-        <mat-button-toggle value="error" class="!text-xs">{{ 'PIPELINES.ERROR' | translate }}</mat-button-toggle>
-      </mat-button-toggle-group>
+      <div class="overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
+        <mat-button-toggle-group
+          [value]="statusFilter()"
+          (change)="onStatusFilterChange($event.value)"
+          class="!h-9"
+        >
+          <mat-button-toggle value="all" class="!text-xs">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="running" class="!text-xs">{{ 'PIPELINES.RUNNING' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="stopped" class="!text-xs">{{ 'PIPELINES.STOPPED' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="error" class="!text-xs">{{ 'PIPELINES.ERROR' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
     </div>
   }
 
