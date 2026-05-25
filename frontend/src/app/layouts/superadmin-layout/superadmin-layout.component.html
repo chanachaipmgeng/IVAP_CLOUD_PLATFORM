@@ -96,6 +96,18 @@
       </div>
       <button
         mat-stroked-button
+        class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-blue-500 hover:!text-blue-400 !px-0 mb-2"
+        type="button"
+        routerLink="/superadmin/profile"
+        [matTooltip]="isDesktopCollapsed() ? 'My Profile' : ''"
+        matTooltipPosition="right"
+      >
+        <mat-icon class="mr-1 !text-base">person</mat-icon>
+        <span class="transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()"><span class="ml-1">My Profile</span></span>
+      </button>
+
+      <button
+        mat-stroked-button
         class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400 !px-0"
         type="button"
         (click)="logout()"

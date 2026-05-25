@@ -33,6 +33,9 @@ class UserCreate(BaseModel):
     role: str = Field(default="user", pattern=r"^(superadmin|company_admin|user)$")
     company_id: UUID | None = None
 
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str = Field(min_length=8, max_length=128)
 
 class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
