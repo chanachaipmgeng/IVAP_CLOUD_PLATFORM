@@ -545,3 +545,29 @@ app-forgot-password {
   100% { text-shadow: 0 0 5px rgba(245,158,11,0.2); transform: translateY(-50%) scale(1); }
 }
 
+/* Accessibility */
+.skip-to-content {
+  position: absolute;
+  top: -1000px;
+  left: -1000px;
+  height: 1px;
+  width: 1px;
+  text-align: left;
+  overflow: hidden;
+  z-index: 9999;
+  background: var(--bg-card);
+  color: var(--accent-cyan);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border-glow);
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+.skip-to-content:focus {
+  top: 1rem;
+  left: 1rem;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  outline: 2px solid var(--accent-cyan);
+}

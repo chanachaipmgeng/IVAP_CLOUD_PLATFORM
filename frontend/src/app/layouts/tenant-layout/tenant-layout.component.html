@@ -2,6 +2,9 @@
   class="flex h-screen min-w-0"
   style="background: var(--bg-primary); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);"
 >
+  <app-offline-banner />
+  <a href="#main-content" class="skip-to-content">{{ 'A11Y.SKIP_TO_MAIN' | translate }}</a>
+
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
     <div class="fixed inset-0 bg-mobile-scrim z-40 md:hidden" (click)="closeMobileMenu()"></div>

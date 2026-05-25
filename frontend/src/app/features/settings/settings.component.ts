@@ -28,6 +28,7 @@ import {
 import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
+import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 
 @Component({
   selector: 'app-settings',
@@ -51,7 +52,7 @@ import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-
   ],
   templateUrl: './settings.component.html',
 })
-export class SettingsComponent implements OnInit {
+export class SettingsComponent implements OnInit, CanComponentDeactivate {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
   private authService = inject(AuthService);
@@ -222,6 +223,7 @@ export class SettingsComponent implements OnInit {
     this.settingService.updateNotifications(data).subscribe({
       next: (res) => {
         this.settings.set(res);
+        this.notificationForm.markAsPristine();
         this.toastr.success(this.translate.instant('TOAST.SETTINGS_NOTIF_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE'));
       },
       error: () => this.toastr.error(this.translate.instant('TOAST.SETTINGS_NOTIF_FAIL'), this.translate.instant('TOAST.ERROR')),
@@ -234,7 +236,10 @@ export class SettingsComponent implements OnInit {
         ai_default_config: this.aiConfigForm.getRawValue(),
       })
       .subscribe({
-        next: () => this.toastr.success(this.translate.instant('TOAST.SETTINGS_AI_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE')),
+        next: () => {
+          this.aiConfigForm.markAsPristine();
+          this.toastr.success(this.translate.instant('TOAST.SETTINGS_AI_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE'));
+        },
         error: () => this.toastr.error(this.translate.instant('TOAST.SETTINGS_AI_FAIL'), this.translate.instant('TOAST.ERROR')),
       });
   }
@@ -264,5 +269,9 @@ export class SettingsComponent implements OnInit {
           this.toastr.error(typeof d === 'string' ? d : 'Test failed', 'Test notification');
         },
       });
+  }
+
+  canDeactivate(): boolean {
+    return !this.notificationForm.dirty && !this.aiConfigForm.dirty;
   }
 }
