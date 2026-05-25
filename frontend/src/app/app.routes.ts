@@ -5,6 +5,7 @@ import { superadminGuard } from './core/guards/superadmin.guard';
 import { tenantGuard } from './core/guards/tenant.guard';
 import { companyAdminGuard } from './core/guards/company-admin.guard';
 import { landingRedirectGuard } from './core/guards/landing-redirect.guard';
+import { UnsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 export const routes: Routes = [
   {
@@ -201,6 +202,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings',
+        canDeactivate: [UnsavedChangesGuard],
         loadComponent: () =>
           import('./features/settings/settings.component').then(
             (m) => m.SettingsComponent

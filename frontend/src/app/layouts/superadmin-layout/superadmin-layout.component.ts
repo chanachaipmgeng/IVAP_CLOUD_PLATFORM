@@ -19,6 +19,7 @@ import { ThemeService } from '../../core/services/theme.service';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
 import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 
 export type SuperadminNavItem = {
   path: string;
@@ -47,6 +48,7 @@ export type SuperadminNavGroup = {
     MatTooltipModule,
     AppBreadcrumbComponent,
     LanguageSwitcherComponent,
+    OfflineBannerComponent,
   ],
   templateUrl: './superadmin-layout.component.html',
   animations: [routeFadeAnimation],

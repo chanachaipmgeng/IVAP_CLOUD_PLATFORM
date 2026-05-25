@@ -30,6 +30,7 @@ import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/a
 import { CommandPaletteComponent } from '../../shared/components/command-palette/command-palette.component';
 import { NotificationDrawerComponent } from '../../shared/components/notification-drawer/notification-drawer.component';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 
 export type TenantNavItem = {
   path: string;
@@ -64,6 +65,7 @@ export type TenantNavGroup = {
     CommandPaletteComponent,
     NotificationDrawerComponent,
     LanguageSwitcherComponent,
+    OfflineBannerComponent,
   ],
   templateUrl: './tenant-layout.component.html',
   animations: [routeFadeAnimation],
