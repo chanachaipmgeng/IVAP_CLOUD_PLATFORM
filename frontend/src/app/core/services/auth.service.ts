@@ -51,6 +51,6 @@ export class AuthService {
     this.wsService.resetSharedEventsConnection();
     this.featureFlags.clear();
     this.tokenService.removeToken();
-    this.router.navigate(['/login']);
+    this.router.navigate(['/']);
   }
 }

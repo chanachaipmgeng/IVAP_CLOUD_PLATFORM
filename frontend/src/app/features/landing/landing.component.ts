@@ -1,0 +1,37 @@
+import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { LandingHeaderComponent } from './landing-header.component';
+import { LandingHeroComponent } from './landing-hero.component';
+import { LandingFeaturesComponent } from './landing-features.component';
+import { LandingHowItWorksComponent } from './landing-how-it-works.component';
+import { LandingAboutComponent } from './landing-about.component';
+import { LandingFooterComponent } from './landing-footer.component';
+
+@Component({
+  selector: 'app-landing',
+  standalone: true,
+  imports: [
+    LandingHeaderComponent,
+    LandingHeroComponent,
+    LandingFeaturesComponent,
+    LandingHowItWorksComponent,
+    LandingAboutComponent,
+    LandingFooterComponent,
+  ],
+  templateUrl: './landing.component.html',
+  styleUrl: './landing.component.scss',
+})
+export class LandingComponent implements OnInit {
+  private title = inject(Title);
+
+  headerScrolled = signal(false);
+
+  ngOnInit(): void {
+    this.title.setTitle('IVAP Vision');
+  }
+
+  @HostListener('window:scroll')
+  onScroll(): void {
+    this.headerScrolled.set(window.scrollY > 24);
+  }
+}

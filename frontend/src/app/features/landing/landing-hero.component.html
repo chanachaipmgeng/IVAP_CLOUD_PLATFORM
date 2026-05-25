@@ -1,0 +1,50 @@
+<section class="landing-hero" aria-labelledby="landing-hero-title">
+  <div class="landing-fx" aria-hidden="true">
+    <div class="landing-fx__bg"></div>
+    <div class="landing-fx__grid"></div>
+    <div class="landing-fx__scan"></div>
+    <div class="landing-fx__orb landing-fx__orb--1"></div>
+    <div class="landing-fx__orb landing-fx__orb--2"></div>
+    <div class="landing-fx__orb landing-fx__orb--3"></div>
+  </div>
+
+  <div class="landing-hero__content">
+    <p class="landing-hero__badge">
+      <span class="landing-hero__dot" aria-hidden="true"></span>
+      {{ 'LANDING.HERO_BADGE' | translate }}
+    </p>
+
+    <h1 id="landing-hero-title" class="landing-hero__title">
+      {{ 'LANDING.HERO_TITLE_LINE1' | translate }}
+      <span class="landing-hero__gradient">{{ 'LANDING.HERO_TITLE_LINE2' | translate }}</span>
+    </h1>
+
+    <p class="landing-hero__tagline">{{ 'LANDING.HERO_TAGLINE' | translate }}</p>
+
+    <div class="landing-hero__stats" aria-hidden="true">
+      <div class="landing-hero__stat">
+        <span class="landing-hero__stat-value">24/7</span>
+        <span class="landing-hero__stat-label">{{ 'LANDING.STAT_SURVEILLANCE' | translate }}</span>
+      </div>
+      <div class="landing-hero__stat">
+        <span class="landing-hero__stat-value">119+</span>
+        <span class="landing-hero__stat-label">{{ 'LANDING.STAT_ALGORITHMS' | translate }}</span>
+      </div>
+      <div class="landing-hero__stat">
+        <span class="landing-hero__stat-value">MT</span>
+        <span class="landing-hero__stat-label">{{ 'LANDING.STAT_MULTI_TENANT' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="landing-hero__cta">
+      <a routerLink="/login" mat-flat-button color="primary" class="!rounded-xl !px-6">
+        <mat-icon class="!mr-1">login</mat-icon>
+        {{ 'LANDING.CTA_LOGIN' | translate }}
+      </a>
+      <button type="button" mat-stroked-button class="!rounded-xl" (click)="scrollToFeatures()">
+        {{ 'LANDING.CTA_EXPLORE' | translate }}
+      </button>
+      <a routerLink="/register" class="landing-hero__link-request">{{ 'LANDING.CTA_REQUEST' | translate }}</a>
+    </div>
+  </div>
+</section>
