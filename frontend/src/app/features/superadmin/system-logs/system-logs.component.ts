@@ -29,12 +29,12 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
   imports: [MatIconModule, MatButtonModule, DatePipe, TranslateModule],
   template: `
     <div class="space-y-6">
-      <div class="flex items-center justify-between flex-wrap gap-4">
-        <div>
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div class="min-w-0">
           <h1 class="text-2xl font-bold text-primary">{{ 'SYSTEM_LOGS.TITLE' | translate }}</h1>
           <p class="text-sm mt-1 text-muted">{{ 'SYSTEM_LOGS.SUBTITLE' | translate }}</p>
         </div>
-        <button mat-stroked-button class="btn-cyber-secondary" (click)="refresh()">
+        <button mat-stroked-button class="btn-cyber-secondary shrink-0" (click)="refresh()">
           <mat-icon class="mr-1 !text-lg" aria-hidden="true">refresh</mat-icon>
           {{ 'SYSTEM_LOGS.REFRESH' | translate }}
         </button>

@@ -250,6 +250,74 @@ app-forgot-password {
   font-size: 11px !important;
 }
 
+// ── Mobile-First Responsive Overrides ──
+
+// Fullscreen dialog on mobile for better UX
+@media (max-width: 599.98px) {
+  .cdk-overlay-pane.app-standard-dialog-pane {
+    max-width: 100vw !important;
+    width: 100vw !important;
+
+    .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+      border-radius: 0 !important;
+      max-height: 100dvh !important;
+      height: 100dvh !important;
+    }
+
+    .mat-mdc-dialog-content {
+      max-height: calc(100dvh - 140px) !important;
+    }
+  }
+}
+
+@media (min-width: 600px) and (max-width: 959.98px) {
+  .cdk-overlay-pane.app-standard-dialog-pane {
+    max-width: min(92vw, 600px) !important;
+  }
+}
+
+// Mat-table: nicer row heights and touch-friendly on mobile
+@media (max-width: 767.98px) {
+  .mat-mdc-table {
+    font-size: 13px !important;
+  }
+  .mat-mdc-header-cell {
+    font-size: 10px !important;
+    padding: 8px 10px !important;
+  }
+  .mat-mdc-cell {
+    padding: 10px !important;
+  }
+  .mat-mdc-row {
+    min-height: 48px !important;
+  }
+}
+
+// Touch-friendly minimum tap targets
+@media (pointer: coarse) {
+  button, a, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  // Exclude icon buttons from min-width constraint
+  .mat-mdc-icon-button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+// Safe area padding for notched devices
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+// ── Content padding responsive adjustment ──
+@media (max-width: 639.98px) {
+  #main-content {
+    padding: 12px !important;
+  }
+}
+
 // ── Scrollbar ──
 ::-webkit-scrollbar {
   width: 6px;

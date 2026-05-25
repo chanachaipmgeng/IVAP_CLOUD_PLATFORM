@@ -1,11 +1,11 @@
 <div class="space-y-6">
   <!-- Header -->
-  <div class="flex items-center justify-between flex-wrap gap-4">
-    <div>
+  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+    <div class="min-w-0">
       <h1 class="text-2xl font-bold text-primary">{{ 'ALGORITHMS.TITLE' | translate }}</h1>
       <p class="text-sm mt-1 text-muted">{{ 'ALGORITHMS.SUBTITLE' | translate }}</p>
     </div>
-    <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--accent-purple);">
+    <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs shrink-0" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--accent-purple);">
       <mat-icon class="!text-sm !w-4 !h-4" aria-hidden="true">psychology</mat-icon>
       {{ algorithms().length }} Algorithms Available
     </div>

@@ -1,6 +1,6 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between flex-wrap gap-4">
-    <div>
+  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+    <div class="min-w-0">
       <h1 class="text-2xl font-bold text-primary">{{ 'CAMERAS.TITLE' | translate }}</h1>
       <p class="text-sm mt-1 text-muted">{{ 'CAMERAS.SUBTITLE' | translate }}</p>
       <p class="text-xs mt-2 max-w-2xl leading-relaxed text-secondary">
@@ -8,7 +8,7 @@
         {{ 'CAMERAS.GRID_HINT' | translate }}
       </p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
       <button
         mat-stroked-button
         class="btn-cyber-secondary !h-10"

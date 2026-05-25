@@ -10,8 +10,8 @@
       <span class="font-mono text-xs ml-1" style="color: var(--accent-cyan);">{{ companyContextId() }}</span>
     </div>
   }
-  <div class="flex items-center justify-between flex-wrap gap-4">
-    <div>
+  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+    <div class="min-w-0">
       <h1 class="text-2xl font-bold text-primary">{{ 'USERS.TITLE' | translate }}</h1>
       <p class="text-sm mt-1 text-muted">{{ 'USERS.SUBTITLE' | translate }}</p>
     </div>
@@ -38,7 +38,7 @@
       </mat-form-field>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
       <button mat-flat-button class="btn-cyber-primary" (click)="openDialog()">
         <mat-icon class="!text-lg mr-1" aria-hidden="true">person_add</mat-icon>
         {{ 'USERS.ADD_USER' | translate }}
