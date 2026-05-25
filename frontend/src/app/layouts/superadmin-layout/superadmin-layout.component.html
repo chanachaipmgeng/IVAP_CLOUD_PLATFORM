@@ -125,12 +125,15 @@
           </span>
         </div>
         <div class="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
+          <app-language-switcher variant="pill" />
+
           <button
             mat-icon-button
             type="button"
             (click)="theme.toggle()"
             [matTooltip]="'COMMON.THEME_TOGGLE' | translate"
             style="color: var(--text-primary);"
+            [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
           >
             <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
           </button>

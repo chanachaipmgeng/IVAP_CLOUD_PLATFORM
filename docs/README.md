@@ -9,6 +9,8 @@
 | ลำดับ | เอกสาร | เนื้อหา |
 |--------|--------|---------|
 | 0 | [**เอกสารนำเสนอ-หลักการทำงาน.md**](./เอกสารนำเสนอ-หลักการทำงาน.md) | **สำหรับนำเสนอ** — ภาพรวม เรื่องราวการทำงาน แผน 10 สไลด์ demo |
+| 0b | [**one-pager/**](./one-pager/README.md) | **PDF one-pager (A4)** — เปิด HTML → พิมพ์เป็น PDF หรือรัน `scripts/generate-one-pager-pdf.ps1` |
+| 0c | **Landing page** (`/`) | หน้าแรกสาธารณะ — `frontend/src/app/features/landing/` + screenshot ที่ `frontend/src/assets/landing/` |
 | 1 | [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) | ชั้นบริการ การไหลของข้อมูล (อีเวนต์ / ใบหน้า) WebSocket RBAC |
 | 2 | [การติดตั้งและดีพลอย.md](./การติดตั้งและดีพลอย.md) | Docker GPU/CPU db-init dev แยกส่วน checklist production |
 | 3 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | ลำดับงาน Superadmin / Company Admin — **ทางลัด ROI จากกล้อง**, การแจ้งเตือน (**อีเมล/SMTP**, LINE, Webhook, Telegram, Discord), **Export รายงาน Analytics** (Excel/PDF), พฤติกรรม WebSocket/toast |

@@ -19,7 +19,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const isLoginRequest = req.url.includes('/auth/login');
       if (error.status === 401 && !isLoginRequest) {
         tokenService.removeToken();
-        router.navigate(['/login']);
+        const path = router.url.split('?')[0] || '/';
+        if (path.startsWith('/app') || path.startsWith('/superadmin')) {
+          void router.navigate(['/']);
+        }
       }
       return throwError(() => error);
     })

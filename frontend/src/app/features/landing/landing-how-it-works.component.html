@@ -1,0 +1,24 @@
+<section id="how-it-works" class="landing-section landing-steps landing-reveal landing-reveal--visible" aria-labelledby="landing-steps-title">
+  <div class="landing-section__inner">
+    <h2 id="landing-steps-title" class="landing-section__title">{{ 'LANDING.HOW_TITLE' | translate }}</h2>
+    <p class="landing-section__subtitle">{{ 'LANDING.HOW_SUBTITLE' | translate }}</p>
+
+    <ol class="landing-steps__list">
+      @for (step of steps; track step.titleKey; let i = $index) {
+        <li class="landing-steps__item">
+          <div class="landing-steps__icon" aria-hidden="true">
+            <mat-icon>{{ stepIcons[i] }}</mat-icon>
+            <span class="landing-steps__num">{{ i + 1 }}</span>
+          </div>
+          <div>
+            <h3 class="landing-steps__headline">{{ step.titleKey | translate }}</h3>
+            <p class="landing-steps__text">{{ step.subKey | translate }}</p>
+          </div>
+          @if (i < steps.length - 1) {
+            <span class="landing-steps__arrow" aria-hidden="true">→</span>
+          }
+        </li>
+      }
+    </ol>
+  </div>
+</section>

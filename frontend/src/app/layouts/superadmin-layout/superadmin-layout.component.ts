@@ -16,6 +16,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
 import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
+import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 
 export type SuperadminNavItem = {
   path: string;
@@ -43,6 +44,7 @@ export type SuperadminNavGroup = {
     MatButtonModule,
     MatTooltipModule,
     AppBreadcrumbComponent,
+    LanguageSwitcherComponent,
   ],
   templateUrl: './superadmin-layout.component.html',
   animations: [routeFadeAnimation],
