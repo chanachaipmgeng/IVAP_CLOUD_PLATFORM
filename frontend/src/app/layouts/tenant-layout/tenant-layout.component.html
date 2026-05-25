@@ -212,6 +212,10 @@
             <mat-icon aria-hidden="true">tune</mat-icon>
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
+            <a mat-menu-item routerLink="/app/profile">
+              <mat-icon aria-hidden="true">person</mat-icon>
+              <span>My Profile</span>
+            </a>
             <button mat-menu-item type="button" (click)="toggleDensity()">
               <mat-icon aria-hidden="true">{{ uiPrefs.density() === 'compact' ? 'view_agenda' : 'density_small' }}</mat-icon>
               <span>{{ 'COMMON.DENSITY' | translate }}: {{ (uiPrefs.density() === 'compact' ? 'COMMON.DENSITY_COMPACT' : 'COMMON.DENSITY_COMFORTABLE') | translate }}</span>
