@@ -7,11 +7,12 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-file-upload',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
   template: `
     <div
       class="file-drop-zone border-2 border-dashed border-gray-600 rounded-xl p-8 text-center transition-colors"
@@ -30,8 +31,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
       @if (files().length === 0) {
         <mat-icon class="!text-4xl text-gray-500 mb-2">cloud_upload</mat-icon>
-        <p class="text-gray-400 mb-1">ลากไฟล์มาวางที่นี่ หรือ</p>
-        <button mat-stroked-button color="primary" (click)="fileInput.click()">เลือกไฟล์</button>
+        <p class="text-gray-400 mb-1">{{ 'COMMON.DRAG_DROP_OR' | translate }}</p>
+        <button mat-stroked-button color="primary" (click)="fileInput.click()">{{ 'COMMON.SELECT_FILE' | translate }}</button>
         @if (hint) {
           <p class="text-xs text-gray-500 mt-2">{{ hint }}</p>
         }
@@ -48,7 +49,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
             </div>
           }
         </div>
-        <button mat-stroked-button class="mt-3" (click)="fileInput.click()">เพิ่มไฟล์</button>
+        <button mat-stroked-button class="mt-3" (click)="fileInput.click()">{{ 'COMMON.ADD_FILE' | translate }}</button>
       }
     </div>
 

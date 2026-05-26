@@ -4,13 +4,14 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { CameraResponse } from '../../core/models';
 import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-camera-preview-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, CameraStreamPreviewComponent],
+  imports: [MatDialogModule, MatButtonModule, CameraStreamPreviewComponent, TranslateModule],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">พรีวิว — {{ data.name }}</h2>
+    <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'CAMERAS.PREVIEW_TITLE' | translate: { name: data.name } }}</h2>
     <mat-dialog-content class="!max-h-[85vh]">
       <p class="text-[11px] font-mono truncate mb-3 px-0.5" style="color: var(--accent-purple);">{{ data.stream_url }}</p>
       <app-camera-stream-preview
@@ -19,11 +20,11 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
         [protocol]="data.protocol"
         [companyId]="data.company_id"
         [autoStartPreview]="true"
-        sectionTitle="ทดสอบจากรายการกล้อง"
+        [sectionTitle]="'CAMERAS.TEST_FROM_LIST' | translate"
       />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">ปิด</button>
+      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CLOSE' | translate }}</button>
     </mat-dialog-actions>
   `,
 })

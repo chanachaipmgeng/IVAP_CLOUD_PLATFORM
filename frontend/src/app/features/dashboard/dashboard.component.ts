@@ -1,5 +1,6 @@
 import { Component, DestroyRef, effect, inject, OnInit, signal, computed } from '@angular/core';
 import { DatePipe, SlicePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
@@ -22,6 +23,7 @@ import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
+import { WelcomeWizardComponent } from '../../shared/components/welcome-wizard/welcome-wizard.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
 import { ThemeService } from '../../core/services/theme.service';
@@ -44,6 +46,7 @@ const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
     NgxEchartsDirective,
     SkeletonLoaderComponent,
     TranslateModule,
+    FormsModule,
   ],
   templateUrl: './dashboard.component.html',
 })
@@ -72,6 +75,10 @@ export class DashboardComponent implements OnInit {
   loading = signal(true);
   refreshing = signal(false);
   lastRefreshedAt = signal<Date | null>(null);
+  
+  /** Currently selected dashboard range in days */
+  dashboardDays = signal(7);
+
   /** False after any failed load/refresh (toast + banner); true after successful fetch. */
   loadOk = signal(true);
 
@@ -129,6 +136,8 @@ export class DashboardComponent implements OnInit {
       /* ignore */
     }
 
+    this.checkWelcomeWizard();
+
     this.loadData(true);
     interval(60_000)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -182,6 +191,27 @@ export class DashboardComponent implements OnInit {
     this.loadData(false);
   }
 
+  onDaysChange(days: number): void {
+    this.dashboardDays.set(days);
+    this.loadData(true); // show loader when date range changes
+  }
+
+  private checkWelcomeWizard(): void {
+    try {
+      if (!localStorage.getItem('ivap_welcome_seen')) {
+        this.dialog.open(WelcomeWizardComponent, {
+          width: '600px',
+          disableClose: true,
+          panelClass: 'cyber-dialog-panel'
+        }).afterClosed().subscribe(() => {
+          localStorage.setItem('ivap_welcome_seen', '1');
+        });
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
   toggleDetectionAlerts(): void {
     const next = !this.detectionAlertsEnabled();
     this.detectionAlertsEnabled.set(next);
@@ -202,9 +232,10 @@ export class DashboardComponent implements OnInit {
 
     const companyId = this.tokenService.getCompanyId() ?? undefined;
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const currentDays = this.dashboardDays();
 
     forkJoin({
-      aggregates: this.dashboardService.getAggregates(companyId, { days: 7, type_days: 30 }),
+      aggregates: this.dashboardService.getAggregates(companyId, { days: currentDays, type_days: currentDays }),
       cameras: this.cameraService.list(companyId),
       alarms: this.eventService.list({ skip: 0, limit: 12 }),
       users: this.userService.list({ company_id: companyId, skip: 0, limit: 1 }),

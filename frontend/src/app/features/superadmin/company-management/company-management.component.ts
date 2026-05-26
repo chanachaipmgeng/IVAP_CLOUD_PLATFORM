@@ -1,11 +1,12 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { MatTableModule } from '@angular/material/table';
+import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
@@ -32,6 +33,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
     MatChipsModule,
     MatMenuModule,
     MatTooltipModule,
+    MatPaginatorModule,
     TranslateModule,
     DatePipe,
     DataTableToolbarComponent,
@@ -47,6 +49,8 @@ export class CompanyManagementComponent implements OnInit {
   private translate = inject(TranslateService);
   private router = inject(Router);
   companies = signal<CompanyResponse[]>([]);
+  dataSource = new MatTableDataSource<CompanyResponse>([]);
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
   loading = signal(false);
   readonly tableId = 'companies';
   readonly tableColumns: DataTableColumn[] = [
@@ -70,9 +74,11 @@ export class CompanyManagementComponent implements OnInit {
 
   loadCompanies(): void {
     this.loading.set(true);
-    this.companyService.list().subscribe({
+    this.companyService.list({ skip: 0, limit: 1000 }).subscribe({
       next: (data) => {
         this.companies.set(data);
+        this.dataSource.data = data;
+        this.dataSource.paginator = this.paginator;
         this.loading.set(false);
       },
       error: (err) => {

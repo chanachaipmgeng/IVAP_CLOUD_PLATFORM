@@ -151,7 +151,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
     console.error('WebRTC failed, falling back to WebSocket:', err);
     if (this.streamMode() === 'webrtc') {
       this.streamMode.set('websocket');
-      this.toastr.warning('การเชื่อมต่อ WebRTC ล้มเหลว ระบบจะสลับไปใช้ WebSocket อัตโนมัติ', 'Live Stream');
+      this.toastr.warning(this.translate.instant('LIVE_VIEW.WEBRTC_FALLBACK'), 'Live Stream');
     }
   }
 

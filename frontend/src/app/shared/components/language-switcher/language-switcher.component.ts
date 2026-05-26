@@ -27,7 +27,7 @@ export class LanguageSwitcherComponent implements OnInit {
   currentLang = signal<AppLanguage>('th');
 
   ngOnInit(): void {
-    const lang = (this.translate.currentLang || this.translate.getDefaultLang() || 'th') as AppLanguage;
+    const lang = (this.translate.currentLang || this.translate.getFallbackLang() || 'th') as AppLanguage;
     this.currentLang.set(lang === 'en' ? 'en' : 'th');
   }
 

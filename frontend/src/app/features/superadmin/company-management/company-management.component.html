@@ -51,8 +51,8 @@
       </app-empty-state>
     </div>
   } @else {
-  <div class="rounded-xl overflow-x-auto cyber-border" style="background: var(--bg-card);">
-    <table mat-table [dataSource]="companies()" class="w-full">
+  <div class="rounded-xl overflow-x-auto cyber-border flex flex-col" style="background: var(--bg-card);">
+    <table mat-table [dataSource]="dataSource" class="w-full">
       <ng-container matColumnDef="name">
         <th mat-header-cell *matHeaderCellDef>{{ 'COMPANY_MGMT.COL_COMPANY' | translate }}</th>
         <td mat-cell *matCellDef="let row">
@@ -167,6 +167,7 @@
       <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
     </table>
+    <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons style="background: transparent !important; border-top: 1px solid var(--border-color);"></mat-paginator>
   </div>
   }
 </div>

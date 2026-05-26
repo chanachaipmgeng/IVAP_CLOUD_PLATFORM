@@ -16,12 +16,13 @@ import { ToastrService } from 'ngx-toastr';
 import { CameraService } from '../../core/services/camera.service';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 /** ทดสอบพรีวิวสตรีม (Worker + WS) — ใช้ใน Camera dialog และ Preview dialog */
 @Component({
   selector: 'app-camera-stream-preview',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, InlineBrowserWebcamPushComponent, MediaPlayerComponent],
+  imports: [MatButtonModule, MatIconModule, InlineBrowserWebcamPushComponent, MediaPlayerComponent, TranslateModule],
   template: `
     <div
       class="overflow-hidden"
@@ -38,13 +39,13 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
               {{ sectionTitle() }}
             </p>
             <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">
-              Worker อ่านสตรีม → ภาพส่งทาง WebSocket (ไม่ต้องมี Pipeline)
+              {{ 'CAMERAS.PREVIEW.WORKER_NOTE' | translate }}
             </p>
           </div>
           @if (previewHasFrame()) {
             <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium status-live">
               <mat-icon class="!text-sm !w-3.5 !h-3.5" style="color: var(--accent-green);">check_circle</mat-icon>
-              เชื่อมต่อได้ · กำลังพรีวิว
+              {{ 'CAMERAS.PREVIEW.CONNECTED_PREVIEWING' | translate }}
             </span>
           }
           @if (previewRunning() && !previewHasFrame()) {
@@ -53,7 +54,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
               style="background: rgba(6,182,212,0.12); color: var(--accent-cyan);"
             >
               <mat-icon class="!text-sm !w-3.5 !h-3.5 animate-spin">sync</mat-icon>
-              กำลังเชื่อมต่อ…
+              {{ 'CAMERAS.PREVIEW.CONNECTING' | translate }}
             </span>
           }
         </div>
@@ -83,7 +84,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
                 <div class="text-center px-4 py-8 max-w-md">
                   <mat-icon class="!text-4xl !w-10 !h-10 mb-2" style="color: #fbbf24;">warning</mat-icon>
                   <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-                    ยังไม่มีค่า browser:// สำหรับฟีด — บันทึกกล้องอีกครั้งหรือตรวจสอบ Stream URL
+                    {{ 'CAMERAS.PREVIEW.NO_BROWSER_VALUE' | translate }}
                   </p>
                 </div>
               }
@@ -151,11 +152,11 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
             >
               <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>
               @if (embedInCard()) {
-                <p class="text-xs font-medium" style="color: var(--text-secondary);">แตะเพื่อพรีวิวผ่าน Worker</p>
-                <p class="text-[10px] mt-1" style="color: var(--text-muted);">RTSP / สตรีมที่ต้องถอดรหัสบนเซิร์ฟเวอร์</p>
+                <p class="text-xs font-medium" style="color: var(--text-secondary);">{{ 'CAMERAS.PREVIEW.TAP_TO_PREVIEW' | translate }}</p>
+                <p class="text-[10px] mt-1" style="color: var(--text-muted);">{{ 'CAMERAS.PREVIEW.RTSP_NOTE' | translate }}</p>
               } @else {
                 <p class="text-xs" style="color: var(--text-muted);">
-                  {{ autoStartPreview() ? 'กำลังเริ่มพรีวิว…' : 'กดปุ่มด้านล่างเพื่อทดสอบการเชื่อมต่อและพรีวิว' }}
+                  {{ autoStartPreview() ? ('CAMERAS.PREVIEW.STARTING' | translate) : ('CAMERAS.PREVIEW.PRESS_BUTTON_TO_TEST' | translate) }}
                 </p>
               }
             </div>
@@ -167,12 +168,12 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
           @if (previewRunning()) {
             <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()" [disabled]="!streamUrl().trim()">
               <mat-icon class="!text-lg mr-1 align-middle">stop</mat-icon>
-              <span class="align-middle">หยุดทดสอบ</span>
+              <span class="align-middle">{{ 'CAMERAS.PREVIEW.STOP_TEST' | translate }}</span>
             </button>
           } @else {
             <button mat-stroked-button type="button" class="!rounded-lg" (click)="togglePreview()" [disabled]="startDisabled()">
               <mat-icon class="!text-lg mr-1 align-middle">play_arrow</mat-icon>
-              <span class="align-middle">ทดสอบเชื่อมต่อและพรีวิว</span>
+              <span class="align-middle">{{ 'CAMERAS.PREVIEW.TEST_CONNECTION_AND_PREVIEW' | translate }}</span>
             </button>
           }
         </div>
@@ -186,7 +187,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
             (click)="togglePreview(); $event.stopPropagation()"
           >
             <mat-icon class="!text-base mr-1 align-middle">stop</mat-icon>
-            หยุดพรีวิว
+            {{ 'CAMERAS.PREVIEW.STOP_PREVIEW' | translate }}
           </button>
         </div>
       }
@@ -196,6 +197,7 @@ import { MediaPlayerComponent } from '../../shared/components/media-player/media
 export class CameraStreamPreviewComponent implements OnDestroy {
   private cameraService = inject(CameraService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   readonly workerPreviewKinds = [MediaStreamKind.CameraWorkerPreview];
 
@@ -261,8 +263,8 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   onDirectHtml5Error(_ev: Event): void {
     if (this.embedInCard()) return;
     this.toastr.warning(
-      'เบราว์เซอร์เล่น URL นี้ไม่ได้ — ตรวจสอบ CORS, โทเคนใน URL, หรือว่าเป็น HLS (.m3u8) ที่เซิร์ฟเวอร์อนุญาต cross-origin',
-      'พรีวิว',
+      this.translate.instant('CAMERAS.PREVIEW.BROWSER_PLAY_ERROR'),
+      this.translate.instant('CAMERAS.PREVIEW_TITLE', { name: '' }).replace(' — ', ''),
     );
   }
 
@@ -284,7 +286,7 @@ export class CameraStreamPreviewComponent implements OnDestroy {
     }
     const su = this.streamUrl().trim();
     if (!su) {
-      this.toastr.warning('กรอก Stream URL ก่อน');
+      this.toastr.warning(this.translate.instant('CAMERAS.PREVIEW.ENTER_STREAM_URL_FIRST'));
       return;
     }
     this.previewHasFrame.set(false);
@@ -295,14 +297,14 @@ export class CameraStreamPreviewComponent implements OnDestroy {
       error: (err: { error?: { detail?: string } }) => {
         this.previewSessionId.set(null);
         this.previewHasFrame.set(false);
-        this.toastr.error(err.error?.detail || 'ไม่สามารถเริ่ม session ดูตัวอย่างได้');
+        this.toastr.error(err.error?.detail || this.translate.instant('CAMERAS.PREVIEW.START_SESSION_ERROR'));
       },
     });
   }
 
   onPreviewFirstFrame(): void {
     if (!this.embedInCard()) {
-      this.toastr.success('เชื่อมต่อสตรีมได้ กำลังแสดงพรีวิว');
+      this.toastr.success(this.translate.instant('CAMERAS.PREVIEW.CONNECTION_SUCCESS'));
     }
     this.previewHasFrame.set(true);
   }
@@ -310,8 +312,8 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   onPreviewStreamTimeout(): void {
     if (!this.embedInCard()) {
       this.toastr.warning(
-        'ไม่ได้รับภาพภายใน 15 วินาที — สตรีมอาจเปิดไม่ได้หรือ Worker ไม่ได้รัน',
-        'พรีวิว',
+        this.translate.instant('CAMERAS.PREVIEW.NO_FRAME_ERROR'),
+        this.translate.instant('CAMERAS.PREVIEW_TITLE', { name: '' }).replace(' — ', ''),
       );
     }
     this.stopPreviewAndWs(true);
@@ -319,7 +321,7 @@ export class CameraStreamPreviewComponent implements OnDestroy {
 
   onPreviewStreamError(): void {
     if (!this.embedInCard()) {
-      this.toastr.error('WebSocket พรีวิวล้มเหลว — ตรวจสอบ API / token / Worker');
+      this.toastr.error(this.translate.instant('CAMERAS.PREVIEW.WEBSOCKET_ERROR'));
     }
     this.stopPreviewAndWs(true);
   }

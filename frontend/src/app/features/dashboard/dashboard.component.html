@@ -15,6 +15,19 @@
           {{ 'DASHBOARD.LAST_UPDATE' | translate: { time: (lastRefreshedAt()! | date: 'mediumTime') } }}
         </span>
       }
+
+      <!-- Date Range Selector -->
+      <select 
+        class="bg-transparent text-sm font-medium outline-none cursor-pointer px-2 py-1.5 rounded-lg transition-colors border border-transparent hover:border-[var(--border-color)] focus:border-[var(--accent-cyan)]"
+        style="color: var(--text-primary); background: rgba(0,0,0,0.2);"
+        [ngModel]="dashboardDays()"
+        (ngModelChange)="onDaysChange($event)"
+      >
+        <option [ngValue]="7">Last 7 Days</option>
+        <option [ngValue]="14">Last 14 Days</option>
+        <option [ngValue]="30">Last 30 Days</option>
+      </select>
+
       <button
         mat-icon-button
         type="button"
@@ -202,6 +215,21 @@
         <p class="text-[10px] mt-0.5 leading-snug" style="color: var(--text-muted);">{{ 'DASHBOARD.STAT_USERS_HINT' | translate }}</p>
       </a>
     </div>
+
+    <!-- Quick Actions (Empty State) -->
+    @if (cameraCount() === 0) {
+      <div class="mt-6 rounded-xl p-8 cyber-border text-center" style="background: var(--bg-card);">
+        <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 bg-cyan-500/10">
+          <mat-icon class="!text-3xl text-cyan-500">add_a_photo</mat-icon>
+        </div>
+        <h2 class="text-xl font-bold text-primary mb-2">Welcome to IVAP!</h2>
+        <p class="text-muted max-w-md mx-auto mb-6">You haven't added any cameras yet. Connect your first camera to start using AI vision and automated pipelines.</p>
+        <a mat-flat-button class="btn-cyber-primary" routerLink="/app/cameras/create">
+          <mat-icon>add</mat-icon>
+          Add Your First Camera
+        </a>
+      </div>
+    }
 
     <!-- Alarms + cameras -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
