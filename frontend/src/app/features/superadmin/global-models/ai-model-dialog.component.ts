@@ -94,8 +94,8 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
         </mat-form-field>
         @if (dialogCtx().isCreate) {
           <p class="text-xs m-0 -mt-2" style="color: var(--text-secondary);">
-            ใน Docker โฟลเดอร์ <code>models</code> ฝั่ง host mount ที่ <code>/app/models_store</code> ใน API/worker
-            — ใส่ <code class="text-[11px]">/models/xxx.pt</code> ก็จะแปลงอัตโนมัติ
+            {{ 'SUPERADMIN_MODEL.DOCKER_MOUNT_NOTE_1' | translate }}<br>
+            {{ 'SUPERADMIN_MODEL.DOCKER_MOUNT_NOTE_2' | translate }}
           </p>
         }
         <mat-form-field appearance="outline">

@@ -141,7 +141,7 @@
                 [companyId]="cam.company_id"
                 [autoStartPreview]="isDirectHttpCamera(cam)"
                 [embedInCard]="true"
-                sectionTitle="พรีวิวสด"
+                [sectionTitle]="'CAMERAS.LIVE_PREVIEW' | translate"
               />
             } @placeholder {
               <div class="aspect-video bg-surface-inset flex flex-col items-center justify-center min-h-[200px]">
@@ -161,11 +161,11 @@
           <div class="flex justify-end mt-3 gap-1">
             <!-- Ping บน card -->
             <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5"
-                    matTooltip="Ping กล้องนี้"
+                    [matTooltip]="'CAMERAS.PING_THIS_CAMERA' | translate"
                     (click)="pingCamera(cam); $event.stopPropagation()">
               <mat-icon class="!text-base" style="color: var(--accent-blue);">wifi_find</mat-icon>
             </button>
-            <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5" title="ตั้งค่า ROI / เขตตรวจจับ"
+            <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5" [title]="'CAMERAS.SETUP_ROI' | translate"
                     (click)="openRoiForCamera(cam, $event)">
               <mat-icon class="!text-base" style="color: var(--accent-orange);">crop_free</mat-icon>
             </button>
