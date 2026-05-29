@@ -81,6 +81,20 @@ export class WebSocketService {
     }, 'blob');
   }
 
+  /**
+   * Per-frame detection metadata for the smooth client-rendered bbox overlay
+   * (`/ws/detections/{pipelineId}`). Emits normalized, stable-id boxes the
+   * overlay canvas animates on top of the video. Auto-reconnects like the
+   * stream so it survives transient drops.
+   */
+  connectDetections(pipelineId: string): Observable<BboxOverlayFrame> {
+    return this.createWebSocketObservable<BboxOverlayFrame>(() => {
+      const token = this.tokenService.getToken();
+      const q = encodeURIComponent(token ?? '');
+      return `${environment.wsUrl}/detections/${pipelineId}?token=${q}`;
+    });
+  }
+
   /** Camera registration preview: single connection, no auto-retry (avoid hammering worker). */
   connectCameraPreview(sessionId: string): Observable<Blob> {
     return new Observable<Blob>((subscriber) => {

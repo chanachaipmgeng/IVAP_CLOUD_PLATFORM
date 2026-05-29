@@ -122,6 +122,7 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
               [kinds]="[]"
               [surfaceClass]="wsSurfaceClass()"
               [canvasClass]="wsCanvasClass()"
+              [overlayEnabled]="wsOverlayEnabled()"
               (framesTick)="framesTick.emit($event)"
               (firstFrame)="firstFrame.emit()"
               (streamTimedOut)="streamTimedOut.emit()"

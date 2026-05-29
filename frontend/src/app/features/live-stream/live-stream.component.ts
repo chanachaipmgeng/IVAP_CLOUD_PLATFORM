@@ -81,6 +81,21 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
    */
   streamMode = signal<'websocket' | 'webrtc'>('websocket');
 
+  /** User toggle for the smooth, animated detection bbox overlay. */
+  bboxOverlayEnabled = signal(true);
+  /**
+   * Overlay renders over the WebSocket canvas only (WebRTC paints its own
+   * frames) and only when the platform feature flag is on. The pipeline must
+   * run in ``ai_config.bbox_overlay`` mode for the worker to emit metadata;
+   * otherwise the overlay stays empty.
+   */
+  showBboxOverlay = computed(
+    () =>
+      this.bboxOverlayEnabled() &&
+      this.streamMode() === 'websocket' &&
+      this.systemFeatures.clientBboxOverlay(),
+  );
+
   pipelineId = signal('');
   pipeline = signal<PipelineResponse | null>(null);
   pipelineLoadError = signal<string | null>(null);

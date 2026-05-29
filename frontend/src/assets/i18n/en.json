@@ -1561,6 +1561,7 @@
     "NO_STREAM": "No video yet. Start the pipeline, wait a few seconds, or check the worker and camera URL.",
     "DETECTIONS": "Detections (this page)",
     "STREAM_MODE": "Mode",
+    "SMOOTH_BOXES": "Smooth boxes",
     "PIPELINE_STATUS": "Pipeline status",
     "LATEST_ALERTS": "Latest events",
     "NO_ALERTS": "No events for this pipeline yet",
