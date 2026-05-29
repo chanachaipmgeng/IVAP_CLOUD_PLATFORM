@@ -38,6 +38,7 @@ from worker.utils import (
 )
 from worker.inference_batcher import global_batcher
 from worker.mediamtx_publisher import MediaMTXPublisher, is_publish_enabled as is_mediamtx_publish_enabled
+from worker.object_tracker import ObjectTracker, build_detection_metadata
 from worker import kafka_publisher
 from worker import metrics as worker_metrics
 
@@ -49,6 +50,7 @@ logger = logging.getLogger(__name__)
 _CUSTOM_LOGIC_STATE: dict[str, dict[str, dict[str, Any]]] = {}
 
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
+STREAM_META_CHANNEL_PREFIX = "ai_vision:stream_meta:"
 EVENT_CHANNEL = "ai_vision:events"
 BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
 
@@ -445,6 +447,30 @@ async def run_pipeline(
     frame_count = 0
     # เมื่อ fatal error — อย่า publish PIPELINE_STOPPED ใน finally (จะทับสถานะ error ใน UI/DB sync)
     skip_final_stop_publish = False
+
+    # Smooth bbox overlay (client-rendered). When ``bbox_overlay`` is on we stream
+    # a *clean* frame and publish per-object detection metadata (stable ids +
+    # smoothed boxes) so the browser animates the boxes growing/shrinking with
+    # each object instead of the worker baking static jittery rectangles into the
+    # JPEG. Snapshots/clips/MediaMTX keep the baked boxes for offline viewing.
+    meta_channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
+    overlay_mode = bool(ai_config.get("bbox_overlay"))
+    bbox_tracker = ObjectTracker() if overlay_mode else None
+
+    async def _publish_detection_meta(
+        dets: list[dict[str, Any]], frame_shape: tuple[int, ...],
+    ) -> None:
+        if not overlay_mode or bbox_tracker is None:
+            return
+        try:
+            h, w = int(frame_shape[0]), int(frame_shape[1])
+            tracks = bbox_tracker.update(dets)
+            payload = build_detection_metadata(
+                tracks, w, h, timestamp=time.time(), baked=False,
+            )
+            await redis_client.publish(meta_channel, json.dumps(payload))
+        except Exception:
+            logger.debug("stream_meta publish failed pipeline=%s", pipeline_id, exc_info=True)
 
     # MediaMTX RTSP publisher — เปิดเมื่อ ENABLE_MEDIAMTX_PUBLISH=1 (Phase 3 plan)
     # publisher จะถูก lazy-init ครั้งแรกที่ได้ขนาดเฟรมจริง (browser/RTSP ขนาดต่างกัน)

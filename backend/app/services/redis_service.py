@@ -6,6 +6,7 @@ import redis.asyncio as aioredis
 
 TASK_QUEUE_KEY = "ai_vision:task_queue"
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
+STREAM_META_CHANNEL_PREFIX = "ai_vision:stream_meta:"
 PREVIEW_STREAM_PREFIX = "ai_vision:stream:preview:"
 CAMERA_PREVIEW_META_PREFIX = "ai_vision:camera_preview_meta:"
 BROWSER_FEED_META_PREFIX = "ai_vision:browser_feed_meta:"

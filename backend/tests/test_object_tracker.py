@@ -56,10 +56,12 @@ def test_tracker_drops_stale_tracks_after_max_age():
 def test_tracker_smooths_box_toward_target():
     tracker = ObjectTracker(smoothing=0.5)
     tracker.update([_det([0, 0, 100, 100])])
-    # Jump the box; smoothed box should land halfway, not at the new target.
-    out = tracker.update([_det([100, 0, 200, 100])])
+    # Move the box so it still overlaps (IoU >= threshold) → matches the same
+    # track; the smoothed box should ease ~halfway toward the new target.
+    out = tracker.update([_det([40, 0, 140, 100])])
+    assert len(out) == 1
     x1 = out[0]["bbox"][0]
-    assert 40 < x1 < 60, f"EMA should ease toward target, got x1={x1}"
+    assert 10 < x1 < 30, f"EMA should ease toward target, got x1={x1}"
 
 
 def test_classify_detection_face_colors():

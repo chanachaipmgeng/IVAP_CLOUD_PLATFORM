@@ -349,6 +349,17 @@ def _validate_clip_recording(ai_config: dict[str, Any]) -> None:
         raise BadRequestException(detail="ai_config.clip_fps must be between 1 and 30")
 
 
+def _validate_bbox_overlay(ai_config: dict[str, Any]) -> None:
+    """Optional ``bbox_overlay`` — stream a clean frame + per-frame detection
+    metadata so the browser renders smooth, animated bounding boxes instead of
+    the worker baking static rectangles into the JPEG."""
+    v = ai_config.get("bbox_overlay")
+    if v is None:
+        return
+    if not isinstance(v, bool):
+        raise BadRequestException(detail="ai_config.bbox_overlay must be a boolean")
+
+
 def _validate_motion_skip(ai_config: dict[str, Any]) -> None:
     v = ai_config.get("motion_skip_inference")
     if v is None:
