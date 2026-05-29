@@ -80,4 +80,5 @@ def get_system_features() -> SystemFeaturesResponse:
             "ENABLE_EVENTS_PARTITION_MAINTENANCE", "1"
         ),
         heatmap_mv_refresh=_env_truthy("ENABLE_HEATMAP_MV_REFRESH", "1"),
+        client_bbox_overlay=_env_truthy("ENABLE_CLIENT_BBOX_OVERLAY", "1"),
     )

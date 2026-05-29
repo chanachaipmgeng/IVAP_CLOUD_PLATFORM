@@ -104,6 +104,7 @@
     [minHeight]="'min(72vh, 820px)'"
     [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
     [wsConnectionId]="pipelineId()"
+    [wsOverlayEnabled]="showBboxOverlay()"
     [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
     (framesTick)="onStreamFrames($event)"
     (streamError)="streamPending.set(false)"

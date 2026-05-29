@@ -48,6 +48,7 @@ export class SystemFeaturesService {
 
   /** Convenience flags for the most common consumers. */
   readonly mediamtxPublish = computed(() => this._features().mediamtx_publish);
+  readonly clientBboxOverlay = computed(() => this._features().client_bbox_overlay);
 
   /** Trigger a refresh; safe to call multiple times. */
   refresh(): Observable<SystemFeatures> {

@@ -74,6 +74,8 @@ export class WsBlobCanvasComponent {
   kinds = input<MediaStreamKind[]>([]);
   surfaceClass = input('w-full h-full');
   canvasClass = input('w-full h-full object-contain select-none');
+  /** Render the smooth, animated detection bbox overlay on top of the stream. */
+  overlayEnabled = input(false);
 
   /** จำนวนเฟรมที่ถอดรหัสสำเร็จ (รีเซ็ตเมื่อเปลี่ยน connection) */
   readonly framesReceived = signal(0);

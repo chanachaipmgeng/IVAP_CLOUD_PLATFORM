@@ -916,6 +916,8 @@
       "EVENT_MEDIA_HELP": "When an event triggers, the worker can save a JPEG snapshot and/or encode a short MP4 clip. Disabling both still records the event in the database and WebSocket.",
       "RECORD_SNAPSHOT": "Save snapshot image",
       "RECORD_CLIP": "Record video clip",
+      "BBOX_OVERLAY": "Smooth bounding-box overlay (live view)",
+      "BBOX_OVERLAY_HELP": "Stream a clean video frame and draw smooth, animated detection boxes in the browser that grow and shrink with each tracked object. Snapshots and clips still keep boxes baked in.",
       "CLIP_BUFFER_HELP": "When a clip is recorded, the worker keeps frames before the trigger (ring buffer) and captures extra frames after the event.",
       "LABEL_CLIP_PRE": "Seconds before event",
       "LABEL_CLIP_POST": "Seconds after event",

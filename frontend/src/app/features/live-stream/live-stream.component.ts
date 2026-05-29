@@ -245,6 +245,10 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     this.videoContainer?.toggleFullscreen();
   }
 
+  toggleBboxOverlay(): void {
+    this.bboxOverlayEnabled.update((v) => !v);
+  }
+
   toggleStreamMode(): void {
     this.streamMode.update(m => m === 'websocket' ? 'webrtc' : 'websocket');
     this.framesReceived.set(0);

@@ -383,6 +383,7 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     _validate_notify_config(ai_config)
     _validate_annotation_style(ai_config)
     _validate_motion_skip(ai_config)
+    _validate_bbox_overlay(ai_config)
 
     models = ai_config.get("models")
     if models is None:

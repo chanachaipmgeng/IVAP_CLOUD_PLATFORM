@@ -74,6 +74,25 @@ class RedisService:
             await pubsub.unsubscribe(channel)
             await pubsub.close()
 
+    # ── Detection metadata Pub/Sub (smooth client-rendered bbox overlay) ──
+
+    async def publish_stream_meta(self, pipeline_id: str, meta_json: str) -> None:
+        channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
+        await self._client.publish(channel, meta_json)
+
+    async def subscribe_stream_meta(self, pipeline_id: str) -> AsyncIterator[str]:
+        channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
+        pubsub = self._client.pubsub()
+        await pubsub.subscribe(channel)
+        try:
+            async for message in pubsub.listen():
+                if message["type"] == "message":
+                    data = message["data"]
+                    yield data.decode() if isinstance(data, bytes) else data
+        finally:
+            await pubsub.unsubscribe(channel)
+            await pubsub.close()
+
     # ── Event Notifications Pub/Sub ──
 
     async def publish_event(self, event_data: str) -> None:

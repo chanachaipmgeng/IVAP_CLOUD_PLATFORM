@@ -3,6 +3,7 @@ import { Observable, timer, Subject } from 'rxjs';
 import { filter, retry, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { TokenService } from './token.service';
+import { BboxOverlayFrame } from '../models/bbox-overlay.model';
 
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {

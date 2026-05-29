@@ -556,12 +556,14 @@ async def run_pipeline(
                         last_detections, ai_config,
                     )
                     annotated = draw_bounding_boxes(frame, dets_draw)
-                    frame_bytes = frame_to_bytes(annotated)
+                    stream_frame = frame if overlay_mode else annotated
+                    frame_bytes = frame_to_bytes(stream_frame)
 
                     if clip_fps_limiter.should_process():
                         clip_buffer.push(annotated.copy())
 
                     await redis_client.publish(stream_channel, frame_bytes)
+                    await _publish_detection_meta(dets_draw, frame.shape)
                     if mediamtx_enabled:
                         _ensure_mediamtx_publisher(annotated)
                         if mediamtx_publisher is not None:
@@ -795,12 +797,14 @@ async def run_pipeline(
                         last_detections, ai_config,
                     )
                     annotated = draw_bounding_boxes(frame, dets_draw)
-                    frame_bytes = frame_to_bytes(annotated)
+                    stream_frame = frame if overlay_mode else annotated
+                    frame_bytes = frame_to_bytes(stream_frame)
 
                     if clip_fps_limiter.should_process():
                         clip_buffer.push(annotated.copy())
 
                     await redis_client.publish(stream_channel, frame_bytes)
+                    await _publish_detection_meta(dets_draw, frame.shape)
                     if mediamtx_enabled:
                         _ensure_mediamtx_publisher(annotated)
                         if mediamtx_publisher is not None:
