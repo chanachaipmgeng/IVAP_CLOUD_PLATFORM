@@ -816,9 +816,9 @@ async def run_pipeline(
                                 )
                             )
                     if mediamtx_enabled:
-                        _ensure_mediamtx_publisher(annotated)
+                        _ensure_mediamtx_publisher(stream_frame)
                         if mediamtx_publisher is not None:
-                            mediamtx_publisher.write_frame(annotated)
+                            mediamtx_publisher.write_frame(stream_frame)
                     frame_count += 1
 
                     await asyncio.sleep(0)
@@ -944,9 +944,9 @@ async def run_pipeline(
                                 )
                             )
                     if mediamtx_enabled:
-                        _ensure_mediamtx_publisher(annotated)
+                        _ensure_mediamtx_publisher(stream_frame)
                         if mediamtx_publisher is not None:
-                            mediamtx_publisher.write_frame(annotated)
+                            mediamtx_publisher.write_frame(stream_frame)
                     frame_count += 1
 
                     await asyncio.sleep(0)
