@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
   input,
   output,
   viewChild,
@@ -9,6 +10,8 @@ import {
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { PipelineResponse } from '../../core/models';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { pipelineBboxOverlayEnabled } from '../../core/utils/pipeline-bbox-overlay';
+import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 
@@ -29,6 +32,7 @@ import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webc
       [hostBg]="'var(--media-viewport-bg)'"
       [wsType]="'pipeline'"
       [wsConnectionId]="pipelineId()"
+      [wsOverlayEnabled]="showBboxOverlay()"
       [wsStreamTimeoutMs]="streamTimeoutMs()"
       [wsSurfaceClass]="'relative w-full flex-1 min-h-0 flex items-center justify-center overflow-hidden'"
       [wsCanvasClass]="'w-full h-full min-h-0 object-cover select-none'"
@@ -54,6 +58,8 @@ import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webc
   `,
 })
 export class WallSlotPlayerComponent {
+  private systemFeatures = inject(SystemFeaturesService);
+
   /** รหัส pipeline ของช่องนี้ */
   pipelineId = input.required<string>();
   /** แถวจากรายการ pipelines (อาจ undefined ช่วงโหลดรายการครั้งแรก) */
@@ -93,4 +99,11 @@ export class WallSlotPlayerComponent {
     }
     return kinds;
   });
+
+  showBboxOverlay = computed(() =>
+    pipelineBboxOverlayEnabled(
+      this.pipeline(),
+      this.systemFeatures.clientBboxOverlay(),
+    ),
+  );
 }

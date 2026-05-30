@@ -1565,7 +1565,11 @@
     "PIPELINE_STATUS": "Pipeline status",
     "LATEST_ALERTS": "Latest events",
     "NO_ALERTS": "No events for this pipeline yet",
-    "WEBRTC_FALLBACK": "WebRTC connection failed, falling back to WebSocket automatically"
+    "WEBRTC_FALLBACK": "WebRTC connection failed, falling back to WebSocket automatically",
+    "WEBRTC_BROWSER_UNSUPPORTED": "Browser webcam pipelines use WebSocket only (WebRTC is for RTSP/MediaMTX streams). Allow camera access and keep mode on WEBSOCKET.",
+    "OVERLAY_RESTART_HINT": "Smooth overlay needs a clean video stream from the worker. Stop and start this pipeline once after enabling «Smooth bounding-box overlay» in pipeline settings — otherwise boxes are baked into the video and may appear doubled.",
+    "OVERLAY_RESTART_ACTION": "Restart pipeline",
+    "OVERLAY_RESTART_SENT": "Pipeline restarted — smooth overlay should activate in a few seconds."
   },
   "MEDIA_STREAM_KIND": {
     "html5_recording": "File / playback (HTML5)",

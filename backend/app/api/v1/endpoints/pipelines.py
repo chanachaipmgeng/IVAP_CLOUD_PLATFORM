@@ -166,11 +166,13 @@ async def update_pipeline(
     pipeline_id: UUID,
     data: PipelineUpdate,
     db: DBSession,
+    redis_client: RedisClient,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
     company_id: UUID | None = None,
 ):
+    redis_svc = RedisService(redis_client)
     return await vision_service.update_pipeline(
-        db, pipeline_id, data, _resolve(current_user, company_id)
+        db, pipeline_id, data, _resolve(current_user, company_id), redis_svc
     )
 
 

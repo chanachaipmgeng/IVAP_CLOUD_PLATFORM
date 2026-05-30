@@ -1572,7 +1572,11 @@
     "PIPELINE_STATUS": "สถานะไปป์ไลน์",
     "LATEST_ALERTS": "อีเวนต์ล่าสุด",
     "NO_ALERTS": "ยังไม่มีอีเวนต์ของไปป์ไลน์นี้",
-    "WEBRTC_FALLBACK": "การเชื่อมต่อ WebRTC ล้มเหลว ระบบจะสลับไปใช้ WebSocket อัตโนมัติ"
+    "WEBRTC_FALLBACK": "การเชื่อมต่อ WebRTC ล้มเหลว ระบบจะสลับไปใช้ WebSocket อัตโนมัติ",
+    "WEBRTC_BROWSER_UNSUPPORTED": "ไปป์ไลน์กล้องเว็บแคมใช้ WebSocket เท่านั้น (WebRTC สำหรับ RTSP/MediaMTX) — อนุญาตกล้องและคงโหมด WEBSOCKET",
+    "OVERLAY_RESTART_HINT": "กรอบลื่นไหลต้องได้วิดีโอสะอาดจาก worker — หลังเปิด «กรอบตรวจจับแบบลื่นไหล» ในไปป์ไลน์ ให้ Stop แล้ว Start ใหม่ครั้งหนึ่ง มิฉะนั้นกรอบจะฝังในวิดีโอและอาจเห็นซ้อนกัน",
+    "OVERLAY_RESTART_ACTION": "รีสตาร์ทไปป์ไลน์",
+    "OVERLAY_RESTART_SENT": "รีสตาร์ทไปป์ไลน์แล้ว — กรอบลื่นไหลจะทำงานในไม่กี่วินาที"
   },
   "MEDIA_STREAM_KIND": {
     "html5_recording": "ไฟล์วิดีโอ / Playback",

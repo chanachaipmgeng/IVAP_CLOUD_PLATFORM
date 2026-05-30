@@ -38,11 +38,21 @@ from worker.utils import (
 )
 from worker.inference_batcher import global_batcher
 from worker.mediamtx_publisher import MediaMTXPublisher, is_publish_enabled as is_mediamtx_publish_enabled
-from worker.object_tracker import ObjectTracker, build_detection_metadata
+from worker.object_tracker import (
+    ObjectTracker,
+    build_detection_metadata,
+    compute_track_velocities,
+    extrapolate_metadata_payload,
+)
 from worker import kafka_publisher
 from worker import metrics as worker_metrics
 
 logger = logging.getLogger(__name__)
+
+
+def _bbox_overlay_enabled(ai_config: dict[str, Any]) -> bool:
+    """Match API ``start_pipeline``: clean stream + metadata unless explicitly off."""
+    return ai_config.get("bbox_overlay") is not False
 
 # Phase 3.3 — per-pipeline scratch dict for custom_logic plug-ins (loitering /
 # dwell_time / line_crossing). Keyed by ``pipeline_id`` so multiple pipelines
@@ -428,7 +438,7 @@ async def run_pipeline(
     loaded_models: dict[str, Any] | None = None
 
     target_fps = ai_config.get("target_fps", 15)
-    ai_fps = ai_config.get("ai_fps", 5)  # Run AI at lower FPS to save GPU
+    ai_fps = ai_config.get("ai_fps", 8)  # Run AI at lower FPS to save GPU
     
     clip_pre_seconds = ai_config.get("clip_pre_seconds", 3)
     clip_post_seconds = ai_config.get("clip_post_seconds", 3)
@@ -448,29 +458,63 @@ async def run_pipeline(
     # เมื่อ fatal error — อย่า publish PIPELINE_STOPPED ใน finally (จะทับสถานะ error ใน UI/DB sync)
     skip_final_stop_publish = False
 
-    # Smooth bbox overlay (client-rendered). When ``bbox_overlay`` is on we stream
-    # a *clean* frame and publish per-object detection metadata (stable ids +
-    # smoothed boxes) so the browser animates the boxes growing/shrinking with
-    # each object instead of the worker baking static jittery rectangles into the
-    # JPEG. Snapshots/clips/MediaMTX keep the baked boxes for offline viewing.
+    # Smooth bbox overlay (client-rendered). When ``bbox_overlay`` is on we stream a
+    # *clean* JPEG and publish metadata each stream frame (extrapolated between AI
+    # inferences); the browser rAF overlay lerps toward those targets. Without
+    # ``bbox_overlay`` boxes are baked into the JPEG (do not enable the client
+    # overlay — that causes double boxes).
     meta_channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
-    overlay_mode = bool(ai_config.get("bbox_overlay"))
+    overlay_mode = _bbox_overlay_enabled(ai_config)
     bbox_tracker = ObjectTracker() if overlay_mode else None
+    last_ai_meta_payload: dict[str, Any] | None = None
+    last_ai_meta_ts = 0.0
+    meta_velocities: dict[int, dict[str, float]] = {}
+
+    logger.info(
+        "Pipeline %s overlay_mode=%s (ai_config.bbox_overlay=%r)",
+        pipeline_id,
+        overlay_mode,
+        ai_config.get("bbox_overlay"),
+    )
 
     async def _publish_detection_meta(
-        dets: list[dict[str, Any]], frame_shape: tuple[int, ...],
+        dets: list[dict[str, Any]],
+        frame_shape: tuple[int, ...],
     ) -> None:
+        nonlocal last_ai_meta_payload, last_ai_meta_ts, meta_velocities
         if not overlay_mode or bbox_tracker is None:
             return
         try:
             h, w = int(frame_shape[0]), int(frame_shape[1])
             tracks = bbox_tracker.update(dets)
+            now = time.time()
             payload = build_detection_metadata(
-                tracks, w, h, timestamp=time.time(), baked=False,
+                tracks, w, h, timestamp=now, baked=False,
             )
+            if last_ai_meta_payload is not None and last_ai_meta_ts > 0:
+                meta_velocities = compute_track_velocities(
+                    last_ai_meta_payload, last_ai_meta_ts, payload, now,
+                )
+            last_ai_meta_payload = payload
+            last_ai_meta_ts = now
             await redis_client.publish(meta_channel, json.dumps(payload))
         except Exception:
             logger.debug("stream_meta publish failed pipeline=%s", pipeline_id, exc_info=True)
+
+    async def _publish_stream_meta_extrapolated() -> None:
+        """Advance last AI snapshot to now so overlay metadata matches stream FPS."""
+        if not overlay_mode or last_ai_meta_payload is None:
+            return
+        try:
+            now = time.time()
+            payload = extrapolate_metadata_payload(
+                last_ai_meta_payload, last_ai_meta_ts, now, meta_velocities,
+            )
+            await redis_client.publish(meta_channel, json.dumps(payload))
+        except Exception:
+            logger.debug(
+                "stream_meta extrap publish failed pipeline=%s", pipeline_id, exc_info=True,
+            )
 
     # MediaMTX RTSP publisher — เปิดเมื่อ ENABLE_MEDIAMTX_PUBLISH=1 (Phase 3 plan)
     # publisher จะถูก lazy-init ครั้งแรกที่ได้ขนาดเฟรมจริง (browser/RTSP ขนาดต่างกัน)
@@ -513,13 +557,40 @@ async def run_pipeline(
     cap: cv2.VideoCapture | None = None
     is_browser = (cam_proto or "").lower() == "browser"
 
+    def _jpeg_to_frame(raw: bytes | str | memoryview) -> np.ndarray | None:
+        b = raw if isinstance(raw, bytes) else bytes(raw)
+        return cv2.imdecode(np.frombuffer(b, dtype=np.uint8), cv2.IMREAD_COLOR)
+
     async def _decode_browser_brpop(qkey: str, timeout: int = 1) -> np.ndarray | None:
         br = await redis_client.brpop(qkey, timeout=timeout)
         if br is None:
             return None
-        raw = br[1]
-        b = raw if isinstance(raw, bytes) else bytes(raw)
-        return cv2.imdecode(np.frombuffer(b, dtype=np.uint8), cv2.IMREAD_COLOR)
+        return _jpeg_to_frame(br[1])
+
+    async def _decode_browser_latest(qkey: str, timeout: int = 1) -> np.ndarray | None:
+        """Pop the ingest queue and discard stale frames so live view stays near real-time."""
+        frame = await _decode_browser_brpop(qkey, timeout=timeout)
+        if frame is None:
+            return None
+        while True:
+            raw = await redis_client.rpop(qkey)
+            if raw is None:
+                break
+            newer = _jpeg_to_frame(raw)
+            if newer is not None:
+                frame = newer
+        return frame
+
+    async def _refresh_browser_frame(qkey: str, frame: np.ndarray) -> np.ndarray:
+        """After slow AI, skip any backlog accumulated while inference ran."""
+        while True:
+            raw = await redis_client.rpop(qkey)
+            if raw is None:
+                break
+            newer = _jpeg_to_frame(raw)
+            if newer is not None:
+                frame = newer
+        return frame
 
     try:
         hb_task = asyncio.create_task(_heartbeat_periodic())
@@ -548,7 +619,7 @@ async def run_pipeline(
                 last_detections: list[dict[str, Any]] = []
                 motion_prev_gray: np.ndarray | None = None
                 while not stop_event.is_set():
-                    frame = await _decode_browser_brpop(qkey, timeout=1)
+                    frame = await _decode_browser_latest(qkey, timeout=1)
                     if frame is None:
                         if time.monotonic() - idle_since > 30:
                             logger.warning(
@@ -577,19 +648,23 @@ async def run_pipeline(
                             last_detections, frame.shape, ai_config
                         )
                         ran_ai = True
+                        frame = await _refresh_browser_frame(qkey, frame)
 
                     dets_draw = apply_annotation_overrides(
                         last_detections, ai_config,
                     )
                     annotated = draw_bounding_boxes(frame, dets_draw)
-                    stream_frame = frame if overlay_mode else annotated
+                    stream_frame = frame.copy() if overlay_mode else annotated
                     frame_bytes = frame_to_bytes(stream_frame)
 
                     if clip_fps_limiter.should_process():
                         clip_buffer.push(annotated.copy())
 
                     await redis_client.publish(stream_channel, frame_bytes)
-                    await _publish_detection_meta(dets_draw, frame.shape)
+                    if overlay_mode and ran_ai:
+                        await _publish_detection_meta(dets_draw, frame.shape)
+                    elif overlay_mode:
+                        await _publish_stream_meta_extrapolated()
                     if mediamtx_enabled:
                         _ensure_mediamtx_publisher(annotated)
                         if mediamtx_publisher is not None:
@@ -652,8 +727,9 @@ async def run_pipeline(
                                     break
                                 ann_p = draw_bounding_boxes(frame_p, dets_draw)
                                 post_frames.append(ann_p)
+                                stream_p = frame_p.copy() if overlay_mode else ann_p
                                 await redis_client.publish(
-                                    stream_channel, frame_to_bytes(ann_p)
+                                    stream_channel, frame_to_bytes(stream_p)
                                 )
                                 await asyncio.sleep(1.0 / clip_fps)
 
@@ -823,14 +899,17 @@ async def run_pipeline(
                         last_detections, ai_config,
                     )
                     annotated = draw_bounding_boxes(frame, dets_draw)
-                    stream_frame = frame if overlay_mode else annotated
+                    stream_frame = frame.copy() if overlay_mode else annotated
                     frame_bytes = frame_to_bytes(stream_frame)
 
                     if clip_fps_limiter.should_process():
                         clip_buffer.push(annotated.copy())
 
                     await redis_client.publish(stream_channel, frame_bytes)
-                    await _publish_detection_meta(dets_draw, frame.shape)
+                    if overlay_mode and ran_ai:
+                        await _publish_detection_meta(dets_draw, frame.shape)
+                    elif overlay_mode:
+                        await _publish_stream_meta_extrapolated()
                     if mediamtx_enabled:
                         _ensure_mediamtx_publisher(annotated)
                         if mediamtx_publisher is not None:
@@ -893,8 +972,9 @@ async def run_pipeline(
                                     break
                                 ann_p = draw_bounding_boxes(frame_p, dets_draw)
                                 post_frames.append(ann_p)
+                                stream_p = frame_p.copy() if overlay_mode else ann_p
                                 await redis_client.publish(
-                                    stream_channel, frame_to_bytes(ann_p)
+                                    stream_channel, frame_to_bytes(stream_p)
                                 )
                                 await asyncio.sleep(1.0 / clip_fps)
 

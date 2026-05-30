@@ -1,7 +1,8 @@
 /**
  * Per-frame detection metadata for the smooth, client-rendered bounding-box
  * overlay. Sent by the worker on ``ai_vision:stream_meta:{pipeline_id}`` and
- * forwarded by ``/ws/detections/{pipeline_id}``.
+ * forwarded on ``/ws/stream/{pipeline_id}`` (text sidecar) or legacy
+ * ``/ws/detections/{pipeline_id}``.
  *
  * Coordinates are normalized ``0..1`` against the source frame (top-left ``x``/
  * ``y`` + ``w``/``h``) so the overlay maps them onto the rendered, letterboxed
@@ -31,5 +32,7 @@ export interface BboxOverlayFrame {
   ts: number;
   /** Whether the JPEG already has boxes drawn (overlay should stay hidden). */
   baked: boolean;
+  /** Worker streams a clean JPEG (``bbox_overlay`` mode). */
+  stream_clean?: boolean;
   boxes: BboxOverlayBox[];
 }

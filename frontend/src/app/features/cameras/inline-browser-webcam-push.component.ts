@@ -100,8 +100,10 @@ export class InlineBrowserWebcamPushComponent implements OnDestroy {
   compact = input(true);
   /** ไม่แสดงคำอธิบาย/ปุ่ม — ใช้กับ video wall + autoStart + drawTarget */
   chromeless = input(false);
-  /** ถ้ามี — วาดพรีวิว/เฟรมส่งออกที่ canvas นี้แทน canvas ย่อยในแผง (เช่น canvas สตรีมหลัก Face Monitor) */
+  /** canvas ซ่อน: วาดเฟรมส่ง ingest — ไม่ทับ canvas สตรีม pipeline ด้านล่าง */
   drawTarget = input<HTMLCanvasElement | null>(null);
+  /** Target frames per second sent to the worker (match pipeline ``target_fps``). */
+  targetFps = input(15);
 
   videoRef = viewChild<ElementRef<HTMLVideoElement>>('video');
   canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
@@ -119,18 +121,27 @@ export class InlineBrowserWebcamPushComponent implements OnDestroy {
   private stream: MediaStream | null = null;
   private rafId = 0;
   private readonly jpegQuality = 0.72;
-  private readonly minIntervalMs = 180;
+  /** Max send rate — overridden by ``targetFps`` input (default 15). */
+  private minIntervalMs = 67;
 
   constructor() {
+    effect(() => {
+      const fps = Math.max(5, Math.min(30, Math.round(this.targetFps()) || 15));
+      this.minIntervalMs = Math.round(1000 / fps);
+    });
+
     effect((onCleanup) => {
       const id = this.feedId().trim();
       const auto = this.autoStart();
+      const target = this.drawTarget();
       onCleanup(() => this.stop());
-      if (!id) return;
-      if (auto) {
-        /* macrotask — ให้ parent สร้าง #streamCanvas (drawTarget) ก่อนเมื่อฝังใน Face Monitor */
-        setTimeout(() => void this.start(), 0);
+      if (!id || !auto) return;
+      // Parent hidden encode canvas may not be bound on the first CD pass — wait for it.
+      if (!target && !this.canvasRef()?.nativeElement) {
+        return;
       }
+      const timer = setTimeout(() => void this.start(), 0);
+      onCleanup(() => clearTimeout(timer));
     });
   }
 

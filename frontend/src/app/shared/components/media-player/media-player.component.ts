@@ -202,6 +202,11 @@ export class MediaPlayerComponent {
     return this.html5Surface()?.nativeVideo() ?? null;
   }
 
+  /** Worker is publishing clean-stream overlay metadata (``baked: false``). */
+  overlayMetaActive(): boolean {
+    return this.wsCanvas()?.detectionOverlayActive() ?? false;
+  }
+
   fullscreenElement(): HTMLElement | null {
     return this.fsRoot()?.nativeElement ?? null;
   }

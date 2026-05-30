@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -13,8 +14,9 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule } from '@ngx-translate/core';
-import { EMPTY, catchError, distinctUntilChanged, finalize, switchMap, timeout, TimeoutError } from 'rxjs';
+import { EMPTY, catchError, distinctUntilChanged, filter, finalize, map, switchMap, timeout, TimeoutError } from 'rxjs';
 import { MediaStreamKind } from '../../../core/models/media-stream-kind';
+import { BboxOverlayFrame } from '../../../core/models/bbox-overlay.model';
 import { clearCanvas2d, drawBlobToCanvas } from '../../../core/utils/draw-blob-to-canvas';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { MediaStreamKindBadgeComponent } from '../media-stream-kind-badge/media-stream-kind-badge.component';
@@ -34,7 +36,14 @@ export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
       }
       <canvas #cv [class]="canvasClass()"></canvas>
       @if (overlayEnabled() && wsType() === 'pipeline' && connectionId()) {
-        <app-bbox-overlay [connectionId]="connectionId()" [enabled]="overlayEnabled()" />
+        <app-bbox-overlay
+          [multiplexed]="true"
+          [detectionFrame]="latestDetectionFrame()"
+          [videoFrameW]="videoFrameW()"
+          [videoFrameH]="videoFrameH()"
+          [connectionId]="connectionId()"
+          [enabled]="detectionOverlayActive()"
+        />
       }
       @if (showAwaitingOverlay()) {
         <div
@@ -85,6 +94,25 @@ export class WsBlobCanvasComponent {
   readonly framesReceived = signal(0);
   /** กำลังรอเฟรมแรกหลังเชื่อมต่อ */
   readonly pending = signal(false);
+  /** Latest detection metadata from the multiplexed pipeline stream WS. */
+  readonly latestDetectionFrame = signal<BboxOverlayFrame | null>(null);
+  /** Bitmap size of the last decoded video frame (for letterbox alignment). */
+  readonly videoFrameW = signal(0);
+  readonly videoFrameH = signal(0);
+  /** Wait for fresh video frames after overlay metadata before drawing (avoids baked JPEG flash). */
+  private readonly awaitingVideoSync = signal(false);
+  private readonly overlaySessionPrimed = signal(false);
+  private readonly framesSinceMeta = signal(0);
+  private static readonly FRAMES_REQUIRED_AFTER_META = 1;
+  /** Drop stale JPEG decodes when WS delivers faster than draw. */
+  private blobDrawGen = 0;
+
+  /** True when worker sends overlay metadata and video canvas is synced to a clean frame. */
+  readonly detectionOverlayActive = computed(() => {
+    const f = this.latestDetectionFrame();
+    if (f == null || f.baked !== false) return false;
+    return !this.awaitingVideoSync();
+  });
 
   /** ส่งจำนวนเฟรมสะสมหลังวาดแต่ละครั้ง */
   framesTick = output<number>();
@@ -100,6 +128,13 @@ export class WsBlobCanvasComponent {
         switchMap((id) => {
           this.clearCanvas();
           this.framesReceived.set(0);
+          this.latestDetectionFrame.set(null);
+          this.videoFrameW.set(0);
+          this.videoFrameH.set(0);
+          this.awaitingVideoSync.set(false);
+          this.overlaySessionPrimed.set(false);
+          this.framesSinceMeta.set(0);
+          this.blobDrawGen = 0;
           this.framesTick.emit(0);
           if (!id) {
             this.pending.set(false);
@@ -107,7 +142,30 @@ export class WsBlobCanvasComponent {
           }
           this.pending.set(true);
           const base$ =
-            this.wsType() === 'pipeline' ? this.ws.connectStream(id) : this.ws.connectCameraPreview(id);
+            this.wsType() === 'pipeline'
+              ? this.ws.connectPipelineStream(id).pipe(
+                  map((msg) => {
+                    if (msg.kind === 'detections') {
+                      const frame = msg.frame;
+                      this.latestDetectionFrame.set(frame);
+                      if (frame.baked === false) {
+                        // Start sync only once — stream-rate metadata must not reset the counter.
+                        if (!this.overlaySessionPrimed() && !this.awaitingVideoSync()) {
+                          this.framesSinceMeta.set(0);
+                          this.awaitingVideoSync.set(true);
+                        }
+                      } else {
+                        this.overlaySessionPrimed.set(false);
+                        this.awaitingVideoSync.set(false);
+                        this.framesSinceMeta.set(0);
+                      }
+                      return null;
+                    }
+                    return msg.blob;
+                  }),
+                  filter((blob): blob is Blob => blob instanceof Blob),
+                )
+              : this.ws.connectCameraPreview(id);
           const ms = this.streamTimeoutMs();
           const guarded$ =
             ms != null && ms > 0
@@ -169,8 +227,23 @@ export class WsBlobCanvasComponent {
 
   private async onBlob(blob: Blob): Promise<void> {
     const canvas = this.cv()?.nativeElement;
+    if (!canvas) return;
+    const gen = ++this.blobDrawGen;
     try {
       await drawBlobToCanvas(canvas, blob);
+      if (gen !== this.blobDrawGen) return;
+      if (this.awaitingVideoSync()) {
+        const next = this.framesSinceMeta() + 1;
+        this.framesSinceMeta.set(next);
+        if (next >= WsBlobCanvasComponent.FRAMES_REQUIRED_AFTER_META) {
+          this.awaitingVideoSync.set(false);
+          this.overlaySessionPrimed.set(true);
+        }
+      }
+      if (canvas.width > 0 && canvas.height > 0) {
+        this.videoFrameW.set(canvas.width);
+        this.videoFrameH.set(canvas.height);
+      }
       const next = this.framesReceived() + 1;
       this.framesReceived.set(next);
       this.framesTick.emit(next);

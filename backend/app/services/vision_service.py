@@ -171,15 +171,29 @@ async def list_pipelines(
 
 
 async def update_pipeline(
-    db: AsyncSession, pipeline_id: UUID, data: PipelineUpdate, company_id: UUID
+    db: AsyncSession,
+    pipeline_id: UUID,
+    data: PipelineUpdate,
+    company_id: UUID,
+    redis_service: RedisService | None = None,
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
+    old_bbox_overlay = bool((pipeline.ai_config or {}).get("bbox_overlay"))
+    was_running = pipeline.status == "running"
     update_data = data.model_dump(exclude_unset=True)
     if "ai_config" in update_data:
         validate_pipeline_ai_config(update_data["ai_config"])
     for field, value in update_data.items():
         setattr(pipeline, field, value)
     await db.flush()
+    new_bbox_overlay = bool((pipeline.ai_config or {}).get("bbox_overlay"))
+    if (
+        redis_service is not None
+        and was_running
+        and old_bbox_overlay != new_bbox_overlay
+    ):
+        await stop_pipeline(db, pipeline_id, company_id, redis_service)
+        await start_pipeline(db, pipeline_id, company_id, redis_service)
     return await _pipeline_for_api_response(db, pipeline.id)
 
 
@@ -207,6 +221,9 @@ async def start_pipeline(
 
     company_id_uuid = pipeline.camera.company_id
     ai_config = dict(pipeline.ai_config or {})
+    # Match pipeline dialog default (opt-out): stream clean JPEG + client overlay unless explicitly off.
+    if ai_config.get("bbox_overlay") is not False:
+        ai_config["bbox_overlay"] = True
     if "face_threshold" not in ai_config:
         co_settings = await setting_service.get_settings(db, company_id_uuid)
         defaults = co_settings.ai_default_config or {}
