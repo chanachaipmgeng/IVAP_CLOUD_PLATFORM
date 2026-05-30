@@ -38,5 +38,7 @@ export interface BboxOverlayFrame {
   pipeline_id?: string;
   /** Primary model type for this pipeline (e.g. ``yolov8``, ``insightface``). */
   model_type?: string;
+  /** True when boxes come from a fresh AI inference (not server-side extrapolation). */
+  ai_snapshot?: boolean;
   boxes: BboxOverlayBox[];
 }

@@ -25,5 +25,8 @@ export function pipelineSupportsWebRtcView(
   if (!mediamtxPublishEnabled || !pipeline) {
     return false;
   }
-  return !isBrowserCameraPipeline(pipeline);
+  // Previously restricted browser webcam to WebSocket only, but WebRTC is fully supported 
+  // via the worker's MediaMTXPublisher.
+  return true;
 }
+ 

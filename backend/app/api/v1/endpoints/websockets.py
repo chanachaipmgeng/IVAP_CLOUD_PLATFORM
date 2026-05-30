@@ -150,8 +150,37 @@ async def stream_pipeline(
     pid = str(pipeline_id)
 
     async def forward_frames() -> None:
-        async for frame_data in redis_svc.subscribe_stream(pid):
-            await websocket.send_bytes(frame_data)
+        """Forward only the latest JPEG when the client falls behind (coalesce)."""
+        latest: bytes | None = None
+        pending = asyncio.Event()
+
+        async def reader() -> None:
+            nonlocal latest
+            async for frame_data in redis_svc.subscribe_stream(pid):
+                latest = frame_data
+                pending.set()
+
+        async def writer() -> None:
+            while True:
+                await pending.wait()
+                pending.clear()
+                if latest is None:
+                    continue
+                data = latest
+                try:
+                    await websocket.send_bytes(data)
+                except WebSocketDisconnect:
+                    return
+                except RuntimeError:
+                    return
+
+        reader_task = asyncio.create_task(reader())
+        try:
+            await writer()
+        finally:
+            reader_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await reader_task
 
     async def forward_meta() -> None:
         async for meta_json in redis_svc.subscribe_stream_meta(pid):

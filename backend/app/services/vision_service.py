@@ -229,6 +229,10 @@ async def start_pipeline(
         defaults = co_settings.ai_default_config or {}
         if isinstance(defaults.get("face_threshold"), (int, float)):
             ai_config["face_threshold"] = float(defaults["face_threshold"])
+    if ai_config.get("target_fps") is None:
+        ai_config["target_fps"] = 12
+    if ai_config.get("ai_fps") is None:
+        ai_config["ai_fps"] = 6
 
     task_payload = {
         "action": "start",

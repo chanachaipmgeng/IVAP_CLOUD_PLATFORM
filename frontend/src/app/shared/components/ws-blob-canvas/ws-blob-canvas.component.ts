@@ -27,7 +27,7 @@ export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
 @Component({
   selector: 'app-ws-blob-canvas',
   standalone: true,
-  imports: [MatIconModule, MatProgressSpinnerModule, TranslateModule, MediaStreamKindBadgeComponent, BboxOverlayComponent],
+  imports: [MatIconModule, MatProgressSpinnerModule, TranslateModule, MediaStreamKindBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="relative w-full h-full min-h-0 flex items-center justify-center" [class]="surfaceClass()">
@@ -35,16 +35,6 @@ export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
         <app-media-stream-kind-badge [kinds]="kinds()" class="absolute top-2 left-2 z-20 pointer-events-none" />
       }
       <canvas #cv [class]="canvasClass()"></canvas>
-      @if (overlayEnabled() && wsType() === 'pipeline' && connectionId()) {
-        <app-bbox-overlay
-          [multiplexed]="true"
-          [detectionFrame]="latestDetectionFrame()"
-          [videoFrameW]="videoFrameW()"
-          [videoFrameH]="videoFrameH()"
-          [connectionId]="connectionId()"
-          [enabled]="detectionOverlayActive()"
-        />
-      }
       @if (showAwaitingOverlay()) {
         <div
           class="absolute inset-0 z-10 flex flex-col items-center justify-center px-6"
@@ -106,6 +96,8 @@ export class WsBlobCanvasComponent {
   private static readonly FRAMES_REQUIRED_AFTER_META = 1;
   /** Drop stale JPEG decodes when WS delivers faster than draw. */
   private blobDrawGen = 0;
+  private decodeInFlight = false;
+  private pendingBlob: Blob | null = null;
 
   /** True when worker sends overlay metadata and video canvas is synced to a clean frame. */
   readonly detectionOverlayActive = computed(() => {
@@ -135,6 +127,8 @@ export class WsBlobCanvasComponent {
           this.overlaySessionPrimed.set(false);
           this.framesSinceMeta.set(0);
           this.blobDrawGen = 0;
+          this.pendingBlob = null;
+          this.decodeInFlight = false;
           this.framesTick.emit(0);
           if (!id) {
             this.pending.set(false);
@@ -206,7 +200,7 @@ export class WsBlobCanvasComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (blob) => void this.onBlob(blob),
+        next: (blob) => this.enqueueBlob(blob),
         error: () => {
           this.pending.set(false);
           this.streamError.emit();
@@ -232,34 +226,60 @@ export class WsBlobCanvasComponent {
     clearCanvas2d(this.cv()?.nativeElement);
   }
 
-  private async onBlob(blob: Blob): Promise<void> {
-    const canvas = this.cv()?.nativeElement;
-    if (!canvas) return;
-    const gen = ++this.blobDrawGen;
+  private enqueueBlob(blob: Blob): void {
+    if (this.decodeInFlight) {
+      this.pendingBlob = blob;
+      this.blobDrawGen += 1;
+      return;
+    }
+    void this.decodeBlobChain(blob);
+  }
+
+  private async decodeBlobChain(initial: Blob): Promise<void> {
+    this.decodeInFlight = true;
+    let blob: Blob | null = initial;
     try {
-      await drawBlobToCanvas(canvas, blob);
-      if (gen !== this.blobDrawGen) return;
-      if (this.awaitingVideoSync()) {
-        const next = this.framesSinceMeta() + 1;
-        this.framesSinceMeta.set(next);
-        if (next >= WsBlobCanvasComponent.FRAMES_REQUIRED_AFTER_META) {
-          this.awaitingVideoSync.set(false);
-          this.overlaySessionPrimed.set(true);
+      while (blob) {
+        const gen = ++this.blobDrawGen;
+        const canvas = this.cv()?.nativeElement;
+        if (!canvas) return;
+        await drawBlobToCanvas(canvas, blob);
+        if (gen !== this.blobDrawGen) {
+          blob = this.pendingBlob;
+          this.pendingBlob = null;
+          continue;
         }
+        if (this.awaitingVideoSync()) {
+          const next = this.framesSinceMeta() + 1;
+          this.framesSinceMeta.set(next);
+          if (next >= WsBlobCanvasComponent.FRAMES_REQUIRED_AFTER_META) {
+            this.awaitingVideoSync.set(false);
+            this.overlaySessionPrimed.set(true);
+          }
+        }
+        if (canvas.width > 0 && canvas.height > 0) {
+          this.videoFrameW.set(canvas.width);
+          this.videoFrameH.set(canvas.height);
+        }
+        const nextCount = this.framesReceived() + 1;
+        this.framesReceived.set(nextCount);
+        this.framesTick.emit(nextCount);
+        if (nextCount === 1) {
+          this.firstFrame.emit();
+        }
+        this.pending.set(false);
+        blob = this.pendingBlob;
+        this.pendingBlob = null;
       }
-      if (canvas.width > 0 && canvas.height > 0) {
-        this.videoFrameW.set(canvas.width);
-        this.videoFrameH.set(canvas.height);
-      }
-      const next = this.framesReceived() + 1;
-      this.framesReceived.set(next);
-      this.framesTick.emit(next);
-      if (next === 1) {
-        this.firstFrame.emit();
-      }
-      this.pending.set(false);
     } catch {
       this.pending.set(false);
+    } finally {
+      this.decodeInFlight = false;
+      if (this.pendingBlob) {
+        const next = this.pendingBlob;
+        this.pendingBlob = null;
+        void this.decodeBlobChain(next);
+      }
     }
   }
 }

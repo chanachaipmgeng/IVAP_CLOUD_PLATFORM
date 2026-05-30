@@ -288,7 +288,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       camera_id: [this.data?.camera_id ?? ''],
       model_id: [this.data?.model_id ?? ''],
       confidence_threshold: [Number(this.cfg()['confidence_threshold']) || 0.5],
-      target_fps: [Number(this.cfg()['target_fps']) || 15],
+      target_fps: [Number(this.cfg()['target_fps']) || 12],
+      ai_fps: [Number(this.cfg()['ai_fps']) || 6],
     }),
     detection: this.fb.group({
       cascadeRows: this.fb.array<FormGroup>([]),
@@ -1037,6 +1038,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         model_id: string;
         confidence_threshold: number;
         target_fps: number;
+        ai_fps: number;
       };
       advanced: Record<string, unknown>;
     };
@@ -1232,6 +1234,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       ...base,
       confidence_threshold: raw['confidence_threshold'],
       target_fps: raw['target_fps'],
+      ai_fps: raw['ai_fps'],
       face_alert_mode: raw['face_alert_mode'],
       event_threshold: raw['event_threshold'],
       face_threshold: raw['face_threshold'],
