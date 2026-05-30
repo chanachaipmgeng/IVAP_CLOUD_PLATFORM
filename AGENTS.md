@@ -23,7 +23,7 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 
 ### Running services (startup caveats)
 
-- **Docker daemon must be running** before starting PostgreSQL/Redis containers: `sudo dockerd &>/tmp/dockerd.log &` then wait ~3s.
+- **Docker daemon must be running** before starting PostgreSQL/Redis containers: `sudo dockerd &>/tmp/dockerd.log &` then wait ~3s. If no `postgres`/`redis` containers exist yet, from repo root run `sudo docker compose up -d postgres redis` (Compose names are typically `workspace-postgres-1` / `workspace-redis-1`; `docker start postgres` only works when those containers were created with explicit names).
 - The backend requires `/app/snapshots`, `/app/clips`, and `/app/playground` directories to exist (auto-created from Docker, but in local dev must be created manually): `sudo mkdir -p /app/snapshots /app/clips /app/playground && sudo chown -R ubuntu:ubuntu /app`.
 - The backend `.env` file is at `backend/.env` (copy from `backend/.env.example` if missing). The defaults point to `localhost` which works when Docker containers expose ports.
 - **Database migrations**: `cd backend && source .venv/bin/activate && alembic upgrade head`
