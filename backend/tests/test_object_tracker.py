@@ -13,6 +13,8 @@ from worker.object_tracker import (
     ObjectTracker,
     build_detection_metadata,
     classify_detection,
+    compute_track_velocities,
+    extrapolate_metadata_payload,
 )
 
 
@@ -32,6 +34,23 @@ def test_tracker_assigns_stable_id_across_frames():
     t2 = tracker.update([_det([110, 105, 210, 205])])
     assert len(t2) == 1
     assert t2[0]["id"] == id1, "moving object should keep its track id"
+
+
+def test_tracker_soft_reuses_orphan_when_iou_between_thresholds():
+    """YOLO jitter can break strict IoU — soft reuse avoids duplicate startup ids."""
+    tracker = ObjectTracker(smoothing=1.0, iou_threshold=0.3)
+    t1 = tracker.update([_det([100, 100, 200, 200])])
+    id1 = t1[0]["id"]
+    # Shift enough to miss strict 0.3 IoU but still overlap for soft reuse.
+    t2 = tracker.update([_det([145, 145, 245, 245])])
+    assert len(t2) == 1
+    assert t2[0]["id"] == id1
+
+
+def test_build_detection_metadata_stream_clean_flag():
+    payload = build_detection_metadata([], 640, 480, timestamp=1.0, baked=False)
+    assert payload["stream_clean"] is True
+    assert payload["baked"] is False
 
 
 def test_tracker_new_object_gets_new_id():
@@ -105,3 +124,37 @@ def test_build_metadata_normalizes_boxes():
 def test_build_metadata_handles_empty_frame_size():
     payload = build_detection_metadata([], 0, 0, timestamp=1.0)
     assert payload["boxes"] == []
+
+
+def test_compute_track_velocities_from_two_snapshots():
+    t0 = 100.0
+    t1 = 100.2
+    p0 = build_detection_metadata(
+        [{"id": 1, "bbox": [0, 0, 100, 100], "label": "p", "confidence": 0.9, "kind": "object", "color": "#fff"}],
+        640,
+        480,
+        timestamp=t0,
+    )
+    p1 = build_detection_metadata(
+        [{"id": 1, "bbox": [40, 0, 140, 100], "label": "p", "confidence": 0.9, "kind": "object", "color": "#fff"}],
+        640,
+        480,
+        timestamp=t1,
+    )
+    vel = compute_track_velocities(p0, t0, p1, t1)
+    assert 1 in vel
+    assert vel[1]["vx"] > 0
+
+
+def test_extrapolate_metadata_payload_advances_boxes():
+    base_ts = 10.0
+    base = {
+        "w": 640,
+        "h": 480,
+        "ts": base_ts,
+        "baked": False,
+        "boxes": [{"id": 1, "x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4, "label": "p", "kind": "object", "color": "#fff"}],
+    }
+    vel = {1: {"vx": 0.5, "vy": 0.0, "vw": 0.0, "vh": 0.0}}
+    out = extrapolate_metadata_payload(base, base_ts, base_ts + 0.2, vel)
+    assert out["boxes"][0]["x"] > base["boxes"][0]["x"]

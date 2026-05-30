@@ -101,7 +101,12 @@ export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
       });
 
       if (!res.ok) {
-        throw new Error(`WHEP connection failed: ${res.statusText}`);
+        const detail = (await res.text()).trim().slice(0, 120);
+        throw new Error(
+          detail
+            ? `WHEP HTTP ${res.status}: ${detail}`
+            : `WHEP connection failed (HTTP ${res.status} ${res.statusText})`,
+        );
       }
 
       const answerSdp = await res.text();

@@ -5,6 +5,11 @@ import { environment } from '../../../environments/environment';
 import { TokenService } from './token.service';
 import { BboxOverlayFrame } from '../models/bbox-overlay.model';
 
+/** Multiplexed pipeline WebSocket: binary JPEG + optional JSON detection metadata. */
+export type PipelineStreamMessage =
+  | { kind: 'frame'; blob: Blob }
+  | { kind: 'detections'; frame: BboxOverlayFrame };
+
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
   private tokenService = inject(TokenService);
@@ -79,6 +84,71 @@ export class WebSocketService {
       const q = encodeURIComponent(token ?? '');
       return `${environment.wsUrl}/stream/${pipelineId}?token=${q}`;
     }, 'blob');
+  }
+
+  /**
+   * Pipeline live view: same WS as ``connectStream`` but also emits JSON detection
+   * metadata (text frames) so the bbox overlay does not need a second connection.
+   */
+  connectPipelineStream(pipelineId: string): Observable<PipelineStreamMessage> {
+    return new Observable<PipelineStreamMessage>((subscriber) => {
+      const token = this.tokenService.getToken();
+      const q = encodeURIComponent(token ?? '');
+      const ws = new WebSocket(`${environment.wsUrl}/stream/${pipelineId}?token=${q}`);
+      ws.binaryType = 'blob';
+
+      ws.onopen = () => {
+        if (this._wasDisconnected) {
+          this.wsReconnected$.next();
+        }
+        this._wasDisconnected = false;
+      };
+
+      ws.onmessage = (event) => {
+        const data = event.data;
+        if (data instanceof Blob) {
+          subscriber.next({ kind: 'frame', blob: data });
+          return;
+        }
+        if (typeof data === 'string') {
+          try {
+            subscriber.next({ kind: 'detections', frame: JSON.parse(data) as BboxOverlayFrame });
+          } catch {
+            // skip malformed JSON sidecar
+          }
+        }
+      };
+
+      ws.onerror = (err) => {
+        console.error('WebSocket error:', err);
+        subscriber.error(err);
+      };
+
+      ws.onclose = (event) => {
+        this._wasDisconnected = true;
+        if (!event.wasClean) {
+          subscriber.error(new Error(`WebSocket closed unexpectedly: ${event.code} ${event.reason}`));
+        } else {
+          subscriber.complete();
+        }
+      };
+
+      return () => {
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          ws.close(1000, 'client disconnect');
+        }
+      };
+    }).pipe(
+      retry({
+        count: environment.wsMaxRetries ?? 10,
+        delay: (error: unknown, retryCount: number) => {
+          const cap = environment.wsMaxRetries ?? 10;
+          console.warn(`WebSocket retry ${retryCount}/${cap} after error:`, (error as Error)?.message ?? error);
+          const delayMs = Math.min(Math.pow(2, retryCount - 1) * 1000, 30000);
+          return timer(delayMs);
+        },
+      }),
+    );
   }
 
   /**

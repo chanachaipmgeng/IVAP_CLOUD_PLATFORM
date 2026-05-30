@@ -39,6 +39,7 @@
         mat-stroked-button
         class="btn-cyber-secondary"
         type="button"
+        [disabled]="!canUseWebRtcView() && streamMode() === 'websocket'"
       >
         <mat-icon class="mr-1 !text-lg">{{ streamMode() === 'webrtc' ? 'speed' : 'wifi' }}</mat-icon>
         {{ 'LIVE_VIEW.STREAM_MODE' | translate }}: {{ streamMode() | uppercase }}
@@ -105,6 +106,26 @@
         </button>
       </div>
     }
+    @if (
+      showBboxOverlay() &&
+      pipeline()?.status === 'running' &&
+      hasLiveSignal() &&
+      videoContainer &&
+      !videoContainer.overlayMetaActive()
+    ) {
+      <div
+        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 cyber-border"
+        style="background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.35);"
+      >
+        <mat-icon style="color: #fbbf24;">info</mat-icon>
+        <div class="text-sm min-w-0 flex-1 leading-relaxed" style="color: var(--text-secondary);">
+          {{ 'LIVE_VIEW.OVERLAY_RESTART_HINT' | translate }}
+        </div>
+        <button mat-stroked-button type="button" class="shrink-0" (click)="restartPipelineForOverlay()">
+          {{ 'LIVE_VIEW.OVERLAY_RESTART_ACTION' | translate }}
+        </button>
+      </div>
+    }
   }
 
   <app-media-player
@@ -133,6 +154,7 @@
         ></canvas>
         <app-inline-browser-webcam-push
           [feedId]="browserIngestFeedId()"
+          [targetFps]="browserIngestTargetFps()"
           [autoStart]="true"
           [compact]="true"
           [drawTarget]="ingestEncodeCanvasEl()"

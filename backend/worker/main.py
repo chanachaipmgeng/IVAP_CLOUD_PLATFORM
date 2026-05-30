@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import json
 import logging
 import signal
@@ -148,8 +149,17 @@ async def handle_start(task: dict, redis_client: aioredis.Redis) -> None:
     pipeline_id = task["pipeline_id"]
 
     if pipeline_id in active_pipelines:
-        logger.warning("Pipeline %s is already running, ignoring start", pipeline_id)
-        return
+        logger.info("Pipeline %s already running — stopping before restart", pipeline_id)
+        old_evt = stop_events.get(pipeline_id)
+        if old_evt:
+            old_evt.set()
+        old_task = active_pipelines.get(pipeline_id)
+        if old_task:
+            await asyncio.wait([old_task], timeout=15)
+            if not old_task.done():
+                old_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await old_task
 
     stop_event = asyncio.Event()
     stop_events[pipeline_id] = stop_event

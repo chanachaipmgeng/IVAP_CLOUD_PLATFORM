@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import json
 import logging
 from uuid import UUID
@@ -118,6 +120,13 @@ async def stream_pipeline(
     websocket: WebSocket,
     pipeline_id: UUID,
 ):
+    """Live JPEG frames plus optional JSON detection metadata on the same socket.
+
+    Binary messages are video frames; text messages are normalized bbox overlay
+    payloads from ``ai_vision:stream_meta:{pipeline_id}`` (when the pipeline runs
+    with ``ai_config.bbox_overlay``). Legacy clients may still use
+    ``/detections/{pipeline_id}`` for metadata-only streaming.
+    """
     payload = await _authenticate_ws(websocket)
     if payload is None:
         await websocket.close(code=4001, reason="Authentication required")
@@ -137,15 +146,32 @@ async def stream_pipeline(
         await websocket.close(code=4002, reason="Redis unavailable")
         return
 
+    redis_svc = RedisService(redis_client)
+    pid = str(pipeline_id)
+
+    async def forward_frames() -> None:
+        async for frame_data in redis_svc.subscribe_stream(pid):
+            await websocket.send_bytes(frame_data)
+
+    async def forward_meta() -> None:
+        async for meta_json in redis_svc.subscribe_stream_meta(pid):
+            await websocket.send_text(meta_json)
+
+    frame_task = asyncio.create_task(forward_frames())
+    meta_task = asyncio.create_task(forward_meta())
     try:
-        redis_svc = RedisService(redis_client)
-        async for frame_data in redis_svc.subscribe_stream(str(pipeline_id)):
-            try:
-                await websocket.send_bytes(frame_data)
-            except WebSocketDisconnect:
-                break
+        await asyncio.wait(
+            {frame_task, meta_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
     except WebSocketDisconnect:
         pass
+    finally:
+        for task in (frame_task, meta_task):
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
 
 
 @router.websocket("/detections/{pipeline_id}")

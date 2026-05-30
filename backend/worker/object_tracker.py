@@ -6,10 +6,9 @@ few frames and then *jumps* to the next detection — boxes look jittery and nev
 "follow" the object between inferences.
 
 This tracker keeps a **stable integer id** for each object across frames using
-greedy IoU matching, and exposes an EMA-smoothed bbox per track. The frontend
-overlay uses the stable id to interpolate (grow/shrink/move) each box smoothly
-toward its latest target, so detections expand and contract with the object
-instead of snapping.
+greedy IoU matching. Bounding boxes are sent at AI rate with minimal server-side
+smoothing (default none); the frontend overlay interpolates each track smoothly
+toward its latest target between inferences.
 
 The module is pure-Python / NumPy-free so it imports cheaply and is unit
 testable without the heavy worker dependencies (Ultralytics / InsightFace).
@@ -26,10 +25,13 @@ DEFAULT_MAX_AGE = 5
 # IoU below this is treated as "different object" during matching.
 DEFAULT_IOU_THRESHOLD = 0.3
 
-# EMA factor applied to matched tracks (0 = frozen, 1 = no smoothing). Position
-# and size lerp toward the new detection so server-side metadata is already
-# smooth before the client adds its own interpolation.
-DEFAULT_SMOOTHING = 0.5
+# When strict matching fails (YOLO jitter), reuse an orphaned track above this IoU
+# so the client does not briefly draw two boxes for the same object at startup.
+SOFT_IOU_REUSE = 0.12
+
+# EMA factor applied to matched tracks (0 = frozen, 1 = no smoothing). Default
+# 1.0 — the browser overlay owns temporal smoothing; double-smoothing adds lag.
+DEFAULT_SMOOTHING = 1.0
 
 
 def _iou(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
@@ -133,7 +135,7 @@ def classify_detection(det: dict[str, Any]) -> tuple[str, str]:
 
 
 class ObjectTracker:
-    """Greedy IoU tracker assigning stable ids + EMA-smoothed boxes."""
+    """Greedy IoU tracker assigning stable ids; optional EMA (default off)."""
 
     def __init__(
         self,
@@ -191,9 +193,23 @@ class ObjectTracker:
             box, det = dets[di]
             self._apply_smoothed(tr, box, det)
 
-        # Unmatched detections become new tracks.
+        # Unmatched detections: try soft-reuse of an orphaned track before minting a new id.
         for di, (box, det) in enumerate(dets):
             if di in matched_det_idx:
+                continue
+            best_tr: _Track | None = None
+            best_iou = 0.0
+            for tr in self._tracks:
+                if tr.id in used_tracks:
+                    continue
+                iou = _iou(box, tr.box)
+                if iou > best_iou:
+                    best_iou = iou
+                    best_tr = tr
+            if best_tr is not None and best_iou >= SOFT_IOU_REUSE:
+                matched_det_idx.add(di)
+                used_tracks.add(best_tr.id)
+                self._apply_smoothed(best_tr, box, det)
                 continue
             kind, color = classify_detection(det)
             tr = _Track(self._next_id, box, det, kind, color)
@@ -287,5 +303,67 @@ def build_detection_metadata(
         "h": int(frame_h),
         "ts": round(float(timestamp), 3),
         "baked": bool(baked),
+        "stream_clean": not bool(baked),
         "boxes": boxes,
+    }
+
+
+def _clamp01(v: float) -> float:
+    return max(0.0, min(1.0, v))
+
+
+def compute_track_velocities(
+    prev_payload: dict[str, Any] | None,
+    prev_ts: float,
+    new_payload: dict[str, Any],
+    new_ts: float,
+) -> dict[int, dict[str, float]]:
+    """Normalized bbox velocity (units per second) from consecutive AI snapshots."""
+    if not prev_payload or prev_ts <= 0 or new_ts <= prev_ts:
+        return {}
+    dt = max(0.04, new_ts - prev_ts)
+    prev_by_id = {int(b["id"]): b for b in prev_payload.get("boxes", []) if "id" in b}
+    velocities: dict[int, dict[str, float]] = {}
+    for box in new_payload.get("boxes", []):
+        bid = int(box["id"])
+        old = prev_by_id.get(bid)
+        if old is None:
+            continue
+        velocities[bid] = {
+            "vx": (float(box["x"]) - float(old["x"])) / dt,
+            "vy": (float(box["y"]) - float(old["y"])) / dt,
+            "vw": (float(box["w"]) - float(old["w"])) / dt,
+            "vh": (float(box["h"]) - float(old["h"])) / dt,
+        }
+    return velocities
+
+
+def extrapolate_metadata_payload(
+    base_payload: dict[str, Any],
+    base_ts: float,
+    now: float,
+    velocities: dict[int, dict[str, float]],
+    *,
+    max_dt: float = 0.5,
+) -> dict[str, Any]:
+    """Linearly advance boxes from the last AI snapshot toward ``now``."""
+    dt = min(max_dt, max(0.0, now - base_ts))
+    new_boxes: list[dict[str, Any]] = []
+    for box in base_payload.get("boxes", []):
+        bid = int(box["id"])
+        v = velocities.get(bid, {})
+        x = float(box["x"]) + v.get("vx", 0.0) * dt
+        y = float(box["y"]) + v.get("vy", 0.0) * dt
+        w = float(box["w"]) + v.get("vw", 0.0) * dt
+        h = float(box["h"]) + v.get("vh", 0.0) * dt
+        nb = dict(box)
+        nb["x"] = round(_clamp01(x), 5)
+        nb["y"] = round(_clamp01(y), 5)
+        nb["w"] = round(max(0.01, min(1.0, w)), 5)
+        nb["h"] = round(max(0.01, min(1.0, h)), 5)
+        new_boxes.append(nb)
+    return {
+        **base_payload,
+        "ts": round(float(now), 3),
+        "boxes": new_boxes,
     }

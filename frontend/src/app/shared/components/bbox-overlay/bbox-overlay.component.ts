@@ -26,6 +26,15 @@ interface AnimatedBox {
   tcy: number;
   tw: number;
   th: number;
+  /** Velocity of normalized center/size (units per second) from recent AI updates. */
+  velCx: number;
+  velCy: number;
+  velW: number;
+  velH: number;
+  /** ``performance.now()`` when ``tcx``/``tcy``/``tw``/``th`` were last set. */
+  metaPerf: number;
+  /** Consecutive metadata frames seen — hide until stable to avoid startup ghost boxes. */
+  stableCount: number;
   alpha: number;
   targetAlpha: number;
   label: string;
@@ -60,10 +69,25 @@ export class BboxOverlayComponent implements OnDestroy {
   private zone = inject(NgZone);
   private destroyRef = inject(DestroyRef);
 
+  /** Switch to a lighter draw path when many boxes are on screen. */
+  private static readonly LITE_BOX_THRESHOLD = 8;
+  /** Critically-damped time constant for position/size (seconds). */
+  private static readonly POSITION_TAU = 0.028;
+  /** Max forward prediction between AI metadata updates (seconds). */
+  private static readonly MAX_EXTRAP_SEC = 0.45;
+
   private cv = viewChild<ElementRef<HTMLCanvasElement>>('cv');
 
-  /** Pipeline id whose detection metadata to subscribe to. */
+  /** Pipeline id whose detection metadata to subscribe to (legacy WS when not multiplexed). */
   connectionId = input('', { transform: (v: string) => (v ?? '').trim() });
+  /** When true, read ``detectionFrame`` instead of opening ``/ws/detections`` */
+  multiplexed = input(false);
+  /** Detection metadata from the multiplexed pipeline stream WS. */
+  detectionFrame = input<BboxOverlayFrame | null>(null);
+  /** Actual decoded video bitmap width (from sibling canvas) for letterbox sync. */
+  videoFrameW = input(0);
+  /** Actual decoded video bitmap height (from sibling canvas) for letterbox sync. */
+  videoFrameH = input(0);
   /** Master switch (feature flag + per-pipeline). When false nothing renders. */
   enabled = input(true);
 
@@ -76,15 +100,34 @@ export class BboxOverlayComponent implements OnDestroy {
   private rafId: number | null = null;
   private lastTs = 0;
   private hasData = signal(false);
+  private trackedConnectionId = '';
 
   constructor() {
-    // (Re)subscribe to the detection stream whenever the connection id or the
-    // enabled flag changes.
+    effect(() => {
+      const id = this.connectionId();
+      if (this.multiplexed() && id !== this.trackedConnectionId) {
+        this.trackedConnectionId = id;
+        this.reset();
+      }
+    });
+
+    // Multiplexed pipeline stream: metadata arrives on the same WS as video.
+    effect(() => {
+      if (!this.multiplexed() || !this.enabled()) {
+        return;
+      }
+      const frame = this.detectionFrame();
+      if (frame) {
+        this.onFrame(frame);
+      }
+    });
+
+    // Legacy second WS — only when not multiplexed.
     toObservable(this.connectionId)
       .pipe(
         switchMap((id) => {
           this.reset();
-          if (!id || !this.enabled()) {
+          if (!id || !this.enabled() || this.multiplexed()) {
             return EMPTY;
           }
           return this.ws.connectDetections(id).pipe(catchError(() => EMPTY));
@@ -125,8 +168,15 @@ export class BboxOverlayComponent implements OnDestroy {
   private upsertTarget(b: BboxOverlayBox): void {
     const tcx = b.x + b.w / 2;
     const tcy = b.y + b.h / 2;
+    const now = performance.now();
     const existing = this.boxes.get(b.id);
     if (existing) {
+      const dtSec = existing.metaPerf > 0 ? Math.max(0.04, (now - existing.metaPerf) / 1000) : 0.12;
+      existing.velCx = (tcx - existing.tcx) / dtSec;
+      existing.velCy = (tcy - existing.tcy) / dtSec;
+      existing.velW = (b.w - existing.tw) / dtSec;
+      existing.velH = (b.h - existing.th) / dtSec;
+      existing.metaPerf = now;
       existing.tcx = tcx;
       existing.tcy = tcy;
       existing.tw = b.w;
@@ -146,6 +196,12 @@ export class BboxOverlayComponent implements OnDestroy {
         tcy,
         tw: b.w,
         th: b.h,
+        velCx: 0,
+        velCy: 0,
+        velW: 0,
+        velH: 0,
+        metaPerf: now,
+        stableCount: 1,
         alpha: 0,
         targetAlpha: 1,
         label: b.label ?? '',
@@ -154,6 +210,20 @@ export class BboxOverlayComponent implements OnDestroy {
         kind: b.kind || 'object',
       });
     }
+  }
+
+  /** Predict aim point between AI metadata updates (worker streams clean JPEG only). */
+  private aimTarget(box: AnimatedBox): { cx: number; cy: number; w: number; h: number } {
+    const elapsed = Math.min(
+      BboxOverlayComponent.MAX_EXTRAP_SEC,
+      Math.max(0, (performance.now() - box.metaPerf) / 1000),
+    );
+    return {
+      cx: box.tcx + box.velCx * elapsed,
+      cy: box.tcy + box.velCy * elapsed,
+      w: Math.max(0.01, Math.min(1, box.tw + box.velW * elapsed)),
+      h: Math.max(0.01, Math.min(1, box.th + box.velH * elapsed)),
+    };
   }
 
   private startLoop(): void {
@@ -181,18 +251,23 @@ export class BboxOverlayComponent implements OnDestroy {
     const dt = this.lastTs ? Math.min(0.1, (ts - this.lastTs) / 1000) : 0.016;
     this.lastTs = ts;
 
-    // Critically-damped lerp: fraction of remaining distance to close this
-    // frame. tau ~70ms feels responsive yet smooth at 60fps.
-    const k = 1 - Math.exp(-dt / 0.07);
-    const ka = 1 - Math.exp(-dt / 0.05);
+    // Critically-damped lerp toward velocity-predicted aim point.
+    const k = 1 - Math.exp(-dt / BboxOverlayComponent.POSITION_TAU);
+    const fadeTau = 0.012;
+    const showTau = 0.05;
 
     for (const [id, box] of this.boxes) {
-      box.cx += (box.tcx - box.cx) * k;
-      box.cy += (box.tcy - box.cy) * k;
-      box.w += (box.tw - box.w) * k;
-      box.h += (box.th - box.h) * k;
+      const aim = this.aimTarget(box);
+      box.cx += (aim.cx - box.cx) * k;
+      box.cy += (aim.cy - box.cy) * k;
+      box.w += (aim.w - box.w) * k;
+      box.h += (aim.h - box.h) * k;
+      const ka =
+        box.targetAlpha === 0
+          ? 1 - Math.exp(-dt / fadeTau)
+          : 1 - Math.exp(-dt / showTau);
       box.alpha += (box.targetAlpha - box.alpha) * ka;
-      if (box.targetAlpha === 0 && box.alpha < 0.02) {
+      if (box.targetAlpha === 0 && box.alpha < 0.04) {
         this.boxes.delete(id);
       }
     }
@@ -218,8 +293,13 @@ export class BboxOverlayComponent implements OnDestroy {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!this.enabled() || this.baked) return;
 
+    // Prefer live video bitmap dimensions so letterbox matches the WS canvas exactly.
+    const frameW = this.videoFrameW() > 0 ? this.videoFrameW() : this.sourceW;
+    const frameH = this.videoFrameH() > 0 ? this.videoFrameH() : this.sourceH;
+    if (frameW <= 0 || frameH <= 0) return;
+
     // object-contain letterbox of the source aspect inside the element box.
-    const srcAspect = this.sourceW / this.sourceH;
+    const srcAspect = frameW / frameH;
     const boxAspect = cssW / cssH;
     let dispW: number;
     let dispH: number;
@@ -236,13 +316,51 @@ export class BboxOverlayComponent implements OnDestroy {
     ctx.save();
     ctx.scale(dpr, dpr);
 
+    const lite = this.boxes.size >= BboxOverlayComponent.LITE_BOX_THRESHOLD;
     for (const box of this.boxes.values()) {
       if (box.alpha <= 0.01) continue;
       const x = offX + (box.cx - box.w / 2) * dispW;
       const y = offY + (box.cy - box.h / 2) * dispH;
       const w = box.w * dispW;
       const h = box.h * dispH;
-      this.drawBox(ctx, x, y, w, h, box);
+      if (lite) {
+        this.drawBoxLite(ctx, x, y, w, h, box);
+      } else {
+        this.drawBox(ctx, x, y, w, h, box);
+      }
+    }
+    ctx.restore();
+  }
+
+  /** Lightweight box: stroke + short label only (no glow / corner brackets). */
+  private drawBoxLite(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    box: AnimatedBox,
+  ): void {
+    if (w < 1 || h < 1) return;
+    const a = Math.max(0, Math.min(1, box.alpha));
+    const color = box.color || '#22d3ee';
+    const radius = Math.min(6, w / 4, h / 4);
+
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    this.roundRect(ctx, x, y, w, h, radius);
+    ctx.stroke();
+
+    const label = this.formatLabel(box);
+    if (label && w >= 40) {
+      const fontSize = 11;
+      ctx.font = `600 ${fontSize}px "Inter", system-ui, sans-serif`;
+      ctx.fillStyle = color;
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(label, x + 2, Math.max(fontSize + 2, y - 2));
     }
     ctx.restore();
   }
@@ -270,42 +388,15 @@ export class BboxOverlayComponent implements OnDestroy {
     ctx.fillStyle = this.hexToRgba(color, 0.08);
     ctx.fill();
 
-    // Glowing rounded outline.
+    // Single rounded outline (no corner brackets — they looked like a second baked box).
     ctx.lineWidth = 2;
     ctx.strokeStyle = color;
     ctx.shadowColor = color;
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 6;
     ctx.beginPath();
     this.roundRect(ctx, x, y, w, h, radius);
     ctx.stroke();
     ctx.shadowBlur = 0;
-
-    // Corner brackets for a targeting-reticle look.
-    const corner = Math.min(18, w / 3, h / 3);
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    // top-left
-    ctx.moveTo(x, y + corner);
-    ctx.lineTo(x, y + radius);
-    ctx.arcTo(x, y, x + radius, y, radius);
-    ctx.lineTo(x + corner, y);
-    // top-right
-    ctx.moveTo(x + w - corner, y);
-    ctx.lineTo(x + w - radius, y);
-    ctx.arcTo(x + w, y, x + w, y + radius, radius);
-    ctx.lineTo(x + w, y + corner);
-    // bottom-right
-    ctx.moveTo(x + w, y + h - corner);
-    ctx.lineTo(x + w, y + h - radius);
-    ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
-    ctx.lineTo(x + w - corner, y + h);
-    // bottom-left
-    ctx.moveTo(x + corner, y + h);
-    ctx.lineTo(x + radius, y + h);
-    ctx.arcTo(x, y + h, x, y + h - radius, radius);
-    ctx.lineTo(x, y + h - corner);
-    ctx.stroke();
 
     // Label pill above the box (or inside if no room).
     const label = this.formatLabel(box);

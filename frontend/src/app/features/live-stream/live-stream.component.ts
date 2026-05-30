@@ -24,6 +24,9 @@ import { PipelineResponse } from '../../core/models';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { pipelineBboxOverlayEnabled } from '../../core/utils/pipeline-bbox-overlay';
+import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
+import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 
@@ -92,8 +95,16 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   showBboxOverlay = computed(
     () =>
       this.bboxOverlayEnabled() &&
-      this.streamMode() === 'websocket' &&
-      this.systemFeatures.clientBboxOverlay(),
+      pipelineBboxOverlayEnabled(
+        this.pipeline(),
+        this.systemFeatures.clientBboxOverlay(),
+        this.streamMode(),
+      ),
+  );
+
+  /** Browser webcam pipelines must use WebSocket — WebRTC/WHEP is not supported. */
+  canUseWebRtcView = computed(() =>
+    pipelineSupportsWebRtcView(this.pipeline(), this.systemFeatures.mediamtxPublish()),
   );
 
   pipelineId = signal('');
@@ -105,6 +116,13 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     const p = this.pipeline();
     if (!p || (p.camera_protocol ?? '').toLowerCase() !== 'browser') return '';
     return parseBrowserFeedId(p.camera_stream_url) ?? '';
+  });
+
+  browserIngestTargetFps = computed(() => {
+    const raw = this.pipeline()?.ai_config?.['target_fps'];
+    const n = typeof raw === 'number' ? raw : Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return 15;
+    return Math.max(5, Math.min(30, Math.round(n)));
   });
 
   liveStreamKinds = computed(() => {
@@ -121,10 +139,10 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   webrtcUrl = computed(() => {
     const pid = this.pipelineId();
-    if (!pid) return '';
-    // Use the same host but port 8889 for MediaMTX WebRTC (WHEP)
-    const host = window.location.hostname;
-    return `http://${host}:8889/${pid}/whep`;
+    if (!pid || this.streamMode() !== 'webrtc') {
+      return '';
+    }
+    return buildPipelineWhepUrl(pid);
   });
 
   framesReceived = signal(0);
@@ -138,12 +156,8 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       this.isFullscreen.set(!!this.document.fullscreenElement);
     });
 
-    this.systemFeatures.refresh().subscribe((feat) => {
-      // Promote WebRTC only if the operator left the user on the default
-      // ('websocket') — never override an explicit toggle.
-      if (feat.mediamtx_publish && this.streamMode() === 'websocket') {
-        this.streamMode.set('webrtc');
-      }
+    this.systemFeatures.refresh().subscribe(() => {
+      this.applyStreamModeForPipeline(this.pipeline());
     });
 
     this.eventSubject
@@ -234,10 +248,31 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     this.pipeline.set(null);
     this.pipelineLoadError.set(null);
     this.pipelineService.getById(this.pipelineId()).subscribe({
-      next: (p) => this.pipeline.set(p),
+      next: (p) => {
+        this.pipeline.set(p);
+        this.applyStreamModeForPipeline(p);
+      },
       error: (err) =>
         this.pipelineLoadError.set(err.error?.detail || err.message || 'Failed to load pipeline'),
     });
+  }
+
+  /** Keep browser-camera pipelines on WebSocket; optionally promote RTSP pipelines to WebRTC. */
+  private applyStreamModeForPipeline(p: PipelineResponse | null): void {
+    if (!p) {
+      return;
+    }
+    if (!pipelineSupportsWebRtcView(p, this.systemFeatures.mediamtxPublish())) {
+      if (this.streamMode() === 'webrtc') {
+        this.streamMode.set('websocket');
+        this.streamPending.set(true);
+      }
+      return;
+    }
+    if (this.systemFeatures.mediamtxPublish() && this.streamMode() === 'websocket') {
+      this.streamMode.set('webrtc');
+      this.streamPending.set(false);
+    }
   }
 
   hasLiveSignal(): boolean {
@@ -265,13 +300,22 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   }
 
   toggleStreamMode(): void {
-    this.streamMode.update(m => m === 'websocket' ? 'webrtc' : 'websocket');
-    this.framesReceived.set(0);
     if (this.streamMode() === 'websocket') {
-       this.streamPending.set(true);
+      if (!this.canUseWebRtcView()) {
+        this.snackBar.open(
+          this.translate.instant('LIVE_VIEW.WEBRTC_BROWSER_UNSUPPORTED'),
+          this.translate.instant('COMMON.CLOSE'),
+          { duration: 5000 },
+        );
+        return;
+      }
+      this.streamMode.set('webrtc');
+      this.streamPending.set(false);
     } else {
-       this.streamPending.set(false); // webrtc handles its own loading
+      this.streamMode.set('websocket');
+      this.streamPending.set(true);
     }
+    this.framesReceived.set(0);
   }
 
   togglePipelineStatus(): void {
@@ -297,6 +341,41 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 })
       });
     }
+  }
+
+  /** Stop then start so the worker reloads ``ai_config.bbox_overlay`` (clean stream + metadata). */
+  restartPipelineForOverlay(): void {
+    const p = this.pipeline();
+    if (!p) return;
+    this.pipelineService.stop(p.id).subscribe({
+      next: (stopped) => {
+        this.pipeline.set(stopped);
+        this.pipelineService.start(p.id).subscribe({
+          next: (res) => {
+            this.pipeline.set(res);
+            this.framesReceived.set(0);
+            this.streamPending.set(true);
+            this.snackBar.open(
+              this.translate.instant('LIVE_VIEW.OVERLAY_RESTART_SENT'),
+              this.translate.instant('COMMON.CLOSE'),
+              { duration: 4000 },
+            );
+          },
+          error: (err) =>
+            this.snackBar.open(
+              err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'),
+              this.translate.instant('COMMON.CLOSE'),
+              { duration: 4000 },
+            ),
+        });
+      },
+      error: (err) =>
+        this.snackBar.open(
+          err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'),
+          this.translate.instant('COMMON.CLOSE'),
+          { duration: 4000 },
+        ),
+    });
   }
 
   ngOnDestroy(): void {
