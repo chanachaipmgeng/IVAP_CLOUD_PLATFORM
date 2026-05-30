@@ -6,13 +6,12 @@ interface IngestSession {
   refCount: number;
   ws: WebSocket | null;
   stream: MediaStream | null;
-  rafId: number;
+  sendTimer: ReturnType<typeof setInterval> | null;
   video: HTMLVideoElement;
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   minIntervalMs: number;
   jpegQuality: number;
-  lastSend: number;
 }
 
 /**
@@ -51,13 +50,12 @@ export class BrowserIngestCoordinatorService {
       refCount: 1,
       ws: null,
       stream: null,
-      rafId: 0,
+      sendTimer: null,
       video,
       canvas,
       ctx,
       minIntervalMs: Math.round(1000 / fps),
-      jpegQuality: 0.72,
-      lastSend: 0,
+      jpegQuality: 0.68,
     });
     return true;
   }
@@ -68,7 +66,7 @@ export class BrowserIngestCoordinatorService {
     if (!session) return;
     session.refCount -= 1;
     if (session.refCount > 0) return;
-    this.stopSession(id, session);
+    this.stopSession(session);
     this.sessions.delete(id);
   }
 
@@ -90,7 +88,7 @@ export class BrowserIngestCoordinatorService {
 
     const w = session.video.videoWidth;
     const h = session.video.videoHeight;
-    const maxW = 960;
+    const maxW = 854;
     const scale = w > maxW ? maxW / w : 1;
     const nw = Math.round(w * scale);
     const nh = Math.round(h * scale);
@@ -111,24 +109,20 @@ export class BrowserIngestCoordinatorService {
     });
     session.ws = ws;
 
-    const tick = (now: number) => {
+    session.sendTimer = setInterval(() => {
       const s = this.sessions.get(id);
-      if (!s || !s.ws || s.ws.readyState !== WebSocket.OPEN) return;
-      if (now - s.lastSend >= s.minIntervalMs) {
-        s.lastSend = now;
-        s.ctx.drawImage(s.video, 0, 0, s.canvas.width, s.canvas.height);
-        s.canvas.toBlob(
-          (blob) => {
-            if (!blob || !s.ws || s.ws.readyState !== WebSocket.OPEN) return;
-            void blob.arrayBuffer().then((buf) => s.ws!.send(buf));
-          },
-          'image/jpeg',
-          s.jpegQuality,
-        );
-      }
-      s.rafId = requestAnimationFrame(tick);
-    };
-    session.rafId = requestAnimationFrame(tick);
+      if (!s?.ws || s.ws.readyState !== WebSocket.OPEN) return;
+      if (s.video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      s.ctx.drawImage(s.video, 0, 0, s.canvas.width, s.canvas.height);
+      s.canvas.toBlob(
+        (blob) => {
+          if (!blob || !s.ws || s.ws.readyState !== WebSocket.OPEN) return;
+          void blob.arrayBuffer().then((buf) => s.ws!.send(buf));
+        },
+        'image/jpeg',
+        s.jpegQuality,
+      );
+    }, session.minIntervalMs);
   }
 
   isActive(feedId: string): boolean {
@@ -140,9 +134,11 @@ export class BrowserIngestCoordinatorService {
     return this.sessions.has(feedId.trim());
   }
 
-  private stopSession(feedId: string, session: IngestSession): void {
-    cancelAnimationFrame(session.rafId);
-    session.rafId = 0;
+  private stopSession(session: IngestSession): void {
+    if (session.sendTimer != null) {
+      clearInterval(session.sendTimer);
+      session.sendTimer = null;
+    }
     if (session.ws) {
       try {
         session.ws.close(1000, 'ingest release');

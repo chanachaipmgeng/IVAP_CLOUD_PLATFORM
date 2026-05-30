@@ -8,6 +8,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -74,7 +75,12 @@ export class BboxOverlayComponent implements OnDestroy {
   /** Critically-damped time constant for position/size (seconds). */
   private static readonly POSITION_TAU = 0.028;
   /** Max forward prediction between AI metadata updates (seconds). */
-  private static readonly MAX_EXTRAP_SEC = 0.45;
+  private static readonly MAX_EXTRAP_SEC = 0.2;
+  /** Ignore sub-pixel normalized jitter when estimating velocity. */
+  private static readonly VEL_DEADZONE = 0.003;
+  private static readonly SIZE_DEADZONE = 0.002;
+  /** Snap lerp target when within this normalized distance. */
+  private static readonly SNAP_EPS = 0.0015;
 
   private cv = viewChild<ElementRef<HTMLCanvasElement>>('cv');
 
@@ -90,6 +96,9 @@ export class BboxOverlayComponent implements OnDestroy {
   videoFrameH = input(0);
   /** Master switch (feature flag + per-pipeline). When false nothing renders. */
   enabled = input(true);
+
+  /** Emits the viewport to center on (normalized 0..1) and the recommended zoom scale. */
+  targetViewPort = output<{cx: number, cy: number, scale: number} | null>();
 
   /** Latest source aspect (w/h) so we can letterbox without the media canvas. */
   private sourceW = 1;
@@ -163,9 +172,10 @@ export class BboxOverlayComponent implements OnDestroy {
     this.hasData.set(true);
 
     const seen = new Set<number>();
+    const fromAi = frame.ai_snapshot !== false;
     for (const b of frame.boxes ?? []) {
       seen.add(b.id);
-      this.upsertTarget(b);
+      this.upsertTarget(b, fromAi);
     }
     // Boxes no longer reported fade out.
     for (const [id, box] of this.boxes) {
@@ -173,17 +183,36 @@ export class BboxOverlayComponent implements OnDestroy {
     }
   }
 
-  private upsertTarget(b: BboxOverlayBox): void {
+  private upsertTarget(b: BboxOverlayBox, fromAi: boolean): void {
     const tcx = b.x + b.w / 2;
     const tcy = b.y + b.h / 2;
     const now = performance.now();
     const existing = this.boxes.get(b.id);
     if (existing) {
       const dtSec = existing.metaPerf > 0 ? Math.max(0.04, (now - existing.metaPerf) / 1000) : 0.12;
-      existing.velCx = (tcx - existing.tcx) / dtSec;
-      existing.velCy = (tcy - existing.tcy) / dtSec;
-      existing.velW = (b.w - existing.tw) / dtSec;
-      existing.velH = (b.h - existing.th) / dtSec;
+      if (fromAi) {
+        const dx = tcx - existing.tcx;
+        const dy = tcy - existing.tcy;
+        const dw = b.w - existing.tw;
+        const dh = b.h - existing.th;
+        let velCx = dx / dtSec;
+        let velCy = dy / dtSec;
+        let velW = dw / dtSec;
+        let velH = dh / dtSec;
+        if (
+          Math.abs(dx) < BboxOverlayComponent.VEL_DEADZONE &&
+          Math.abs(dy) < BboxOverlayComponent.VEL_DEADZONE
+        ) {
+          velCx = 0;
+          velCy = 0;
+        }
+        if (Math.abs(dw) < BboxOverlayComponent.SIZE_DEADZONE) velW = 0;
+        if (Math.abs(dh) < BboxOverlayComponent.SIZE_DEADZONE) velH = 0;
+        existing.velCx = velCx;
+        existing.velCy = velCy;
+        existing.velW = velW;
+        existing.velH = velH;
+      }
       existing.metaPerf = now;
       existing.tcx = tcx;
       existing.tcy = tcy;
@@ -270,6 +299,10 @@ export class BboxOverlayComponent implements OnDestroy {
       box.cy += (aim.cy - box.cy) * k;
       box.w += (aim.w - box.w) * k;
       box.h += (aim.h - box.h) * k;
+      if (Math.abs(aim.cx - box.cx) < BboxOverlayComponent.SNAP_EPS) box.cx = aim.cx;
+      if (Math.abs(aim.cy - box.cy) < BboxOverlayComponent.SNAP_EPS) box.cy = aim.cy;
+      if (Math.abs(aim.w - box.w) < BboxOverlayComponent.SNAP_EPS) box.w = aim.w;
+      if (Math.abs(aim.h - box.h) < BboxOverlayComponent.SNAP_EPS) box.h = aim.h;
       const ka =
         box.targetAlpha === 0
           ? 1 - Math.exp(-dt / fadeTau)
@@ -280,7 +313,47 @@ export class BboxOverlayComponent implements OnDestroy {
       }
     }
 
+    this.emitViewPort();
     this.render();
+  }
+
+  private emitViewPort(): void {
+    if (this.boxes.size === 0) {
+      this.targetViewPort.emit(null);
+      return;
+    }
+    
+    // Find bounding box of all active boxes
+    let minX = 1, minY = 1, maxX = 0, maxY = 0;
+    let count = 0;
+    for (const box of this.boxes.values()) {
+      if (box.alpha < 0.1) continue;
+      count++;
+      const halfW = box.w / 2;
+      const halfH = box.h / 2;
+      if (box.cx - halfW < minX) minX = box.cx - halfW;
+      if (box.cy - halfH < minY) minY = box.cy - halfH;
+      if (box.cx + halfW > maxX) maxX = box.cx + halfW;
+      if (box.cy + halfH > maxY) maxY = box.cy + halfH;
+    }
+    
+    if (count === 0) {
+      this.targetViewPort.emit(null);
+      return;
+    }
+    
+    // Add 15% padding
+    const padding = 0.15;
+    const w = Math.max(0.01, maxX - minX) * (1 + padding * 2);
+    const h = Math.max(0.01, maxY - minY) * (1 + padding * 2);
+    
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    
+    // Max zoom is 2.5x, min zoom is 1x
+    const scale = Math.min(2.5, Math.max(1.0, 1.0 / Math.max(w, h)));
+    
+    this.targetViewPort.emit({ cx, cy, scale });
   }
 
   private render(): void {
@@ -399,12 +472,9 @@ export class BboxOverlayComponent implements OnDestroy {
     // Single rounded outline (no corner brackets — they looked like a second baked box).
     ctx.lineWidth = 2;
     ctx.strokeStyle = color;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 6;
     ctx.beginPath();
     this.roundRect(ctx, x, y, w, h, radius);
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
     // Label pill above the box (or inside if no room).
     const label = this.formatLabel(box);

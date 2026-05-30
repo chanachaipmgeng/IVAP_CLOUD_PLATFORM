@@ -215,6 +215,17 @@
                 </span>
               </mat-form-field>
             </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+                {{ 'PIPELINES.DIALOG.LABEL_AI_FPS' | translate }}
+              </label>
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <input matInput type="number" formControlName="ai_fps" min="1" max="30" step="1" />
+                <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+                  {{ 'PIPELINES.DIALOG.RANGE_FPS' | translate }}
+                </span>
+              </mat-form-field>
+            </div>
           </div>
         </div>
         <div class="pd-step-footer">

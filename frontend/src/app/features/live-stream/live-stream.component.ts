@@ -121,8 +121,23 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   browserIngestTargetFps = computed(() => {
     const raw = this.pipeline()?.ai_config?.['target_fps'];
     const n = typeof raw === 'number' ? raw : Number(raw);
-    if (!Number.isFinite(n) || n <= 0) return 15;
+    if (!Number.isFinite(n) || n <= 0) return 12;
     return Math.max(5, Math.min(30, Math.round(n)));
+  });
+
+  companyPipelines = signal<PipelineResponse[]>([]);
+
+  /** Other running pipelines on the same camera — can cause mixed overlays on Live. */
+  siblingRunningPipelines = computed(() => {
+    const p = this.pipeline();
+    if (!p?.camera_id) return [];
+    const pid = this.pipelineId();
+    return this.companyPipelines().filter(
+      (row) =>
+        row.id !== pid &&
+        row.camera_id === p.camera_id &&
+        row.status === 'running',
+    );
   });
 
   liveStreamKinds = computed(() => {
@@ -225,12 +240,14 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
           const evtType = event['event_type'] as string;
           if (evtType === 'PIPELINE_STARTED' || evtType === 'PIPELINE_RUNNING') {
             this.pipeline.update(p => p ? {...p, status: 'running'} : p);
+            this.refreshSiblingPipelines();
             return;
           }
           if (evtType === 'PIPELINE_STOPPED') {
             this.pipeline.update(p => p ? {...p, status: 'stopped'} : p);
             this.framesReceived.set(0);
             this.streamPending.set(false);
+            this.refreshSiblingPipelines();
             return;
           }
           if (evtType === 'PIPELINE_ERROR' || evtType === 'PIPELINE_CRASHED') {
@@ -251,9 +268,17 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       next: (p) => {
         this.pipeline.set(p);
         this.applyStreamModeForPipeline(p);
+        this.refreshSiblingPipelines();
       },
       error: (err) =>
         this.pipelineLoadError.set(err.error?.detail || err.message || 'Failed to load pipeline'),
+    });
+  }
+
+  private refreshSiblingPipelines(): void {
+    this.pipelineService.list().subscribe({
+      next: (items) => this.companyPipelines.set(items),
+      error: () => this.companyPipelines.set([]),
     });
   }
 
@@ -326,6 +351,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       this.pipelineService.stop(p.id).subscribe({
         next: (res) => {
            this.pipeline.set(res);
+           this.refreshSiblingPipelines();
            this.snackBar.open(this.translate.instant('TOAST.PIPELINE_STOP_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 });
         },
         error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 })
@@ -336,6 +362,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
            this.pipeline.set(res);
            this.framesReceived.set(0);
            this.streamPending.set(true);
+           this.refreshSiblingPipelines();
            this.snackBar.open(this.translate.instant('TOAST.PIPELINE_START_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 });
         },
         error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 })

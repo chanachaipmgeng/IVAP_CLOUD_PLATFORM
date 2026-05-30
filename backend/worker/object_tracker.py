@@ -68,7 +68,7 @@ def _detection_identity_key(det: dict[str, Any]) -> str | None:
 
 
 class _Track:
-    __slots__ = ("id", "box", "label", "confidence", "kind", "color", "age", "identity")
+    __slots__ = ("id", "box", "label", "confidence", "kind", "color", "age", "identity", "kalman", "predicted_box")
 
     def __init__(
         self,
@@ -86,6 +86,8 @@ class _Track:
         self.color = color
         self.age = 0
         self.identity = _detection_identity_key(det)
+        self.kalman = BoundingBoxKalman(box)
+        self.predicted_box = box
 
 
 def _as_float(v: Any) -> float | None:
@@ -110,6 +112,72 @@ def _bbox_tuple(det: dict[str, Any]) -> tuple[float, float, float, float] | None
     if y2 < y1:
         y1, y2 = y2, y1
     return (x1, y1, x2, y2)
+
+
+class KalmanFilter1D:
+    __slots__ = ("x", "v", "p_xx", "p_vv", "p_xv")
+    
+    def __init__(self, init_x: float):
+        self.x = init_x
+        self.v = 0.0
+        self.p_xx = 10.0
+        self.p_vv = 10.0
+        self.p_xv = 0.0
+
+    def predict(self) -> float:
+        self.x += self.v
+        self.p_xx += 2 * self.p_xv + self.p_vv + 1.0  # Q_x = 1.0
+        self.p_xv += self.p_vv
+        self.p_vv += 0.1  # Q_v = 0.1
+        return self.x
+
+    def update(self, z: float, r: float = 10.0):
+        y = z - self.x
+        s = self.p_xx + r
+        k_x = self.p_xx / s
+        k_v = self.p_xv / s
+        
+        self.x += k_x * y
+        self.v += k_v * y
+        
+        p_xx_new = (1.0 - k_x) * self.p_xx
+        p_xv_new = (1.0 - k_x) * self.p_xv
+        p_vv_new = self.p_vv - k_v * self.p_xv
+        
+        self.p_xx = p_xx_new
+        self.p_xv = p_xv_new
+        self.p_vv = p_vv_new
+
+
+class BoundingBoxKalman:
+    __slots__ = ("kf_cx", "kf_cy", "kf_w", "kf_h")
+    def __init__(self, box: tuple[float, float, float, float]):
+        x1, y1, x2, y2 = box
+        self.kf_cx = KalmanFilter1D((x1 + x2) / 2.0)
+        self.kf_cy = KalmanFilter1D((y1 + y2) / 2.0)
+        self.kf_w = KalmanFilter1D(x2 - x1)
+        self.kf_h = KalmanFilter1D(y2 - y1)
+    
+    def predict(self) -> tuple[float, float, float, float]:
+        cx = self.kf_cx.predict()
+        cy = self.kf_cy.predict()
+        w = max(1.0, self.kf_w.predict())
+        h = max(1.0, self.kf_h.predict())
+        return (cx - w/2.0, cy - h/2.0, cx + w/2.0, cy + h/2.0)
+    
+    def update(self, box: tuple[float, float, float, float], r: float = 10.0):
+        x1, y1, x2, y2 = box
+        self.kf_cx.update((x1 + x2) / 2.0, r)
+        self.kf_cy.update((y1 + y2) / 2.0, r)
+        self.kf_w.update(x2 - x1, r)
+        self.kf_h.update(y2 - y1, r)
+        
+    def get_box(self) -> tuple[float, float, float, float]:
+        cx = self.kf_cx.x
+        cy = self.kf_cy.x
+        w = max(1.0, self.kf_w.x)
+        h = max(1.0, self.kf_h.x)
+        return (cx - w/2.0, cy - h/2.0, cx + w/2.0, cy + h/2.0)
 
 
 def classify_detection(det: dict[str, Any]) -> tuple[str, str]:
@@ -167,6 +235,7 @@ class ObjectTracker:
         # Age every track up-front; matched ones reset to 0 below.
         for tr in self._tracks:
             tr.age += 1
+            tr.predicted_box = tr.kalman.predict()
 
         used_tracks: set[int] = set()
         matched_det_idx: set[int] = set()
@@ -180,7 +249,7 @@ class ObjectTracker:
                 if tr.identity is not None or ident is not None:
                     if tr.identity != ident:
                         continue
-                iou = _iou(box, tr.box)
+                iou = _iou(box, tr.predicted_box)
                 if iou >= self._iou_threshold or (ident is not None and tr.identity == ident):
                     candidates.append((iou, di, tr))
         candidates.sort(key=lambda c: c[0], reverse=True)
@@ -202,7 +271,7 @@ class ObjectTracker:
             for tr in self._tracks:
                 if tr.id in used_tracks:
                     continue
-                iou = _iou(box, tr.box)
+                iou = _iou(box, tr.predicted_box)
                 if iou > best_iou:
                     best_iou = iou
                     best_tr = tr
@@ -239,15 +308,12 @@ class ObjectTracker:
         box: tuple[float, float, float, float],
         det: dict[str, Any],
     ) -> None:
-        s = self._smoothing
-        ox1, oy1, ox2, oy2 = tr.box
-        nx1, ny1, nx2, ny2 = box
-        tr.box = (
-            ox1 + (nx1 - ox1) * s,
-            oy1 + (ny1 - oy1) * s,
-            ox2 + (nx2 - ox2) * s,
-            oy2 + (ny2 - oy2) * s,
-        )
+        # map smoothing factor to measurement noise R
+        # higher smoothing (e.g. 0.1) -> higher R (trust prediction more)
+        # lower smoothing (e.g. 1.0) -> lower R (trust measurement more)
+        r = max(1.0, 50.0 * (1.0 - self._smoothing))
+        tr.kalman.update(box, r=r)
+        tr.box = tr.kalman.get_box()
         tr.age = 0
         tr.label = str(det.get("label") or tr.label)
         conf = _as_float(det.get("confidence"))
@@ -266,6 +332,7 @@ def build_detection_metadata(
     baked: bool = False,
     pipeline_id: str | None = None,
     model_type: str | None = None,
+    ai_snapshot: bool = True,
 ) -> dict[str, Any]:
     """Build the compact, normalized JSON payload streamed to the frontend.
 
@@ -312,6 +379,7 @@ def build_detection_metadata(
         payload["pipeline_id"] = str(pipeline_id)
     if model_type:
         payload["model_type"] = str(model_type)
+    payload["ai_snapshot"] = bool(ai_snapshot)
     return payload
 
 

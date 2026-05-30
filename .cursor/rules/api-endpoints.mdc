@@ -33,7 +33,7 @@ DELETE /api/v1/cameras/{id}     -- Delete
 - `algorithms.py` -- Algorithm catalog (storehouse)
 - `settings.py` -- **`GET /settings`** (tenant `CompanySetting`), **`PUT /settings/notifications`**, **`PUT /settings/ai-config`** — **`PUT /settings/notifications`** รับ `notification_channels` (JSONB) และ **merge** กับค่าเดิมใน DB (ไม่ทับช่องทางอื่น); ใช้เก็บ `email: { enabled, recipients[] }` คู่กับ SMTP ระดับแพลตฟอร์ม (`SMTP_*` env บน API — ดู `backend/.env.example`). **`POST /settings/test-notification`** — body **`{ "channel": "line"|"webhook"|"email"|"telegram"|"discord" }`**; ส่งข้อความทดสอบผ่าน `notification_service.test_notification_channel()` และคืน latency (`TestNotificationResponse`)
 - `ai_studio.py` -- Playground (คิว `ai_vision:playground_queue` + volume **`playground`**). Datasets + training: **`GET /ai-studio/train`** รวม `dataset_name` / `resume_available`; **`POST /ai-studio/train/{job_id}/resume`**; **`POST /ai-studio/train/{job_id}/promote`** → `AIModel` + **`model_evaluations`** snapshot (per-class, confusion matrix); cancel ตามเดิม
-- `websockets.py` -- เส้นทางจริงภายใต้ **`/api/v1/ws/`** (ดู `main.py` mount): **`/api/v1/ws/stream/{pipeline_id}`**, **`/api/v1/ws/camera-preview/{session_id}`**, **`/api/v1/ws/browser-ingest/{feed_id}`** (binary JPEG → `RedisService.push_browser_ingest_jpeg`; meta auth), **`/api/v1/ws/events`**
+- `websockets.py` -- **`/api/v1/ws/stream/{pipeline_id}`** — multiplex binary JPEG (`ai_vision:stream:{id}`) + JSON metadata (`ai_vision:stream_meta:{id}`); **`forward_frames` coalesces** ให้ส่ง JPEG ล่าสุด; **`/ws/camera-preview/{session_id}`**, **`/ws/browser-ingest/{feed_id}`** (JPEG → Redis list), **`/ws/events`**
 
 ## Root (not under `/api/v1`)
 
@@ -58,7 +58,7 @@ Always specify `response_model`. Use `status_code=201` for creation, `204` for d
 
 ## WebSocket
 
-Authenticate via `?token=` query parameter (JWT). Validate pipeline tenant ownership before subscribing via `_verify_pipeline_access(pipeline_id, company_id, role)` — only `role="superadmin"` bypasses company check; users without `company_id` are denied. **`/stream/{pipeline_id}`** ส่งเฟรมจาก Redis pub/sub ช่อง **`ai_vision:stream:{pipeline_id}`** (worker `publish`). Handle `WebSocketDisconnect` gracefully.
+Authenticate via `?token=` query parameter (JWT). Validate pipeline tenant ownership before subscribing via `_verify_pipeline_access(pipeline_id, company_id, role)` — only `role="superadmin"` bypasses company check; users without `company_id` are denied. **`/stream/{pipeline_id}`** ส่งเฟรมจาก Redis pub/sub ช่อง **`ai_vision:stream:{pipeline_id}`** + metadata จาก **`ai_vision:stream_meta:{pipeline_id}`** (worker publish เฉพาะ AI frames ใน bbox_overlay mode). Coalesce JPEG ฝั่ง API ก่อนส่ง client. Handle `WebSocketDisconnect` gracefully.
 
 **`/ws/events`:** URL **`?token=`** เท่านั้น (ไม่ส่ง `pipeline_id` query) — ฝั่ง **Angular `WebSocketService`** ใช้ **Observable เดียว** (`shareReplay` + `connectEvents(optionalPipelineId)` กรอง `pipeline_id` ที่ client) เพื่อไม่เปิด WebSocket ซ้ำระหว่าง layout กับ Live/หน้าอื่น. **`ai_vision:pipeline_status`** channel เป็น dedicated channel สำหรับสถานะ pipeline (`connectPipelineStatus`). **`resetSharedEventsConnection()`** เรียกจาก **`AuthService.logout()`**
 

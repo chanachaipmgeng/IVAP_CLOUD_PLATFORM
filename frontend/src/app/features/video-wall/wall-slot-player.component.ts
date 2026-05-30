@@ -11,6 +11,8 @@ import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { PipelineResponse } from '../../core/models';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
 import { pipelineBboxOverlayEnabled } from '../../core/utils/pipeline-bbox-overlay';
+import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
+import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
@@ -25,7 +27,8 @@ import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webc
   imports: [MediaPlayerComponent, InlineBrowserWebcamPushComponent],
   template: `
     <app-media-player
-      variant="ws_canvas"
+      [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
+      [webrtcUrl]="webrtcUrl()"
       [kinds]="slotKinds()"
       [showKindBadge]="false"
       [shellClass]="'absolute inset-0 w-full h-full flex flex-col min-h-0'"
@@ -101,17 +104,39 @@ export class WallSlotPlayerComponent {
   });
 
   slotKinds = computed(() => {
-    const kinds = [MediaStreamKind.VideoWallSlot];
+    const kinds = [
+      this.streamMode() === 'webrtc'
+        ? MediaStreamKind.WebRTC
+        : MediaStreamKind.VideoWallSlot
+    ];
     if (this.browserFeedId()) {
       kinds.push(MediaStreamKind.BrowserWebcamIngest);
     }
     return kinds;
   });
 
+  streamMode = computed<'websocket' | 'webrtc'>(() => {
+    const p = this.pipeline();
+    if (!p) return 'websocket';
+    if (pipelineSupportsWebRtcView(p, this.systemFeatures.mediamtxPublish())) {
+      return 'webrtc';
+    }
+    return 'websocket';
+  });
+
+  webrtcUrl = computed(() => {
+    const pid = this.pipelineId();
+    if (!pid || this.streamMode() !== 'webrtc') {
+      return '';
+    }
+    return buildPipelineWhepUrl(pid);
+  });
+
   showBboxOverlay = computed(() =>
     pipelineBboxOverlayEnabled(
       this.pipeline(),
       this.systemFeatures.clientBboxOverlay(),
+      this.streamMode()
     ),
   );
 }

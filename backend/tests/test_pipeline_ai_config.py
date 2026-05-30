@@ -28,6 +28,16 @@ def test_validate_bbox_overlay_rejects_non_bool() -> None:
     assert "bbox_overlay" in excinfo.value.detail
 
 
+def test_validate_stream_jpeg_quality_ok() -> None:
+    validate_pipeline_ai_config({"stream_jpeg_quality": 72})
+
+
+def test_validate_stream_jpeg_quality_rejects_out_of_range() -> None:
+    with pytest.raises(BadRequestException) as excinfo:
+        validate_pipeline_ai_config({"stream_jpeg_quality": 40})
+    assert "stream_jpeg_quality" in excinfo.value.detail
+
+
 def test_validate_models_minimal_ok() -> None:
     validate_pipeline_ai_config({
         "models": [

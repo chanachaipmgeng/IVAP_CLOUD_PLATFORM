@@ -106,6 +106,36 @@
         </button>
       </div>
     }
+    @if (siblingRunningPipelines().length > 0) {
+      <div
+        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 cyber-border"
+        style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.35);"
+      >
+        <mat-icon style="color: #f87171;">warning</mat-icon>
+        <div class="text-sm min-w-0 flex-1 leading-relaxed" style="color: var(--text-secondary);">
+          {{ 'LIVE_VIEW.SIBLING_PIPELINES_HINT' | translate }}
+          <ul class="mt-2 mb-0 pl-4 list-disc text-xs">
+            @for (sib of siblingRunningPipelines(); track sib.id) {
+              <li>
+                <a
+                  [routerLink]="['/app/live', sib.id]"
+                  class="font-mono hover:underline"
+                  style="color: var(--accent-cyan);"
+                >
+                  {{ sib.model_name || sib.model_type || sib.id.slice(0, 8) }}
+                </a>
+                @if (sib.model_type) {
+                  <span class="opacity-70"> ({{ sib.model_type }})</span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+        <a mat-stroked-button routerLink="/app/pipelines" class="shrink-0">
+          {{ 'LIVE_VIEW.GO_PIPELINES' | translate }}
+        </a>
+      </div>
+    }
     @if (
       showBboxOverlay() &&
       pipeline()?.status === 'running' &&

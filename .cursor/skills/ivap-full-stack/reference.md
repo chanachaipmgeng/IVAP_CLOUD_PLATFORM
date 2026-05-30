@@ -35,6 +35,20 @@ Frontend → WebSocketService.connectEvents() → toasts / AlarmStore / dashboar
 
 Pipeline lifecycle: channel `ai_vision:pipeline_status` (not mixed with detection events).
 
+## Live stream (pipeline WS)
+
+```
+Browser webcam → WS /ws/browser-ingest/{feed_id} → Redis list ai_vision:browser_ingest:{feed_id}
+       ↓
+pipeline_runner (stream_fps_limiter, _decode_browser_latest) → publish ai_vision:stream:{pid} (JPEG)
+       ↓ parallel background task
+_run_ai_pass → inference → ai_vision:stream_meta:{pid} (bbox_overlay) + ai_vision:events (on trigger)
+       ↓
+API /ws/stream/{pid} (coalesce JPEG + forward metadata) → ws-blob-canvas + optional bbox-overlay
+```
+
+Defaults: **`target_fps=12`**, **`ai_fps=6`**, **`bbox_overlay=true`**, **`stream_jpeg_quality=72`**. **`vision_service.start_pipeline`** fills missing FPS defaults.
+
 ## AI Studio train flow
 
 ```
