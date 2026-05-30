@@ -18,13 +18,14 @@ import { MediaStreamKind } from '../../../core/models/media-stream-kind';
 import { clearCanvas2d, drawBlobToCanvas } from '../../../core/utils/draw-blob-to-canvas';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { MediaStreamKindBadgeComponent } from '../media-stream-kind-badge/media-stream-kind-badge.component';
+import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
 
 export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
 
 @Component({
   selector: 'app-ws-blob-canvas',
   standalone: true,
-  imports: [MatIconModule, MatProgressSpinnerModule, TranslateModule, MediaStreamKindBadgeComponent],
+  imports: [MatIconModule, MatProgressSpinnerModule, TranslateModule, MediaStreamKindBadgeComponent, BboxOverlayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="relative w-full h-full min-h-0 flex items-center justify-center" [class]="surfaceClass()">
@@ -32,6 +33,9 @@ export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
         <app-media-stream-kind-badge [kinds]="kinds()" class="absolute top-2 left-2 z-20 pointer-events-none" />
       }
       <canvas #cv [class]="canvasClass()"></canvas>
+      @if (overlayEnabled() && wsType() === 'pipeline' && connectionId()) {
+        <app-bbox-overlay [connectionId]="connectionId()" [enabled]="overlayEnabled()" />
+      }
       @if (showAwaitingOverlay()) {
         <div
           class="absolute inset-0 z-10 flex flex-col items-center justify-center px-6"
@@ -74,6 +78,8 @@ export class WsBlobCanvasComponent {
   kinds = input<MediaStreamKind[]>([]);
   surfaceClass = input('w-full h-full');
   canvasClass = input('w-full h-full object-contain select-none');
+  /** Render the smooth, animated detection bbox overlay on top of the stream. */
+  overlayEnabled = input(false);
 
   /** จำนวนเฟรมที่ถอดรหัสสำเร็จ (รีเซ็ตเมื่อเปลี่ยน connection) */
   readonly framesReceived = signal(0);

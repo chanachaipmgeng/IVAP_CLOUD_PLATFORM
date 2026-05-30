@@ -1155,6 +1155,13 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       record_clip: !!raw['record_clip'],
     };
 
+    // Smooth client-rendered bbox overlay (worker streams a clean frame + emits
+    // per-frame detection metadata). Only persist when enabled.
+    delete base['bbox_overlay'];
+    if (raw['bbox_overlay']) {
+      base['bbox_overlay'] = true;
+    }
+
     delete base['notify'];
     if (!raw['notify_enabled']) {
       base['notify'] = { enabled: false };
