@@ -141,12 +141,19 @@ export class WsBlobCanvasComponent {
             return EMPTY;
           }
           this.pending.set(true);
+          const expectedPipelineId = id;
           const base$ =
             this.wsType() === 'pipeline'
               ? this.ws.connectPipelineStream(id).pipe(
                   map((msg) => {
                     if (msg.kind === 'detections') {
                       const frame = msg.frame;
+                      if (
+                        frame.pipeline_id &&
+                        frame.pipeline_id !== expectedPipelineId
+                      ) {
+                        return null;
+                      }
                       this.latestDetectionFrame.set(frame);
                       if (frame.baked === false) {
                         // Start sync only once — stream-rate metadata must not reset the counter.

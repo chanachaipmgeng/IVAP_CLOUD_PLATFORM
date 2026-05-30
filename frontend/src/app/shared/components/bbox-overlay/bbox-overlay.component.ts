@@ -117,9 +117,15 @@ export class BboxOverlayComponent implements OnDestroy {
         return;
       }
       const frame = this.detectionFrame();
-      if (frame) {
-        this.onFrame(frame);
+      if (!frame) {
+        this.reset();
+        return;
       }
+      const pid = this.connectionId();
+      if (pid && frame.pipeline_id && frame.pipeline_id !== pid) {
+        return;
+      }
+      this.onFrame(frame);
     });
 
     // Legacy second WS — only when not multiplexed.
@@ -149,6 +155,8 @@ export class BboxOverlayComponent implements OnDestroy {
 
   private onFrame(frame: BboxOverlayFrame): void {
     if (!frame || typeof frame !== 'object') return;
+    const pid = this.connectionId();
+    if (pid && frame.pipeline_id && frame.pipeline_id !== pid) return;
     if (frame.w > 0) this.sourceW = frame.w;
     if (frame.h > 0) this.sourceH = frame.h;
     this.baked = !!frame.baked;

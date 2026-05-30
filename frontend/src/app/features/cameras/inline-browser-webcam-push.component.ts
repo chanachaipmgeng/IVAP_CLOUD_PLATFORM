@@ -11,12 +11,13 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { environment } from '../../../environments/environment';
-import { TokenService } from '../../core/services/token.service';
+import { BrowserIngestCoordinatorService } from '../../core/services/browser-ingest-coordinator.service';
 
 /**
  * ส่งเฟรมเว็บแคมไป ``/ws/browser-ingest/{feedId}`` — ใช้ฝังในหน้า Face Monitor / Live / พรีวิวกล้อง
  * แทนการไปหน้า ``/app/cameras/ingest/`` เท่านั้น
+ *
+ * กล้อง browser เดียวกันหลาย pipeline (video wall / live) ใช้ ingest WS เดียวผ่าน coordinator
  */
 @Component({
   selector: 'app-inline-browser-webcam-push',
@@ -51,6 +52,11 @@ import { TokenService } from '../../core/services/token.service';
         @if (httpsHint()) {
           <p class="text-[11px] rounded-lg p-2 border border-amber-800/40 m-0" style="color: var(--text-muted);">
             {{ 'BROWSER_INGEST.NEED_HTTPS' | translate }}
+          </p>
+        }
+        @if (sharedIngest()) {
+          <p class="text-[11px] m-0" style="color: var(--text-muted);">
+            {{ 'BROWSER_INGEST.SHARED_FEED' | translate }}
           </p>
         }
         @if (error()) {
@@ -90,19 +96,13 @@ import { TokenService } from '../../core/services/token.service';
   `,
 })
 export class InlineBrowserWebcamPushComponent implements OnDestroy {
-  private tokenService = inject(TokenService);
+  private ingestCoordinator = inject(BrowserIngestCoordinatorService);
 
-  /** UUID ฟีดจาก ``browser://…`` ของกล้อง */
   feedId = input<string>('');
-  /** พยายามเริ่มส่งทันทีเมื่อ feedId พร้อม (บางเบราว์เซอร์อาจบล็อกจนกว่าจะกด Start) */
   autoStart = input(false);
-  /** UI แคบ (มอนิเตอร์ / การ์ด) */
   compact = input(true);
-  /** ไม่แสดงคำอธิบาย/ปุ่ม — ใช้กับ video wall + autoStart + drawTarget */
   chromeless = input(false);
-  /** canvas ซ่อน: วาดเฟรมส่ง ingest — ไม่ทับ canvas สตรีม pipeline ด้านล่าง */
   drawTarget = input<HTMLCanvasElement | null>(null);
-  /** Target frames per second sent to the worker (match pipeline ``target_fps``). */
   targetFps = input(15);
 
   videoRef = viewChild<ElementRef<HTMLVideoElement>>('video');
@@ -111,32 +111,24 @@ export class InlineBrowserWebcamPushComponent implements OnDestroy {
   running = signal(false);
   starting = signal(false);
   error = signal<string | null>(null);
+  /** กล้อง feed นี้มี ingest owner อื่นในหน้าเดียวกัน (video wall หลายช่อง) */
+  sharedIngest = signal(false);
   httpsHint = signal(
     typeof globalThis.location !== 'undefined' &&
       globalThis.location.protocol !== 'https:' &&
       !['localhost', '127.0.0.1'].includes(globalThis.location.hostname),
   );
 
-  private ws: WebSocket | null = null;
-  private stream: MediaStream | null = null;
-  private rafId = 0;
-  private readonly jpegQuality = 0.72;
-  /** Max send rate — overridden by ``targetFps`` input (default 15). */
-  private minIntervalMs = 67;
+  private isOwner = false;
+  private joinedFeedId = '';
 
   constructor() {
-    effect(() => {
-      const fps = Math.max(5, Math.min(30, Math.round(this.targetFps()) || 15));
-      this.minIntervalMs = Math.round(1000 / fps);
-    });
-
     effect((onCleanup) => {
       const id = this.feedId().trim();
       const auto = this.autoStart();
       const target = this.drawTarget();
       onCleanup(() => this.stop());
       if (!id || !auto) return;
-      // Parent hidden encode canvas may not be bound on the first CD pass — wait for it.
       if (!target && !this.canvasRef()?.nativeElement) {
         return;
       }
@@ -154,110 +146,50 @@ export class InlineBrowserWebcamPushComponent implements OnDestroy {
     if (!id) return;
     this.error.set(null);
     this.starting.set(true);
-    const video = this.videoRef()?.nativeElement;
+
     const canvas = this.drawTarget() ?? this.canvasRef()?.nativeElement ?? null;
-    if (!video || !canvas) {
+    if (!canvas) {
       this.starting.set(false);
       this.error.set('Internal error');
       return;
     }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      this.starting.set(false);
-      this.error.set('BROWSER_INGEST.UNSUPPORTED');
-      return;
-    }
-    let openedWs: WebSocket | null = null;
+
+    this.isOwner = this.ingestCoordinator.acquire(id, canvas, this.targetFps());
+    this.joinedFeedId = id;
+    this.sharedIngest.set(!this.isOwner && this.ingestCoordinator.hasSession(id));
+
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      video.srcObject = this.stream;
-      await video.play();
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('no canvas');
-      const w = video.videoWidth;
-      const h = video.videoHeight;
-      const maxW = 960;
-      const scale = w > maxW ? maxW / w : 1;
-      const nw = Math.round(w * scale);
-      const nh = Math.round(h * scale);
-      if (canvas.width !== nw) canvas.width = nw;
-      if (canvas.height !== nh) canvas.height = nh;
-
-      const token = this.tokenService.getToken();
-      if (!token) {
-        throw new Error('BROWSER_INGEST.NOT_LOGGED_IN');
+      if (this.isOwner) {
+        await this.ingestCoordinator.start(id);
       }
-      const wsUrl = `${environment.wsUrl}/browser-ingest/${id}?token=${encodeURIComponent(token)}`;
-      openedWs = new WebSocket(wsUrl);
-      openedWs.binaryType = 'arraybuffer';
-      await new Promise<void>((resolve, reject) => {
-        const s = openedWs!;
-        s.onopen = () => resolve();
-        s.onerror = () => reject(new Error('BROWSER_INGEST.WS_FAILED'));
-      });
-      this.ws = openedWs;
-
-      let lastSend = 0;
-      const tick = (now: number) => {
-        if (!this.running() || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-        if (now - lastSend >= this.minIntervalMs) {
-          lastSend = now;
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob(
-            (blob) => {
-              if (!blob || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-              void blob.arrayBuffer().then((buf) => this.ws!.send(buf));
-            },
-            'image/jpeg',
-            this.jpegQuality,
-          );
-        }
-        this.rafId = requestAnimationFrame(tick);
-      };
-      this.running.set(true);
-      this.rafId = requestAnimationFrame(tick);
+      this.running.set(
+        this.ingestCoordinator.isActive(id) || (!this.isOwner && this.ingestCoordinator.hasSession(id)),
+      );
     } catch (e) {
+      if (this.isOwner) {
+        this.ingestCoordinator.release(id);
+        this.joinedFeedId = '';
+        this.isOwner = false;
+      }
       const msg =
         typeof e === 'object' && e !== null && 'message' in e
           ? String((e as Error).message)
           : 'BROWSER_INGEST.CAMERA_DENIED';
       this.error.set(msg.startsWith('BROWSER_') ? msg : 'BROWSER_INGEST.CAMERA_DENIED');
-      if (openedWs && openedWs !== this.ws) {
-        try {
-          openedWs.close();
-        } catch {
-          /* ignore */
-        }
-      }
-      this.cleanupMedia();
+      this.running.set(false);
     } finally {
       this.starting.set(false);
     }
   }
 
   stop(): void {
-    cancelAnimationFrame(this.rafId);
-    this.rafId = 0;
-    if (this.ws) {
-      try {
-        this.ws.close();
-      } catch {
-        /* ignore */
-      }
-      this.ws = null;
+    const id = this.joinedFeedId.trim() || this.feedId().trim();
+    if (id) {
+      this.ingestCoordinator.release(id);
     }
-    this.cleanupMedia();
+    this.joinedFeedId = '';
+    this.isOwner = false;
+    this.sharedIngest.set(false);
     this.running.set(false);
-  }
-
-  private cleanupMedia(): void {
-    const video = this.videoRef()?.nativeElement;
-    if (video) {
-      video.srcObject = null;
-    }
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.stream = null;
   }
 }

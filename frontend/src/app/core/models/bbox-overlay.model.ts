@@ -34,5 +34,9 @@ export interface BboxOverlayFrame {
   baked: boolean;
   /** Worker streams a clean JPEG (``bbox_overlay`` mode). */
   stream_clean?: boolean;
+  /** Owning pipeline — client ignores metadata for other pipelines. */
+  pipeline_id?: string;
+  /** Primary model type for this pipeline (e.g. ``yolov8``, ``insightface``). */
+  model_type?: string;
   boxes: BboxOverlayBox[];
 }

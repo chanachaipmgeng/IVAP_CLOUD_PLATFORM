@@ -264,6 +264,8 @@ def build_detection_metadata(
     *,
     timestamp: float,
     baked: bool = False,
+    pipeline_id: str | None = None,
+    model_type: str | None = None,
 ) -> dict[str, Any]:
     """Build the compact, normalized JSON payload streamed to the frontend.
 
@@ -298,7 +300,7 @@ def build_detection_metadata(
             if conf is not None:
                 box["conf"] = round(float(conf), 4)
             boxes.append(box)
-    return {
+    payload: dict[str, Any] = {
         "w": int(frame_w),
         "h": int(frame_h),
         "ts": round(float(timestamp), 3),
@@ -306,6 +308,11 @@ def build_detection_metadata(
         "stream_clean": not bool(baked),
         "boxes": boxes,
     }
+    if pipeline_id:
+        payload["pipeline_id"] = str(pipeline_id)
+    if model_type:
+        payload["model_type"] = str(model_type)
+    return payload
 
 
 def _clamp01(v: float) -> float:

@@ -47,6 +47,7 @@ import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webc
           ></canvas>
           <app-inline-browser-webcam-push
             [feedId]="browserFeedId()!"
+            [targetFps]="browserIngestTargetFps()"
             [autoStart]="true"
             [compact]="true"
             [chromeless]="true"
@@ -83,6 +84,13 @@ export class WallSlotPlayerComponent {
       return fid;
     }
     return '';
+  });
+
+  browserIngestTargetFps = computed(() => {
+    const raw = this.pipeline()?.ai_config?.['target_fps'];
+    const n = typeof raw === 'number' ? raw : Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return 15;
+    return Math.max(5, Math.min(30, Math.round(n)));
   });
 
   /** ยังไม่รู้ metadata ช่อง — ไม่ timeout; browser — ไม่ timeout; อื่น — 30s */
