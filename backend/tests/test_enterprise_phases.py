@@ -606,3 +606,23 @@ def test_cosine_distance_handles_orthogonal_vectors():
     b = [0.0, 1.0]
     # Cosine similarity 0 → distance 1
     assert abs(_cosine_distance(a, b) - 1.0) < 1e-6
+
+
+# ── Smooth bbox overlay ─────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_system_features_client_bbox_overlay_default_on(client):
+    """``client_bbox_overlay`` defaults ON so the smooth overlay is the default UX."""
+    resp = await client.get("/api/v1/system/features")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["client_bbox_overlay"] is True
+
+
+def test_system_features_client_bbox_overlay_respects_env(monkeypatch):
+    from app.api.v1.endpoints import system_features as sf
+
+    monkeypatch.setenv("ENABLE_CLIENT_BBOX_OVERLAY", "0")
+    feats = sf.get_system_features()
+    assert feats.client_bbox_overlay is False

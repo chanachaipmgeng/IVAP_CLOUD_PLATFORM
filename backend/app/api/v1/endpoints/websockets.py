@@ -148,6 +148,48 @@ async def stream_pipeline(
         pass
 
 
+@router.websocket("/detections/{pipeline_id}")
+async def stream_pipeline_detections(
+    websocket: WebSocket,
+    pipeline_id: UUID,
+):
+    """Per-frame detection metadata for the smooth client-rendered bbox overlay.
+
+    Same tenant guard as ``/stream/{pipeline_id}``. Forwards the JSON payload the
+    worker publishes on ``ai_vision:stream_meta:{pipeline_id}`` (normalized,
+    stable-id boxes) so the browser can animate boxes growing/shrinking with each
+    tracked object on top of the video canvas.
+    """
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    role = payload.get("role")
+    has_access = await _verify_pipeline_access(pipeline_id, company_id, role)
+    if not has_access:
+        await websocket.close(code=4003, reason="Access denied to this pipeline")
+        return
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    await websocket.accept()
+
+    try:
+        redis_svc = RedisService(redis_client)
+        async for meta_json in redis_svc.subscribe_stream_meta(str(pipeline_id)):
+            try:
+                await websocket.send_text(meta_json)
+            except WebSocketDisconnect:
+                break
+    except WebSocketDisconnect:
+        pass
+
+
 @router.websocket("/camera-preview/{session_id}")
 async def stream_camera_preview(
     websocket: WebSocket,

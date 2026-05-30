@@ -637,6 +637,14 @@
                 {{ 'PIPELINES.DIALOG.RECORD_CLIP' | translate }}
               </mat-slide-toggle>
             </div>
+            <div class="flex flex-col sm:flex-row flex-wrap gap-4 mt-4 pt-4" style="border-top: 1px solid var(--border-color);">
+              <mat-slide-toggle formControlName="bbox_overlay" class="text-sm">
+                {{ 'PIPELINES.DIALOG.BBOX_OVERLAY' | translate }}
+              </mat-slide-toggle>
+            </div>
+            <p class="text-xs leading-relaxed m-0 mt-2" style="color: var(--text-muted);">
+              {{ 'PIPELINES.DIALOG.BBOX_OVERLAY_HELP' | translate }}
+            </p>
             @if (advancedGroup.get('record_clip')?.value) {
               <p class="text-xs leading-relaxed m-0 mt-4 mb-2" style="color: var(--text-muted);">
                 {{ 'PIPELINES.DIALOG.CLIP_BUFFER_HELP' | translate }}

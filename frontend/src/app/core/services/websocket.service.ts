@@ -3,6 +3,7 @@ import { Observable, timer, Subject } from 'rxjs';
 import { filter, retry, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { TokenService } from './token.service';
+import { BboxOverlayFrame } from '../models/bbox-overlay.model';
 
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
@@ -78,6 +79,20 @@ export class WebSocketService {
       const q = encodeURIComponent(token ?? '');
       return `${environment.wsUrl}/stream/${pipelineId}?token=${q}`;
     }, 'blob');
+  }
+
+  /**
+   * Per-frame detection metadata for the smooth client-rendered bbox overlay
+   * (`/ws/detections/{pipelineId}`). Emits normalized, stable-id boxes the
+   * overlay canvas animates on top of the video. Auto-reconnects like the
+   * stream so it survives transient drops.
+   */
+  connectDetections(pipelineId: string): Observable<BboxOverlayFrame> {
+    return this.createWebSocketObservable<BboxOverlayFrame>(() => {
+      const token = this.tokenService.getToken();
+      const q = encodeURIComponent(token ?? '');
+      return `${environment.wsUrl}/detections/${pipelineId}?token=${q}`;
+    });
   }
 
   /** Camera registration preview: single connection, no auto-retry (avoid hammering worker). */

@@ -6,6 +6,7 @@ import redis.asyncio as aioredis
 
 TASK_QUEUE_KEY = "ai_vision:task_queue"
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
+STREAM_META_CHANNEL_PREFIX = "ai_vision:stream_meta:"
 PREVIEW_STREAM_PREFIX = "ai_vision:stream:preview:"
 CAMERA_PREVIEW_META_PREFIX = "ai_vision:camera_preview_meta:"
 BROWSER_FEED_META_PREFIX = "ai_vision:browser_feed_meta:"
@@ -70,6 +71,25 @@ class RedisService:
             async for message in pubsub.listen():
                 if message["type"] == "message":
                     yield message["data"]
+        finally:
+            await pubsub.unsubscribe(channel)
+            await pubsub.close()
+
+    # ── Detection metadata Pub/Sub (smooth client-rendered bbox overlay) ──
+
+    async def publish_stream_meta(self, pipeline_id: str, meta_json: str) -> None:
+        channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
+        await self._client.publish(channel, meta_json)
+
+    async def subscribe_stream_meta(self, pipeline_id: str) -> AsyncIterator[str]:
+        channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
+        pubsub = self._client.pubsub()
+        await pubsub.subscribe(channel)
+        try:
+            async for message in pubsub.listen():
+                if message["type"] == "message":
+                    data = message["data"]
+                    yield data.decode() if isinstance(data, bytes) else data
         finally:
             await pubsub.unsubscribe(channel)
             await pubsub.close()

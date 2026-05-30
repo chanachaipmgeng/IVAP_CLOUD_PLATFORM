@@ -122,6 +122,7 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
               [kinds]="[]"
               [surfaceClass]="wsSurfaceClass()"
               [canvasClass]="wsCanvasClass()"
+              [overlayEnabled]="wsOverlayEnabled()"
               (framesTick)="framesTick.emit($event)"
               (firstFrame)="firstFrame.emit()"
               (streamTimedOut)="streamTimedOut.emit()"
@@ -159,6 +160,8 @@ export class MediaPlayerComponent {
   wsStreamTimeoutMs = input<number | null>(null);
   wsSurfaceClass = input('relative w-full h-full min-h-0 flex items-center justify-center');
   wsCanvasClass = input('w-full h-full object-contain select-none');
+  /** Render the smooth animated detection bbox overlay over the WS canvas. */
+  wsOverlayEnabled = input(false);
 
   html5Src = input<string | null>(null);
   /** HLS: auto = ใช้ hls.js เมื่อ URL เป็น .m3u8; force/off ดูที่ Html5VideoSurface */

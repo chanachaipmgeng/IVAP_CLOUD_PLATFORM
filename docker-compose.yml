@@ -107,6 +107,8 @@ services:
       # Inference backend (Phase 4 plan): local (default) | triton
       INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
       TRITON_URL: ${TRITON_URL:-triton:8001}
+      # Smooth client-rendered bbox overlay (per-pipeline via ai_config.bbox_overlay)
+      ENABLE_CLIENT_BBOX_OVERLAY: ${ENABLE_CLIENT_BBOX_OVERLAY:-1}
     deploy:
       resources:
         reservations:

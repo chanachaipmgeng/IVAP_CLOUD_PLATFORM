@@ -17,6 +17,17 @@ def test_validate_pipeline_ai_config_empty() -> None:
     validate_pipeline_ai_config({"target_fps": 10})
 
 
+def test_validate_bbox_overlay_bool_ok() -> None:
+    validate_pipeline_ai_config({"bbox_overlay": True})
+    validate_pipeline_ai_config({"bbox_overlay": False})
+
+
+def test_validate_bbox_overlay_rejects_non_bool() -> None:
+    with pytest.raises(BadRequestException) as excinfo:
+        validate_pipeline_ai_config({"bbox_overlay": "yes"})
+    assert "bbox_overlay" in excinfo.value.detail
+
+
 def test_validate_models_minimal_ok() -> None:
     validate_pipeline_ai_config({
         "models": [
