@@ -489,7 +489,13 @@ async def run_pipeline(
             tracks = bbox_tracker.update(dets)
             now = time.time()
             payload = build_detection_metadata(
-                tracks, w, h, timestamp=now, baked=False,
+                tracks,
+                w,
+                h,
+                timestamp=now,
+                baked=False,
+                pipeline_id=str(pipeline_id),
+                model_type=str(model_type),
             )
             if last_ai_meta_payload is not None and last_ai_meta_ts > 0:
                 meta_velocities = compute_track_velocities(

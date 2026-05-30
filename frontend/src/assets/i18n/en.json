@@ -761,7 +761,8 @@
     "CAMERA_DENIED": "Could not access the camera. Check permissions.",
     "NOT_LOGGED_IN": "You must be logged in to send the feed.",
     "WS_FAILED": "Could not open ingest connection. Check network and token.",
-    "INLINE_HINT": "Send your webcam to the pipeline from this page — keep it running while you use Live / Face monitor. If auto-start is blocked, press Start."
+    "INLINE_HINT": "Send your webcam to the pipeline from this page — keep it running while you use Live / Face monitor. If auto-start is blocked, press Start.",
+    "SHARED_FEED": "This camera feed is already being sent by another live view on this page."
   },
   "PIPELINES": {
     "TITLE": "Pipelines",
