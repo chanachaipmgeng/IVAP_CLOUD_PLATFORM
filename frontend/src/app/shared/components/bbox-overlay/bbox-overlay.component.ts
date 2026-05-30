@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, switchMap } from 'rxjs';
+import { EMPTY, catchError, switchMap, combineLatest } from 'rxjs';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { BboxOverlayBox, BboxOverlayFrame } from '../../../core/models/bbox-overlay.model';
 
@@ -138,11 +138,15 @@ export class BboxOverlayComponent implements OnDestroy {
     });
 
     // Legacy second WS — only when not multiplexed.
-    toObservable(this.connectionId)
+    combineLatest({
+      id: toObservable(this.connectionId),
+      multiplexed: toObservable(this.multiplexed),
+      enabled: toObservable(this.enabled)
+    })
       .pipe(
-        switchMap((id) => {
+        switchMap(({ id, multiplexed, enabled }) => {
           this.reset();
-          if (!id || !this.enabled() || this.multiplexed()) {
+          if (!id || !enabled || multiplexed) {
             return EMPTY;
           }
           return this.ws.connectDetections(id).pipe(catchError(() => EMPTY));
