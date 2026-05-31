@@ -223,7 +223,15 @@ POST /api/v1/pipelines/{id}/stop
 5. เลือกทั้งหน้า (หลาย page) → เลือกทั้งหมดตามตัวกรอง → Bulk Start
 6. Duplicate → dialog เปิด → Save → รายการมี 2 แถว
 7. Export CSV → เปิดไฟล์ใน Excel อ่านภาษาไทย/URL ได้
-8. Start pipeline → `/app/live/:id` มีภาพ
+8. Start pipeline → `/app/live/:id` มีภาพ + client bbox overlay (บังคับ ON — ไม่มี toggle)
+
+---
+
+## 7.1 Live view — bounding box overlay
+
+- **`bbox_overlay`** ถูกบังคับเป็น **`true`** ใน validation/save/start — ไม่มี toggle ใน pipeline dialog หรือหน้า Live
+- Worker ส่ง JPEG สะอาด + metadata บน WebSocket; frontend วาดกรอบผ่าน **`app-bbox-overlay`** เมื่อ flag **`client_bbox_overlay`** เปิด
+- Pipeline ที่รันอยู่ก่อนการเปลี่ยนแปลง (worker ยัง bake กรอบลง JPEG) → **Stop → Start** — banner `LIVE_VIEW.OVERLAY_RESTART_*`
 
 ---
 

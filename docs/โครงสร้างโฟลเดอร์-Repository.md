@@ -44,9 +44,9 @@
 | `app/models/` | SQLAlchemy ORM |
 | `app/schemas/` | Pydantic |
 | `app/middlewares/` | logging, security, request id, … |
-| `alembic/` | migration — ล่าสุด `008` (GIN payload), `009` (events partition), `010` (events_heatmap_daily MV) |
+| `alembic/` | migration — head **`023_cameras_preview_image`** (001–023 enterprise) |
 | `scripts/` | seed, seed_mockup, seed_algorithms, **`export_to_triton.py`** (สร้าง ONNX ลง `triton/model_repository/`) |
-| `tests/` | pytest (**193** tests รวม `test_enterprise_phases.py` ครอบคลุม Phase 1-6) |
+| `tests/` | pytest (**279** tests รวม `test_enterprise_phases`, `test_pipelines_bulk`, `test_training_resume`) |
 | `worker/` | inference + training + `pipeline_runner` (รวม **`protocol=browser`** ingest loop, MediaMTX publish, Kafka mirror), `face_matcher`, **`hw_video_capture`** (PyAV+NVDEC/OpenCV), **`mediamtx_publisher`** (ffmpeg/nvenc), **`triton_client`** (gRPC), **`kafka_publisher`** (aiokafka), `inference_batcher`, `app.utils.browser_feed` (import จาก worker) |
 | `models/` (ราก repo) | น้ำหนัก `.pt` — mount เข้า worker เป็น **`/app/models_store`**; seed mockup ลงทะเบียนเฉพาะไฟล์ที่มีจริง |
 | `Dockerfile` | API image |

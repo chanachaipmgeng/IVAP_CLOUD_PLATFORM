@@ -47,7 +47,7 @@ _run_ai_pass → inference → ai_vision:stream_meta:{pid} (bbox_overlay) + ai_v
 API /ws/stream/{pid} (coalesce JPEG + forward metadata) → ws-blob-canvas + optional bbox-overlay
 ```
 
-Defaults: **`target_fps=12`**, **`ai_fps=6`**, **`bbox_overlay=true`**, **`stream_jpeg_quality=72`**. **`vision_service.start_pipeline`** fills missing FPS defaults.
+Defaults: **`target_fps=12`**, **`ai_fps=6`**, **`bbox_overlay=true`** (forced in validation — no UI toggle), **`stream_jpeg_quality=72`**. Duplicate/create normalizes `bbox_overlay: true` in `ai_config`.
 
 ## AI Studio train flow
 

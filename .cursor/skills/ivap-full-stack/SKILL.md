@@ -91,7 +91,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 | Worker | GPU optional for API/UI dev; training needs `training-worker` |
 | Frontend | Zoneless: async callbacks must `.set()` signals |
 | WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS + **`BrowserIngestCoordinatorService`** |
-| Live overlay | `ai_config.bbox_overlay` + `SystemFeaturesService.clientBboxOverlay()`; ห้ามซ้อน baked JPEG + client overlay; Stop→Start หลังเปลี่ยน overlay |
+| Live overlay | `bbox_overlay` **always ON** (validation + start); `SystemFeaturesService.clientBboxOverlay()`; ห้าม worker bake boxes; legacy pipeline → Stop→Start (banner `OVERLAY_RESTART_*`) |
 | Multi-pipeline same camera | Live แสดง banner `LIVE_VIEW.SIBLING_*`; หยุด pipeline ซ้ำบนกล้องเดียวกัน |
 | DB | Alembic head `023_cameras_preview_image`; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
 
@@ -101,7 +101,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - Endpoint returns only UUIDs when the list page needs human names (add fields or bulk enrichment).
 - Frontend hardcodes model types or algorithm lists (use API services).
 - Changing `AIModel.file_path` without `record_version_row` / version table dual-write.
-- Enabling **Smooth boxes** overlay while worker still bakes OpenCV boxes into the JPEG stream.
+- Enabling client overlay while worker bakes OpenCV boxes into the JPEG stream (legacy pipeline — restart once).
 - Running **two pipelines** on the same browser camera without warning the operator (use sibling banner + stop extras).
 - Treating **`Camera.is_active`** badge (admin enable) as TCP/stream connectivity — ping is separate (`GET /cameras/{id}/ping`).
 - Editing **`stream_url`** without telling the operator that **running pipelines keep the old URL** until stopped — `update_camera` auto-stops them; UI shows `pipelines_stopped` toast.
@@ -149,7 +149,7 @@ When touching `/app/pipelines`, pipeline CRUD, ROI dialog, or bulk/export:
 When touching Live, worker stream loop, or browser ingest:
 
 ```
-- [ ] ai_config.bbox_overlay: clean JPEG + stream_meta (not double boxes)
+- [ ] ai_config.bbox_overlay: always true — clean JPEG + stream_meta (not double boxes)
 - [ ] Metadata includes pipeline_id + model_type; client filters wrong pipeline
 - [ ] target_fps / ai_fps defaults (12 / 6) or explicit in dialog + vision_service.start
 - [ ] Stream loop publishes video before awaiting AI (background _run_ai_pass task)
