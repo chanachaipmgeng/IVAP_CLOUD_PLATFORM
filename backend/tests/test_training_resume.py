@@ -3,6 +3,9 @@
 import os
 from uuid import uuid4
 
+import pytest
+
+from app.core.config import get_settings
 from app.models.ai_studio import TrainingJob
 from app.services.ai_studio_service import (
     effective_training_job_progress,
@@ -10,6 +13,12 @@ from app.services.ai_studio_service import (
     training_job_resume_available,
 )
 from worker.yolo_train_runner import read_completed_epochs_from_run
+
+
+def _bind_models_dir(monkeypatch: pytest.MonkeyPatch, path) -> None:
+    """``get_settings()`` is cached — refresh after overriding ``MODELS_DIR``."""
+    monkeypatch.setenv("MODELS_DIR", str(path))
+    get_settings.cache_clear()
 
 
 def test_read_completed_epochs_from_run(tmp_path):
@@ -31,7 +40,7 @@ def test_read_completed_epochs_from_run_missing(tmp_path):
 
 
 def test_training_job_resume_available_running_with_checkpoint(tmp_path, monkeypatch):
-    monkeypatch.setenv("MODELS_DIR", str(tmp_path))
+    _bind_models_dir(monkeypatch, tmp_path)
     job_id = uuid4()
     weights = tmp_path / "_train_runs" / job_id.hex / "weights"
     weights.mkdir(parents=True)
@@ -50,7 +59,7 @@ def test_training_job_resume_available_running_with_checkpoint(tmp_path, monkeyp
 
 
 def test_effective_training_job_progress_from_csv(tmp_path, monkeypatch):
-    monkeypatch.setenv("MODELS_DIR", str(tmp_path))
+    _bind_models_dir(monkeypatch, tmp_path)
     job_id = uuid4()
     run_dir = tmp_path / "_train_runs" / job_id.hex
     run_dir.mkdir(parents=True)
