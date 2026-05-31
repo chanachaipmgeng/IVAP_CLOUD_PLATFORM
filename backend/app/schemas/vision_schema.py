@@ -149,8 +149,13 @@ class CameraResponse(BaseModel):
     map_pos_x: float | None = None
     map_pos_y: float | None = None
     force_hls: bool = False
+    preview_image_url: str | None = None
     created_at: datetime
     updated_at: datetime
+    pipelines_stopped: int = Field(
+        default=0,
+        description="Running pipelines stopped on last update (always 0 on list/get)",
+    )
 
     model_config = {"from_attributes": True}
 

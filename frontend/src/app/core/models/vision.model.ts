@@ -65,6 +65,10 @@ export interface CameraResponse {
   map_pos_x?: number | null;
   map_pos_y?: number | null;
   force_hls?: boolean;
+  /** Still image for grid card (captured from live preview). */
+  preview_image_url?: string | null;
+  /** Running pipelines stopped when stream URL / disable changed (PUT only). */
+  pipelines_stopped?: number;
   created_at: string;
   updated_at: string;
 }

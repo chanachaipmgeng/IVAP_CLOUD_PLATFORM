@@ -693,9 +693,11 @@
   "CAMERAS": {
     "TITLE": "Cameras",
     "SUBTITLE": "RTSP camera sources connected to the platform",
-    "GRID_HINT": "Card view auto-plays http(s) streams. Tap RTSP previews to open through the worker. Browser-mode cameras require the Start button in the preview.",
+    "GRID_HINT": "Card view shows saved preview snapshots. Use the play button or edit dialog to test live streams via the worker.",
+    "NO_PREVIEW_IMAGE": "No preview snapshot — capture one in the camera dialog",
     "PING_ALL": "Ping all",
-    "PING_ALL_TOOLTIP": "Run a TCP ping against every camera",
+    "PING_ALL_TOOLTIP": "Tests the actual stream URL (RTSP DESCRIBE / HTTP HEAD), not TCP-only",
+    "CONNECTIVITY_CHECKING": "Checking…",
     "FILTER_SEARCH": "Search cameras",
     "FILTER_SEARCH_PLACEHOLDER": "Name, description, or stream URL",
     "FILTER_PROTOCOL": "Protocol",
@@ -703,6 +705,11 @@
     "FILTER_ALL": "All",
     "STATUS_ONLINE": "Online",
     "STATUS_OFFLINE": "Offline",
+    "ENABLED": "Enabled",
+    "DISABLED": "Disabled",
+    "ENABLE_CAMERA": "Camera enabled",
+    "ENABLE_CAMERA_HINT": "When disabled, running pipelines on this camera are stopped and new pipelines cannot start. Changing stream URL also stops running pipelines — restart them from Pipelines.",
+    "PIPELINES_STOPPED_ON_SAVE": "{{count}} running pipeline(s) were stopped — restart from Pipelines to use the new stream URL.",
     "SHOWING_COUNT": "Showing {{count}} of {{total}} cameras",
     "EMPTY_TITLE": "No cameras yet",
     "EMPTY_SUBTITLE": "Connect your first RTSP/HTTP camera or use a browser/webcam feed.",
@@ -731,6 +738,7 @@
     "TEST_FROM_LIST": "Test from camera list",
     "PREVIEW": {
       "WORKER_NOTE": "Worker reads stream → frames sent via WebSocket (no Pipeline required)",
+      "BROWSER_NOTE": "Browser webcam — frames sent from this page via ingest WebSocket (no Worker preview)",
       "CONNECTED_PREVIEWING": "Connected · Previewing",
       "CONNECTING": "Connecting…",
       "NO_BROWSER_VALUE": "No browser value:",
@@ -748,6 +756,17 @@
       "CONNECTION_SUCCESS": "Stream connected, showing preview",
       "NO_FRAME_ERROR": "No frame received within 30 seconds — stream may not be accessible or Worker is not running",
       "WEBSOCKET_ERROR": "WebSocket preview failed — check API / token / Worker"
+    },
+    "PREVIEW_IMAGE": {
+      "TITLE": "Card preview snapshot",
+      "HINT": "Start live preview above, then capture a still frame for the grid card. Works for RTSP (worker) and browser webcams. New cameras upload the snapshot after Save.",
+      "CAPTURE": "Capture from live preview",
+      "UPLOAD": "Upload image",
+      "CLEAR": "Clear pending",
+      "SAVED": "Preview snapshot saved",
+      "PENDING_SAVE": "Snapshot ready — will upload when you save the camera",
+      "CAPTURE_FAIL": "No frame to capture — start live preview and wait for video (browser: allow camera access)",
+      "UPLOAD_AFTER_SAVE_FAIL": "Camera saved but preview image upload failed"
     }
   },
   "BROWSER_INGEST": {

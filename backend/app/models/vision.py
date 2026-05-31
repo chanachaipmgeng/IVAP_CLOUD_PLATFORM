@@ -37,6 +37,7 @@ class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     map_pos_x: Mapped[float | None] = mapped_column(Float, nullable=True)
     map_pos_y: Mapped[float | None] = mapped_column(Float, nullable=True)
     force_hls: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="false")
+    preview_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="cameras")  # noqa: F821
     location: Mapped["Location | None"] = relationship(back_populates="cameras")  # noqa: F821

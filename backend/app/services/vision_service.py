@@ -205,6 +205,11 @@ async def start_pipeline(
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
 
+    if not pipeline.camera.is_active:
+        raise BadRequestException(
+            detail="Camera is disabled — enable the camera before starting a pipeline"
+        )
+
     if pipeline.status == "running":
         raise BadRequestException(detail="Pipeline is already running")
 

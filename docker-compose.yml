@@ -60,6 +60,7 @@ services:
       - datasets:/app/datasets
       - playground:/app/playground
       - floor_plans:/app/floor_plans
+      - camera_previews:/app/camera_previews
       - camera_streams:/app/camera_streams
       # Phase 1.5 — Training run + evaluation artifacts (results.csv, PR curves, confusion matrix PNGs)
       - model_artifacts:/app/model_artifacts
@@ -461,6 +462,7 @@ volumes:
   datasets:
   playground:
   floor_plans:
+  camera_previews:
   camera_streams:
   insightface_models:
   yolo_weights:

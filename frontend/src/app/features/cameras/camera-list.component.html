@@ -76,8 +76,8 @@
       <mat-label>{{ 'CAMERAS.FILTER_STATUS' | translate }}</mat-label>
       <mat-select [value]="cameraStatusFilter()" (valueChange)="cameraStatusFilter.set($event); onFilterChange()">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
-        <mat-option value="active">{{ 'CAMERAS.STATUS_ONLINE' | translate }}</mat-option>
-        <mat-option value="inactive">{{ 'CAMERAS.STATUS_OFFLINE' | translate }}</mat-option>
+        <mat-option value="active">{{ 'CAMERAS.ENABLED' | translate }}</mat-option>
+        <mat-option value="inactive">{{ 'CAMERAS.DISABLED' | translate }}</mat-option>
       </mat-select>
     </mat-form-field>
     <p class="text-xs m-0 md:mb-3 self-center md:self-end text-muted">
@@ -116,32 +116,64 @@
                 <p class="text-xs text-muted">{{ cam.description || ('CAMERAS.NO_DESCRIPTION' | translate) }}</p>
               </div>
             </div>
-            <!-- is_active badge + ping status badge -->
+            <!-- เปิด/ปิดใช้งาน (admin) แยกจาก TCP connectivity -->
             <div class="flex flex-col items-end gap-1">
-              <app-badge [status]="cam.is_active ? 'live' : 'offline'">
-                {{ cam.is_active ? ('CAMERAS.STATUS_ONLINE' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate) }}
+              <app-badge [status]="cam.is_active ? 'info' : 'offline'" [pulse]="false">
+                {{ cam.is_active ? ('CAMERAS.ENABLED' | translate) : ('CAMERAS.DISABLED' | translate) }}
               </app-badge>
-              <!-- Ping status -->
-              @if (getPingStatus(cam.id) === 'pinging') {
-                <app-ping-indicator status="pinging"></app-ping-indicator>
-              } @else if (getPingStatus(cam.id); as ps) {
-                <app-ping-indicator 
-                  [status]="$any(ps).online ? 'online' : 'offline'" 
-                  [latencyMs]="$any(ps).latency_ms">
-                </app-ping-indicator>
+              @if (canPingCamera(cam)) {
+                @if (getPingStatus(cam.id) === 'pinging') {
+                  <app-ping-indicator status="pinging"></app-ping-indicator>
+                } @else if (getPingStatus(cam.id); as ps) {
+                  <app-ping-indicator
+                    [status]="$any(ps).online ? 'online' : 'offline'"
+                    [latencyMs]="$any(ps).latency_ms"
+                    [text]="$any(ps).online ? ('CAMERAS.STATUS_ONLINE' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate)"
+                  ></app-ping-indicator>
+                } @else {
+                  <app-ping-indicator
+                    status="unknown"
+                    [text]="'CAMERAS.CONNECTIVITY_CHECKING' | translate"
+                  ></app-ping-indicator>
+                }
               }
             </div>
           </div>
 
-          <div class="mb-3 -mx-0.5" (click)="$event.stopPropagation()">
-            <app-camera-stream-preview
-              [streamUrl]="cam.stream_url"
-              [protocol]="cam.protocol"
-              [companyId]="cam.company_id"
-              [autoStartPreview]="isDirectHttpCamera(cam)"
-              [embedInCard]="true"
-              [sectionTitle]="'CAMERAS.LIVE_PREVIEW' | translate"
-            />
+          <div class="mb-3 -mx-0.5 rounded-lg overflow-hidden aspect-video bg-stream-stage relative min-h-[160px]" (click)="$event.stopPropagation()">
+            @if (cameraPreviewImageUrl(cam); as thumbUrl) {
+              <img
+                [src]="thumbUrl"
+                alt=""
+                class="w-full h-full object-cover transition-[filter] duration-200"
+                [style.filter]="isCameraPreviewOffline(cam) ? 'blur(6px) brightness(0.45)' : null"
+                loading="lazy"
+              />
+              @if (isCameraPreviewOffline(cam)) {
+                <div
+                  class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 pointer-events-none"
+                  style="background: rgba(10, 14, 23, 0.42);"
+                  [attr.aria-label]="'CAMERAS.STATUS_OFFLINE' | translate"
+                >
+                  <mat-icon class="!text-5xl !w-12 !h-12" style="color: var(--text-muted);">videocam_off</mat-icon>
+                  <span class="text-[10px] font-medium uppercase tracking-wider" style="color: var(--text-muted);">
+                    {{ !cam.is_active ? ('CAMERAS.DISABLED' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate) }}
+                  </span>
+                </div>
+              }
+            } @else {
+              <div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
+                @if (isCameraPreviewOffline(cam)) {
+                  <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>
+                  <p class="text-[10px] leading-relaxed m-0" style="color: var(--text-muted);">
+                    {{ !cam.is_active ? ('CAMERAS.DISABLED' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate) }}
+                  </p>
+                } @else {
+                  <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">photo_camera</mat-icon>
+                  <p class="text-[10px] leading-relaxed m-0" style="color: var(--text-muted);">{{ 'CAMERAS.NO_PREVIEW_IMAGE' | translate }}</p>
+                }
+              </div>
+            }
           </div>
 
           <div class="flex items-center gap-1 mb-1">
@@ -210,17 +242,24 @@
           <th mat-header-cell *matHeaderCellDef>{{ 'CAMERAS.COL_STATUS_PING' | translate }}</th>
           <td mat-cell *matCellDef="let row">
             <div class="flex flex-col items-start gap-1">
-              <app-badge [status]="row.is_active ? 'live' : 'offline'">
-                {{ row.is_active ? ('CAMERAS.STATUS_ONLINE' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate) }}
+              <app-badge [status]="row.is_active ? 'info' : 'offline'" [pulse]="false">
+                {{ row.is_active ? ('CAMERAS.ENABLED' | translate) : ('CAMERAS.DISABLED' | translate) }}
               </app-badge>
-              <!-- TCP connectivity -->
-              @if (getPingStatus(row.id) === 'pinging') {
-                <app-ping-indicator status="pinging"></app-ping-indicator>
-              } @else if (getPingStatus(row.id); as ps) {
-                <app-ping-indicator 
-                  [status]="$any(ps).online ? 'online' : 'offline'" 
-                  [latencyMs]="$any(ps).latency_ms">
-                </app-ping-indicator>
+              @if (canPingCamera(row)) {
+                @if (getPingStatus(row.id) === 'pinging') {
+                  <app-ping-indicator status="pinging"></app-ping-indicator>
+                } @else if (getPingStatus(row.id); as ps) {
+                  <app-ping-indicator
+                    [status]="$any(ps).online ? 'online' : 'offline'"
+                    [latencyMs]="$any(ps).latency_ms"
+                    [text]="$any(ps).online ? ('CAMERAS.STATUS_ONLINE' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate)"
+                  ></app-ping-indicator>
+                } @else {
+                  <app-ping-indicator
+                    status="unknown"
+                    [text]="'CAMERAS.CONNECTIVITY_CHECKING' | translate"
+                  ></app-ping-indicator>
+                }
               }
             </div>
           </td>
@@ -228,7 +267,7 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>Actions</th>
           <td mat-cell *matCellDef="let row">
-            <button mat-icon-button class="hover:!bg-white/5" matTooltip="Ping camera" (click)="pingCamera(row); $event.stopPropagation()">
+            <button mat-icon-button class="hover:!bg-white/5" [matTooltip]="'CAMERAS.TOOLTIP_PING' | translate" (click)="pingCamera(row); $event.stopPropagation()" [disabled]="!canPingCamera(row)">
               <mat-icon style="color: var(--accent-blue);">wifi_find</mat-icon>
             </button>
             <button mat-icon-button class="hover:!bg-white/5" [matTooltip]="'CAMERAS.TOOLTIP_PREVIEW' | translate" (click)="openPreviewDialog(row, $event)">

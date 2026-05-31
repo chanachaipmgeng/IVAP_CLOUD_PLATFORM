@@ -1,7 +1,7 @@
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from app.main import app
 from app.models.user import User, UserRole
@@ -240,6 +240,96 @@ async def test_upload_camera_stream_file(
     data = resp.json()
     assert data["protocol"] == "file"
     assert str(cid) in data["stream_url"]
+
+
+@pytest.mark.asyncio
+async def test_upload_camera_preview_image(
+    client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
+):
+    import app.services.camera_service as cam_svc
+
+    monkeypatch.setattr(cam_svc, "CAMERA_PREVIEW_DIR", str(tmp_path))
+    headers = get_auth_headers(superadmin_user)
+    create = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "Thumb Cam",
+            "stream_url": "rtsp://192.168.1.200:554/stream1",
+            "protocol": "rtsp",
+            "company_id": str(test_company.id),
+        },
+    )
+    assert create.status_code == 201
+    cid = create.json()["id"]
+    files = {"file": ("snap.jpg", b"\xff\xd8\xff\xd9", "image/jpeg")}
+    resp = await client.post(
+        f"/api/v1/cameras/{cid}/preview-image",
+        headers=headers,
+        files=files,
+        params={"company_id": str(test_company.id)},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["preview_image_url"] is not None
+    assert data["preview_image_url"].startswith("/camera-previews/")
+
+
+@pytest.mark.asyncio
+async def test_update_camera_stream_url_stops_running_pipelines(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    superadmin_user: User,
+    test_company,
+):
+    from app.models.vision import AIModel, Pipeline
+
+    headers = get_auth_headers(superadmin_user)
+    create = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "Stream Change Cam",
+            "stream_url": "rtsp://192.168.1.50:554/stream",
+            "protocol": "rtsp",
+            "company_id": str(test_company.id),
+        },
+    )
+    assert create.status_code == 201
+    cam_id = create.json()["id"]
+
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="YOLO",
+        model_type="yolov8",
+        file_path="/app/models_store/yolov8n.pt",
+        version="1",
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        camera_id=UUID(cam_id),
+        model_id=mdl.id,
+        ai_config={},
+        status="running",
+        is_active=True,
+    )
+    db_session.add(mdl)
+    db_session.add(pipe)
+    await db_session.commit()
+
+    resp = await client.put(
+        f"/api/v1/cameras/{cam_id}",
+        headers=headers,
+        params={"company_id": str(test_company.id)},
+        json={"stream_url": "rtsp://192.168.1.99:554/new"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["pipelines_stopped"] == 1
+
+    await db_session.refresh(pipe)
+    assert pipe.status == "stopped"
 
 
 @pytest.mark.asyncio
