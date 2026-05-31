@@ -280,9 +280,7 @@ async def start_pipeline(
 
     company_id_uuid = pipeline.camera.company_id
     ai_config = dict(pipeline.ai_config or {})
-    # Match pipeline dialog default (opt-out): stream clean JPEG + client overlay unless explicitly off.
-    if ai_config.get("bbox_overlay") is not False:
-        ai_config["bbox_overlay"] = True
+    ai_config["bbox_overlay"] = True
     if "face_threshold" not in ai_config:
         co_settings = await setting_service.get_settings(db, company_id_uuid)
         defaults = co_settings.ai_default_config or {}

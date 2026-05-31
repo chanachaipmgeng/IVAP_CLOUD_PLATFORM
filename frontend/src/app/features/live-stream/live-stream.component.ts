@@ -84,22 +84,17 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
    */
   streamMode = signal<'websocket' | 'webrtc'>('websocket');
 
-  /** User toggle for the smooth, animated detection bbox overlay. */
-  bboxOverlayEnabled = signal(true);
   /**
    * Overlay renders over the WebSocket canvas only (WebRTC paints its own
-   * frames) and only when the platform feature flag is on. The pipeline must
-   * run in ``ai_config.bbox_overlay`` mode for the worker to emit metadata;
-   * otherwise the overlay stays empty.
+   * frames) when the platform feature flag is on. ``bbox_overlay`` is always
+   * enabled in ``ai_config``; legacy running pipelines may need one restart.
    */
-  showBboxOverlay = computed(
-    () =>
-      this.bboxOverlayEnabled() &&
-      pipelineBboxOverlayEnabled(
-        this.pipeline(),
-        this.systemFeatures.clientBboxOverlay(),
-        this.streamMode(),
-      ),
+  showBboxOverlay = computed(() =>
+    pipelineBboxOverlayEnabled(
+      this.pipeline(),
+      this.systemFeatures.clientBboxOverlay(),
+      this.streamMode(),
+    ),
   );
 
   /** Browser webcam pipelines must use WebSocket — WebRTC/WHEP is not supported. */
@@ -318,10 +313,6 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   toggleFullscreen(): void {
     this.videoContainer?.toggleFullscreen();
-  }
-
-  toggleBboxOverlay(): void {
-    this.bboxOverlayEnabled.update((v) => !v);
   }
 
   toggleStreamMode(): void {

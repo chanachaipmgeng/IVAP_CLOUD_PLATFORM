@@ -44,18 +44,6 @@
         <mat-icon class="mr-1 !text-lg">{{ streamMode() === 'webrtc' ? 'speed' : 'wifi' }}</mat-icon>
         {{ 'LIVE_VIEW.STREAM_MODE' | translate }}: {{ streamMode() | uppercase }}
       </button>
-      @if (streamMode() === 'websocket') {
-        <button
-          (click)="toggleBboxOverlay()"
-          mat-stroked-button
-          class="btn-cyber-secondary"
-          type="button"
-          [style.color]="bboxOverlayEnabled() ? 'var(--accent-cyan)' : 'var(--text-muted)'"
-        >
-          <mat-icon class="mr-1 !text-lg">{{ bboxOverlayEnabled() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
-          {{ 'LIVE_VIEW.SMOOTH_BOXES' | translate }}
-        </button>
-      }
       @if (pipeline()) {
         <button
           mat-stroked-button
