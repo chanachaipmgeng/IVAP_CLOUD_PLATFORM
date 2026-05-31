@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, interval, switchMap, take } from 'rxjs';
+import { filter, switchMap, take, timer } from 'rxjs';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
 import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
 import { InlineBrowserWebcamPushComponent } from './inline-browser-webcam-push.component';
@@ -458,7 +458,7 @@ export class CameraStreamPreviewComponent implements OnDestroy {
 
   private startPreviewStatusPoll(sessionId: string): void {
     const gen = ++this.previewStatusPollGen;
-    interval(2000)
+    timer(0, 2000)
       .pipe(
         filter(() => gen === this.previewStatusPollGen),
         filter(() => !this.previewHasFrame() && this.previewSessionId() === sessionId),
