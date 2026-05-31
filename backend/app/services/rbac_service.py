@@ -25,12 +25,17 @@ DEFAULT_PERMISSIONS: dict[str, list[str]] = {
         "users:write",
         "settings:read",
         "settings:write",
+        "models:read",
+        "models:write",
+        "ai_studio:read",
+        "ai_studio:write",
     ],
     "user": [
         "cameras:read",
         "pipelines:read",
         "events:read",
         "settings:read",
+        "ai_studio:read",
     ],
 }
 

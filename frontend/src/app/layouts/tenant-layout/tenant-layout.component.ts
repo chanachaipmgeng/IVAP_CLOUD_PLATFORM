@@ -20,6 +20,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FeatureFlagsService } from '../../core/services/feature-flags.service';
+import { RbacService } from '../../core/services/rbac.service';
 import { EventService } from '../../core/services/event.service';
 import { DetectionAlertService } from '../../core/services/detection-alert.service';
 import { UiPrefsService } from '../../core/services/ui-prefs.service';
@@ -73,6 +74,7 @@ export type TenantNavGroup = {
 export class TenantLayoutComponent implements OnInit {
   private authService = inject(AuthService);
   private featureFlags = inject(FeatureFlagsService);
+  private rbac = inject(RbacService);
   private eventService = inject(EventService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
@@ -149,15 +151,17 @@ export class TenantLayoutComponent implements OnInit {
   visibleNavGroups = computed(() => {
     const flags = this.navFlags();
     const hideAiStudio = flags !== null && flags['ENABLE_AI_STUDIO'] === false;
-    const user = this.currentUser();
-    const canManageModels =
-      user == null || user.role === 'company_admin' || user.role === 'superadmin';
+    // Touch RBAC snapshot so nav updates after ``/enterprise/rbac/me`` loads.
+    this.rbac.me();
+    const canManageModels = this.rbac.hasPermission('models:read');
+    const canManageUsers = this.rbac.hasPermission('users:read');
     return this.allNavGroups
       .map((g) => ({
         ...g,
         items: g.items.filter((i) => {
           if (hideAiStudio && i.path.startsWith('/app/ai-studio/')) return false;
           if (i.path === '/app/ai-models' && !canManageModels) return false;
+          if (i.path === '/app/users' && !canManageUsers) return false;
           return true;
         }),
       }))
@@ -173,6 +177,8 @@ export class TenantLayoutComponent implements OnInit {
     this.authService.getMe().subscribe({
       next: (user) => this.currentUser.set(user),
     });
+
+    this.rbac.refresh().subscribe();
 
     // Initialize global detection alert service
     this.detectionAlert.init();

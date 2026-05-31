@@ -11,7 +11,7 @@ from app.core.dependencies import (
     DBSession,
     RedisClient,
     require_ai_studio_enabled,
-    require_role,
+    require_permission,
     resolve_tenant_company_id as _resolve,
 )
 from app.core.exceptions import BadRequestException
@@ -162,7 +162,7 @@ async def playground_video(
 async def create_dataset(
     data: DatasetCreate,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
 ):
     company_id = _resolve(current_user)
     return await dataset_service.create_dataset(db, data, company_id)
@@ -193,7 +193,7 @@ async def get_dataset(
 async def upload_dataset_images(
     dataset_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     files: list[UploadFile] = File(...),
     company_id: UUID | None = Query(default=None),
 ):
@@ -212,7 +212,7 @@ async def upload_dataset_yolo_zip(
     request: Request,
     dataset_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     file: UploadFile = File(...),
     company_id: UUID | None = Query(default=None),
 ):
@@ -253,7 +253,7 @@ async def upload_dataset_yolo_zip(
 async def list_dataset_versions(
     dataset_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin", "user")),
+    current_user: User = Depends(require_permission("ai_studio:read")),
     company_id: UUID | None = Query(default=None),
 ):
     """Phase 3.6 — list immutable dataset snapshots."""
@@ -270,7 +270,7 @@ async def import_dataset_format(
     dataset_id: UUID,
     db: DBSession,
     format: str = Query(..., description="coco | voc | labelme | cvat"),
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
     file: UploadFile = File(...),
 ):
@@ -293,7 +293,7 @@ async def export_dataset_format(
     dataset_id: UUID,
     db: DBSession,
     format: str = Query(..., description="coco | voc"),
-    current_user: User = Depends(require_role("superadmin", "company_admin", "user")),
+    current_user: User = Depends(require_permission("ai_studio:read")),
     company_id: UUID | None = Query(default=None),
 ):
     """Export dataset annotations in the requested format."""
@@ -323,7 +323,7 @@ async def list_supported_import_formats() -> dict:
 async def delete_dataset(
     dataset_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
@@ -341,7 +341,7 @@ async def update_dataset_image_annotations(
     image_id: UUID,
     body: AnnotationUpdateRequest,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Persist YOLO bbox annotations for a dataset image (Phase 2.1).
@@ -386,7 +386,7 @@ async def save_image_to_dataset(
     dataset_id: UUID,
     body: SaveToDatasetRequest,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Phase 2.6 — copy a snapshot/clip/playground image into a dataset.
@@ -423,7 +423,7 @@ async def queue_auto_label_job(
     body: AutoLabelRequest,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Queue a YOLO auto-labeling pass on un-annotated dataset images (Phase 3.8)."""
@@ -445,7 +445,7 @@ async def create_training_job(
     data: TrainingJobCreate,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
@@ -484,7 +484,7 @@ async def delete_training_job(
     job_id: UUID,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
     delete_artifacts: bool = Query(
         True,
@@ -511,7 +511,7 @@ async def delete_training_job(
 async def cancel_training_job(
     job_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
@@ -525,7 +525,7 @@ async def resume_training_run(
     job_id: UUID,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Continue an interrupted/failed YOLO run from ``last.pt`` (same ``job_id`` / run folder)."""
@@ -639,7 +639,7 @@ async def promote_training_job(
     job_id: UUID,
     body: PromoteTrainingJobRequest,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("ai_studio:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Phase 2.2 — Register the result weights as a new ``AIModel`` row.

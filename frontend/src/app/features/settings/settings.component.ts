@@ -18,12 +18,11 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { SettingService } from '../../core/services/setting.service';
-import { AuthService } from '../../core/services/auth.service';
+import { RbacService } from '../../core/services/rbac.service';
 import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
 import {
   CompanySettingResponse,
   NotificationTestChannel,
-  UserResponse,
 } from '../../core/models';
 import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -57,7 +56,7 @@ import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard'
 export class SettingsComponent implements OnInit, CanComponentDeactivate {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
-  private authService = inject(AuthService);
+  private rbac = inject(RbacService);
   private apiKeyService = inject(ApiKeyService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
@@ -96,18 +95,14 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
   });
 
   ngOnInit(): void {
-    this.authService.getMe().subscribe({
-      next: (user: UserResponse) => {
-        const ok =
-          !!user.company_id &&
-          (user.role === 'company_admin' || user.role === 'superadmin');
-        this.canManageApiKeys.set(ok);
-        if (ok) this.loadApiKeys();
-        this.canWorkerReload.set(
-          user.role === 'company_admin' || user.role === 'superadmin',
-        );
-        this.canManageEnterprise.set(user.role === 'company_admin');
-      },
+    this.rbac.ensureLoaded().subscribe(() => {
+      const canSettings = this.rbac.hasPermission('settings:write');
+      this.canManageApiKeys.set(canSettings);
+      this.canWorkerReload.set(this.rbac.hasPermission('models:write'));
+      this.canManageEnterprise.set(canSettings);
+      if (canSettings) {
+        this.loadApiKeys();
+      }
     });
 
     this.settingsLoading.set(true);

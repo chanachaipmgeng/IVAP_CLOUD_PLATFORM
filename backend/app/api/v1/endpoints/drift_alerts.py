@@ -9,7 +9,7 @@ from sqlalchemy import desc, func, select
 
 from app.core.dependencies import (
     DBSession,
-    require_role,
+    require_permission,
     resolve_tenant_company_id as _resolve,
 )
 from app.core.exceptions import NotFoundException
@@ -23,7 +23,7 @@ router = APIRouter(prefix="/drift-alerts", tags=["Model Drift Alerts"])
 @router.get("", response_model=DriftAlertListResponse)
 async def list_alerts(
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:read")),
     company_id: UUID | None = Query(default=None),
     pipeline_id: UUID | None = Query(default=None),
     alert_type: str | None = Query(default=None),
@@ -56,7 +56,7 @@ async def list_alerts(
 async def acknowledge_alert(
     alert_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _resolve(current_user, company_id)
@@ -79,7 +79,7 @@ async def acknowledge_alert(
 async def resolve_alert(
     alert_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _resolve(current_user, company_id)
