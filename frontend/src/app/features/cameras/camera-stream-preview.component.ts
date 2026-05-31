@@ -380,22 +380,13 @@ export class CameraStreamPreviewComponent implements OnDestroy {
     this.previewHasFrame.set(false);
     this.previewError.set(null);
     this.previewStarting.set(true);
-    // #region agent log
-    fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'camera-stream-preview.component.ts:togglePreview',message:'startPreview called',data:{protocol:this.protocol(),useDirectHtml5:this.useDirectHtml5(),embedInCard:this.embedInCard(),streamUrlLen:su.length,companyId:this.companyId()??null},timestamp:Date.now(),hypothesisId:'E',runId:'pre-fix'})}).catch(()=>{});
-    // #endregion
     this.cameraService.startPreview({ stream_url: su, protocol: this.protocol() }, this.companyId()).subscribe({
       next: (res: { preview_session_id: string }) => {
-        // #region agent log
-        fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'camera-stream-preview.component.ts:startPreview.next',message:'preview session created',data:{sessionId:res.preview_session_id},timestamp:Date.now(),hypothesisId:'A',runId:'pre-fix'})}).catch(()=>{});
-        // #endregion
         this.previewStarting.set(false);
         this.previewSessionId.set(res.preview_session_id);
         this.startPreviewStatusPoll(res.preview_session_id);
       },
       error: (err: { error?: { detail?: string } }) => {
-        // #region agent log
-        fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'camera-stream-preview.component.ts:startPreview.error',message:'startPreview API failed',data:{detail:err.error?.detail??null},timestamp:Date.now(),hypothesisId:'A',runId:'pre-fix'})}).catch(()=>{});
-        // #endregion
         this.previewStarting.set(false);
         this.previewSessionId.set(null);
         this.previewHasFrame.set(false);
@@ -407,9 +398,6 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   }
 
   onPreviewFirstFrame(): void {
-    // #region agent log
-    fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'camera-stream-preview.component.ts:onPreviewFirstFrame',message:'first frame received',data:{sessionId:this.previewSessionId()},timestamp:Date.now(),hypothesisId:'B',runId:'pre-fix'})}).catch(()=>{});
-    // #endregion
     this.stopPreviewStatusPoll();
     this.previewError.set(null);
     if (!this.embedInCard()) {
@@ -419,9 +407,6 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   }
 
   onPreviewStreamTimeout(): void {
-    // #region agent log
-    fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'camera-stream-preview.component.ts:onPreviewStreamTimeout',message:'30s stream timeout',data:{sessionId:this.previewSessionId(),previewHasFrame:this.previewHasFrame()},timestamp:Date.now(),hypothesisId:'B',runId:'pre-fix'})}).catch(()=>{});
-    // #endregion
     const msg = this.translate.instant('CAMERAS.PREVIEW.NO_FRAME_ERROR');
     this.previewError.set(msg);
     if (!this.embedInCard()) {
@@ -434,9 +419,6 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   }
 
   onPreviewStreamError(): void {
-    // #region agent log
-    fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'camera-stream-preview.component.ts:onPreviewStreamError',message:'websocket stream error',data:{sessionId:this.previewSessionId()},timestamp:Date.now(),hypothesisId:'C',runId:'pre-fix'})}).catch(()=>{});
-    // #endregion
     const msg = this.translate.instant('CAMERAS.PREVIEW.WEBSOCKET_ERROR');
     this.previewError.set(msg);
     if (!this.embedInCard()) {
@@ -472,9 +454,6 @@ export class CameraStreamPreviewComponent implements OnDestroy {
           if (this.previewHasFrame() || this.previewSessionId() !== sessionId) {
             return;
           }
-          // #region agent log
-          fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'camera-stream-preview.component.ts:previewStatusPoll',message:'worker reported stream open error',data:{sessionId},timestamp:Date.now(),hypothesisId:'B',runId:'post-fix'})}).catch(()=>{});
-          // #endregion
           this.applyPreviewStreamOpenError();
         },
         error: () => {},

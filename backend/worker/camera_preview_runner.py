@@ -92,7 +92,6 @@ async def run_camera_preview(
     )
 
     open_failures = 0
-    published_first_frame = False
 
     try:
         while not stop_event.is_set() and time.monotonic() < deadline:
@@ -102,14 +101,6 @@ async def run_camera_preview(
                     with contextlib.suppress(Exception):
                         cap.release()
                 open_failures += 1
-                # #region agent log
-                import json as _json, time as _time
-                try:
-                    with open("debug-f34158.log", "a", encoding="utf-8") as _f:
-                        _f.write(_json.dumps({"sessionId": "f34158", "location": "camera_preview_runner.py:open_fail", "message": "stream open failed", "data": {"preview_session_id": preview_session_id, "open_failures": open_failures, "url_len": len(stream_url), "protocol": protocol}, "timestamp": int(_time.time() * 1000), "hypothesisId": "B", "runId": "post-fix"}) + "\n")
-                except OSError:
-                    pass
-                # #endregion
                 logger.warning(
                     "Preview %s: failed to open stream (%d/%d)",
                     preview_session_id,
@@ -144,16 +135,6 @@ async def run_camera_preview(
                     continue
 
                 frame_bytes = frame_to_bytes(frame, quality=75)
-                if not published_first_frame:
-                    published_first_frame = True
-                    # #region agent log
-                    import json as _json, time as _time
-                    try:
-                        with open("debug-f34158.log", "a", encoding="utf-8") as _f:
-                            _f.write(_json.dumps({"sessionId": "f34158", "location": "camera_preview_runner.py:publish", "message": "first frame published", "data": {"preview_session_id": preview_session_id, "frame_bytes": len(frame_bytes), "channel": channel}, "timestamp": int(_time.time() * 1000), "hypothesisId": "B", "runId": "post-fix"}) + "\n")
-                    except OSError:
-                        pass
-                    # #endregion
                 await redis_client.publish(channel, frame_bytes)
                 await redis_client.set(
                     camera_preview_latest_key(preview_session_id),
