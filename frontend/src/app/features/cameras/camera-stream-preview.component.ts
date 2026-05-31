@@ -64,7 +64,8 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
         class="aspect-video bg-stream-stage flex items-center justify-center relative overflow-hidden min-h-[200px]"
         [class.mx-3]="!embedInCard()"
         [class.mb-3]="!embedInCard()"
-        [class.min-h-0]="embedInCard()"
+        [class.cursor-pointer]="embedIdleTapEnabled()"
+        (click)="onEmbedViewportTap($event)"
       >
         @if (isBrowserProtocol()) {
           <app-media-player
@@ -118,7 +119,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
             [hostBg]="'var(--media-viewport-bg)'"
             [wsType]="'camera_preview'"
             [wsConnectionId]="sid"
-            [wsStreamTimeoutMs]="15000"
+            [wsStreamTimeoutMs]="30000"
             [wsSurfaceClass]="'relative w-full h-full min-h-0 flex items-center justify-center'"
             [wsCanvasClass]="embedInCard() ? 'w-full h-full object-cover select-none' : 'w-full h-full object-contain'"
             (firstFrame)="onPreviewFirstFrame()"
@@ -145,10 +146,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
           >
             <div
               media-player-body
-              class="h-full flex flex-col items-center justify-center text-center px-4 py-8"
-              [class.cursor-pointer]="embedInCard()"
-              [class.hover-row]="embedInCard()"
-              (click)="onEmbedIdleTap($event)"
+              class="h-full w-full flex flex-col items-center justify-center text-center px-4 py-8 pointer-events-none"
             >
               <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>
               @if (embedInCard()) {
@@ -161,6 +159,24 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
               }
             </div>
           </app-media-player>
+        }
+        @if (embedInCard() && previewStarting()) {
+          <div
+            class="absolute inset-0 z-25 flex flex-col items-center justify-center px-4 text-center pointer-events-none"
+            style="background: rgba(10, 14, 23, 0.75);"
+          >
+            <mat-icon class="!text-4xl !w-10 !h-10 mb-2 animate-spin" style="color: var(--accent-cyan);">sync</mat-icon>
+            <p class="text-xs" style="color: var(--text-muted);">{{ 'CAMERAS.PREVIEW.CONNECTING' | translate }}</p>
+          </div>
+        }
+        @if (embedInCard() && previewError()) {
+          <div
+            class="absolute inset-0 z-30 flex flex-col items-center justify-center px-4 text-center pointer-events-none"
+            style="background: rgba(10, 14, 23, 0.88);"
+          >
+            <mat-icon class="!text-4xl !w-10 !h-10 mb-2" style="color: #fbbf24;">error_outline</mat-icon>
+            <p class="text-xs leading-relaxed max-w-xs" style="color: var(--text-secondary);">{{ previewError() }}</p>
+          </div>
         }
       </div>
       @if (!isBrowserProtocol() && !embedInCard()) {
@@ -219,7 +235,19 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   });
 
   /** ไม่ใส่ rounded — ให้ชั้นนอก (การ์ด / root) เป็นคนตัดมุมอย่างเดียว */
-  readonly previewPlayerShellClass = 'absolute inset-0 w-full h-full overflow-hidden';
+  readonly previewPlayerShellClass =
+    'absolute inset-0 w-full h-full overflow-hidden flex flex-col min-h-0';
+
+  /** RTSP/RTMP worker preview บนการ์ด — แตะพื้นที่ aspect-video ทั้งใบ */
+  embedIdleTapEnabled = computed(
+    () =>
+      this.embedInCard() &&
+      !this.previewRunning() &&
+      !this.previewStarting() &&
+      !this.isBrowserProtocol() &&
+      !this.useDirectHtml5() &&
+      !!this.streamUrl().trim(),
+  );
 
   browserFeedIdForInline = computed(() => {
     if (!this.isBrowserProtocol()) return '';
@@ -230,6 +258,8 @@ export class CameraStreamPreviewComponent implements OnDestroy {
 
   previewSessionId = signal<string | null>(null);
   previewHasFrame = signal(false);
+  previewStarting = signal(false);
+  previewError = signal<string | null>(null);
 
   previewRunning = computed(() => this.previewSessionId() !== null);
 
@@ -254,8 +284,8 @@ export class CameraStreamPreviewComponent implements OnDestroy {
     });
   }
 
-  onEmbedIdleTap(ev: Event): void {
-    if (!this.embedInCard()) return;
+  onEmbedViewportTap(ev: Event): void {
+    if (!this.embedIdleTapEnabled()) return;
     ev.stopPropagation();
     this.togglePreview();
   }
@@ -281,6 +311,9 @@ export class CameraStreamPreviewComponent implements OnDestroy {
       this.stopPreviewAndWs(true);
       return;
     }
+    if (this.previewStarting()) {
+      return;
+    }
     if (this.isBrowserProtocol()) {
       return;
     }
@@ -290,19 +323,26 @@ export class CameraStreamPreviewComponent implements OnDestroy {
       return;
     }
     this.previewHasFrame.set(false);
+    this.previewError.set(null);
+    this.previewStarting.set(true);
     this.cameraService.startPreview({ stream_url: su, protocol: this.protocol() }, this.companyId()).subscribe({
       next: (res: { preview_session_id: string }) => {
+        this.previewStarting.set(false);
         this.previewSessionId.set(res.preview_session_id);
       },
       error: (err: { error?: { detail?: string } }) => {
+        this.previewStarting.set(false);
         this.previewSessionId.set(null);
         this.previewHasFrame.set(false);
-        this.toastr.error(err.error?.detail || this.translate.instant('CAMERAS.PREVIEW.START_SESSION_ERROR'));
+        const msg = err.error?.detail || this.translate.instant('CAMERAS.PREVIEW.START_SESSION_ERROR');
+        this.previewError.set(msg);
+        this.toastr.error(msg);
       },
     });
   }
 
   onPreviewFirstFrame(): void {
+    this.previewError.set(null);
     if (!this.embedInCard()) {
       this.toastr.success(this.translate.instant('CAMERAS.PREVIEW.CONNECTION_SUCCESS'));
     }
@@ -310,9 +350,11 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   }
 
   onPreviewStreamTimeout(): void {
+    const msg = this.translate.instant('CAMERAS.PREVIEW.NO_FRAME_ERROR');
+    this.previewError.set(msg);
     if (!this.embedInCard()) {
       this.toastr.warning(
-        this.translate.instant('CAMERAS.PREVIEW.NO_FRAME_ERROR'),
+        msg,
         this.translate.instant('CAMERAS.PREVIEW_TITLE', { name: '' }).replace(' — ', ''),
       );
     }
@@ -320,8 +362,10 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   }
 
   onPreviewStreamError(): void {
+    const msg = this.translate.instant('CAMERAS.PREVIEW.WEBSOCKET_ERROR');
+    this.previewError.set(msg);
     if (!this.embedInCard()) {
-      this.toastr.error(this.translate.instant('CAMERAS.PREVIEW.WEBSOCKET_ERROR'));
+      this.toastr.error(msg);
     }
     this.stopPreviewAndWs(true);
   }
@@ -330,6 +374,7 @@ export class CameraStreamPreviewComponent implements OnDestroy {
     const sid = this.previewSessionId();
     this.previewSessionId.set(null);
     this.previewHasFrame.set(false);
+    this.previewStarting.set(false);
     if (callStopApi && sid) {
       this.cameraService.stopPreview(sid, this.companyId()).subscribe({ error: () => {} });
     }

@@ -753,7 +753,7 @@
       "ENTER_STREAM_URL_FIRST": "กรอก Stream URL ก่อน",
       "START_SESSION_ERROR": "ไม่สามารถเริ่ม session ดูตัวอย่างได้",
       "CONNECTION_SUCCESS": "เชื่อมต่อสตรีมได้ กำลังแสดงพรีวิว",
-      "NO_FRAME_ERROR": "ไม่ได้รับภาพภายใน 15 วินาที — สตรีมอาจเปิดไม่ได้หรือ Worker ไม่ได้รัน",
+      "NO_FRAME_ERROR": "ไม่ได้รับภาพภายใน 30 วินาที — สตรีมอาจเปิดไม่ได้หรือ Worker ไม่ได้รัน",
       "WEBSOCKET_ERROR": "WebSocket พรีวิวล้มเหลว — ตรวจสอบ API / token / Worker"
     }
   },
