@@ -173,9 +173,32 @@ export class WebSocketService {
         `${environment.wsUrl}/camera-preview/${sessionId}?token=${encodeURIComponent(token ?? '')}`,
       );
       ws.binaryType = 'blob';
-      ws.onmessage = (event) => subscriber.next(event.data as Blob);
-      ws.onerror = () => subscriber.error(new Error('WebSocket error'));
+      let frameCount = 0;
+      ws.onopen = () => {
+        // #region agent log
+        fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'websocket.service.ts:connectCameraPreview.onopen',message:'camera preview WS open',data:{sessionId,wsUrl:`${environment.wsUrl}/camera-preview/${sessionId}`},timestamp:Date.now(),hypothesisId:'D',runId:'pre-fix'})}).catch(()=>{});
+        // #endregion
+      };
+      ws.onmessage = (event) => {
+        frameCount += 1;
+        if (frameCount === 1) {
+          // #region agent log
+          const blob = event.data as Blob;
+          fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'websocket.service.ts:connectCameraPreview.onmessage',message:'first WS blob',data:{sessionId,blobSize:blob?.size??0,blobType:blob?.type??null},timestamp:Date.now(),hypothesisId:'B',runId:'pre-fix'})}).catch(()=>{});
+          // #endregion
+        }
+        subscriber.next(event.data as Blob);
+      };
+      ws.onerror = () => {
+        // #region agent log
+        fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'websocket.service.ts:connectCameraPreview.onerror',message:'camera preview WS error',data:{sessionId,readyState:ws.readyState},timestamp:Date.now(),hypothesisId:'C',runId:'pre-fix'})}).catch(()=>{});
+        // #endregion
+        subscriber.error(new Error('WebSocket error'));
+      };
       ws.onclose = (event) => {
+        // #region agent log
+        fetch('http://127.0.0.1:7796/ingest/123b31d4-061c-4d52-8de2-7a876a0e08c3',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f34158'},body:JSON.stringify({sessionId:'f34158',location:'websocket.service.ts:connectCameraPreview.onclose',message:'camera preview WS closed',data:{sessionId,code:event.code,reason:event.reason,wasClean:event.wasClean,framesReceived:frameCount},timestamp:Date.now(),hypothesisId:'C',runId:'pre-fix'})}).catch(()=>{});
+        // #endregion
         if (event.wasClean) {
           subscriber.complete();
         } else {

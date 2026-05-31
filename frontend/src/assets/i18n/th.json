@@ -772,6 +772,7 @@
       "START_SESSION_ERROR": "ไม่สามารถเริ่ม session ดูตัวอย่างได้",
       "CONNECTION_SUCCESS": "เชื่อมต่อสตรีมได้ กำลังแสดงพรีวิว",
       "NO_FRAME_ERROR": "ไม่ได้รับภาพภายใน 30 วินาที — สตรีมอาจเปิดไม่ได้หรือ Worker ไม่ได้รัน",
+      "STREAM_OPEN_FAILED": "Worker เปิดสตรีมไม่ได้ — ตรวจ URL, รหัสผ่าน และว่า worker เข้าถึงเครือข่ายกล้องได้",
       "WEBSOCKET_ERROR": "WebSocket พรีวิวล้มเหลว — ตรวจสอบ API / token / Worker"
     },
     "PREVIEW_IMAGE": {

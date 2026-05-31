@@ -765,6 +765,7 @@
       "START_SESSION_ERROR": "Failed to start preview session",
       "CONNECTION_SUCCESS": "Stream connected, showing preview",
       "NO_FRAME_ERROR": "No frame received within 30 seconds — stream may not be accessible or Worker is not running",
+      "STREAM_OPEN_FAILED": "Worker could not open the stream — check URL, credentials, and that the worker container can reach the camera network",
       "WEBSOCKET_ERROR": "WebSocket preview failed — check API / token / Worker"
     },
     "PREVIEW_IMAGE": {

@@ -210,6 +210,29 @@ async def test_stop_camera_preview_success_returns_json(
 
 
 @pytest.mark.asyncio
+async def test_get_camera_preview_status_active(
+    client: AsyncClient, company_admin_user: User, test_company
+):
+    headers = get_auth_headers(company_admin_user)
+    start = await client.post(
+        "/api/v1/cameras/preview/start",
+        headers=headers,
+        json={"stream_url": "rtsp://127.0.0.1:8554/x", "protocol": "rtsp"},
+    )
+    assert start.status_code == 201
+    sid = start.json()["preview_session_id"]
+    status = await client.get(
+        f"/api/v1/cameras/preview/{sid}/status",
+        headers=headers,
+    )
+    assert status.status_code == 200
+    body = status.json()
+    assert body["preview_session_id"] == sid
+    assert body["status"] == "active"
+    assert body.get("preview_error") is None
+
+
+@pytest.mark.asyncio
 async def test_upload_camera_stream_file(
     client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
 ):

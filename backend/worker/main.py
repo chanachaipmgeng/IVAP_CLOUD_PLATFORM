@@ -207,7 +207,13 @@ async def handle_camera_preview_start(task: dict, redis_client: aioredis.Redis) 
     preview_stop_events[preview_id] = stop_event
 
     async_task = asyncio.create_task(
-        run_camera_preview(preview_id, stream_url, redis_client, stop_event),
+        run_camera_preview(
+            preview_id,
+            stream_url,
+            task.get("camera_protocol"),
+            redis_client,
+            stop_event,
+        ),
         name=f"camera-preview-{preview_id}",
     )
     active_previews[preview_id] = async_task
