@@ -123,6 +123,13 @@ class AIModelVersion(UUIDPrimaryKeyMixin, Base):
 class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "pipelines"
 
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     camera_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("cameras.id", ondelete="CASCADE"),
@@ -142,9 +149,30 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
     ai_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    config_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[str] = mapped_column(
         String(20), default="stopped", nullable=False
+    )
+    last_error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_error_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_stopped_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    started_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    active_ai_model_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ai_model_versions.id", ondelete="SET NULL"),
+        nullable=True,
     )
 
     camera: Mapped["Camera"] = relationship(back_populates="pipelines")
@@ -158,6 +186,16 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     events: Mapped[list["Event"]] = relationship(  # noqa: F821
         back_populates="pipeline", cascade="all, delete-orphan"
     )
+
+    @property
+    def display_name(self) -> str | None:
+        if self.name and self.name.strip():
+            return self.name.strip()
+        cam = getattr(self, "camera", None)
+        mdl = getattr(self, "ai_model", None)
+        if cam is not None and mdl is not None:
+            return f"{cam.name} — {mdl.name}"
+        return None
 
     @property
     def model_type(self) -> str | None:

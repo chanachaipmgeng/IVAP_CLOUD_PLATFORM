@@ -65,6 +65,7 @@ async def test_try_persist_and_notify_ok(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=None,
@@ -112,6 +113,7 @@ async def test_try_persist_and_notify_fail_on_db(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=None,

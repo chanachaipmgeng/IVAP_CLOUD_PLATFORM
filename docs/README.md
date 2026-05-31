@@ -40,7 +40,7 @@
 
 | เอกสาร | ใช้เมื่อ |
 |--------|----------|
-| [แผนพัฒนาระบบ.md](./แผนพัฒนาระบบ.md) | ประวัติ Phase 1–10 (archive + บันทึก UX ล่าสุด) |
+| [enterprise-schema-migration.md](./enterprise-schema-migration.md) | **แผน migration Enterprise P1–P5** + สถานะชุดแรก |
 | [gap_analysis.md](../gap_analysis.md) | **สรุปสั้น** ฟีเจอร์ที่ทำแล้ว / backlog (แทน audit เก่าที่ถอดแล้ว) |
 
 ---

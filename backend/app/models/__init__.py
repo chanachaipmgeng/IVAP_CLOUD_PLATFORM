@@ -18,6 +18,7 @@ from app.models.event_feedback import EventFeedback
 from app.models.drift_alert import ModelDriftAlert
 from app.models.promotion_gate import ModelPromotionGate
 from app.models.camera_health import CameraHealthScore
+from app.models.pipeline_run_log import PipelineRunLog
 
 __all__ = [
     "Company",
@@ -43,4 +44,5 @@ __all__ = [
     "ModelDriftAlert",
     "ModelPromotionGate",
     "CameraHealthScore",
+    "PipelineRunLog",
 ]
