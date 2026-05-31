@@ -24,7 +24,8 @@ DELETE /api/v1/cameras/{id}     -- Delete
 - **`ai_models.py`** -- **`GET /ai-models`** — list `AIModel` ฝั่ง tenant (`company_admin` ใช้ `company_id` ของตน; **`superadmin` ต้องส่ง `company_id` query**). รายการที่ส่งออก**กรอง**ด้วย **`app.utils.model_files.is_ai_model_visible_in_ui`** (น้ำหนัก yolov8 ฯลฯ ต้องมีไฟล์บน `models/` หรือ mount **`MODELS_STORE_DIR`** / `/app/models_store`; insightface/face แสดง `buffalo_l` ตามเดิม). **`PUT /ai-models/{model_id}`** — อัปเดตเมตา/น้ำหนัก (**`ai_model_versioning`** — ไฟล์ใหม่ไม่ทับของเดิม). **`POST /ai-models/upload-weight`** — multipart อัปโหลดน้ำหนัก + อัปเดต `file_path` แบบมี UUID. **`GET /ai-models/{model_id}/versions`**. **`GET /ai-models/{model_id}/stats`** — aggregates (**`superadmin` ส่ง `company_id`**). **`list_ai_models`** อาจ **auto-insert InsightFace** เมื่อบริษัทนั้นไม่มี face-type. Pipeline dialog + Playground
 - `superadmin.py` -- `POST /superadmin/models` — **`AIModelCreate`**: `company_id` **optional**; `null` / ไม่ส่ง / สตริงว่าง = สร้าง**หลายแถว** (1 รายดูแล**ทุก `Company`**) ผ่าน `superadmin_service.create_global_ai_model` → **201 + `list[AIModelResponse]`**; ถ้าใส่ `company_id` = แถวเดียว, list ยาว 1. **`file_path`**: โหมด normalize แปลง prefix **`/models/`** เป็น **`/app/models_store/`** (`vision_schema.AIModelCreate`) — ให้ worker mount สอดคล้อง; **`GET /superadmin/models`** กรอง**เหมือน** `GET /ai-models` แล้วค่อย `skip`/`limit`. **`PUT /superadmin/models/{model_id}`** + **`POST /superadmin/models/upload-weight`** + **`GET /superadmin/models/{model_id}/versions`** (global / ข้ามบริษัทตามแถว). อื่น ๆ: `/superadmin/companies`, **`GET /.../usage`**, **`GET /superadmin/users`**, **observability**, **feature-flags**, **audit-logs**
 - `dashboard.py` -- **`GET /dashboard/aggregates`** — รวม `summary` + `events_by_day` + `events_by_type` + `events_by_status` + **`events_by_dow_hour`** (heatmap วัน×ชั่วโมง) + **`top_cameras`** + **`top_pipelines`** + **`hourly_distribution`** ในคำขอเดียว; query: `days`, **`type_days`**, `start_date`, `end_date`, `pipeline_id`, `camera_id`, **`heatmap_timezone`** (IANA — ฝั่ง PG ใช้ `timezone(tz, created_at)` ก่อน extract; SQLite เทสใช้เวลาเก็บโดยตรง), `company_id` (superadmin); ผลรวม **`events_heatmap_timezone`**; **แคช Redis สั้น** (`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`, คีย์ `ai_vision:dashboard_agg:*` รวม tz). **`GET /dashboard/spatial-heatmap`** และ **`GET /dashboard/dwell-time`** เป็น Endpoint แยกสำหรับ **Spatial Analytics** — inject `RedisClient` แล้วส่งต่อให้ **`spatial_analytics_service`** ซึ่งห่อ Redis cache (TTL `SPATIAL_HEATMAP_CACHE_TTL_SECONDS`) + route range > 7 วัน → ClickHouse, > 24 ชม. → PG MV `events_heatmap_daily`, ระยะสั้น → on-the-fly `JSONB_ARRAY_ELEMENTS` กริด 20×20 / Session clustering. Endpoint ขาลงยังมี: `/dashboard/summary`, `/events-by-day`, `/events-by-type`, `/events-by-status` (delegate ไป `dashboard_service`)
-- `users.py` -- `/users` CRUD (incl. `POST /users` for company_admin to create users); **`GET /users`** — **superadmin must pass `company_id`** query; `POST /users/{id}/face` and `POST /users/{id}/face/enroll` upload image and store `face_embedding`; **`DELETE /users/{id}/face`** clears embedding (`user_service.clear_face_embedding`); list/detail use `UserResponse.from_user` with `has_face_enrolled`; **mutations ที่แก้ผู้ใช้** (`PUT`/`DELETE`/`face`) inject **`RedisClient`** เพื่อ **`invalidate_cached_user`** (แคช `get_current_user`)
+- `users.py` -- `/users` CRUD; **`GET /users`** — superadmin must pass `company_id`; list/detail/mutations return **`UserResponse`** enriched with **`assigned_role_code`** / **`assigned_role_name`** via `user_service.enrich_user_responses`; face enroll/clear; mutations invalidate **`current_user_cache`**
+- `enterprise.py` -- **`/enterprise/rbac/*`** (me, roles CRUD, permissions catalog, user role assignment), export jobs, SSO, saved views, worker nodes — mostly **`require_permission("settings:write")`** or **`users:read|write`**
 - `api_keys.py` -- `/api-keys` CRUD (POST create, GET list, DELETE revoke) for company_admin+
 - `locations.py` -- `/locations` CRUD + **`POST /locations/{id}/floor-plan`** (multipart floor-plan image → `map_image_url` + static `/floor-plans/...`)
 - `cameras.py` -- **`GET /cameras`** — คืน **`CameraListResponse`** (`items` + `total`, ไม่ใช่ array ดิบ); query filters ตาม router. **`POST/PUT/DELETE /cameras`** CRUD (+ batch import; **create/update/delete require `RedisClient`** so **`protocol=browser`** can write/cleanup **`ai_vision:browser_feed_meta`** + ingest queue); **`PUT /cameras/{id}`** คืน **`CameraResponse`** พร้อม **`pipelines_stopped`** (จำนวน pipeline ที่ stop เมื่อเปลี่ยน stream หรือปิดกล้อง); **`GET /cameras/{camera_id}/ping`** — **`check_stream_reachability`** (RTSP DESCRIBE / HTTP HEAD) → `{ online, latency_ms, check?, error? }`; **`POST /cameras/{camera_id}/preview-image`** (multipart JPEG/PNG → **`preview_image_url`**, volume **`camera_previews`**); **`POST /cameras/{camera_id}/stream-upload`** (multipart VOD → `camera_streams`, `protocol=file`); **`POST /cameras/preview/start`** (body **`protocol=browser`** → **400** — Worker preview uses OpenCV only; use browser ingest + pipeline), **`POST /cameras/preview/{session_id}/stop`**; **`GET /cameras/{camera_id}/recordings`** — คืน **`RecordingListResponse`** (`items` + `total`); query `date`, optional `start_date`/`end_date` (ISO, คู่กัน = กรอง event clips ตามช่วงเวลา client), `skip`, `limit` (1–500); ข้อมูลดึงจากตาราง **`video_recordings`** ด้วย SQL Pagination (ไม่สแกนโฟลเดอร์อีกต่อไป `source=all` ถูกถอดออก); Redis แคชต่อหน้ารวม `source`.
@@ -43,14 +44,23 @@ DELETE /api/v1/cameras/{id}     -- Delete
 
 ## Authentication
 
-Use dependency injection. `CurrentUser` for reads, `require_role()` for writes.
+Use dependency injection. Prefer **`require_permission("resource:action")`** for
+tenant modules when **`ENABLE_RBAC_AUTH=1`** (default). Keep **`require_role(...)`**
+for platform superadmin-only routes. **`CurrentUser`** for read paths that any
+authenticated tenant user may access.
 
 ```python
 async def list_cameras(current_user: CurrentUser): ...
 async def create_camera(
-    current_user: User = Depends(require_role("superadmin", "company_admin"))
+    current_user: User = Depends(require_permission("cameras:write"))
+): ...
+async def list_tenant_roles(
+    _: User = Depends(require_permission("settings:write")),
 ): ...
 ```
+
+Runtime permissions: **`GET /enterprise/rbac/me`**. Frontend:
+**`RbacService.hasPermission()`** + **`permissionGuard`**.
 
 ## Response Models
 

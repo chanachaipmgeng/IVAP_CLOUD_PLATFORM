@@ -215,7 +215,6 @@ def _permission_granted(have: frozenset[str], need: str) -> bool:
         return True
     if need in have:
         return True
-    need_prefix = need.split(":", 1)[0] + ":"
     return any(p.endswith(":*") and need.startswith(p[:-1]) for p in have)
 
 

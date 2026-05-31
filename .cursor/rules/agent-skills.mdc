@@ -9,8 +9,8 @@ Do **not** wait for the user to type `/ivap-full-stack` or another skill slash-c
 
 | If the task involves… | Read this file first |
 |------------------------|----------------------|
-| API + UI, new pages, lists/dialogs, events/WS, pipelines, cameras, AI Studio (datasets/playground/training UI), bug across layers | `.cursor/skills/ivap-full-stack/SKILL.md` |
-| `ENABLE_*` flags, inference adapters, `custom_logic`, Alembic migrations, dataset/model versioning, shadow A/B, promotion gates | `.cursor/skills/enterprise-platform/SKILL.md` |
+| API + UI, new pages, lists/dialogs, events/WS, pipelines, cameras, AI Studio, **RBAC / Settings Enterprise / Users role assignment**, bug across layers | `.cursor/skills/ivap-full-stack/SKILL.md` |
+| `ENABLE_*` flags, inference adapters, `custom_logic`, Alembic migrations, dataset/model versioning, shadow A/B, promotion gates, **RBAC / custom roles / `require_permission`** | `.cursor/skills/enterprise-platform/SKILL.md` |
 | Training job failed, CUDA OOM, `resume`/`last.pt`, `training-worker`, GPU shared with inference worker | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
 - Multiple rows can match — read all that apply.

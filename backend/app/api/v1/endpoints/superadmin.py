@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, File, Query, UploadFile
 from app.core.dependencies import DBSession, RedisClient, require_role
 from app.models.user import User
 from app.schemas.audit_log_schema import AuditLogListResponse, AuditLogResponse
-from app.schemas.user_schema import PlatformUserListResponse, PlatformUserResponse, UserResponse
+from app.schemas.user_schema import PlatformUserListResponse, PlatformUserResponse
 from app.core.exceptions import BadRequestException
 from app.schemas.vision_schema import (
     AIModelCreate,
