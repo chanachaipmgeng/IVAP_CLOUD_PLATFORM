@@ -22,6 +22,8 @@ from app.schemas.event_feedback_schema import (
     SendEventToDatasetResponse,
 )
 from app.services import event_feedback_service, event_service
+from app.services import notification_delivery_service
+from app.schemas.enterprise_governance_schema import NotificationDeliveryResponse
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -144,6 +146,24 @@ async def get_event(
 ):
     resolved = _resolve(current_user, company_id)
     return await event_service.get_event_response(db, event_id, resolved)
+
+
+@router.get(
+    "/{event_id}/notification-deliveries",
+    response_model=list[NotificationDeliveryResponse],
+)
+async def list_event_notification_deliveries(
+    event_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+):
+    resolved = _resolve(current_user, company_id)
+    await event_service.get_event(db, event_id, resolved)
+    return await notification_delivery_service.list_deliveries_for_event(
+        db, resolved, event_id, limit=limit
+    )
 
 
 @router.put("/{event_id}/handle", response_model=EventResponse)

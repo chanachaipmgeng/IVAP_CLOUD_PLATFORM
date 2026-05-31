@@ -14,6 +14,11 @@ class EventCreate(BaseModel):
     snapshot_url: str | None = None
     clip_url: str | None = None
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    ai_model_version_id: UUID | None = None
+    dedup_key: str | None = Field(default=None, max_length=128)
+    severity: str = Field(default="info", max_length=20)
+    assigned_to: UUID | None = None
+    sla_due_at: datetime | None = None
 
 
 class EventHandleRequest(BaseModel):
@@ -93,6 +98,11 @@ class EventResponse(BaseModel):
         default=None,
         description="Full name of user who handled/dismissed the event.",
     )
+    ai_model_version_id: UUID | None = None
+    dedup_key: str | None = None
+    severity: str = "info"
+    assigned_to: UUID | None = None
+    sla_due_at: datetime | None = None
     snapshot_thumbnail_url: str | None = Field(
         default=None,
         description="Smaller JPEG for list cards when ``{stem}_thumb`` exists on disk.",

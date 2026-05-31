@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -24,6 +25,40 @@ INGEST_INFLIGHT_TTL_SECONDS = 300
 INGEST_STATUS_PROCESSING = b"processing"
 INGEST_STATUS_DONE = b"done"
 MAX_DLQ_ATTEMPTS = 10
+
+
+def _optional_uuid(raw: object) -> UUID | None:
+    if not raw:
+        return None
+    try:
+        return UUID(str(raw))
+    except (ValueError, TypeError):
+        return None
+
+
+def _event_trace_kwargs(
+    event_data: dict[str, Any],
+    pipeline: Pipeline | None,
+) -> dict[str, Any]:
+    ai_ver = event_data.get("ai_model_version_id")
+    if not ai_ver and pipeline is not None and pipeline.active_ai_model_version_id:
+        ai_ver = pipeline.active_ai_model_version_id
+    sla_raw = event_data.get("sla_due_at")
+    sla_due_at = None
+    if isinstance(sla_raw, datetime):
+        sla_due_at = sla_raw
+    elif sla_raw:
+        try:
+            sla_due_at = datetime.fromisoformat(str(sla_raw).replace("Z", "+00:00"))
+        except ValueError:
+            sla_due_at = None
+    return {
+        "ai_model_version_id": _optional_uuid(ai_ver),
+        "dedup_key": event_data.get("dedup_key"),
+        "severity": str(event_data.get("severity") or "info")[:20],
+        "assigned_to": _optional_uuid(event_data.get("assigned_to")),
+        "sla_due_at": sla_due_at,
+    }
 
 
 def _dlq_envelope(raw_payload: str, fail_count: int) -> str:
@@ -163,19 +198,21 @@ async def _try_persist_and_notify(
         except (ValueError, TypeError):
             logger.warning("Invalid camera_id in event payload, ignoring")
 
-    event_create = EventCreate(
-        pipeline_id=UUID(pipeline_id),
-        company_id=UUID(company_id),
-        camera_id=camera_id,
-        event_type=event_type,
-        payload=event_data.get("payload"),
-        snapshot_url=event_data.get("snapshot_url"),
-        clip_url=event_data.get("clip_url"),
-        confidence=event_data.get("confidence"),
-    )
-
     async with AsyncSessionLocal() as db:
         try:
+            pl = await db.get(Pipeline, UUID(str(pipeline_id)))
+            trace = _event_trace_kwargs(event_data, pl)
+            event_create = EventCreate(
+                pipeline_id=UUID(pipeline_id),
+                company_id=UUID(company_id),
+                camera_id=camera_id,
+                event_type=event_type,
+                payload=event_data.get("payload"),
+                snapshot_url=event_data.get("snapshot_url"),
+                clip_url=event_data.get("clip_url"),
+                confidence=event_data.get("confidence"),
+                **trace,
+            )
             saved_event = await create_event(db, event_create)
             await db.commit()
             logger.info(
@@ -191,7 +228,6 @@ async def _try_persist_and_notify(
             return "fail"
 
         try:
-            pl = await db.get(Pipeline, UUID(str(pipeline_id)))
             pipeline_notify = None
             if pl and pl.ai_config and isinstance(pl.ai_config, dict):
                 n = pl.ai_config.get("notify")
@@ -203,6 +239,7 @@ async def _try_persist_and_notify(
                 event_type,
                 event_data,
                 pipeline_notify=pipeline_notify,
+                event_id=saved_event.id,
             )
         except Exception:
             logger.exception("Failed to send notification for event")
@@ -263,17 +300,40 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
 
     async with AsyncSessionLocal() as db:
         try:
-            creates = [e[2] for e in valid_events]
+            pipe_ids = list({e[2].pipeline_id for e in valid_events})
+            stmt = select(Pipeline).where(Pipeline.id.in_(pipe_ids))
+            pipelines = {
+                p.id: p for p in (await db.execute(stmt)).scalars().all()
+            }
+            creates: list[EventCreate] = []
+            for _raw, event_data, ec in valid_events:
+                pl = pipelines.get(ec.pipeline_id)
+                trace = _event_trace_kwargs(event_data, pl)
+                creates.append(
+                    EventCreate(
+                        pipeline_id=ec.pipeline_id,
+                        company_id=ec.company_id,
+                        camera_id=ec.camera_id,
+                        event_type=ec.event_type,
+                        payload=ec.payload,
+                        snapshot_url=ec.snapshot_url,
+                        clip_url=ec.clip_url,
+                        confidence=ec.confidence,
+                        **trace,
+                    )
+                )
             saved_events = await create_events_bulk(db, creates)
             await db.commit()
             logger.info("Bulk persisted %d events", len(saved_events))
 
-            pipe_ids = list({e[2].pipeline_id for e in valid_events})
-            stmt = select(Pipeline.id, Pipeline.ai_config).where(Pipeline.id.in_(pipe_ids))
-            res = await db.execute(stmt)
-            pipe_configs = {r.id: r.ai_config for r in res.all()}
+            pipe_configs = {
+                pid: (p.ai_config if p else None)
+                for pid, p in pipelines.items()
+            }
 
-            for raw, event_data, event_create in valid_events:
+            for (_raw, event_data, event_create), saved_event in zip(
+                valid_events, saved_events, strict=True
+            ):
                 try:
                     ai_config = pipe_configs.get(event_create.pipeline_id)
                     pipeline_notify = None
@@ -287,6 +347,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                         event_create.event_type,
                         event_data,
                         pipeline_notify=pipeline_notify,
+                        event_id=saved_event.id,
                     )
                 except Exception:
                     logger.exception("Failed to send notification for event in bulk")

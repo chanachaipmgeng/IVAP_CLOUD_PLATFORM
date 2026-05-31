@@ -1,6 +1,6 @@
 # Enterprise Schema Migration Plan
 
-> **อัปเดต:** พ.ค. 2569 · Alembic head หลังชุดแรก: **`025_enterprise_pipeline_ops`**
+> **อัปเดต:** พ.ค. 2569 · Alembic head: **`028_enterprise_governance`**
 
 แผนนี้อ้างอิงการวิเคราะห์ schema สำหรับ IVAP Multi-Tenant SaaS — แบ่งเป็น 5 phase ตามผลกระทบและความเสี่ยง
 
@@ -10,11 +10,11 @@
 
 | Phase | Revision | สถานะ | เนื้อหา |
 |-------|----------|--------|---------|
-| **P1** | `024_enterprise_tenant_quotas` | ✅ ชุดแรก | โควต้า tenant + `retention_policy` |
-| **P2** | `025_enterprise_pipeline_ops` | ✅ ชุดแรก | Pipeline ops + `pipeline_run_log` |
-| **P3** | `026_*` (วางแผน) | 📋 | Camera connectivity persist + `stream_credentials` |
-| **P4** | `027_*` (วางแผน) | 📋 | Event traceability + `notification_deliveries` |
-| **P5** | `028_*` (วางแผน) | 📋 | RBAC / SSO / `data_export_jobs` |
+| **P1** | `024_enterprise_tenant_quotas` | ✅ | โควต้า tenant + `retention_policy` |
+| **P2** | `025_enterprise_pipeline_ops` | ✅ | Pipeline ops + `pipeline_run_log` |
+| **P3** | `026_enterprise_camera_ops` | ✅ | Camera connectivity persist + `stream_credentials` |
+| **P4** | `027_enterprise_event_trace` | ✅ | Event traceability + `notification_deliveries` |
+| **P5** | `028_enterprise_governance` | ✅ | RBAC / SSO / `data_export_jobs` / `saved_views` / `worker_nodes` |
 
 ---
 
@@ -88,37 +88,61 @@
 
 ---
 
-## P3 — Camera ops & credentials (วางแผน)
+## P3 — Camera ops & credentials (`026`)
 
 ### `cameras`
 
-- `last_ping_at`, `connectivity_status`, `last_ping_latency_ms`, `external_id`, `tags` JSONB
+| คอลัมน์ | ชนิด | หมายเหตุ |
+|---------|------|----------|
+| `last_ping_at` | TIMESTAMPTZ | จาก `GET /cameras/{id}/ping` |
+| `connectivity_status` | VARCHAR(20) | `online` / `offline` / `unknown` |
+| `last_ping_latency_ms` | INTEGER | ms จาก ping |
+| `external_id` | VARCHAR(128) | CMMS / VMS integration |
+| `tags` | JSONB | ป้ายกำกับ |
 
-### ตารางใหม่ `stream_credentials`
+### ตาราง `stream_credentials`
 
-- `camera_id`, encrypted credential blob, `rotated_at` — แยก password ออกจาก `stream_url`
+| คอลัมน์ | หมายเหตุ |
+|---------|----------|
+| `camera_id` | UNIQUE FK |
+| `credential_blob` | Fernet (SECRET_KEY) |
+| `username_hint` | แสดงใน UI โดยไม่เปิด password |
+| `rotated_at` | |
+
+**API:** `PUT/GET/DELETE /cameras/{id}/stream-credentials` · ping บันทึก connectivity อัตโนมัติ
 
 ---
 
-## P4 — Event traceability & notifications (วางแผน)
+## P4 — Event traceability (`027`)
 
 ### `events`
 
-- `ai_model_version_id`, `dedup_key`, `severity`, `assigned_to`, `sla_due_at`
+| คอลัมน์ | หมายเหตุ |
+|---------|----------|
+| `ai_model_version_id` | FK → `ai_model_versions`; backfill จาก pipeline |
+| `dedup_key` | กันซ้ำ cross-worker |
+| `severity` | default `info` |
+| `assigned_to` | FK → users (SOC queue) |
+| `sla_due_at` | |
 
-### ตารางใหม่ `notification_deliveries`
+### ตาราง `notification_deliveries`
 
-- บันทึกการส่งแจ้งเตือนต่อ channel (success/fail/latency)
+บันทึก channel / status / latency ต่อ event — `notify_event` + `GET /events/{id}/notification-deliveries`
 
 ---
 
-## P5 — Governance (วางแผน)
+## P5 — Governance (`028`)
 
-- `roles` + `role_permissions` + `user_role_assignments`
-- `sso_providers` ต่อ company
-- `data_export_jobs` (GDPR)
-- `saved_views` (filter presets UI)
-- `worker_nodes` (fleet registry)
+| ตาราง | ใช้เมื่อ |
+|-------|----------|
+| `roles` + `role_permissions` + `user_role_assignments` | RBAC ราย tenant (seed จาก legacy `User.role`) |
+| `sso_providers` | OIDC/SAML config ต่อ company |
+| `data_export_jobs` | GDPR export queue |
+| `saved_views` | filter presets (`/enterprise/saved-views`) |
+| `worker_nodes` | fleet registry (`/enterprise/worker-nodes` sync Redis) |
+| `audit_logs.request_id` + `before_state` / `after_state` | compliance |
+
+**API prefix:** `/api/v1/enterprise/*`
 
 ---
 
@@ -140,7 +164,7 @@
 
 ```bash
 cd backend && alembic upgrade head
-cd backend && pytest tests/test_enterprise_quotas.py tests/test_pipelines.py -q
+cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5.py -q
 ```
 
 - [ ] Backfill `pipelines.company_id` ครบ (migration 025)

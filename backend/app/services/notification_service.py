@@ -156,7 +156,26 @@ async def notify_event(
     event_type: str,
     event_data: dict,
     pipeline_notify: dict[str, Any] | None = None,
+    event_id: UUID | None = None,
 ) -> None:
+    from app.services.notification_delivery_service import record_delivery
+
+    async def _log(
+        channel: str,
+        status: str,
+        latency_ms: float | None = None,
+        error_detail: str | None = None,
+    ) -> None:
+        await record_delivery(
+            db,
+            company_id=company_id,
+            event_id=event_id,
+            channel=channel,
+            status=status,
+            latency_ms=latency_ms,
+            error_detail=error_detail,
+        )
+
     result = await db.execute(
         select(CompanySetting).where(CompanySetting.company_id == company_id)
     )
@@ -198,21 +217,43 @@ async def notify_event(
         message += f"\nCamera: {cam_name}"
 
     if settings.line_notify_token and _channel_allowed("line", pipeline_notify):
-        if snapshot_full:
-            await send_line_notify_with_image(
-                settings.line_notify_token, message, snapshot_full,
+        t0 = time.perf_counter()
+        try:
+            if snapshot_full:
+                ok = await send_line_notify_with_image(
+                    settings.line_notify_token, message, snapshot_full,
+                )
+            else:
+                ok = await send_line_notify(settings.line_notify_token, message)
+            await _log(
+                "line",
+                "success" if ok else "failed",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
-        else:
-            await send_line_notify(settings.line_notify_token, message)
+        except Exception as exc:
+            await _log("line", "failed", error_detail=str(exc))
+            logger.exception("LINE notify failed")
+    elif settings.line_notify_token:
+        await _log("line", "skipped")
 
     if settings.webhook_url and _channel_allowed("webhook", pipeline_notify):
-        await send_webhook(settings.webhook_url, {
-            "event_type": event_type,
-            "company_id": str(company_id),
-            "matched_names": matched_names,
-            "snapshot_url": snapshot_full,
-            **event_data,
-        })
+        t0 = time.perf_counter()
+        try:
+            ok = await send_webhook(settings.webhook_url, {
+                "event_type": event_type,
+                "company_id": str(company_id),
+                "matched_names": matched_names,
+                "snapshot_url": snapshot_full,
+                **event_data,
+            })
+            await _log(
+                "webhook",
+                "success" if ok else "failed",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+            )
+        except Exception as exc:
+            await _log("webhook", "failed", error_detail=str(exc))
+            logger.exception("Webhook notify failed")
 
     email_cfg = channels.get("email") if isinstance(channels.get("email"), dict) else {}
     if email_cfg.get("enabled") and _channel_allowed("email", pipeline_notify):
@@ -238,11 +279,21 @@ async def notify_event(
             )
             subject = f"[AI Vision] {event_type}"
             html_body = f"<pre style='font-family:monospace'>{message}</pre>"
+            t0 = time.perf_counter()
+            email_ok = False
             for rcp in recipients:
                 try:
-                    await provider.send(rcp, subject, message, html_body=html_body)
-                except Exception:
+                    r = await provider.send(rcp, subject, message, html_body=html_body)
+                    email_ok = email_ok or bool(r.get("success"))
+                except Exception as exc:
+                    await _log("email", "failed", error_detail=str(exc))
                     logger.exception("Email notify failed for %s", rcp)
+            if email_ok:
+                await _log(
+                    "email",
+                    "success",
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
 
     telegram_config = channels.get("telegram")
     if (
@@ -253,16 +304,52 @@ async def notify_event(
     ):
         from app.services.notification_providers import TelegramProvider
         tg = TelegramProvider(telegram_config["bot_token"], telegram_config["chat_id"])
-        if snapshot_full:
-            await tg.send_photo(telegram_config["chat_id"], f"[AI Vision] {event_type}", message, snapshot_full)
-        else:
-            await tg.send(telegram_config["chat_id"], f"[AI Vision] {event_type}", message)
+        t0 = time.perf_counter()
+        try:
+            if snapshot_full:
+                r = await tg.send_photo(
+                    telegram_config["chat_id"],
+                    f"[AI Vision] {event_type}",
+                    message,
+                    snapshot_full,
+                )
+            else:
+                r = await tg.send(
+                    telegram_config["chat_id"],
+                    f"[AI Vision] {event_type}",
+                    message,
+                )
+            ok = bool(r.get("success"))
+            await _log(
+                "telegram",
+                "success" if ok else "failed",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+            )
+        except Exception as exc:
+            await _log("telegram", "failed", error_detail=str(exc))
+            logger.exception("Telegram notify failed")
 
     discord_url = channels.get("discord_webhook_url")
     if discord_url and _channel_allowed("discord", pipeline_notify):
         from app.services.notification_providers import DiscordProvider
         dc = DiscordProvider()
-        await dc.send(discord_url, f"[AI Vision] {event_type}", message, image_url=snapshot_full)
+        t0 = time.perf_counter()
+        try:
+            r = await dc.send(
+                discord_url,
+                f"[AI Vision] {event_type}",
+                message,
+                image_url=snapshot_full,
+            )
+            ok = bool(r.get("success"))
+            await _log(
+                "discord",
+                "success" if ok else "failed",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+            )
+        except Exception as exc:
+            await _log("discord", "failed", error_detail=str(exc))
+            logger.exception("Discord notify failed")
 
 
 _TEST_MESSAGE = (

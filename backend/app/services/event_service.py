@@ -31,6 +31,11 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
         snapshot_url=data.snapshot_url,
         clip_url=data.clip_url,
         confidence=data.confidence,
+        ai_model_version_id=data.ai_model_version_id,
+        dedup_key=data.dedup_key,
+        severity=data.severity or "info",
+        assigned_to=data.assigned_to,
+        sla_due_at=data.sla_due_at,
     )
     db.add(event)
     await db.flush()
@@ -87,6 +92,11 @@ async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> 
             snapshot_url=data.snapshot_url,
             clip_url=data.clip_url,
             confidence=data.confidence,
+            ai_model_version_id=data.ai_model_version_id,
+            dedup_key=data.dedup_key,
+            severity=data.severity or "info",
+            assigned_to=data.assigned_to,
+            sla_due_at=data.sla_due_at,
         ) for data in data_list
     ]
     db.add_all(events)
