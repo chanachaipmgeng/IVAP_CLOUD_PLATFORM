@@ -38,10 +38,10 @@ export class AppBadgeComponent {
       case 'error':
         return 'status-offline';
       case 'warning':
-        return 'status-error';
+        return 'status-warning';
       case 'info':
       default:
-        return 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30';
+        return 'status-info';
     }
   }
 

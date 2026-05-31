@@ -49,6 +49,12 @@ export class ChartThemeService {
   get seriesPurple(): string {
     return this.css('--accent-purple', '#8b5cf6');
   }
+  get accentGreen(): string {
+    return this.css('--accent-green', '#10b981');
+  }
+  get textMuted(): string {
+    return this.css('--text-muted', '#64748b');
+  }
   get emphasisShadow(): string {
     this.themeEpoch();
     return this.themeService.theme() === 'light'
@@ -64,15 +70,18 @@ export class ChartThemeService {
       this.css('--accent-orange', '#f59e0b'),
       this.css('--accent-green', '#10b981'),
       this.css('--accent-red', '#ef4444'),
-      '#ec4899',
+      this.css('--accent-blue', '#3b82f6'),
     ];
   }
 
-  readonly statusColors: Record<string, string> = {
-    pending: '#f59e0b',
-    handled: '#10b981',
-    dismissed: '#64748b',
-  };
+  get statusColors(): Record<string, string> {
+    this.themeEpoch();
+    return {
+      pending: this.css('--accent-orange', '#f59e0b'),
+      handled: this.css('--accent-green', '#10b981'),
+      dismissed: this.css('--text-muted', '#64748b'),
+    };
+  }
 
   get barGradient(): object {
     return {

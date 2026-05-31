@@ -54,3 +54,20 @@ async def list_deliveries_for_event(
         .limit(limit)
     )
     return list(result.scalars().all())
+
+
+async def list_all_deliveries(
+    db: AsyncSession,
+    company_id: UUID,
+    *,
+    limit: int = 50,
+) -> list[NotificationDelivery]:
+    result = await db.execute(
+        select(NotificationDelivery)
+        .where(
+            NotificationDelivery.company_id == company_id,
+        )
+        .order_by(NotificationDelivery.created_at.desc())
+        .limit(limit)
+    )
+    return list(result.scalars().all())

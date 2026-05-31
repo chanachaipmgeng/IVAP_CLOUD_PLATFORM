@@ -33,12 +33,7 @@
     </mat-form-field>
     <mat-form-field appearance="outline" class="dense-field w-full sm:!min-w-[160px] sm:w-auto">
       <mat-label>{{ 'PLATFORM_USERS.FILTER_ROLE' | translate }}</mat-label>
-      <mat-select formControlName="role">
-        <mat-option value="">{{ 'PLATFORM_USERS.FILTER_ALL_ROLES' | translate }}</mat-option>
-        <mat-option value="superadmin">superadmin</mat-option>
-        <mat-option value="company_admin">company_admin</mat-option>
-        <mat-option value="user">user</mat-option>
-      </mat-select>
+      <input matInput formControlName="role" [placeholder]="'PLATFORM_USERS.FILTER_ROLE_HINT' | translate" />
     </mat-form-field>
     <mat-form-field appearance="outline" class="dense-field w-full sm:!min-w-[220px] sm:flex-1">
       <mat-label>{{ 'PLATFORM_USERS.FILTER_SEARCH' | translate }}</mat-label>

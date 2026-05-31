@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.dependencies import CurrentUser, DBSession, require_permission, require_role, resolve_tenant_company_id as _resolve
+from app.core.dependencies import CurrentUser, DBSession, require_permission, resolve_tenant_company_id as _resolve
 from app.core.exceptions import BadRequestException
 from app.models.user import User
 from app.schemas.event_schema import (
@@ -186,7 +186,7 @@ async def submit_event_feedback(
     event_id: UUID,
     data: FeedbackCreate,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin", "user")),
+    current_user: User = Depends(require_permission("events:read")),
     company_id: UUID | None = Query(default=None),
 ):
     """Submit reviewer verdict on an event — used for active-learning loop."""

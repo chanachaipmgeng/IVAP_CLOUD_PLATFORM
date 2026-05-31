@@ -28,6 +28,8 @@ import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
 import { EnterpriseAdminPanelComponent } from './enterprise-admin-panel.component';
+import { DataExportsPanelComponent } from './data-exports-panel.component';
+import { NotificationLogsPanelComponent } from './notification-logs-panel.component';
 import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 
 @Component({
@@ -50,6 +52,8 @@ import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard'
     TranslateModule,
     WorkerModelReloadPanelComponent,
     EnterpriseAdminPanelComponent,
+    DataExportsPanelComponent,
+    NotificationLogsPanelComponent,
   ],
   templateUrl: './settings.component.html',
 })

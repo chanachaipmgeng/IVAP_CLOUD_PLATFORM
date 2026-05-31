@@ -28,7 +28,7 @@ export interface ConfirmDialogData {
       {{ data.title }}
     </h2>
     <mat-dialog-content>
-      <p class="text-gray-300 whitespace-pre-line">{{ data.message }}</p>
+      <p class="text-secondary whitespace-pre-line">{{ data.message }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button (click)="dialogRef.close(false)">
@@ -46,7 +46,7 @@ export class ConfirmDialogComponent {
   private translate = inject(TranslateService);
 
   get iconClass(): string {
-    const map = { warn: 'text-red-400', primary: 'text-cyan-400', accent: 'text-purple-400' };
+    const map = { warn: 'text-red', primary: 'text-cyan', accent: 'text-purple' };
     return map[this.data.color || 'warn'];
   }
 

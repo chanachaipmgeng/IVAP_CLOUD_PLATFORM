@@ -239,10 +239,14 @@ async def complete_oidc_callback(
     if user.company_id:
         await rbac_service.sync_user_role_assignment(db, user)
 
+    assigned_code = await rbac_service.primary_assigned_role_code(db, user)
+    permissions = await rbac_service.jwt_permission_claims(db, user)
     jwt = create_access_token(
         user_id=user.id,
         company_id=user.company_id,
         role=user.role,
+        assigned_role_code=assigned_code,
+        permissions=permissions,
     )
     return Token(access_token=jwt)
 

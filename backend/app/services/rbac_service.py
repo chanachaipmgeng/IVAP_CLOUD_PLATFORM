@@ -154,6 +154,19 @@ async def set_user_primary_role(
     await db.flush()
 
 
+async def primary_assigned_role_code(db: AsyncSession, user: User) -> str:
+    """Single role code for JWT/UI when one primary assignment is expected."""
+    codes = await get_assigned_role_codes(db, user)
+    if codes:
+        return sorted(codes)[0]
+    return user.role
+
+
+async def jwt_permission_claims(db: AsyncSession, user: User) -> list[str]:
+    """Sorted permission strings embedded in access tokens at login."""
+    return sorted(await get_user_permissions(db, user))
+
+
 async def get_assigned_role_codes(db: AsyncSession, user: User) -> frozenset[str]:
     if is_platform_superadmin(user):
         return frozenset({UserRole.SUPERADMIN.value})

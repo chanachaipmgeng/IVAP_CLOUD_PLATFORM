@@ -254,16 +254,26 @@
           type="button"
           class="btn-cyber-secondary !h-9 !min-h-9 !text-xs shrink-0"
           [disabled]="exportLoading() || totalPipelines() === 0"
-          [matTooltip]="'PIPELINES.EXPORT_CSV_HINT' | translate"
-          (click)="exportPipelinesCsv()"
+          [matTooltip]="'PIPELINES.EXPORT_HINT' | translate"
+          [matMenuTriggerFor]="exportMenu"
         >
           @if (exportLoading()) {
             <mat-icon class="!text-base mr-1 animate-spin">sync</mat-icon>
           } @else {
             <mat-icon class="!text-base mr-1">download</mat-icon>
           }
-          {{ 'PIPELINES.EXPORT_CSV' | translate }}
+          {{ 'PIPELINES.EXPORT' | translate }}
         </button>
+        <mat-menu #exportMenu="matMenu">
+          <button mat-menu-item (click)="exportPipelinesCsv()">
+            <mat-icon>table_chart</mat-icon>
+            {{ 'PIPELINES.EXPORT_CSV' | translate }}
+          </button>
+          <button mat-menu-item (click)="exportPipelinesExcel()">
+            <mat-icon>grid_on</mat-icon>
+            {{ 'COMMON.EXPORT_EXCEL' | translate }}
+          </button>
+        </mat-menu>
         @if (viewMode() === 'table') {
           <app-data-table-toolbar
             [tableId]="tableId"
@@ -303,6 +313,12 @@
         </mat-button-toggle-group>
         </div>
       </div>
+      <app-saved-views-bar
+        class="w-full"
+        pageKey="pipelines"
+        [filters]="savedViewFilters()"
+        (filtersApply)="applySavedViewFilters($event)"
+      />
     </div>
   }
 

@@ -177,7 +177,7 @@
             </div>
           </ng-template>
           <div class="p-6 sm:p-8">
-            <app-worker-model-reload-panel />
+            <app-worker-model-reload-panel></app-worker-model-reload-panel>
           </div>
         </mat-tab>
       }
@@ -191,7 +191,7 @@
             </div>
           </ng-template>
           <div class="p-6 sm:p-8">
-            <app-enterprise-admin-panel />
+            <app-enterprise-admin-panel></app-enterprise-admin-panel>
           </div>
         </mat-tab>
       }
@@ -293,6 +293,32 @@
                 <p class="text-xs text-center py-6 text-muted">{{ 'SETTINGS.NO_API_KEYS' | translate }}</p>
               }
             </div>
+          </div>
+        </mat-tab>
+      }
+      @if (canManageEnterprise()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon class="!text-lg">download</mat-icon>
+              <span>Data Exports</span>
+            </div>
+          </ng-template>
+          <div class="p-6 sm:p-8">
+            <app-data-exports-panel></app-data-exports-panel>
+          </div>
+        </mat-tab>
+      }
+      @if (canManageEnterprise()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon class="!text-lg">receipt_long</mat-icon>
+              <span>Delivery Logs</span>
+            </div>
+          </ng-template>
+          <div class="p-6 sm:p-8">
+            <app-notification-logs-panel></app-notification-logs-panel>
           </div>
         </mat-tab>
       }

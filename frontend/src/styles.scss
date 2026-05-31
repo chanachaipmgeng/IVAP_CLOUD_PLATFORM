@@ -144,30 +144,32 @@ app-forgot-password {
 }
 
 // ── Material Overrides ──
-.mat-mdc-card {
-  background-color: var(--bg-card) !important;
-  border: 1px solid var(--border-color) !important;
-  color: var(--text-primary) !important;
-  border-radius: 12px !important;
-}
+html body {
+  .mat-mdc-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-radius: 12px;
+  }
 
-.mat-mdc-table {
-  background-color: var(--bg-card) !important;
-  color: var(--text-primary) !important;
-}
+  .mat-mdc-table {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+  }
 
-.mat-mdc-header-cell {
-  color: var(--text-secondary) !important;
-  border-bottom-color: var(--border-color) !important;
-  font-weight: 600 !important;
-  text-transform: uppercase !important;
-  font-size: 11px !important;
-  letter-spacing: 0.05em !important;
-}
+  .mat-mdc-header-cell {
+    color: var(--text-secondary);
+    border-bottom-color: var(--border-color);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
 
-.mat-mdc-cell {
-  color: var(--text-primary) !important;
-  border-bottom-color: var(--border-color) !important;
+  .mat-mdc-cell {
+    color: var(--text-primary);
+    border-bottom-color: var(--border-color);
+  }
 }
 
 // ── Standard app modal (MatDialog ``panelClass``) ──
@@ -189,8 +191,8 @@ app-forgot-password {
   }
 
   .mat-mdc-dialog-content {
-    padding-top: 16px !important;
-    max-height: min(78vh, 860px) !important;
+    padding-top: 16px;
+    max-height: min(78vh, 860px);
     color: var(--text-primary);
   }
 
@@ -379,22 +381,28 @@ app-forgot-password {
 }
 
 .status-live {
-  background: rgba(16, 185, 129, 0.15);
+  background: color-mix(in srgb, var(--accent-green) 15%, transparent);
   color: var(--accent-green);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-green) 30%, transparent);
   box-shadow: var(--glow-green);
 }
 
 .status-offline {
-  background: rgba(239, 68, 68, 0.15);
+  background: color-mix(in srgb, var(--accent-red) 15%, transparent);
   color: var(--accent-red);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-red) 30%, transparent);
 }
 
-.status-error {
-  background: rgba(251, 191, 36, 0.14);
-  color: var(--accent-amber, #fbbf24);
-  border: 1px solid rgba(251, 191, 36, 0.35);
+.status-warning {
+  background: color-mix(in srgb, var(--accent-orange) 15%, transparent);
+  color: var(--accent-orange);
+  border: 1px solid color-mix(in srgb, var(--accent-orange) 35%, transparent);
+}
+
+.status-info {
+  background: color-mix(in srgb, var(--accent-cyan) 15%, transparent);
+  color: var(--accent-cyan);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
 }
 
 .nav-active {
@@ -545,29 +553,4 @@ app-forgot-password {
   100% { text-shadow: 0 0 5px rgba(245,158,11,0.2); transform: translateY(-50%) scale(1); }
 }
 
-/* Accessibility */
-.skip-to-content {
-  position: absolute;
-  top: -1000px;
-  left: -1000px;
-  height: 1px;
-  width: 1px;
-  text-align: left;
-  overflow: hidden;
-  z-index: 9999;
-  background: var(--bg-card);
-  color: var(--accent-cyan);
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--border-glow);
-  border-radius: 4px;
-  font-weight: bold;
-}
 
-.skip-to-content:focus {
-  top: 1rem;
-  left: 1rem;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  outline: 2px solid var(--accent-cyan);
-}

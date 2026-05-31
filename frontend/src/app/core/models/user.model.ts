@@ -7,6 +7,8 @@ export interface TokenPayload {
   sub: string;
   company_id: string | null;
   role: string;
+  assigned_role_code?: string | null;
+  permissions?: string[];
   exp: number;
 }
 

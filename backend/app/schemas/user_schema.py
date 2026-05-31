@@ -16,6 +16,8 @@ class TokenPayload(BaseModel):
     sub: str
     company_id: str | None = None
     role: str
+    assigned_role_code: str | None = None
+    permissions: list[str] = Field(default_factory=list)
     exp: int
 
 

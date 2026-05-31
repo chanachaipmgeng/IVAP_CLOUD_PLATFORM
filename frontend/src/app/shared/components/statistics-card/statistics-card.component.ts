@@ -33,7 +33,7 @@ export class StatisticsCardComponent {
   @Input() value: string | number = '0';
   @Input() subtitle = '';
   @Input() trend?: number;
-  @Input() iconBg = 'rgba(0, 200, 255, 0.12)';
-  @Input() iconColor = '#00c8ff';
+  @Input() iconBg = 'rgba(6, 182, 212, 0.12)';
+  @Input() iconColor = 'var(--accent-cyan)';
   @Input() valueColor = 'var(--text-primary)';
 }
