@@ -26,7 +26,7 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
         (filesDropped)="onFilesDropped($event)"
         (click)="fileInput.click()"
       >
-        <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">add_photo_alternate</mat-icon>
+        <span class="icon-tile icon-tile--4xl block mx-auto mb-2" style="color: var(--text-muted);"><mat-icon>add_photo_alternate</mat-icon></span>
         <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.IMG_DROP' | translate }}</p>
         <p class="text-xs mt-1" style="color: var(--text-muted);">{{ 'AI_STUDIO.IMG_SELECTED' | translate: { count: selectedFiles().length } }}</p>
         <input #fileInput type="file" accept="image/*" multiple class="hidden" (change)="onFilesSelected($event)" />

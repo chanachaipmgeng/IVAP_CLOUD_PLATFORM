@@ -28,10 +28,10 @@ import { MatIconModule } from '@angular/material/icon';
           <div class="flex items-center gap-3 flex-wrap">
             @if (icon) {
               <span
-                class="w-9 h-9 rounded-xl inline-flex items-center justify-center"
+                class="icon-tile icon-tile--sm w-9 h-9 rounded-xl"
                 style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
               >
-                <mat-icon class="!text-xl !w-5 !h-5">{{ icon }}</mat-icon>
+                <mat-icon>{{ icon }}</mat-icon>
               </span>
             }
             <h1 class="text-2xl font-bold tracking-tight text-primary truncate">

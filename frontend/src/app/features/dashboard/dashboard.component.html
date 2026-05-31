@@ -268,7 +268,7 @@
                       decoding="async"
                     />
                   } @else {
-                    <mat-icon style="color: var(--text-muted); font-size: 24px; width: 24px; height: 24px;">image_not_supported</mat-icon>
+                    <span class="icon-tile icon-tile--lg" style="color: var(--text-muted);"><mat-icon>image_not_supported</mat-icon></span>
                   }
                   <div class="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold max-w-[85%] truncate" style="background: rgba(239, 68, 68, 0.92); color: white;">
                     {{ alarm.event_type | slice: 0 : 14 }}
@@ -298,7 +298,7 @@
           </div>
         } @else {
           <div class="flex flex-col items-center justify-center text-center py-10 px-4 rounded-lg flex-1 border border-dashed" style="border-color: rgba(6, 182, 212, 0.25); background: rgba(6, 182, 212, 0.04);">
-            <mat-icon class="!text-4xl !w-12 !h-12 mb-2 opacity-40" style="color: var(--accent-cyan);">photo_library</mat-icon>
+            <span class="icon-tile icon-tile--2xl block mx-auto mb-2 opacity-40" style="color: var(--accent-cyan);"><mat-icon>photo_library</mat-icon></span>
             <p class="text-sm font-medium m-0 mb-1" style="color: var(--text-secondary);">{{ 'DASHBOARD.EMPTY_ALARMS_TITLE' | translate }}</p>
             <p class="text-xs m-0 mb-4 max-w-xs leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.EMPTY_ALARMS_DESC' | translate }}</p>
             <a mat-stroked-button routerLink="/app/events" class="!rounded-lg" style="border-color: rgba(6, 182, 212, 0.45); color: var(--accent-cyan);">
@@ -329,7 +329,7 @@
           </div>
         } @else {
           <div class="flex flex-col items-center justify-center text-center py-10 px-4 rounded-lg flex-1 border border-dashed" style="border-color: rgba(59, 130, 246, 0.25); background: rgba(59, 130, 246, 0.05);">
-            <mat-icon class="!text-4xl !w-12 !h-12 mb-2 opacity-40" style="color: var(--accent-blue);">videocam_off</mat-icon>
+            <span class="icon-tile icon-tile--2xl block mx-auto mb-2 opacity-40" style="color: var(--accent-blue);"><mat-icon>videocam_off</mat-icon></span>
             <p class="text-sm font-medium m-0 mb-1" style="color: var(--text-secondary);">{{ 'DASHBOARD.EMPTY_CAMERAS_TITLE' | translate }}</p>
             <p class="text-xs m-0 mb-4 max-w-xs leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.EMPTY_CAMERAS_DESC' | translate }}</p>
             <a mat-flat-button routerLink="/app/cameras" class="!rounded-lg" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">

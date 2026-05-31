@@ -35,7 +35,7 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
         role="button"
         [attr.aria-label]="'AI_STUDIO.ZIP_DROP' | translate"
       >
-        <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">folder_zip</mat-icon>
+        <span class="icon-tile icon-tile--4xl block mx-auto mb-2" style="color: var(--text-muted);"><mat-icon>folder_zip</mat-icon></span>
         <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.ZIP_DROP' | translate }}</p>
         <p class="text-xs mt-1" style="color: var(--text-muted);">
           {{ 'AI_STUDIO.ZIP_MAX_SIZE' | translate: { max: maxZipLabel } }}

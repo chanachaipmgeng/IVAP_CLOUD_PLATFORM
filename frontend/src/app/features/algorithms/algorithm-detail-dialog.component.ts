@@ -24,8 +24,8 @@ import { JsonSchemaFormComponent } from '../../shared/components/json-schema-for
   template: `
     <div class="p-2">
       <div class="flex items-center gap-4 mb-4">
-        <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(139, 92, 246, 0.15);">
-          <mat-icon style="color: var(--accent-purple); font-size: 28px; width: 28px; height: 28px;">{{ data.icon || 'psychology' }}</mat-icon>
+        <div class="icon-tile icon-tile--xl w-14 h-14 rounded-xl" style="background: rgba(139, 92, 246, 0.15);">
+          <mat-icon style="color: var(--accent-purple);">{{ data.icon || 'psychology' }}</mat-icon>
         </div>
         <div>
           <h2 class="text-lg font-bold" style="color: var(--text-primary);">{{ data.name }}</h2>

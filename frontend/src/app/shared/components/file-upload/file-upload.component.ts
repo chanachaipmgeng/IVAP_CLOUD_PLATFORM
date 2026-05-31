@@ -30,7 +30,9 @@ import { TranslateModule } from '@ngx-translate/core';
         (change)="onFileSelected($event)" />
 
       @if (files().length === 0) {
-        <mat-icon class="!text-4xl text-muted mb-2">cloud_upload</mat-icon>
+        <span class="icon-tile icon-tile--2xl block mx-auto mb-2 text-muted">
+          <mat-icon>cloud_upload</mat-icon>
+        </span>
         <p class="text-secondary mb-1">{{ 'COMMON.DRAG_DROP_OR' | translate }}</p>
         <button mat-stroked-button color="primary" (click)="fileInput.click()">{{ 'COMMON.SELECT_FILE' | translate }}</button>
         @if (hint) {

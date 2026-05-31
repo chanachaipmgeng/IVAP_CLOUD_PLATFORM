@@ -36,7 +36,7 @@ import {
 
       <div class="page-header mt-4">
         <div class="page-header-title flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-orange-500/15 flex items-center justify-center text-orange-400">
+          <div class="icon-tile icon-tile--md w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400">
             <mat-icon>trending_down</mat-icon>
           </div>
           <div>

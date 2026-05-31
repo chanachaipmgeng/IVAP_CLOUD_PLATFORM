@@ -68,9 +68,7 @@ import {
                 class="rounded-xl min-h-[200px] flex flex-col items-center justify-center gap-2 cyber-border"
                 style="background: var(--bg-input); border-color: var(--border-color);"
               >
-                <mat-icon style="color: var(--text-muted); font-size: 48px; width: 48px; height: 48px;"
-                  >image_not_supported</mat-icon
-                >
+                <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>image_not_supported</mat-icon></span>
                 <span class="text-sm" style="color: var(--text-muted);">{{ 'EVENTS.DETAIL_NO_SNAPSHOT' | translate }}</span>
               </div>
             }
@@ -119,9 +117,7 @@ import {
                 class="rounded-xl min-h-[160px] flex flex-col items-center justify-center gap-2 cyber-border"
                 style="background: var(--bg-input); border-color: var(--border-color);"
               >
-                <mat-icon style="color: var(--text-muted); font-size: 48px; width: 48px; height: 48px;"
-                  >movie_off</mat-icon
-                >
+                <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>movie_off</mat-icon></span>
                 <span class="text-sm" style="color: var(--text-muted);">{{ 'EVENTS.DETAIL_NO_CLIP' | translate }}</span>
               </div>
             }

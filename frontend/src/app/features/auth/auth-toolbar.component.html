@@ -15,10 +15,10 @@
   <button
     type="button"
     (click)="theme.toggle()"
-    class="w-7 h-7 rounded-md inline-flex items-center justify-center"
+    class="icon-tile icon-tile--xs w-7 h-7 rounded-md"
     style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary);"
     [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
   >
-    <mat-icon class="!text-[14px] !w-3.5 !h-3.5">{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
   </button>
 </div>

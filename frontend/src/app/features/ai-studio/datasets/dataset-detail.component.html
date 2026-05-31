@@ -16,9 +16,9 @@
         </div>
       } @else if (dataset(); as d) {
         <div
-          class="dataset-hero-icon w-14 h-14 rounded-xl flex items-center justify-center shrink-0"
+          class="icon-tile icon-tile--xl dataset-hero-icon w-14 h-14 rounded-xl shrink-0"
         >
-          <mat-icon class="!text-3xl" style="color: var(--accent-cyan);">folder</mat-icon>
+          <mat-icon style="color: var(--accent-cyan);">folder</mat-icon>
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap">
@@ -357,7 +357,7 @@
           class="py-16 text-center file-drop-zone border-2 border-dashed rounded-xl"
           style="border-color: var(--border-color);"
         >
-          <mat-icon class="!text-5xl mb-2 opacity-40">photo_library</mat-icon>
+          <span class="icon-tile icon-tile--4xl block mx-auto mb-2 opacity-40"><mat-icon>photo_library</mat-icon></span>
           <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.EMPTY_SUBTITLE' | translate }}</p>
           <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.DATASET_PAGE_DROP_HINT' | translate }}</p>
           <div class="flex flex-wrap gap-2 justify-center mt-4">

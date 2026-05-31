@@ -226,7 +226,9 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
                 class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-0.5 pointer-events-none"
                 style="background: rgba(10, 14, 23, 0.42);"
               >
-                <mat-icon class="!text-4xl !w-10 !h-10" style="color: var(--text-muted);">videocam_off</mat-icon>
+                <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);">
+                  <mat-icon>videocam_off</mat-icon>
+                </span>
                 <span class="text-[9px] font-medium uppercase tracking-wider" style="color: var(--text-muted);">
                   {{ 'CAMERAS.STATUS_OFFLINE' | translate }}
                 </span>
@@ -234,7 +236,9 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
             }
           } @else {
             <div class="text-center px-4">
-              <mat-icon class="!text-3xl !w-8 !h-8 mb-1" style="color: var(--text-muted);">photo_camera</mat-icon>
+              <span class="icon-tile icon-tile--xl block mx-auto mb-1" style="color: var(--text-muted);">
+                <mat-icon>photo_camera</mat-icon>
+              </span>
               <p class="text-[10px] m-0" style="color: var(--text-muted);">{{ 'CAMERAS.NO_PREVIEW_IMAGE' | translate }}</p>
             </div>
           }

@@ -334,7 +334,7 @@
               </button>
             } @else {
               <div class="w-full h-full flex items-center justify-center">
-                <mat-icon class="!text-4xl" style="color: var(--text-muted);">hide_image</mat-icon>
+                <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>hide_image</mat-icon></span>
               </div>
             }
             <div class="absolute top-2 left-2 flex flex-wrap gap-1">
@@ -349,11 +349,11 @@
             <div class="absolute top-2 right-2 flex gap-1">
               @if (hasClip(row)) {
                 <span
-                  class="w-7 h-7 rounded-full flex items-center justify-center"
+                  class="icon-tile icon-tile--xs w-7 h-7 rounded-full"
                   style="background: rgba(0,0,0,0.55);"
                   [matTooltip]="'EVENTS.HAS_CLIP' | translate"
                 >
-                  <mat-icon class="!text-base text-white">videocam</mat-icon>
+                  <mat-icon class="text-white">videocam</mat-icon>
                 </span>
               }
               <mat-checkbox
@@ -507,8 +507,8 @@
                 <img [src]="src" alt="" class="w-14 h-14 object-cover" loading="lazy" width="56" height="56" />
               </button>
             } @else {
-              <div class="w-14 h-14 rounded-lg flex items-center justify-center" style="background: var(--bg-input);">
-                <mat-icon class="!text-xl" style="color: var(--text-muted);">hide_image</mat-icon>
+              <div class="icon-tile icon-tile--xl w-14 h-14 rounded-lg" style="background: var(--bg-input);">
+                <mat-icon style="color: var(--text-muted);">hide_image</mat-icon>
               </div>
             }
           </td>

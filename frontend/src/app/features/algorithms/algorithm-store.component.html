@@ -69,7 +69,7 @@
       <div class="rounded-xl p-4 cyber-border cursor-pointer group" style="background: var(--bg-card);"
            (click)="openDetail(algo)">
         <div class="flex items-start gap-3 mb-3">
-          <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+          <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg flex-shrink-0"
                style="background: rgba(139, 92, 246, 0.1);">
             <mat-icon style="color: var(--accent-purple);">{{ algo.icon || 'psychology' }}</mat-icon>
           </div>
@@ -133,7 +133,7 @@
 
   @if (filteredAlgorithms().length === 0) {
     <div class="rounded-xl p-12 flex flex-col items-center gap-4 cyber-border" style="background: var(--bg-card);">
-      <mat-icon style="color: var(--text-muted); font-size: 48px; width: 48px; height: 48px;">search_off</mat-icon>
+      <span class="icon-tile icon-tile--3xl block mx-auto" style="color: var(--text-muted);"><mat-icon>search_off</mat-icon></span>
       <p style="color: var(--text-muted);">No algorithms found</p>
     </div>
   }

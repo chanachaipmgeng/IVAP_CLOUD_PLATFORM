@@ -342,7 +342,7 @@
     </div>
   } @else if (pipelines().length === 0 && cameraFilterId() && !searchQuery() && statusFilter() === 'all') {
     <div class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16 bg-surface">
-      <mat-icon class="!text-5xl mb-3 text-muted">account_tree</mat-icon>
+      <span class="icon-tile icon-tile--4xl block mx-auto mb-3 text-muted"><mat-icon>account_tree</mat-icon></span>
       <h2 class="text-lg font-semibold m-0 mb-2 text-primary">{{ 'PIPELINES.EMPTY_FOR_CAMERA_TITLE' | translate }}</h2>
       <p class="text-sm m-0 mb-6 max-w-md text-muted">{{ 'PIPELINES.EMPTY_FOR_CAMERA_DESC' | translate }}</p>
       <button mat-button class="btn-cyber-primary" (click)="addPipelineForCamera()">
@@ -397,18 +397,18 @@
               @if (showGridLivePreview(row)) {
                 <app-pipeline-grid-live-thumb [pipelineId]="row.id" />
                 <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="background: rgba(10,14,23,0.45);">
-                  <mat-icon class="!text-5xl text-cyan">play_circle</mat-icon>
+              <span class="icon-tile icon-tile--4xl text-cyan"><mat-icon>play_circle</mat-icon></span>
                 </div>
               } @else if (cameraPreviewUrl(row.camera_id); as thumbUrl) {
                 <img [src]="thumbUrl" alt="" class="w-full h-full object-cover" loading="lazy" />
                 @if (row.status === 'running') {
                   <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="background: rgba(10,14,23,0.45);">
-                    <mat-icon class="!text-5xl text-cyan">play_circle</mat-icon>
+                <span class="icon-tile icon-tile--4xl text-cyan"><mat-icon>play_circle</mat-icon></span>
                   </div>
                 }
               } @else {
                 <div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-                  <mat-icon class="!text-4xl mb-1 text-muted">account_tree</mat-icon>
+                  <span class="icon-tile icon-tile--2xl block mx-auto mb-1 text-muted"><mat-icon>account_tree</mat-icon></span>
                   <p class="text-[10px] m-0 text-muted font-mono">{{ row.camera_protocol || '—' }}</p>
                 </div>
               }
