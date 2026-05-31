@@ -268,6 +268,88 @@
     @apply grid grid-cols-1 sm:grid-cols-3 gap-4;
   }
 
+  /* ─── Icon tile — mat-icon inside fixed flex boxes (KPI, empty states, cards) ──
+     Use with w-* h-* container; pick --sm|--md|--lg|--xl|--2xl for glyph size. */
+
+  .icon-tile {
+    @apply shrink-0 inline-flex items-center justify-center;
+  }
+
+  .icon-tile mat-icon {
+    @apply leading-none;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .icon-tile--sm mat-icon {
+    font-size: 1.125rem;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .icon-tile--md mat-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .icon-tile--lg mat-icon {
+    font-size: 1.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .icon-tile--xl mat-icon {
+    font-size: 1.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .icon-tile--2xl mat-icon {
+    font-size: 2rem;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  /* ─── Brand mark (gradient tile + centered Material icon) ────────────── */
+
+  .brand-mark {
+    @apply shrink-0 inline-flex items-center justify-center;
+  }
+
+  .brand-mark mat-icon {
+    @apply text-white;
+  }
+
+  .brand-mark--sm {
+    @apply w-8 h-8 rounded-lg;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+  }
+  .brand-mark--sm mat-icon {
+    font-size: 1.125rem;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .brand-mark--md {
+    @apply w-10 h-10 rounded-xl;
+  }
+  .brand-mark--md mat-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .brand-mark--lg {
+    @apply w-14 h-14 rounded-2xl;
+  }
+  .brand-mark--lg mat-icon {
+    font-size: 1.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
   /* ─── Stat Card ──────────────────────────────────────────────────────── */
 
   .stat-card {
@@ -278,7 +360,13 @@
   }
 
   .stat-card-icon {
-    @apply w-10 h-10 rounded-xl flex items-center justify-center shrink-0;
+    @apply shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl;
+  }
+
+  .stat-card-icon mat-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .stat-card-value {
