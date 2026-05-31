@@ -134,21 +134,14 @@
           </div>
 
           <div class="mb-3 -mx-0.5" (click)="$event.stopPropagation()">
-            @defer (on viewport) {
-              <app-camera-stream-preview
-                [streamUrl]="cam.stream_url"
-                [protocol]="cam.protocol"
-                [companyId]="cam.company_id"
-                [autoStartPreview]="isDirectHttpCamera(cam)"
-                [embedInCard]="true"
-                [sectionTitle]="'CAMERAS.LIVE_PREVIEW' | translate"
-              />
-            } @placeholder {
-              <div class="aspect-video bg-surface-inset flex flex-col items-center justify-center min-h-[200px]">
-                <mat-spinner diameter="32"></mat-spinner>
-                <p class="text-xs text-muted mt-2">{{ 'CAMERAS.PREVIEW_LOADING' | translate }}</p>
-              </div>
-            }
+            <app-camera-stream-preview
+              [streamUrl]="cam.stream_url"
+              [protocol]="cam.protocol"
+              [companyId]="cam.company_id"
+              [autoStartPreview]="isDirectHttpCamera(cam)"
+              [embedInCard]="true"
+              [sectionTitle]="'CAMERAS.LIVE_PREVIEW' | translate"
+            />
           </div>
 
           <div class="flex items-center gap-1 mb-1">
@@ -160,6 +153,11 @@
 
           <div class="flex justify-end mt-3 gap-1">
             <!-- Ping บน card -->
+            <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5"
+                    [matTooltip]="'CAMERAS.TOOLTIP_PREVIEW' | translate"
+                    (click)="openPreviewDialog(cam, $event)">
+              <mat-icon class="!text-base" style="color: var(--accent-green);">play_circle</mat-icon>
+            </button>
             <button mat-icon-button class="!w-8 !h-8 hover:!bg-white/5"
                     [matTooltip]="'CAMERAS.PING_THIS_CAMERA' | translate"
                     (click)="pingCamera(cam); $event.stopPropagation()">
