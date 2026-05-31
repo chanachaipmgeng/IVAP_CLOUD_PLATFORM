@@ -119,7 +119,10 @@ When touching `/app/cameras`, camera CRUD, or ping/preview:
 - [ ] POST /cameras/{id}/preview-image + volume camera_previews + static /camera-previews/
 - [ ] CameraDialog: is_active toggle, capture/upload snapshot (RTSP + browser via captureFrame)
 - [ ] Auto-ping after list load (canPingCamera skips browser/file)
-- [ ] i18n: ENABLED/DISABLED, STATUS_ONLINE/OFFLINE, PIPELINES_STOPPED_ON_SAVE
+- [ ] Connectivity filter (client-side on current page from ping results)
+- [ ] Pipelines chip / button → `/app/pipelines?camera_id=` (no ROI button on cameras page)
+- [ ] GET /pipelines?camera_id= filter on API + pipeline list banner chip
+- [ ] i18n: ENABLED/DISABLED, STATUS_ONLINE/OFFLINE, PIPELINES_STOPPED_ON_SAVE, PIPELINE_CHIP, GO_TO_PIPELINES
 ```
 
 ## Live stream / browser camera checklist
