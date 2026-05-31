@@ -9,6 +9,18 @@ export interface AIDefaultConfigUpdate {
   ai_default_config?: Record<string, unknown>;
 }
 
+export interface SessionPolicyUpdate {
+  idle_timeout_minutes?: number | null;
+  idle_warning_lead_minutes?: number | null;
+}
+
+export interface SessionPolicyResponse {
+  idle_timeout_minutes: number;
+  idle_warning_lead_minutes: number;
+  access_token_expire_minutes: number;
+  refresh_token_enabled: boolean;
+}
+
 export interface CompanySettingResponse {
   id: string;
   company_id: string;
@@ -17,6 +29,7 @@ export interface CompanySettingResponse {
   notification_enabled: boolean;
   notification_channels: Record<string, unknown> | null;
   ai_default_config: Record<string, unknown> | null;
+  session_policy?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 }

@@ -45,7 +45,7 @@ export const appConfig: ApplicationConfig = {
       echarts: () => import('./core/echarts/register-echarts').then((m) => m.echarts),
     }),
     provideTranslateService({
-      defaultLanguage: 'th',
+      fallbackLang: 'th',
       loader: provideTranslateHttpLoader({ prefix: '/assets/i18n/', suffix: '.json' }),
     }),
   ],

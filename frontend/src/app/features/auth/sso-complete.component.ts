@@ -49,13 +49,14 @@ export class SsoCompleteComponent implements OnInit {
 
   ngOnInit(): void {
     const token = this.route.snapshot.queryParamMap.get('access_token')?.trim();
+    const refresh = this.route.snapshot.queryParamMap.get('refresh_token')?.trim();
     if (!token) {
       this.error.set(this.translate.instant('AUTH.SSO_MISSING_TOKEN'));
       this.toastr.error(this.error()!);
       void this.router.navigate(['/login']);
       return;
     }
-    this.authService.completeSsoLogin(token, true);
+    this.authService.completeSsoLogin(token, true, refresh || null);
     this.toastr.success(
       this.translate.instant('TOAST.LOGIN_SUCCESS'),
       this.translate.instant('TOAST.LOGIN_SUCCESS_TITLE'),

@@ -4,7 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.setting import CompanySetting
-from app.schemas.setting_schema import AIDefaultConfigUpdate, NotificationSettingsUpdate
+from app.schemas.setting_schema import AIDefaultConfigUpdate, NotificationSettingsUpdate, SessionPolicyUpdate
+from app.services.session_policy_service import merge_session_policy_update
 
 
 async def get_settings(db: AsyncSession, company_id: UUID) -> CompanySetting:
@@ -52,6 +53,18 @@ async def update_ai_default_config(
     else:
         merged = {**(settings.ai_default_config or {}), **data.ai_default_config}
         settings.ai_default_config = merged
+    await db.flush()
+    await db.refresh(settings)
+    return settings
+
+
+async def update_session_policy(
+    db: AsyncSession,
+    company_id: UUID,
+    data: SessionPolicyUpdate,
+) -> CompanySetting:
+    settings = await get_settings(db, company_id)
+    settings.session_policy = merge_session_policy_update(settings.session_policy, data)
     await db.flush()
     await db.refresh(settings)
     return settings

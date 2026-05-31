@@ -60,7 +60,7 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
 
 ## Alembic chain hygiene
 
-- The current head is **`029_rbac_backfill`**. New migrations:
+- The current head is **`030_session_policy`**. New migrations:
   - Filename `NNN_<snake_case>.py` (next integer).
   - `down_revision = "<previous_id>"` (the revision string, not filename).
   - Use `use_alter=True` for FKs that close a cycle (precedent:

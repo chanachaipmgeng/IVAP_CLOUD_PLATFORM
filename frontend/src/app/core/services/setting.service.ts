@@ -6,6 +6,7 @@ import {
   AIDefaultConfigUpdate,
   CompanySettingResponse,
   NotificationSettingsUpdate,
+  SessionPolicyUpdate,
   TestNotificationRequest,
   TestNotificationResponse,
 } from '../models';
@@ -25,6 +26,10 @@ export class SettingService {
 
   updateAIConfig(data: AIDefaultConfigUpdate): Observable<CompanySettingResponse> {
     return this.http.put<CompanySettingResponse>(`${this.baseUrl}/ai-config`, data);
+  }
+
+  updateSessionPolicy(data: SessionPolicyUpdate): Observable<CompanySettingResponse> {
+    return this.http.put<CompanySettingResponse>(`${this.baseUrl}/session-policy`, data);
   }
 
   testNotification(body: TestNotificationRequest): Observable<TestNotificationResponse> {
