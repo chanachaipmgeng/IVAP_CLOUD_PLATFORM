@@ -51,6 +51,8 @@ export interface CameraUpdate {
   map_pos_x?: number | null;
   map_pos_y?: number | null;
   force_hls?: boolean;
+  external_id?: string | null;
+  tags?: string[] | Record<string, unknown> | null;
 }
 
 export interface CameraResponse {
@@ -67,6 +69,11 @@ export interface CameraResponse {
   force_hls?: boolean;
   /** Still image for grid card (captured from live preview). */
   preview_image_url?: string | null;
+  last_ping_at?: string | null;
+  connectivity_status?: 'online' | 'offline' | 'unknown' | string;
+  last_ping_latency_ms?: number | null;
+  external_id?: string | null;
+  tags?: string[] | Record<string, unknown> | null;
   /** Running pipelines stopped when stream URL / disable changed (PUT only). */
   pipelines_stopped?: number;
   created_at: string;

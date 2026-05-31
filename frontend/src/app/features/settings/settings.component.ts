@@ -28,6 +28,7 @@ import {
 import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
+import { EnterpriseAdminPanelComponent } from './enterprise-admin-panel.component';
 import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 
 @Component({
@@ -49,6 +50,7 @@ import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard'
     DatePipe,
     TranslateModule,
     WorkerModelReloadPanelComponent,
+    EnterpriseAdminPanelComponent,
   ],
   templateUrl: './settings.component.html',
 })
@@ -66,6 +68,7 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
   canManageApiKeys = signal(false);
   /** superadmin / company_admin — ตรงกับสิทธิ์ API ``/worker/*`` */
   canWorkerReload = signal(false);
+  canManageEnterprise = signal(false);
   /** Which notification test channel is currently running, or null */
   testNotifying = signal<NotificationTestChannel | null>(null);
 
@@ -103,6 +106,7 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
         this.canWorkerReload.set(
           user.role === 'company_admin' || user.role === 'superadmin',
         );
+        this.canManageEnterprise.set(user.role === 'company_admin');
       },
     });
 

@@ -1,10 +1,12 @@
-import { DatePipe, JsonPipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { DatePipe, DecimalPipe, JsonPipe } from '@angular/common';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule } from '@ngx-translate/core';
-import { EventResponse } from '../../core/models';
+import { EventResponse, NotificationDeliveryResponse } from '../../core/models';
+import { EventService } from '../../core/services/event.service';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { TokenService } from '../../core/services/token.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
@@ -23,7 +25,7 @@ import {
 @Component({
   selector: 'app-event-detail-view',
   standalone: true,
-  imports: [DatePipe, JsonPipe, MatIconModule, MatButtonModule, TranslateModule, MediaPlayerComponent],
+  imports: [DatePipe, DecimalPipe, JsonPipe, MatIconModule, MatButtonModule, MatProgressBarModule, TranslateModule, MediaPlayerComponent],
   template: `
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8 lg:items-start">
       <!-- Media column -->
@@ -221,8 +223,54 @@ import {
                 </p>
               </div>
             }
+            @if (event().severity) {
+              <div class="rounded-xl p-3.5 border" style="background: var(--bg-input); border-color: var(--border-color);">
+                <p class="text-[10px] uppercase font-semibold m-0" style="color: var(--text-muted);">{{ 'EVENTS.SEVERITY' | translate }}</p>
+                <p class="text-sm font-semibold mt-1.5 m-0 uppercase" style="color: var(--accent-orange);">{{ event().severity }}</p>
+              </div>
+            }
+            @if (event().dedup_key) {
+              <div class="rounded-xl p-3.5 border" style="background: var(--bg-input); border-color: var(--border-color);">
+                <p class="text-[10px] uppercase font-semibold m-0" style="color: var(--text-muted);">{{ 'EVENTS.DEDUP_KEY' | translate }}</p>
+                <p class="text-xs font-mono mt-1.5 m-0 break-all" style="color: var(--text-secondary);">{{ event().dedup_key }}</p>
+              </div>
+            }
+            @if (event().sla_due_at) {
+              <div class="rounded-xl p-3.5 border col-span-2" style="background: var(--bg-input); border-color: var(--border-color);">
+                <p class="text-[10px] uppercase font-semibold m-0" style="color: var(--text-muted);">{{ 'EVENTS.SLA_DUE' | translate }}</p>
+                <p class="text-sm mt-1.5 m-0" style="color: var(--text-secondary);">{{ event().sla_due_at | date: 'medium' }}</p>
+              </div>
+            }
           </div>
         </div>
+
+        @if (deliveriesLoading() || deliveries().length) {
+          <div class="rounded-2xl border overflow-hidden shadow-md" style="background: var(--section-panel-bg); border-color: var(--border-color);">
+            <div class="flex items-center gap-2 px-4 py-2.5 border-b" style="border-color: var(--border-color); background: var(--section-header-bg);">
+              <mat-icon class="!text-lg" style="color: var(--accent-cyan);">notifications_active</mat-icon>
+              <span class="text-[10px] uppercase font-semibold tracking-wider" style="color: var(--text-muted);">
+                {{ 'EVENTS.NOTIFICATION_DELIVERIES' | translate }}
+              </span>
+            </div>
+            @if (deliveriesLoading()) {
+              <mat-progress-bar mode="indeterminate" />
+            } @else {
+              <ul class="m-0 p-0 list-none divide-y" style="border-color: var(--border-color);">
+                @for (d of deliveries(); track d.id) {
+                  <li class="px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-mono uppercase" style="color: var(--accent-cyan);">{{ d.channel }}</span>
+                    <span [style.color]="d.status === 'success' ? 'var(--accent-green)' : d.status === 'failed' ? 'var(--accent-red)' : 'var(--text-muted)'">
+                      {{ d.status }}
+                      @if (d.latency_ms != null) {
+                        <span class="ml-1" style="color: var(--text-muted);">({{ d.latency_ms | number:'1.0-0' }} ms)</span>
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
 
         @if (event().payload) {
           <div
@@ -249,18 +297,33 @@ import {
     </div>
   `,
 })
-export class EventDetailViewComponent {
+export class EventDetailViewComponent implements OnInit {
   readonly clipStreamKinds = [MediaStreamKind.Html5EventClip];
   readonly snapshotStreamKinds = [MediaStreamKind.EventSnapshot];
 
   private dialog = inject(MatDialog);
   private tokenService = inject(TokenService);
+  private eventService = inject(EventService);
 
   event = input.required<EventResponse>();
+  deliveries = signal<NotificationDeliveryResponse[]>([]);
+  deliveriesLoading = signal(false);
 
   snapshotResolved = computed(() => resolveApiMediaUrl(this.event().snapshot_url));
   clipResolved = computed(() => resolveApiMediaUrl(this.event().clip_url));
   faceSummaryLine = computed(() => faceMatchesSummary(this.event().payload));
+
+  ngOnInit(): void {
+    this.deliveriesLoading.set(true);
+    const cid = this.tokenService.getCompanyId() ?? undefined;
+    this.eventService.listNotificationDeliveries(this.event().id, cid).subscribe({
+      next: (rows) => {
+        this.deliveries.set(rows);
+        this.deliveriesLoading.set(false);
+      },
+      error: () => this.deliveriesLoading.set(false),
+    });
+  }
 
   private canManageFaceEnrollment = computed(() => {
     const r = this.tokenService.getRole();

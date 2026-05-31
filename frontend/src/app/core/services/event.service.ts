@@ -10,6 +10,7 @@ import {
   EventListResponse,
   EventResponse,
   FaceEventFilter,
+  NotificationDeliveryResponse,
 } from '../models';
 import { buildEventFilterParams, buildFaceEventFilterParams } from '../utils/http-params';
 
@@ -56,5 +57,18 @@ export class EventService {
   /** Delete events by id list and/or filter range (includes snapshot/clip files). */
   bulkDelete(body: BulkDeleteEventsRequest): Observable<BulkDeleteEventsResponse> {
     return this.http.post<BulkDeleteEventsResponse>(`${this.baseUrl}/bulk-delete`, body);
+  }
+
+  listNotificationDeliveries(
+    eventId: string,
+    companyId?: string,
+    limit = 50,
+  ): Observable<NotificationDeliveryResponse[]> {
+    let params = new HttpParams().set('limit', String(limit));
+    if (companyId) params = params.set('company_id', companyId);
+    return this.http.get<NotificationDeliveryResponse[]>(
+      `${this.baseUrl}/${eventId}/notification-deliveries`,
+      { params },
+    );
   }
 }

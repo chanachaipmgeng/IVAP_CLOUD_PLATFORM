@@ -3,7 +3,7 @@ import { HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
-import { CameraCreate, CameraResponse, CameraUpdate } from '../models';
+import { CameraCreate, CameraResponse, CameraUpdate, StreamCredentialStatus, StreamCredentialUpsert } from '../models';
 import { buildCompanyParams } from '../utils/http-params';
 import { BaseCrudService } from './base-crud.service';
 
@@ -139,10 +139,39 @@ export class CameraService extends BaseCrudService<CameraResponse, CameraCreate,
     );
   }
 
-  /** TCP connectivity check สำหรับ RTSP stream URL (timeout 3s บน backend) */
+  /** Stream reachability — persists connectivity on the camera row. */
   ping(cameraId: string, companyId?: string): Observable<CameraPingResult> {
     const params = buildCompanyParams(companyId);
     return this.http.get<CameraPingResult>(`${this.baseUrl}${this.endpoint}/${cameraId}/ping`, { params });
+  }
+
+  getStreamCredentialStatus(cameraId: string, companyId?: string): Observable<StreamCredentialStatus> {
+    const params = buildCompanyParams(companyId);
+    return this.http.get<StreamCredentialStatus>(
+      `${this.baseUrl}${this.endpoint}/${cameraId}/stream-credentials`,
+      { params },
+    );
+  }
+
+  upsertStreamCredentials(
+    cameraId: string,
+    body: StreamCredentialUpsert,
+    companyId?: string,
+  ): Observable<StreamCredentialStatus> {
+    const params = buildCompanyParams(companyId);
+    return this.http.put<StreamCredentialStatus>(
+      `${this.baseUrl}${this.endpoint}/${cameraId}/stream-credentials`,
+      body,
+      { params },
+    );
+  }
+
+  deleteStreamCredentials(cameraId: string, companyId?: string): Observable<void> {
+    const params = buildCompanyParams(companyId);
+    return this.http.delete<void>(
+      `${this.baseUrl}${this.endpoint}/${cameraId}/stream-credentials`,
+      { params },
+    );
   }
 }
 

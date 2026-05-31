@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -20,6 +20,9 @@ import { LocationService } from '../../core/services/location.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, LocationResponse } from '../../core/models';
 import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+import { AuthService } from '../../core/services/auth.service';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.directive';
 
 @Component({
@@ -117,6 +120,50 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
 
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Description</label>
         <mat-form-field appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'CAMERAS.EXTERNAL_ID' | translate }}</mat-label>
+          <input matInput formControlName="external_id" [placeholder]="'CAMERAS.EXTERNAL_ID_HINT' | translate" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'CAMERAS.TAGS' | translate }}</mat-label>
+          <input matInput formControlName="tags_text" [placeholder]="'CAMERAS.TAGS_HINT' | translate" />
+        </mat-form-field>
+
+        @if (data && canManageStreamCredentials() && supportsStreamCredentials()) {
+          <div class="rounded-lg border p-4 space-y-3" style="border-color: var(--border-color);">
+            <p class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+              {{ 'CAMERAS.STREAM_CREDENTIALS_TITLE' | translate }}
+            </p>
+            <p class="text-[11px] m-0" style="color: var(--text-muted);">{{ 'CAMERAS.STREAM_CREDENTIALS_HINT' | translate }}</p>
+            @if (credStatus()?.configured) {
+              <p class="text-xs m-0" style="color: var(--accent-green);">
+                {{ 'CAMERAS.STREAM_CREDENTIALS_CONFIGURED' | translate: { hint: credStatus()?.username_hint || '—' } }}
+              </p>
+            }
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'CAMERAS.STREAM_CRED_USERNAME' | translate }}</mat-label>
+                <input matInput formControlName="cred_username" autocomplete="off" />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'CAMERAS.STREAM_CRED_PASSWORD' | translate }}</mat-label>
+                <input matInput type="password" formControlName="cred_password" autocomplete="new-password" />
+              </mat-form-field>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button mat-stroked-button type="button" class="!rounded-lg" (click)="saveStreamCredentials()" [disabled]="credSaving()">
+                {{ 'CAMERAS.STREAM_CRED_SAVE' | translate }}
+              </button>
+              @if (credStatus()?.configured) {
+                <button mat-button type="button" class="!rounded-lg" style="color: var(--accent-red);" (click)="removeStreamCredentials()" [disabled]="credSaving()">
+                  {{ 'CAMERAS.STREAM_CRED_REMOVE' | translate }}
+                </button>
+              }
+            </div>
+          </div>
+        }
 
         <mat-slide-toggle formControlName="is_active" color="primary" class="mb-1">
           {{ 'CAMERAS.ENABLE_CAMERA' | translate }}
@@ -243,8 +290,13 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
   private tokenService = inject(TokenService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  private authService = inject(AuthService);
+  private dialog = inject(MatDialog);
   data: CameraResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
+  credSaving = signal(false);
+  credStatus = signal<{ configured: boolean; username_hint?: string | null } | null>(null);
+  canManageStreamCredentials = signal(false);
   uploadingVod = signal(false);
   capturingSnapshot = signal(false);
   locations = signal<LocationResponse[]>([]);
@@ -270,9 +322,23 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     map_pos_y: [this.data?.map_pos_y ?? null],
     force_hls: [this.data?.force_hls ?? false],
     is_active: [this.data?.is_active ?? true],
+    external_id: [this.data?.external_id ?? ''],
+    tags_text: [this.formatTagsForInput(this.data?.tags)],
+    cred_username: [''],
+    cred_password: [''],
   });
 
   ngOnInit(): void {
+    this.authService.getMe().subscribe({
+      next: (user) => {
+        this.canManageStreamCredentials.set(
+          user.role === 'company_admin' || user.role === 'superadmin',
+        );
+      },
+    });
+    if (this.data?.id) {
+      this.loadStreamCredentialStatus();
+    }
     this.locationService.list().subscribe({
       next: (locs: LocationResponse[]) => this.locations.set(locs),
     });
@@ -505,6 +571,89 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     return this.data?.company_id ?? this.tokenService.getCompanyId() ?? undefined;
   }
 
+  supportsStreamCredentials(): boolean {
+    const p = (this.form.getRawValue().protocol || '').toLowerCase();
+    return ['rtsp', 'rtmp', 'http', 'gb28181'].includes(p);
+  }
+
+  private formatTagsForInput(tags: CameraResponse['tags']): string {
+    if (!tags) return '';
+    if (Array.isArray(tags)) return tags.map(String).join(', ');
+    if (typeof tags === 'object') return Object.keys(tags).join(', ');
+    return String(tags);
+  }
+
+  private parseTagsInput(raw: string): string[] | null {
+    const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    return parts.length ? parts : null;
+  }
+
+  loadStreamCredentialStatus(): void {
+    if (!this.data?.id) return;
+    this.cameraService.getStreamCredentialStatus(this.data.id, this.companyIdForPreview()).subscribe({
+      next: (st) => this.credStatus.set(st),
+    });
+  }
+
+  saveStreamCredentials(): void {
+    if (!this.data?.id) return;
+    const v = this.form.getRawValue();
+    if (!v.cred_username?.trim() && !v.cred_password?.trim()) {
+      this.toastr.warning(this.translate.instant('CAMERAS.STREAM_CRED_REQUIRED'));
+      return;
+    }
+    this.credSaving.set(true);
+    this.cameraService
+      .upsertStreamCredentials(
+        this.data.id,
+        { username: v.cred_username || null, password: v.cred_password || null },
+        this.companyIdForPreview(),
+      )
+      .subscribe({
+        next: (st) => {
+          this.credStatus.set(st);
+          this.credSaving.set(false);
+          this.form.patchValue({ cred_password: '' });
+          this.toastr.success(this.translate.instant('CAMERAS.STREAM_CRED_SAVED'));
+        },
+        error: (err) => {
+          this.credSaving.set(false);
+          this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'));
+        },
+      });
+  }
+
+  removeStreamCredentials(): void {
+    if (!this.data?.id) return;
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        ...APP_DIALOG_DEFAULTS,
+        data: {
+          title: this.translate.instant('CAMERAS.STREAM_CRED_REMOVE'),
+          message: this.translate.instant('CAMERAS.STREAM_CRED_REMOVE_CONFIRM'),
+          confirmText: this.translate.instant('COMMON.DELETE'),
+          color: 'warn',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.credSaving.set(true);
+        this.cameraService.deleteStreamCredentials(this.data!.id, this.companyIdForPreview()).subscribe({
+          next: () => {
+            this.credStatus.set({ configured: false });
+            this.credSaving.set(false);
+            this.form.patchValue({ cred_username: '', cred_password: '' });
+            this.toastr.success(this.translate.instant('CAMERAS.STREAM_CRED_REMOVED'));
+          },
+          error: (err) => {
+            this.credSaving.set(false);
+            this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'));
+          },
+        });
+      });
+  }
+
   save(): void {
     if (this.form.invalid) return;
     this.saving.set(true);
@@ -527,6 +676,8 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
           map_pos_y: mapY !== undefined && !Number.isNaN(mapY) ? mapY : null,
           force_hls: raw.force_hls,
           is_active: raw.is_active,
+          external_id: raw.external_id?.trim() || null,
+          tags: this.parseTagsInput(raw.tags_text ?? ''),
         })
       : this.cameraService.create({
           name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
