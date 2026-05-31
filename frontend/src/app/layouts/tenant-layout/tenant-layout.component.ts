@@ -113,7 +113,7 @@ export class TenantLayoutComponent implements OnInit {
       items: [
         { path: '/app/locations', icon: 'location_on', labelKey: 'NAV.LOCATIONS' },
         { path: '/app/cameras', icon: 'videocam', labelKey: 'NAV.CAMERAS' },
-        { path: '/app/cameras/health', icon: 'monitor_heart', labelKey: 'NOC / Health' },
+        { path: '/app/cameras/health', icon: 'monitor_heart', labelKey: 'NAV.CAMERA_HEALTH' },
         { path: '/app/pipelines', icon: 'account_tree', labelKey: 'NAV.PIPELINES' },
       ],
     },
@@ -131,7 +131,7 @@ export class TenantLayoutComponent implements OnInit {
       items: [
         { path: '/app/ai-models', icon: 'model_training', labelKey: 'NAV.AI_MODELS' },
         { path: '/app/algorithms', icon: 'psychology', labelKey: 'NAV.ALGORITHMS' },
-        { path: '/app/ai-studio/drift-alerts', icon: 'trending_down', labelKey: 'Drift Alerts', nested: true },
+        { path: '/app/ai-studio/drift-alerts', icon: 'trending_down', labelKey: 'NAV.DRIFT_ALERTS', nested: true },
         { path: '/app/ai-studio/playground', icon: 'science', labelKey: 'NAV.AI_STUDIO_PLAYGROUND', nested: true },
         { path: '/app/ai-studio/datasets', icon: 'folder_open', labelKey: 'NAV.AI_STUDIO_DATASETS', nested: true },
         { path: '/app/ai-studio/training', icon: 'model_training', labelKey: 'NAV.AI_STUDIO_TRAINING', nested: true },

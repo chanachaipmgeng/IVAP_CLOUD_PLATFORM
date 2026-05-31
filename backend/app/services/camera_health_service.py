@@ -164,4 +164,14 @@ async def get_camera_health_heatmap(
                 "frame_count": row.frame_count,
                 "event_count": row.event_count,
             }
+    if by_cam:
+        from app.models.vision import Camera
+
+        cam_ids = list(by_cam.keys())
+        name_rows = await db.execute(
+            select(Camera.id, Camera.name).where(Camera.id.in_(cam_ids))
+        )
+        names = {r[0]: r[1] for r in name_rows.all()}
+        for cam_id, payload in by_cam.items():
+            payload["name"] = names.get(cam_id)
     return sorted(by_cam.values(), key=lambda x: x["camera_id"])

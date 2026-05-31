@@ -103,8 +103,8 @@ Cameras chip → /app/pipelines?camera_id=
 
 List features (PipelineListComponent):
   summary stat chips (click filter) | table/grid | bulk select + select-all-matching (500 cap)
-  POST bulk-* (100/chunk) | duplicate → edit dialog | export CSV (500 cap)
-  crop_free → PipelineDialog focusRoi | mat-menu ⋮ actions
+  POST bulk-* (100/chunk) | duplicate → edit dialog | export CSV + Excel (500 cap)
+  SavedViewsBar page_key=pipelines | crop_free → PipelineDialog focusRoi | mat-menu ⋮ actions
 
 ROI backdrop chain (PipelineDialogComponent step 3):
   1. cameras.preview_image_url (auto)
@@ -121,11 +121,39 @@ API (pipelines.py):
 Frontend helpers:
   pipeline-config-ui.ts | pipeline-grid-live-thumb.component.ts
   PipelineService.listPaged | bulkStart/Stop/Delete | duplicate
-  ExportService.exportToCsv
+  ExportService.exportToCsv | exportToExcel
+  SavedViewsBarComponent (page_key pipelines | cameras)
 
-Tests: backend/tests/test_pipelines.py, test_pipelines_bulk.py
+Tests: backend/tests/test_pipelines.py, test_pipelines_bulk.py, test_enterprise_rbac_auth.py
 Docs (TH): docs/ไปป์ไลน์-UX-และ-ROI.md
 Rules: .cursor/rules/angular-frontend.mdc § Pipelines page
+```
+
+## Settings enterprise panels
+
+```
+Settings → Data Exports (canManageEnterprise + settings:read)
+  app-data-exports-panel → GET/POST /enterprise/export-jobs
+  i18n DATA_EXPORTS.* + SETTINGS.DATA_EXPORTS_TAB
+
+Settings → Delivery Logs
+  app-notification-logs-panel → GET /enterprise/notification-deliveries
+  i18n NOTIFICATION_LOGS.* + SETTINGS.DELIVERY_LOGS_TAB
+  channels: line|webhook|email|telegram|discord · status: success|failed|skipped
+
+Settings → Enterprise (RBAC)
+  app-enterprise-admin-panel → /enterprise/rbac/*
+```
+
+## Media retention (worker)
+
+```
+worker/retention_policy.py — loop every 6h when DATA_RETENTION_DAYS > 0
+Per tenant: delete events/recordings rows; strip snapshot/clip URLs + files
+Orphan sweep: SNAPSHOTS_DIR, CLIPS_DIR, PLAYGROUND_DIR, EXPORTS_DIR
+Orphan-only: CAMERA_STREAMS_DIR/{company_id}/, FLOOR_PLAN_DIR
+Policy keys: company_settings.retention_policy JSON (see enterprise-schema-migration P1)
+Tests: backend/tests/test_retention_policy.py
 ```
 
 ## Related skills in this repo

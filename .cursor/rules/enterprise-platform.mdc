@@ -79,11 +79,14 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
   **`PUT /enterprise/rbac/users/{id}/assignment`**. System role codes are
   reserved — cannot edit/delete.
 - Frontend: **`RbacService`** (`GET /enterprise/rbac/me`), **`permissionGuard`**,
-  nav/settings gated by permissions. User lists show
-  **`assigned_role_name`** (enriched in `user_service.enrich_user_responses`).
+  nav/settings gated by permissions. JWT carries **`assigned_role_code`** +
+  **`permissions[]`** at login — **`RbacService.hasPermission()`** may use JWT
+  snapshot before `/rbac/me` refresh. User lists show **`assigned_role_name`**
+  (enriched in `user_service.enrich_user_responses`).
 - After deploy / new company: run **`python -m scripts.backfill_rbac`** (also in
   API Docker entrypoint).
-- Tests: `test_enterprise_rbac_auth.py`, `test_users.py`
+- Tests: `test_enterprise_rbac_auth.py` (JWT claims, saved-view page_key RBAC),
+  `test_retention_policy.py`, `test_users.py`
   (`test_list_users_includes_assigned_role`).
 
 ## Backend defaults

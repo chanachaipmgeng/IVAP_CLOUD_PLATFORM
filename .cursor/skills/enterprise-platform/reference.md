@@ -96,12 +96,16 @@ chars** (`alembic_version.version_num`). `alembic heads` should report a single 
 | RBAC / SSO / exports / saved views / worker nodes | migration `028`, `/enterprise/*` |
 | RBAC data backfill | migration `029`, `scripts/backfill_rbac.py` |
 | Permission guards + custom roles (no new migration) | `rbac_service.py`, `require_permission`, Phases 6–10 in `docs/enterprise-schema-migration.md` |
+| JWT `permissions[]` + saved-view page_key RBAC | `user_service.authenticate_user`, `enterprise.py` saved-views guards |
+| Media retention worker (P1 policy keys) | `worker/retention_policy.py`, `test_retention_policy.py` |
+| Settings Data Exports / Delivery Logs UI | `data-exports-panel`, `notification-logs-panel`, i18n `DATA_EXPORTS` / `NOTIFICATION_LOGS` |
+| NOC UI | `/app/camera-health` (`camera-health.component`), `/app/ai-studio/drift-alerts` |
 
 ## Test surface
 
 `backend/tests/test_enterprise_phases.py` covers the safe-default behavior
 of every feature flag — keep new flags / migrations covered there.
 
-RBAC-specific: `test_enterprise_rbac_auth.py`, `test_users.py`
-(`test_list_users_includes_assigned_role`), enterprise quota/P3–P5 suites in
-migration doc checklist.
+RBAC-specific: `test_enterprise_rbac_auth.py`, `test_retention_policy.py`,
+`test_users.py` (`test_list_users_includes_assigned_role`), enterprise quota/P3–P5
+suites in migration doc checklist.

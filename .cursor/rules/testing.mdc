@@ -44,6 +44,7 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **กล้อง / Superadmin:** `test_cameras.py` (รวม `stream-upload`, **`preview-image`**, **`pipelines_stopped`** on URL change, **`GET /cameras`** คาดหวัง **`CameraListResponse`** — `items` + `total`), **`test_stream_ping.py`** (RTSP DESCRIBE mock), `test_superadmin.py` (`/superadmin/observability`, **`GET /superadmin/users`**, **`GET /superadmin/companies/{id}/usage`**)
 - **Settings / แจ้งเตือน:** `test_settings.py` (merge `notification_channels`, **`POST /settings/test-notification`**), `test_notification_service.py`
 - **Pipeline / โมเดล:** `test_pipelines.py` (รวม **`GET /pipelines/{id}/health`**), `test_ai_model_stats.py`
+- **Enterprise / RBAC:** `test_enterprise_rbac_auth.py` (JWT `permissions[]`, saved-view `page_key`), `test_retention_policy.py`, `test_enterprise_quotas.py`, `test_enterprise_p3_p5.py`
 - **Enterprise Phases (P1–P6):** `test_enterprise_phases.py` — 13 tests ไม่ต้องใช้ DB ฟิกซ์เจอร์:
   - **Phase 1**: spatial heatmap Redis cache (hit + miss), `FaceRecognizer.predict_batch()` returns `list[list]`
   - **Phase 2**: `events_partition_maintenance._ensure_monthly_partitions()` short-circuit เมื่อไม่ใช่ partitioned table; `heatmap_mv_refresh._refresh_once()` short-circuit เมื่อ MV ยังไม่มี
@@ -62,4 +63,4 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **`get_settings.cache_clear()`** — หลัง `monkeypatch.setenv("MODELS_DIR", ...)` ในเทส training resume
 - **`MODELS_DIR`** — CI ตั้ง env; local dev ใช้ pytest temp dir จาก conftest
 
-ชุด pytest ปัจจุบันรวม **290** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).
+ชุด pytest ปัจจุบันรวม **332** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).
