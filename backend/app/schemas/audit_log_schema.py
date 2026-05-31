@@ -17,6 +17,9 @@ class AuditLogResponse(BaseModel):
     detail: dict[str, Any] | None
     ip_address: str | None
     user_agent: str | None
+    request_id: str | None = None
+    before_state: dict[str, Any] | None = None
+    after_state: dict[str, Any] | None = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

@@ -38,11 +38,25 @@ class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     map_pos_y: Mapped[float | None] = mapped_column(Float, nullable=True)
     force_hls: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="false")
     preview_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_ping_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    connectivity_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="unknown", server_default="unknown"
+    )
+    last_ping_latency_ms: Mapped[int | None] = mapped_column(nullable=True)
+    external_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    tags: Mapped[dict | list | None] = mapped_column(JSONB, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="cameras")  # noqa: F821
     location: Mapped["Location | None"] = relationship(back_populates="cameras")  # noqa: F821
     pipelines: Mapped[list["Pipeline"]] = relationship(
         back_populates="camera", cascade="all, delete-orphan"
+    )
+    stream_credential: Mapped["StreamCredential | None"] = relationship(  # noqa: F821
+        back_populates="camera",
+        cascade="all, delete-orphan",
+        uselist=False,
     )
 
 

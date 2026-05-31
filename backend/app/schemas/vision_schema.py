@@ -121,6 +121,8 @@ class CameraUpdate(BaseModel):
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
     force_hls: bool | None = None
+    external_id: str | None = Field(default=None, max_length=128)
+    tags: list[Any] | dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _validate_browser_stream_url(self) -> Self:
@@ -175,6 +177,11 @@ class CameraResponse(BaseModel):
     map_pos_y: float | None = None
     force_hls: bool = False
     preview_image_url: str | None = None
+    last_ping_at: datetime | None = None
+    connectivity_status: str = "unknown"
+    last_ping_latency_ms: int | None = None
+    external_id: str | None = None
+    tags: list[Any] | dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
     pipelines_stopped: int = Field(

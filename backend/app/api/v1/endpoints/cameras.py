@@ -27,7 +27,12 @@ from app.schemas.vision_schema import (
     RecordingChunk,
     RecordingListResponse,
 )
+from app.schemas.enterprise_governance_schema import (
+    StreamCredentialStatusResponse,
+    StreamCredentialUpsert,
+)
 from app.services import camera_preview_service, camera_service
+from app.services import camera_connectivity_service, stream_credential_service
 
 router = APIRouter(prefix="/cameras", tags=["Cameras"])
 
@@ -194,11 +199,59 @@ async def ping_camera(
     camera = await camera_service.get_camera(
         db, camera_id, _resolve(current_user, company_id)
     )
-    return await check_stream_reachability(
+    result = await check_stream_reachability(
         camera.stream_url or "",
         protocol=camera.protocol or "rtsp",
         timeout=4.0,
     )
+    await camera_connectivity_service.persist_ping_result(db, camera, result)
+    await db.commit()
+    return result
+
+
+@router.get("/{camera_id}/stream-credentials", response_model=StreamCredentialStatusResponse)
+async def get_stream_credentials_status(
+    camera_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _resolve(current_user, company_id)
+    await camera_service.get_camera(db, camera_id, cid)
+    return await stream_credential_service.get_credential_status(db, camera_id, cid)
+
+
+@router.put("/{camera_id}/stream-credentials", response_model=StreamCredentialStatusResponse)
+async def upsert_stream_credentials(
+    camera_id: UUID,
+    data: StreamCredentialUpsert,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _resolve(current_user, company_id)
+    camera = await camera_service.get_camera(db, camera_id, cid)
+    await stream_credential_service.upsert_stream_credentials(
+        db,
+        camera,
+        username=data.username,
+        password=data.password,
+    )
+    await db.commit()
+    return await stream_credential_service.get_credential_status(db, camera_id, cid)
+
+
+@router.delete("/{camera_id}/stream-credentials", status_code=204)
+async def delete_stream_credentials(
+    camera_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _resolve(current_user, company_id)
+    await camera_service.get_camera(db, camera_id, cid)
+    await stream_credential_service.delete_stream_credentials(db, camera_id, cid)
+    await db.commit()
 
 
 @router.post("/{camera_id}/stream-upload", response_model=CameraResponse)

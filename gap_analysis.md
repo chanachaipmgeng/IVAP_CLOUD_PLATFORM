@@ -14,8 +14,8 @@
 | **ไปป์ไลน์** | list `summary`, bulk/duplicate/export CSV, ROI ใน dialog เท่านั้น, grid live thumb (4/หน้า) — [docs/ไปป์ไลน์-UX-และ-ROI.md](docs/ไปป์ไลน์-UX-และ-ROI.md) |
 | **Live** | worker publish วิดีโอก่อน AI, `stream_meta` + client overlay (`bbox_overlay` **บังคับ ON** ไม่มี toggle UI), sibling pipeline banner |
 | **Enterprise** | partition events, heatmap MV, optional Triton/Kafka/ClickHouse/MediaMTX, model versioning + rollback |
-| **DB** | Alembic head **`025_enterprise_pipeline_ops`** (024 quotas, 025 pipeline ops) |
-| **Tests** | **284** pytest (SQLite in-memory); `backend/pyproject.toml` + `ruff check app/` จาก **`backend/`** |
+| **DB** | Alembic head **`028_enterprise_governance`** (024–028 enterprise phases) |
+| **Tests** | **290** pytest (SQLite in-memory); `backend/pyproject.toml` + `ruff check app/` จาก **`backend/`** |
 
 ---
 

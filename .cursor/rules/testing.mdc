@@ -62,4 +62,4 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **`get_settings.cache_clear()`** — หลัง `monkeypatch.setenv("MODELS_DIR", ...)` ในเทส training resume
 - **`MODELS_DIR`** — CI ตั้ง env; local dev ใช้ pytest temp dir จาก conftest
 
-ชุด pytest ปัจจุบันรวม **284** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).
+ชุด pytest ปัจจุบันรวม **290** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).
