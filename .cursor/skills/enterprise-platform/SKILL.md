@@ -137,10 +137,28 @@ data: { imageUrl, label, suggestedAnnotations } })`. The dialog calls
    `assigned_role_code` / `assigned_role_name`.
 6. **Frontend** — `RbacService.hasPermission()`, `permissionGuard`, Settings →
    Enterprise panel + `RbacRoleDialogComponent`; Users dialog calls
-   `EnterpriseService.assignUserRole`.
-7. **Tests** — `test_enterprise_rbac_auth.py`, `test_users.py`; flag default in
+   `EnterpriseService.assignUserRole`. Login JWT includes **`permissions[]`** —
+   `TokenService.getPermissions()` for fast UI gating before `/rbac/me` refresh.
+7. **Tests** — `test_enterprise_rbac_auth.py` (JWT + saved-view page_key),
+   `test_retention_policy.py`, `test_users.py`; flag default in
    `test_enterprise_phases.py` (`rbac_auth`).
 8. **Docs** — update `docs/enterprise-schema-migration.md` (Phases 6–10).
+
+### Saved views (governance)
+
+- **`page_key`**: `events` | `pipelines` | `cameras` (required on list; validated on create).
+- **Read**: `{page_key}:read` via `_require_saved_view_read` in `enterprise.py`.
+- **Shared write**: `{page_key}:write` (not hard-coded `events:write`).
+- **Frontend**: `SavedViewsBarComponent` on pipelines + cameras lists; i18n `SAVED_VIEWS.*`.
+
+### Media retention (worker)
+
+- **`worker/retention_policy.py`**: per-tenant `retention_policy` keys —
+  `events_days`, `recordings_days`, `snapshots_days`, `clips_days`,
+  `playground_days`, `exports_days`, `camera_streams_days`, `floor_plans_days`.
+- Orphan sweeps respect DB references (`events`, `cameras.stream_url`,
+  `locations.map_image_url`, `data_export_jobs.file_path`).
+- Tests: `backend/tests/test_retention_policy.py`.
 
 ## Anti-patterns
 

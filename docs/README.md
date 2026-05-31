@@ -2,7 +2,7 @@
 
 เอกสารชุดนี้ออกแบบให้**ครอบคลุม**การทำงานของระบบตั้งแต่สถาปัตยกรรม การติดตั้ง การใช้งาน อ้างอิง API/หน้า UI ฐานข้อมูล Redis ความปลอดภัย และแก้ปัญหา
 
-**อัปเดตล่าสุด:** พ.ค. 2569 (RBAC Phases 6–10, custom roles, Alembic **029**, pytest 290+)
+**อัปเดตล่าสุด:** พ.ค. 2569 (RBAC JWT `permissions[]`, media retention worker, Settings enterprise panels i18n, Alembic **029**, pytest **332**)
 
 ---
 
@@ -26,7 +26,7 @@
 |--------|------------------|
 | [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) | REST + WS ทุกกลุ่ม (pipelines bulk/duplicate/summary, cameras ping/preview-image, training resume) |
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | snapshot grid, ping, `pipelines_stopped`, browser / RTSP / HLS |
-| [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | **`/app/pipelines`** — summary, bulk, duplicate, export CSV, ROI canvas |
+| [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | **`/app/pipelines`** — summary, bulk, duplicate, export CSV **+ Excel**, ROI canvas, saved views |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, nginx, component map |
 | [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 029**, Alembic head **`029_rbac_backfill`** |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, feature flags, Redis keys, volumes |
@@ -40,7 +40,7 @@
 
 | เอกสาร | ใช้เมื่อ |
 |--------|----------|
-| [enterprise-schema-migration.md](./enterprise-schema-migration.md) | **แผน migration Enterprise P1–P5b** + **Auth/RBAC Phases 6–10** (permission guards, custom roles, user list) |
+| [enterprise-schema-migration.md](./enterprise-schema-migration.md) | **แผน migration Enterprise P1–P5b** + **Auth/RBAC Phases 6–10b** (JWT permissions, saved views, retention, Settings UI) |
 | [gap_analysis.md](../gap_analysis.md) | **สรุปสั้น** ฟีเจอร์ที่ทำแล้ว / backlog (แทน audit เก่าที่ถอดแล้ว) |
 
 ---
@@ -50,7 +50,7 @@
 - [README.md](../README.md) — Quick start (EN)
 - [AGENTS.md](../AGENTS.md) — คำสั่ง dev, pytest, ruff
 - `.cursor/rules/` — มาตรฐานโค้ด (อัปเดต sync กับโค้ด):
-  - **`project-overview.mdc`** — สถาปัตยกรรม + **279 pytest**
+  - **`project-overview.mdc`** — สถาปัตยกรรม + **332 pytest**
   - **`angular-frontend.mdc`** — กล้อง / pipelines / live (overlay บังคับ ON)
   - **`testing.mdc`** — SQLite fixtures, `uuid_generate_v4` stub, `audit_logs` ใน metadata
   - **`python-backend.mdc`**, **`api-endpoints.mdc`**, **`ai-worker.mdc`**, **`enterprise-platform.mdc`**

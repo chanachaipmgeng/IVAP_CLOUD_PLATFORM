@@ -9,8 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
 from app.models.event import Event
-from app.models.tenant import Company
-from app.models.vision import VideoRecording
+from app.models.governance import DataExportJob
+from app.models.tenant import Company, Location
+from app.models.vision import Camera, VideoRecording
 from app.services.company_quota_service import get_effective_retention_days
 from app.utils.event_media import clip_disk_path, remove_media_file, snapshot_disk_path
 from app.utils.runtime_paths import resolve_writable_dir
@@ -73,6 +74,51 @@ async def _collect_referenced_media(session: AsyncSession) -> tuple[set[str], se
     return snapshots, clips
 
 
+def _purge_orphan_camera_streams(streams_dir: str, referenced: set[str], cutoff: datetime) -> int:
+    """Orphan sweep under ``CAMERA_STREAMS_DIR/{company_id}/`` (VOD uploads)."""
+    if not os.path.isdir(streams_dir):
+        return 0
+    deleted = 0
+    cutoff_ts = cutoff.timestamp()
+    for company_name in os.listdir(streams_dir):
+        company_path = os.path.join(streams_dir, company_name)
+        if not os.path.isdir(company_path):
+            continue
+        for name in os.listdir(company_path):
+            rel = f"{company_name}/{name}".replace("\\", "/")
+            if rel in referenced:
+                continue
+            path = os.path.join(company_path, name)
+            if not os.path.isfile(path):
+                continue
+            try:
+                if os.path.getmtime(path) < cutoff_ts:
+                    os.remove(path)
+                    deleted += 1
+            except OSError as e:
+                logger.error("Failed to delete orphan camera stream %s: %s", path, e)
+    return deleted
+
+
+def _camera_stream_rel_path(stream_url: str | None, streams_dir: str) -> str | None:
+    if not stream_url:
+        return None
+    norm_url = stream_url.replace("\\", "/")
+    norm_base = streams_dir.replace("\\", "/").rstrip("/")
+    if norm_url.startswith(norm_base + "/"):
+        return norm_url[len(norm_base) + 1 :]
+    return None
+
+
+def _floor_plan_filename(map_image_url: str | None) -> str | None:
+    if not map_image_url or not map_image_url.startswith("/floor-plans/"):
+        return None
+    name = map_image_url[len("/floor-plans/") :]
+    if "/" in name or "\\" in name or ".." in name:
+        return None
+    return name
+
+
 def _purge_orphan_dir(directory: str, referenced: set[str], cutoff: datetime) -> int:
     if not os.path.isdir(directory):
         return 0
@@ -93,9 +139,139 @@ def _purge_orphan_dir(directory: str, referenced: set[str], cutoff: datetime) ->
     return deleted
 
 
+def _export_disk_path(file_path: str | None) -> str | None:
+    if not file_path or not file_path.startswith("/exports/"):
+        return None
+    rel = file_path[len("/exports/") :]
+    if ".." in rel or rel.startswith("/") or "\\" in rel:
+        return None
+    base = resolve_writable_dir("EXPORTS_DIR")
+    return os.path.join(base, rel.replace("/", os.sep))
+
+
+def _export_rel_path(file_path: str | None) -> str | None:
+    if not file_path or not file_path.startswith("/exports/"):
+        return None
+    rel = file_path[len("/exports/") :].replace("\\", "/")
+    if ".." in rel or rel.startswith("/"):
+        return None
+    return rel
+
+
+def _purge_orphan_exports(exports_dir: str, referenced: set[str], cutoff: datetime) -> int:
+    if not os.path.isdir(exports_dir):
+        return 0
+    deleted = 0
+    cutoff_ts = cutoff.timestamp()
+    for company_name in os.listdir(exports_dir):
+        company_path = os.path.join(exports_dir, company_name)
+        if not os.path.isdir(company_path):
+            continue
+        for name in os.listdir(company_path):
+            rel = f"{company_name}/{name}".replace("\\", "/")
+            if rel in referenced:
+                continue
+            path = os.path.join(company_path, name)
+            if not os.path.isfile(path):
+                continue
+            try:
+                if os.path.getmtime(path) < cutoff_ts:
+                    os.remove(path)
+                    deleted += 1
+            except OSError as e:
+                logger.error("Failed to delete orphan export %s: %s", path, e)
+    return deleted
+
+
+def _purge_playground_tree(playground_dir: str, cutoff: datetime) -> int:
+    """Remove stale pending inputs and annotated JPEGs under PLAYGROUND_DIR."""
+    if not os.path.isdir(playground_dir):
+        return 0
+    deleted = 0
+    cutoff_ts = cutoff.timestamp()
+    for root, _dirs, files in os.walk(playground_dir):
+        for name in files:
+            path = os.path.join(root, name)
+            try:
+                if os.path.getmtime(path) < cutoff_ts:
+                    os.remove(path)
+                    deleted += 1
+            except OSError as e:
+                logger.error("Failed to delete playground file %s: %s", path, e)
+    return deleted
+
+
 def _delete_snapshot_files(snapshot_url: str | None) -> None:
     remove_media_file(snapshot_disk_path(snapshot_url))
     remove_media_file(thumbnail_disk_path_for_snapshot(snapshot_url))
+
+
+async def _collect_referenced_camera_streams(
+    session: AsyncSession,
+    streams_dir: str,
+) -> set[str]:
+    result = await session.execute(
+        select(Camera.stream_url).where(
+            Camera.protocol == "file",
+            Camera.stream_url.isnot(None),
+        )
+    )
+    refs: set[str] = set()
+    for (stream_url,) in result.all():
+        rel = _camera_stream_rel_path(stream_url, streams_dir)
+        if rel:
+            refs.add(rel.replace("\\", "/"))
+    return refs
+
+
+async def _collect_referenced_floor_plans(session: AsyncSession) -> set[str]:
+    result = await session.execute(
+        select(Location.map_image_url).where(Location.map_image_url.isnot(None))
+    )
+    refs: set[str] = set()
+    for (map_url,) in result.all():
+        fname = _floor_plan_filename(map_url)
+        if fname:
+            refs.add(fname)
+    return refs
+
+
+async def _collect_referenced_exports(session: AsyncSession) -> set[str]:
+    result = await session.execute(
+        select(DataExportJob.file_path).where(DataExportJob.file_path.isnot(None))
+    )
+    refs: set[str] = set()
+    for (file_path,) in result.all():
+        rel = _export_rel_path(file_path)
+        if rel:
+            refs.add(rel)
+    return refs
+
+
+async def _expire_export_jobs(
+    session: AsyncSession,
+    company_id: UUID,
+    now: datetime,
+    global_default: int,
+) -> int:
+    """Delete export artifacts past retention; keep job rows for audit."""
+    exports_days = await get_effective_retention_days(
+        session, company_id, kind="exports", global_default=global_default,
+    )
+    cutoff = now - timedelta(days=exports_days)
+    rows = await session.execute(
+        select(DataExportJob).where(
+            DataExportJob.company_id == company_id,
+            DataExportJob.created_at < cutoff,
+            DataExportJob.file_path.isnot(None),
+        )
+    )
+    cleared = 0
+    for job in rows.scalars().all():
+        remove_media_file(_export_disk_path(job.file_path))
+        job.file_path = None
+        cleared += 1
+    return cleared
 
 
 async def _expire_event_media(
@@ -154,6 +330,7 @@ async def _run_cleanup(global_default_days: int) -> None:
         deleted_events = 0
         stripped_snaps = 0
         stripped_clips = 0
+        cleared_exports = 0
 
         for company_id in company_ids:
             events_days = await get_effective_retention_days(
@@ -168,6 +345,9 @@ async def _run_cleanup(global_default_days: int) -> None:
             )
             stripped_snaps += snap_n
             stripped_clips += clip_n
+            cleared_exports += await _expire_export_jobs(
+                session, company_id, now, global_default_days,
+            )
 
             rec_cutoff = now - timedelta(days=recordings_days)
             evt_cutoff = now - timedelta(days=events_days)
@@ -211,27 +391,78 @@ async def _run_cleanup(global_default_days: int) -> None:
             clips_dir, referenced_clips, clip_orphan_cutoff,
         )
 
+        min_playground_days = await _min_retention_days(
+            session, company_ids, kind="playground", global_default=global_default_days,
+        )
+        min_exports_days = await _min_retention_days(
+            session, company_ids, kind="exports", global_default=global_default_days,
+        )
+        playground_dir = resolve_writable_dir("PLAYGROUND_DIR")
+        exports_dir = resolve_writable_dir("EXPORTS_DIR")
+        referenced_exports = await _collect_referenced_exports(session)
+        deleted_playground = _purge_playground_tree(
+            playground_dir, now - timedelta(days=min_playground_days),
+        )
+        deleted_orphan_exports = _purge_orphan_exports(
+            exports_dir,
+            referenced_exports,
+            now - timedelta(days=min_exports_days),
+        )
+
+        min_streams_days = await _min_retention_days(
+            session, company_ids, kind="camera_streams", global_default=global_default_days,
+        )
+        min_floor_days = await _min_retention_days(
+            session, company_ids, kind="floor_plans", global_default=global_default_days,
+        )
+        streams_dir = resolve_writable_dir("CAMERA_STREAMS_DIR")
+        floor_plans_dir = resolve_writable_dir("FLOOR_PLAN_DIR")
+        referenced_streams = await _collect_referenced_camera_streams(session, streams_dir)
+        referenced_floor_plans = await _collect_referenced_floor_plans(session)
+        deleted_orphan_streams = _purge_orphan_camera_streams(
+            streams_dir,
+            referenced_streams,
+            now - timedelta(days=min_streams_days),
+        )
+        deleted_orphan_floor_plans = _purge_orphan_dir(
+            floor_plans_dir,
+            referenced_floor_plans,
+            now - timedelta(days=min_floor_days),
+        )
+
         changed = any(
             (
                 deleted_recordings,
                 deleted_events,
                 stripped_snaps,
                 stripped_clips,
+                cleared_exports,
                 deleted_orphan_snaps,
                 deleted_orphan_clips,
+                deleted_playground,
+                deleted_orphan_exports,
+                deleted_orphan_streams,
+                deleted_orphan_floor_plans,
             )
         )
         if changed:
             await session.commit()
             logger.info(
                 "Retention cleanup finished. recordings=%d events=%d "
-                "stripped_snaps=%d stripped_clips=%d orphan_snaps=%d orphan_clips=%d",
+                "stripped_snaps=%d stripped_clips=%d cleared_exports=%d "
+                "orphan_snaps=%d orphan_clips=%d playground=%d orphan_exports=%d "
+                "orphan_streams=%d orphan_floor_plans=%d",
                 deleted_recordings,
                 deleted_events,
                 stripped_snaps,
                 stripped_clips,
+                cleared_exports,
                 deleted_orphan_snaps,
                 deleted_orphan_clips,
+                deleted_playground,
+                deleted_orphan_exports,
+                deleted_orphan_streams,
+                deleted_orphan_floor_plans,
             )
         else:
             logger.info("Retention cleanup finished. No data needed deletion.")
@@ -240,3 +471,8 @@ async def _run_cleanup(global_default_days: int) -> None:
 # Re-export for tests (avoid importing private names via string lookup).
 collect_referenced_media = _collect_referenced_media
 purge_orphan_dir = _purge_orphan_dir
+purge_playground_tree = _purge_playground_tree
+purge_orphan_exports = _purge_orphan_exports
+purge_orphan_camera_streams = _purge_orphan_camera_streams
+export_disk_path = _export_disk_path
+floor_plan_filename = _floor_plan_filename

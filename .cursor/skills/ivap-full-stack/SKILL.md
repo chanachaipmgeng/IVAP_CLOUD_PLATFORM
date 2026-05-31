@@ -121,6 +121,7 @@ When touching `/app/cameras`, camera CRUD, or ping/preview:
 - [ ] Auto-ping after list load (canPingCamera skips browser/file)
 - [ ] Connectivity filter (client-side on current page from ping results)
 - [ ] Pipelines chip / button → `/app/pipelines?camera_id=` (no ROI button on cameras page)
+- [ ] Saved views: SavedViewsBarComponent `page_key=cameras`; permissions `cameras:read` / `cameras:write` for shared
 - [ ] GET /pipelines?camera_id= filter on API + pipeline list banner chip
 - [ ] i18n: ENABLED/DISABLED, STATUS_ONLINE/OFFLINE, PIPELINES_STOPPED_ON_SAVE, PIPELINE_CHIP, GO_TO_PIPELINES
 ```
@@ -136,7 +137,8 @@ When touching `/app/pipelines`, pipeline CRUD, ROI dialog, or bulk/export:
 - [ ] PipelineList: table/grid (pipeline_view_mode); empty states for no data / no match / camera filter
 - [ ] Bulk: POST /pipelines/bulk-{start|stop|delete} (max 100 ids/request); frontend chunks + select-all-matching (max 500)
 - [ ] Duplicate: POST /pipelines/{id}/duplicate → open PipelineDialogComponent on new row
-- [ ] Export CSV: ExportService.exportToCsv; fetch matching rows (max 500) with same filters as list
+- [ ] Export CSV + Excel: ExportService.exportToCsv / exportToExcel; fetch matching rows (max 500) with same filters as list
+- [ ] Saved views: SavedViewsBarComponent `page_key=pipelines`; list/create require `pipelines:read`; shared needs `pipelines:write`
 - [ ] ROI dialog: shared canvas; auto preview_image_url; rect drag + polygon vertex drag; browser capture fallback
 - [ ] Grid live thumb: PipelineGridLiveThumbComponent — max 4 running WS previews per page
 - [ ] i18n en.json + th.json for any new PIPELINES.* / BULK.* keys
@@ -168,12 +170,25 @@ When touching permissions, custom roles, Settings → Enterprise, or Users role 
 - [ ] ENABLE_RBAC_AUTH exposed as rbac_auth in system_features + compose api (default 1)
 - [ ] New tenant permission → DEFAULT_PERMISSIONS + KNOWN_PERMISSIONS in rbac_service
 - [ ] Endpoint uses require_permission (not require_role) unless superadmin-only
+- [ ] Login/SSO JWT embeds assigned_role_code + permissions[] (rbac_service.jwt_permission_claims)
+- [ ] Frontend: TokenService.getPermissions() + RbacService.hasPermission() JWT fallback
 - [ ] Custom role CRUD: system roles not editable; permissions from catalog only
 - [ ] User assignment: PUT /enterprise/rbac/users/{id}/assignment + invalidate current_user_cache
 - [ ] User list/detail: enrich_user_responses → assigned_role_code / assigned_role_name
-- [ ] Frontend: RbacService.hasPermission(), permissionGuard, EnterpriseService RBAC methods
-- [ ] UI lists show assigned_role_name (not legacy user.role alone)
+- [ ] Saved views: page_key in events|pipelines|cameras; per-page read/write permission map in enterprise.py
 - [ ] Tests: test_enterprise_rbac_auth.py + test_users.py; docs enterprise-schema-migration.md
+```
+
+## Settings enterprise panels checklist
+
+When touching Settings → Data Exports / Delivery Logs / Enterprise RBAC:
+
+```
+- [ ] Tabs: SETTINGS.DATA_EXPORTS_TAB / SETTINGS.DELIVERY_LOGS_TAB (en.json + th.json)
+- [ ] Data exports: DATA_EXPORTS.* i18n; GET/POST /enterprise/export-jobs; resolveApiMediaUrl for download
+- [ ] Delivery logs: NOTIFICATION_LOGS.* i18n; GET /enterprise/notification-deliveries (settings:read)
+- [ ] Channel/status labels match backend (line/webhook/email/telegram/discord; success/failed/skipped)
+- [ ] Enterprise RBAC panel: custom roles + permission catalog (settings:write)
 ```
 
 ## Additional resources

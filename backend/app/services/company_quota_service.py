@@ -92,7 +92,7 @@ async def get_effective_retention_days(
     kind: str,
     global_default: int,
 ) -> int:
-    """Return retention days for ``kind`` (events|recordings|clips|snapshots)."""
+    """Return retention days for ``kind`` (events|recordings|clips|snapshots|playground|exports|camera_streams|floor_plans)."""
     row = await db.execute(
         select(CompanySetting.retention_policy).where(
             CompanySetting.company_id == company_id
@@ -104,6 +104,10 @@ async def get_effective_retention_days(
         "recordings": "recordings_days",
         "clips": "clips_days",
         "snapshots": "snapshots_days",
+        "playground": "playground_days",
+        "exports": "exports_days",
+        "camera_streams": "camera_streams_days",
+        "floor_plans": "floor_plans_days",
     }
     key = key_map.get(kind, "events_days")
     tenant_days = _policy_int(policy, key)
