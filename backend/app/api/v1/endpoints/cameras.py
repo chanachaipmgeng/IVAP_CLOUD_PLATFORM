@@ -20,6 +20,7 @@ from app.schemas.vision_schema import (
     CameraListResponse,
     CameraPreviewSessionResponse,
     CameraPreviewStartRequest,
+    CameraPreviewStatusResponse,
     CameraPreviewStopResponse,
     CameraResponse,
     CameraUpdate,
@@ -141,6 +142,28 @@ async def stop_camera_preview_endpoint(
         redis, current_user, session_id, company_id
     )
     return CameraPreviewStopResponse(stopped=True, preview_session_id=session_id)
+
+
+@router.get(
+    "/preview/{session_id}/status",
+    response_model=CameraPreviewStatusResponse,
+    summary="Poll camera preview worker status",
+)
+async def get_camera_preview_status_endpoint(
+    session_id: UUID,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """While WS is connecting, worker may set ``preview_status=error`` when the stream cannot open."""
+    data = await camera_preview_service.get_camera_preview_status(
+        redis, current_user, session_id, company_id
+    )
+    return CameraPreviewStatusResponse(
+        preview_session_id=session_id,
+        status=data["status"] or "active",
+        preview_error=data.get("preview_error"),
+    )
 
 
 @router.get("/{camera_id}", response_model=CameraResponse)

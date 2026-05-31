@@ -102,6 +102,17 @@ export class CameraService extends BaseCrudService<CameraResponse, CameraCreate,
     );
   }
 
+  getPreviewStatus(
+    sessionId: string,
+    companyId?: string,
+  ): Observable<{ preview_session_id: string; status: string; preview_error?: string | null }> {
+    const params = buildCompanyParams(companyId);
+    return this.http.get<{ preview_session_id: string; status: string; preview_error?: string | null }>(
+      `${this.baseUrl}${this.endpoint}/preview/${sessionId}/status`,
+      { params },
+    );
+  }
+
   getRecordings(
     cameraId: string,
     date: string,

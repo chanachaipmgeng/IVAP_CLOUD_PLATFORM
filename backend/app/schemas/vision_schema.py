@@ -137,6 +137,17 @@ class CameraPreviewStopResponse(BaseModel):
     preview_session_id: UUID
 
 
+class CameraPreviewStatusResponse(BaseModel):
+    """Poll while WebSocket is connecting — worker may set ``preview_status=error``."""
+
+    preview_session_id: UUID
+    status: str = Field(
+        default="active",
+        description="active | error (stream_open_failed when worker cannot open URL)",
+    )
+    preview_error: str | None = None
+
+
 class CameraResponse(BaseModel):
     id: UUID
     company_id: UUID

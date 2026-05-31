@@ -3,43 +3,66 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import json
 import logging
 import time
 
 import cv2
 import redis.asyncio as aioredis
 
+from worker.pipeline_runner import _sync_open_capture_prime
 from worker.utils import FPSLimiter, frame_to_bytes
 
 logger = logging.getLogger(__name__)
 
 PREVIEW_STREAM_PREFIX = "ai_vision:stream:preview:"
+CAMERA_PREVIEW_META_PREFIX = "ai_vision:camera_preview_meta:"
 PREVIEW_MAX_SECONDS = 300
 PREVIEW_TARGET_FPS = 10
+PREVIEW_RTSP_PRIME_SEC = 8.0
 # ถ้าเปิดสตรีมไม่ได้ซ้ำ ๆ (เช่น URL ผิด / worker เข้าเครือข่ายกล้องไม่ได้) ให้หยุด ไม่ลูปทุก 2 วินาทีจนครบ PREVIEW_MAX_SECONDS
 MAX_CONSECUTIVE_OPEN_FAILURES = 10
 OPEN_RETRY_DELAY_SEC = 2.0
 
 
-def _open_video_capture(stream_url: str):
-    """Prefer FFmpeg backend for RTSP and HTTP(S) (MJPEG / chunked streams in Docker).
+async def _mark_preview_open_error(
+    redis_client: aioredis.Redis,
+    preview_session_id: str,
+) -> None:
+    """Expose worker open failure to API poll (avoids 30s WS timeout with no context)."""
+    key = f"{CAMERA_PREVIEW_META_PREFIX}{preview_session_id}"
+    raw = await redis_client.get(key)
+    if raw is None:
+        return
+    data = json.loads(raw.decode() if isinstance(raw, bytes) else raw)
+    data["preview_status"] = "error"
+    data["preview_error"] = "stream_open_failed"
+    await redis_client.set(key, json.dumps(data).encode(), ex=600)
 
-    เมื่อ ``ENABLE_HW_DECODE=1`` จะลอง PyAV + NVDEC ก่อน (Phase 3 plan) แล้ว fallback
-    มา OpenCV. คืน adapter ที่มี interface เหมือน cv2.VideoCapture เพื่อให้ caller
-    ใช้ ``isOpened()`` / ``read()`` / ``release()`` ได้เหมือนเดิม.
-    """
-    from worker.hw_video_capture import open_capture
-    url = stream_url.strip()
-    lower = url.lower()
-    proto = "rtsp" if lower.startswith("rtsp") else None
-    if lower.startswith(("http://", "https://", "rtmp://")):
-        proto = lower.split("://", 1)[0]
-    return open_capture(url, proto)
+
+async def _open_capture_async(
+    stream_url: str,
+    protocol: str | None,
+    stop_event: asyncio.Event,
+):
+    """Same open + RTSP prime path as pipeline_runner (protocol-aware, non-blocking)."""
+
+    def _open():
+        return _sync_open_capture_prime(
+            stream_url,
+            protocol,
+            PREVIEW_RTSP_PRIME_SEC,
+            stop_event.is_set,
+        )
+
+    return await asyncio.to_thread(_open)
 
 
 async def run_camera_preview(
     preview_session_id: str,
     stream_url: str,
+    camera_protocol: str | None,
     redis_client: aioredis.Redis,
     stop_event: asyncio.Event,
 ) -> None:
@@ -47,20 +70,34 @@ async def run_camera_preview(
     limiter = FPSLimiter(PREVIEW_TARGET_FPS)
     deadline = time.monotonic() + PREVIEW_MAX_SECONDS
     cap: cv2.VideoCapture | None = None
+    protocol = (camera_protocol or "").strip() or None
 
-    logger.info("Camera preview %s starting for URL len=%d", preview_session_id, len(stream_url))
+    logger.info(
+        "Camera preview %s starting for URL len=%d protocol=%s",
+        preview_session_id,
+        len(stream_url),
+        protocol,
+    )
 
     open_failures = 0
+    published_first_frame = False
 
     try:
         while not stop_event.is_set() and time.monotonic() < deadline:
-            cap = _open_video_capture(stream_url)
-            if not cap.isOpened():
-                try:
-                    cap.release()
-                except Exception:
-                    pass
+            cap = await _open_capture_async(stream_url, protocol, stop_event)
+            if cap is None or not cap.isOpened():
+                if cap is not None:
+                    with contextlib.suppress(Exception):
+                        cap.release()
                 open_failures += 1
+                # #region agent log
+                import json as _json, time as _time
+                try:
+                    with open("debug-f34158.log", "a", encoding="utf-8") as _f:
+                        _f.write(_json.dumps({"sessionId": "f34158", "location": "camera_preview_runner.py:open_fail", "message": "stream open failed", "data": {"preview_session_id": preview_session_id, "open_failures": open_failures, "url_len": len(stream_url), "protocol": protocol}, "timestamp": int(_time.time() * 1000), "hypothesisId": "B", "runId": "post-fix"}) + "\n")
+                except OSError:
+                    pass
+                # #endregion
                 logger.warning(
                     "Preview %s: failed to open stream (%d/%d)",
                     preview_session_id,
@@ -74,6 +111,7 @@ async def run_camera_preview(
                         preview_session_id,
                         open_failures,
                     )
+                    await _mark_preview_open_error(redis_client, preview_session_id)
                     break
                 await asyncio.sleep(OPEN_RETRY_DELAY_SEC)
                 continue
@@ -81,7 +119,7 @@ async def run_camera_preview(
             open_failures = 0
             error_streak = 0
             while not stop_event.is_set() and time.monotonic() < deadline:
-                ret, frame = cap.read()
+                ret, frame = await asyncio.to_thread(cap.read)
                 if not ret or frame is None:
                     error_streak += 1
                     if error_streak > 30:
@@ -93,7 +131,18 @@ async def run_camera_preview(
                 if not limiter.should_process():
                     continue
 
-                await redis_client.publish(channel, frame_to_bytes(frame, quality=75))
+                frame_bytes = frame_to_bytes(frame, quality=75)
+                if not published_first_frame:
+                    published_first_frame = True
+                    # #region agent log
+                    import json as _json, time as _time
+                    try:
+                        with open("debug-f34158.log", "a", encoding="utf-8") as _f:
+                            _f.write(_json.dumps({"sessionId": "f34158", "location": "camera_preview_runner.py:publish", "message": "first frame published", "data": {"preview_session_id": preview_session_id, "frame_bytes": len(frame_bytes), "channel": channel}, "timestamp": int(_time.time() * 1000), "hypothesisId": "B", "runId": "post-fix"}) + "\n")
+                    except OSError:
+                        pass
+                    # #endregion
+                await redis_client.publish(channel, frame_bytes)
                 await asyncio.sleep(0)
 
             if cap is not None:

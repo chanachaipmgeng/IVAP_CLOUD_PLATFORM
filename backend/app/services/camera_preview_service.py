@@ -57,6 +57,30 @@ async def start_camera_preview(
     return session_id
 
 
+async def get_camera_preview_status(
+    redis: aioredis.Redis,
+    user: User,
+    session_id: UUID,
+    company_id: UUID | None,
+) -> dict[str, str | None]:
+    cid = _resolve_company_id(user, company_id)
+    key = _meta_key(session_id)
+    raw = await redis.get(key)
+    if raw is None:
+        raise NotFoundException(detail="Preview session not found or expired")
+
+    data = json.loads(raw.decode() if isinstance(raw, bytes) else raw)
+    if data.get("company_id") != str(cid):
+        raise ForbiddenException(detail="Preview session does not belong to this company")
+
+    status = data.get("preview_status") or "active"
+    return {
+        "preview_session_id": str(session_id),
+        "status": status,
+        "preview_error": data.get("preview_error"),
+    }
+
+
 async def stop_camera_preview(
     redis: aioredis.Redis,
     user: User,

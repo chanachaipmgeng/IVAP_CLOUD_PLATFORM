@@ -268,15 +268,41 @@ async def stream_camera_preview(
         redis_client, session_id, company_id, role
     )
     if not allowed:
+        # #region agent log
+        import json as _json, time as _time
+        try:
+            with open("debug-f34158.log", "a", encoding="utf-8") as _f:
+                _f.write(_json.dumps({"sessionId": "f34158", "location": "websockets.py:stream_camera_preview", "message": "WS rejected session", "data": {"session_id": str(session_id), "company_id": company_id, "role": role}, "timestamp": int(_time.time() * 1000), "hypothesisId": "C", "runId": "pre-fix"}) + "\n")
+        except OSError:
+            pass
+        # #endregion
         await websocket.close(code=4003, reason="Invalid or expired preview session")
         return
 
     await websocket.accept()
+    # #region agent log
+    import json as _json, time as _time
+    try:
+        with open("debug-f34158.log", "a", encoding="utf-8") as _f:
+            _f.write(_json.dumps({"sessionId": "f34158", "location": "websockets.py:stream_camera_preview", "message": "WS accepted", "data": {"session_id": str(session_id)}, "timestamp": int(_time.time() * 1000), "hypothesisId": "D", "runId": "pre-fix"}) + "\n")
+    except OSError:
+        pass
+    # #endregion
 
     try:
         redis_svc = RedisService(redis_client)
+        _preview_frames_sent = 0
         async for frame_data in redis_svc.subscribe_camera_preview(str(session_id)):
             try:
+                _preview_frames_sent += 1
+                if _preview_frames_sent == 1:
+                    # #region agent log
+                    try:
+                        with open("debug-f34158.log", "a", encoding="utf-8") as _f:
+                            _f.write(_json.dumps({"sessionId": "f34158", "location": "websockets.py:stream_camera_preview", "message": "first frame forwarded", "data": {"session_id": str(session_id), "frame_bytes": len(frame_data)}, "timestamp": int(_time.time() * 1000), "hypothesisId": "B", "runId": "pre-fix"}) + "\n")
+                    except OSError:
+                        pass
+                    # #endregion
                 await websocket.send_bytes(frame_data)
             except WebSocketDisconnect:
                 break
