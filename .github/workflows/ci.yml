@@ -51,7 +51,7 @@ jobs:
       - name: Lint with ruff
         run: |
           pip install ruff
-          ruff check app/ --select E,W,F --ignore E501
+          ruff check app/
 
       - name: Run tests
         env:
@@ -65,6 +65,7 @@ jobs:
           FLOOR_PLAN_DIR: /tmp/ai_vision_test/floor_plans
           CAMERA_STREAMS_DIR: /tmp/ai_vision_test/camera_streams
           MODEL_ARTIFACTS_DIR: /tmp/ai_vision_test/model_artifacts
+          MODELS_DIR: /tmp/ai_vision_test/models_store
           DATASETS_DIR: /tmp/ai_vision_test/datasets
         run: pytest tests/ -v --tb=short
 

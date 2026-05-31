@@ -120,7 +120,7 @@ async def get_pipelines_health_batch(
         from app.core.exceptions import BadRequestException
         raise BadRequestException(detail="Maximum 100 pipeline IDs per batch")
     cid = _resolve(current_user, company_id)
-    
+
     valid_pids = []
     for raw_id in raw_ids:
         try:
@@ -133,7 +133,7 @@ async def get_pipelines_health_batch(
 
     from sqlalchemy import select
     from app.models.vision import Pipeline, Camera
-    
+
     stmt = (
         select(Pipeline.id, Pipeline.status)
         .join(Camera, Pipeline.camera_id == Camera.id)
@@ -141,16 +141,16 @@ async def get_pipelines_health_batch(
         .where(Camera.company_id == cid)
     )
     db_rows = (await db.execute(stmt)).all()
-    
+
     p_status_map = {row.id: row.status for row in db_rows}
     found_pids = list(p_status_map.keys())
-    
+
     if not found_pids:
         return []
 
     redis_keys = [f"ai_vision:pipeline_heartbeat:{pid}" for pid in found_pids]
     redis_raw_values = await redis_client.mget(redis_keys)
-    
+
     results: list[PipelineHealthResponse] = []
     for pid, raw_val in zip(found_pids, redis_raw_values):
         st = p_status_map[pid]

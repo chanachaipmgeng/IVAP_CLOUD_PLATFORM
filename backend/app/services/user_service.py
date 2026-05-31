@@ -326,10 +326,10 @@ async def change_password(
     redis=None,
 ) -> User:
     user = await get_user_by_id(db, user_id)
-    
+
     if not verify_password(old_password, user.hashed_password):
         raise BadRequestException(detail="Incorrect old password")
-        
+
     user.hashed_password = hash_password(new_password)
     await db.flush()
     await db.refresh(user)
