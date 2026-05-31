@@ -30,7 +30,7 @@ async def create_user(
             raise ForbiddenException(detail="Cannot create superadmin accounts")
 
     user = await user_service.create_user(db, data, current_user)
-    return UserResponse.from_user(user)
+    return await user_service.enrich_user_response(db, user)
 
 
 @router.get("", response_model=UserListResponse)
@@ -53,7 +53,7 @@ async def list_users(
         db, resolved_company_id, skip, limit, q
     )
     return UserListResponse(
-        items=[UserResponse.from_user(u) for u in users],
+        items=await user_service.enrich_user_responses(db, users),
         total=total,
     )
 
@@ -71,7 +71,7 @@ async def get_user(
     if current_user.role == UserRole.USER and user.id != current_user.id:
         raise ForbiddenException(detail="Cannot view other users")
 
-    return UserResponse.from_user(user)
+    return await user_service.enrich_user_response(db, user)
 
 
 @router.put("/{user_id}", response_model=UserResponse)
@@ -83,7 +83,7 @@ async def update_user(
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.update_user(db, user_id, data, current_user, redis)
-    return UserResponse.from_user(user)
+    return await user_service.enrich_user_response(db, user)
 
 
 @router.delete("/{user_id}", response_model=UserResponse)
@@ -94,7 +94,7 @@ async def deactivate_user(
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.soft_delete_user(db, user_id, current_user, redis)
-    return UserResponse.from_user(user)
+    return await user_service.enrich_user_response(db, user)
 
 
 @router.post("/{user_id}/face", response_model=UserResponse)
@@ -125,14 +125,15 @@ async def upload_face(
         redis,
     )
     if isinstance(result, FaceEnrollQueued):
-        body = UserResponse.from_user(result.user).model_dump(mode="json")
+        enriched = await user_service.enrich_user_response(db, result.user)
+        body = enriched.model_dump(mode="json")
         body["status"] = "queued"
         body["job_id"] = result.job_id
         body["message"] = (
             "Face enrollment queued; the AI worker will update this user shortly."
         )
         return JSONResponse(status_code=202, content=body)
-    return UserResponse.from_user(result)
+    return await user_service.enrich_user_response(db, result)
 
 
 @router.delete("/{user_id}/face", response_model=UserResponse)
@@ -143,4 +144,4 @@ async def clear_face_embedding(
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.clear_face_embedding(db, user_id, current_user, redis)
-    return UserResponse.from_user(user)
+    return await user_service.enrich_user_response(db, user)

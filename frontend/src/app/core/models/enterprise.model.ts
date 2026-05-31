@@ -90,6 +90,34 @@ export interface TenantRoleResponse {
   name: string;
   is_system: boolean;
   permissions: string[];
+  description?: string | null;
+}
+
+export interface PermissionCatalogResponse {
+  permissions: string[];
+}
+
+export interface TenantRoleCreate {
+  code: string;
+  name: string;
+  description?: string | null;
+  permissions: string[];
+}
+
+export interface TenantRoleUpdate {
+  name?: string;
+  description?: string | null;
+  permissions?: string[];
+}
+
+export interface UserRoleAssignmentUpdate {
+  role_id: string;
+}
+
+export interface UserRoleAssignmentResponse {
+  user_id: string;
+  role_id: string;
+  role_code: string;
 }
 
 export interface NotificationDeliveryResponse {

@@ -8,13 +8,19 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatDialog } from '@angular/material/dialog';
+import { MatChipsModule } from '@angular/material/chips';
 import { DatePipe } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import { forkJoin } from 'rxjs';
 import { EnterpriseService } from '../../core/services/enterprise.service';
 import { DataExportJobResponse, RbacMeResponse, SsoProviderResponse, TenantRoleResponse } from '../../core/models';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
 
 @Component({
   selector: 'app-enterprise-admin-panel',
@@ -44,6 +50,12 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
             {{ 'ENTERPRISE.RBAC_HINT' | translate }}
           </p>
         </div>
+        <div class="flex flex-wrap gap-2">
+          <button mat-stroked-button type="button" class="btn-cyber-secondary !rounded-lg" (click)="openRoleDialog()">
+            <mat-icon>add</mat-icon>
+            {{ 'ENTERPRISE.RBAC_ADD_ROLE' | translate }}
+          </button>
+        </div>
         @if (rbacMe()) {
           <div class="rounded-xl cyber-border p-4 space-y-2" style="background: var(--bg-input);">
             <p class="text-xs m-0" style="color: var(--text-secondary);">
@@ -70,6 +82,29 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
               <ng-container matColumnDef="permissions">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_PERMISSIONS' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs font-mono">{{ row.permissions.join(', ') }}</td>
+              </ng-container>
+              <ng-container matColumnDef="type">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_TYPE' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="text-xs">
+                  @if (row.is_system) {
+                    <span style="color: var(--text-muted);">{{ 'ENTERPRISE.RBAC_SYSTEM' | translate }}</span>
+                  } @else {
+                    <span style="color: var(--accent-cyan);">{{ 'ENTERPRISE.RBAC_CUSTOM' | translate }}</span>
+                  }
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs w-24"></th>
+                <td mat-cell *matCellDef="let row" class="text-right whitespace-nowrap">
+                  @if (!row.is_system) {
+                    <button mat-icon-button type="button" (click)="openRoleDialog(row)" [attr.aria-label]="'COMMON.EDIT' | translate">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button type="button" (click)="confirmDeleteRole(row)" [attr.aria-label]="'COMMON.DELETE' | translate">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  }
+                </td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="rbacColumns"></tr>
               <tr mat-row *matRowDef="let row; columns: rbacColumns"></tr>
@@ -208,18 +243,20 @@ export class EnterpriseAdminPanelComponent implements OnInit {
   private enterprise = inject(EnterpriseService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  private dialog = inject(MatDialog);
 
   exportJobs = signal<DataExportJobResponse[]>([]);
   ssoProviders = signal<SsoProviderResponse[]>([]);
   rbacMe = signal<RbacMeResponse | null>(null);
   tenantRoles = signal<TenantRoleResponse[]>([]);
+  permissionsCatalog = signal<string[]>([]);
   exportLoading = signal(false);
   exportSubmitting = signal(false);
   ssoSubmitting = signal(false);
 
   exportColumns = ['export_type', 'status', 'created_at', 'download'];
   ssoColumns = ['name', 'provider_type', 'is_active'];
-  rbacColumns = ['code', 'name', 'permissions'];
+  rbacColumns = ['code', 'name', 'type', 'permissions', 'actions'];
 
   exportForm = this.fb.nonNullable.group({
     export_type: ['events', Validators.required],
@@ -242,8 +279,48 @@ export class EnterpriseAdminPanelComponent implements OnInit {
     this.enterprise.getRbacMe().subscribe({
       next: (me) => this.rbacMe.set(me),
     });
-    this.enterprise.listTenantRoles().subscribe({
-      next: (rows) => this.tenantRoles.set(rows),
+    forkJoin({
+      roles: this.enterprise.listTenantRoles(),
+      catalog: this.enterprise.listRbacPermissions(),
+    }).subscribe({
+      next: ({ roles, catalog }) => {
+        this.tenantRoles.set(roles);
+        this.permissionsCatalog.set(catalog.permissions);
+      },
+    });
+  }
+
+  openRoleDialog(role: TenantRoleResponse | null = null): void {
+    const ref = this.dialog.open(RbacRoleDialogComponent, {
+      ...APP_DIALOG_DEFAULTS,
+      width: '520px',
+      data: { role, permissionsCatalog: this.permissionsCatalog() },
+    });
+    ref.afterClosed().subscribe((saved) => {
+      if (saved) this.reloadRbac();
+    });
+  }
+
+  confirmDeleteRole(role: TenantRoleResponse): void {
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      ...APP_DIALOG_DEFAULTS,
+      data: {
+        title: this.translate.instant('ENTERPRISE.RBAC_DELETE_ROLE'),
+        message: this.translate.instant('ENTERPRISE.RBAC_DELETE_ROLE_CONFIRM', { name: role.name }),
+        confirmText: this.translate.instant('COMMON.DELETE'),
+        color: 'warn' as const,
+      },
+    });
+    ref.afterClosed().subscribe((ok) => {
+      if (!ok) return;
+      this.enterprise.deleteTenantRole(role.id).subscribe({
+        next: () => {
+          this.toastr.success(this.translate.instant('ENTERPRISE.RBAC_ROLE_DELETED'));
+          this.reloadRbac();
+        },
+        error: (err) =>
+          this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+      });
     });
   }
 

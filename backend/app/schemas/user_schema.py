@@ -48,6 +48,14 @@ class UserResponse(BaseModel):
     email: str
     full_name: str
     role: str
+    assigned_role_code: str | None = Field(
+        default=None,
+        description="Effective tenant RBAC role code (includes custom roles)",
+    )
+    assigned_role_name: str | None = Field(
+        default=None,
+        description="Display name of the assigned tenant role",
+    )
     company_id: UUID | None
     is_active: bool
     has_face_enrolled: bool = False
@@ -57,7 +65,13 @@ class UserResponse(BaseModel):
     model_config = {"from_attributes": True}
 
     @classmethod
-    def from_user(cls, user) -> "UserResponse":
+    def from_user(
+        cls,
+        user,
+        *,
+        assigned_role_code: str | None = None,
+        assigned_role_name: str | None = None,
+    ) -> "UserResponse":
         cached = getattr(user, "_ai_vision_cached_face_enrolled", _MISSING_FACE_CACHE)
         if cached is not _MISSING_FACE_CACHE:
             has_face = bool(cached)
@@ -68,6 +82,8 @@ class UserResponse(BaseModel):
             email=user.email,
             full_name=user.full_name,
             role=user.role,
+            assigned_role_code=assigned_role_code,
+            assigned_role_name=assigned_role_name,
             company_id=user.company_id,
             is_active=user.is_active,
             has_face_enrolled=has_face,

@@ -72,9 +72,10 @@
         <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_ROLE' | translate }}</th>
         <td mat-cell *matCellDef="let row">
           <span class="px-2.5 py-1 rounded-full text-xs font-medium"
-                [style.background]="row.role === 'company_admin' ? 'rgba(139,92,246,0.1)' : row.role === 'superadmin' ? 'rgba(251,191,36,0.08)' : 'rgba(100,116,139,0.1)'"
-                [style.color]="row.role === 'company_admin' ? 'var(--accent-purple)' : row.role === 'superadmin' ? '#fbbf24' : 'var(--text-muted)'">
-            {{ row.role }}
+                [style.background]="roleChipStyle(row).background"
+                [style.color]="roleChipStyle(row).color"
+                [style.border]="roleChipStyle(row).border">
+            {{ roleLabel(row) }}
           </span>
         </td>
       </ng-container>

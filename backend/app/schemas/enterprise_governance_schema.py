@@ -131,3 +131,36 @@ class TenantRoleResponse(BaseModel):
     name: str
     is_system: bool
     permissions: list[str]
+    description: str | None = None
+
+
+class PermissionCatalogResponse(BaseModel):
+    permissions: list[str] = Field(description="Assignable permission strings for custom roles")
+
+
+class TenantRoleCreate(BaseModel):
+    code: str = Field(
+        min_length=2,
+        max_length=50,
+        pattern=r"^[a-z][a-z0-9_]*$",
+        description="Unique role code (lowercase snake_case)",
+    )
+    name: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
+    permissions: list[str] = Field(min_length=1)
+
+
+class TenantRoleUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
+    permissions: list[str] | None = Field(default=None, min_length=1)
+
+
+class UserRoleAssignmentUpdate(BaseModel):
+    role_id: UUID = Field(description="Tenant role to assign (replaces current assignments)")
+
+
+class UserRoleAssignmentResponse(BaseModel):
+    user_id: UUID
+    role_id: UUID
+    role_code: str

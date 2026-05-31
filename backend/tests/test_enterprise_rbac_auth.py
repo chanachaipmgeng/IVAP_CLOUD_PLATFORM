@@ -263,3 +263,80 @@ async def test_user_cannot_create_training_job(
         json={"dataset_id": str(ds.id)},
     )
     assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_create_and_assign_custom_role(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    company_admin_user: User,
+    normal_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await db_session.commit()
+    headers = get_auth_headers(company_admin_user)
+
+    create = await client.post(
+        "/api/v1/enterprise/rbac/roles",
+        headers=headers,
+        json={
+            "code": "analyst",
+            "name": "Analyst",
+            "permissions": ["events:read", "cameras:read"],
+        },
+    )
+    assert create.status_code == 201
+    role_id = create.json()["id"]
+
+    assign = await client.put(
+        f"/api/v1/enterprise/rbac/users/{normal_user.id}/assignment",
+        headers=headers,
+        json={"role_id": role_id},
+    )
+    assert assign.status_code == 200
+    assert assign.json()["role_code"] == "analyst"
+
+    perms = await rbac_service.get_user_permissions(db_session, normal_user)
+    assert "events:read" in perms
+    assert "cameras:write" not in perms
+
+
+@pytest.mark.asyncio
+async def test_cannot_edit_system_role(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    company_admin_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    role = (
+        await db_session.execute(
+            select(Role).where(
+                Role.company_id == test_company.id,
+                Role.code == UserRole.USER.value,
+            )
+        )
+    ).scalar_one()
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.put(
+        f"/api/v1/enterprise/rbac/roles/{role.id}",
+        headers=headers,
+        json={"permissions": ["events:read"]},
+    )
+    assert resp.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_list_rbac_permissions_catalog(
+    client: AsyncClient,
+    company_admin_user: User,
+):
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.get("/api/v1/enterprise/rbac/permissions", headers=headers)
+    assert resp.status_code == 200
+    perms = resp.json()["permissions"]
+    assert "cameras:write" in perms
+    assert "*" not in perms

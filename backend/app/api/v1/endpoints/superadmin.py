@@ -99,9 +99,15 @@ async def list_platform_users(
         role=role,
         q=q,
     )
+    users = [u for u, _ in rows]
+    enriched = await user_service.enrich_user_responses(db, users)
+    enriched_by_id = {item.id: item for item in enriched}
     items = [
         PlatformUserResponse.model_validate(
-            {**UserResponse.from_user(u).model_dump(), "company_name": cname}
+            {
+                **enriched_by_id[u.id].model_dump(),
+                "company_name": cname,
+            }
         )
         for u, cname in rows
     ]
