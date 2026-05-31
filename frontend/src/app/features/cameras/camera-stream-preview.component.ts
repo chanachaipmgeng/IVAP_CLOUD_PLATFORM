@@ -6,6 +6,7 @@ import {
   input,
   OnDestroy,
   signal,
+  viewChild,
 } from '@angular/core';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
 import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
@@ -39,7 +40,11 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
               {{ sectionTitle() }}
             </p>
             <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">
-              {{ 'CAMERAS.PREVIEW.WORKER_NOTE' | translate }}
+              @if (isBrowserProtocol()) {
+                {{ 'CAMERAS.PREVIEW.BROWSER_NOTE' | translate }}
+              } @else {
+                {{ 'CAMERAS.PREVIEW.WORKER_NOTE' | translate }}
+              }
             </p>
           </div>
           @if (previewHasFrame()) {
@@ -74,12 +79,25 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
             [shellClass]="previewPlayerShellClass"
             [hostBg]="'var(--media-viewport-bg)'"
           >
-            <div media-player-body class="h-full w-full flex flex-col items-center justify-center p-2 overflow-auto">
+            <div
+              media-player-body
+              class="h-full w-full overflow-hidden"
+              [class.absolute]="!embedInCard()"
+              [class.inset-0]="!embedInCard()"
+              [class.flex]="embedInCard()"
+              [class.flex-col]="embedInCard()"
+              [class.items-center]="embedInCard()"
+              [class.justify-center]="embedInCard()"
+              [class.p-2]="embedInCard()"
+            >
               @if (browserFeedIdForInline()) {
                 <app-inline-browser-webcam-push
+                  #browserPush
+                  class="block w-full h-full min-h-0"
                   [feedId]="browserFeedIdForInline()!"
                   [autoStart]="autoStartPreview()"
-                  [compact]="true"
+                  [compact]="embedInCard()"
+                  [chromeless]="!embedInCard()"
                 />
               } @else {
                 <div class="text-center px-4 py-8 max-w-md">
@@ -93,6 +111,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
           </app-media-player>
         } @else if (useDirectHtml5()) {
           <app-media-player
+            #capturePlayer
             variant="html5"
             [kinds]="[]"
             [showKindBadge]="false"
@@ -112,6 +131,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
           />
         } @else if (previewSessionId(); as sid) {
           <app-media-player
+            #capturePlayer
             variant="ws_canvas"
             [kinds]="workerPreviewKinds"
             [showKindBadge]="false"
@@ -215,6 +235,9 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
 
+  private capturePlayer = viewChild<MediaPlayerComponent>('capturePlayer');
+  private browserPush = viewChild<InlineBrowserWebcamPushComponent>('browserPush');
+
   readonly workerPreviewKinds = [MediaStreamKind.CameraWorkerPreview];
 
   streamUrl = input<string>('');
@@ -299,11 +322,36 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.stopPreviewAndWs(true);
+    this.stop();
   }
 
   stop(): void {
+    this.browserPush()?.stop();
     this.stopPreviewAndWs(true);
+  }
+
+  /** จับเฟรมจาก canvas (worker / browser ingest) หรือ `<video>` (http direct) เป็น JPEG */
+  async capturePreviewFrame(): Promise<Blob | null> {
+    const browserPush = this.browserPush();
+    if (browserPush) {
+      const fromBrowser = await browserPush.captureFrame();
+      if (fromBrowser) return fromBrowser;
+    }
+    const player = this.capturePlayer();
+    if (!player) return null;
+    const canvas = player.nativeCanvas();
+    if (canvas && canvas.width > 0 && canvas.height > 0) {
+      return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.88));
+    }
+    const video = player.nativeVideo();
+    if (video && video.videoWidth > 0 && video.videoHeight > 0) {
+      const scratch = document.createElement('canvas');
+      scratch.width = video.videoWidth;
+      scratch.height = video.videoHeight;
+      scratch.getContext('2d')?.drawImage(video, 0, 0);
+      return new Promise((resolve) => scratch.toBlob((b) => resolve(b), 'image/jpeg', 0.88));
+    }
+    return null;
   }
 
   togglePreview(): void {

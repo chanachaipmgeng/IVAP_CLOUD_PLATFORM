@@ -25,13 +25,25 @@ import { BrowserIngestCoordinatorService } from '../../core/services/browser-ing
   imports: [MatButtonModule, MatIconModule, TranslateModule],
   template: `
     @if (chromeless()) {
-      <div class="m-0 p-0 border-0 bg-transparent">
+      <div class="relative w-full h-full min-h-0 flex flex-col bg-stream-stage">
+        @if (error()) {
+          <p class="absolute bottom-2 left-2 right-2 z-20 text-xs text-red-400 m-0 px-2 py-1 rounded bg-black/60">
+            {{ error()! | translate }}
+          </p>
+        }
+        @if (sharedIngest()) {
+          <p
+            class="absolute top-2 left-2 right-2 z-20 text-[11px] m-0 px-2 py-1 rounded"
+            style="color: var(--text-muted); background: rgba(10, 14, 23, 0.75);"
+          >
+            {{ 'BROWSER_INGEST.SHARED_FEED' | translate }}
+          </p>
+        }
         <video #video playsinline muted class="hidden"></video>
         @if (!drawTarget()) {
           <canvas
             #canvas
-            class="w-full max-h-48 rounded-lg border bg-surface-inset"
-            style="border-color: var(--border-color);"
+            class="w-full h-full min-h-0 object-cover select-none bg-stream-stage"
           ></canvas>
         }
       </div>
@@ -191,5 +203,14 @@ export class InlineBrowserWebcamPushComponent implements OnDestroy {
     this.isOwner = false;
     this.sharedIngest.set(false);
     this.running.set(false);
+  }
+
+  /** จับภาพจาก canvas ปัจจุบัน (ใช้เป็น preview snapshot บนการ์ด) */
+  async captureFrame(): Promise<Blob | null> {
+    const canvas = this.drawTarget() ?? this.canvasRef()?.nativeElement ?? null;
+    if (!canvas || canvas.width <= 0 || canvas.height <= 0) {
+      return null;
+    }
+    return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.88));
   }
 }

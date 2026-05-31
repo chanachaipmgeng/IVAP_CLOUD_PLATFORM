@@ -700,9 +700,11 @@
   "CAMERAS": {
     "TITLE": "กล้องวงจรปิด",
     "SUBTITLE": "แหล่งกล้อง RTSP ที่เชื่อมต่อกับแพลตฟอร์ม",
-    "GRID_HINT": "มุมมองการ์ดจะเล่น http(s) อัตโนมัติ — RTSP แตะกรอบเพื่อเปิดผ่าน Worker — โหมดเบราว์เซอร์ต้องกดปุ่มเริ่มในพรีวิว",
+    "GRID_HINT": "มุมมองการ์ดแสดงรูป snapshot ที่บันทึกไว้ — กด play หรือแก้ไขกล้องเพื่อทดสอบสตรีมสดผ่าน Worker",
+    "NO_PREVIEW_IMAGE": "ยังไม่มีรูป snapshot — จับภาพได้ใน dialog เพิ่ม/แก้ไขกล้อง",
     "PING_ALL": "Ping ทุกตัว",
-    "PING_ALL_TOOLTIP": "ตรวจสอบการเชื่อมต่อกล้องทุกตัว (TCP ping)",
+    "PING_ALL_TOOLTIP": "ทดสอบ Stream URL จริง (RTSP DESCRIBE / HTTP HEAD) — ไม่ใช่แค่ ping TCP",
+    "CONNECTIVITY_CHECKING": "กำลังตรวจสอบ…",
     "FILTER_SEARCH": "ค้นหากล้อง",
     "FILTER_SEARCH_PLACEHOLDER": "ชื่อ, คำอธิบาย หรือ URL สตรีม",
     "FILTER_PROTOCOL": "โปรโตคอล",
@@ -710,6 +712,11 @@
     "FILTER_ALL": "ทั้งหมด",
     "STATUS_ONLINE": "ออนไลน์",
     "STATUS_OFFLINE": "ออฟไลน์",
+    "ENABLED": "เปิดใช้งาน",
+    "DISABLED": "ปิดใช้งาน",
+    "ENABLE_CAMERA": "เปิดใช้งานกล้อง",
+    "ENABLE_CAMERA_HINT": "เมื่อปิดใช้งาน pipeline ที่รันอยู่จะถูกหยุด และไม่สามารถ Start pipeline ใหม่ได้ การเปลี่ยน Stream URL จะหยุด pipeline ที่รันอยู่เช่นกัน — ไป Start ใหม่ที่หน้า Pipelines",
+    "PIPELINES_STOPPED_ON_SAVE": "หยุด pipeline ที่กำลังรัน {{count}} รายการแล้ว — ไป Start ใหม่ที่หน้า Pipelines เพื่อใช้ URL ใหม่",
     "SHOWING_COUNT": "แสดง {{count}} จากทั้งหมด {{total}} กล้อง",
     "EMPTY_TITLE": "ยังไม่มีกล้อง",
     "EMPTY_SUBTITLE": "เชื่อมต่อกล้องตัวแรก (RTSP/HTTP) หรือใช้โหมดเบราว์เซอร์ / เว็บแคม",
@@ -738,6 +745,7 @@
     "TEST_FROM_LIST": "ทดสอบจากรายการกล้อง",
     "PREVIEW": {
       "WORKER_NOTE": "Worker อ่านสตรีม → ภาพส่งทาง WebSocket (ไม่ต้องมี Pipeline)",
+      "BROWSER_NOTE": "กล้องเบราว์เซอร์ — ส่งเฟรมจากหน้านี้ผ่าน ingest WebSocket (ไม่ใช่ Worker preview)",
       "CONNECTED_PREVIEWING": "เชื่อมต่อได้ · กำลังพรีวิว",
       "CONNECTING": "กำลังเชื่อมต่อ…",
       "NO_BROWSER_VALUE": "ยังไม่มีค่า browser:",
@@ -755,6 +763,17 @@
       "CONNECTION_SUCCESS": "เชื่อมต่อสตรีมได้ กำลังแสดงพรีวิว",
       "NO_FRAME_ERROR": "ไม่ได้รับภาพภายใน 30 วินาที — สตรีมอาจเปิดไม่ได้หรือ Worker ไม่ได้รัน",
       "WEBSOCKET_ERROR": "WebSocket พรีวิวล้มเหลว — ตรวจสอบ API / token / Worker"
+    },
+    "PREVIEW_IMAGE": {
+      "TITLE": "รูป snapshot บนการ์ด",
+      "HINT": "เริ่มพรีวิวสดด้านบน แล้วจับภาพนิ่งสำหรับการ์ด — ใช้ได้ทั้ง RTSP (Worker) และกล้องเบราว์เซอร์ กล้องใหม่อัปโหลดหลังบันทึก",
+      "CAPTURE": "จับภาพจากพรีวิวสด",
+      "UPLOAD": "อัปโหลดรูป",
+      "CLEAR": "ล้างรูปชั่วคราว",
+      "SAVED": "บันทึกรูป snapshot แล้ว",
+      "PENDING_SAVE": "รูปพร้อมแล้ว — จะอัปโหลดเมื่อบันทึกกล้อง",
+      "CAPTURE_FAIL": "ยังไม่มีเฟรมให้จับ — เริ่มพรีวิวสดและรอภาพ (เบราว์เซอร์: อนุญาตกล้อง)",
+      "UPLOAD_AFTER_SAVE_FAIL": "บันทึกกล้องแล้ว แต่อัปโหลดรูป snapshot ไม่สำเร็จ"
     }
   },
   "BROWSER_INGEST": {

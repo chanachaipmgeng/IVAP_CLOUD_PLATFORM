@@ -23,8 +23,8 @@ import { TokenService } from '../../core/services/token.service';
 import { CameraResponse } from '../../core/models';
 import { CameraDialogComponent } from './camera-dialog.component';
 import { CameraPreviewDialogComponent } from './camera-preview-dialog.component';
-import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
 import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 import { PingIndicatorComponent } from '../../shared/components/ping-indicator/ping-indicator.component';
 import {
@@ -53,7 +53,6 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
     MatTooltipModule,
     MatProgressSpinnerModule,
     MatPaginatorModule,
-    CameraStreamPreviewComponent,
     AppBadgeComponent,
     PingIndicatorComponent,
     TranslateModule,
@@ -92,7 +91,7 @@ export class CameraListComponent implements OnInit {
   filteredCameras = computed(() => this.cameras());
 
   viewMode = signal<'table' | 'grid'>(
-    (localStorage.getItem('camera_view_mode') as 'table' | 'grid') || 'grid',
+    (localStorage.getItem('camera_view_mode') as 'table' | 'grid') || 'table',
   );
   readonly tableId = 'cameras';
   readonly tableColumns: DataTableColumn[] = [
@@ -143,6 +142,10 @@ export class CameraListComponent implements OnInit {
         this.totalCameras.set(data.total);
         this.cameraStatus.set(new Map());
         this.loading.set(false);
+        // ตรวจ connectivity อัตโนมัติหลังโหลด/บันทึก — ใช้ stream_url ล่าสุดจาก API
+        if (data.items.some((c) => this.canPingCamera(c))) {
+          queueMicrotask(() => this.pingAll());
+        }
       },
       error: (err) => {
         this.loading.set(false);
@@ -151,8 +154,15 @@ export class CameraListComponent implements OnInit {
     });
   }
 
+  /** RTSP/HTTP เท่านั้น — browser/file ไม่ ping TCP */
+  canPingCamera(cam: CameraResponse): boolean {
+    const p = (cam.protocol || '').toLowerCase();
+    return p !== 'browser' && p !== 'file';
+  }
+
   /** Ping กล้องทีละตัว */
   pingCamera(cam: CameraResponse): void {
+    if (!this.canPingCamera(cam)) return;
     const companyId = this.tokenService.getCompanyId() ?? undefined;
     this.cameraStatus.update((map) => {
       const next = new Map(map);
@@ -179,7 +189,7 @@ export class CameraListComponent implements OnInit {
 
   /** Ping กล้องทุกตัวพร้อมกัน (max 20) */
   pingAll(): void {
-    const cameras = this.cameras();
+    const cameras = this.cameras().filter((c) => this.canPingCamera(c));
     if (!cameras.length || this.pingLoading()) return;
     this.pingLoading.set(true);
     let remaining = cameras.length;
@@ -204,9 +214,22 @@ export class CameraListComponent implements OnInit {
     localStorage.setItem('camera_view_mode', mode);
   }
 
-  /** สตรีม http(s) เล่นในการ์ดพร้อมกันได้ — เปิด auto พรีวิวเฉพาะกรณีนี้ (ไม่ยิง worker ทุกใบ) */
+  /** สตรีม http(s) เล่นในเบราว์เซอร์ได้โดยตรง — ใช้กับ logic อื่นถ้าจำเป็น */
   isDirectHttpCamera(cam: CameraResponse): boolean {
     return isDirectHttpPlayableStream(cam.stream_url, cam.protocol);
+  }
+
+  /** URL รูป snapshot บนการ์ด (จาก preview_image_url) */
+  cameraPreviewImageUrl(cam: CameraResponse): string | null {
+    return resolveApiMediaUrl(cam.preview_image_url);
+  }
+
+  /** เบลอ snapshot + แสดงไอคอนเมื่อกล้องปิดใช้งานหรือ ping ไม่ผ่าน */
+  isCameraPreviewOffline(cam: CameraResponse): boolean {
+    if (!cam.is_active) return true;
+    const ps = this.getPingStatus(cam.id);
+    if (ps && ps !== 'pinging' && typeof ps === 'object' && !ps.online) return true;
+    return false;
   }
 
   onCameraSearchInput(ev: Event): void {
