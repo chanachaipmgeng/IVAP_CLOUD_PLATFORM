@@ -26,7 +26,7 @@
 | POST | `/superadmin/companies` | สร้างบริษัท |
 | GET | `/superadmin/companies/{company_id}` | รายละเอียดบริษัท |
 | PUT | `/superadmin/companies/{company_id}` | แก้ไขบริษัท |
-| GET | `/superadmin/users` | **superadmin** — รายการผู้ใช้ทั้งแพลตฟอร์ม (ทุกบริษัท + บัญชีแพลตฟอร์มที่ไม่มี tenant); query: `company_id` (กรองบริษัท), `role`, `q` (ค้นใน email / ชื่อเต็ม), `skip`, `limit` (สูงสุด 200); คืน **`PlatformUserListResponse`** (ฟิลด์ **`company_name`** จาก join `companies`) — ดู `user_service.list_users_platform` |
+| GET | `/superadmin/users` | **superadmin** — รายการผู้ใช้ทั้งแพลตฟอร์ม; query: `company_id`, `role` (filter ตาม **RBAC role code** — รองรับ custom role), `q`, `skip`, `limit`; คืน **`assigned_role_code`** / **`assigned_role_name`** |
 | GET | `/superadmin/observability` | สรุป Redis / คิว (สำหรับหน้า Superadmin — ดู `observability_service`) |
 | POST | `/superadmin/models` | สร้าง `AIModel` ระดับแพลตฟอร์ม — body `company_id` **optional**; ไม่ส่ง / ว่าง = สร้าง**หลายแถว** (ทุก `Company`); ตอบ **201 + array**; `file_path` แนว normalize `/models/…` → `/app/models_store/…` |
 | GET | `/superadmin/models` | รายการโมเดล (กรอง `model_files.is_ai_model_visible_in_ui` คล้าย `GET /ai-models` ก่อน paginate) |
@@ -42,17 +42,20 @@
 
 | Method | Path | สิทธิ์โดยสรุป | คำอธิบาย |
 |--------|------|----------------|-----------|
-| GET | `/users` | company_admin / superadmin | รายการผู้ใช้ — **superadmin ต้องส่ง query `company_id`** (บังคับ); company_admin ใช้ `company_id` จาก JWT |
-| GET | `/users/{user_id}` | ล็อกอินแล้ว | รายละเอียด — ขึ้นกับนโยบายการเข้าถึงในโค้ด |
-| PUT | `/users/{user_id}` | admin+ | แก้ไข |
-| DELETE | `/users/{user_id}` | admin+ | ลบแบบ soft — ตั้ง `is_active = false` (ตาม `user_service`) |
-| POST | `/users/{user_id}/face` | admin+ | อัปโหลดรูปลงทะเบียนใบหน้า (embedding) — superadmin ใช้กับ user ใดก็ได้ |
-| POST | `/users/{user_id}/face/enroll` | admin+ | **alias** เดียวกับ `/face` |
-| DELETE | `/users/{user_id}/face` | admin+ | ล้าง **`face_embedding`** (ยกเลิกการลงทะเบียนใบหน้า); superadmin ใช้ข้ามบริษัทได้ |
+| GET | `/users` | `users:read` | รายการผู้ใช้ — **superadmin ต้องส่ง query `company_id`**; คืน **`assigned_role_code`** / **`assigned_role_name`** (RBAC assignment) นอกจาก legacy `role` |
+| GET | `/users/{user_id}` | ล็อกอินแล้ว | รายละเอียด — enrich role เหมือน list |
+| POST | `/users` | `users:write` | สร้างผู้ใช้ (legacy `role` ใน body ยังใช้ได้) |
+| PUT | `/users/{user_id}` | `users:write` | แก้ไข profile — **role จริง** กำหนดผ่าน **`PUT /enterprise/rbac/users/{id}/assignment`** |
+| DELETE | `/users/{user_id}` | `users:write` | ลบแบบ soft — ตั้ง `is_active = false` |
+| POST | `/users/{user_id}/face` | `users:write` | อัปโหลดรูปลงทะเบียนใบหน้า (embedding) |
+| POST | `/users/{user_id}/face/enroll` | `users:write` | **alias** เดียวกับ `/face` |
+| DELETE | `/users/{user_id}/face` | `users:write` | ล้าง **`face_embedding`** |
 
-การตอบกลับรายการ/รายละเอียดผู้ใช้รวม **`has_face_enrolled`** (boolean)
+การตอบกลับรายการ/รายละเอียดผู้ใช้รวม **`has_face_enrolled`**, **`assigned_role_code`**, **`assigned_role_name`**
 
-**แคชผู้ใช้:** `get_current_user` อ่าน Redis คีย์ **`ai_vision:current_user:{user_id}`** (TTL **`CURRENT_USER_CACHE_TTL_SECONDS`**) — เมื่อแก้ไข/ลบผู้ใช้ผ่าน `user_service` จะเรียก **`invalidate_cached_user`** ให้สอดกับ DB
+**กำหนด role:** ใช้ **`PUT /enterprise/rbac/users/{user_id}/assignment`** (ดู §13b) — ห้ามเปลี่ยน role ตัวเอง
+
+**แคชผู้ใช้:** `get_current_user` อ่าน Redis คีย์ **`ai_vision:current_user:{user_id}`** (TTL **`CURRENT_USER_CACHE_TTL_SECONDS`**) — เมื่อแก้ไข/ลบผู้ใช้หรือเปลี่ยน role assignment จะเรียก **`invalidate_cached_user`**
 
 ---
 
@@ -232,6 +235,41 @@
 | DELETE | `/api-keys/{key_id}` | company_admin+ | ยกเลิก/revoke API key |
 
 **หน้า UI:** แท็บ **API Keys** ใน **`/app/settings`** — เรียก endpoint ด้านบน; ใช้ได้เมื่อผู้ใช้มี `company_id` (เช่น `company_admin` หรือ `superadmin` ที่ผูกบริษัท)
+
+---
+
+## 13b. Enterprise governance (`/api/v1/enterprise`)
+
+Prefix รวม RBAC, export, SSO, saved views, worker nodes — ส่วนใหญ่ต้อง **`settings:write`** หรือ **`users:read|write`** เมื่อ **`ENABLE_RBAC_AUTH=1`** (default)
+
+### RBAC
+
+| Method | Path | สิทธิ์ | คำอธิบาย |
+|--------|------|--------|-----------|
+| GET | `/enterprise/rbac/me` | ล็อกอินแล้ว | สิทธิ์ปัจจุบัน + `roles[]` + `rbac_strict` |
+| GET | `/enterprise/rbac/roles` | `settings:write` | รายการ system + custom roles ของ tenant |
+| GET | `/enterprise/rbac/permissions` | `settings:write` | catalog permission สำหรับสร้าง custom role |
+| POST | `/enterprise/rbac/roles` | `settings:write` | สร้าง custom role (`code`, `name`, `permissions[]`) |
+| PUT | `/enterprise/rbac/roles/{role_id}` | `settings:write` | แก้ custom role (system role แก้ไม่ได้) |
+| DELETE | `/enterprise/rbac/roles/{role_id}` | `settings:write` | ลบ custom role (ต้องไม่มี user ค้าง) |
+| GET | `/enterprise/rbac/users/{user_id}/assignment` | `users:read` | role ที่ assign อยู่ |
+| PUT | `/enterprise/rbac/users/{user_id}/assignment` | `users:write` | เปลี่ยน role (`role_id`) — invalidate user cache |
+
+**Permission strings (catalog):** `cameras:read|write`, `pipelines:read|write`, `events:read|write`, `users:read|write`, `settings:read|write`, `models:read|write`, `ai_studio:read|write` — custom role ใช้ได้เฉพาะรายการนี้ (ไม่มี `*`)
+
+**หมายเหตุ:** JWT ยังมี claim **`role`** (legacy `users.role`) — authorization จริงอ่านจาก **`user_role_assignments`** + **`role_permissions`**
+
+### Export / SSO / Saved views / Worker nodes
+
+| Method | Path | สิทธิ์ | คำอธิบาย |
+|--------|------|--------|-----------|
+| GET/POST | `/enterprise/export-jobs` | `settings:write` | คิว GDPR export (`ENABLE_DATA_EXPORT_WORKER`) |
+| GET | `/enterprise/export-jobs/{job_id}` | `settings:write` | สถานะ + download path |
+| GET/POST/DELETE | `/enterprise/saved-views` | `events:read` (shared views ต้อง `events:write`) | preset ตัวกรอง (ใช้บน Events) |
+| GET | `/enterprise/worker-nodes` | `settings:write` | fleet registry sync Redis |
+| GET/POST | `/enterprise/sso-providers` | `settings:write` | OIDC/SAML config (`ENABLE_SSO_LOGIN`) |
+
+**หน้า UI:** Settings → แท็บ **Enterprise** (`EnterpriseAdminPanelComponent`, `RbacRoleDialogComponent`); Events → dropdown saved views
 
 ---
 

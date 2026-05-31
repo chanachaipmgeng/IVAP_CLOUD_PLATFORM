@@ -47,6 +47,11 @@
 | `CLICKHOUSE_URL` | `http://clickhouse:8123` | URL ClickHouse HTTP |
 | `CLICKHOUSE_DATABASE` | `ai_vision` | ฐานข้อมูล ClickHouse |
 | `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | (ว่าง) | credentials (default user) |
+| `ENABLE_RBAC_AUTH` | `1` | เปิด strict RBAC — endpoint ใช้ **`require_permission`**; frontend อ่าน **`rbac_auth`** จาก **`GET /system/features`** |
+| `ENABLE_SSO_LOGIN` | `0` | เปิด OIDC/SAML discover + callback (`/auth/sso/*`) |
+| `ENABLE_DATA_EXPORT_WORKER` | `1` | background worker ประมวลผล **`data_export_jobs`** |
+
+**หลัง migrate governance:** รัน **`python -m scripts.backfill_rbac`** (หรือให้ API Docker entrypoint รันให้) เพื่อ seed `roles` + `user_role_assignments` จาก legacy `users.role`
 
 ---
 

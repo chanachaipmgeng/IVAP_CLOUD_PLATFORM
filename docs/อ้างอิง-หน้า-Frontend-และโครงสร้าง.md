@@ -27,11 +27,11 @@
 | `/app/pipelines` | auth + tenant | **Pipeline** — table/grid (`pipeline_view_mode`); **`summary`** stat chips; กรอง **`camera_id`** + แบนเนอร์ ping; bulk start/stop/delete + เลือกทั้งหมดตามตัวกรอง (500); duplicate → dialog; export CSV; ROI บนแถว; grid live thumb (4 running/หน้า); legacy **`openRoi=1`**, **`newPipelineCamera`**, **`prefill_algorithm`** — ดู [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
 | `/app/events` | auth + tenant | **บันทึกเหตุการณ์** — สรุปสถิติ (`summary` จาก API), มุมมอง **การ์ด/ตาราง**, กรอง pipeline/status/ค้นหา, โหมด All / Face; แถบ live + bulk handle/dismiss/delete; รูป list ใช้ **`snapshot_thumbnail_url`**; แสดง **`camera_name`**, **`pipeline_label`**, **`handled_by_name`**; query จาก Playback (`camera_id`, ช่วงเวลา); **`EventDetailDialogComponent`** |
-| `/app/ai-models` | auth + tenant + **`companyAdminGuard`** | **โมเดล AI ต่อบริษัท** — สรุปสถิติ, การ์ด/ตาราง, ค้นหา/กรอง, mAP + จำนวน pipeline, ปุ่ม **ทดสอบโมเดล** → Playground (`?model_path=&algorithm=&model_id=`); API **`GET /ai-models`** (enriched list), **`PUT`**, **`upload-weight`**, **`versions`**, **`stats`**, **`evaluations`** |
-| `/app/users` | auth + tenant | จัดการผู้ใช้ — **superadmin** เข้าได้เมื่อ URL มี **`?company_id=`** (ดู `tenantGuard`); รองรับลงทะเบียนใบหน้า / **ล้าง embedding** (`DELETE /users/{id}/face`) |
+| `/app/ai-models` | auth + tenant + permission | **โมเดล AI ต่อบริษัท** — ต้อง **`models:read`** (route guard); อัปโหลด/แก้ไขต้อง **`models:write`** |
+| `/app/users` | auth + tenant | จัดการผู้ใช้ — คอลัมน์ role แสดง **`assigned_role_name`** (custom role = chip cyan); dialog เลือก tenant role แล้ว **`PUT /enterprise/rbac/users/{id}/assignment`** |
 | `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม ngx-webcam) — superadmin ควรมี **`?company_id=`** เหมือนกัน |
 | `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า — **`app-media-player`** (`ws_canvas`) โครง overlay เดียวกับหน้า Live (มุม cyan, REC, เวลาเฟรมล่าสุด/นับเฟรม, เต็มจอ/แคป); log `face_recognition`; กล้อง browser ใช้ canvas ซ่อน + `drawTarget` สำหรับ ingest |
-| `/app/settings` | auth + tenant | ตั้งค่าบริษัท — แท็บ Notifications (LINE, Webhook, **อีเมล** + SMTP ระดับแพลตฟอร์ม), AI Thresholds, **API Keys** (แสดงเมื่อ `company_admin` หรือ `superadmin` ที่มี `company_id`) |
+| `/app/settings` | auth + tenant | ตั้งค่าบริษัท — Notifications, AI Thresholds, **API Keys**, **Enterprise** (RBAC roles, export, SSO — ต้อง `settings:write`); แท็บ/API Keys กรองด้วย **`RbacService.hasPermission()`** |
 | `/app/live/:pipelineId` | auth + tenant | สตรีมสด — **`app-media-player`** + WS; ตั้ง **`pipelineId` จาก `route.snapshot`** เพื่อต่อสตรีมเร็วขึ้น; กล้อง **browser**: canvas ซ่อน + **`drawTarget`** ให้ inline ingest (ไม่ซ้อนสองวิดีโอ) |
 | `/app/ai-studio/playground` | auth + tenant | **Playground** — สถานะ worker/คิว, ประวัติรัน 7 วัน, แท็บรูป/วิดีโอ/เว็บแคม, เมตริก mAP จาก promote/eval, จับคู่ใบหน้า, ขนาดภาพ/เฟรมวิดีโอ, โมเดลที่ใช้จริง + queue wait |
 | `/app/ai-studio/datasets` | auth + tenant | **ชุดข้อมูล** — สรุปสถิติ, การ์ด/ตาราง, ค้นหา/กรองสถานะ+หมวด, แสดงจำนวนรูป/งานเทรน/สแนปช็อต, ปุ่มเทรนจากการ์ด |
@@ -41,7 +41,7 @@
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
 | `**` | — | 404 |
 
-Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — อีเวนต์เรียลไทม์ผ่าน **`WebSocketService.connectEvents()`** (สาย **`/ws/events` เดียว** แชร์ด้วย `shareReplay`; กรอง pipeline ที่ client); toast + เสียง + badge (กรอง **`PIPELINE_*`** และ dedupe สั้น ๆ); **`AuthService.logout()`** เรียก **`resetSharedEventsConnection()`**; บน **`/app/video-wall`** ไม่ซ้ำ toast จาก layout; เมนู sidebar ใช้ **`NAV.*`** (`tenant-layout`)
+Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — preload **`RbacService.refresh()`** ใน tenant layout; เมนู sidebar กรองด้วย **`hasPermission()`** (ไม่ hard-code `user.role` เมื่อ `rbac_auth` เปิด); อีเวนต์เรียลไทม์ผ่าน **`WebSocketService.connectEvents()`**
 
 ---
 
@@ -50,8 +50,8 @@ Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — อี
 | โฟลเดอร์ | หน้าที่ |
 |----------|--------|
 | `core/models/` | interface ข้อมูล (user, event, pipeline, ai-studio, …) |
-| `core/services/` | เรียก API, WebSocket, token, export — รวม **`dashboard.service`** (`getAggregates`), **`chart-theme.service`**, **`api-key.service`**, **`superadmin-platform.service`**; ECharts ลงทะเบียนโมดูลที่ **`core/echarts/register-echarts.ts`** |
-| `core/guards/` | `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin เข้า `/app/**` ได้เฉพาะเมื่อมี query **`company_id`** เป็น UUID ที่ถูกต้อง (มิฉะนั้น redirect ไป `/superadmin/companies`); **`companyAdminGuard`** — หน้า **`/app/ai-models`** สำหรับ **`company_admin`** (+ superadmin ที่ผ่าน tenant) |
+| `core/services/` | เรียก API, WebSocket, token, export — รวม **`RbacService`** (`GET /enterprise/rbac/me`), **`EnterpriseService`** (RBAC CRUD, export, SSO), **`SystemFeaturesService`** (`rbac_auth`), **`dashboard.service`**, **`chart-theme.service`**, **`api-key.service`**, **`superadmin-platform.service`** |
+| `core/guards/` | `authGuard`, `superadminGuard`, **`tenantGuard`**, **`permissionGuard(...)`** (route ที่ต้อง permission เช่น `models:read`), **`companyAdminGuard`** (fallback legacy + RBAC `settings:write`) |
 | `core/interceptors/` | แนบ JWT |
 | **`core/utils/api-media-url.ts`** | **`resolveApiMediaUrl()`** / **`getApiOrigin()`** — แปลง `snapshot_url` / `clip_url` / path ใต้ **`/clips/...`** (รวมหน้า **Playback**) / **`/playground/...`**; **`proxy.conf.json`** โปร็กซี่ **`/playground`** ไป API เหมือน `/snapshots`, `/clips` |
 | `core/base/` | `base.component` (ถ้าใช้ร่วม) |

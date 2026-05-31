@@ -55,7 +55,7 @@
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
 | Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
-| Migration   | Alembic (Async) — head **`023_cameras_preview_image`** (001–023) |
+| Migration   | Alembic (Async) — head **`029_rbac_backfill`** (001–029 enterprise + RBAC backfill) |
 | Monitoring  | Prometheus + Grafana (docker-compose)          |
 | Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 
@@ -67,8 +67,8 @@ IVAP_CLOUD_PLATFORM/
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
 │   │   │   ├── models/               #   TypeScript interfaces (7 model files incl. ai-studio)
-│   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, api-key, superadmin-platform, …)
-│   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant)
+│   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, api-key, rbac, enterprise, superadmin-platform, …)
+│   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant, permission, companyAdmin)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
 │   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
 │   │   │   ├── superadmin-layout/    #   SOC-style dark with purple accents
@@ -85,7 +85,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── face-monitor/         #   Pipeline WS via `app-media-player` + face event log (UI chrome aligned with Live)
 │   │   │   ├── live-stream/          #   `/app/live/:pipelineId` — `app-media-player` WS + route snapshot id + browser offscreen ingest
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
-│   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys tab (+ api-key-created dialog)
+│   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys, Enterprise/RBAC tab
 │   │   │   ├── video-wall/           #   Layout 1×1 / 2×2 / 3×3 + `WallSlotPlayerComponent` (WS เหมือน Live + browser `chromeless` ในช่อง)
 │   │   │   ├── playback/             #   `GET /cameras/.../recordings`, `resolveApiMediaUrl`, i18n `PLAYBACK.*`, paginator, link to `/app/events`
 │   │   │   └── ai-studio/            #   AI Studio (Playground image+video, Datasets, Training)
@@ -382,7 +382,7 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **Multi-Tenant Architecture** -- Data isolation via `company_id` + Row-Level filtering
 - **Dynamic AI Pipeline** -- Pair any camera + AI model with custom JSONB configuration
 - **Face Recognition** -- pgvector `Vector(512)` for InsightFace embeddings; API enrollment; worker **`face_matcher`** matches live frames to enrolled users (`ai_config.face_threshold`, default `0.6` similarity)
-- **RBAC & Security** -- Superadmin > Company Admin > User hierarchy, JWT enforcement, Rate Limiting (slowapi)
+- **RBAC & Security** -- Permission-based RBAC (`ENABLE_RBAC_AUTH`), custom tenant roles, JWT + rate limiting (slowapi); legacy 3-tier roles remain for JWT/superadmin
 - **Real-time Streaming** -- WebSocket JPEG (pipeline / camera preview) + Redis Pub/Sub + auto-reconnect; **HLS / progressive** ในเบราว์เซอร์ผ่าน **hls.js** + `Html5VideoSurface` (การ์ดกล้อง, Playback, ฯลฯ)
 - **Scalable GPU Workers** -- Scale AI workers via `docker compose up --scale worker=N` with Heartbeat monitoring
 - **Notification System** -- LINE Notify + Webhook + Telegram + Discord alerts, auto-triggered by `event_consumer.py` background task

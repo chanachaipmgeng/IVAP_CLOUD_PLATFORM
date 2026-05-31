@@ -13,6 +13,7 @@ from app.core.exceptions import (
     UnauthorizedException,
 )
 from app.core.security import create_access_token, hash_password, verify_password
+from app.models.governance import Role, UserRoleAssignment
 from app.models.tenant import Company
 from app.models.user import User, UserRole
 from app.schemas.user_schema import Token, UserCreate, UserUpdate
@@ -138,13 +139,22 @@ async def list_users_platform(
     if company_id is not None:
         filters.append(User.company_id == company_id)
     if role is not None and (r := role.strip()):
-        if r not in (
-            UserRole.SUPERADMIN.value,
-            UserRole.COMPANY_ADMIN.value,
-            UserRole.USER.value,
-        ):
+        if len(r) > 50:
             raise BadRequestException(detail="Invalid role filter")
-        filters.append(User.role == r)
+        assigned_user_ids = (
+            select(UserRoleAssignment.user_id)
+            .join(Role, Role.id == UserRoleAssignment.role_id)
+            .where(Role.code == r)
+        )
+        filters.append(
+            or_(
+                User.id.in_(assigned_user_ids),
+                and_(
+                    User.role == r,
+                    ~User.id.in_(select(UserRoleAssignment.user_id)),
+                ),
+            )
+        )
     if q is not None and (t := q.strip()):
         term = f"%{t}%"
         filters.append(or_(User.email.ilike(term), User.full_name.ilike(term)))
