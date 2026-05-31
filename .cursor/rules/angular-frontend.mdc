@@ -93,7 +93,7 @@ loadData(): void {
 ## Service Map (representative)
 
 - `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
-- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`startPreview` / `stopPreview`** (**`protocol=browser`** rejected by API with **400** — UI must not call for browser cameras); ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
+- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`uploadPreviewImage`** → **`POST /cameras/{id}/preview-image`**; **`ping(id)`** → **`GET /cameras/{id}/ping`**; **`startPreview` / `stopPreview`** (**`protocol=browser`** rejected by API with **400** — UI must not call for browser cameras); ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
 - `websocket.service` -- `connectStream` + **`connectEvents(optionalPipelineId?)`** — **สาย `/events` เดียว** (`shareReplay` + URL ไม่มี `pipeline_id`; กรอง pipeline ที่ client); auto-reconnect; **`resetSharedEventsConnection()`** (logout); **`connectCameraPreview(sessionId)`** — single WS, **no retry**
 - **`browser-ingest-coordinator.service`** -- แชร์ ingest WebSocket ต่อ `feed_id` ต่อแท็บ (Live / wall / face-monitor); ใช้จาก **`InlineBrowserWebcamPushComponent`**
 - `export.service` -- **`exportToExcel` / `exportToPDF`** (generic); **`exportAnalyticsWorkbook`** (multi-sheet xlsx); **`exportAnalyticsReportPdf`** (KPI table + optional ECharts PNG snapshots)
@@ -159,12 +159,15 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 
 ## Cameras page (`/app/cameras`)
 
-- **`CameraListComponent`** — **search** (name/description/stream URL) + **protocol** + **online/offline** filters (`computed` **filteredCameras**)
-- **`CameraListComponent`** — ปุ่ม **ROI / เขตตรวจจับ** (`crop_free`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id, openRoi: '1' } })` — ดู **`PipelineListComponent._openFromQueryParamsIfNeeded`**
-- **`CameraListComponent`** — **grid**: พรีวิว **`CameraStreamPreviewComponent`** ฝัง **ทุกการ์ด** พร้อมกัน — **`[embedInCard]="true"`**; **`[autoStartPreview]="isDirectHttpCamera(cam)"`** (`isDirectHttpPlayableStream` ใน `core/utils/camera-stream.ts`) เพื่อไม่ยิง worker preview ทุกใบ; **http(s)** เล่นผ่าน **`app-media-player` `html5`** (รวม **HLS `.m3u8`** ผ่าน hls.js ใน **`Html5VideoSurfaceComponent`**); RTSP — แตะกรอบ “พรีวิวผ่าน Worker” + ปุ่ม **หยุดพรีวิว** เมื่อรัน; **table**: `MatDialog` + **`CameraPreviewDialogComponent`**
-- **`CameraStreamPreviewComponent`** — ห่อ **`app-media-player`**; `input()` **`embedInCard`**, **`autoStartPreview`**, **`sectionTitle`**; **`protocol=browser`**: `chrome_only` + inline push; **direct http(s)**: `html5` + autoplay muted; **RTSP**: `ws_canvas` + `camera_preview` session; toastr พรีวิวสงวนเมื่อ `embedInCard`
+- **`CameraListComponent`** — default view **table** (`localStorage` `camera_view_mode`); **search** + **protocol** + **enabled/disabled** filter (`is_active`, not connectivity)
+- **`CameraListComponent`** — **badges แยก 2 ชั้น**: **`app-badge` `info`** = เปิด/ปิดใช้งาน (`is_active`); **`app-ping-indicator`** = ออนไลน์/ออฟไลน์ (TCP+RTSP DESCRIBE จาก API); **auto-ping** หลังโหลด/บันทึก (`canPingCamera` ข้าม `browser`/`file`)
+- **`CameraListComponent`** — **grid**: แสดง **`preview_image_url`** snapshot (`resolveApiMediaUrl`) — **ไม่ฝัง live preview**; blur + `videocam_off` เมื่อ `!is_active` หรือ ping offline; ปุ่ม **play** → **`CameraPreviewDialogComponent`**
+- **`CameraListComponent`** — **table**: คอลัมน์ **`COL_STATUS_PING`**; ปุ่ม **ROI** (`crop_free`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id, openRoi: '1' } })`
+- **`CameraDialogComponent`** — embed **`CameraStreamPreviewComponent`** (RTSP/browser live test); **`is_active`** slide toggle; จับภาพ/อัปโหลด snapshot; toast **`PIPELINES_STOPPED_ON_SAVE`** เมื่อ `pipelines_stopped > 0`
+- **`CameraStreamPreviewComponent`** — `capturePreviewFrame()` สำหรับ snapshot; **`protocol=browser`**: `chromeless` ใน dialog + **`InlineBrowserWebcamPushComponent.captureFrame()`**; **RTSP**: `ws_canvas` + worker preview session
+- **`CameraPreviewDialogComponent`** — full-screen live preview (RTSP worker / browser ingest); เปิดจาก list play หรือ E-Map
 - **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
-- **`InlineBrowserWebcamPushComponent`** — `input()` **`chromeless`** (video wall / การ์ดที่ไม่ต้องการปุ่ม+คำอธิบาย)
+- **`InlineBrowserWebcamPushComponent`** — `input()` **`chromeless`** (video wall / preview dialog); **`captureFrame()`** คืน JPEG blob
 
 ## Design System
 

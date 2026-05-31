@@ -90,10 +90,12 @@
 |--------|------|-----------|
 | POST | `/cameras` | สร้างกล้อง (`stream_url`, `protocol`) — `protocol` รองรับ **`file`** (VOD หลัง `stream-upload`) และ **`browser`** (มือถือ/เว็บแคม: `stream_url` ว่างได้ → API สร้าง `browser://{uuid}` + meta Redis; ต้องมี **Redis** ใน `create_camera`) |
 | POST | `/cameras/batch` | นำเข้าเป็นกลุ่ม (เช่น CSV ตาม schema ที่ API กำหนด) |
-| GET | `/cameras` |
+| GET | `/cameras` | รายการแบบ paginate — **`CameraListResponse`** (`items` + `total`); query: `q`, `protocol`, `is_active`, `skip`, `limit` |
 | GET | `/cameras/{camera_id}` |
-| PUT | `/cameras/{camera_id}` |
+| PUT | `/cameras/{camera_id}` | อัปเดตกล้อง — คืน **`pipelines_stopped`** (จำนวน pipeline ที่ stop เมื่อเปลี่ยน `stream_url`/`protocol` หรือปิด `is_active`) |
 | DELETE | `/cameras/{camera_id}` |
+| GET | `/cameras/{camera_id}/ping` | ตรวจ reachability ของ stream URL — **`check_stream_reachability`** (RTSP DESCRIBE / HTTP HEAD) → `{ online, latency_ms, check?, error? }` |
+| POST | `/cameras/{camera_id}/preview-image` | อัปโหลด JPEG/PNG snapshot สำหรับ grid card → ตั้ง **`preview_image_url`** (volume **`camera_previews`**, static **`/camera-previews/`**) |
 | POST | `/cameras/{camera_id}/stream-upload` | อัปโหลดไฟล์วิดีโอ (multipart) ไป volume **`camera_streams`** แล้วตั้ง `stream_url` เป็น path ที่ Worker อ่านได้ — ใช้คู่กับ `protocol=file` |
 | POST | `/cameras/preview/start` | พรีวิวแบบไม่มี pipeline — body: `stream_url`, `protocol` (รวมใน schema กับ `browser` แต่ **`protocol=browser` → 400** — ไม่รองรับ Worker/OpenCV; ใช้หน้า ingest); superadmin ต้องมี `?company_id=`; rate limit 15/min |
 | POST | `/cameras/preview/{session_id}/stop` | หยุด session — ตอบ **200** + JSON `{ "stopped": true, "preview_session_id": "..." }`; ไม่มี session → **404** |

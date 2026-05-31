@@ -93,7 +93,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 | WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS + **`BrowserIngestCoordinatorService`** |
 | Live overlay | `ai_config.bbox_overlay` + `SystemFeaturesService.clientBboxOverlay()`; ห้ามซ้อน baked JPEG + client overlay; Stop→Start หลังเปลี่ยน overlay |
 | Multi-pipeline same camera | Live แสดง banner `LIVE_VIEW.SIBLING_*`; หยุด pipeline ซ้ำบนกล้องเดียวกัน |
-| DB | Alembic head `021_train_job_snapshots`; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
+| DB | Alembic head `023_cameras_preview_image`; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
 
 ## Anti-patterns (full-stack)
 
@@ -103,6 +103,24 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - Changing `AIModel.file_path` without `record_version_row` / version table dual-write.
 - Enabling **Smooth boxes** overlay while worker still bakes OpenCV boxes into the JPEG stream.
 - Running **two pipelines** on the same browser camera without warning the operator (use sibling banner + stop extras).
+- Treating **`Camera.is_active`** badge (admin enable) as TCP/stream connectivity — ping is separate (`GET /cameras/{id}/ping`).
+- Editing **`stream_url`** without telling the operator that **running pipelines keep the old URL** until stopped — `update_camera` auto-stops them; UI shows `pipelines_stopped` toast.
+
+## Cameras page checklist
+
+When touching `/app/cameras`, camera CRUD, or ping/preview:
+
+```
+- [ ] is_active (admin enable) vs connectivity ping — separate badges (info vs online/offline)
+- [ ] PUT /cameras/{id} returns pipelines_stopped when stream_url/protocol changes or camera disabled
+- [ ] update_camera → stop_running_pipelines_for_camera; vision_service.start_pipeline rejects !camera.is_active
+- [ ] GET /cameras/{id}/ping uses app/utils/stream_ping.py (RTSP DESCRIBE / HTTP HEAD), not TCP-only
+- [ ] Grid: preview_image_url snapshot (resolveApiMediaUrl); live preview only in dialog/play — not embedded per card
+- [ ] POST /cameras/{id}/preview-image + volume camera_previews + static /camera-previews/
+- [ ] CameraDialog: is_active toggle, capture/upload snapshot (RTSP + browser via captureFrame)
+- [ ] Auto-ping after list load (canPingCamera skips browser/file)
+- [ ] i18n: ENABLED/DISABLED, STATUS_ONLINE/OFFLINE, PIPELINES_STOPPED_ON_SAVE
+```
 
 ## Live stream / browser camera checklist
 

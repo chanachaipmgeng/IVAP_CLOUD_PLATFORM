@@ -24,7 +24,7 @@
 | API | 8000 | `uvicorn app.main:app --reload` in `backend/` |
 | Frontend | 4200 | `npx ng serve` in `frontend/` |
 
-Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground` (or project-equivalent paths from `.env`).
+Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground`, `/app/camera-previews` (or project-equivalent paths from `.env`).
 
 ## Event pipeline (detection → UI)
 
@@ -74,6 +74,22 @@ Progress: poll list or GET .../progress; metrics in job.metrics + run-artifacts 
 |------|-------|----------|
 | Superadmin | admin@ivap.io | password123 |
 | Company admin | admin@acmemfg.com | password123 |
+
+## Camera stream lifecycle
+
+```
+PUT /cameras/{id} (stream_url or is_active change)
+  → stop_running_pipelines_for_camera (Redis stop task)
+  → CameraResponse.pipelines_stopped
+
+GET /cameras/{id}/ping
+  → check_stream_reachability (RTSP DESCRIBE / HTTP HEAD)
+  → { online, latency_ms, check, error? }
+
+Grid thumbnail: cameras.preview_image_url → /camera-previews/ (volume camera_previews)
+Live test: CameraPreviewDialog → worker camera_preview session (separate from pipeline URL cache)
+Pipeline start: vision_service enqueues camera_stream_url once — restart after camera URL change
+```
 
 ## Related skills in this repo
 

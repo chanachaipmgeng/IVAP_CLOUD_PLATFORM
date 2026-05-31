@@ -24,9 +24,9 @@
 | เอกสาร | ใช้เมื่อต้องการ |
 |--------|------------------|
 | [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) | รายการ endpoint REST + WS ทุกกลุ่ม (รวม **`GET /events`** + `summary` / ฟิลด์ enriched, **`POST /events/bulk-*`**, **`POST /ai-studio/train/{id}/resume`**, **`GET /cameras/.../recordings`**) |
-| [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิว worker, WebSocket, MediaMTX / RTSP / HLS; **การ์ดกล้อง** — http(s) + **hls.js** ในเบราว์เซอร์; **`protocol=browser`** (ingest + ฝังบน Live / video wall) |
+| [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิว worker, snapshot บนการ์ด, ping RTSP DESCRIBE, **`is_active`** + auto-stop pipeline, MediaMTX / RTSP / HLS; **`protocol=browser`** |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, โฟลเดอร์ Angular, nginx — **Playback**, **Events** (การ์ด/ตาราง + สรุปสถานะ), **AI Studio Training** (การ์ด + ตัวกรอง) |
-| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตารางหลัก, migrations **001 → 021** (Alembic head **`021_train_job_snapshots`**), snapshot thumbnail, `training_jobs` snapshots |
+| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตารางหลัก, migrations **001 → 023** (Alembic head **`023_cameras_preview_image`**), snapshot thumbnail, `training_jobs` snapshots |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, worker settings, คีย์ Redis, พอร์ต, volumes — รวม **feature flags ใหม่** (Triton/Kafka/ClickHouse/MediaMTX/HW decode) และ Kafka topics |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, rate limit, backup, upgrade, scale |
 | [โครงสร้างโฟลเดอร์-Repository.md](./โครงสร้างโฟลเดอร์-Repository.md) | แผนที่ repo ระดับสูง |
