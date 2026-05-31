@@ -125,11 +125,10 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
                       />
                     } @else {
                       <div
-                        class="w-12 h-12 rounded-lg flex items-center justify-center shrink-0"
+                        class="icon-tile icon-tile--lg w-12 h-12 rounded-lg shrink-0"
                         style="background: rgba(245, 158, 11, 0.12);"
                       >
                         <mat-icon
-                          class="!text-xl"
                           style="color: var(--accent-orange);"
                           aria-hidden="true"
                         >warning_amber</mat-icon>

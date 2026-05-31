@@ -21,8 +21,8 @@ import { TranslateModule } from '@ngx-translate/core';
         style="color: rgba(245, 158, 11, 0.15); text-shadow: 0 0 40px rgba(245, 158, 11, 0.4);"
       >403</p>
       
-      <div class="w-16 h-16 rounded-full flex items-center justify-center mb-6" style="background: rgba(245, 158, 11, 0.1);">
-        <mat-icon class="!text-3xl text-orange-500">lock</mat-icon>
+      <div class="icon-tile icon-tile--2xl w-16 h-16 rounded-full mb-6" style="background: rgba(245, 158, 11, 0.1);">
+        <mat-icon class="text-orange-500">lock</mat-icon>
       </div>
 
       <h1 class="text-3xl font-bold text-primary mb-3">

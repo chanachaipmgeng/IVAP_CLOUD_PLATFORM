@@ -14,7 +14,9 @@ import { TokenService } from '../../core/services/token.service';
     <div class="min-h-screen flex items-center justify-center p-6" style="background: var(--bg-primary);">
       <div class="text-center space-y-4 max-w-md">
         @if (error()) {
-          <mat-icon style="color: var(--accent-red); font-size: 48px; width: 48px; height: 48px;">error_outline</mat-icon>
+          <span class="icon-tile icon-tile--3xl block mx-auto" style="color: var(--accent-red);">
+            <mat-icon>error_outline</mat-icon>
+          </span>
           <p class="text-sm m-0" style="color: var(--text-secondary);">{{ error() }}</p>
         } @else {
           <span class="spinner inline-block" aria-hidden="true"></span>

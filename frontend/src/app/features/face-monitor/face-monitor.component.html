@@ -146,7 +146,7 @@
         <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-card);">
           <div class="aspect-video bg-stream-stage flex items-center justify-center relative">
             <div class="text-center" style="color: var(--text-muted);">
-              <mat-icon class="!text-5xl !w-12 !h-12 mb-2">videocam_off</mat-icon>
+              <span class="icon-tile icon-tile--4xl block mx-auto mb-2"><mat-icon>videocam_off</mat-icon></span>
               <p>{{ 'FACE_MONITOR.SELECT_TO_STREAM' | translate }}</p>
             </div>
           </div>
@@ -206,10 +206,10 @@
                 <img [src]="evt.snapshot_url" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 bg-black" [style.border]="'1px solid ' + (evt.known ? 'var(--accent-green)' : 'var(--accent-red)')" />
               } @else {
                 <div
-                  class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                  class="icon-tile icon-tile--lg w-10 h-10 rounded-lg flex-shrink-0"
                   [style.background]="evt.known ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'"
                 >
-                  <mat-icon class="!text-xl" [style.color]="evt.known ? 'var(--accent-green)' : 'var(--accent-red)'">
+                  <mat-icon [style.color]="evt.known ? 'var(--accent-green)' : 'var(--accent-red)'">
                     {{ evt.known ? 'check_circle' : 'warning' }}
                   </mat-icon>
                 </div>
@@ -226,7 +226,7 @@
             </div>
           } @empty {
             <div class="flex flex-col items-center justify-center py-12" style="color: var(--text-muted);">
-              <mat-icon class="!text-4xl mb-2">face</mat-icon>
+              <span class="icon-tile icon-tile--2xl block mx-auto mb-2"><mat-icon>face</mat-icon></span>
               <p class="text-sm">{{ 'FACE_MONITOR.EMPTY_EVENTS' | translate }}</p>
             </div>
           }

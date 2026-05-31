@@ -282,6 +282,12 @@
     justify-content: center;
   }
 
+  .icon-tile--xs mat-icon {
+    font-size: 0.875rem;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
   .icon-tile--sm mat-icon {
     font-size: 1.125rem;
     width: 1.125rem;
@@ -310,6 +316,18 @@
     font-size: 2rem;
     width: 2rem;
     height: 2rem;
+  }
+
+  .icon-tile--3xl mat-icon {
+    font-size: 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .icon-tile--4xl mat-icon {
+    font-size: 3rem;
+    width: 3rem;
+    height: 3rem;
   }
 
   /* ─── Brand mark (gradient tile + centered Material icon) ────────────── */

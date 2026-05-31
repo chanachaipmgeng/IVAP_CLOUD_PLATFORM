@@ -45,7 +45,7 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
           <div class="rounded-xl p-5 cyber-border" style="background: var(--bg-card);">
             <div class="flex items-center gap-3 mb-3">
               <div
-                class="w-10 h-10 rounded-lg flex items-center justify-center"
+                class="icon-tile icon-tile--md w-10 h-10 rounded-lg"
                 [style.background]="svc.status === 'online' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'"
               >
                 <mat-icon [style.color]="svc.status === 'online' ? 'var(--accent-green)' : 'var(--accent-red)'">{{

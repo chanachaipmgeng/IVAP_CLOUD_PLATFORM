@@ -21,8 +21,8 @@
           </div>
         </ng-template>
         <div class="flex flex-col items-center gap-6 p-10">
-          <div class="w-24 h-24 rounded-2xl flex items-center justify-center" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.2);">
-            <mat-icon style="color: var(--accent-purple); font-size: 40px; width: 40px; height: 40px;">face</mat-icon>
+          <div class="icon-tile icon-tile--3xl w-24 h-24 rounded-2xl" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.2);">
+            <mat-icon style="color: var(--accent-purple);">face</mat-icon>
           </div>
           <div
             class="file-drop-zone w-full max-w-md border-2 border-dashed rounded-xl p-8 text-center cursor-pointer"
@@ -34,7 +34,7 @@
             (click)="fileInput.click()"
           >
             <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
-            <mat-icon class="!text-5xl mb-2 opacity-50" style="color: var(--text-muted);">cloud_upload</mat-icon>
+            <span class="icon-tile icon-tile--4xl block mx-auto mb-2 opacity-50" style="color: var(--text-muted);"><mat-icon>cloud_upload</mat-icon></span>
             <p class="text-sm m-0" style="color: var(--text-muted);">Drag a photo here or click to browse</p>
             <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">JPEG, PNG, WebP (max 10MB)</p>
             @if (selectedFile() && !webcamImage()) {

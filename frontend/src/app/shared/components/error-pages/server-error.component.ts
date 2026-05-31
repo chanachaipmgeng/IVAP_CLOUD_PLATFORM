@@ -20,8 +20,8 @@ import { TranslateModule } from '@ngx-translate/core';
         style="color: rgba(239, 68, 68, 0.15); text-shadow: 0 0 40px rgba(239, 68, 68, 0.4);"
       >500</p>
       
-      <div class="w-16 h-16 rounded-full flex items-center justify-center mb-6 animate-pulse" style="background: rgba(239, 68, 68, 0.1);">
-        <mat-icon class="!text-3xl text-red-500">dns</mat-icon>
+      <div class="icon-tile icon-tile--2xl w-16 h-16 rounded-full mb-6 animate-pulse" style="background: rgba(239, 68, 68, 0.1);">
+        <mat-icon class="text-red-500">dns</mat-icon>
       </div>
 
       <h1 class="text-3xl font-bold text-primary mb-3">

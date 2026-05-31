@@ -49,7 +49,7 @@
                 />
               } @placeholder {
                 <div class="flex flex-col items-center justify-center gap-2">
-                  <mat-icon class="!text-3xl" style="color: var(--accent-cyan);">hourglass_empty</mat-icon>
+                  <span class="icon-tile icon-tile--xl" style="color: var(--accent-cyan);"><mat-icon>hourglass_empty</mat-icon></span>
                   <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
                     {{ 'VIDEO_WALL.LOADING_SLOT' | translate }}
                   </span>
@@ -58,7 +58,7 @@
                 <mat-spinner diameter="28"></mat-spinner>
               }
             } @else {
-              <mat-icon class="!text-4xl" style="color: var(--text-muted);">videocam_off</mat-icon>
+              <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>videocam_off</mat-icon></span>
             }
           </div>
         </div>

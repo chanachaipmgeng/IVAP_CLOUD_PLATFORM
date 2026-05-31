@@ -135,7 +135,7 @@
         <div class="rounded-xl p-5 cyber-border flex flex-col" style="background: var(--bg-card);">
           <div class="flex items-start justify-between mb-3">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-lg flex items-center justify-center bg-cyan-500/10 shrink-0">
+              <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg bg-cyan-500/10 shrink-0">
                 <mat-icon class="text-cyan">videocam</mat-icon>
               </div>
               <div class="min-w-0">
@@ -174,17 +174,17 @@
               />
               @if (!isCameraPreviewOffline(cam)) {
                 <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="background: rgba(10,14,23,0.45);">
-                  <mat-icon class="!text-5xl text-cyan">play_circle</mat-icon>
+                  <span class="icon-tile icon-tile--4xl text-cyan"><mat-icon>play_circle</mat-icon></span>
                 </div>
               }
               @if (isCameraPreviewOffline(cam)) {
                 <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 pointer-events-none" style="background: rgba(10, 14, 23, 0.42);">
-                  <mat-icon class="!text-5xl !w-12 !h-12" style="color: var(--text-muted);">videocam_off</mat-icon>
+                  <span class="icon-tile icon-tile--4xl" style="color: var(--text-muted);"><mat-icon>videocam_off</mat-icon></span>
                 </div>
               }
             } @else {
               <div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-                <mat-icon class="!text-4xl mb-1 text-muted">photo_camera</mat-icon>
+                <span class="icon-tile icon-tile--2xl block mx-auto mb-1 text-muted"><mat-icon>photo_camera</mat-icon></span>
                 <p class="text-[10px] m-0 text-muted">{{ 'CAMERAS.NO_PREVIEW_IMAGE' | translate }}</p>
               </div>
             }
@@ -273,8 +273,8 @@
           <th mat-header-cell *matHeaderCellDef>{{ 'CAMERAS.COL_CAMERA' | translate }}</th>
           <td mat-cell *matCellDef="let row">
             <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(6, 182, 212, 0.1);">
-                <mat-icon style="color: var(--accent-cyan); font-size: 18px; width: 18px; height: 18px;">videocam</mat-icon>
+              <div class="icon-tile icon-tile--sm w-8 h-8 rounded-lg shrink-0" style="background: rgba(6, 182, 212, 0.1);">
+                <mat-icon style="color: var(--accent-cyan);">videocam</mat-icon>
               </div>
               <div class="min-w-0">
                 <span class="font-medium block truncate" style="color: var(--text-primary);">{{ row.name }}</span>
