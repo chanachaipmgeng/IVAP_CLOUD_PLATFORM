@@ -24,10 +24,10 @@
     <!-- Logo -->
     <div class="p-5 border-b shrink-0 flex items-center gap-3 overflow-hidden" style="border-color: var(--border-color);">
         <div
-          class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+          class="brand-mark brand-mark--md"
           style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));"
         >
-          <mat-icon class="!text-white !text-xl">visibility</mat-icon>
+          <mat-icon aria-hidden="true">visibility</mat-icon>
         </div>
         <div class="min-w-0 transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()" [class.md:invisible]="isDesktopCollapsed()">
           <h1 class="text-sm font-bold tracking-wider m-0" style="color: var(--text-primary);">IVAP VISION</h1>

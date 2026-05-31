@@ -30,7 +30,7 @@ import {
 
       <div class="page-header mt-4">
         <div class="page-header-title flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-400">
+          <div class="icon-tile icon-tile--md w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400">
             <mat-icon>monitor_heart</mat-icon>
           </div>
           <div>

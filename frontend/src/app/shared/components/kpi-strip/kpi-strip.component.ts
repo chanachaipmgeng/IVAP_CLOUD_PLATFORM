@@ -77,11 +77,11 @@ const TONE_VAR: Record<NonNullable<KpiItem['tone']>, string> = {
             </div>
             @if (item.icon) {
               <span
-                class="w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0"
+                class="icon-tile icon-tile--md w-10 h-10 rounded-xl"
                 [style.background]="iconBg(item)"
                 [style.color]="toneColor(item)"
               >
-                <mat-icon class="!text-xl !w-5 !h-5">{{ item.icon }}</mat-icon>
+                <mat-icon>{{ item.icon }}</mat-icon>
               </span>
             }
           </div>
