@@ -346,8 +346,6 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         event_labels_text: [this._eventLabelsTextFromCfg()],
         record_snapshot: [this._eventMediaFlag('record_snapshot', true)],
         record_clip: [this._eventMediaFlag('record_clip', true)],
-        /** Default ON — worker streams clean frames + metadata; client animates boxes. */
-        bbox_overlay: [this.cfg()['bbox_overlay'] !== false],
         clip_pre_seconds: [this._clipNumFromCfg('clip_pre_seconds', 3)],
         clip_post_seconds: [this._clipNumFromCfg('clip_post_seconds', 3)],
         clip_fps: [this._clipNumFromCfg('clip_fps', 10)],
@@ -1629,12 +1627,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       record_clip: !!raw['record_clip'],
     };
 
-    // Smooth client-rendered bbox overlay (worker streams a clean frame + emits
-    // per-frame detection metadata). Only persist when enabled.
-    delete base['bbox_overlay'];
-    if (raw['bbox_overlay']) {
-      base['bbox_overlay'] = true;
-    }
+    // Platform default: clean JPEG stream + client-rendered bbox overlay (not configurable).
+    base['bbox_overlay'] = true;
 
     delete base['notify'];
     if (!raw['notify_enabled']) {

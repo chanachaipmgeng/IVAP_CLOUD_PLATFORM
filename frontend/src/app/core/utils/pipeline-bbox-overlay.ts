@@ -6,8 +6,5 @@ export function pipelineBboxOverlayEnabled(
   clientFeatureOn: boolean,
   streamMode: 'websocket' | 'webrtc' = 'websocket',
 ): boolean {
-  if (streamMode !== 'websocket' || !clientFeatureOn) {
-    return false;
-  }
-  return pipeline?.ai_config?.['bbox_overlay'] !== false;
+  return streamMode === 'websocket' && !!clientFeatureOn && !!pipeline;
 }

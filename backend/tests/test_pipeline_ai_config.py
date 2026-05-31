@@ -17,9 +17,13 @@ def test_validate_pipeline_ai_config_empty() -> None:
     validate_pipeline_ai_config({"target_fps": 10})
 
 
-def test_validate_bbox_overlay_bool_ok() -> None:
-    validate_pipeline_ai_config({"bbox_overlay": True})
-    validate_pipeline_ai_config({"bbox_overlay": False})
+def test_validate_bbox_overlay_normalized_true() -> None:
+    cfg = {"bbox_overlay": True}
+    validate_pipeline_ai_config(cfg)
+    assert cfg["bbox_overlay"] is True
+    cfg2 = {"bbox_overlay": False}
+    validate_pipeline_ai_config(cfg2)
+    assert cfg2["bbox_overlay"] is True
 
 
 def test_validate_bbox_overlay_rejects_non_bool() -> None:
