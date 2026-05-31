@@ -83,15 +83,38 @@ async def require_ai_studio_enabled() -> None:
 def require_role(*allowed_roles: str):
     async def _role_checker(
         current_user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
     ) -> User:
-        if current_user.role not in allowed_roles:
+        from app.services import rbac_service
+
+        if not await rbac_service.user_has_any_role(db, current_user, *allowed_roles):
+            effective = await rbac_service.get_effective_role_codes(db, current_user)
+            shown = ", ".join(sorted(effective)) or current_user.role
             raise ForbiddenException(
-                detail=f"Role '{current_user.role}' is not allowed. "
+                detail=f"Role '{shown}' is not allowed. "
                 f"Required: {', '.join(allowed_roles)}"
             )
         return current_user
 
     return _role_checker
+
+
+def require_permission(*permissions: str):
+    """Permission-based guard (maps to ``role_permissions`` rows)."""
+
+    async def _perm_checker(
+        current_user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ) -> User:
+        from app.services import rbac_service
+
+        if not await rbac_service.user_has_any_permission(db, current_user, *permissions):
+            raise ForbiddenException(
+                detail=f"Missing permission. Required one of: {', '.join(permissions)}"
+            )
+        return current_user
+
+    return _perm_checker
 
 
 DBSession = Annotated[AsyncSession, Depends(get_db)]
@@ -102,7 +125,7 @@ RedisClient = Annotated[aioredis.Redis, Depends(get_redis)]
 # ──────────────────────────────────────────────────────────────────────────────
 # Tenant company-ID resolution helpers (shared across all endpoint modules)
 # ──────────────────────────────────────────────────────────────────────────────
-from app.models.user import UserRole  # noqa: E402 – keep grouped with type alias block
+from app.models.user import User  # noqa: E402 – keep grouped with type alias block
 
 
 def resolve_tenant_company_id(
@@ -116,7 +139,9 @@ def resolve_tenant_company_id(
     Use this when the endpoint can work without a company filter
     (e.g. dashboard, events, locations).
     """
-    if user.role == UserRole.SUPERADMIN:
+    from app.services import rbac_service
+
+    if rbac_service.is_platform_superadmin(user):
         return company_id
     return user.company_id  # type: ignore[return-value]
 

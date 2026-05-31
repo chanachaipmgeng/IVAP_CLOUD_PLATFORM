@@ -69,6 +69,9 @@ class SystemFeaturesResponse(BaseModel):
     sso_login: bool = False
     """OIDC SSO discover / callback login is enabled."""
 
+    rbac_auth: bool = True
+    """Authorization reads ``user_role_assignments`` (strict; no legacy fallback)."""
+
 
 @router.get("/features", response_model=SystemFeaturesResponse)
 def get_system_features() -> SystemFeaturesResponse:
@@ -93,4 +96,5 @@ def get_system_features() -> SystemFeaturesResponse:
         client_bbox_overlay=_env_truthy("ENABLE_CLIENT_BBOX_OVERLAY", "1"),
         data_export_worker=_env_truthy("ENABLE_DATA_EXPORT_WORKER", "1"),
         sso_login=_env_truthy("ENABLE_SSO_LOGIN", "0"),
+        rbac_auth=_env_truthy("ENABLE_RBAC_AUTH", "1"),
     )

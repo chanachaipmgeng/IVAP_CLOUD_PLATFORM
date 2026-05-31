@@ -645,5 +645,15 @@ async def test_system_features_includes_export_and_sso(client):
     data = resp.json()
     assert "data_export_worker" in data
     assert "sso_login" in data
+    assert "rbac_auth" in data
     assert data["data_export_worker"] is True
     assert data["sso_login"] is False
+    assert data["rbac_auth"] is True
+
+
+def test_system_features_rbac_auth_respects_env(monkeypatch):
+    from app.api.v1.endpoints import system_features as sf
+
+    monkeypatch.setenv("ENABLE_RBAC_AUTH", "0")
+    feats = sf.get_system_features()
+    assert feats.rbac_auth is False

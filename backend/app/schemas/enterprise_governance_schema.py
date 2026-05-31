@@ -115,3 +115,19 @@ class SsoDiscoverResponse(BaseModel):
     id: UUID
     name: str
     provider_type: str
+
+
+class RbacMeResponse(BaseModel):
+    """Effective roles + permissions for the authenticated user."""
+
+    roles: list[str] = Field(description="Role codes from user_role_assignments (or legacy)")
+    permissions: list[str] = Field(description="Merged permission strings for this user")
+    rbac_strict: bool = Field(description="True when ENABLE_RBAC_AUTH is on")
+
+
+class TenantRoleResponse(BaseModel):
+    id: UUID
+    code: str
+    name: str
+    is_system: bool
+    permissions: list[str]

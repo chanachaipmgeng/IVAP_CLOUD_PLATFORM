@@ -16,12 +16,12 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.models.tenant import Company
 from app.models.user import User, UserRole
 from app.schemas.user_schema import Token, UserCreate, UserUpdate
-from app.services import current_user_cache
+from app.services import current_user_cache, rbac_service
 
 
 async def create_user(db: AsyncSession, data: UserCreate, current_user: User | None = None) -> User:
     if data.role == UserRole.SUPERADMIN and (
-        current_user is None or current_user.role != UserRole.SUPERADMIN
+        current_user is None or not rbac_service.is_platform_superadmin(current_user)
     ):
         raise ForbiddenException(detail="Only superadmin can create superadmin accounts")
 
@@ -54,6 +54,8 @@ async def create_user(db: AsyncSession, data: UserCreate, current_user: User | N
     db.add(user)
     await db.flush()
     await db.refresh(user)
+    if user.company_id:
+        await rbac_service.set_user_primary_role(db, user)
     return user
 
 
@@ -66,6 +68,9 @@ async def authenticate_user(db: AsyncSession, email: str, password: str) -> Toke
 
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
+
+    if user.company_id:
+        await rbac_service.sync_user_role_assignment(db, user)
 
     access_token = create_access_token(
         user_id=user.id,
@@ -177,17 +182,20 @@ async def update_user(
 ) -> User:
     user = await get_user_by_id(db, user_id)
 
-    if current_user.role == UserRole.COMPANY_ADMIN:
+    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
         if user.company_id != current_user.company_id:
             raise ForbiddenException(detail="Cannot update users from another company")
         if data.role == UserRole.SUPERADMIN:
             raise ForbiddenException(detail="Cannot assign superadmin role")
 
     update_data = data.model_dump(exclude_unset=True)
+    role_changed = "role" in update_data
     for field, value in update_data.items():
         setattr(user, field, value)
 
     await db.flush()
+    if role_changed and user.company_id:
+        await rbac_service.set_user_primary_role(db, user)
     await db.refresh(user)
     await current_user_cache.invalidate_cached_user(redis, user.id)
     return user
@@ -204,8 +212,9 @@ async def soft_delete_user(
     if user.id == current_user.id:
         raise ForbiddenException(detail="Cannot deactivate your own account")
 
-    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
-        raise ForbiddenException(detail="Cannot deactivate users from another company")
+    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+        if user.company_id != current_user.company_id:
+            raise ForbiddenException(detail="Cannot deactivate users from another company")
 
     user.is_active = False
     await db.flush()
@@ -237,8 +246,9 @@ async def upload_face_embedding(
 
     user = await get_user_by_id(db, user_id)
 
-    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
-        raise ForbiddenException(detail="Cannot update users from another company")
+    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+        if user.company_id != current_user.company_id:
+            raise ForbiddenException(detail="Cannot update users from another company")
 
     always_queue = os.environ.get("FACE_ENROLL_ALWAYS_QUEUE", "").lower() in ("1", "true", "yes")
     if always_queue:
@@ -309,8 +319,9 @@ async def clear_face_embedding(
     """Remove stored face embedding (opt-out from face recognition for this user)."""
     user = await get_user_by_id(db, user_id)
 
-    if current_user.role == UserRole.COMPANY_ADMIN and user.company_id != current_user.company_id:
-        raise ForbiddenException(detail="Cannot update users from another company")
+    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+        if user.company_id != current_user.company_id:
+            raise ForbiddenException(detail="Cannot update users from another company")
 
     user.face_embedding = None
     await db.flush()

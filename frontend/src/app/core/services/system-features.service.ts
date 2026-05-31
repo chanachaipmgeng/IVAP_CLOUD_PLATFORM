@@ -27,6 +27,7 @@ export interface SystemFeatures {
   client_bbox_overlay: boolean;
   data_export_worker: boolean;
   sso_login: boolean;
+  rbac_auth: boolean;
 }
 
 const DEFAULT_FEATURES: SystemFeatures = {
@@ -40,6 +41,7 @@ const DEFAULT_FEATURES: SystemFeatures = {
   client_bbox_overlay: true,
   data_export_worker: true,
   sso_login: false,
+  rbac_auth: true,
 };
 
 @Injectable({ providedIn: 'root' })

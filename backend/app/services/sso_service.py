@@ -234,6 +234,11 @@ async def complete_oidc_callback(
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
 
+    from app.services import rbac_service
+
+    if user.company_id:
+        await rbac_service.sync_user_role_assignment(db, user)
+
     jwt = create_access_token(
         user_id=user.id,
         company_id=user.company_id,

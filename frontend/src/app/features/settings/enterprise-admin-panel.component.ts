@@ -12,7 +12,7 @@ import { DatePipe } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { EnterpriseService } from '../../core/services/enterprise.service';
-import { DataExportJobResponse, SsoProviderResponse } from '../../core/models';
+import { DataExportJobResponse, RbacMeResponse, SsoProviderResponse, TenantRoleResponse } from '../../core/models';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
@@ -35,6 +35,49 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
   ],
   template: `
     <div class="space-y-8">
+      <section class="space-y-4">
+        <div>
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+            {{ 'ENTERPRISE.RBAC_TITLE' | translate }}
+          </h2>
+          <p class="text-xs mt-1 mb-0" style="color: var(--text-muted);">
+            {{ 'ENTERPRISE.RBAC_HINT' | translate }}
+          </p>
+        </div>
+        @if (rbacMe()) {
+          <div class="rounded-xl cyber-border p-4 space-y-2" style="background: var(--bg-input);">
+            <p class="text-xs m-0" style="color: var(--text-secondary);">
+              {{ 'ENTERPRISE.RBAC_MY_ROLES' | translate }}:
+              <span class="font-mono">{{ rbacMe()!.roles.join(', ') || '—' }}</span>
+            </p>
+            <p class="text-xs m-0" style="color: var(--text-muted);">
+              {{ 'ENTERPRISE.RBAC_MY_PERMISSIONS' | translate }}:
+              <span class="font-mono break-all">{{ rbacMe()!.permissions.join(', ') || '—' }}</span>
+            </p>
+          </div>
+        }
+        @if (tenantRoles().length) {
+          <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-input);">
+            <table mat-table [dataSource]="tenantRoles()" class="w-full min-w-[520px]">
+              <ng-container matColumnDef="code">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_ROLE_CODE' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="text-xs font-mono">{{ row.code }}</td>
+              </ng-container>
+              <ng-container matColumnDef="name">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'COMMON.NAME' | translate }}</th>
+                <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+              </ng-container>
+              <ng-container matColumnDef="permissions">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_PERMISSIONS' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="text-xs font-mono">{{ row.permissions.join(', ') }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="rbacColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: rbacColumns"></tr>
+            </table>
+          </div>
+        }
+      </section>
+
       <section class="space-y-4">
         <div>
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
@@ -168,12 +211,15 @@ export class EnterpriseAdminPanelComponent implements OnInit {
 
   exportJobs = signal<DataExportJobResponse[]>([]);
   ssoProviders = signal<SsoProviderResponse[]>([]);
+  rbacMe = signal<RbacMeResponse | null>(null);
+  tenantRoles = signal<TenantRoleResponse[]>([]);
   exportLoading = signal(false);
   exportSubmitting = signal(false);
   ssoSubmitting = signal(false);
 
   exportColumns = ['export_type', 'status', 'created_at', 'download'];
   ssoColumns = ['name', 'provider_type', 'is_active'];
+  rbacColumns = ['code', 'name', 'permissions'];
 
   exportForm = this.fb.nonNullable.group({
     export_type: ['events', Validators.required],
@@ -187,8 +233,18 @@ export class EnterpriseAdminPanelComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.reloadRbac();
     this.reloadExportJobs();
     this.reloadSso();
+  }
+
+  reloadRbac(): void {
+    this.enterprise.getRbacMe().subscribe({
+      next: (me) => this.rbacMe.set(me),
+    });
+    this.enterprise.listTenantRoles().subscribe({
+      next: (rows) => this.tenantRoles.set(rows),
+    });
   }
 
   reloadExportJobs(): void {
