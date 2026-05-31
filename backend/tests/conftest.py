@@ -33,6 +33,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy import event
 
 # ---------------------------------------------------------------------------
 # Mock heavy optional dependencies before any app code is imported
@@ -155,7 +156,8 @@ _pg.ARRAY = _SQLiteARRAY  # type: ignore[attr-defined]
 from app.core.dependencies import get_db, get_redis  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.db.base import Base  # noqa: E402
-from app.main import app  # noqa: E402
+from app.main import app as fastapi_app  # noqa: E402
+import app.models as _registered_models  # noqa: F401,E402 — all ORM tables on Base.metadata
 from app.models.tenant import Company  # noqa: E402
 from app.models.user import User, UserRole  # noqa: E402
 
@@ -163,6 +165,15 @@ TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 TestSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
+@event.listens_for(engine.sync_engine, "connect")
+def _sqlite_register_pg_compat(dbapi_conn, _connection_record):
+    """SQLite tests: emulate PostgreSQL ``uuid_generate_v4()`` used in server_default."""
+    import uuid as _uuid_mod
+
+    dbapi_conn.create_function("uuid_generate_v4", 0, lambda: str(_uuid_mod.uuid4()))
+
 
 # Redis mock for tests (in-memory dict pretending to be redis)
 class _FakeRedis:
@@ -277,16 +288,16 @@ async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
             raise
 
 
-app.dependency_overrides[get_db] = override_get_db
+fastapi_app.dependency_overrides[get_db] = override_get_db
 
 
 async def override_get_redis():
     yield _fake_redis
 
-app.dependency_overrides[get_redis] = override_get_redis
+fastapi_app.dependency_overrides[get_redis] = override_get_redis
 
 # Also set app.state.redis for code that accesses it directly (e.g. WebSocket handlers)
-app.state.redis = _fake_redis
+fastapi_app.state.redis = _fake_redis
 
 # Initialize FastAPICache with in-memory backend for tests
 from fastapi_cache import FastAPICache  # noqa: E402
@@ -302,7 +313,7 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[AsyncClient, None]:
-    transport = ASGITransport(app=app)
+    transport = ASGITransport(app=fastapi_app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
 
