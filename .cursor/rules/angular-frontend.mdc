@@ -20,7 +20,7 @@ Angular 21 standalone components + Zoneless Change Detection + Signals + Tailwin
 - **Subscribe handlers use `.set()` / `.update()`** -- never assign directly to class properties
 - **Templates read signals with `()`** -- `{{ count() }}`, `@if (items().length)`, `[dataSource]="items()"`
 - **FormGroup/FormBuilder are NOT signals** -- keep as regular properties
-- **MAT_DIALOG_DATA injection is NOT a signal** -- keep as regular property; **`PipelineDialogComponent`** อาจได้รับ **`PipelineDialogData`**: `PipelineResponse | null | { pipeline, focusRoi?, defaultCameraId? }` (ทางลัด ROI / preselect กล้องตอนสร้าง)
+- **MAT_DIALOG_DATA injection is NOT a signal** -- keep as regular property; **`PipelineDialogComponent`** อาจได้รับ **`PipelineDialogData`**: `PipelineResponse | null | { pipeline, focusRoi?, defaultCameraId? }` (deep-link `openRoi=1` / preselect กล้องตอนสร้าง — **ไม่** auto-open เมื่อมีแค่ `?camera_id=` บน pipeline list)
 
 ### Signal Pattern Example
 
@@ -159,10 +159,11 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 
 ## Cameras page (`/app/cameras`)
 
-- **`CameraListComponent`** — default view **table** (`localStorage` `camera_view_mode`); **search** + **protocol** + **enabled/disabled** filter (`is_active`, not connectivity)
-- **`CameraListComponent`** — **badges แยก 2 ชั้น**: **`app-badge` `info`** = เปิด/ปิดใช้งาน (`is_active`); **`app-ping-indicator`** = ออนไลน์/ออฟไลน์ (TCP+RTSP DESCRIBE จาก API); **auto-ping** หลังโหลด/บันทึก (`canPingCamera` ข้าม `browser`/`file`)
-- **`CameraListComponent`** — **grid**: แสดง **`preview_image_url`** snapshot (`resolveApiMediaUrl`) — **ไม่ฝัง live preview**; blur + `videocam_off` เมื่อ `!is_active` หรือ ping offline; ปุ่ม **play** → **`CameraPreviewDialogComponent`**
-- **`CameraListComponent`** — **table**: คอลัมน์ **`COL_STATUS_PING`**; ปุ่ม **ROI** (`crop_free`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id, openRoi: '1' } })`
+- **`CameraListComponent`** — default view **table** (`localStorage` `camera_view_mode`); **search** + **protocol** + **enabled/disabled** (`is_active`) + **connectivity** filter (client-side จากผล ping ในหน้าปัจจุบัน)
+- **`CameraListComponent`** — **badges แยก 2 ชั้น**: **`app-badge` `info`** = เปิด/ปิดใช้งาน (`is_active`); **`app-ping-indicator`** = ออนไลน์/ออฟไลน์ (RTSP DESCRIBE / HTTP HEAD จาก API); **auto-ping** หลังโหลด/บันทึก (`canPingCamera` ข้าม `browser`/`file`)
+- **`CameraListComponent`** — **grid**: แสดง **`preview_image_url`** snapshot (`resolveApiMediaUrl`) — **ไม่ฝัง live preview**; **คลิก thumbnail** → **`CameraPreviewDialogComponent`**; blur + `videocam_off` เมื่อ `!is_active` หรือ ping offline; ปุ่มหลัก **Play + Edit**; Ping / Pipelines / Delete ใน **`mat-menu`**
+- **`CameraListComponent`** — **chip ไปป์ไลน์** (`pipelineStatsByCamera` จาก `PipelineService.list()`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id } })` — **ไม่มี**ปุ่ม ROI (`crop_free`) บนหน้านี้; **table**: คอลัมน์ **`COL_STATUS_PING`** + ไอคอน **account_tree** (Pipelines)
+- **`CameraListComponent`** — **Stream URL** ตัดข้อความ + ปุ่มคัดลอก; column toolbar แสดงเฉพาะโหมดตาราง; skeleton แยก table/grid
 - **`CameraDialogComponent`** — embed **`CameraStreamPreviewComponent`** (RTSP/browser live test); **`is_active`** slide toggle; จับภาพ/อัปโหลด snapshot; toast **`PIPELINES_STOPPED_ON_SAVE`** เมื่อ `pipelines_stopped > 0`
 - **`CameraStreamPreviewComponent`** — `capturePreviewFrame()` สำหรับ snapshot; **`protocol=browser`**: `chromeless` ใน dialog + **`InlineBrowserWebcamPushComponent.captureFrame()`**; **RTSP**: `ws_canvas` + worker preview session
 - **`CameraPreviewDialogComponent`** — full-screen live preview (RTSP worker / browser ingest); เปิดจาก list play หรือ E-Map

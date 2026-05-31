@@ -26,8 +26,9 @@
 | ตำแหน่ง | พฤติกรรม |
 |---------|----------|
 | **มุมมองเริ่มต้น** | **ตาราง** (`localStorage` `camera_view_mode`) |
-| **มุมมองการ์ด** | แสดง **`preview_image_url`** (snapshot ที่บันทึก) — **ไม่ฝัง live preview**; กด **play** → dialog พรีวิวสด; ถ้า offline/disabled → เบลอ snapshot + ไอคอน `videocam_off` |
-| **มุมมองตาราง** | ปุ่ม play เปิด **`CameraPreviewDialogComponent`** (พรีวิวสดผ่าน worker / browser ingest) |
+| **มุมมองการ์ด** | แสดง **`preview_image_url`** (snapshot ที่บันทึก) — **ไม่ฝัง live preview**; **คลิก thumbnail** หรือปุ่ม play → dialog พรีวิวสด; ถ้า offline/disabled → เบลอ snapshot + ไอคอน `videocam_off`; chip **ไปป์ไลน์** (จำนวน total/running) → `/app/pipelines?camera_id=`; ปุ่มหลัก Play + Edit; Ping / Pipelines / Delete ในเมนู ⋮ |
+| **มุมมองตาราง** | ปุ่ม play + **account_tree** (Pipelines) + ping + edit + delete; แถวชื่อกล้องมี chip ไปป์ไลน์ |
+| **ตัวกรอง** | ค้นหา, protocol, เปิด/ปิดใช้งาน (`is_active`), **connectivity** (ออนไลน์/ออฟไลน์ — client-side จาก ping ในหน้า) |
 | **สถานะ (2 ชั้น)** | **เปิด/ปิดใช้งาน** (`is_active` — badge สีฟ้า) แยกจาก **ออนไลน์/ออฟไลน์** (ping connectivity — สีเขียว/แดง) |
 | **Ping** | **`GET /cameras/{id}/ping`** — RTSP **DESCRIBE** / HTTP **HEAD** (ไม่ใช่ TCP-only); รัน **อัตโนมัติ** หลังโหลดรายการ/บันทึก dialog (ข้าม `browser` / `file`) |
 | **Add / Edit กล้อง** | สวิตช์ **เปิดใช้งานกล้อง**; ทดสอบสตรีมสดใน dialog (`CameraStreamPreviewComponent`); **จับภาพ/อัปโหลด snapshot** → `POST /cameras/{id}/preview-image`; toast เมื่อ **`pipelines_stopped > 0`** หลังแก้ URL |

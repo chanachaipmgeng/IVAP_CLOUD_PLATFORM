@@ -87,6 +87,9 @@ GET /cameras/{id}/ping
   → { online, latency_ms, check, error? }
 
 Grid thumbnail: cameras.preview_image_url → /camera-previews/ (volume camera_previews)
+Cameras list → /app/pipelines?camera_id= (filtered list + chip; ROI only in pipeline dialog)
+GET /pipelines?camera_id= — server-side filter (vision_service.list_pipelines)
+Legacy: ?camera_id=&openRoi=1 still opens pipeline dialog with focusRoi
 Live test: CameraPreviewDialog → worker camera_preview session (separate from pipeline URL cache)
 Pipeline start: vision_service enqueues camera_stream_url once — restart after camera URL change
 ```
