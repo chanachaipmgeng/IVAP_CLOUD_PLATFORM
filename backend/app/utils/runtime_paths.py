@@ -14,6 +14,7 @@ _ENV_DEFAULTS: dict[str, str] = {
     "CLIPS_DIR": "/app/clips",
     "PLAYGROUND_DIR": "/app/playground",
     "FLOOR_PLAN_DIR": "/app/floor_plans",
+    "CAMERA_PREVIEW_DIR": "/app/camera_previews",
     "CAMERA_STREAMS_DIR": "/app/camera_streams",
     "MODEL_ARTIFACTS_DIR": "/app/model_artifacts",
     "DATASETS_DIR": "/app/datasets",
@@ -56,6 +57,7 @@ def media_directories() -> dict[str, str]:
         "clips": resolve_writable_dir("CLIPS_DIR"),
         "playground": resolve_writable_dir("PLAYGROUND_DIR"),
         "floor_plans": resolve_writable_dir("FLOOR_PLAN_DIR"),
+        "camera_previews": resolve_writable_dir("CAMERA_PREVIEW_DIR"),
         "camera_streams": resolve_writable_dir("CAMERA_STREAMS_DIR"),
         "model_artifacts": resolve_writable_dir("MODEL_ARTIFACTS_DIR"),
     }

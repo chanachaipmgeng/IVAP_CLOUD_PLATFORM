@@ -18,6 +18,7 @@ import {
   Component,
   ElementRef,
   OnDestroy,
+  OnInit,
   computed,
   inject,
   signal,
@@ -42,9 +43,16 @@ import { ToastrService } from 'ngx-toastr';
 import { interval } from 'rxjs';
 
 import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { AlgorithmService } from '../../../core/services/algorithm.service';
 import { ChartThemeService } from '../../../core/services/chart-theme.service';
 import { WebSocketService } from '../../../core/services/websocket.service';
-import { TrainingJobResponse, TrainingRunArtifactsResponse } from '../../../core/models';
+import { AlgorithmDefinition } from '../../../core/models';
+import { isPromotableAlgorithmType } from '../../../core/utils/algorithm-model-match';
+import {
+  TrainingJobResponse,
+  TrainingResultsCurve,
+  TrainingRunArtifactsResponse,
+} from '../../../core/models';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import {
   extractTrainingScalars,
@@ -82,6 +90,14 @@ interface LogEntry {
         <input matInput [(ngModel)]="name" />
       </mat-form-field>
       <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ 'AI_STUDIO.PROMOTE_ALGORITHM' | translate }}</mat-label>
+        <mat-select [(ngModel)]="algorithmCode" (ngModelChange)="onAlgorithmChange($event)" required>
+          @for (algo of promotableAlgorithms(); track algo.code) {
+            <mat-option [value]="algo.code">{{ algo.name }} ({{ algo.code }})</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="w-full">
         <mat-label>{{ 'AI_STUDIO.MODEL_TYPE' | translate }}</mat-label>
         <mat-select [(ngModel)]="modelType">
           <mat-option value="yolov8">yolov8</mat-option>
@@ -96,18 +112,47 @@ interface LogEntry {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button (click)="ref.close()">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button color="primary" (click)="ref.close({ name, modelType, version })" [disabled]="!name.trim()">
+      <button
+        mat-flat-button
+        color="primary"
+        (click)="ref.close({ name, algorithmCode, modelType, version })"
+        [disabled]="!name.trim() || !algorithmCode"
+      >
         {{ 'AI_STUDIO.PROMOTE_BTN' | translate }}
       </button>
     </mat-dialog-actions>
   `,
 })
-export class TrainingDetailPromoteDialogComponent {
+export class TrainingDetailPromoteDialogComponent implements OnInit {
+  private algorithmService = inject(AlgorithmService);
+
   ref = inject(MatDialogRef<TrainingDetailPromoteDialogComponent>);
   data = inject<{ defaultName?: string }>(MAT_DIALOG_DATA);
   name = this.data?.defaultName ?? '';
+  algorithmCode = '';
   modelType = 'yolov8';
   version = '';
+  promotableAlgorithms = signal<AlgorithmDefinition[]>([]);
+
+  ngOnInit(): void {
+    this.algorithmService.list({ is_active: true }).subscribe({
+      next: (rows) => {
+        const filtered = rows.filter((a) => isPromotableAlgorithmType(a.model_type));
+        this.promotableAlgorithms.set(filtered);
+        if (filtered.length && !this.algorithmCode) {
+          this.onAlgorithmChange(filtered[0].code);
+        }
+      },
+    });
+  }
+
+  onAlgorithmChange(code: string): void {
+    this.algorithmCode = code;
+    const algo = this.promotableAlgorithms().find((a) => a.code === code);
+    if (algo?.model_type) {
+      this.modelType = algo.model_type;
+    }
+  }
 }
 
 @Component({
@@ -147,6 +192,8 @@ export class TrainingDetailComponent {
   readonly artifactImageUrls = signal<Record<string, string>>({});
   readonly artifactsLoading = signal(false);
   readonly logs = signal<LogEntry[]>([]);
+  /** True when progress chart epochs were rebuilt from persisted results.csv (not live WS). */
+  readonly progressCurveFromArtifacts = signal(false);
   readonly busy = signal(false);
   private artifactObjectUrls: string[] = [];
 
@@ -247,6 +294,10 @@ export class TrainingDetailComponent {
   private bootstrap(): void {
     const id = this.id();
     if (!id) return;
+    this.logs.set([]);
+    this.progressCurveFromArtifacts.set(false);
+    this.runArtifacts.set(null);
+    this.revokeArtifactUrls();
     this.refreshJob();
     this.studio.getTrainingProgress(id).subscribe({
       next: (p) => {
@@ -309,6 +360,7 @@ export class TrainingDetailComponent {
       next: (res) => {
         this.runArtifacts.set(res);
         this.artifactsLoading.set(false);
+        this.hydrateProgressChartFromArtifacts(res.curve);
         this.loadArtifactPreviews(res);
       },
       error: () => {
@@ -322,12 +374,21 @@ export class TrainingDetailComponent {
     this.revokeArtifactUrls();
     const id = this.id();
     const images = res.artifacts.filter((a) => a.kind === 'image');
+    if (!images.length) return;
     for (const art of images) {
       this.studio.fetchTrainingArtifactBlob(id, art.name).subscribe({
         next: (blob) => {
+          if (!blob?.size) return;
           const url = URL.createObjectURL(blob);
           this.artifactObjectUrls.push(url);
           this.artifactImageUrls.update((m) => ({ ...m, [art.name]: url }));
+        },
+        error: () => {
+          this.toastr.warning(
+            this.translate.instant('AI_STUDIO.ARTIFACT_LOAD_FAIL', { name: art.name }),
+            this.translate.instant('TOAST.ERROR'),
+            { timeOut: 5000 },
+          );
         },
       });
     }
@@ -355,7 +416,31 @@ export class TrainingDetailComponent {
     });
   }
 
+  /**
+   * Live WS epoch events are not stored server-side. For completed jobs, rebuild a
+   * progress-% curve from Ultralytics results.csv so revisiting the page still shows a chart.
+   */
+  private hydrateProgressChartFromArtifacts(curve: TrainingResultsCurve | null | undefined): void {
+    if (!curve?.epochs?.length || this.logs().some((l) => l.kind === 'epoch')) {
+      return;
+    }
+    const totalEpoch = curve.epochs[curve.epochs.length - 1] ?? curve.epochs.length;
+    const entries: LogEntry[] = curve.epochs.map((ep) => ({
+      ts: new Date().toISOString(),
+      kind: 'epoch',
+      message: `epoch ${ep}/${totalEpoch}`,
+      epoch: ep,
+      total_epochs: totalEpoch,
+      progress: Math.min(99, Math.round((ep / Math.max(totalEpoch, 1)) * 100)),
+    }));
+    this.progressCurveFromArtifacts.set(true);
+    this.logs.set(entries);
+  }
+
   private appendLog(entry: LogEntry): void {
+    if (entry.kind === 'epoch') {
+      this.progressCurveFromArtifacts.set(false);
+    }
     const next = [...this.logs(), entry];
     if (next.length > 500) next.splice(0, next.length - 500);
     this.logs.set(next);
@@ -405,12 +490,18 @@ export class TrainingDetailComponent {
         data: { defaultName: `${j.base_model} fine-tune ${j.id.slice(0, 6)}` },
       })
       .afterClosed()
-      .subscribe((result: { name: string; modelType: string; version: string } | undefined) => {
+      .subscribe(
+        (
+          result:
+            | { name: string; algorithmCode: string; modelType: string; version: string }
+            | undefined,
+        ) => {
         if (!result) return;
         this.busy.set(true);
         this.studio
           .promoteTrainingJob(this.id(), {
             name: result.name,
+            algorithm_code: result.algorithmCode,
             model_type: result.modelType,
             version: result.version || null,
           })

@@ -1,4 +1,5 @@
 import { AIModelListItem } from '../models';
+import { BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
 
 /** Map ``AIModel.model_type`` to Playground algorithm selector value. */
 export function playgroundAlgorithmForModel(model: Pick<AIModelListItem, 'model_type'>): string {
@@ -10,9 +11,40 @@ export function playgroundAlgorithmForModel(model: Pick<AIModelListItem, 'model_
 }
 
 export function canTestModelInPlayground(model: AIModelListItem): boolean {
+  if (model.runtime_ready != null) {
+    return model.runtime_ready;
+  }
   if (!model.is_active) return false;
   const path = (model.file_path ?? '').trim();
-  return path.length > 0;
+  if (!path.length) return false;
+  if (model.file_exists === false) {
+    const t = (model.model_type ?? '').toLowerCase();
+    if (!t.includes('insight') && !t.includes('face')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Readiness badge for company AI model list (distinct from catalog ``is_active``). */
+export function modelReadinessBadge(model: AIModelListItem): {
+  status: BadgeStatus;
+  textKey: string;
+} {
+  if (!model.is_active) {
+    return { status: 'offline', textKey: 'COMPANY_AI_MODELS.STATUS_OFF' };
+  }
+  if (model.runtime_ready) {
+    return { status: 'success', textKey: 'COMPANY_AI_MODELS.BADGE_READY' };
+  }
+  const path = (model.file_path ?? '').trim();
+  if (path && model.file_exists === false) {
+    const t = (model.model_type ?? '').toLowerCase();
+    if (!t.includes('insight') && !t.includes('face')) {
+      return { status: 'error', textKey: 'COMPANY_AI_MODELS.BADGE_FILE_MISSING' };
+    }
+  }
+  return { status: 'warning', textKey: 'COMPANY_AI_MODELS.BADGE_NOT_READY' };
 }
 
 export function formatModelMap50(value: number | null | undefined): string {

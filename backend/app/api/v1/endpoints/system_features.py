@@ -59,6 +59,10 @@ class SystemFeaturesResponse(BaseModel):
     heatmap_mv_refresh: bool = True
     """``events_heatmap_daily`` MV is refreshed concurrently in the background."""
 
+    client_bbox_overlay: bool = True
+    """Frontend may render smooth, animated bounding boxes from the worker's
+    per-frame detection metadata (``/ws/detections/{pipeline_id}``)."""
+
 
 @router.get("/features", response_model=SystemFeaturesResponse)
 def get_system_features() -> SystemFeaturesResponse:
@@ -80,4 +84,5 @@ def get_system_features() -> SystemFeaturesResponse:
             "ENABLE_EVENTS_PARTITION_MAINTENANCE", "1"
         ),
         heatmap_mv_refresh=_env_truthy("ENABLE_HEATMAP_MV_REFRESH", "1"),
+        client_bbox_overlay=_env_truthy("ENABLE_CLIENT_BBOX_OVERLAY", "1"),
     )

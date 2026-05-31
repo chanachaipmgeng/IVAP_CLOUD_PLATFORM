@@ -24,7 +24,7 @@
 | API | 8000 | `uvicorn app.main:app --reload` in `backend/` |
 | Frontend | 4200 | `npx ng serve` in `frontend/` |
 
-Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground` (or project-equivalent paths from `.env`).
+Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground`, `/app/camera-previews` (or project-equivalent paths from `.env`).
 
 ## Event pipeline (detection → UI)
 
@@ -34,6 +34,20 @@ Frontend → WebSocketService.connectEvents() → toasts / AlarmStore / dashboar
 ```
 
 Pipeline lifecycle: channel `ai_vision:pipeline_status` (not mixed with detection events).
+
+## Live stream (pipeline WS)
+
+```
+Browser webcam → WS /ws/browser-ingest/{feed_id} → Redis list ai_vision:browser_ingest:{feed_id}
+       ↓
+pipeline_runner (stream_fps_limiter, _decode_browser_latest) → publish ai_vision:stream:{pid} (JPEG)
+       ↓ parallel background task
+_run_ai_pass → inference → ai_vision:stream_meta:{pid} (bbox_overlay) + ai_vision:events (on trigger)
+       ↓
+API /ws/stream/{pid} (coalesce JPEG + forward metadata) → ws-blob-canvas + optional bbox-overlay
+```
+
+Defaults: **`target_fps=12`**, **`ai_fps=6`**, **`bbox_overlay=true`**, **`stream_jpeg_quality=72`**. **`vision_service.start_pipeline`** fills missing FPS defaults.
 
 ## AI Studio train flow
 
@@ -60,6 +74,59 @@ Progress: poll list or GET .../progress; metrics in job.metrics + run-artifacts 
 |------|-------|----------|
 | Superadmin | admin@ivap.io | password123 |
 | Company admin | admin@acmemfg.com | password123 |
+
+## Camera stream lifecycle
+
+```
+PUT /cameras/{id} (stream_url or is_active change)
+  → stop_running_pipelines_for_camera (Redis stop task)
+  → CameraResponse.pipelines_stopped
+
+GET /cameras/{id}/ping
+  → check_stream_reachability (RTSP DESCRIBE / HTTP HEAD)
+  → { online, latency_ms, check, error? }
+
+Grid thumbnail: cameras.preview_image_url → /camera-previews/ (volume camera_previews)
+Cameras list → /app/pipelines?camera_id= (filtered list + chip; ROI only in pipeline dialog)
+GET /pipelines?camera_id= — server-side filter (vision_service.list_pipelines)
+Legacy: ?camera_id=&openRoi=1 still opens pipeline dialog with focusRoi
+Live test: CameraPreviewDialog → worker camera_preview session (separate from pipeline URL cache)
+Pipeline start: vision_service enqueues camera_stream_url once — restart after camera URL change
+```
+
+## Pipeline list UX (`/app/pipelines`)
+
+```
+Cameras chip → /app/pipelines?camera_id=
+  → banner (ping, add pipeline, clear filter)
+  → list filtered server-side (GET /pipelines?camera_id=)
+
+List features (PipelineListComponent):
+  summary stat chips (click filter) | table/grid | bulk select + select-all-matching (500 cap)
+  POST bulk-* (100/chunk) | duplicate → edit dialog | export CSV (500 cap)
+  crop_free → PipelineDialog focusRoi | mat-menu ⋮ actions
+
+ROI backdrop chain (PipelineDialogComponent step 3):
+  1. cameras.preview_image_url (auto)
+  2. worker preview WS frame (captureCameraFrame)
+  3. browser getUserMedia (protocol=browser)
+  4. grid + hint if none
+
+API (pipelines.py):
+  GET  /pipelines              → { items, total, summary }
+  POST /pipelines/bulk-{start|stop|delete}  → { ok, failed, errors[] }
+  POST /pipelines/{id}/duplicate            → new stopped row (201)
+  GET  /pipelines/health/batch?ids=         → batch worker heartbeat
+
+Frontend helpers:
+  pipeline-config-ui.ts | pipeline-grid-live-thumb.component.ts
+  PipelineService.listPaged | bulkStart/Stop/Delete | duplicate
+  ExportService.exportToCsv
+
+Tests: backend/tests/test_pipelines.py, test_pipelines_bulk.py
+Docs (TH): docs/ไปป์ไลน์-UX-และ-ROI.md
+Rules: .cursor/rules/angular-frontend.mdc § Pipelines page
+```
 
 ## Related skills in this repo
 

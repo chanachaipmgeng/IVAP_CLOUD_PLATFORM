@@ -6,8 +6,11 @@ import redis.asyncio as aioredis
 
 TASK_QUEUE_KEY = "ai_vision:task_queue"
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
+STREAM_META_CHANNEL_PREFIX = "ai_vision:stream_meta:"
 PREVIEW_STREAM_PREFIX = "ai_vision:stream:preview:"
 CAMERA_PREVIEW_META_PREFIX = "ai_vision:camera_preview_meta:"
+PREVIEW_LATEST_PREFIX = "ai_vision:camera_preview_latest:"
+PREVIEW_LATEST_TTL_SECONDS = 60
 BROWSER_FEED_META_PREFIX = "ai_vision:browser_feed_meta:"
 BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
 BROWSER_INGEST_MAX_FRAMES = 32
@@ -19,6 +22,10 @@ TRAINING_LOG_CHANNEL = "ai_vision:training_log"
 
 def camera_preview_stream_channel(session_id: str) -> str:
     return f"{PREVIEW_STREAM_PREFIX}{session_id}"
+
+
+def camera_preview_latest_key(session_id: str) -> str:
+    return f"{PREVIEW_LATEST_PREFIX}{session_id}"
 
 
 def browser_feed_meta_key(feed_id: str) -> str:
@@ -70,6 +77,25 @@ class RedisService:
             async for message in pubsub.listen():
                 if message["type"] == "message":
                     yield message["data"]
+        finally:
+            await pubsub.unsubscribe(channel)
+            await pubsub.close()
+
+    # ── Detection metadata Pub/Sub (smooth client-rendered bbox overlay) ──
+
+    async def publish_stream_meta(self, pipeline_id: str, meta_json: str) -> None:
+        channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
+        await self._client.publish(channel, meta_json)
+
+    async def subscribe_stream_meta(self, pipeline_id: str) -> AsyncIterator[str]:
+        channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
+        pubsub = self._client.pubsub()
+        await pubsub.subscribe(channel)
+        try:
+            async for message in pubsub.listen():
+                if message["type"] == "message":
+                    data = message["data"]
+                    yield data.decode() if isinstance(data, bytes) else data
         finally:
             await pubsub.unsubscribe(channel)
             await pubsub.close()

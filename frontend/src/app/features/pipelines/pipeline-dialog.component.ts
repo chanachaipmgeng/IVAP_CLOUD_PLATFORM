@@ -20,7 +20,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -52,6 +52,9 @@ import {
   CameraResponse,
   PipelineResponse,
 } from '../../core/models';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { CameraDialogComponent } from '../cameras/camera-dialog.component';
 
 /** Dialog data: existing pipeline row, or wrapped payload for ROI shortcut / preselected camera. */
 export type PipelineDialogData =
@@ -133,6 +136,27 @@ function advancedRoiRectCrossValidator(group: AbstractControl): ValidationErrors
   return null;
 }
 
+type RoiNormRect = { x: number; y: number; w: number; h: number };
+type RoiRectHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w' | 'body';
+
+const ROI_RECT_MIN = 0.02;
+const ROI_HANDLE_PX = 8;
+
+function clampNormRect(r: RoiNormRect, minSize = ROI_RECT_MIN): RoiNormRect {
+  let { x, y, w, h } = r;
+  w = Math.max(w, minSize);
+  h = Math.max(h, minSize);
+  x = Math.min(Math.max(0, x), 1 - w);
+  y = Math.min(Math.max(0, y), 1 - h);
+  if (x + w > 1) w = 1 - x;
+  if (y + h > 1) h = 1 - y;
+  return { x, y, w, h };
+}
+
+function roundNorm(n: number): number {
+  return Math.round(n * 10000) / 10000;
+}
+
 @Component({
   selector: 'app-pipeline-dialog',
   standalone: true,
@@ -163,6 +187,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
   private dialogRef = inject(MatDialogRef<PipelineDialogComponent>);
+  private dialog = inject(MatDialog);
   private pipelineService = inject(PipelineService);
   private cameraService = inject(CameraService);
   private aiModelService = inject(AIModelService);
@@ -213,8 +238,19 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
    */
   roiSnapshotImg: HTMLImageElement | null = null;
   roiSnapshotLoading = signal(false);
+  /** ``saved`` = camera card snapshot; ``live`` = worker preview; ``browser`` = getUserMedia still. */
+  roiSnapshotSource = signal<'saved' | 'live' | 'browser' | null>(null);
   private roiPreviewSubscription: Subscription | null = null;
   private roiPreviewSessionId: string | null = null;
+  private roiBackdropHintShown = false;
+  private roiRectPointerActive = false;
+  private roiRectDragMode: 'create' | 'move' | 'resize' | 'polygon-vertex' | null = null;
+  private roiRectResizeHandle: RoiRectHandle | null = null;
+  private roiRectAnchor = { x: 0, y: 0 };
+  private roiRectStart: RoiNormRect = { x: 0, y: 0, w: 0, h: 0 };
+  private roiPolygonVertexIndex: number | null = null;
+  private roiCanvasPointerMoved = false;
+  private roiSuppressNextClick = false;
 
   private cfg(): Record<string, unknown> {
     return (this.data?.ai_config as Record<string, unknown> | null) ?? {};
@@ -288,7 +324,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       camera_id: [this.data?.camera_id ?? ''],
       model_id: [this.data?.model_id ?? ''],
       confidence_threshold: [Number(this.cfg()['confidence_threshold']) || 0.5],
-      target_fps: [Number(this.cfg()['target_fps']) || 15],
+      target_fps: [Number(this.cfg()['target_fps']) || 12],
+      ai_fps: [Number(this.cfg()['ai_fps']) || 6],
     }),
     detection: this.fb.group({
       cascadeRows: this.fb.array<FormGroup>([]),
@@ -655,6 +692,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       next: ({ me, cams, algs, companySettings }) => {
         this.cameras.set(cams);
         this.algorithms.set(algs);
+        this.tryLoadCameraPreviewSnapshot();
         // Phase 2.5 — pre-seed a cascade row from the "Apply to pipeline" CTA
         if (!this.data && this.prefillAlgorithmCode && this.cascadeRows.length === 0) {
           const algo = (algs || []).find((a) => a.code === this.prefillAlgorithmCode);
@@ -710,16 +748,39 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
 
     this.advancedGroup.controls['roi_enabled'].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => setTimeout(() => this.redrawRoiCanvas(), 0));
+      .subscribe((on) => {
+        setTimeout(() => this.redrawRoiCanvas(), 0);
+        if (on) {
+          this.tryLoadCameraPreviewSnapshot();
+          setTimeout(() => this.maybeHintMissingRoiBackdrop(), 600);
+        }
+      });
     this.advancedGroup.controls['roi_kind'].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => setTimeout(() => this.redrawRoiCanvas(), 0));
+    for (const key of ['roi_x', 'roi_y', 'roi_w', 'roi_h'] as const) {
+      this.advancedGroup.controls[key].valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => setTimeout(() => this.redrawRoiCanvas(), 0));
+    }
+
+    this.streamGroup.controls['camera_id'].valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.roiSnapshotImg = null;
+        this.roiSnapshotSource.set(null);
+        this.tryLoadCameraPreviewSnapshot();
+      });
 
     // Phase 2.3 — keep DecisionFlow panel in sync with every form change
     this.form.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshDecisionFlow());
     this.refreshDecisionFlow();
+
+    this.destroyRef.onDestroy(() => {
+      this.stopRoiPreview('destroy');
+    });
   }
 
   ngAfterViewInit(): void {
@@ -737,7 +798,377 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
           this.advancedGroup.patchValue({ roi_enabled: true });
           setTimeout(() => this.redrawRoiCanvas(), 0);
         }
+        this.tryLoadCameraPreviewSnapshot();
+        setTimeout(() => this.maybeHintMissingRoiBackdrop(), 600);
       }, 350);
+    } else if (this.advancedGroup.controls['roi_enabled'].value) {
+      setTimeout(() => this.tryLoadCameraPreviewSnapshot(), 400);
+    }
+  }
+
+  /** Load saved camera card snapshot as ROI backdrop when available. */
+  tryLoadCameraPreviewSnapshot(): void {
+    if (this.roiSnapshotImg) return;
+    const camId = this.streamGroup.value.camera_id;
+    if (!camId) return;
+    const cam = this.cameras().find((c) => c.id === camId);
+    const url = resolveApiMediaUrl(cam?.preview_image_url);
+    if (!url) return;
+    const img = new Image();
+    img.onload = () => {
+      if (this.roiSnapshotImg) return;
+      this.roiSnapshotImg = img;
+      this.roiSnapshotSource.set('saved');
+      this.redrawRoiCanvas();
+    };
+    img.onerror = () => undefined;
+    img.src = url;
+  }
+
+  selectedCamera(): CameraResponse | undefined {
+    const camId = this.streamGroup.value.camera_id;
+    return camId ? this.cameras().find((c) => c.id === camId) : undefined;
+  }
+
+  isBrowserCamera(): boolean {
+    return this.selectedCamera()?.protocol === 'browser';
+  }
+
+  selectedCameraHasSnapshot(): boolean {
+    return Boolean(this.selectedCamera()?.preview_image_url?.trim());
+  }
+
+  openSelectedCameraDialog(): void {
+    const cam = this.selectedCamera();
+    if (!cam) {
+      this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_NEED_CAMERA'));
+      return;
+    }
+    this.dialog
+      .open(CameraDialogComponent, { ...APP_DIALOG_DEFAULTS, data: cam })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.cameraService.list().subscribe({
+          next: (cams) => {
+            this.cameras.set(cams);
+            this.roiSnapshotImg = null;
+            this.roiSnapshotSource.set(null);
+            this.tryLoadCameraPreviewSnapshot();
+          },
+        });
+      });
+  }
+
+  private maybeHintMissingRoiBackdrop(): void {
+    if (this.roiBackdropHintShown) return;
+    if (!this.advancedGroup.controls['roi_enabled'].value) return;
+    if (this.roiSnapshotImg || this.roiSnapshotLoading()) return;
+    if (!this.streamGroup.value.camera_id) return;
+    this.roiBackdropHintShown = true;
+    this.toastr.info(this.translate.instant('PIPELINES.DIALOG.ROI_BACKDROP_MISSING'));
+  }
+
+  private normFromCanvasEvent(ev: { clientX: number; clientY: number }): { x: number; y: number } | null {
+    const el = this.roiCanvasRef?.nativeElement;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    return {
+      x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)),
+      y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)),
+    };
+  }
+
+  private readRoiRectFromForm(): RoiNormRect | null {
+    const x = _parseRoiScalar(this.advancedGroup.controls['roi_x']);
+    const y = _parseRoiScalar(this.advancedGroup.controls['roi_y']);
+    const w = _parseRoiScalar(this.advancedGroup.controls['roi_w']);
+    const h = _parseRoiScalar(this.advancedGroup.controls['roi_h']);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) {
+      return null;
+    }
+    if (w <= 0 || h <= 0) return null;
+    return { x, y, w, h };
+  }
+
+  private patchRoiRect(rect: RoiNormRect, emitEvent = true): void {
+    const c = clampNormRect(rect);
+    this.advancedGroup.patchValue(
+      {
+        roi_x: roundNorm(c.x),
+        roi_y: roundNorm(c.y),
+        roi_w: roundNorm(c.w),
+        roi_h: roundNorm(c.h),
+      },
+      { emitEvent },
+    );
+    this.redrawRoiCanvas();
+  }
+
+  private hitTestRoiRectHandle(
+    norm: { x: number; y: number },
+    rect: RoiNormRect,
+    wCss: number,
+    hCss: number,
+  ): RoiRectHandle | null {
+    const px = norm.x * wCss;
+    const py = norm.y * hCss;
+    const rx = rect.x * wCss;
+    const ry = rect.y * hCss;
+    const rw = rect.w * wCss;
+    const rh = rect.h * hCss;
+    const t = ROI_HANDLE_PX;
+    const near = (a: number, b: number) => Math.abs(a - b) <= t;
+    const inBox = px >= rx && px <= rx + rw && py >= ry && py <= ry + rh;
+    if (!inBox) return null;
+    const left = near(px, rx);
+    const right = near(px, rx + rw);
+    const top = near(py, ry);
+    const bottom = near(py, ry + rh);
+    if (top && left) return 'nw';
+    if (top && right) return 'ne';
+    if (bottom && left) return 'sw';
+    if (bottom && right) return 'se';
+    if (top) return 'n';
+    if (bottom) return 's';
+    if (left) return 'w';
+    if (right) return 'e';
+    return 'body';
+  }
+
+  private applyRectResize(handle: RoiRectHandle, start: RoiNormRect, norm: { x: number; y: number }): RoiNormRect {
+    let { x, y, w, h } = start;
+    switch (handle) {
+      case 'se':
+        w = norm.x - x;
+        h = norm.y - y;
+        break;
+      case 'sw':
+        w = x + w - norm.x;
+        x = norm.x;
+        h = norm.y - y;
+        break;
+      case 'ne':
+        w = norm.x - x;
+        h = y + h - norm.y;
+        y = norm.y;
+        break;
+      case 'nw':
+        w = x + w - norm.x;
+        h = y + h - norm.y;
+        x = norm.x;
+        y = norm.y;
+        break;
+      case 'n':
+        h = y + h - norm.y;
+        y = norm.y;
+        break;
+      case 's':
+        h = norm.y - y;
+        break;
+      case 'e':
+        w = norm.x - x;
+        break;
+      case 'w':
+        w = x + w - norm.x;
+        x = norm.x;
+        break;
+      default:
+        break;
+    }
+    return clampNormRect({ x, y, w, h });
+  }
+
+  private hitTestPolygonVertex(
+    norm: { x: number; y: number },
+    pts: { x: number; y: number }[],
+    wCss: number,
+    hCss: number,
+  ): number {
+    const t = ROI_HANDLE_PX + 4;
+    let best = -1;
+    let bestDist = t;
+    for (let i = 0; i < pts.length; i++) {
+      const px = pts[i].x * wCss;
+      const py = pts[i].y * hCss;
+      const d = Math.hypot(norm.x * wCss - px, norm.y * hCss - py);
+      if (d <= bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  onRoiCanvasPointerDown(ev: PointerEvent): void {
+    if (!this.advancedGroup.controls['roi_enabled'].value) return;
+    const kind = this.advancedGroup.controls['roi_kind'].value;
+    const norm = this.normFromCanvasEvent(ev);
+    if (!norm) return;
+    ev.preventDefault();
+    const canvas = this.roiCanvasRef?.nativeElement;
+    canvas?.setPointerCapture(ev.pointerId);
+    this.roiRectPointerActive = true;
+    this.roiCanvasPointerMoved = false;
+
+    if (kind === 'polygon') {
+      const wrap = this.roiCanvasWrapRef?.nativeElement;
+      const pts = this.roiPolygonPoints();
+      const idx =
+        wrap && pts.length
+          ? this.hitTestPolygonVertex(norm, pts, wrap.clientWidth, wrap.clientHeight)
+          : -1;
+      if (idx >= 0) {
+        this.roiRectDragMode = 'polygon-vertex';
+        this.roiPolygonVertexIndex = idx;
+        this.roiRectAnchor = { ...norm };
+      } else {
+        this.roiRectPointerActive = false;
+        try {
+          canvas?.releasePointerCapture(ev.pointerId);
+        } catch {
+          /* already released */
+        }
+      }
+      return;
+    }
+
+    if (kind !== 'rect') return;
+    const rect = this.readRoiRectFromForm();
+    const wrap = this.roiCanvasWrapRef?.nativeElement;
+    const handle =
+      rect && wrap
+        ? this.hitTestRoiRectHandle(norm, rect, wrap.clientWidth, wrap.clientHeight)
+        : null;
+    this.roiRectAnchor = { ...norm };
+    if (handle && handle !== 'body') {
+      this.roiRectDragMode = 'resize';
+      this.roiRectResizeHandle = handle;
+      this.roiRectStart = { ...rect! };
+    } else if (handle === 'body' && rect) {
+      this.roiRectDragMode = 'move';
+      this.roiRectResizeHandle = null;
+      this.roiRectStart = { ...rect };
+    } else {
+      this.roiRectDragMode = 'create';
+      this.roiRectResizeHandle = null;
+      this.roiRectStart = { x: norm.x, y: norm.y, w: ROI_RECT_MIN, h: ROI_RECT_MIN };
+      this.patchRoiRect(this.roiRectStart, false);
+    }
+  }
+
+  onRoiCanvasPointerMove(ev: PointerEvent): void {
+    if (!this.roiRectPointerActive || !this.roiRectDragMode) return;
+    const norm = this.normFromCanvasEvent(ev);
+    if (!norm) return;
+    ev.preventDefault();
+    this.roiCanvasPointerMoved = true;
+    if (this.roiRectDragMode === 'polygon-vertex' && this.roiPolygonVertexIndex !== null) {
+      const idx = this.roiPolygonVertexIndex;
+      const nx = Math.min(1, Math.max(0, norm.x));
+      const ny = Math.min(1, Math.max(0, norm.y));
+      this.roiPolygonPoints.update((p) =>
+        p.map((pt, i) => (i === idx ? { x: nx, y: ny } : pt)),
+      );
+      this.redrawRoiCanvas();
+      return;
+    }
+    if (this.roiRectDragMode === 'create') {
+      const x = Math.min(this.roiRectAnchor.x, norm.x);
+      const y = Math.min(this.roiRectAnchor.y, norm.y);
+      const w = Math.abs(norm.x - this.roiRectAnchor.x);
+      const h = Math.abs(norm.y - this.roiRectAnchor.y);
+      this.patchRoiRect({ x, y, w, h }, false);
+    } else if (this.roiRectDragMode === 'move') {
+      const dx = norm.x - this.roiRectAnchor.x;
+      const dy = norm.y - this.roiRectAnchor.y;
+      this.patchRoiRect(
+        {
+          x: this.roiRectStart.x + dx,
+          y: this.roiRectStart.y + dy,
+          w: this.roiRectStart.w,
+          h: this.roiRectStart.h,
+        },
+        false,
+      );
+    } else if (this.roiRectDragMode === 'resize' && this.roiRectResizeHandle) {
+      this.patchRoiRect(this.applyRectResize(this.roiRectResizeHandle, this.roiRectStart, norm), false);
+    }
+  }
+
+  onRoiCanvasPointerUp(ev: PointerEvent): void {
+    if (!this.roiRectPointerActive) return;
+    const canvas = this.roiCanvasRef?.nativeElement;
+    try {
+      canvas?.releasePointerCapture(ev.pointerId);
+    } catch {
+      /* already released */
+    }
+    if (this.roiCanvasPointerMoved) {
+      this.roiSuppressNextClick = true;
+    }
+    this.roiRectPointerActive = false;
+    this.roiRectDragMode = null;
+    this.roiRectResizeHandle = null;
+    this.roiPolygonVertexIndex = null;
+    this.advancedGroup.updateValueAndValidity({ emitEvent: true });
+  }
+
+  private applyRoiSnapshotImage(img: HTMLImageElement, source: 'live' | 'browser'): void {
+    this.roiSnapshotImg = img;
+    this.roiSnapshotSource.set(source);
+    this.roiSnapshotLoading.set(false);
+    this.redrawRoiCanvas();
+    this.toastr.success(this.translate.instant('PIPELINES.DIALOG.ROI_FRAME_CAPTURED'));
+  }
+
+  async captureBrowserWebcamFrame(): Promise<void> {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_BROWSER_UNSUPPORTED'));
+      return;
+    }
+    if (this.roiSnapshotLoading()) return;
+    this.roiSnapshotLoading.set(true);
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      await video.play();
+      await new Promise<void>((resolve, reject) => {
+        if (video.videoWidth > 0) {
+          resolve();
+          return;
+        }
+        video.onloadeddata = () => resolve();
+        video.onerror = () => reject(new Error('video'));
+        setTimeout(() => reject(new Error('timeout')), 8000);
+      });
+      const scratch = document.createElement('canvas');
+      scratch.width = video.videoWidth;
+      scratch.height = video.videoHeight;
+      const ctx = scratch.getContext('2d');
+      if (!ctx) throw new Error('canvas');
+      ctx.drawImage(video, 0, 0);
+      const dataUrl = scratch.toDataURL('image/jpeg', 0.88);
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('img'));
+        img.src = dataUrl;
+      });
+      this.applyRoiSnapshotImage(img, 'browser');
+    } catch {
+      this.roiSnapshotLoading.set(false);
+      this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_BROWSER_DENIED'));
+    } finally {
+      stream?.getTracks().forEach((t) => t.stop());
     }
   }
 
@@ -755,14 +1186,17 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
    * error we surface a toast and leave the grid backdrop intact.
    */
   captureCameraFrame(): void {
-    const camId = this.streamGroup.value.camera_id;
-    const cam = this.cameras().find((c) => c.id === camId);
+    const cam = this.selectedCamera();
     if (!cam) {
       this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_NEED_CAMERA'));
       return;
     }
     if (!cam.stream_url || !cam.protocol) {
       this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_NEED_STREAM'));
+      return;
+    }
+    if (cam.protocol === 'browser') {
+      void this.captureBrowserWebcamFrame();
       return;
     }
     if (this.roiSnapshotLoading()) return;
@@ -774,9 +1208,9 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         next: (resp) => {
           const sid = resp.preview_session_id;
           this.roiPreviewSessionId = sid;
-          // Auto-give-up after 8s so we don't hold worker / WS forever
           const giveUp = timer(8000).subscribe(() => {
             this.stopRoiPreview('timeout');
+            this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_PREVIEW_FAIL'));
           });
           this.roiPreviewSubscription = this.wsService
             .connectCameraPreview(sid)
@@ -787,17 +1221,13 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
                 const url = URL.createObjectURL(blob);
                 const img = new Image();
                 img.onload = () => {
-                  this.roiSnapshotImg = img;
-                  this.roiSnapshotLoading.set(false);
                   URL.revokeObjectURL(url);
-                  this.redrawRoiCanvas();
-                  this.toastr.success(
-                    this.translate.instant('PIPELINES.DIALOG.ROI_FRAME_CAPTURED'),
-                  );
+                  this.applyRoiSnapshotImage(img, 'live');
                 };
                 img.onerror = () => {
                   this.roiSnapshotLoading.set(false);
                   URL.revokeObjectURL(url);
+                  this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_PREVIEW_FAIL'));
                 };
                 img.src = url;
                 this.stopRoiPreview('captured');
@@ -805,6 +1235,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
               error: () => {
                 giveUp.unsubscribe();
                 this.stopRoiPreview('error');
+                this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ROI_PREVIEW_FAIL'));
               },
             });
         },
@@ -819,6 +1250,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
 
   clearRoiSnapshot(): void {
     this.roiSnapshotImg = null;
+    this.roiSnapshotSource.set(null);
     this.redrawRoiCanvas();
   }
 
@@ -839,6 +1271,10 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   }
 
   onRoiCanvasClick(ev: MouseEvent): void {
+    if (this.roiSuppressNextClick) {
+      this.roiSuppressNextClick = false;
+      return;
+    }
     if (!this.advancedGroup.controls['roi_enabled'].value || this.advancedGroup.controls['roi_kind'].value !== 'polygon') {
       return;
     }
@@ -917,8 +1353,43 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       ctx.lineTo(w, y);
       ctx.stroke();
     }
+    const roiKind = this.advancedGroup.controls['roi_kind'].value;
+    if (roiKind === 'rect') {
+      const rx = _parseRoiScalar(this.advancedGroup.controls['roi_x']);
+      const ry = _parseRoiScalar(this.advancedGroup.controls['roi_y']);
+      const rw = _parseRoiScalar(this.advancedGroup.controls['roi_w']);
+      const rh = _parseRoiScalar(this.advancedGroup.controls['roi_h']);
+      if (
+        Number.isFinite(rx) &&
+        Number.isFinite(ry) &&
+        Number.isFinite(rw) &&
+        Number.isFinite(rh) &&
+        rw > 0 &&
+        rh > 0
+      ) {
+        const px = rx * w;
+        const py = ry * h;
+        const pw = rw * w;
+        const ph = rh * h;
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.12)';
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.95)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px, py, pw, ph);
+        const hs = 5;
+        ctx.fillStyle = '#06b6d4';
+        for (const [hx, hy] of [
+          [px, py],
+          [px + pw, py],
+          [px, py + ph],
+          [px + pw, py + ph],
+        ]) {
+          ctx.fillRect(hx - hs, hy - hs, hs * 2, hs * 2);
+        }
+      }
+    }
     const pts = this.roiPolygonPoints();
-    if (pts.length > 0) {
+    if (roiKind === 'polygon' && pts.length > 0) {
       ctx.beginPath();
       const px0 = pts[0].x * w;
       const py0 = pts[0].y * h;
@@ -934,23 +1405,23 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       ctx.strokeStyle = 'rgba(6, 182, 212, 0.95)';
       ctx.lineWidth = 2;
       ctx.stroke();
+      ctx.fillStyle = this.themeCssVar('--text-primary', '#e2e8f0');
+      pts.forEach((p, i) => {
+        const px = p.x * w;
+        const py = p.y * h;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = this.themeCssVar('--btn-on-accent-fg', '#0a0e17');
+        ctx.font = '10px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), px, py);
+      });
     }
-    ctx.fillStyle = this.themeCssVar('--text-primary', '#e2e8f0');
-    pts.forEach((p, i) => {
-      const px = p.x * w;
-      const py = p.y * h;
-      ctx.beginPath();
-      ctx.arc(px, py, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#06b6d4';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = this.themeCssVar('--btn-on-accent-fg', '#0a0e17');
-      ctx.font = '10px system-ui,sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(i + 1), px, py);
-    });
   }
 
   newCascadeRow(m?: Record<string, unknown>): FormGroup {
@@ -1035,6 +1506,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         model_id: string;
         confidence_threshold: number;
         target_fps: number;
+        ai_fps: number;
       };
       advanced: Record<string, unknown>;
     };
@@ -1155,6 +1627,9 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       record_clip: !!raw['record_clip'],
     };
 
+    // Platform default: clean JPEG stream + client-rendered bbox overlay (not configurable).
+    base['bbox_overlay'] = true;
+
     delete base['notify'];
     if (!raw['notify_enabled']) {
       base['notify'] = { enabled: false };
@@ -1223,6 +1698,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       ...base,
       confidence_threshold: raw['confidence_threshold'],
       target_fps: raw['target_fps'],
+      ai_fps: raw['ai_fps'],
       face_alert_mode: raw['face_alert_mode'],
       event_threshold: raw['event_threshold'],
       face_threshold: raw['face_threshold'],

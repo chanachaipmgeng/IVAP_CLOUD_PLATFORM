@@ -1,3 +1,4 @@
+import copy
 import json
 from uuid import UUID
 
@@ -5,7 +6,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import (
+    AppException,
+    BadRequestException,
+    ForbiddenException,
+    NotFoundException,
+)
 from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
 from app.schemas.vision_schema import PipelineCreate, PipelineUpdate
@@ -98,6 +104,7 @@ async def list_pipelines(
     limit: int | None = None,
     q: str | None = None,
     status: str | None = None,
+    camera_id: UUID | None = None,
     sort_by: str | None = None,
     sort_dir: str | None = None,
 ) -> tuple[list[Pipeline], int]:
@@ -109,6 +116,8 @@ async def list_pipelines(
     from sqlalchemy import and_, desc, func as sa_func, or_
 
     conds = [Camera.company_id == company_id]
+    if camera_id is not None:
+        conds.append(Pipeline.camera_id == camera_id)
     if q:
         q_lower = q.lower()
         conds.append(
@@ -169,17 +178,76 @@ async def list_pipelines(
     return list(result.scalars().all()), total
 
 
+async def pipeline_list_status_summary(
+    db: AsyncSession,
+    company_id: UUID,
+    q: str | None = None,
+    camera_id: UUID | None = None,
+) -> dict[str, int]:
+    """Counts by status for list header chips — same base filters as ``list_pipelines`` minus ``status``."""
+    from sqlalchemy import and_, case, func as sa_func, or_
+
+    conds = [Camera.company_id == company_id]
+    if camera_id is not None:
+        conds.append(Pipeline.camera_id == camera_id)
+    if q:
+        q_lower = q.lower()
+        conds.append(
+            or_(
+                sa_func.lower(Camera.name).contains(q_lower),
+                sa_func.lower(AIModel.name).contains(q_lower),
+            )
+        )
+    final_where = and_(*conds) if len(conds) > 1 else conds[0]
+
+    row = (
+        await db.execute(
+            select(
+                sa_func.sum(case((Pipeline.status == "running", 1), else_=0)).label("running"),
+                sa_func.sum(case((Pipeline.status == "stopped", 1), else_=0)).label("stopped"),
+                sa_func.sum(case((Pipeline.status == "error", 1), else_=0)).label("error"),
+                sa_func.count().label("total"),
+            )
+            .select_from(Pipeline)
+            .join(Camera, Pipeline.camera_id == Camera.id)
+            .join(AIModel, Pipeline.model_id == AIModel.id)
+            .where(final_where)
+        )
+    ).one()
+
+    return {
+        "running": int(row.running or 0),
+        "stopped": int(row.stopped or 0),
+        "error": int(row.error or 0),
+        "total": int(row.total or 0),
+    }
+
+
 
 async def update_pipeline(
-    db: AsyncSession, pipeline_id: UUID, data: PipelineUpdate, company_id: UUID
+    db: AsyncSession,
+    pipeline_id: UUID,
+    data: PipelineUpdate,
+    company_id: UUID,
+    redis_service: RedisService | None = None,
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
+    old_bbox_overlay = bool((pipeline.ai_config or {}).get("bbox_overlay"))
+    was_running = pipeline.status == "running"
     update_data = data.model_dump(exclude_unset=True)
     if "ai_config" in update_data:
         validate_pipeline_ai_config(update_data["ai_config"])
     for field, value in update_data.items():
         setattr(pipeline, field, value)
     await db.flush()
+    new_bbox_overlay = bool((pipeline.ai_config or {}).get("bbox_overlay"))
+    if (
+        redis_service is not None
+        and was_running
+        and old_bbox_overlay != new_bbox_overlay
+    ):
+        await stop_pipeline(db, pipeline_id, company_id, redis_service)
+        await start_pipeline(db, pipeline_id, company_id, redis_service)
     return await _pipeline_for_api_response(db, pipeline.id)
 
 
@@ -190,6 +258,11 @@ async def start_pipeline(
     redis_service: RedisService,
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
+
+    if not pipeline.camera.is_active:
+        raise BadRequestException(
+            detail="Camera is disabled — enable the camera before starting a pipeline"
+        )
 
     if pipeline.status == "running":
         raise BadRequestException(detail="Pipeline is already running")
@@ -207,11 +280,16 @@ async def start_pipeline(
 
     company_id_uuid = pipeline.camera.company_id
     ai_config = dict(pipeline.ai_config or {})
+    ai_config["bbox_overlay"] = True
     if "face_threshold" not in ai_config:
         co_settings = await setting_service.get_settings(db, company_id_uuid)
         defaults = co_settings.ai_default_config or {}
         if isinstance(defaults.get("face_threshold"), (int, float)):
             ai_config["face_threshold"] = float(defaults["face_threshold"])
+    if ai_config.get("target_fps") is None:
+        ai_config["target_fps"] = 12
+    if ai_config.get("ai_fps") is None:
+        ai_config["ai_fps"] = 6
 
     task_payload = {
         "action": "start",
@@ -293,3 +371,83 @@ async def delete_pipeline(
 
     await db.delete(pipeline)
     await db.flush()
+
+
+def _bulk_error_message(pipeline_id: UUID, exc: BaseException) -> str:
+    detail = getattr(exc, "detail", None)
+    if detail is None:
+        return f"{pipeline_id}: {exc}"
+    if isinstance(detail, list):
+        detail = detail[0] if detail else str(exc)
+    return f"{pipeline_id}: {detail}"
+
+
+async def duplicate_pipeline(
+    db: AsyncSession,
+    pipeline_id: UUID,
+    user: User,
+    company_id: UUID,
+) -> Pipeline:
+    """Clone camera, model, and ai_config into a new stopped pipeline."""
+    source = await get_pipeline(db, pipeline_id, company_id)
+    ai_cfg = copy.deepcopy(source.ai_config) if source.ai_config else None
+    data = PipelineCreate(
+        camera_id=source.camera_id,
+        model_id=source.model_id,
+        ai_config=ai_cfg,
+    )
+    return await create_pipeline(db, data, user)
+
+
+async def bulk_start_pipelines(
+    db: AsyncSession,
+    pipeline_ids: list[UUID],
+    company_id: UUID,
+    redis_service: RedisService,
+) -> tuple[int, int, list[str]]:
+    ok = failed = 0
+    errors: list[str] = []
+    for pid in pipeline_ids:
+        try:
+            await start_pipeline(db, pid, company_id, redis_service)
+            ok += 1
+        except AppException as exc:
+            failed += 1
+            errors.append(_bulk_error_message(pid, exc))
+    return ok, failed, errors
+
+
+async def bulk_stop_pipelines(
+    db: AsyncSession,
+    pipeline_ids: list[UUID],
+    company_id: UUID,
+    redis_service: RedisService,
+) -> tuple[int, int, list[str]]:
+    ok = failed = 0
+    errors: list[str] = []
+    for pid in pipeline_ids:
+        try:
+            await stop_pipeline(db, pid, company_id, redis_service)
+            ok += 1
+        except AppException as exc:
+            failed += 1
+            errors.append(_bulk_error_message(pid, exc))
+    return ok, failed, errors
+
+
+async def bulk_delete_pipelines(
+    db: AsyncSession,
+    pipeline_ids: list[UUID],
+    company_id: UUID,
+    redis_service: RedisService,
+) -> tuple[int, int, list[str]]:
+    ok = failed = 0
+    errors: list[str] = []
+    for pid in pipeline_ids:
+        try:
+            await delete_pipeline(db, pid, company_id, redis_service)
+            ok += 1
+        except AppException as exc:
+            failed += 1
+            errors.append(_bulk_error_message(pid, exc))
+    return ok, failed, errors

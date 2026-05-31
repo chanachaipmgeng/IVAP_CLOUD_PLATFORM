@@ -3,6 +3,12 @@ import { Observable, timer, Subject } from 'rxjs';
 import { filter, retry, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { TokenService } from './token.service';
+import { BboxOverlayFrame } from '../models/bbox-overlay.model';
+
+/** Multiplexed pipeline WebSocket: binary JPEG + optional JSON detection metadata. */
+export type PipelineStreamMessage =
+  | { kind: 'frame'; blob: Blob }
+  | { kind: 'detections'; frame: BboxOverlayFrame };
 
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
@@ -80,6 +86,85 @@ export class WebSocketService {
     }, 'blob');
   }
 
+  /**
+   * Pipeline live view: same WS as ``connectStream`` but also emits JSON detection
+   * metadata (text frames) so the bbox overlay does not need a second connection.
+   */
+  connectPipelineStream(pipelineId: string): Observable<PipelineStreamMessage> {
+    return new Observable<PipelineStreamMessage>((subscriber) => {
+      const token = this.tokenService.getToken();
+      const q = encodeURIComponent(token ?? '');
+      const ws = new WebSocket(`${environment.wsUrl}/stream/${pipelineId}?token=${q}`);
+      ws.binaryType = 'blob';
+
+      ws.onopen = () => {
+        if (this._wasDisconnected) {
+          this.wsReconnected$.next();
+        }
+        this._wasDisconnected = false;
+      };
+
+      ws.onmessage = (event) => {
+        const data = event.data;
+        if (data instanceof Blob) {
+          subscriber.next({ kind: 'frame', blob: data });
+          return;
+        }
+        if (typeof data === 'string') {
+          try {
+            subscriber.next({ kind: 'detections', frame: JSON.parse(data) as BboxOverlayFrame });
+          } catch {
+            // skip malformed JSON sidecar
+          }
+        }
+      };
+
+      ws.onerror = (err) => {
+        console.error('WebSocket error:', err);
+        subscriber.error(err);
+      };
+
+      ws.onclose = (event) => {
+        this._wasDisconnected = true;
+        if (!event.wasClean) {
+          subscriber.error(new Error(`WebSocket closed unexpectedly: ${event.code} ${event.reason}`));
+        } else {
+          subscriber.complete();
+        }
+      };
+
+      return () => {
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          ws.close(1000, 'client disconnect');
+        }
+      };
+    }).pipe(
+      retry({
+        count: environment.wsMaxRetries ?? 10,
+        delay: (error: unknown, retryCount: number) => {
+          const cap = environment.wsMaxRetries ?? 10;
+          console.warn(`WebSocket retry ${retryCount}/${cap} after error:`, (error as Error)?.message ?? error);
+          const delayMs = Math.min(Math.pow(2, retryCount - 1) * 1000, 30000);
+          return timer(delayMs);
+        },
+      }),
+    );
+  }
+
+  /**
+   * Per-frame detection metadata for the smooth client-rendered bbox overlay
+   * (`/ws/detections/{pipelineId}`). Emits normalized, stable-id boxes the
+   * overlay canvas animates on top of the video. Auto-reconnects like the
+   * stream so it survives transient drops.
+   */
+  connectDetections(pipelineId: string): Observable<BboxOverlayFrame> {
+    return this.createWebSocketObservable<BboxOverlayFrame>(() => {
+      const token = this.tokenService.getToken();
+      const q = encodeURIComponent(token ?? '');
+      return `${environment.wsUrl}/detections/${pipelineId}?token=${q}`;
+    });
+  }
+
   /** Camera registration preview: single connection, no auto-retry (avoid hammering worker). */
   connectCameraPreview(sessionId: string): Observable<Blob> {
     return new Observable<Blob>((subscriber) => {
@@ -88,8 +173,12 @@ export class WebSocketService {
         `${environment.wsUrl}/camera-preview/${sessionId}?token=${encodeURIComponent(token ?? '')}`,
       );
       ws.binaryType = 'blob';
-      ws.onmessage = (event) => subscriber.next(event.data as Blob);
-      ws.onerror = () => subscriber.error(new Error('WebSocket error'));
+      ws.onmessage = (event) => {
+        subscriber.next(event.data as Blob);
+      };
+      ws.onerror = () => {
+        subscriber.error(new Error('WebSocket error'));
+      };
       ws.onclose = (event) => {
         if (event.wasClean) {
           subscriber.complete();

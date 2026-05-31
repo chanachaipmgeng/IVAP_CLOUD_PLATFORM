@@ -9,7 +9,7 @@ from app.schemas.auth_public_schema import (
     AuthPublicMessageResponse,
     ForgotPasswordBody,
 )
-from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse
+from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse, ChangePasswordRequest
 from app.services import auth_public_service, user_service
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -71,6 +71,21 @@ async def forgot_password(
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(current_user: CurrentUser):
     return UserResponse.from_user(current_user)
+
+
+@router.post("/change-password", response_model=UserResponse)
+async def change_password(
+    data: ChangePasswordRequest,
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    user = await user_service.change_password(
+        db=db,
+        user_id=current_user.id,
+        old_password=data.old_password,
+        new_password=data.new_password,
+    )
+    return UserResponse.from_user(user)
 
 
 @router.get("/feature-flags")

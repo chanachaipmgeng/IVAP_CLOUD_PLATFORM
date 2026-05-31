@@ -1,0 +1,38 @@
+<header class="landing-header" [class.landing-header--scrolled]="scrolled()">
+  <a routerLink="/" class="landing-header__brand" (click)="$event.preventDefault(); scrollTo('top')">
+    <div class="landing-header__logo">
+      <mat-icon aria-hidden="true">visibility</mat-icon>
+    </div>
+    <span class="landing-header__title">IVAP VISION</span>
+  </a>
+
+  <nav class="landing-header__nav" aria-label="Landing">
+    <button type="button" class="landing-header__link" (click)="scrollTo('features')">
+      {{ 'LANDING.NAV_FEATURES' | translate }}
+    </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('how-it-works')">
+      {{ 'LANDING.NAV_HOW' | translate }}
+    </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('about')">
+      {{ 'LANDING.NAV_ABOUT' | translate }}
+    </button>
+  </nav>
+
+  <div class="landing-header__actions">
+    <app-language-switcher variant="pill" />
+    <button
+      type="button"
+      class="landing-header__icon-btn"
+      (click)="theme.toggle()"
+      [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
+    >
+      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    </button>
+    <a routerLink="/login" mat-stroked-button class="!rounded-lg !hidden sm:!inline-flex landing-header__login">
+      {{ 'LANDING.CTA_LOGIN' | translate }}
+    </a>
+    <a routerLink="/register" mat-flat-button color="primary" class="!rounded-lg landing-header__cta">
+      {{ 'LANDING.CTA_REQUEST' | translate }}
+    </a>
+  </div>
+</header>

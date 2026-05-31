@@ -86,6 +86,7 @@
           [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
           [hostBg]="'var(--media-viewport-bg)'"
           [wsConnectionId]="faceStreamConnectionId()"
+          [wsOverlayEnabled]="showBboxOverlay()"
           [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
           [wsCanvasClass]="'w-full h-full object-contain'"
           (framesTick)="onStreamFrames($event)"
@@ -174,7 +175,7 @@
                 mat-icon-button
                 class="!w-7 !h-7 hover:!bg-white/5"
                 (click)="clearEvents()"
-                title="ล้างประวัติ"
+                [title]="'FACE_MONITOR.CLEAR_HISTORY' | translate"
               >
                 <mat-icon class="!text-sm" style="color: var(--text-muted);">delete_sweep</mat-icon>
               </button>
@@ -188,9 +189,9 @@
             [value]="eventFilter()"
             (change)="eventFilter.set($event.value)"
           >
-            <mat-button-toggle value="all">ทั้งหมด</mat-button-toggle>
-            <mat-button-toggle value="known">คนรู้จัก</mat-button-toggle>
-            <mat-button-toggle value="unknown">คนแปลกหน้า</mat-button-toggle>
+            <mat-button-toggle value="all">{{ 'COMMON.ALL' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="known">{{ 'FACE_MONITOR.KNOWN_FACES' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="unknown">{{ 'FACE_MONITOR.UNKNOWN_FACES' | translate }}</mat-button-toggle>
           </mat-button-toggle-group>
         </div>
 

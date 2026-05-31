@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
   effect,
+  signal,
 } from '@angular/core';
 
 @Component({
@@ -23,6 +24,8 @@ import {
         [muted]="muted()"
         [controls]="controls()"
         playsinline
+        (loadedmetadata)="onVideoResize()"
+        (resize)="onVideoResize()"
       ></video>
     </div>
   `,
@@ -42,6 +45,9 @@ export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
 
   connected = output<void>();
   error = output<string>();
+
+  videoWidth = signal(0);
+  videoHeight = signal(0);
 
   private pc: RTCPeerConnection | null = null;
   private abortController: AbortController | null = null;
@@ -64,6 +70,14 @@ export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
     this.disconnect();
   }
 
+  onVideoResize() {
+    const video = this.videoRef()?.nativeElement;
+    if (video) {
+      this.videoWidth.set(video.videoWidth);
+      this.videoHeight.set(video.videoHeight);
+    }
+  }
+
   private async connect() {
     this.disconnect();
     
@@ -75,44 +89,81 @@ export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
 
     this.abortController = new AbortController();
 
-    try {
-      this.pc = new RTCPeerConnection();
-      
-      this.pc.addTransceiver('video', { direction: 'recvonly' });
-      // add audio if needed, but video is required
-      this.pc.addTransceiver('audio', { direction: 'recvonly' });
+      let attempt = 0;
+      while (!this.abortController.signal.aborted) {
+        attempt++;
+        try {
+          this.pc = new RTCPeerConnection();
+          
+          this.pc.addTransceiver('video', { direction: 'recvonly' });
+          this.pc.addTransceiver('audio', { direction: 'recvonly' });
 
-      this.pc.ontrack = (event) => {
-        const video = this.videoRef()?.nativeElement;
-        if (video && video.srcObject !== event.streams[0]) {
-          video.srcObject = event.streams[0];
-          this.connected.emit();
+          this.pc.ontrack = (event) => {
+            const video = this.videoRef()?.nativeElement;
+            if (video && video.srcObject !== event.streams[0]) {
+              video.srcObject = event.streams[0];
+              this.connected.emit();
+            }
+          };
+
+          const offer = await this.pc.createOffer();
+          await this.pc.setLocalDescription(offer);
+
+          if (this.pc.iceGatheringState !== 'complete') {
+            await new Promise<void>((resolve) => {
+              const checkState = () => {
+                if (this.pc?.iceGatheringState === 'complete') {
+                  this.pc.removeEventListener('icegatheringstatechange', checkState);
+                  resolve();
+                }
+              };
+              this.pc!.addEventListener('icegatheringstatechange', checkState);
+              setTimeout(resolve, 2000);
+            });
+          }
+
+          if (this.abortController.signal.aborted) break;
+
+          const res = await fetch(currentUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/sdp' },
+            body: this.pc.localDescription!.sdp,
+            signal: this.abortController.signal
+          });
+
+          if (!res.ok) {
+            const detail = (await res.text()).trim().slice(0, 120);
+            throw new Error(
+              detail
+                ? `WHEP HTTP ${res.status}: ${detail}`
+                : `WHEP connection failed (HTTP ${res.status} ${res.statusText})`,
+            );
+          }
+
+          const answerSdp = await res.text();
+          if (this.abortController.signal.aborted) break;
+          await this.pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+          
+          // Connection successful, exit retry loop
+          break;
+
+        } catch (err: any) {
+          if (this.pc) {
+            this.pc.close();
+            this.pc = null;
+          }
+          if (err.name === 'AbortError' || this.abortController?.signal.aborted) {
+            break;
+          }
+          if (attempt >= 10) {
+            console.error('WebRTC max retries reached:', err);
+            this.error.emit(err.message || 'WebRTC connection failed after retries');
+            break;
+          }
+          console.warn(`WebRTC connection failed (attempt ${attempt}/10). Retrying in 2s...`, err);
+          await new Promise((resolve) => setTimeout(resolve, 2000));
         }
-      };
-
-      const offer = await this.pc.createOffer();
-      await this.pc.setLocalDescription(offer);
-
-      const res = await fetch(currentUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/sdp' },
-        body: offer.sdp,
-        signal: this.abortController.signal
-      });
-
-      if (!res.ok) {
-        throw new Error(`WHEP connection failed: ${res.statusText}`);
       }
-
-      const answerSdp = await res.text();
-      await this.pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
-
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
-        console.error('WebRTC error:', err);
-        this.error.emit(err.message || 'WebRTC connection failed');
-      }
-    }
   }
 
   private disconnect() {

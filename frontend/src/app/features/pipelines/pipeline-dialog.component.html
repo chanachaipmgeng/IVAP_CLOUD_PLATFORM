@@ -173,6 +173,35 @@
             </div>
           }
 
+          @if (selectedCamera(); as cam) {
+            <div
+              class="rounded-lg p-3 mb-4 cyber-border flex flex-wrap items-center gap-2 text-xs"
+              style="background: var(--bg-input);"
+            >
+              <span
+                class="px-1.5 py-0.5 rounded uppercase font-bold"
+                style="background: rgba(139, 92, 246, 0.15); color: var(--accent-purple);"
+              >{{ cam.protocol }}</span>
+              @if (selectedCameraHasSnapshot()) {
+                <span style="color: var(--accent-green);">{{ 'PIPELINES.DIALOG.CAMERA_HAS_SNAPSHOT' | translate }}</span>
+              } @else {
+                <span class="text-muted">{{ 'PIPELINES.DIALOG.CAMERA_NO_SNAPSHOT' | translate }}</span>
+              }
+              @if (!cam.is_active) {
+                <span style="color: var(--accent-orange);">{{ 'CAMERAS.DISABLED' | translate }}</span>
+              }
+              <button
+                type="button"
+                mat-stroked-button
+                class="!h-7 !text-xs ml-auto"
+                (click)="openSelectedCameraDialog()"
+              >
+                <mat-icon class="!text-base mr-1">edit</mat-icon>
+                {{ 'PIPELINES.DIALOG.EDIT_CAMERA' | translate }}
+              </button>
+            </div>
+          }
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1">
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
@@ -210,6 +239,17 @@
               </label>
               <mat-form-field appearance="outline" class="w-full dense-field">
                 <input matInput type="number" formControlName="target_fps" min="1" max="60" step="1" />
+                <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+                  {{ 'PIPELINES.DIALOG.RANGE_FPS' | translate }}
+                </span>
+              </mat-form-field>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+                {{ 'PIPELINES.DIALOG.LABEL_AI_FPS' | translate }}
+              </label>
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <input matInput type="number" formControlName="ai_fps" min="1" max="30" step="1" />
                 <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
                   {{ 'PIPELINES.DIALOG.RANGE_FPS' | translate }}
                 </span>
@@ -508,6 +548,110 @@
               </mat-button-toggle-group>
             }
           </div>
+          @if (advancedGroup.get('roi_enabled')?.value) {
+            <div class="space-y-3 mb-3">
+              @if (roiSnapshotSource(); as src) {
+                <p class="text-[10px] m-0 text-muted">
+                  @if (src === 'saved') {
+                    {{ 'PIPELINES.DIALOG.ROI_BACKDROP_SAVED' | translate }}
+                  } @else if (src === 'browser') {
+                    {{ 'PIPELINES.DIALOG.ROI_BACKDROP_BROWSER' | translate }}
+                  } @else {
+                    {{ 'PIPELINES.DIALOG.ROI_BACKDROP_LIVE' | translate }}
+                  }
+                </p>
+              } @else if (!roiSnapshotLoading()) {
+                <p class="text-[10px] m-0 text-muted">{{ 'PIPELINES.DIALOG.ROI_BACKDROP_HINT' | translate }}</p>
+              }
+              <div
+                #roiCanvasWrap
+                class="relative w-full max-w-xl mx-auto rounded-lg overflow-hidden cyber-border bg-stream-stage"
+                style="aspect-ratio: 16 / 9;"
+              >
+                <canvas
+                  #roiCanvas
+                  class="absolute inset-0 block w-full h-full touch-none"
+                  [class.cursor-crosshair]="advancedGroup.get('roi_kind')?.value === 'polygon'"
+                  [class.cursor-cell]="advancedGroup.get('roi_kind')?.value === 'rect'"
+                  (pointerdown)="onRoiCanvasPointerDown($event)"
+                  (pointermove)="onRoiCanvasPointerMove($event)"
+                  (pointerup)="onRoiCanvasPointerUp($event)"
+                  (pointercancel)="onRoiCanvasPointerUp($event)"
+                  (click)="onRoiCanvasClick($event)"
+                ></canvas>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 justify-between max-w-xl mx-auto">
+                @if (advancedGroup.get('roi_kind')?.value === 'polygon') {
+                  <span class="text-xs font-mono" style="color: var(--accent-cyan);">
+                    {{ 'PIPELINES.DIALOG.ROI_POINTS' | translate: { count: roiPolygonPoints().length } }}
+                  </span>
+                  <span class="text-xs text-muted">{{ 'PIPELINES.DIALOG.ROI_POLYGON_DRAG_HINT' | translate }}</span>
+                } @else {
+                  <span class="text-xs text-muted">{{ 'PIPELINES.DIALOG.ROI_RECT_DRAG_HINT' | translate }}</span>
+                }
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="!rounded-lg !min-h-8"
+                    (click)="openSelectedCameraDialog(); $event.stopPropagation()"
+                  >
+                    <mat-icon class="!text-lg">photo_library</mat-icon>
+                    {{ 'PIPELINES.DIALOG.ROI_GO_CAMERA_SNAPSHOT' | translate }}
+                  </button>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="!rounded-lg !min-h-8"
+                    [disabled]="roiSnapshotLoading()"
+                    (click)="captureCameraFrame(); $event.stopPropagation()"
+                  >
+                    <mat-icon class="!text-lg">{{ isBrowserCamera() ? 'videocam' : 'photo_camera' }}</mat-icon>
+                    @if (roiSnapshotLoading()) {
+                      {{ 'PIPELINES.DIALOG.ROI_FRAME_CAPTURING' | translate }}
+                    } @else if (isBrowserCamera()) {
+                      {{ (roiSnapshotImg ? 'PIPELINES.DIALOG.ROI_FRAME_RECAPTURE_BROWSER' : 'PIPELINES.DIALOG.ROI_FRAME_CAPTURE_BROWSER') | translate }}
+                    } @else {
+                      {{ (roiSnapshotImg ? 'PIPELINES.DIALOG.ROI_FRAME_RECAPTURE' : 'PIPELINES.DIALOG.ROI_FRAME_CAPTURE') | translate }}
+                    }
+                  </button>
+                  @if (roiSnapshotImg) {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="!rounded-lg !min-h-8"
+                      (click)="clearRoiSnapshot(); $event.stopPropagation()"
+                    >
+                      <mat-icon class="!text-lg">image_not_supported</mat-icon>
+                      {{ 'PIPELINES.DIALOG.ROI_FRAME_CLEAR' | translate }}
+                    </button>
+                  }
+                  @if (advancedGroup.get('roi_kind')?.value === 'polygon') {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="!rounded-lg !min-h-8"
+                      (click)="undoRoiPolygonPoint(); $event.stopPropagation()"
+                      [disabled]="roiPolygonPoints().length === 0"
+                    >
+                      <mat-icon class="!text-lg">undo</mat-icon>
+                      {{ 'PIPELINES.DIALOG.ROI_UNDO' | translate }}
+                    </button>
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="!rounded-lg !min-h-8"
+                      (click)="clearRoiPolygon(); $event.stopPropagation()"
+                      [disabled]="roiPolygonPoints().length === 0"
+                    >
+                      <mat-icon class="!text-lg">clear_all</mat-icon>
+                      {{ 'PIPELINES.DIALOG.ROI_CLEAR' | translate }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          }
           @if (advancedGroup.get('roi_enabled')?.value && advancedGroup.get('roi_kind')?.value === 'rect') {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <mat-form-field appearance="outline" class="w-full dense-field">
@@ -549,68 +693,7 @@
             }
           }
           @if (advancedGroup.get('roi_enabled')?.value && advancedGroup.get('roi_kind')?.value === 'polygon') {
-            <div class="space-y-2">
-              <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'PIPELINES.DIALOG.ROI_CANVAS_HINT' | translate }}</p>
-              <div
-                #roiCanvasWrap
-                class="relative w-full max-w-xl mx-auto rounded-lg overflow-hidden cyber-border bg-stream-stage"
-                style="aspect-ratio: 16 / 9;"
-              >
-                <canvas
-                  #roiCanvas
-                  class="absolute inset-0 block w-full h-full cursor-crosshair touch-none"
-                  (click)="onRoiCanvasClick($event)"
-                ></canvas>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 justify-between max-w-xl mx-auto">
-                <span class="text-xs font-mono" style="color: var(--accent-cyan);">
-                  {{ 'PIPELINES.DIALOG.ROI_POINTS' | translate: { count: roiPolygonPoints().length } }}
-                </span>
-                <div class="flex flex-wrap gap-2">
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    class="!rounded-lg !min-h-8"
-                    [disabled]="roiSnapshotLoading()"
-                    (click)="captureCameraFrame(); $event.stopPropagation()"
-                  >
-                    <mat-icon class="!text-lg">photo_camera</mat-icon>
-                    {{ (roiSnapshotLoading() ? 'PIPELINES.DIALOG.ROI_FRAME_CAPTURING' : (roiSnapshotImg ? 'PIPELINES.DIALOG.ROI_FRAME_RECAPTURE' : 'PIPELINES.DIALOG.ROI_FRAME_CAPTURE')) | translate }}
-                  </button>
-                  @if (roiSnapshotImg) {
-                    <button
-                      mat-stroked-button
-                      type="button"
-                      class="!rounded-lg !min-h-8"
-                      (click)="clearRoiSnapshot(); $event.stopPropagation()"
-                    >
-                      <mat-icon class="!text-lg">image_not_supported</mat-icon>
-                      {{ 'PIPELINES.DIALOG.ROI_FRAME_CLEAR' | translate }}
-                    </button>
-                  }
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    class="!rounded-lg !min-h-8"
-                    (click)="undoRoiPolygonPoint(); $event.stopPropagation()"
-                    [disabled]="roiPolygonPoints().length === 0"
-                  >
-                    <mat-icon class="!text-lg">undo</mat-icon>
-                    {{ 'PIPELINES.DIALOG.ROI_UNDO' | translate }}
-                  </button>
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    class="!rounded-lg !min-h-8"
-                    (click)="clearRoiPolygon(); $event.stopPropagation()"
-                    [disabled]="roiPolygonPoints().length === 0"
-                  >
-                    <mat-icon class="!text-lg">clear_all</mat-icon>
-                    {{ 'PIPELINES.DIALOG.ROI_CLEAR' | translate }}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <p class="text-xs m-0 mb-2" style="color: var(--text-muted);">{{ 'PIPELINES.DIALOG.ROI_CANVAS_HINT' | translate }}</p>
           }
             </mat-expansion-panel>
 

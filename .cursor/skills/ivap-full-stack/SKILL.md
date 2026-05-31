@@ -55,6 +55,7 @@ async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJo
 
 - **Never** `if model_type == ...` in `pipeline_runner` — use `worker/adapters/` + `custom_logic/`.
 - Events: Redis `ai_vision:events` (+ optional Kafka mirror); pipeline status on `ai_vision:pipeline_status`.
+- **Live stream path:** worker publish **`ai_vision:stream:{pid}`** (JPEG) ก่อน AI; metadata **`ai_vision:stream_meta:{pid}`** เมื่อ `bbox_overlay` + AI frame; inference/event ใน **`asyncio.create_task(_run_ai_pass)`**.
 - Env flags: mirror in **both** `api` and `worker` in `docker-compose.yml`.
 
 ### 3. Frontend
@@ -89,8 +90,10 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 | API | `Depends(get_db)` async session; superadmin uses `?company_id=` |
 | Worker | GPU optional for API/UI dev; training needs `training-worker` |
 | Frontend | Zoneless: async callbacks must `.set()` signals |
-| WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS |
-| DB | Alembic head `021_train_job_snapshots`; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
+| WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS + **`BrowserIngestCoordinatorService`** |
+| Live overlay | `ai_config.bbox_overlay` + `SystemFeaturesService.clientBboxOverlay()`; ห้ามซ้อน baked JPEG + client overlay; Stop→Start หลังเปลี่ยน overlay |
+| Multi-pipeline same camera | Live แสดง banner `LIVE_VIEW.SIBLING_*`; หยุด pipeline ซ้ำบนกล้องเดียวกัน |
+| DB | Alembic head `023_cameras_preview_image`; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
 
 ## Anti-patterns (full-stack)
 
@@ -98,6 +101,64 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - Endpoint returns only UUIDs when the list page needs human names (add fields or bulk enrichment).
 - Frontend hardcodes model types or algorithm lists (use API services).
 - Changing `AIModel.file_path` without `record_version_row` / version table dual-write.
+- Enabling **Smooth boxes** overlay while worker still bakes OpenCV boxes into the JPEG stream.
+- Running **two pipelines** on the same browser camera without warning the operator (use sibling banner + stop extras).
+- Treating **`Camera.is_active`** badge (admin enable) as TCP/stream connectivity — ping is separate (`GET /cameras/{id}/ping`).
+- Editing **`stream_url`** without telling the operator that **running pipelines keep the old URL** until stopped — `update_camera` auto-stops them; UI shows `pipelines_stopped` toast.
+
+## Cameras page checklist
+
+When touching `/app/cameras`, camera CRUD, or ping/preview:
+
+```
+- [ ] is_active (admin enable) vs connectivity ping — separate badges (info vs online/offline)
+- [ ] PUT /cameras/{id} returns pipelines_stopped when stream_url/protocol changes or camera disabled
+- [ ] update_camera → stop_running_pipelines_for_camera; vision_service.start_pipeline rejects !camera.is_active
+- [ ] GET /cameras/{id}/ping uses app/utils/stream_ping.py (RTSP DESCRIBE / HTTP HEAD), not TCP-only
+- [ ] Grid: preview_image_url snapshot (resolveApiMediaUrl); live preview only in dialog/play — not embedded per card
+- [ ] POST /cameras/{id}/preview-image + volume camera_previews + static /camera-previews/
+- [ ] CameraDialog: is_active toggle, capture/upload snapshot (RTSP + browser via captureFrame)
+- [ ] Auto-ping after list load (canPingCamera skips browser/file)
+- [ ] Connectivity filter (client-side on current page from ping results)
+- [ ] Pipelines chip / button → `/app/pipelines?camera_id=` (no ROI button on cameras page)
+- [ ] GET /pipelines?camera_id= filter on API + pipeline list banner chip
+- [ ] i18n: ENABLED/DISABLED, STATUS_ONLINE/OFFLINE, PIPELINES_STOPPED_ON_SAVE, PIPELINE_CHIP, GO_TO_PIPELINES
+```
+
+## Pipelines page checklist
+
+When touching `/app/pipelines`, pipeline CRUD, ROI dialog, or bulk/export:
+
+```
+- [ ] ROI / detection zone only on pipeline list + dialog — never on /app/cameras
+- [ ] GET /pipelines returns summary + items/total; stat chips use summary (not page-local counts)
+- [ ] ?camera_id= filter (API + banner with ping/protocol); legacy openRoi=1 → focusRoi dialog
+- [ ] PipelineList: table/grid (pipeline_view_mode); empty states for no data / no match / camera filter
+- [ ] Bulk: POST /pipelines/bulk-{start|stop|delete} (max 100 ids/request); frontend chunks + select-all-matching (max 500)
+- [ ] Duplicate: POST /pipelines/{id}/duplicate → open PipelineDialogComponent on new row
+- [ ] Export CSV: ExportService.exportToCsv; fetch matching rows (max 500) with same filters as list
+- [ ] ROI dialog: shared canvas; auto preview_image_url; rect drag + polygon vertex drag; browser capture fallback
+- [ ] Grid live thumb: PipelineGridLiveThumbComponent — max 4 running WS previews per page
+- [ ] i18n en.json + th.json for any new PIPELINES.* / BULK.* keys
+- [ ] Tests: test_pipelines.py (summary, filters) + test_pipelines_bulk.py when adding bulk/duplicate APIs
+- [ ] User-facing doc (TH): `docs/ไปป์ไลน์-UX-และ-ROI.md` when UX changes materially
+```
+
+## Live stream / browser camera checklist
+
+When touching Live, worker stream loop, or browser ingest:
+
+```
+- [ ] ai_config.bbox_overlay: clean JPEG + stream_meta (not double boxes)
+- [ ] Metadata includes pipeline_id + model_type; client filters wrong pipeline
+- [ ] target_fps / ai_fps defaults (12 / 6) or explicit in dialog + vision_service.start
+- [ ] Stream loop publishes video before awaiting AI (background _run_ai_pass task)
+- [ ] Browser: BrowserIngestCoordinatorService (one WS per feed per tab)
+- [ ] Browser worker: stream_fps_limiter before pop; _decode_browser_latest drains stale
+- [ ] ws-blob-canvas: coalesce blobs while decode in flight; no awaitingVideoSync reset on every meta
+- [ ] Sibling running pipelines on same camera_id → LIVE_VIEW.SIBLING_* banner
+- [ ] i18n en.json + th.json for any new Live/pipeline copy
+```
 
 ## Additional resources
 

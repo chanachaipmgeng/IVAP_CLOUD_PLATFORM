@@ -19,5 +19,23 @@
     "target": "http://localhost:8000",
     "secure": false,
     "changeOrigin": true
+  },
+  "/camera-previews": {
+    "target": "http://localhost:8000",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/floor-plans": {
+    "target": "http://localhost:8000",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/mediamtx": {
+    "target": "http://localhost:8889",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/mediamtx": ""
+    }
   }
 }

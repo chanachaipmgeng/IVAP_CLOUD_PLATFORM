@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import json
 import logging
 from uuid import UUID
@@ -118,6 +120,13 @@ async def stream_pipeline(
     websocket: WebSocket,
     pipeline_id: UUID,
 ):
+    """Live JPEG frames plus optional JSON detection metadata on the same socket.
+
+    Binary messages are video frames; text messages are normalized bbox overlay
+    payloads from ``ai_vision:stream_meta:{pipeline_id}`` (when the pipeline runs
+    with ``ai_config.bbox_overlay``). Legacy clients may still use
+    ``/detections/{pipeline_id}`` for metadata-only streaming.
+    """
     payload = await _authenticate_ws(websocket)
     if payload is None:
         await websocket.close(code=4001, reason="Authentication required")
@@ -137,11 +146,99 @@ async def stream_pipeline(
         await websocket.close(code=4002, reason="Redis unavailable")
         return
 
+    redis_svc = RedisService(redis_client)
+    pid = str(pipeline_id)
+
+    async def forward_frames() -> None:
+        """Forward only the latest JPEG when the client falls behind (coalesce)."""
+        latest: bytes | None = None
+        pending = asyncio.Event()
+
+        async def reader() -> None:
+            nonlocal latest
+            async for frame_data in redis_svc.subscribe_stream(pid):
+                latest = frame_data
+                pending.set()
+
+        async def writer() -> None:
+            while True:
+                await pending.wait()
+                pending.clear()
+                if latest is None:
+                    continue
+                data = latest
+                try:
+                    await websocket.send_bytes(data)
+                except WebSocketDisconnect:
+                    return
+                except RuntimeError:
+                    return
+
+        reader_task = asyncio.create_task(reader())
+        try:
+            await writer()
+        finally:
+            reader_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await reader_task
+
+    async def forward_meta() -> None:
+        async for meta_json in redis_svc.subscribe_stream_meta(pid):
+            await websocket.send_text(meta_json)
+
+    frame_task = asyncio.create_task(forward_frames())
+    meta_task = asyncio.create_task(forward_meta())
+    try:
+        await asyncio.wait(
+            {frame_task, meta_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+    except WebSocketDisconnect:
+        pass
+    finally:
+        for task in (frame_task, meta_task):
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+
+
+@router.websocket("/detections/{pipeline_id}")
+async def stream_pipeline_detections(
+    websocket: WebSocket,
+    pipeline_id: UUID,
+):
+    """Per-frame detection metadata for the smooth client-rendered bbox overlay.
+
+    Same tenant guard as ``/stream/{pipeline_id}``. Forwards the JSON payload the
+    worker publishes on ``ai_vision:stream_meta:{pipeline_id}`` (normalized,
+    stable-id boxes) so the browser can animate boxes growing/shrinking with each
+    tracked object on top of the video canvas.
+    """
+    payload = await _authenticate_ws(websocket)
+    if payload is None:
+        await websocket.close(code=4001, reason="Authentication required")
+        return
+
+    company_id = payload.get("company_id")
+    role = payload.get("role")
+    has_access = await _verify_pipeline_access(pipeline_id, company_id, role)
+    if not has_access:
+        await websocket.close(code=4003, reason="Access denied to this pipeline")
+        return
+
+    redis_client = getattr(websocket.app.state, "redis", None)
+    if redis_client is None:
+        await websocket.close(code=4002, reason="Redis unavailable")
+        return
+
+    await websocket.accept()
+
     try:
         redis_svc = RedisService(redis_client)
-        async for frame_data in redis_svc.subscribe_stream(str(pipeline_id)):
+        async for meta_json in redis_svc.subscribe_stream_meta(str(pipeline_id)):
             try:
-                await websocket.send_bytes(frame_data)
+                await websocket.send_text(meta_json)
             except WebSocketDisconnect:
                 break
     except WebSocketDisconnect:
@@ -178,6 +275,15 @@ async def stream_camera_preview(
 
     try:
         redis_svc = RedisService(redis_client)
+        from app.services.redis_service import camera_preview_latest_key
+
+        latest = await redis_client.get(camera_preview_latest_key(str(session_id)))
+        if latest:
+            try:
+                await websocket.send_bytes(latest)
+            except WebSocketDisconnect:
+                return
+
         async for frame_data in redis_svc.subscribe_camera_preview(str(session_id)):
             try:
                 await websocket.send_bytes(frame_data)

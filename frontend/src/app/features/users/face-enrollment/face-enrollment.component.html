@@ -24,13 +24,25 @@
           <div class="w-24 h-24 rounded-2xl flex items-center justify-center" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.2);">
             <mat-icon style="color: var(--accent-purple); font-size: 40px; width: 40px; height: 40px;">face</mat-icon>
           </div>
-          <p class="text-sm text-center" style="color: var(--text-muted);">Upload a clear frontal photo of the employee.<br>Supported: JPEG, PNG, WebP (max 10MB)</p>
-          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFileSelected($event)"
-                 class="block w-full max-w-xs text-sm file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold"
-                 style="color: var(--text-muted); file:background: rgba(6,182,212,0.1); file:color: var(--accent-cyan);" />
-          @if (selectedFile() && !webcamImage()) {
-            <span class="text-xs px-3 py-1 rounded-lg" style="background: var(--bg-input); color: var(--accent-cyan); border: 1px solid var(--border-color);">{{ selectedFile()!.name }}</span>
-          }
+          <div
+            class="file-drop-zone w-full max-w-md border-2 border-dashed rounded-xl p-8 text-center cursor-pointer"
+            style="border-color: var(--border-color);"
+            appFileDropZone
+            accept="image/jpeg,image/png,image/webp"
+            [dropDisabled]="uploading()"
+            (filesDropped)="onFilesDropped($event)"
+            (click)="fileInput.click()"
+          >
+            <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
+            <mat-icon class="!text-5xl mb-2 opacity-50" style="color: var(--text-muted);">cloud_upload</mat-icon>
+            <p class="text-sm m-0" style="color: var(--text-muted);">Drag a photo here or click to browse</p>
+            <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">JPEG, PNG, WebP (max 10MB)</p>
+            @if (selectedFile() && !webcamImage()) {
+              <span class="inline-block text-xs px-3 py-1 rounded-lg mt-3" style="background: var(--bg-input); color: var(--accent-cyan); border: 1px solid var(--border-color);">
+                {{ selectedFile()!.name }}
+              </span>
+            }
+          </div>
         </div>
       </mat-tab>
 

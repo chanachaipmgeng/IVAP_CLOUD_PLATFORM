@@ -11,7 +11,7 @@
   } @else {
     <div class="rounded-xl cyber-border overflow-hidden divide-y" style="background: var(--bg-card); border-color: var(--border-color);">
       @for (row of flags(); track row.name) {
-        <div class="flex items-center justify-between gap-4 px-6 py-4">
+        <div class="flex items-center justify-between gap-4 px-4 sm:px-6 py-3 sm:py-4">
           <div class="min-w-0">
             <p class="text-sm font-mono font-medium truncate text-primary">{{ row.name }}</p>
             <p class="text-xs mt-0.5 text-muted">{{ 'FEATURE_FLAGS.ROW_HINT' | translate }}</p>

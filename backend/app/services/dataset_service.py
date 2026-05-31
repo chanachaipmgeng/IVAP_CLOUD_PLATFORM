@@ -348,6 +348,7 @@ def _normalize_roboflow_yaml_under(root: str) -> None:
         (re.compile(r"^val:\s*\.\./valid/", re.MULTILINE), "val: valid/"),
         (re.compile(r"^val:\s*\.\./val/", re.MULTILINE), "val: valid/"),
         (re.compile(r"^test:\s*\.\./test/", re.MULTILINE), "test: test/"),
+        (re.compile(r"^path:\s*.*$\n?", re.MULTILINE), ""),
     ]
     for dirpath, _, filenames in os.walk(root):
         if "__MACOSX" in dirpath.replace("\\", "/"):

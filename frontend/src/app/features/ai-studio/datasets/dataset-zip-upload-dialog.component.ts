@@ -9,28 +9,34 @@ import {
   DATASET_YOLO_ZIP_MAX_BYTES,
   DATASET_YOLO_ZIP_MAX_LABEL,
 } from '../../../core/constants/ai-studio-upload';
+import { isDatasetZipFile, validateZipSize } from '../../../core/utils/dataset-file-drop';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../../core/models';
+import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-dataset-zip-upload-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule, FileDropZoneDirective],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.ZIP_TITLE' | translate: { name: data.name } }}</h2>
     <mat-dialog-content>
       <p class="text-xs mb-3 leading-relaxed" style="color: var(--text-muted);">{{ 'AI_STUDIO.ZIP_HINT' | translate }}</p>
       <div
-        class="border-2 border-dashed rounded-xl p-6 sm:p-8 text-center cursor-pointer hover:border-cyan-500/50 transition-colors"
+        class="file-drop-zone border-2 border-dashed rounded-xl p-6 sm:p-8 text-center cursor-pointer transition-colors"
         style="border-color: var(--border-color);"
+        appFileDropZone
+        accept=".zip,application/zip"
+        [dropDisabled]="uploading()"
+        (filesDropped)="onFilesDropped($event)"
         (click)="fileInput.click()"
         (keydown.enter)="fileInput.click()"
         tabindex="0"
         role="button"
-        [attr.aria-label]="'AI_STUDIO.ZIP_CLICK' | translate"
+        [attr.aria-label]="'AI_STUDIO.ZIP_DROP' | translate"
       >
         <mat-icon class="!text-5xl !w-12 !h-12 mb-2" style="color: var(--text-muted);">folder_zip</mat-icon>
-        <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.ZIP_CLICK' | translate }}</p>
+        <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.ZIP_DROP' | translate }}</p>
         <p class="text-xs mt-1" style="color: var(--text-muted);">
           {{ 'AI_STUDIO.ZIP_MAX_SIZE' | translate: { max: maxZipLabel } }}
         </p>
@@ -71,22 +77,28 @@ export class DatasetZipUploadDialogComponent {
 
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const f = input.files?.[0];
-    if (f && !f.name.toLowerCase().endsWith('.zip')) {
+    this.applyZipFile(input.files?.[0] ?? null);
+    input.value = '';
+  }
+
+  onFilesDropped(files: File[]): void {
+    this.applyZipFile(files[0] ?? null);
+  }
+
+  private applyZipFile(f: File | null): void {
+    if (f && !isDatasetZipFile(f)) {
       this.toastr.warning(this.translate.instant('AI_STUDIO.ZIP_INVALID_EXT'));
       this.selectedFile.set(null);
-      input.value = '';
       return;
     }
-    if (f && f.size > this.maxZipBytes) {
+    if (f && !validateZipSize(f)) {
       this.toastr.warning(
         this.translate.instant('AI_STUDIO.ZIP_TOO_LARGE', { max: this.maxZipLabel }),
       );
       this.selectedFile.set(null);
-      input.value = '';
       return;
     }
-    this.selectedFile.set(f ?? null);
+    this.selectedFile.set(f);
   }
 
   upload(): void {

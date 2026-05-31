@@ -2,6 +2,9 @@
   class="flex h-screen min-w-0"
   style="background: var(--bg-primary); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);"
 >
+  <app-offline-banner />
+  <a href="#main-content" class="skip-to-content">{{ 'A11Y.SKIP_TO_MAIN' | translate }}</a>
+
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
     <div class="fixed inset-0 bg-mobile-scrim z-40 md:hidden" (click)="closeMobileMenu()"></div>
@@ -184,6 +187,8 @@
             >notifications</mat-icon>
           </button>
 
+          <app-language-switcher variant="pill" />
+
           <button
             mat-icon-button
             type="button"
@@ -207,6 +212,10 @@
             <mat-icon aria-hidden="true">tune</mat-icon>
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
+            <a mat-menu-item routerLink="/app/profile">
+              <mat-icon aria-hidden="true">person</mat-icon>
+              <span>My Profile</span>
+            </a>
             <button mat-menu-item type="button" (click)="toggleDensity()">
               <mat-icon aria-hidden="true">{{ uiPrefs.density() === 'compact' ? 'view_agenda' : 'density_small' }}</mat-icon>
               <span>{{ 'COMMON.DENSITY' | translate }}: {{ (uiPrefs.density() === 'compact' ? 'COMMON.DENSITY_COMPACT' : 'COMMON.DENSITY_COMFORTABLE') | translate }}</span>

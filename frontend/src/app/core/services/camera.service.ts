@@ -73,6 +73,23 @@ export class CameraService extends BaseCrudService<CameraResponse, CameraCreate,
     );
   }
 
+  /** Grid card thumbnail — JPEG/PNG captured from live preview. */
+  uploadPreviewImage(
+    cameraId: string,
+    file: Blob,
+    companyId?: string,
+    filename = 'preview.jpg',
+  ): Observable<CameraResponse> {
+    const form = new FormData();
+    form.append('file', file, filename);
+    const params = buildCompanyParams(companyId);
+    return this.http.post<CameraResponse>(
+      `${this.baseUrl}${this.endpoint}/${cameraId}/preview-image`,
+      form,
+      { params },
+    );
+  }
+
   stopPreview(
     sessionId: string,
     companyId?: string,
@@ -81,6 +98,17 @@ export class CameraService extends BaseCrudService<CameraResponse, CameraCreate,
     return this.http.post<{ stopped: boolean; preview_session_id: string }>(
       `${this.baseUrl}${this.endpoint}/preview/${sessionId}/stop`,
       {},
+      { params },
+    );
+  }
+
+  getPreviewStatus(
+    sessionId: string,
+    companyId?: string,
+  ): Observable<{ preview_session_id: string; status: string; preview_error?: string | null }> {
+    const params = buildCompanyParams(companyId);
+    return this.http.get<{ preview_session_id: string; status: string; preview_error?: string | null }>(
+      `${this.baseUrl}${this.endpoint}/preview/${sessionId}/status`,
       { params },
     );
   }

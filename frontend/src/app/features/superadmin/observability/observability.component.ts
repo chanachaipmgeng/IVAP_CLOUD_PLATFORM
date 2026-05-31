@@ -18,7 +18,7 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
     SkeletonLoaderComponent,
   ],
   template: `
-    <div class="space-y-6 max-w-5xl">
+    <div class="space-y-6 max-w-5xl px-1 sm:px-0">
       <div>
         <h1 class="text-2xl font-bold text-primary">{{ 'OBSERVABILITY.TITLE' | translate }}</h1>
         <p class="text-sm mt-1 text-muted">{{ 'OBSERVABILITY.SUBTITLE' | translate }}</p>
@@ -51,8 +51,8 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
         <app-worker-model-reload-panel />
 
         @if ((data()?.worker_heartbeats?.length ?? 0) > 0) {
-          <div class="rounded-xl cyber-border overflow-hidden" style="background: var(--bg-card);">
-            <table mat-table [dataSource]="data()!.worker_heartbeats" class="w-full">
+          <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-card);">
+            <table mat-table [dataSource]="data()!.worker_heartbeats" class="w-full min-w-[500px]">
               <ng-container matColumnDef="key">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'OBSERVABILITY.COL_KEY' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="font-mono text-xs">{{ row.key }}</td>

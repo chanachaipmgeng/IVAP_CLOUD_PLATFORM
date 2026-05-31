@@ -47,6 +47,7 @@ import {
 } from '../../../shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';
 
@@ -72,6 +73,7 @@ type PlaygroundInputTab = 'image' | 'video' | 'webcam';
     StatisticsCardComponent,
     MatInputModule,
     EmptyStateComponent,
+    FileDropZoneDirective,
   ],
   templateUrl: './playground.component.html',
   styleUrl: './playground.component.scss',
@@ -320,6 +322,7 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     if (input.files?.[0]) {
       this.setFile(input.files[0]);
+      input.value = '';
     }
   }
 
@@ -327,7 +330,22 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     if (input.files?.[0]) {
       this.setFile(input.files[0]);
+      input.value = '';
     }
+  }
+
+  onImageDropped(files: File[]): void {
+    const file = files[0];
+    if (!file) return;
+    this.inputTab.set('image');
+    this.setFile(file);
+  }
+
+  onVideoDropped(files: File[]): void {
+    const file = files[0];
+    if (!file) return;
+    this.inputTab.set('video');
+    this.setFile(file);
   }
 
   private setFile(file: File): void {

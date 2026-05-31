@@ -23,6 +23,7 @@ import {
   AIModelVersionsResponse,
   CompanyResponse,
 } from '../../../core/models';
+import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
 
 /** ส่งจาก Global Models (superadmin) หรือหน้าโมเดลของ tenant */
 export interface AIModelDialogPayload {
@@ -51,6 +52,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
     MatIconModule,
     MatTooltipModule,
     TranslateModule,
+    FileDropZoneDirective,
   ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">
@@ -92,8 +94,8 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
         </mat-form-field>
         @if (dialogCtx().isCreate) {
           <p class="text-xs m-0 -mt-2" style="color: var(--text-secondary);">
-            ใน Docker โฟลเดอร์ <code>models</code> ฝั่ง host mount ที่ <code>/app/models_store</code> ใน API/worker
-            — ใส่ <code class="text-[11px]">/models/xxx.pt</code> ก็จะแปลงอัตโนมัติ
+            {{ 'SUPERADMIN_MODEL.DOCKER_MOUNT_NOTE_1' | translate }}<br>
+            {{ 'SUPERADMIN_MODEL.DOCKER_MOUNT_NOTE_2' | translate }}
           </p>
         }
         <mat-form-field appearance="outline">
@@ -112,7 +114,14 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
           <p class="text-[11px] m-0 leading-relaxed" style="color: var(--text-secondary);">
             {{ 'SUPERADMIN_MODEL.UPLOAD_HINT' | translate }}
           </p>
-          <div class="flex flex-wrap gap-2 items-center">
+          <div
+            class="file-drop-zone flex flex-wrap gap-2 items-center p-3 rounded-lg border-2 border-dashed"
+            style="border-color: var(--border-color);"
+            appFileDropZone
+            [accept]="weightAccept"
+            (filesDropped)="onWeightFilesDropped($event)"
+            (click)="weightFile.click()"
+          >
             <input
               #weightFile
               type="file"
@@ -120,10 +129,11 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
               [accept]="weightAccept"
               (change)="onWeightFileChange($event)"
             />
-            <button mat-stroked-button type="button" (click)="weightFile.click()">
+            <button mat-stroked-button type="button" (click)="weightFile.click(); $event.stopPropagation()">
               <mat-icon class="!text-lg">upload</mat-icon>
               {{ 'SUPERADMIN_MODEL.UPLOAD_WEIGHT' | translate }}
             </button>
+            <span class="text-[11px] w-full m-0" style="color: var(--text-muted);">{{ 'COMMON.FILE_DROP_OR_CLICK' | translate }}</span>
             @if (stagedWeight(); as sw) {
               <span
                 class="text-[11px] font-mono inline-flex items-center gap-1 px-2 py-1 rounded"
@@ -454,11 +464,19 @@ export class AIModelDialogComponent implements OnInit {
    * cancelling the dialog or aborting later never leaves orphan .pt files
    * sitting in the models directory.
    */
+  onWeightFilesDropped(files: File[]): void {
+    const file = files[0];
+    if (file) this.stageWeightFile(file);
+  }
+
   onWeightFileChange(ev: Event): void {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (!file) return;
+    if (file) this.stageWeightFile(file);
+  }
+
+  private stageWeightFile(file: File): void {
     this.stagedWeight.set(file);
     this.toastr.info(
       this.translate.instant('SUPERADMIN_MODEL.STAGED_TOAST', { name: file.name }),

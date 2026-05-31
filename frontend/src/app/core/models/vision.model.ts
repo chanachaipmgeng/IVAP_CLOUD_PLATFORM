@@ -65,6 +65,10 @@ export interface CameraResponse {
   map_pos_x?: number | null;
   map_pos_y?: number | null;
   force_hls?: boolean;
+  /** Still image for grid card (captured from live preview). */
+  preview_image_url?: string | null;
+  /** Running pipelines stopped when stream URL / disable changed (PUT only). */
+  pipelines_stopped?: number;
   created_at: string;
   updated_at: string;
 }
@@ -95,6 +99,7 @@ export interface AIModelResponse {
   name: string;
   model_type: string;
   file_path: string | null;
+  algorithm_code?: string | null;
   version: string | null;
   config: Record<string, unknown> | null;
   is_active: boolean;
@@ -108,6 +113,8 @@ export interface AIModelListItem extends AIModelResponse {
   map50?: number | null;
   map50_95?: number | null;
   has_promoted_evaluation?: boolean;
+  file_exists?: boolean;
+  runtime_ready?: boolean;
 }
 
 export interface AIModelVersionEntry {
@@ -194,9 +201,23 @@ export interface PipelineResponse {
   location_name?: string | null;
 }
 
+export interface PipelineListSummary {
+  running: number;
+  stopped: number;
+  error: number;
+  total: number;
+}
+
 export interface PipelineListResponse {
   items: PipelineResponse[];
   total: number;
+  summary?: PipelineListSummary;
+}
+
+export interface PipelineBulkActionResponse {
+  ok: number;
+  failed: number;
+  errors: string[];
 }
 
 export interface PipelineHealthResponse {

@@ -22,6 +22,7 @@ import { AIModelListItem } from '../../core/models';
 import {
   canTestModelInPlayground,
   formatModelMap50,
+  modelReadinessBadge,
   playgroundAlgorithmForModel,
   weightFileLabel,
 } from '../../core/utils/ai-model-playground.util';
@@ -32,7 +33,7 @@ import {
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
-import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
+import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 
 export type ModelStatusFilter = 'all' | 'active' | 'inactive';
 export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
@@ -153,9 +154,7 @@ export class CompanyAiModelsComponent {
     });
   }
 
-  statusBadge(status: boolean): BadgeStatus {
-    return status ? 'success' : 'offline';
-  }
+  readinessBadge = modelReadinessBadge;
 
   formatMap50 = formatModelMap50;
   weightLabel = weightFileLabel;

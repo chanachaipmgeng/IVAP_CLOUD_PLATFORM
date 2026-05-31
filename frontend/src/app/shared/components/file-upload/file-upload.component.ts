@@ -1,19 +1,24 @@
 import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import {
+  allowFileDrop,
+  filterFilesByAccept,
+  isDragLeaveHost,
+} from '../../../core/utils/file-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-file-upload',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
   template: `
     <div
-      class="border-2 border-dashed border-gray-600 rounded-xl p-8 text-center transition-colors"
-      [class.border-cyan-500]="isDragging()"
-      [class.bg-cyan-500/5]="isDragging()"
+      class="file-drop-zone border-2 border-dashed border-gray-600 rounded-xl p-8 text-center transition-colors"
+      [class.is-drag-over]="isDragging()"
       (dragover)="onDragOver($event)"
-      (dragleave)="isDragging.set(false)"
+      (dragleave)="onDragLeave($event)"
       (drop)="onDrop($event)">
 
       <input
@@ -26,8 +31,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
       @if (files().length === 0) {
         <mat-icon class="!text-4xl text-gray-500 mb-2">cloud_upload</mat-icon>
-        <p class="text-gray-400 mb-1">ลากไฟล์มาวางที่นี่ หรือ</p>
-        <button mat-stroked-button color="primary" (click)="fileInput.click()">เลือกไฟล์</button>
+        <p class="text-gray-400 mb-1">{{ 'COMMON.DRAG_DROP_OR' | translate }}</p>
+        <button mat-stroked-button color="primary" (click)="fileInput.click()">{{ 'COMMON.SELECT_FILE' | translate }}</button>
         @if (hint) {
           <p class="text-xs text-gray-500 mt-2">{{ hint }}</p>
         }
@@ -44,7 +49,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
             </div>
           }
         </div>
-        <button mat-stroked-button class="mt-3" (click)="fileInput.click()">เพิ่มไฟล์</button>
+        <button mat-stroked-button class="mt-3" (click)="fileInput.click()">{{ 'COMMON.ADD_FILE' | translate }}</button>
       }
     </div>
 
@@ -64,20 +69,27 @@ export class FileUploadComponent {
   uploading = signal(false);
 
   onDragOver(e: DragEvent): void {
-    e.preventDefault();
+    allowFileDrop(e);
     this.isDragging.set(true);
   }
 
+  onDragLeave(e: DragEvent): void {
+    if (!isDragLeaveHost(e)) return;
+    this.isDragging.set(false);
+  }
+
   onDrop(e: DragEvent): void {
-    e.preventDefault();
+    allowFileDrop(e);
     this.isDragging.set(false);
     const dropped = Array.from(e.dataTransfer?.files ?? []);
-    this.addFiles(dropped);
+    const files = filterFilesByAccept(dropped, this.accept, this.multiple);
+    this.addFiles(files);
   }
 
   onFileSelected(e: Event): void {
     const input = e.target as HTMLInputElement;
-    this.addFiles(Array.from(input.files ?? []));
+    const files = filterFilesByAccept(Array.from(input.files ?? []), this.accept, this.multiple);
+    this.addFiles(files);
     input.value = '';
   }
 

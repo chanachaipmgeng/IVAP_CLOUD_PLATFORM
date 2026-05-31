@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -9,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.models.tenant import Location
 from app.models.user import User, UserRole
-from app.models.vision import AIModel, Camera
+from app.models.vision import AIModel, Camera, Pipeline
 from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelUpdate,
@@ -146,6 +147,46 @@ async def list_cameras(
     return list(result.scalars().all()), total
 
 
+async def stop_running_pipelines_for_camera(
+    db: AsyncSession,
+    camera_id: UUID,
+    company_id: UUID,
+    redis: aioredis.Redis,
+) -> int:
+    """Stop worker tasks for every running pipeline bound to this camera."""
+    result = await db.execute(
+        select(Pipeline).where(
+            Pipeline.camera_id == camera_id,
+            Pipeline.status == "running",
+        )
+    )
+    pipes = list(result.scalars().all())
+    if not pipes:
+        return 0
+
+    svc = RedisService(redis)
+    stopped = 0
+    for pipe in pipes:
+        await svc.enqueue_task(
+            json.dumps({"action": "stop", "pipeline_id": str(pipe.id)})
+        )
+        pipe.status = "stopped"
+        pipe.is_active = False
+        stopped += 1
+        await svc.publish_event(
+            json.dumps(
+                {
+                    "event_type": "PIPELINE_STOPPED",
+                    "pipeline_id": str(pipe.id),
+                    "company_id": str(company_id),
+                    "status": "stopped",
+                    "reason": "camera_config_changed",
+                }
+            )
+        )
+    await db.flush()
+    return stopped
+
 
 async def update_camera(
     db: AsyncSession,
@@ -153,8 +194,11 @@ async def update_camera(
     data: CameraUpdate,
     company_id: UUID,
     redis: aioredis.Redis | None = None,
-) -> Camera:
+) -> tuple[Camera, int]:
     camera = await get_camera(db, camera_id, company_id)
+    old_stream_url = camera.stream_url
+    old_protocol = camera.protocol
+    old_is_active = camera.is_active
     old_feed_id = (
         parse_browser_feed_id(camera.stream_url)
         if is_browser_protocol(camera.protocol)
@@ -195,7 +239,17 @@ async def update_camera(
                 new_feed_id, str(company_id), str(camera.id)
             )
 
-    return camera
+    pipelines_stopped = 0
+    stream_changed = (
+        camera.stream_url != old_stream_url or camera.protocol != old_protocol
+    )
+    newly_disabled = old_is_active and not camera.is_active
+    if redis is not None and (stream_changed or newly_disabled):
+        pipelines_stopped = await stop_running_pipelines_for_camera(
+            db, camera_id, company_id, redis
+        )
+
+    return camera, pipelines_stopped
 
 
 async def restore_browser_feed_meta_if_missing(
@@ -248,6 +302,7 @@ async def delete_camera(
         if is_browser_protocol(camera.protocol)
         else None
     )
+    _remove_preview_image_file(camera.preview_image_url)
     await db.delete(camera)
     await db.flush()
     if redis is not None and old_feed_id:
@@ -255,8 +310,50 @@ async def delete_camera(
 
 
 CAMERA_STREAMS_DIR = os.environ.get("CAMERA_STREAMS_DIR", "/app/camera_streams")
+CAMERA_PREVIEW_DIR = os.environ.get("CAMERA_PREVIEW_DIR", "/app/camera_previews")
 ALLOWED_VIDEO_UPLOAD_EXT = frozenset({".mp4", ".webm", ".mov"})
+ALLOWED_PREVIEW_IMAGE_EXT = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 _MAX_UPLOAD = int(os.environ.get("MAX_CAMERA_UPLOAD_BYTES", str(500 * 1024 * 1024)))
+_MAX_PREVIEW_IMAGE = 5 * 1024 * 1024
+
+
+def _remove_preview_image_file(preview_image_url: str | None) -> None:
+    if not preview_image_url or not preview_image_url.startswith("/camera-previews/"):
+        return
+    fpath = os.path.join(CAMERA_PREVIEW_DIR, os.path.basename(preview_image_url))
+    try:
+        if os.path.isfile(fpath):
+            os.remove(fpath)
+    except OSError:
+        pass
+
+
+async def upload_preview_image(
+    db: AsyncSession,
+    camera_id: UUID,
+    company_id: UUID,
+    file_bytes: bytes,
+    original_filename: str,
+) -> Camera:
+    """Save a still frame for grid card thumbnail (``/camera-previews/...``)."""
+    camera = await get_camera(db, camera_id, company_id)
+    ext = Path(original_filename or "").suffix.lower()
+    if ext not in ALLOWED_PREVIEW_IMAGE_EXT:
+        raise BadRequestException(detail="Preview image must be jpg, png, or webp")
+    if len(file_bytes) > _MAX_PREVIEW_IMAGE:
+        raise BadRequestException(detail="Preview image too large (max 5MB)")
+
+    os.makedirs(CAMERA_PREVIEW_DIR, exist_ok=True)
+    fname = f"{camera_id}_{uuid4().hex[:10]}{ext}"
+    fpath = os.path.join(CAMERA_PREVIEW_DIR, fname)
+    with open(fpath, "wb") as f:
+        f.write(file_bytes)
+
+    _remove_preview_image_file(camera.preview_image_url)
+    camera.preview_image_url = f"/camera-previews/{fname}"
+    await db.flush()
+    await db.refresh(camera)
+    return camera
 
 
 async def save_uploaded_stream_file(
@@ -374,7 +471,12 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
         .where(AIModel.company_id == company_id)
         .order_by(AIModel.created_at.desc())
     )
-    models = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
+    from app.utils.model_files import include_in_tenant_ai_model_list
+
+    models = [
+        m for m in result.scalars().all()
+        if include_in_tenant_ai_model_list(m.model_type, m.file_path)
+    ]
     if not any((m.model_type or "").lower() in _FACE_MODEL_TYPES for m in models):
         db.add(
             AIModel(
@@ -392,7 +494,10 @@ async def list_ai_models(db: AsyncSession, company_id: UUID) -> list[AIModel]:
             .where(AIModel.company_id == company_id)
             .order_by(AIModel.created_at.desc())
         )
-        models = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
+        models = [
+            m for m in result.scalars().all()
+            if include_in_tenant_ai_model_list(m.model_type, m.file_path)
+        ]
     return models
 
 

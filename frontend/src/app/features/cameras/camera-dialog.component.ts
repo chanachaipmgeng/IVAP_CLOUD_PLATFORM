@@ -8,14 +8,19 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import { of } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { browserIngestPath, parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { CameraService } from '../../core/services/camera.service';
 import { LocationService } from '../../core/services/location.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, LocationResponse } from '../../core/models';
 import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-camera-dialog',
@@ -29,8 +34,10 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
     MatButtonModule,
     MatIconModule,
     MatSlideToggleModule,
+    MatProgressSpinnerModule,
     TranslateModule,
     CameraStreamPreviewComponent,
+    FileDropZoneDirective,
   ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'CAMERAS.TITLE' | translate }}</h2>
@@ -111,17 +118,33 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Description</label>
         <mat-form-field appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
 
+        <mat-slide-toggle formControlName="is_active" color="primary" class="mb-1">
+          {{ 'CAMERAS.ENABLE_CAMERA' | translate }}
+        </mat-slide-toggle>
+        <p class="text-[11px] mt-0 mb-2 leading-relaxed" style="color: var(--text-muted);">
+          {{ 'CAMERAS.ENABLE_CAMERA_HINT' | translate }}
+        </p>
+
         @if (data) {
-          <div class="rounded-lg p-3 border border-cyan-900/30 text-xs space-y-2" style="color: var(--text-muted);">
+          <div
+            class="file-drop-zone rounded-lg p-4 border-2 border-dashed border-cyan-900/30 text-xs space-y-2"
+            style="color: var(--text-muted);"
+            appFileDropZone
+            accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
+            [dropDisabled]="uploadingVod()"
+            (filesDropped)="onVodFilesDropped($event)"
+            (click)="vodInput.click()"
+          >
             <p class="m-0 font-semibold" style="color: var(--text-secondary);">Universal camera (SRS)</p>
             <p class="m-0">Upload MP4 / WebM / MOV — saved on server volume readable by the worker; protocol switches to <code class="text-cyan-400">file</code>.</p>
-            <input type="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" class="block w-full text-xs"
+            <p class="m-0 mt-2 text-center" style="color: var(--accent-cyan);">{{ 'COMMON.FILE_DROP_OR_CLICK' | translate }}</p>
+            <input #vodInput type="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" class="hidden"
                    [disabled]="uploadingVod()" (change)="onVodFileSelected($event)" />
           </div>
         }
       </form>
 
-      @if (previewProtocol() !== 'browser') {
+      @if (previewProtocol() !== 'browser' || browserFeedId()) {
         <app-camera-stream-preview
           #streamPreview
           class="block mt-4"
@@ -129,8 +152,78 @@ import { CameraStreamPreviewComponent } from './camera-stream-preview.component'
           [protocol]="previewProtocol()"
           [companyId]="companyIdForPreview()"
           [forceHls]="form.get('force_hls')?.value ?? false"
+          [autoStartPreview]="shouldAutoStartLivePreview()"
         />
       }
+
+      <div class="mt-4 rounded-lg border border-dashed p-4 space-y-3" style="border-color: var(--border-color);">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+            {{ 'CAMERAS.PREVIEW_IMAGE.TITLE' | translate }}
+          </p>
+          <p class="text-[11px] mt-1 mb-0 leading-relaxed" style="color: var(--text-muted);">
+            {{ 'CAMERAS.PREVIEW_IMAGE.HINT' | translate }}
+          </p>
+        </div>
+        <div class="aspect-video max-h-40 rounded-lg overflow-hidden bg-stream-stage flex items-center justify-center relative">
+          @if (previewImageDisplay()) {
+            <img
+              [src]="previewImageDisplay()!"
+              alt=""
+              class="w-full h-full object-cover"
+              [style.filter]="isSavedCameraOffline() ? 'blur(6px) brightness(0.45)' : null"
+            />
+            @if (isSavedCameraOffline()) {
+              <div
+                class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-0.5 pointer-events-none"
+                style="background: rgba(10, 14, 23, 0.42);"
+              >
+                <mat-icon class="!text-4xl !w-10 !h-10" style="color: var(--text-muted);">videocam_off</mat-icon>
+                <span class="text-[9px] font-medium uppercase tracking-wider" style="color: var(--text-muted);">
+                  {{ 'CAMERAS.STATUS_OFFLINE' | translate }}
+                </span>
+              </div>
+            }
+          } @else {
+            <div class="text-center px-4">
+              <mat-icon class="!text-3xl !w-8 !h-8 mb-1" style="color: var(--text-muted);">photo_camera</mat-icon>
+              <p class="text-[10px] m-0" style="color: var(--text-muted);">{{ 'CAMERAS.NO_PREVIEW_IMAGE' | translate }}</p>
+            </div>
+          }
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            mat-stroked-button
+            type="button"
+            class="!rounded-lg"
+            (click)="captureFromLivePreview()"
+            [disabled]="capturingSnapshot() || saving() || !canCaptureFromPreview()"
+          >
+              @if (capturingSnapshot()) {
+                <mat-spinner diameter="18" class="inline-block mr-1 align-middle"></mat-spinner>
+              } @else {
+                <mat-icon class="!text-lg mr-1 align-middle">photo_camera</mat-icon>
+              }
+              {{ 'CAMERAS.PREVIEW_IMAGE.CAPTURE' | translate }}
+          </button>
+          <button mat-stroked-button type="button" class="!rounded-lg" (click)="previewImageInput.click()" [disabled]="saving()">
+            <mat-icon class="!text-lg mr-1 align-middle">upload</mat-icon>
+            {{ 'CAMERAS.PREVIEW_IMAGE.UPLOAD' | translate }}
+          </button>
+          @if (previewImageDisplay() || pendingPreviewBlob()) {
+            <button mat-button type="button" class="!rounded-lg" style="color: var(--text-muted);" (click)="clearPreviewImage()" [disabled]="saving()">
+              {{ 'CAMERAS.PREVIEW_IMAGE.CLEAR' | translate }}
+            </button>
+          }
+        </div>
+        <input
+          #previewImageInput
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          class="hidden"
+          (change)="onPreviewImageFileSelected($event)"
+        />
+      </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
@@ -153,9 +246,17 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
   data: CameraResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
   uploadingVod = signal(false);
+  capturingSnapshot = signal(false);
   locations = signal<LocationResponse[]>([]);
   previewStream = signal('');
   previewProtocol = signal('rtsp');
+  /** Blob รอ upload หลัง save (กล้องใหม่) หรือก่อน save */
+  pendingPreviewBlob = signal<Blob | null>(null);
+  /** object URL สำหรับแสดง pending หรือรูปจาก server */
+  previewImageDisplay = signal<string | null>(
+    resolveApiMediaUrl(this.data?.preview_image_url ?? null),
+  );
+  private previewObjectUrl: string | null = null;
 
   @ViewChild('streamPreview') streamPreview?: CameraStreamPreviewComponent;
 
@@ -168,6 +269,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     map_pos_x: [this.data?.map_pos_x ?? null],
     map_pos_y: [this.data?.map_pos_y ?? null],
     force_hls: [this.data?.force_hls ?? false],
+    is_active: [this.data?.is_active ?? true],
   });
 
   ngOnInit(): void {
@@ -187,13 +289,35 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
       if (v.protocol === 'browser' && lastProtocol !== 'browser') {
         this.form.patchValue({ stream_url: '' }, { emitEvent: false });
       }
+      if (v.protocol === 'browser' && lastProtocol !== 'browser') {
+        this.streamPreview?.stop();
+      } else if (v.protocol !== 'browser' && lastProtocol === 'browser') {
+        this.streamPreview?.stop();
+      }
       lastProtocol = this.form.getRawValue().protocol;
       this.syncStreamUrlState();
       syncPreviewInputs();
-      if (this.form.get('protocol')?.value === 'browser') {
-        this.streamPreview?.stop();
-      }
     });
+  }
+
+  /** Browser: auto-start ingest เมื่อมี feed id — RTSP: ให้ผู้ใช้กดทดสอบเอง */
+  shouldAutoStartLivePreview(): boolean {
+    if (this.previewProtocol() === 'browser') {
+      return !!this.browserFeedId();
+    }
+    return false;
+  }
+
+  /** เปิดปุ่มจับภาพเมื่อมี preview panel (browser ต้องมี feed id แล้ว) */
+  canCaptureFromPreview(): boolean {
+    if (this.previewProtocol() === 'browser') {
+      return !!this.browserFeedId();
+    }
+    return this.previewProtocol() !== 'browser';
+  }
+
+  isSavedCameraOffline(): boolean {
+    return this.data != null && !this.data.is_active;
   }
 
   /** UUID from ``browser://`` when editing a browser camera. */
@@ -253,12 +377,114 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.streamPreview?.stop();
+    this.revokePreviewObjectUrl();
+  }
+
+  private revokePreviewObjectUrl(): void {
+    if (this.previewObjectUrl) {
+      URL.revokeObjectURL(this.previewObjectUrl);
+      this.previewObjectUrl = null;
+    }
+  }
+
+  private setPreviewBlobDisplay(blob: Blob): void {
+    this.revokePreviewObjectUrl();
+    this.pendingPreviewBlob.set(blob);
+    this.previewObjectUrl = URL.createObjectURL(blob);
+    this.previewImageDisplay.set(this.previewObjectUrl);
+  }
+
+  async captureFromLivePreview(): Promise<void> {
+    this.capturingSnapshot.set(true);
+    try {
+      const blob = await this.streamPreview?.capturePreviewFrame();
+      if (!blob) {
+        this.toastr.warning(
+          this.translate.instant('CAMERAS.PREVIEW_IMAGE.CAPTURE_FAIL'),
+          this.translate.instant('CAMERAS.TITLE'),
+        );
+        return;
+      }
+      const cameraId = this.data?.id;
+      const companyId = this.companyIdForPreview();
+      if (cameraId) {
+        this.cameraService.uploadPreviewImage(cameraId, blob, companyId).subscribe({
+          next: (cam) => {
+            this.pendingPreviewBlob.set(null);
+            this.revokePreviewObjectUrl();
+            this.previewImageDisplay.set(resolveApiMediaUrl(cam.preview_image_url));
+            this.toastr.success(
+              this.translate.instant('CAMERAS.PREVIEW_IMAGE.SAVED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+          },
+          error: (err: { error?: { detail?: string } }) => {
+            this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'));
+          },
+        });
+      } else {
+        this.setPreviewBlobDisplay(blob);
+        this.toastr.success(
+          this.translate.instant('CAMERAS.PREVIEW_IMAGE.PENDING_SAVE'),
+          this.translate.instant('CAMERAS.TITLE'),
+        );
+      }
+    } finally {
+      this.capturingSnapshot.set(false);
+    }
+  }
+
+  onPreviewImageFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    void this.applyPreviewImageFile(file);
+  }
+
+  private applyPreviewImageFile(file: File): void {
+    const cameraId = this.data?.id;
+    const companyId = this.companyIdForPreview();
+    if (cameraId) {
+      this.cameraService.uploadPreviewImage(cameraId, file, companyId, file.name).subscribe({
+        next: (cam) => {
+          this.pendingPreviewBlob.set(null);
+          this.revokePreviewObjectUrl();
+          this.previewImageDisplay.set(resolveApiMediaUrl(cam.preview_image_url));
+          this.toastr.success(
+            this.translate.instant('CAMERAS.PREVIEW_IMAGE.SAVED'),
+            this.translate.instant('TOAST.SUCCESS'),
+          );
+        },
+        error: (err: { error?: { detail?: string } }) => {
+          this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'));
+        },
+      });
+    } else {
+      this.setPreviewBlobDisplay(file);
+    }
+  }
+
+  clearPreviewImage(): void {
+    this.pendingPreviewBlob.set(null);
+    this.revokePreviewObjectUrl();
+    this.previewImageDisplay.set(resolveApiMediaUrl(this.data?.preview_image_url ?? null));
+  }
+
+  onVodFilesDropped(files: File[]): void {
+    const file = files[0];
+    if (file) this.uploadVodFile(file);
   }
 
   onVodFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file || !this.data) return;
+    input.value = '';
+    if (file) this.uploadVodFile(file);
+  }
+
+  private uploadVodFile(file: File): void {
+    if (!this.data) return;
     this.uploadingVod.set(true);
     this.cameraService.uploadStreamFile(this.data.id, file, this.companyIdForPreview()).subscribe({
       next: (cam: CameraResponse) => {
@@ -273,7 +499,6 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
-    input.value = '';
   }
 
   companyIdForPreview(): string | undefined {
@@ -301,6 +526,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
           map_pos_x: mapX !== undefined && !Number.isNaN(mapX) ? mapX : null,
           map_pos_y: mapY !== undefined && !Number.isNaN(mapY) ? mapY : null,
           force_hls: raw.force_hls,
+          is_active: raw.is_active,
         })
       : this.cameraService.create({
           name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
@@ -310,9 +536,26 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
           force_hls: raw.force_hls,
         });
 
-    obs.subscribe({
+    obs.pipe(
+      switchMap((result: CameraResponse) => {
+        const blob = this.pendingPreviewBlob();
+        if (!blob) return of(result);
+        const cid = result.company_id ?? companyId;
+        return this.cameraService.uploadPreviewImage(result.id, blob, cid || undefined).pipe(
+          switchMap((cam) => of(cam)),
+          catchError((err: { error?: { detail?: string } }) => {
+            this.toastr.warning(
+              err.error?.detail || this.translate.instant('CAMERAS.PREVIEW_IMAGE.UPLOAD_AFTER_SAVE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            );
+            return of(result);
+          }),
+        );
+      }),
+    ).subscribe({
       next: (result: CameraResponse) => {
         this.streamPreview?.stop();
+        this.pendingPreviewBlob.set(null);
         if (result.protocol === 'browser') {
           const fid = parseBrowserFeedId(result.stream_url);
           if (fid && typeof globalThis.location !== 'undefined') {
@@ -326,6 +569,14 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
           }
         }
         this.toastr.success(this.translate.instant('TOAST.CAMERA_SAVED'), this.translate.instant('TOAST.SUCCESS'));
+        if ((result.pipelines_stopped ?? 0) > 0) {
+          this.toastr.info(
+            this.translate.instant('CAMERAS.PIPELINES_STOPPED_ON_SAVE', {
+              count: result.pipelines_stopped,
+            }),
+            this.translate.instant('CAMERAS.TITLE'),
+          );
+        }
         this.dialogRef.close(result);
       },
       error: (err: { error?: { detail?: string } }) => {

@@ -6,6 +6,7 @@ import {
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +17,7 @@ import { Html5VideoSurfaceComponent } from '../html5-video-surface/html5-video-s
 import { MediaStreamKindBadgeComponent } from '../media-stream-kind-badge/media-stream-kind-badge.component';
 import { WsBlobCanvasComponent, WsBlobCanvasWsType } from '../ws-blob-canvas/ws-blob-canvas.component';
 import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-video-surface.component';
+import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
 
 /**
  * ตัวเล่นกลาง: badge ประเภทสตรีม + โหมด HTML5 / canvas+WebSocket / โครง chrome อย่างเดียว (ngx-webcam)
@@ -35,6 +37,7 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
     WsBlobCanvasComponent,
     WebrtcVideoSurfaceComponent,
     MediaStreamKindBadgeComponent,
+    BboxOverlayComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -51,12 +54,18 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
       }
 
       @if (showFullscreenButton()) {
-        <div class="absolute top-3 right-3 z-30">
+        <div class="absolute top-3 right-3 z-30 flex gap-2">
+          @if (wsOverlayEnabled()) {
+             <button mat-stroked-button type="button" class="!rounded-xl !min-h-9 border-none shadow-sm" [style.background]="autoFrame() ? 'rgba(34, 211, 238, 0.2)' : 'rgba(10,14,23,0.5)'" style="color: var(--text-secondary);" (click)="toggleAutoFrame()">
+               <mat-icon class="mr-1 !text-lg" [style.color]="autoFrame() ? 'var(--accent-cyan)' : ''">center_focus_strong</mat-icon>
+               {{ 'LIVE_VIEW.AUTO_FRAME' | translate }}
+             </button>
+          }
           <button
             mat-stroked-button
             type="button"
-            class="!rounded-xl !min-h-9"
-            style="border-color: var(--border-color); color: var(--text-secondary);"
+            class="!rounded-xl !min-h-9 border-none shadow-sm"
+            style="background: rgba(10,14,23,0.5); color: var(--text-secondary);"
             (click)="toggleFullscreen()"
           >
             <mat-icon class="mr-1 !text-lg">{{ isFullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
@@ -70,11 +79,12 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
       </div>
 
       <div
-        class="relative flex-1 min-h-0 flex flex-col"
+        class="relative flex-1 min-h-0 flex flex-col overflow-hidden"
         [class.bg-stream-stage]="variant() === 'ws_canvas' || variant() === 'webrtc'"
         [class.bg-transparent]="variant() === 'html5' || variant() === 'chrome_only'"
       >
-        @switch (variant()) {
+        <div class="absolute inset-0 flex flex-col" [style.transform]="panZoomTransform()" style="transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1); transform-origin: center center;">
+          @switch (variant()) {
           @case ('html5') {
             <app-html5-video-surface
               #html5
@@ -122,6 +132,7 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
               [kinds]="[]"
               [surfaceClass]="wsSurfaceClass()"
               [canvasClass]="wsCanvasClass()"
+              [overlayEnabled]="wsOverlayEnabled()"
               (framesTick)="framesTick.emit($event)"
               (firstFrame)="firstFrame.emit()"
               (streamTimedOut)="streamTimedOut.emit()"
@@ -129,6 +140,18 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
             />
           }
         }
+        @if (wsOverlayEnabled() && wsConnectionId()) {
+          <app-bbox-overlay
+            [multiplexed]="variant() === 'ws_canvas'"
+            [detectionFrame]="(variant() === 'ws_canvas' ? wsCanvas()?.latestDetectionFrame() : null) ?? null"
+            [videoFrameW]="variant() === 'ws_canvas' ? (wsCanvas()?.videoFrameW() ?? 0) : (webrtcSurface()?.videoWidth() ?? 0)"
+            [videoFrameH]="variant() === 'ws_canvas' ? (wsCanvas()?.videoFrameH() ?? 0) : (webrtcSurface()?.videoHeight() ?? 0)"
+            [connectionId]="wsConnectionId()"
+            [enabled]="variant() === 'ws_canvas' ? (wsCanvas()?.detectionOverlayActive() ?? false) : true"
+            (targetViewPort)="onTargetViewPort($event)"
+          />
+        }
+        </div>
         <ng-content select="[media-player-overlay]" />
       </div>
     </div>
@@ -137,10 +160,10 @@ import { WebrtcVideoSurfaceComponent } from '../webrtc-video-surface/webrtc-vide
 export class MediaPlayerComponent {
   private document = inject(DOCUMENT);
 
-  private fsRoot = viewChild<ElementRef<HTMLDivElement>>('fsRoot');
-  private wsCanvas = viewChild<WsBlobCanvasComponent>('wsCanvas');
-  private html5Surface = viewChild(Html5VideoSurfaceComponent);
-  private webrtcSurface = viewChild(WebrtcVideoSurfaceComponent);
+  fsRoot = viewChild<ElementRef<HTMLDivElement>>('fsRoot');
+  wsCanvas = viewChild<WsBlobCanvasComponent>('wsCanvas');
+  html5Surface = viewChild(Html5VideoSurfaceComponent);
+  webrtcSurface = viewChild(WebrtcVideoSurfaceComponent);
 
   variant = input<'ws_canvas' | 'html5' | 'chrome_only' | 'webrtc'>('ws_canvas');
   kinds = input<MediaStreamKind[]>([]);
@@ -159,6 +182,8 @@ export class MediaPlayerComponent {
   wsStreamTimeoutMs = input<number | null>(null);
   wsSurfaceClass = input('relative w-full h-full min-h-0 flex items-center justify-center');
   wsCanvasClass = input('w-full h-full object-contain select-none');
+  /** Render the smooth animated detection bbox overlay over the WS canvas. */
+  wsOverlayEnabled = input(false);
 
   html5Src = input<string | null>(null);
   /** HLS: auto = ใช้ hls.js เมื่อ URL เป็น .m3u8; force/off ดูที่ Html5VideoSurface */
@@ -188,6 +213,26 @@ export class MediaPlayerComponent {
   webrtcConnected = output<void>();
   webrtcError = output<string>();
 
+  autoFrame = signal(false);
+  panZoomTransform = signal('');
+
+  toggleAutoFrame() {
+    this.autoFrame.set(!this.autoFrame());
+    if (!this.autoFrame()) {
+      this.panZoomTransform.set('');
+    }
+  }
+
+  onTargetViewPort(viewport: {cx: number, cy: number, scale: number} | null) {
+    if (!this.autoFrame() || !viewport) {
+      if (!this.autoFrame() && this.panZoomTransform()) {
+        this.panZoomTransform.set('');
+      }
+      return;
+    }
+    this.panZoomTransform.set(`scale(${viewport.scale}) translate(${(0.5 - viewport.cx) * 100}%, ${(0.5 - viewport.cy) * 100}%)`);
+  }
+
   nativeCanvas(): HTMLCanvasElement | null {
     return this.wsCanvas()?.nativeCanvas() ?? null;
   }
@@ -197,6 +242,11 @@ export class MediaPlayerComponent {
       return this.webrtcSurface()?.nativeVideo() ?? null;
     }
     return this.html5Surface()?.nativeVideo() ?? null;
+  }
+
+  /** Worker is publishing clean-stream overlay metadata (``baked: false``). */
+  overlayMetaActive(): boolean {
+    return this.wsCanvas()?.detectionOverlayActive() ?? false;
   }
 
   fullscreenElement(): HTMLElement | null {

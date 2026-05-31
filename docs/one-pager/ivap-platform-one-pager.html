@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IVAP Cloud Platform — One-Pager</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", "Sarabun", "Tahoma", sans-serif;
+      font-size: 8pt;
+      line-height: 1.32;
+      color: #e2e8f0;
+      background: #0a0e17;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      width: 190mm;
+      min-height: 277mm;
+      margin: 0 auto;
+      padding: 8mm 9mm;
+      background: linear-gradient(160deg, #0a0e17 0%, #0f1628 55%, #0a0e17 100%);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8mm;
+      margin-bottom: 4mm;
+      padding-bottom: 3mm;
+      border-bottom: 1px solid rgba(6, 182, 212, 0.35);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16pt;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #22d3ee;
+    }
+
+    .brand .sub {
+      margin: 1mm 0 0;
+      font-size: 8pt;
+      color: #94a3b8;
+    }
+
+    .brand .tagline {
+      margin: 2mm 0 0;
+      font-size: 9pt;
+      color: #cbd5e1;
+      max-width: 105mm;
+    }
+
+    .meta {
+      text-align: right;
+      font-size: 7pt;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .meta strong {
+      color: #a78bfa;
+      font-weight: 600;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 3mm;
+      margin-bottom: 3mm;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 3mm;
+      margin-bottom: 3mm;
+    }
+
+    section {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 4px;
+      padding: 3mm;
+    }
+
+    h2 {
+      margin: 0 0 2mm;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #22d3ee;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    h3 {
+      margin: 2mm 0 1mm;
+      font-size: 7.5pt;
+      color: #a78bfa;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0 0 1.5mm;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 3.5mm;
+    }
+
+    li {
+      margin-bottom: 0.8mm;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.5pt;
+    }
+
+    th,
+    td {
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 1.2mm 1.5mm;
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(6, 182, 212, 0.12);
+      color: #67e8f9;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1mm;
+      flex-wrap: wrap;
+      margin: 2mm 0;
+    }
+
+    .box {
+      flex: 1;
+      min-width: 22mm;
+      text-align: center;
+      padding: 2mm 1mm;
+      border-radius: 3px;
+      font-size: 7pt;
+      font-weight: 600;
+      border: 1px solid;
+    }
+
+    .box-ui {
+      background: rgba(6, 182, 212, 0.15);
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+    }
+
+    .box-api {
+      background: rgba(139, 92, 246, 0.15);
+      border-color: rgba(139, 92, 246, 0.45);
+      color: #c4b5fd;
+    }
+
+    .box-data {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    .box-worker {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+
+    .arrow {
+      color: #64748b;
+      font-size: 9pt;
+      flex-shrink: 0;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5mm;
+      margin-top: 1.5mm;
+    }
+
+    .pill {
+      font-size: 6.5pt;
+      padding: 0.8mm 2mm;
+      border-radius: 99px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.8);
+      color: #cbd5e1;
+    }
+
+    .pill-cyan {
+      border-color: rgba(6, 182, 212, 0.4);
+      color: #67e8f9;
+    }
+
+    .pill-purple {
+      border-color: rgba(139, 92, 246, 0.4);
+      color: #c4b5fd;
+    }
+
+    .steps {
+      counter-reset: step;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .steps li {
+      position: relative;
+      padding-left: 5mm;
+      margin-bottom: 1.2mm;
+    }
+
+    .steps li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 3.5mm;
+      height: 3.5mm;
+      font-size: 6pt;
+      line-height: 3.5mm;
+      text-align: center;
+      border-radius: 50%;
+      background: rgba(6, 182, 212, 0.25);
+      color: #22d3ee;
+      font-weight: 700;
+    }
+
+    footer {
+      margin-top: 2mm;
+      padding-top: 2mm;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      justify-content: space-between;
+      font-size: 6.5pt;
+      color: #64748b;
+    }
+
+    .en {
+      font-size: 6.5pt;
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    .chain {
+      display: flex;
+      align-items: stretch;
+      gap: 1mm;
+      margin: 1.5mm 0;
+      font-size: 6.5pt;
+    }
+
+    .chain-step {
+      flex: 1;
+      padding: 1.5mm;
+      border-radius: 3px;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.5);
+    }
+
+    .chain-step strong {
+      display: block;
+      color: #67e8f9;
+      font-size: 6.5pt;
+      margin-bottom: 0.5mm;
+    }
+
+    .chain-arrow {
+      align-self: center;
+      color: #64748b;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .model-table td code,
+    .model-table th code {
+      font-size: 6pt;
+      color: #a5b4fc;
+    }
+
+    .cascade {
+      margin-top: 1.5mm;
+      padding: 1.5mm;
+      border-left: 2px solid #a78bfa;
+      background: rgba(139, 92, 246, 0.08);
+      font-size: 6.5pt;
+    }
+
+    .cascade li {
+      margin-bottom: 0.6mm;
+    }
+
+    @media screen {
+      body {
+        padding: 12px;
+      }
+      .no-print {
+        display: block;
+        text-align: center;
+        margin-bottom: 12px;
+        padding: 10px;
+        background: #1e293b;
+        border-radius: 8px;
+        color: #e2e8f0;
+        font-size: 10pt;
+      }
+      .no-print button {
+        margin-top: 8px;
+        padding: 8px 16px;
+        font-size: 10pt;
+        cursor: pointer;
+        background: #0891b2;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+      }
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #0a0e17;
+      }
+      .page {
+        width: auto;
+        min-height: auto;
+        border: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    IVAP One-Pager — เปิดในเบราว์เซอร์แล้วกดปุ่มด้านล่าง หรือ <kbd>Ctrl+P</kbd> → บันทึกเป็น PDF (เลือก A4, เปิดพื้นหลัง)
+    <br />
+    <button type="button" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button>
+  </div>
+
+  <article class="page">
+    <header>
+      <div class="brand">
+        <h1>IVAP Cloud Platform</h1>
+        <p class="sub">AI_VISION · Multi-Tenant CCTV Analytics</p>
+        <p class="tagline">
+          แพลตฟอร์ม SaaS วิเคราะห์วิดีโอจากกล้อง 24/7 — ตรวจจับอัตโนมัติ จดจำใบหน้า แจ้งเตือนทันที และรายงาน Analytics
+        </p>
+      </div>
+      <div class="meta">
+        <div><strong>One-Pager</strong></div>
+        <div>ภาษาไทย</div>
+        <div>เอกสารนำเสนอ</div>
+      </div>
+    </header>
+
+    <div class="grid-3">
+      <section>
+        <h2>คุณค่าหลัก</h2>
+        <ul>
+          <li>ตั้งกล้อง → Pipeline → แจ้งเตือน (LINE, Email, Webhook)</li>
+          <li>Live / Video Wall พร้อมกรอบ AI</li>
+          <li>Face Recognition แยกตามบริษัท</li>
+          <li>AI Studio: Dataset → Train → Promote</li>
+        </ul>
+      </section>
+      <section>
+        <h2>สถาปัตยกรรม</h2>
+        <div class="flow">
+          <span class="box box-ui">Angular UI</span>
+          <span class="arrow">↔</span>
+          <span class="box box-api">FastAPI</span>
+          <span class="arrow">→</span>
+          <span class="box box-data">PostgreSQL<br />Redis</span>
+        </div>
+        <div class="flow">
+          <span class="box box-worker">Inference GPU</span>
+          <span class="arrow">←</span>
+          <span class="box box-data">คิวงาน</span>
+          <span class="arrow">→</span>
+          <span class="box box-worker">Training GPU</span>
+        </div>
+        <p class="en">Heavy AI runs off the API process — scales cameras without blocking the web UI.</p>
+      </section>
+      <section>
+        <h2>Multi-Tenant</h2>
+        <table>
+          <tr><th>บทบาท</th><th>ขอบเขต</th></tr>
+          <tr><td>superadmin</td><td>ทั้งแพลตฟอร์ม</td></tr>
+          <tr><td>company_admin</td><td>จัดการในบริษัท</td></tr>
+          <tr><td>user</td><td>อ่านอย่างเดียว</td></tr>
+        </table>
+        <p style="margin-top:1.5mm">ทุกข้อมูลกรองด้วย <strong style="color:#67e8f9">company_id</strong></p>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section>
+        <h2>สามชั้นของ AI (อย่าสับสน)</h2>
+        <table>
+          <tr>
+            <th>ชั้น</th>
+            <th>หน้า UI</th>
+            <th>ความหมาย</th>
+          </tr>
+          <tr>
+            <td>แคตตาล็อก</td>
+            <td>Algorithms</td>
+            <td>พฤติกรรม 119 แบบ (smoke, PPE, …)</td>
+          </tr>
+          <tr>
+            <td>น้ำหนัก</td>
+            <td>AI Models</td>
+            <td>ไฟล์ .pt ต่อบริษัท · พร้อมใช้ / ไฟล์หาย</td>
+          </tr>
+          <tr>
+            <td>รันจริง</td>
+            <td>Pipelines</td>
+            <td>กล้อง + ai_config + ROI + Schedule</td>
+          </tr>
+        </table>
+        <div class="pill-row">
+          <span class="pill pill-cyan">algorithm_code เชื่อมแคตตาล็อก ↔ โมเดล</span>
+          <span class="pill pill-purple">Promote หลังเทรนต้องเลือก algorithm</span>
+        </div>
+      </section>
+      <section>
+        <h2>วงจรอีเวนต์ (สรุป)</h2>
+        <ol class="steps">
+          <li>เริ่ม Pipeline → คิว Redis <code>task_queue</code></li>
+          <li>Worker อ่านสตรีม (RTSP / HLS / browser / VOD)</li>
+          <li>ตรวจจับ + snapshot → publish <code>ai_vision:events</code></li>
+          <li>API บันทึก DB + แจ้งเตือนช่องทางตั้งค่า</li>
+          <li>Dashboard รับทาง WebSocket (toast / alarm wall)</li>
+        </ol>
+        <h3>แหล่งวิดีโอ</h3>
+        <div class="pill-row">
+          <span class="pill">RTSP / RTMP</span>
+          <span class="pill">HTTP / HLS</span>
+          <span class="pill">Webcam ingest</span>
+          <span class="pill">ไฟล์ VOD</span>
+        </div>
+      </section>
+    </div>
+
+    <section style="margin-bottom:2mm">
+      <h2>Flow — จาก Algorithm ถึงอีเวนต์</h2>
+      <div class="chain">
+        <div class="chain-step">
+          <strong>1 · Algorithm</strong>
+          แคตตาล็อก 119 รายการ<br />
+          เช่น <code>smoke_alarm</code>, <code>safety_helmet</code>
+        </div>
+        <span class="chain-arrow">→</span>
+        <div class="chain-step">
+          <strong>2 · AI Model</strong>
+          น้ำหนักบริษัท<br />
+          เช่น <code>smoke_detection.pt</code>
+        </div>
+        <span class="chain-arrow">→</span>
+        <div class="chain-step">
+          <strong>3 · Pipeline</strong>
+          <code>ai_config.models[]</code><br />
+          algorithm + model_path + ROI
+        </div>
+        <span class="chain-arrow">→</span>
+        <div class="chain-step">
+          <strong>4 · Worker</strong>
+          ตรวจจับ → snapshot
+        </div>
+        <span class="chain-arrow">→</span>
+        <div class="chain-step">
+          <strong>5 · Event</strong>
+          DB + แจ้งเตือน + WS
+        </div>
+      </div>
+      <div class="grid-2" style="margin:0">
+        <div class="cascade">
+          <strong style="color:#c4b5fd">ตัวอย่าง Cascade (seed mockup)</strong>
+          <ul style="margin:1mm 0 0;padding-left:3.5mm">
+            <li><strong>PPE โรงงาน:</strong> <code>person_detection</code> → <code>safety_helmet</code> (รันต่อเมื่อมีคน)</li>
+            <li><strong>ไฟ/ควัน:</strong> <code>fire_alarm</code> + <code>smoke_alarm</code> คนละน้ำหนัก · interval 30 เฟรม</li>
+            <li><strong>ใบหน้า:</strong> <code>face_capture</code> + InsightFace <code>buffalo_l</code> · <code>face_threshold</code> 0.6</li>
+          </ul>
+        </div>
+        <div class="cascade" style="border-left-color:#22d3ee;background:rgba(6,182,212,0.08)">
+          <strong style="color:#67e8f9">Promote หลังเทรน</strong>
+          <p style="margin:1mm 0 0">Dataset → Training → เลือก <code>algorithm_code</code> → สร้างแถว <code>ai_models</code> → ใส่ Pipeline</p>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-bottom:2mm">
+      <h2>ตัวอย่างโมเดล / น้ำหนักในระบบ (catalog + seed)</h2>
+      <table class="model-table">
+        <tr>
+          <th>AI Model (ชื่อใน UI)</th>
+          <th>ไฟล์ / น้ำหนัก</th>
+          <th>ประเภท</th>
+          <th>Algorithm ที่จับคู่ (ตัวอย่าง)</th>
+        </tr>
+        <tr>
+          <td>PPE Compliance Model</td>
+          <td><code>ppe_detection.pt</code></td>
+          <td>yolov8</td>
+          <td><code>safety_helmet</code>, PPE classes</td>
+        </tr>
+        <tr>
+          <td>Smoking Detection (IVAP)</td>
+          <td><code>smoking_detection.pt</code></td>
+          <td>yolov8</td>
+          <td><code>smoking_detected</code></td>
+        </tr>
+        <tr>
+          <td>Smoke Detection (IVAP)</td>
+          <td><code>smoke_detection.pt</code></td>
+          <td>yolov8</td>
+          <td><code>smoke_alarm</code></td>
+        </tr>
+        <tr>
+          <td>Fall Detection (IVAP)</td>
+          <td><code>fall_detection.pt</code></td>
+          <td>yolov8</td>
+          <td><code>fall_detection</code>, <code>fire_alarm</code> (demo)</td>
+        </tr>
+        <tr>
+          <td>YOLOv8 Person Detector</td>
+          <td><code>yolov8n.pt</code></td>
+          <td>yolov8</td>
+          <td><code>person_detection</code>, บุกรุก</td>
+        </tr>
+        <tr>
+          <td>Intrusion Detection v3</td>
+          <td><code>yolov8s.pt</code></td>
+          <td>yolov8</td>
+          <td><code>pedestrian_intrusion</code></td>
+        </tr>
+        <tr>
+          <td>InsightFace Recognizer</td>
+          <td><code>buffalo_l</code> (built-in)</td>
+          <td>insightface</td>
+          <td><code>face_capture</code>, <code>face_recognition</code></td>
+        </tr>
+        <tr>
+          <td>โมเดลหลังเทรน (Promote)</td>
+          <td><code>custom_&lt;job_id&gt;.pt</code></td>
+          <td>yolov8 / custom</td>
+          <td>เลือกตอน Promote — บันทึก <code>algorithm_code</code></td>
+        </tr>
+      </table>
+      <p class="en" style="margin-top:1mm">Weights under <code>models/</code> → mounted <code>/app/models_store</code>; seed skips YOLO rows if file missing on disk.</p>
+    </section>
+
+    <section style="margin-bottom:2mm">
+      <h2>Demo · Enterprise</h2>
+      <span class="pill pill-cyan">Dashboard alarm wall</span>
+      <span class="pill pill-cyan">Live + bbox</span>
+      <span class="pill pill-cyan">Events real-time</span>
+      <span class="pill pill-purple">Algorithms vs AI Models</span>
+      <span class="pill">Analytics heatmap</span>
+      <span class="pill">Triton</span>
+      <span class="pill">Kafka</span>
+      <span class="pill">ClickHouse</span>
+      <span class="en" style="margin-left:2mm">Seed: admin@acmemfg.com / password123 · วางไฟล์ .pt ใน <code>models/</code> ก่อน seed</span>
+    </section>
+
+    <footer>
+      <span>เอกสารเต็ม: docs/เอกสารนำเสนอ-หลักการทำงาน.md · docs/สถาปัตยกรรมระบบ.md</span>
+      <span>IVAP / AI_VISION — Cyber Dark SOC</span>
+    </footer>
+  </article>
+</body>
+</html>

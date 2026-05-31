@@ -1,7 +1,9 @@
-<div class="max-w-5xl space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold text-primary">{{ 'SETTINGS.TITLE' | translate }}</h1>
-    <p class="text-sm mt-1 text-muted">{{ 'SETTINGS.SUBTITLE' | translate }}</p>
+<div class="max-w-5xl space-y-6 px-1 sm:px-0">
+  <div class="page-header">
+    <div class="page-header-title">
+      <h1 class="page-title">{{ 'SETTINGS.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'SETTINGS.SUBTITLE' | translate }}</p>
+    </div>
   </div>
 
   @if (settingsLoading()) {
@@ -17,7 +19,7 @@
             <span>{{ 'SETTINGS.NOTIFICATIONS' | translate }}</span>
           </div>
         </ng-template>
-        <div class="p-8">
+        <div class="p-4 sm:p-6 md:p-8">
           <form [formGroup]="notificationForm" (ngSubmit)="saveNotifications()" class="flex flex-col gap-5">
             <div
               class="flex items-center justify-between p-4 rounded-xl"
@@ -131,7 +133,7 @@
             <span>{{ 'SETTINGS.AI_THRESHOLDS' | translate }}</span>
           </div>
         </ng-template>
-        <div class="p-8">
+        <div class="p-4 sm:p-6 md:p-8">
           <form [formGroup]="aiConfigForm" (ngSubmit)="saveAIConfig()" class="flex flex-col gap-5">
             <div class="p-4 rounded-xl" style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.1);">
               <p class="text-xs m-0" style="color: var(--accent-cyan);">
@@ -188,7 +190,7 @@
               <span>{{ 'SETTINGS.API_KEYS_TAB' | translate }}</span>
             </div>
           </ng-template>
-          <div class="p-8 space-y-8">
+          <div class="p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
             <div class="p-4 rounded-xl" style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.1);">
               <p class="text-xs m-0" style="color: var(--accent-cyan);">
                 <mat-icon class="!text-sm !w-4 !h-4 mr-1 align-middle">info</mat-icon>

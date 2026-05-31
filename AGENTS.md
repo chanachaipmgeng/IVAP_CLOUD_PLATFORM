@@ -10,24 +10,27 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | Enterprise conventions (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
 | GPU training failures / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
+For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export), see Thai doc **`docs/ไปป์ไลน์-UX-และ-ROI.md`** and checklists in `ivap-full-stack/SKILL.md`.
+
 ## Cursor Cloud specific instructions
 
 ### Services overview
 
 | Service | How to run | Port |
 |---------|-----------|------|
-| PostgreSQL + pgvector | `sudo docker start postgres` (container already created) | 5432 |
-| Redis 7 | `sudo docker start redis` (container already created) | 6379 |
+| PostgreSQL + pgvector | First time: `cd /workspace && sudo docker compose up -d postgres redis`. Later: `sudo docker compose start postgres redis` (compose project name `workspace`, containers `workspace-postgres-1`, `workspace-redis-1`) | 5432 |
+| Redis 7 | Same as Postgres row | 6379 |
 | Backend API (FastAPI) | `cd backend && source .venv/bin/activate && uvicorn app.main:app --reload --host 0.0.0.0 --port 8000` | 8000 |
 | Frontend (Angular 21) | `cd frontend && npx ng serve --host 0.0.0.0 --port 4200` | 4200 |
 
 ### Running services (startup caveats)
 
 - **Docker daemon must be running** before starting PostgreSQL/Redis containers: `sudo dockerd &>/tmp/dockerd.log &` then wait ~3s.
-- The backend requires `/app/snapshots`, `/app/clips`, and `/app/playground` directories to exist (auto-created from Docker, but in local dev must be created manually): `sudo mkdir -p /app/snapshots /app/clips /app/playground && sudo chown -R ubuntu:ubuntu /app`.
-- The backend `.env` file is at `backend/.env` (copy from `backend/.env.example` if missing). The defaults point to `localhost` which works when Docker containers expose ports.
+- The backend requires `/app/snapshots`, `/app/clips`, `/app/playground`, and `/app/camera-previews` directories to exist (auto-created from Docker, but in local dev must be created manually): `sudo mkdir -p /app/snapshots /app/clips /app/playground /app/camera-previews && sudo chown -R ubuntu:ubuntu /app`.
+- The backend `.env` file is at `backend/.env` (copy from `backend/.env.example` if missing). For host-run API against compose Postgres, set `DATABASE_URL=postgresql+asyncpg://ai_vision_user:ai_vision_pass@localhost:5432/ai_vision_db` (replace `@pgbouncer:5432` from the example).
 - **Database migrations**: `cd backend && source .venv/bin/activate && alembic upgrade head`
-- **Seed data** (creates test users/companies/cameras): `python -m scripts.seed_mockup && python -m scripts.seed_algorithms`
+- **Seed data** (creates test users/companies/cameras): `python -m scripts.seed_mockup && python -m scripts.seed_algorithms`. If migrations already created tables, `seed_mockup` fails on `Base.metadata.create_all` — run the insert-only path (skip `create_all`) or re-seed on an empty DB; algorithms seed has the same pattern.
+- **Auth API**: `POST /api/v1/auth/login` expects JSON `{"email":"...","password":"..."}`, not form `username`/`password`.
 
 ### Login credentials (mockup data)
 
@@ -42,7 +45,8 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 
 - Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed)
 - Frontend build check: `cd frontend && npx ng build`
-- 5 camera-related tests have pre-existing failures (use `rtsp_url` instead of `stream_url` field).
+- Pytest against SQLite: expect a small number of pre-existing failures (auth/training/camera edge cases); the majority of the suite should pass without Docker.
+- Cloud VMs may need `python3.12-venv` (`sudo apt-get install -y python3.12-venv`) before `python3 -m venv .venv`.
 
 ### Non-obvious gotchas
 

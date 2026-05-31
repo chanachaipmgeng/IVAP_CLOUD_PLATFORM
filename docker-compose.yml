@@ -60,6 +60,7 @@ services:
       - datasets:/app/datasets
       - playground:/app/playground
       - floor_plans:/app/floor_plans
+      - camera_previews:/app/camera_previews
       - camera_streams:/app/camera_streams
       # Phase 1.5 — Training run + evaluation artifacts (results.csv, PR curves, confusion matrix PNGs)
       - model_artifacts:/app/model_artifacts
@@ -95,7 +96,7 @@ services:
       # ปิดการโทร HTTPS เช็กเวอร์ชัน albumentations (ultralytics) — ลด SSL: CERTIFICATE_VERIFY_FAILED ในคอนเทนเนอร์
       NO_ALBUMENTATIONS_UPDATE: "1"
       NVIDIA_VISIBLE_DEVICES: all
-      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
       WORKER_HEALTHCHECK_STRICT: "1"
       # Override to use PgBouncer
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
@@ -107,6 +108,8 @@ services:
       # Inference backend (Phase 4 plan): local (default) | triton
       INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
       TRITON_URL: ${TRITON_URL:-triton:8001}
+      # Smooth client-rendered bbox overlay (per-pipeline via ai_config.bbox_overlay)
+      ENABLE_CLIENT_BBOX_OVERLAY: ${ENABLE_CLIENT_BBOX_OVERLAY:-1}
     deploy:
       resources:
         reservations:
@@ -217,6 +220,7 @@ services:
       - "8189:8189/udp" # WebRTC ICE UDP
     environment:
       - MTX_WEBRTCAPIADDRESS=:8888
+      - MTX_WEBRTCADDITIONALHOSTS=192.168.1.101
     restart: unless-stopped
 
   # ── Kafka KRaft (Phase 5 plan) ──
@@ -350,7 +354,7 @@ services:
       METRICS_PORT_TRAINING: "9101"
       ENABLE_METRICS_EXPORTER: "true"
       NVIDIA_VISIBLE_DEVICES: all
-      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
       DATASETS_DIR: /app/datasets
       # Shared GPU with ``worker``: stop inference worker before training if VRAM is tight (~8GB cards).
       TRAINING_CUDA_MIN_FREE_MIB: ${TRAINING_CUDA_MIN_FREE_MIB:-2048}
@@ -458,6 +462,7 @@ volumes:
   datasets:
   playground:
   floor_plans:
+  camera_previews:
   camera_streams:
   insightface_models:
   yolo_weights:

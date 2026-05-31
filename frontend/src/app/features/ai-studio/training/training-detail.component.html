@@ -172,10 +172,19 @@
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
         {{ 'AI_STUDIO.LOSS_CURVE' | translate }}
       </h2>
+      @if (progressCurveFromArtifacts()) {
+        <p class="text-xs m-0 mb-2" style="color: var(--text-muted);">
+          {{ 'AI_STUDIO.CURVE_FROM_ARTIFACTS_HINT' | translate }}
+        </p>
+      }
       @if (progressChartOptions(); as opts) {
         <div echarts [options]="opts" class="h-64 w-full"></div>
+      } @else if (job()?.status === 'completed' || job()?.status === 'failed') {
+        <div class="h-64 flex items-center justify-center text-xs text-center px-4" style="color: var(--text-muted);">
+          {{ 'AI_STUDIO.ARTIFACT_NO_CURVE' | translate }}
+        </div>
       } @else {
-        <div class="h-64 flex items-center justify-center text-xs" style="color: var(--text-muted);">
+        <div class="h-64 flex items-center justify-center text-xs text-center px-4" style="color: var(--text-muted);">
           {{ 'AI_STUDIO.WAITING_FOR_DATA' | translate }}
         </div>
       }

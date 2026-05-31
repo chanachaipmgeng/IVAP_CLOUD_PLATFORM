@@ -1,17 +1,24 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
+import { of } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { AlgorithmService } from '../../core/services/algorithm.service';
-import { AlgorithmCategory, AlgorithmDefinition } from '../../core/models';
+import { AIModelService } from '../../core/services/ai-model.service';
+import { TokenService } from '../../core/services/token.service';
+import { AlgorithmCategory, AlgorithmDefinition, AIModelListItem } from '../../core/models';
+import { countReadyModelsForAlgorithm } from '../../core/utils/algorithm-model-match';
 import { AlgorithmDetailDialogComponent } from './algorithm-detail-dialog.component';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -39,13 +46,18 @@ const CATEGORY_LABELS: Record<string, string> = {
     MatChipsModule,
     MatFormFieldModule,
     MatInputModule,
+    MatTooltipModule,
     FormsModule,
     TranslateModule,
+    RouterLink,
   ],
   templateUrl: './algorithm-store.component.html',
 })
 export class AlgorithmStoreComponent implements OnInit {
   private algorithmService = inject(AlgorithmService);
+  private aiModelService = inject(AIModelService);
+  private tokenService = inject(TokenService);
+  private route = inject(ActivatedRoute);
   private dialog = inject(MatDialog);
   private router = inject(Router);
 
@@ -54,6 +66,52 @@ export class AlgorithmStoreComponent implements OnInit {
   categories = signal<AlgorithmCategory[]>([]);
   selectedCategory = signal('');
   searchQuery = signal('');
+  tenantModels = signal<AIModelListItem[]>([]);
+  tenantModelsScope = signal<'loaded' | 'none'>('none');
+
+  private queryCompanyId = toSignal(
+    this.route.queryParamMap.pipe(map((m) => m.get('company_id')?.trim() || null)),
+    { initialValue: this.route.snapshot.queryParamMap.get('company_id')?.trim() || null },
+  );
+
+  resolvedCompanyId = computed(() => {
+    const q = this.queryCompanyId();
+    if (q) return q;
+    return this.tokenService.getCompanyId() ?? null;
+  });
+
+  readonly aiModelsLink = ['/app/ai-models'] as const;
+
+  aiModelsQueryParams = computed(() => {
+    const cid = this.resolvedCompanyId();
+    return cid ? { company_id: cid } : {};
+  });
+
+  constructor() {
+    toObservable(this.resolvedCompanyId)
+      .pipe(
+        distinctUntilChanged(),
+        switchMap((cid) => {
+          if (!cid) {
+            this.tenantModels.set([]);
+            this.tenantModelsScope.set('none');
+            return of([] as AIModelListItem[]);
+          }
+          return this.aiModelService.listForCompany(cid);
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        next: (models) => {
+          this.tenantModels.set(models);
+          this.tenantModelsScope.set(this.resolvedCompanyId() ? 'loaded' : 'none');
+        },
+        error: () => {
+          this.tenantModels.set([]);
+          this.tenantModelsScope.set('none');
+        },
+      });
+  }
 
   ngOnInit(): void {
     this.algorithmService.getCategories().subscribe({
@@ -87,11 +145,17 @@ export class AlgorithmStoreComponent implements OnInit {
     return CATEGORY_LABELS[cat] || cat;
   }
 
+  readyModelCount(algo: AlgorithmDefinition): number | null {
+    if (this.tenantModelsScope() !== 'loaded') {
+      return null;
+    }
+    return countReadyModelsForAlgorithm(algo, this.tenantModels());
+  }
+
   openDetail(algo: AlgorithmDefinition): void {
     this.dialog.open(AlgorithmDetailDialogComponent, { ...APP_DIALOG_DEFAULTS, data: algo });
   }
 
-  /** Phase 2.5 — quick-action: deep-link to pipelines with this algorithm preseeded. */
   applyToPipeline(algo: AlgorithmDefinition): void {
     void this.router.navigate(['/app/pipelines'], {
       queryParams: { prefill_algorithm: algo.code },

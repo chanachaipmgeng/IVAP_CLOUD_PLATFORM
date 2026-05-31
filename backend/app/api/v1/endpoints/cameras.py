@@ -20,6 +20,7 @@ from app.schemas.vision_schema import (
     CameraListResponse,
     CameraPreviewSessionResponse,
     CameraPreviewStartRequest,
+    CameraPreviewStatusResponse,
     CameraPreviewStopResponse,
     CameraResponse,
     CameraUpdate,
@@ -143,6 +144,28 @@ async def stop_camera_preview_endpoint(
     return CameraPreviewStopResponse(stopped=True, preview_session_id=session_id)
 
 
+@router.get(
+    "/preview/{session_id}/status",
+    response_model=CameraPreviewStatusResponse,
+    summary="Poll camera preview worker status",
+)
+async def get_camera_preview_status_endpoint(
+    session_id: UUID,
+    redis: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """While WS is connecting, worker may set ``preview_status=error`` when the stream cannot open."""
+    data = await camera_preview_service.get_camera_preview_status(
+        redis, current_user, session_id, company_id
+    )
+    return CameraPreviewStatusResponse(
+        preview_session_id=session_id,
+        status=data["status"] or "active",
+        preview_error=data.get("preview_error"),
+    )
+
+
 @router.get("/{camera_id}", response_model=CameraResponse)
 async def get_camera(
     camera_id: UUID,
@@ -162,37 +185,20 @@ async def ping_camera(
     current_user: CurrentUser,
     company_id: UUID | None = None,
 ):
-    """TCP connectivity check สำหรับ RTSP stream URL ของกล้อง (timeout 3s).
-    คืน `{ online, latency_ms }` — ไม่ throw error แม้กล้องจะ offline.
+    """Reachability check for the camera stream URL (RTSP DESCRIBE / HTTP HEAD).
+
+    Returns ``{ online, latency_ms, check?, error? }`` — never raises for offline cameras.
     """
-    import asyncio
-    import time
-    from urllib.parse import urlparse
+    from app.utils.stream_ping import check_stream_reachability
 
     camera = await camera_service.get_camera(
         db, camera_id, _resolve(current_user, company_id)
     )
-
-    url = camera.stream_url or ""
-    parsed = urlparse(url)
-    host = parsed.hostname or ""
-    port = parsed.port or (554 if parsed.scheme in ("rtsp", "rtsps") else 80)
-
-    if not host:
-        return {"online": False, "latency_ms": None, "error": "invalid_url"}
-
-    try:
-        t0 = time.monotonic()
-        reader, writer = await asyncio.wait_for(
-            asyncio.open_connection(host, port),
-            timeout=3.0,
-        )
-        latency_ms = round((time.monotonic() - t0) * 1000, 1)
-        writer.close()
-        await asyncio.wait_for(writer.wait_closed(), timeout=1.0)
-        return {"online": True, "latency_ms": latency_ms}
-    except (OSError, asyncio.TimeoutError):
-        return {"online": False, "latency_ms": None}
+    return await check_stream_reachability(
+        camera.stream_url or "",
+        protocol=camera.protocol or "rtsp",
+        timeout=4.0,
+    )
 
 
 @router.post("/{camera_id}/stream-upload", response_model=CameraResponse)
@@ -211,6 +217,24 @@ async def upload_camera_stream_file(
     return await camera_service.save_uploaded_stream_file(db, camera_id, cid, raw, file.filename or "")
 
 
+@router.post("/{camera_id}/preview-image", response_model=CameraResponse)
+@limiter.limit("30/minute")
+async def upload_camera_preview_image(
+    request: Request,
+    camera_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    file: UploadFile = File(...),
+    company_id: UUID | None = Query(default=None),
+):
+    """Upload a still image captured from live preview (grid card thumbnail)."""
+    cid = _resolve(current_user, company_id)
+    raw = await file.read()
+    return await camera_service.upload_preview_image(
+        db, camera_id, cid, raw, file.filename or "preview.jpg"
+    )
+
+
 @router.put("/{camera_id}", response_model=CameraResponse)
 async def update_camera(
     camera_id: UUID,
@@ -220,8 +244,12 @@ async def update_camera(
     current_user: User = Depends(require_role("superadmin", "company_admin")),
     company_id: UUID | None = None,
 ):
-    return await camera_service.update_camera(
-        db, camera_id, data, _resolve(current_user, company_id), redis=redis
+    cid = _resolve(current_user, company_id)
+    camera, stopped = await camera_service.update_camera(
+        db, camera_id, data, cid, redis=redis
+    )
+    return CameraResponse.model_validate(camera).model_copy(
+        update={"pipelines_stopped": stopped}
     )
 
 

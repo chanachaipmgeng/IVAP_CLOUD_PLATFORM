@@ -164,11 +164,13 @@ def create_app() -> FastAPI:
     clips_dir = media_dirs["clips"]
     playground_dir = media_dirs["playground"]
     floor_plans_dir = media_dirs["floor_plans"]
+    camera_previews_dir = media_dirs["camera_previews"]
     model_artifacts_dir = media_dirs["model_artifacts"]
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
     app.mount("/floor-plans", StaticFiles(directory=floor_plans_dir), name="floor_plans")
+    app.mount("/camera-previews", StaticFiles(directory=camera_previews_dir), name="camera_previews")
     # Phase 1.5 — Training-run + evaluation artifacts (results.csv, PR/F1 curves,
     # confusion matrix PNG) live under MODEL_ARTIFACTS_DIR. Surfaced at
     # /training-runs/{job_id}/ and /model-artifacts/{eval_id}/ via the same

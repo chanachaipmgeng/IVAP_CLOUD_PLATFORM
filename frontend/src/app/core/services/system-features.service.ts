@@ -24,6 +24,7 @@ export interface SystemFeatures {
   clickhouse_analytics: boolean;
   events_partition_maintenance: boolean;
   heatmap_mv_refresh: boolean;
+  client_bbox_overlay: boolean;
 }
 
 const DEFAULT_FEATURES: SystemFeatures = {
@@ -34,6 +35,7 @@ const DEFAULT_FEATURES: SystemFeatures = {
   clickhouse_analytics: false,
   events_partition_maintenance: true,
   heatmap_mv_refresh: true,
+  client_bbox_overlay: true,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -48,6 +50,7 @@ export class SystemFeaturesService {
 
   /** Convenience flags for the most common consumers. */
   readonly mediamtxPublish = computed(() => this._features().mediamtx_publish);
+  readonly clientBboxOverlay = computed(() => this._features().client_bbox_overlay);
 
   /** Trigger a refresh; safe to call multiple times. */
   refresh(): Observable<SystemFeatures> {

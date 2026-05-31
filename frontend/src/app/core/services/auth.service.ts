@@ -43,6 +43,10 @@ export class AuthService {
     return this.http.post<AuthPublicMessage>(`${this.baseUrl}/forgot-password`, data);
   }
 
+  changePassword(data: any): Observable<UserResponse> {
+    return this.http.post<UserResponse>(`${this.baseUrl}/change-password`, data);
+  }
+
   getMe(): Observable<UserResponse> {
     return this.http.get<UserResponse>(`${this.baseUrl}/me`);
   }
@@ -51,6 +55,6 @@ export class AuthService {
     this.wsService.resetSharedEventsConnection();
     this.featureFlags.clear();
     this.tokenService.removeToken();
-    this.router.navigate(['/login']);
+    this.router.navigate(['/']);
   }
 }

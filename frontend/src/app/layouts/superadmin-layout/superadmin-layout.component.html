@@ -2,6 +2,9 @@
   class="flex h-screen"
   style="background: var(--bg-primary); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);"
 >
+  <app-offline-banner />
+  <a href="#main-content" class="skip-to-content">{{ 'A11Y.SKIP_TO_MAIN' | translate }}</a>
+
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
     <div class="fixed inset-0 bg-mobile-scrim z-40 md:hidden" (click)="closeMobileMenu()"></div>
@@ -93,6 +96,18 @@
       </div>
       <button
         mat-stroked-button
+        class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-blue-500 hover:!text-blue-400 !px-0 mb-2"
+        type="button"
+        routerLink="/superadmin/profile"
+        [matTooltip]="isDesktopCollapsed() ? 'My Profile' : ''"
+        matTooltipPosition="right"
+      >
+        <mat-icon class="mr-1 !text-base">person</mat-icon>
+        <span class="transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()"><span class="ml-1">My Profile</span></span>
+      </button>
+
+      <button
+        mat-stroked-button
         class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400 !px-0"
         type="button"
         (click)="logout()"
@@ -125,12 +140,15 @@
           </span>
         </div>
         <div class="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
+          <app-language-switcher variant="pill" />
+
           <button
             mat-icon-button
             type="button"
             (click)="theme.toggle()"
             [matTooltip]="'COMMON.THEME_TOGGLE' | translate"
             style="color: var(--text-primary);"
+            [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
           >
             <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
           </button>
@@ -151,6 +169,7 @@
     <div
       id="main-content"
       class="flex-1 overflow-auto p-6 grid-scanline min-h-0"
+      style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
       [@routeAnimation]="getRouteAnimationData()"
       tabindex="-1"
     >

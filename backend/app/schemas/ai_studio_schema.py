@@ -324,7 +324,8 @@ class AutoLabelJobResponse(BaseModel):
 
 class PromoteTrainingJobRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    model_type: str = Field(default="yolov8", min_length=1, max_length=50)
+    algorithm_code: str = Field(min_length=1, max_length=100)
+    model_type: str | None = Field(default=None, max_length=50)
     version: str | None = Field(default=None, max_length=64)
     set_active: bool = True
 

@@ -75,12 +75,13 @@ state and exposed via `GET /system/features`.
 | `ai_vision:events` (pub/sub) | `pipeline_runner` | `event_consumer` |
 | `ai_vision:pipeline_status` (pub/sub) | `pipeline_runner` | `event_consumer` (status path) |
 | `ai_vision:stream:{pid}` (pub/sub) | `pipeline_runner` | Frontend WS `connectStream` |
+| `ai_vision:stream_meta:{pid}` (pub/sub) | `pipeline_runner` (AI frames, bbox_overlay) | Frontend WS `connectStream` (JSON metadata) |
 | `ai_vision:worker_heartbeat:{worker_id}` | `worker/main.py` heartbeat task | `/worker/stats` reads |
 | `ai_vision:pipeline_heartbeat:{pid}` | `pipeline_runner` heartbeat task | `/pipelines/{id}/health` reads |
 
 ## Alembic head
 
-Current chain head: `021_train_job_snapshots`. Always bump from the latest head; **`revision` id ≤ 32 chars** (`alembic_version.version_num`).
+Current chain head: `023_cameras_preview_image`. Always bump from the latest head; **`revision` id ≤ 32 chars** (`alembic_version.version_num`).
 `alembic heads` should report a single id.
 
 ## Test surface

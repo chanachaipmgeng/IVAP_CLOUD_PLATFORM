@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import shutil
 import time
 import uuid as uuid_mod
 from datetime import datetime, timezone
@@ -34,7 +35,14 @@ def training_job_last_checkpoint_path(job_id: UUID) -> str:
     return os.path.join(root, "_train_runs", job_id.hex, "weights", "last.pt")
 
 
+def training_job_run_dir(job_id: UUID) -> str:
+    settings = get_settings()
+    root = os.path.abspath(settings.MODELS_DIR)
+    return os.path.join(root, "_train_runs", job_id.hex)
+
+
 _RESUMABLE_TRAINING_STATUSES = frozenset({"failed", "cancelled", "running"})
+_DELETABLE_TRAINING_STATUSES = frozenset({"completed", "failed"})
 
 
 def _training_progress_from_run_csv(job: TrainingJob) -> int | None:
@@ -487,7 +495,77 @@ async def cancel_training_job(
     return job
 
 
+def _safe_rmtree(path: str) -> None:
+    if os.path.isdir(path):
+        shutil.rmtree(path, ignore_errors=True)
+    elif os.path.isfile(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+async def delete_training_job(
+    db: AsyncSession,
+    job_id: UUID,
+    company_id: UUID | None,
+    *,
+    delete_artifacts: bool = True,
+    delete_weights: bool = False,
+) -> None:
+    """Remove a finished training job row and optionally on-disk artifacts."""
+    job = await get_training_job(db, job_id, company_id)
+    if job.status not in _DELETABLE_TRAINING_STATUSES:
+        raise BadRequestException(
+            detail="Only completed or failed training jobs can be deleted. Cancel queued/running jobs first.",
+        )
+
+    if delete_weights and job.result_model_path:
+        weights_path = os.path.abspath(job.result_model_path)
+        ref = await db.execute(
+            select(AIModel.id).where(
+                AIModel.company_id == job.company_id,
+                AIModel.file_path == job.result_model_path,
+            )
+        )
+        if ref.first() is not None:
+            raise BadRequestException(
+                detail="Cannot delete weight file: an AI model catalog entry still references it.",
+            )
+        _safe_rmtree(weights_path)
+
+    if delete_artifacts:
+        from app.services.training_run_artifacts_service import training_job_artifact_dir
+
+        _safe_rmtree(training_job_artifact_dir(job_id))
+        _safe_rmtree(training_job_run_dir(job_id))
+
+    await db.delete(job)
+    await db.commit()
+
+
 # ── Phase 2.2: Promote training job → AIModel ─────────────────────────────
+
+
+async def _resolve_active_algorithm(
+    db: AsyncSession,
+    algorithm_code: str,
+) -> "AlgorithmDefinition":
+    from app.models.algorithm import AlgorithmDefinition
+    from sqlalchemy import select
+
+    code = (algorithm_code or "").strip()
+    if not code:
+        raise BadRequestException(detail="algorithm_code is required")
+    result = await db.execute(
+        select(AlgorithmDefinition).where(AlgorithmDefinition.code == code)
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        raise BadRequestException(detail=f"Unknown algorithm_code: {code!r}")
+    if not row.is_active:
+        raise BadRequestException(detail=f"Algorithm {code!r} is not active in the catalog")
+    return row
 
 
 async def promote_training_job_to_ai_model(
@@ -496,7 +574,8 @@ async def promote_training_job_to_ai_model(
     job_id: UUID,
     company_id: UUID | None,
     name: str,
-    model_type: str = "yolov8",
+    algorithm_code: str,
+    model_type: str | None = None,
     version: str | None = None,
     set_active: bool = True,
 ) -> AIModel:
@@ -516,6 +595,9 @@ async def promote_training_job_to_ai_model(
     if not name or not name.strip():
         raise BadRequestException(detail="name is required")
 
+    algo = await _resolve_active_algorithm(db, algorithm_code)
+    resolved_model_type = (model_type or "").strip() or algo.model_type
+
     if company_id is None:
         # Superadmin must pin a tenant when promoting
         company_id = job.company_id
@@ -526,13 +608,15 @@ async def promote_training_job_to_ai_model(
     config: dict[str, Any] = {
         "promoted_from_training_job": str(job.id),
         "base_model": job.base_model,
+        "algorithm_code": algo.code,
         "metrics": metric_parts.get("metrics") or {},
     }
 
     model = AIModel(
         company_id=company_id,
         name=name.strip(),
-        model_type=model_type,
+        model_type=resolved_model_type,
+        algorithm_code=algo.code,
         file_path=job.result_model_path,
         version=version or f"job-{str(job.id)[:8]}",
         config=config,

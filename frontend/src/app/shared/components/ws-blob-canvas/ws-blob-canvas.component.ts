@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -13,11 +14,13 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule } from '@ngx-translate/core';
-import { EMPTY, catchError, distinctUntilChanged, finalize, switchMap, timeout, TimeoutError } from 'rxjs';
+import { EMPTY, catchError, distinctUntilChanged, filter, finalize, map, switchMap, timeout, TimeoutError } from 'rxjs';
 import { MediaStreamKind } from '../../../core/models/media-stream-kind';
+import { BboxOverlayFrame } from '../../../core/models/bbox-overlay.model';
 import { clearCanvas2d, drawBlobToCanvas } from '../../../core/utils/draw-blob-to-canvas';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { MediaStreamKindBadgeComponent } from '../media-stream-kind-badge/media-stream-kind-badge.component';
+import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
 
 export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
 
@@ -74,11 +77,35 @@ export class WsBlobCanvasComponent {
   kinds = input<MediaStreamKind[]>([]);
   surfaceClass = input('w-full h-full');
   canvasClass = input('w-full h-full object-contain select-none');
+  /** Render the smooth, animated detection bbox overlay on top of the stream. */
+  overlayEnabled = input(false);
 
   /** จำนวนเฟรมที่ถอดรหัสสำเร็จ (รีเซ็ตเมื่อเปลี่ยน connection) */
   readonly framesReceived = signal(0);
   /** กำลังรอเฟรมแรกหลังเชื่อมต่อ */
   readonly pending = signal(false);
+  /** Latest detection metadata from the multiplexed pipeline stream WS. */
+  readonly latestDetectionFrame = signal<BboxOverlayFrame | null>(null);
+  /** Bitmap size of the last decoded video frame (for letterbox alignment). */
+  readonly videoFrameW = signal(0);
+  readonly videoFrameH = signal(0);
+  /** Wait for fresh video frames after overlay metadata before drawing (avoids baked JPEG flash). */
+  private readonly awaitingVideoSync = signal(false);
+  private readonly overlaySessionPrimed = signal(false);
+  private readonly framesSinceMeta = signal(0);
+  private static readonly FRAMES_REQUIRED_AFTER_META = 1;
+  /** Drop stale JPEG decodes when WS delivers faster than draw. */
+  private blobDrawGen = 0;
+  private decodeInFlight = false;
+  private pendingBlob: Blob | null = null;
+  private static readonly CANVAS_WAIT_MAX_RAF = 120;
+
+  /** True when worker sends overlay metadata and video canvas is synced to a clean frame. */
+  readonly detectionOverlayActive = computed(() => {
+    const f = this.latestDetectionFrame();
+    if (f == null || f.baked !== false) return false;
+    return !this.awaitingVideoSync();
+  });
 
   /** ส่งจำนวนเฟรมสะสมหลังวาดแต่ละครั้ง */
   framesTick = output<number>();
@@ -94,14 +121,53 @@ export class WsBlobCanvasComponent {
         switchMap((id) => {
           this.clearCanvas();
           this.framesReceived.set(0);
+          this.latestDetectionFrame.set(null);
+          this.videoFrameW.set(0);
+          this.videoFrameH.set(0);
+          this.awaitingVideoSync.set(false);
+          this.overlaySessionPrimed.set(false);
+          this.framesSinceMeta.set(0);
+          this.blobDrawGen = 0;
+          this.pendingBlob = null;
+          this.decodeInFlight = false;
           this.framesTick.emit(0);
           if (!id) {
             this.pending.set(false);
             return EMPTY;
           }
           this.pending.set(true);
+          const expectedPipelineId = id;
           const base$ =
-            this.wsType() === 'pipeline' ? this.ws.connectStream(id) : this.ws.connectCameraPreview(id);
+            this.wsType() === 'pipeline'
+              ? this.ws.connectPipelineStream(id).pipe(
+                  map((msg) => {
+                    if (msg.kind === 'detections') {
+                      const frame = msg.frame;
+                      if (
+                        frame.pipeline_id &&
+                        frame.pipeline_id !== expectedPipelineId
+                      ) {
+                        return null;
+                      }
+                      this.latestDetectionFrame.set(frame);
+                      if (frame.baked === false) {
+                        // Start sync only once — stream-rate metadata must not reset the counter.
+                        if (!this.overlaySessionPrimed() && !this.awaitingVideoSync()) {
+                          this.framesSinceMeta.set(0);
+                          this.awaitingVideoSync.set(true);
+                        }
+                      } else {
+                        this.overlaySessionPrimed.set(false);
+                        this.awaitingVideoSync.set(false);
+                        this.framesSinceMeta.set(0);
+                      }
+                      return null;
+                    }
+                    return msg.blob;
+                  }),
+                  filter((blob): blob is Blob => blob instanceof Blob),
+                )
+              : this.ws.connectCameraPreview(id);
           const ms = this.streamTimeoutMs();
           const guarded$ =
             ms != null && ms > 0
@@ -135,7 +201,7 @@ export class WsBlobCanvasComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (blob) => void this.onBlob(blob),
+        next: (blob) => this.enqueueBlob(blob),
         error: () => {
           this.pending.set(false);
           this.streamError.emit();
@@ -161,19 +227,70 @@ export class WsBlobCanvasComponent {
     clearCanvas2d(this.cv()?.nativeElement);
   }
 
-  private async onBlob(blob: Blob): Promise<void> {
-    const canvas = this.cv()?.nativeElement;
+  private enqueueBlob(blob: Blob): void {
+    if (this.decodeInFlight) {
+      this.pendingBlob = blob;
+      this.blobDrawGen += 1;
+      return;
+    }
+    void this.decodeBlobChain(blob);
+  }
+
+  private async decodeBlobChain(initial: Blob): Promise<void> {
+    this.decodeInFlight = true;
+    let blob: Blob | null = initial;
+    let canvasWaitRaf = 0;
     try {
-      await drawBlobToCanvas(canvas, blob);
-      const next = this.framesReceived() + 1;
-      this.framesReceived.set(next);
-      this.framesTick.emit(next);
-      if (next === 1) {
-        this.firstFrame.emit();
+      while (blob) {
+        const gen = ++this.blobDrawGen;
+        const canvas = this.cv()?.nativeElement;
+        if (!canvas) {
+          canvasWaitRaf += 1;
+          if (canvasWaitRaf > WsBlobCanvasComponent.CANVAS_WAIT_MAX_RAF) {
+            this.pending.set(false);
+            return;
+          }
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          continue;
+        }
+        canvasWaitRaf = 0;
+        await drawBlobToCanvas(canvas, blob);
+        if (gen !== this.blobDrawGen) {
+          blob = this.pendingBlob;
+          this.pendingBlob = null;
+          continue;
+        }
+        if (this.awaitingVideoSync()) {
+          const next = this.framesSinceMeta() + 1;
+          this.framesSinceMeta.set(next);
+          if (next >= WsBlobCanvasComponent.FRAMES_REQUIRED_AFTER_META) {
+            this.awaitingVideoSync.set(false);
+            this.overlaySessionPrimed.set(true);
+          }
+        }
+        if (canvas.width > 0 && canvas.height > 0) {
+          this.videoFrameW.set(canvas.width);
+          this.videoFrameH.set(canvas.height);
+        }
+        const nextCount = this.framesReceived() + 1;
+        this.framesReceived.set(nextCount);
+        this.framesTick.emit(nextCount);
+        if (nextCount === 1) {
+          this.firstFrame.emit();
+        }
+        this.pending.set(false);
+        blob = this.pendingBlob;
+        this.pendingBlob = null;
       }
-      this.pending.set(false);
     } catch {
       this.pending.set(false);
+    } finally {
+      this.decodeInFlight = false;
+      if (this.pendingBlob) {
+        const next = this.pendingBlob;
+        this.pendingBlob = null;
+        void this.decodeBlobChain(next);
+      }
     }
   }
 }

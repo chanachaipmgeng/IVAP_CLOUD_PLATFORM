@@ -317,3 +317,22 @@ async def clear_face_embedding(
     await db.refresh(user)
     await current_user_cache.invalidate_cached_user(redis, user.id)
     return user
+
+async def change_password(
+    db: AsyncSession,
+    user_id: UUID,
+    old_password: str,
+    new_password: str,
+    redis=None,
+) -> User:
+    user = await get_user_by_id(db, user_id)
+    
+    if not verify_password(old_password, user.hashed_password):
+        raise BadRequestException(detail="Incorrect old password")
+        
+    user.hashed_password = hash_password(new_password)
+    await db.flush()
+    await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
+    return user
+

@@ -14,6 +14,9 @@ import { PipelineService } from '../../core/services/pipeline.service';
 import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { pipelineBboxOverlayEnabled } from '../../core/utils/pipeline-bbox-overlay';
+import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
+import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 import { ToastrService } from 'ngx-toastr';
@@ -118,11 +121,29 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
   /** แสดง overlay สด / สถิติ — มี WS หรือมี browser ingest */
   faceShowOverlays = computed(() => !!this.faceStreamConnectionId() || !!this.browserIngestFeedId());
 
+  showBboxOverlay = computed(() => {
+    const p = this.selectedPipelineRow();
+    return pipelineBboxOverlayEnabled(
+      p,
+      this.systemFeatures.clientBboxOverlay(),
+      this.streamMode(),
+    );
+  });
+
+  selectedPipelineRow = computed(() =>
+    this.pipelines().find((x) => x.id === this.selectedPipeline()),
+  );
+
+  canUseWebRtcView = computed(() =>
+    pipelineSupportsWebRtcView(this.selectedPipelineRow(), this.systemFeatures.mediamtxPublish()),
+  );
+
   webrtcUrl = computed(() => {
     const id = this.faceStreamConnectionId();
-    if (!id || this.streamMode() !== 'webrtc') return '';
-    const host = window.location.hostname;
-    return `http://${host}:8889/${id}/whep`;
+    if (!id || this.streamMode() !== 'webrtc') {
+      return '';
+    }
+    return buildPipelineWhepUrl(id);
   });
 
   /** จำนวน known ที่ detect ได้รวมทั้งหมด */
@@ -138,10 +159,8 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.document.addEventListener('fullscreenchange', this.onFullscreenChange);
-    this.systemFeatures.refresh().subscribe((feat) => {
-      if (feat.mediamtx_publish && this.streamMode() === 'websocket') {
-        this.streamMode.set('webrtc');
-      }
+    this.systemFeatures.refresh().subscribe(() => {
+      this.applyStreamModeForPipeline(this.selectedPipelineRow());
     });
     this.loadPipelines();
     this.listenForFaceEvents();
@@ -151,7 +170,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
     console.error('WebRTC failed, falling back to WebSocket:', err);
     if (this.streamMode() === 'webrtc') {
       this.streamMode.set('websocket');
-      this.toastr.warning('การเชื่อมต่อ WebRTC ล้มเหลว ระบบจะสลับไปใช้ WebSocket อัตโนมัติ', 'Live Stream');
+      this.toastr.warning(this.translate.instant('LIVE_VIEW.WEBRTC_FALLBACK'), 'Live Stream');
     }
   }
 
@@ -170,6 +189,23 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
     this.selectedPipeline.set(value);
     this.framesReceived.set(0);
     this.lastFrameAt.set(null);
+    const p = this.pipelines().find((x) => x.id === value);
+    this.applyStreamModeForPipeline(p);
+  }
+
+  private applyStreamModeForPipeline(p: PipelineResponse | undefined): void {
+    if (!p) {
+      return;
+    }
+    if (!pipelineSupportsWebRtcView(p, this.systemFeatures.mediamtxPublish())) {
+      if (this.streamMode() === 'webrtc') {
+        this.streamMode.set('websocket');
+      }
+      return;
+    }
+    if (this.systemFeatures.mediamtxPublish() && this.streamMode() === 'websocket') {
+      this.streamMode.set('webrtc');
+    }
   }
 
   ingestEncodeCanvasEl(): HTMLCanvasElement | null {
@@ -237,6 +273,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
         const face = list.filter(p => pipelineSupportsFace(p) && p.status === 'running');
         if (face.length && !this.selectedPipeline()) {
           this.selectedPipeline.set(face[0].id);
+          this.applyStreamModeForPipeline(face[0]);
         }
       },
       error: (err) => {

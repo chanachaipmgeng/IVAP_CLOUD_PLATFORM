@@ -8,9 +8,12 @@
 
 | ลำดับ | เอกสาร | เนื้อหา |
 |--------|--------|---------|
+| 0 | [**เอกสารนำเสนอ-หลักการทำงาน.md**](./เอกสารนำเสนอ-หลักการทำงาน.md) | **สำหรับนำเสนอ** — ภาพรวม เรื่องราวการทำงาน แผน 10 สไลด์ demo |
+| 0b | [**one-pager/**](./one-pager/README.md) | **PDF one-pager (A4)** — เปิด HTML → พิมพ์เป็น PDF หรือรัน `scripts/generate-one-pager-pdf.ps1` |
+| 0c | **Landing page** (`/`) | หน้าแรกสาธารณะ — `frontend/src/app/features/landing/` + screenshot ที่ `frontend/src/assets/landing/` |
 | 1 | [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) | ชั้นบริการ การไหลของข้อมูล (อีเวนต์ / ใบหน้า) WebSocket RBAC |
 | 2 | [การติดตั้งและดีพลอย.md](./การติดตั้งและดีพลอย.md) | Docker GPU/CPU db-init dev แยกส่วน checklist production |
-| 3 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | ลำดับงาน Superadmin / Company Admin — **ทางลัด ROI จากกล้อง**, การแจ้งเตือน (**อีเมล/SMTP**, LINE, Webhook, Telegram, Discord), **Export รายงาน Analytics** (Excel/PDF), พฤติกรรม WebSocket/toast |
+| 3 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | ลำดับงาน Superadmin / Company Admin — **กล้อง → ไปป์ไลน์ (กรองตาม camera_id)**, ROI ใน pipeline dialog, การแจ้งเตือน (**อีเมล/SMTP**, LINE, Webhook, Telegram, Discord), **Export รายงาน Analytics** (Excel/PDF), พฤติกรรม WebSocket/toast |
 | 4 | [คู่มือ-Face-Recognition.md](./คู่มือ-Face-Recognition.md) | ลงทะเบียนใบหน้า ตั้งค่า pipeline threshold แจ้งเตือน production checklist |
 | 5 | [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) | อาการที่พบบ่อยและแนวตรวจสอบ (รวม snapshot ชี้พอร์ต 4200, พรีวิวกล้อง `browser`) |
 
@@ -21,9 +24,10 @@
 | เอกสาร | ใช้เมื่อต้องการ |
 |--------|------------------|
 | [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) | รายการ endpoint REST + WS ทุกกลุ่ม (รวม **`GET /events`** + `summary` / ฟิลด์ enriched, **`POST /events/bulk-*`**, **`POST /ai-studio/train/{id}/resume`**, **`GET /cameras/.../recordings`**) |
-| [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิว worker, WebSocket, MediaMTX / RTSP / HLS; **การ์ดกล้อง** — http(s) + **hls.js** ในเบราว์เซอร์; **`protocol=browser`** (ingest + ฝังบน Live / video wall) |
+| [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิว worker, snapshot บนการ์ด, ping RTSP DESCRIBE, **`is_active`** + auto-stop pipeline, MediaMTX / RTSP / HLS; **`protocol=browser`** |
+| [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | หน้า **`/app/pipelines`** — stat summary, table/grid, bulk/duplicate/export CSV, ROI canvas, deep-link `?camera_id=` |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, โฟลเดอร์ Angular, nginx — **Playback**, **Events** (การ์ด/ตาราง + สรุปสถานะ), **AI Studio Training** (การ์ด + ตัวกรอง) |
-| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตารางหลัก, migrations **001 → 021** (Alembic head **`021_train_job_snapshots`**), snapshot thumbnail, `training_jobs` snapshots |
+| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตารางหลัก, migrations **001 → 023** (Alembic head **`023_cameras_preview_image`**), snapshot thumbnail, `training_jobs` snapshots |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, worker settings, คีย์ Redis, พอร์ต, volumes — รวม **feature flags ใหม่** (Triton/Kafka/ClickHouse/MediaMTX/HW decode) และ Kafka topics |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, rate limit, backup, upgrade, scale |
 | [โครงสร้างโฟลเดอร์-Repository.md](./โครงสร้างโฟลเดอร์-Repository.md) | แผนที่ repo ระดับสูง |

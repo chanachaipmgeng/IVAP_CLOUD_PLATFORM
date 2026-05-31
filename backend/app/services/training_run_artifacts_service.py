@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import math
 import os
 from typing import Any
 from uuid import UUID
@@ -98,12 +99,15 @@ def _parse_float(cell: str | None) -> float | None:
     if cell is None:
         return None
     s = str(cell).strip()
-    if not s or s.lower() in {"nan", "none", ""}:
+    if not s or s.lower() in {"nan", "none", "", "inf", "-inf", "infinity", "-infinity"}:
         return None
     try:
-        return float(s)
+        value = float(s)
     except ValueError:
         return None
+    if not math.isfinite(value):
+        return None
+    return value
 
 
 def parse_results_csv(path: str) -> dict[str, Any] | None:

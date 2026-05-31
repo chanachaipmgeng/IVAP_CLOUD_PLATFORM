@@ -137,6 +137,17 @@ class CameraPreviewStopResponse(BaseModel):
     preview_session_id: UUID
 
 
+class CameraPreviewStatusResponse(BaseModel):
+    """Poll while WebSocket is connecting — worker may set ``preview_status=error``."""
+
+    preview_session_id: UUID
+    status: str = Field(
+        default="active",
+        description="active | error (stream_open_failed when worker cannot open URL)",
+    )
+    preview_error: str | None = None
+
+
 class CameraResponse(BaseModel):
     id: UUID
     company_id: UUID
@@ -149,8 +160,13 @@ class CameraResponse(BaseModel):
     map_pos_x: float | None = None
     map_pos_y: float | None = None
     force_hls: bool = False
+    preview_image_url: str | None = None
     created_at: datetime
     updated_at: datetime
+    pipelines_stopped: int = Field(
+        default=0,
+        description="Running pipelines stopped on last update (always 0 on list/get)",
+    )
 
     model_config = {"from_attributes": True}
 
@@ -222,6 +238,7 @@ class AIModelCreate(BaseModel):
 class AIModelUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     file_path: str | None = None
+    algorithm_code: str | None = Field(default=None, max_length=100)
     version: str | None = None
     config: dict[str, Any] | None = None
     is_active: bool | None = None
@@ -233,6 +250,7 @@ class AIModelResponse(BaseModel):
     name: str
     model_type: str
     file_path: str | None
+    algorithm_code: str | None = None
     version: str | None
     config: dict[str, Any] | None
     is_active: bool
@@ -249,6 +267,8 @@ class AIModelListItemResponse(AIModelResponse):
     map50: float | None = None
     map50_95: float | None = None
     has_promoted_evaluation: bool = False
+    file_exists: bool = False
+    runtime_ready: bool = False
 
 
 class AIModelVersionEntry(BaseModel):
@@ -344,10 +364,40 @@ class PipelineResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class PipelineListSummary(BaseModel):
+    """Status counts for the current list filters (excludes status filter and pagination)."""
+
+    running: int = 0
+    stopped: int = 0
+    error: int = 0
+    total: int = 0
+
+
 class PipelineListResponse(BaseModel):
     """Paginated pipeline list — items + total count for frontend pagination."""
     items: list[PipelineResponse]
     total: int
+    summary: PipelineListSummary = Field(default_factory=PipelineListSummary)
+
+
+class PipelineBulkIdsRequest(BaseModel):
+    """Up to 100 pipeline IDs for bulk admin actions."""
+
+    pipeline_ids: list[UUID] = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+        description="Pipeline UUIDs (tenant-scoped)",
+    )
+
+
+class PipelineBulkActionResponse(BaseModel):
+    ok: int = Field(description="Successful operations")
+    failed: int = Field(description="Failed operations")
+    errors: list[str] = Field(
+        default_factory=list,
+        description="Per-id error messages (failed items only)",
+    )
 
 
 class PipelineHealthResponse(BaseModel):

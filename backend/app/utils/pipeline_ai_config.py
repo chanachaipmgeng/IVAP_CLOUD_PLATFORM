@@ -349,6 +349,28 @@ def _validate_clip_recording(ai_config: dict[str, Any]) -> None:
         raise BadRequestException(detail="ai_config.clip_fps must be between 1 and 30")
 
 
+def _normalize_bbox_overlay(ai_config: dict[str, Any]) -> None:
+    """Always stream a clean frame + per-frame metadata for client overlay."""
+    v = ai_config.get("bbox_overlay")
+    if v is not None and not isinstance(v, bool):
+        raise BadRequestException(detail="ai_config.bbox_overlay must be a boolean")
+    ai_config["bbox_overlay"] = True
+
+
+def _validate_stream_jpeg_quality(ai_config: dict[str, Any]) -> None:
+    v = ai_config.get("stream_jpeg_quality")
+    if v is None:
+        return
+    try:
+        q = int(v)
+    except (TypeError, ValueError):
+        raise BadRequestException(detail="ai_config.stream_jpeg_quality must be an integer") from None
+    if q < 50 or q > 95:
+        raise BadRequestException(
+            detail="ai_config.stream_jpeg_quality must be between 50 and 95",
+        )
+
+
 def _validate_motion_skip(ai_config: dict[str, Any]) -> None:
     v = ai_config.get("motion_skip_inference")
     if v is None:
@@ -383,6 +405,8 @@ def validate_pipeline_ai_config(ai_config: dict[str, Any] | None) -> None:
     _validate_notify_config(ai_config)
     _validate_annotation_style(ai_config)
     _validate_motion_skip(ai_config)
+    _normalize_bbox_overlay(ai_config)
+    _validate_stream_jpeg_quality(ai_config)
 
     models = ai_config.get("models")
     if models is None:

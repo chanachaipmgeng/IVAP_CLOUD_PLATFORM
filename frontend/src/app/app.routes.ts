@@ -4,8 +4,17 @@ import { aiStudioFeatureGuard } from './core/guards/ai-studio-feature.guard';
 import { superadminGuard } from './core/guards/superadmin.guard';
 import { tenantGuard } from './core/guards/tenant.guard';
 import { companyAdminGuard } from './core/guards/company-admin.guard';
+import { landingRedirectGuard } from './core/guards/landing-redirect.guard';
+import { UnsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/landing/landing.component').then((m) => m.LandingComponent),
+    canActivate: [landingRedirectGuard],
+  },
   {
     path: 'login',
     loadComponent: () =>
@@ -80,6 +89,13 @@ export const routes: Routes = [
             (m) => m.FeatureFlagsComponent
           ),
       },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/profile/profile.component').then(
+            (m) => m.ProfileComponent
+          ),
+      },
     ],
   },
 
@@ -97,6 +113,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/dashboard/dashboard.component').then(
             (m) => m.DashboardComponent
+          ),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/profile/profile.component').then(
+            (m) => m.ProfileComponent
           ),
       },
       {
@@ -193,6 +216,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings',
+        canDeactivate: [UnsavedChangesGuard],
         loadComponent: () =>
           import('./features/settings/settings.component').then(
             (m) => m.SettingsComponent
@@ -283,7 +307,6 @@ export const routes: Routes = [
       ),
   },
 
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
   {
     path: '**',
     loadComponent: () =>
