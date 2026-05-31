@@ -1,36 +1,52 @@
 <div class="space-y-6">
   <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
     <div class="min-w-0 flex-1">
-      <h1 class="text-2xl font-bold text-primary">{{ 'PIPELINES.TITLE' | translate }}</h1>
+      <div class="flex items-center gap-2">
+        <h1 class="text-2xl font-bold text-primary m-0">{{ 'PIPELINES.TITLE' | translate }}</h1>
+        <mat-icon
+          class="!text-lg !w-5 !h-5 text-muted cursor-help"
+          [matTooltip]="'PIPELINES.ROW_CLICK_HINT' | translate"
+          aria-hidden="true"
+        >info_outline</mat-icon>
+      </div>
       <p class="text-sm mt-1 max-w-2xl leading-relaxed text-muted">
         {{ 'PIPELINES.SUBTITLE_LIST' | translate }}
       </p>
-      <p class="text-xs mt-2 max-w-2xl leading-relaxed m-0 text-muted opacity-90">
-        {{ 'PIPELINES.ROW_CLICK_HINT' | translate }}
-      </p>
-      @if (pipelines().length > 0) {
+      @if (statusSummary().total > 0) {
         <div class="flex flex-wrap items-center gap-3 mt-3 text-xs">
-          <span
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-shadow cursor-pointer border-0"
             style="background: rgba(34, 197, 94, 0.12); color: var(--accent-green);"
+            [style.box-shadow]="isStatChipActive('running') ? '0 0 0 2px var(--accent-green)' : 'none'"
+            [matTooltip]="'PIPELINES.STAT_FILTER_RUNNING' | translate"
+            (click)="filterByStatusChip('running')"
           >
             <mat-icon class="!text-base !w-4 !h-4">play_circle</mat-icon>
             {{ 'PIPELINES.STAT_RUNNING' | translate: { n: runningCount() } }}
-          </span>
-          <span
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-shadow cursor-pointer border-0"
             style="background: rgba(148, 163, 184, 0.1); color: var(--text-muted);"
+            [style.box-shadow]="isStatChipActive('stopped') ? '0 0 0 2px var(--text-muted)' : 'none'"
+            [matTooltip]="'PIPELINES.STAT_FILTER_STOPPED' | translate"
+            (click)="filterByStatusChip('stopped')"
           >
             <mat-icon class="!text-base !w-4 !h-4">pause_circle</mat-icon>
             {{ 'PIPELINES.STAT_STOPPED' | translate: { n: stoppedCount() } }}
-          </span>
-          <span
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-shadow cursor-pointer border-0"
             style="background: rgba(251, 113, 133, 0.12); color: var(--accent-red, #fb7185);"
+            [style.box-shadow]="isStatChipActive('error') ? '0 0 0 2px var(--accent-red, #fb7185)' : 'none'"
+            [matTooltip]="'PIPELINES.STAT_FILTER_ERROR' | translate"
+            (click)="filterByStatusChip('error')"
           >
             <mat-icon class="!text-base !w-4 !h-4">error_outline</mat-icon>
             {{ 'PIPELINES.STAT_ERROR' | translate: { n: errorCount() } }}
-          </span>
+          </button>
           <!-- Real-time WebSocket indicator -->
           @if (wsConnected()) {
             <span
@@ -73,15 +89,42 @@
       class="flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 cyber-border"
       style="background: var(--bg-card);"
     >
-      <mat-icon class="!text-lg text-cyan" aria-hidden="true">videocam</mat-icon>
-      <span class="text-sm text-primary">
-        {{ 'PIPELINES.FILTER_BY_CAMERA' | translate }}:
-        <strong>{{ cameraFilterName() || (cameraFilterId() | slice:0:8) + '…' }}</strong>
-      </span>
+      <mat-icon class="!text-lg text-cyan shrink-0" aria-hidden="true">videocam</mat-icon>
+      <div class="min-w-0 flex-1">
+        <span class="text-sm text-primary block">
+          {{ 'PIPELINES.FILTER_BY_CAMERA' | translate }}:
+          <strong>{{ cameraFilterName() || (cameraFilterId() | slice:0:8) + '…' }}</strong>
+        </span>
+        @if (cameraFilterDetail(); as cam) {
+          <span class="text-[10px] text-muted font-mono">{{ cam.protocol }}</span>
+          @if (canPingFilterCamera(cam)) {
+            @if (cameraFilterPing() === 'pinging') {
+              <app-ping-indicator status="pinging" class="inline-block mt-1"></app-ping-indicator>
+            } @else if (cameraFilterPing(); as ps) {
+              <app-ping-indicator
+                class="inline-block mt-1"
+                [status]="$any(ps).online ? 'online' : 'offline'"
+                [latencyMs]="$any(ps).latency_ms"
+                [text]="$any(ps).online ? ('CAMERAS.STATUS_ONLINE' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate)"
+              ></app-ping-indicator>
+            }
+          }
+        }
+      </div>
+      <a
+        mat-stroked-button
+        type="button"
+        class="btn-cyber-secondary !h-8 !text-xs"
+        routerLink="/app/cameras"
+        [matTooltip]="'PIPELINES.GO_TO_CAMERAS' | translate"
+      >
+        <mat-icon class="!text-base mr-1">videocam</mat-icon>
+        {{ 'PIPELINES.GO_TO_CAMERAS' | translate }}
+      </a>
       <button
         mat-stroked-button
         type="button"
-        class="btn-cyber-secondary !h-8 !text-xs ml-auto"
+        class="btn-cyber-secondary !h-8 !text-xs"
         (click)="addPipelineForCamera()"
       >
         <mat-icon class="!text-base mr-1">add</mat-icon>
@@ -99,6 +142,89 @@
     </div>
   }
 
+  @if (selectedCount() > 0) {
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
+      style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.3);"
+      role="region"
+      [attr.aria-label]="'BULK.SELECTED_REGION' | translate"
+    >
+      <div class="flex items-center gap-3 min-w-0">
+        <mat-icon style="color: var(--accent-cyan);" aria-hidden="true">check_box</mat-icon>
+        <span class="font-medium" aria-live="polite">
+          @if (selectAllMatching()) {
+            {{ 'PIPELINES.SELECT_ALL_MATCHING_ACTIVE' | translate: { n: selectedCount() } }}
+          } @else {
+            {{ 'BULK.SELECTED_N' | translate: { n: selectedCount(), total: pipelines().length } }}
+          }
+        </span>
+        <button
+          mat-button
+          type="button"
+          class="!min-h-8 !text-xs !px-2"
+          [disabled]="bulkLoading()"
+          (click)="clearSelection()"
+        >
+          {{ 'BULK.CLEAR' | translate }}
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          mat-flat-button
+          type="button"
+          class="!rounded-lg !min-h-8 !text-xs"
+          style="background: rgba(16,185,129,0.15) !important; color: var(--accent-green) !important; border: 1px solid rgba(16,185,129,0.3);"
+          [disabled]="bulkLoading()"
+          (click)="bulkStartSelected()"
+        >
+          <mat-icon class="!text-base mr-1">play_arrow</mat-icon>
+          {{ 'PIPELINES.BULK_START' | translate }}
+        </button>
+        <button
+          mat-flat-button
+          type="button"
+          class="!rounded-lg !min-h-8 !text-xs"
+          style="background: rgba(100,116,139,0.15) !important; color: var(--text-muted) !important; border: 1px solid rgba(100,116,139,0.3);"
+          [disabled]="bulkLoading()"
+          (click)="bulkStopSelected()"
+        >
+          <mat-icon class="!text-base mr-1">stop</mat-icon>
+          {{ 'PIPELINES.BULK_STOP' | translate }}
+        </button>
+        <button
+          mat-flat-button
+          type="button"
+          color="warn"
+          class="!rounded-lg !min-h-8 !text-xs"
+          [disabled]="bulkLoading()"
+          (click)="bulkDeleteSelected()"
+        >
+          <mat-icon class="!text-base mr-1">delete_outline</mat-icon>
+          {{ 'PIPELINES.BULK_DELETE' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (showSelectAllMatchingPrompt()) {
+    <div
+      class="rounded-xl px-4 py-2.5 text-sm flex flex-wrap items-center gap-2"
+      style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.2);"
+    >
+      <span class="text-muted">
+        {{ 'BULK.SELECTED_N' | translate: { n: pipelines().length, total: pipelines().length } }}
+      </span>
+      <button
+        mat-button
+        type="button"
+        class="!min-h-8 !text-xs !px-2 !text-cyan"
+        (click)="selectAllMatchingFilters()"
+      >
+        {{ 'PIPELINES.SELECT_ALL_MATCHING' | translate: { n: totalPipelines() } }}
+      </button>
+    </div>
+  }
+
   <!-- Search + Status filter bar -->
   @if (pipelines().length > 0 || searchQuery() || statusFilter() !== 'all' || cameraFilterId()) {
     <div class="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -109,7 +235,62 @@
                [value]="searchQuery()"
                (input)="onSearchInput($event)" />
       </mat-form-field>
-      <div class="overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <mat-button-toggle-group
+          [value]="viewMode()"
+          (change)="onViewModeChange($event)"
+          class="!h-9 shrink-0"
+          [attr.aria-label]="'PIPELINES.VIEW_MODE' | translate"
+        >
+          <mat-button-toggle value="table" class="!text-xs">
+            <mat-icon aria-hidden="true">table_rows</mat-icon>
+          </mat-button-toggle>
+          <mat-button-toggle value="grid" class="!text-xs">
+            <mat-icon aria-hidden="true">grid_view</mat-icon>
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+        <button
+          mat-stroked-button
+          type="button"
+          class="btn-cyber-secondary !h-9 !min-h-9 !text-xs shrink-0"
+          [disabled]="exportLoading() || totalPipelines() === 0"
+          [matTooltip]="'PIPELINES.EXPORT_CSV_HINT' | translate"
+          (click)="exportPipelinesCsv()"
+        >
+          @if (exportLoading()) {
+            <mat-icon class="!text-base mr-1 animate-spin">sync</mat-icon>
+          } @else {
+            <mat-icon class="!text-base mr-1">download</mat-icon>
+          }
+          {{ 'PIPELINES.EXPORT_CSV' | translate }}
+        </button>
+        @if (viewMode() === 'table') {
+          <app-data-table-toolbar
+            [tableId]="tableId"
+            [columns]="tableColumns"
+            [visibleColumns]="visibleColumns()"
+            (visibleColumnsChange)="visibleColumns.set($event)"
+          />
+        } @else {
+          <mat-form-field appearance="outline" class="dense-field !w-40 !min-w-0">
+            <mat-label>{{ 'PIPELINES.SORT_BY' | translate }}</mat-label>
+            <mat-select [value]="gridSortField()" (selectionChange)="onGridSortFieldChange($event.value)">
+              @for (opt of sortOptions; track opt.id) {
+                <mat-option [value]="opt.id">{{ opt.labelKey | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button
+            mat-icon-button
+            type="button"
+            class="!w-9 !h-9"
+            [matTooltip]="'PIPELINES.SORT_TOGGLE_DIR' | translate"
+            (click)="toggleGridSortDirection()"
+          >
+            <mat-icon>{{ sortDirection() === 'desc' ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
+          </button>
+        }
+        <div class="overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
         <mat-button-toggle-group
           [value]="statusFilter()"
           (change)="onStatusFilterChange($event.value)"
@@ -120,12 +301,29 @@
           <mat-button-toggle value="stopped" class="!text-xs">{{ 'PIPELINES.STOPPED' | translate }}</mat-button-toggle>
           <mat-button-toggle value="error" class="!text-xs">{{ 'PIPELINES.ERROR' | translate }}</mat-button-toggle>
         </mat-button-toggle-group>
+        </div>
       </div>
     </div>
   }
 
   @if (loading()) {
-    <app-skeleton-loader type="card" [count]="5" />
+    @if (viewMode() === 'grid') {
+      <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" />
+    } @else {
+      <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 rounded-xl cyber-border p-4" style="background: var(--bg-card);" />
+    }
+  } @else if (showNoMatchEmpty()) {
+    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+      <app-empty-state
+        icon="search_off"
+        [title]="'PIPELINES.NO_MATCH_TITLE' | translate"
+        [subtitle]="'PIPELINES.NO_MATCH_DESC' | translate"
+      >
+        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="clearSearchAndStatus()">
+          {{ 'PIPELINES.CLEAR_FILTERS' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
   } @else if (pipelines().length === 0 && cameraFilterId() && !searchQuery() && statusFilter() === 'all') {
     <div class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16 bg-surface">
       <mat-icon class="!text-5xl mb-3 text-muted">account_tree</mat-icon>
@@ -160,6 +358,134 @@
       </button>
     </div>
   } @else {
+    @if (viewMode() === 'grid') {
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @for (row of pipelines(); track row.id) {
+          <div class="rounded-xl p-5 cyber-border flex flex-col relative" style="background: var(--bg-card);">
+            <mat-checkbox
+              class="absolute top-3 right-3 z-10"
+              [checked]="isRowSelected(row.id)"
+              (change)="toggleSelectRow(row.id)"
+              (click)="$event.stopPropagation()"
+              color="primary"
+              [disabled]="bulkLoading()"
+            />
+            <button
+              type="button"
+              class="mb-3 -mx-0.5 rounded-lg overflow-hidden aspect-video bg-stream-stage relative w-full p-0 border-0 cursor-pointer group text-left"
+              [class.cursor-pointer]="row.status === 'running'"
+              (click)="onPipelineRowClick(row)"
+              [matTooltip]="row.status === 'running' ? ('PIPELINES.ROW_LIVE_TOOLTIP' | translate) : ''"
+              [matTooltipDisabled]="row.status !== 'running'"
+            >
+              @if (showGridLivePreview(row)) {
+                <app-pipeline-grid-live-thumb [pipelineId]="row.id" />
+                <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="background: rgba(10,14,23,0.45);">
+                  <mat-icon class="!text-5xl text-cyan">play_circle</mat-icon>
+                </div>
+              } @else if (cameraPreviewUrl(row.camera_id); as thumbUrl) {
+                <img [src]="thumbUrl" alt="" class="w-full h-full object-cover" loading="lazy" />
+                @if (row.status === 'running') {
+                  <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="background: rgba(10,14,23,0.45);">
+                    <mat-icon class="!text-5xl text-cyan">play_circle</mat-icon>
+                  </div>
+                }
+              } @else {
+                <div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
+                  <mat-icon class="!text-4xl mb-1 text-muted">account_tree</mat-icon>
+                  <p class="text-[10px] m-0 text-muted font-mono">{{ row.camera_protocol || '—' }}</p>
+                </div>
+              }
+              @if (row.status === 'running' && showGridLivePreview(row)) {
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase" style="background: rgba(34,197,94,0.85); color: #0a0e17;">LIVE</span>
+              }
+            </button>
+
+            <div class="min-w-0 mb-2">
+              <p class="font-semibold text-sm truncate m-0" style="color: var(--text-primary);">{{ primaryLabel(row) }}</p>
+              @if (row.location_name) {
+                <p class="text-xs text-muted truncate m-0 mt-0.5">{{ row.location_name }}</p>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 mb-3">
+              @if (row.status === 'running') {
+                <app-badge status="success" [pulse]="true">{{ 'PIPELINES.RUNNING' | translate }}</app-badge>
+              } @else if (row.status === 'error') {
+                <app-badge status="error">{{ 'PIPELINES.ERROR' | translate }}</app-badge>
+                <p class="text-[10px] m-0 w-full leading-snug text-muted">{{ 'PIPELINES.ERROR_HINT' | translate }}</p>
+              } @else {
+                <app-badge status="offline">{{ 'PIPELINES.STOPPED' | translate }}</app-badge>
+              }
+              @if (row.status === 'running' && workerHealthy(row) === true) {
+                <span class="text-[10px] text-green-400">{{ 'PIPELINES.WORKER_OK' | translate }}</span>
+              } @else if (row.status === 'running' && workerHealthy(row) === false) {
+                <span class="text-[10px] text-amber-400">{{ 'PIPELINES.WORKER_WARN' | translate }}</span>
+              }
+              @if (roiKind(row)) {
+                <span class="px-1.5 py-0.5 rounded text-[10px]" style="background: rgba(6,182,212,0.12); color: var(--accent-cyan);">ROI</span>
+              }
+              @if (hasSchedule(row)) {
+                <span class="text-[10px]" style="color: var(--accent-orange);">⏱</span>
+              }
+              @if (fpsLabel(row); as fps) {
+                <span class="text-[10px] font-mono text-muted">{{ fps }} fps</span>
+              }
+            </div>
+
+            <div class="flex items-center gap-2 mt-auto pt-3 border-t border-border">
+              @if (row.status !== 'running') {
+                <button mat-stroked-button type="button" class="btn-cyber-primary !h-9 flex-1" (click)="startPipeline(row.id)">
+                  <mat-icon class="!text-lg mr-1">play_arrow</mat-icon>
+                  {{ 'PIPELINES.START' | translate }}
+                </button>
+              } @else {
+                <button mat-stroked-button type="button" class="btn-cyber-secondary !h-9 flex-1" (click)="stopPipeline(row.id)">
+                  <mat-icon class="!text-lg mr-1">stop</mat-icon>
+                  {{ 'PIPELINES.STOP' | translate }}
+                </button>
+              }
+              <button mat-stroked-button type="button" class="btn-cyber-secondary !h-9" (click)="openDialog(row)" [matTooltip]="'COMMON.EDIT' | translate">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button type="button" [matMenuTriggerFor]="pipeGridMenu" [matTooltip]="'COMMON.MORE' | translate">
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #pipeGridMenu="matMenu">
+                @if (row.status === 'running') {
+                  <button mat-menu-item (click)="onPipelineRowClick(row)">
+                    <mat-icon>live_tv</mat-icon>
+                    <span>{{ 'PIPELINES.VIEW_LIVE' | translate }}</span>
+                  </button>
+                }
+                <button mat-menu-item (click)="openRoiDialog(row)">
+                  <mat-icon>crop_free</mat-icon>
+                  <span>{{ 'PIPELINES.SETUP_ROI' | translate }}</span>
+                </button>
+                <button mat-menu-item (click)="filterByCamera(row, $event)">
+                  <mat-icon>videocam</mat-icon>
+                  <span>{{ 'PIPELINES.FILTER_THIS_CAMERA' | translate }}</span>
+                </button>
+                <button mat-menu-item (click)="duplicatePipeline(row, $event)">
+                  <mat-icon>content_copy</mat-icon>
+                  <span>{{ 'PIPELINES.DUPLICATE' | translate }}</span>
+                </button>
+                @if (row.camera_stream_url) {
+                  <button mat-menu-item (click)="copyStreamUrl(row.camera_stream_url, $event)">
+                    <mat-icon>content_copy</mat-icon>
+                    <span>{{ 'CAMERAS.COPY_STREAM_URL' | translate }}</span>
+                  </button>
+                }
+                <button mat-menu-item class="!text-red-400" (click)="deletePipeline(row)">
+                  <mat-icon color="warn">delete_outline</mat-icon>
+                  <span>{{ 'COMMON.DELETE' | translate }}</span>
+                </button>
+              </mat-menu>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
     <div
       class="rounded-xl overflow-auto max-h-[min(55vh,720px)] sm:max-h-[min(70vh,720px)] cyber-border -mx-1 sm:mx-0"
       style="background: var(--bg-card);"
@@ -168,6 +494,25 @@
              (matSortChange)="onSortChange($event)"
              [matSortActive]="sortActive()"
              [matSortDirection]="sortDirection()">
+        <ng-container matColumnDef="select">
+          <th mat-header-cell *matHeaderCellDef class="!w-12">
+            <mat-checkbox
+              [checked]="isAllSelected()"
+              [indeterminate]="isIndeterminate()"
+              (change)="toggleSelectAll()"
+              color="primary"
+            />
+          </th>
+          <td mat-cell *matCellDef="let row" class="!w-12">
+            <mat-checkbox
+              [checked]="isRowSelected(row.id)"
+              (change)="toggleSelectRow(row.id)"
+              (click)="$event.stopPropagation()"
+              color="primary"
+              [disabled]="bulkLoading()"
+            />
+          </td>
+        </ng-container>
         <ng-container matColumnDef="pipeline">
           <th mat-header-cell *matHeaderCellDef mat-sort-header="camera_name">{{ 'PIPELINES.COL_PIPELINE' | translate }}</th>
           <td mat-cell *matCellDef="let row">
@@ -176,6 +521,15 @@
                 {{ primaryLabel(row) }}
               </div>
               <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                @if (row.camera_name) {
+                  <button
+                    type="button"
+                    class="text-[10px] text-cyan hover:underline p-0 bg-transparent border-0 cursor-pointer"
+                    (click)="filterByCamera(row, $event)"
+                  >
+                    {{ row.camera_name }}
+                  </button>
+                }
                 @if (row.model_type) {
                   <span
                     class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wide"
@@ -183,6 +537,35 @@
                   >
                     {{ row.model_type }}
                   </span>
+                }
+                @if (roiKind(row) === 'rect') {
+                  <span
+                    class="px-1.5 py-0.5 rounded text-[10px]"
+                    style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
+                    [matTooltip]="'PIPELINES.ROI_CHIP_rect' | translate"
+                  >
+                    ROI
+                  </span>
+                } @else if (roiKind(row) === 'polygon') {
+                  <span
+                    class="px-1.5 py-0.5 rounded text-[10px]"
+                    style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
+                    [matTooltip]="'PIPELINES.ROI_CHIP_polygon' | translate"
+                  >
+                    ROI
+                  </span>
+                }
+                @if (hasSchedule(row)) {
+                  <span
+                    class="px-1.5 py-0.5 rounded text-[10px]"
+                    style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange);"
+                    [matTooltip]="'PIPELINES.SCHEDULE_CHIP' | translate"
+                  >
+                    ⏱
+                  </span>
+                }
+                @if (fpsLabel(row); as fps) {
+                  <span class="text-[10px] font-mono text-muted">{{ fps }} fps</span>
                 }
                 <span class="text-[10px] font-mono opacity-60" style="color: var(--text-muted);">
                   {{ 'PIPELINES.ID_SHORT' | translate }} {{ row.id | slice: 0:8 }}…
@@ -203,13 +586,26 @@
                   {{ row.camera_protocol }}
                 </span>
               }
-              <p
-                class="text-xs font-mono truncate m-0 leading-snug"
-                style="color: var(--text-muted);"
-                [title]="row.camera_stream_url || ''"
-              >
-                {{ truncateUrl(row.camera_stream_url) }}
-              </p>
+              <div class="flex items-center gap-1 min-w-0">
+                <p
+                  class="text-xs font-mono truncate m-0 leading-snug flex-1 min-w-0"
+                  style="color: var(--text-muted);"
+                  [title]="row.camera_stream_url || ''"
+                >
+                  {{ truncateUrl(row.camera_stream_url) }}
+                </p>
+                @if (row.camera_stream_url) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="!w-7 !h-7 shrink-0"
+                    [matTooltip]="'CAMERAS.COPY_STREAM_URL' | translate"
+                    (click)="copyStreamUrl(row.camera_stream_url, $event)"
+                  >
+                    <mat-icon class="!text-base text-muted">content_copy</mat-icon>
+                  </button>
+                }
+              </div>
             </div>
           </td>
         </ng-container>
@@ -234,6 +630,11 @@
                   {{ 'PIPELINES.STOPPED' | translate }}
                 }
               </app-badge>
+              @if (row.status === 'error') {
+                <p class="text-[10px] m-0 leading-snug max-w-[200px]" style="color: var(--text-muted);">
+                  {{ 'PIPELINES.ERROR_HINT' | translate }}
+                </p>
+              }
               @if (row.status === 'running') {
                 @if (workerHealthy(row) === undefined) {
                   <span class="text-[10px] px-2 py-0.5 rounded-md" style="color: var(--text-muted); background: rgba(148,163,184,0.12);">
@@ -259,7 +660,7 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>{{ 'PIPELINES.COL_ACTIONS' | translate }}</th>
           <td mat-cell *matCellDef="let row" (click)="$event.stopPropagation()">
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-0.5">
               @if (row.status !== 'running') {
                 <button
                   mat-icon-button
@@ -290,6 +691,14 @@
               }
               <button
                 mat-icon-button
+                class="hover:!bg-purple-500/10"
+                [matTooltip]="'PIPELINES.SETUP_ROI' | translate"
+                (click)="openRoiDialog(row, $event)"
+              >
+                <mat-icon style="color: var(--accent-purple);">crop_free</mat-icon>
+              </button>
+              <button
+                mat-icon-button
                 class="hover:!bg-white/5"
                 [matTooltip]="'COMMON.EDIT' | translate"
                 (click)="openDialog(row)"
@@ -298,19 +707,38 @@
               </button>
               <button
                 mat-icon-button
-                class="hover:!bg-red-500/10"
-                [matTooltip]="'COMMON.DELETE' | translate"
-                (click)="deletePipeline(row)"
+                [matMenuTriggerFor]="pipeMenu"
+                [matTooltip]="'COMMON.MORE' | translate"
               >
-                <mat-icon style="color: var(--accent-red);">delete</mat-icon>
+                <mat-icon>more_vert</mat-icon>
               </button>
+              <mat-menu #pipeMenu="matMenu">
+                <button mat-menu-item (click)="filterByCamera(row, $event)">
+                  <mat-icon>videocam</mat-icon>
+                  <span>{{ 'PIPELINES.FILTER_THIS_CAMERA' | translate }}</span>
+                </button>
+                <button mat-menu-item (click)="duplicatePipeline(row, $event)">
+                  <mat-icon>content_copy</mat-icon>
+                  <span>{{ 'PIPELINES.DUPLICATE' | translate }}</span>
+                </button>
+                @if (row.camera_stream_url) {
+                  <button mat-menu-item (click)="copyStreamUrl(row.camera_stream_url, $event)">
+                    <mat-icon>content_copy</mat-icon>
+                    <span>{{ 'CAMERAS.COPY_STREAM_URL' | translate }}</span>
+                  </button>
+                }
+                <button mat-menu-item class="!text-red-400" (click)="deletePipeline(row)">
+                  <mat-icon color="warn">delete_outline</mat-icon>
+                  <span>{{ 'COMMON.DELETE' | translate }}</span>
+                </button>
+              </mat-menu>
             </div>
           </td>
         </ng-container>
-        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"></tr>
         <tr
           mat-row
-          *matRowDef="let row; columns: displayedColumns"
+          *matRowDef="let row; columns: displayedColumns()"
           class="transition-colors"
           [class.cursor-pointer]="row.status === 'running'"
           [class.hover:!bg-cyan-500/8]="row.status === 'running'"
@@ -322,6 +750,7 @@
         ></tr>
       </table>
     </div>
+    }
 
     <div class="mt-4 flex justify-end">
       <mat-paginator

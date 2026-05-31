@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import {
+  PipelineBulkActionResponse,
   PipelineCreate,
   PipelineHealthResponse,
   PipelineListResponse,
@@ -76,6 +77,40 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
   stop(id: string, companyId?: string): Observable<PipelineResponse> {
     const params = buildCompanyParams(companyId);
     return this.http.post<PipelineResponse>(`${this.baseUrl}${this.endpoint}/${id}/stop`, null, { params });
+  }
+
+  duplicate(id: string, companyId?: string): Observable<PipelineResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<PipelineResponse>(
+      `${this.baseUrl}${this.endpoint}/${id}/duplicate`,
+      null,
+      { params },
+    );
+  }
+
+  bulkStart(ids: string[], companyId?: string): Observable<PipelineBulkActionResponse> {
+    return this.bulkAction('bulk-start', ids, companyId);
+  }
+
+  bulkStop(ids: string[], companyId?: string): Observable<PipelineBulkActionResponse> {
+    return this.bulkAction('bulk-stop', ids, companyId);
+  }
+
+  bulkDelete(ids: string[], companyId?: string): Observable<PipelineBulkActionResponse> {
+    return this.bulkAction('bulk-delete', ids, companyId);
+  }
+
+  private bulkAction(
+    path: 'bulk-start' | 'bulk-stop' | 'bulk-delete',
+    ids: string[],
+    companyId?: string,
+  ): Observable<PipelineBulkActionResponse> {
+    let params = buildCompanyParams(companyId);
+    return this.http.post<PipelineBulkActionResponse>(
+      `${this.baseUrl}${this.endpoint}/${path}`,
+      { pipeline_ids: ids },
+      { params },
+    );
   }
 
   override delete(id: string, companyId?: string): Observable<void> {

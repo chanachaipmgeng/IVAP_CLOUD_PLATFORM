@@ -5,9 +5,12 @@ from fastapi import APIRouter, Depends, Query
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve
 from app.models.user import User
 from app.schemas.vision_schema import (
+    PipelineBulkActionResponse,
+    PipelineBulkIdsRequest,
     PipelineCreate,
     PipelineHealthResponse,
     PipelineListResponse,
+    PipelineListSummary,
     PipelineResponse,
     PipelineUpdate,
 )
@@ -50,9 +53,10 @@ async def list_pipelines(
     sort_dir: str | None = Query(default=None, description="asc | desc"),
 ):
     """รายการ pipeline พร้อม total count — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด."""
+    cid = _resolve(current_user, company_id)
     items, total = await vision_service.list_pipelines(
         db,
-        _resolve(current_user, company_id),
+        cid,
         skip=skip,
         limit=limit,
         q=q,
@@ -61,7 +65,14 @@ async def list_pipelines(
         sort_by=sort_by,
         sort_dir=sort_dir,
     )
-    return PipelineListResponse(items=items, total=total)
+    summary = await vision_service.pipeline_list_status_summary(
+        db, cid, q=q, camera_id=camera_id,
+    )
+    return PipelineListResponse(
+        items=items,
+        total=total,
+        summary=PipelineListSummary(**summary),
+    )
 
 
 
@@ -154,6 +165,57 @@ async def get_pipelines_health_batch(
     return results
 
 
+@router.post("/bulk-start", response_model=PipelineBulkActionResponse)
+async def bulk_start_pipelines(
+    data: PipelineBulkIdsRequest,
+    db: DBSession,
+    redis_client: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """Start up to 100 pipelines; per-id failures do not abort the batch."""
+    cid = _resolve(current_user, company_id)
+    redis_svc = RedisService(redis_client)
+    ok, failed, errors = await vision_service.bulk_start_pipelines(
+        db, data.pipeline_ids, cid, redis_svc,
+    )
+    return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
+
+
+@router.post("/bulk-stop", response_model=PipelineBulkActionResponse)
+async def bulk_stop_pipelines(
+    data: PipelineBulkIdsRequest,
+    db: DBSession,
+    redis_client: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """Stop up to 100 pipelines; per-id failures do not abort the batch."""
+    cid = _resolve(current_user, company_id)
+    redis_svc = RedisService(redis_client)
+    ok, failed, errors = await vision_service.bulk_stop_pipelines(
+        db, data.pipeline_ids, cid, redis_svc,
+    )
+    return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
+
+
+@router.post("/bulk-delete", response_model=PipelineBulkActionResponse)
+async def bulk_delete_pipelines(
+    data: PipelineBulkIdsRequest,
+    db: DBSession,
+    redis_client: RedisClient,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """Delete up to 100 pipelines (running rows are stopped first)."""
+    cid = _resolve(current_user, company_id)
+    redis_svc = RedisService(redis_client)
+    ok, failed, errors = await vision_service.bulk_delete_pipelines(
+        db, data.pipeline_ids, cid, redis_svc,
+    )
+    return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
+
+
 @router.get("/{pipeline_id}", response_model=PipelineResponse)
 async def get_pipeline(
     pipeline_id: UUID,
@@ -207,6 +269,18 @@ async def stop_pipeline(
     return await vision_service.stop_pipeline(
         db, pipeline_id, _resolve(current_user, company_id), redis_svc
     )
+
+
+@router.post("/{pipeline_id}/duplicate", response_model=PipelineResponse, status_code=201)
+async def duplicate_pipeline(
+    pipeline_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    company_id: UUID | None = None,
+):
+    """Clone camera, model, and ai_config into a new stopped pipeline."""
+    cid = _resolve(current_user, company_id)
+    return await vision_service.duplicate_pipeline(db, pipeline_id, current_user, cid)
 
 
 # ── Phase 4.4 — Shadow / A-B routes ────────────────────────────────────────

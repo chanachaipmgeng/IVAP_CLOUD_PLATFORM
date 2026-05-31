@@ -5,6 +5,29 @@ import autoTable from 'jspdf-autotable';
 
 @Injectable({ providedIn: 'root' })
 export class ExportService {
+  exportToCsv(data: Record<string, unknown>[], filename: string): void {
+    if (!data.length) return;
+    const keys = Object.keys(data[0]);
+    const escape = (v: unknown): string => {
+      const s = String(v ?? '');
+      if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    };
+    const lines = [
+      keys.join(','),
+      ...data.map((row) => keys.map((k) => escape(row[k])).join(',')),
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filename}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   exportToExcel(data: Record<string, unknown>[], filename: string, sheetName = 'Sheet1'): void {
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();

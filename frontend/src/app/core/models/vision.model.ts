@@ -201,9 +201,23 @@ export interface PipelineResponse {
   location_name?: string | null;
 }
 
+export interface PipelineListSummary {
+  running: number;
+  stopped: number;
+  error: number;
+  total: number;
+}
+
 export interface PipelineListResponse {
   items: PipelineResponse[];
   total: number;
+  summary?: PipelineListSummary;
+}
+
+export interface PipelineBulkActionResponse {
+  ok: number;
+  failed: number;
+  errors: string[];
 }
 
 export interface PipelineHealthResponse {

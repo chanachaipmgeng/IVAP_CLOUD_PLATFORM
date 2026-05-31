@@ -125,6 +125,25 @@ When touching `/app/cameras`, camera CRUD, or ping/preview:
 - [ ] i18n: ENABLED/DISABLED, STATUS_ONLINE/OFFLINE, PIPELINES_STOPPED_ON_SAVE, PIPELINE_CHIP, GO_TO_PIPELINES
 ```
 
+## Pipelines page checklist
+
+When touching `/app/pipelines`, pipeline CRUD, ROI dialog, or bulk/export:
+
+```
+- [ ] ROI / detection zone only on pipeline list + dialog — never on /app/cameras
+- [ ] GET /pipelines returns summary + items/total; stat chips use summary (not page-local counts)
+- [ ] ?camera_id= filter (API + banner with ping/protocol); legacy openRoi=1 → focusRoi dialog
+- [ ] PipelineList: table/grid (pipeline_view_mode); empty states for no data / no match / camera filter
+- [ ] Bulk: POST /pipelines/bulk-{start|stop|delete} (max 100 ids/request); frontend chunks + select-all-matching (max 500)
+- [ ] Duplicate: POST /pipelines/{id}/duplicate → open PipelineDialogComponent on new row
+- [ ] Export CSV: ExportService.exportToCsv; fetch matching rows (max 500) with same filters as list
+- [ ] ROI dialog: shared canvas; auto preview_image_url; rect drag + polygon vertex drag; browser capture fallback
+- [ ] Grid live thumb: PipelineGridLiveThumbComponent — max 4 running WS previews per page
+- [ ] i18n en.json + th.json for any new PIPELINES.* / BULK.* keys
+- [ ] Tests: test_pipelines.py (summary, filters) + test_pipelines_bulk.py when adding bulk/duplicate APIs
+- [ ] User-facing doc (TH): `docs/ไปป์ไลน์-UX-และ-ROI.md` when UX changes materially
+```
+
 ## Live stream / browser camera checklist
 
 When touching Live, worker stream loop, or browser ingest:
