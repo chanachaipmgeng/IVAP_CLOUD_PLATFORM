@@ -18,6 +18,7 @@ from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
 from app.schemas.vision_schema import PipelineCreate, PipelineUpdate
 from app.services import company_quota_service, setting_service
+from app.services import stream_credential_service
 from app.services.pipeline_run_log_service import (
     append_pipeline_run_log,
     hash_ai_config,
@@ -303,12 +304,16 @@ async def start_pipeline(
     if ai_config.get("ai_fps") is None:
         ai_config["ai_fps"] = 6
 
+    effective_stream_url = await stream_credential_service.resolve_effective_stream_url(
+        db, pipeline.camera
+    )
+
     task_payload = {
         "action": "start",
         "pipeline_id": str(pipeline.id),
         "company_id": str(company_id_uuid),
         "camera_id": str(pipeline.camera_id),
-        "camera_stream_url": pipeline.camera.stream_url,
+        "camera_stream_url": effective_stream_url,
         "camera_protocol": pipeline.camera.protocol,
         "model_type": pipeline.ai_model.model_type,
         "model_path": pipeline.ai_model.file_path,

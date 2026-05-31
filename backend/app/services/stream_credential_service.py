@@ -12,6 +12,7 @@ from app.core.exceptions import NotFoundException
 from app.models.stream_credential import StreamCredential
 from app.models.vision import Camera
 from app.utils.credential_crypto import decrypt_credentials, encrypt_credentials
+from app.utils.stream_url_auth import apply_stream_credentials_to_url
 
 
 def _username_hint(username: str | None) -> str | None:
@@ -96,6 +97,43 @@ async def get_decrypted_credentials(
         "username": str(data.get("username") or ""),
         "password": str(data.get("password") or ""),
     }
+
+
+async def resolve_effective_stream_url(
+    db: AsyncSession,
+    camera: Camera,
+) -> str:
+    """Camera ``stream_url`` with stored credentials merged when URL has no auth."""
+    base = camera.stream_url or ""
+    creds = await get_decrypted_credentials(db, camera.id, camera.company_id)
+    if not creds:
+        return base
+    return apply_stream_credentials_to_url(
+        base,
+        username=creds.get("username"),
+        password=creds.get("password"),
+    )
+
+
+async def resolve_stream_url_with_credentials(
+    db: AsyncSession,
+    *,
+    company_id: UUID,
+    stream_url: str,
+    camera_id: UUID | None = None,
+) -> str:
+    """Merge stored credentials for ``camera_id`` into ``stream_url`` when needed."""
+    url = (stream_url or "").strip()
+    if not camera_id:
+        return url
+    creds = await get_decrypted_credentials(db, camera_id, company_id)
+    if not creds:
+        return url
+    return apply_stream_credentials_to_url(
+        url,
+        username=creds.get("username"),
+        password=creds.get("password"),
+    )
 
 
 async def get_credential_status(

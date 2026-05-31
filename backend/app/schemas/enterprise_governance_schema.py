@@ -109,3 +109,9 @@ class SsoProviderResponse(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class SsoDiscoverResponse(BaseModel):
+    id: UUID
+    name: str
+    provider_type: str

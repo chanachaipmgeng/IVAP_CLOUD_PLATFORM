@@ -87,12 +87,7 @@ def upgrade() -> None:
                 sa.ForeignKey("companies.id", ondelete="CASCADE"),
                 nullable=False,
             ),
-            sa.Column(
-                "event_id",
-                UUID(as_uuid=True),
-                sa.ForeignKey("events.id", ondelete="SET NULL"),
-                nullable=True,
-            ),
+            sa.Column("event_id", UUID(as_uuid=True), nullable=True),
             sa.Column("channel", sa.String(length=32), nullable=False),
             sa.Column("status", sa.String(length=20), nullable=False),
             sa.Column("latency_ms", sa.Float(), nullable=True),

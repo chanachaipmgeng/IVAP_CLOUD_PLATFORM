@@ -2,9 +2,11 @@ import json
 from uuid import UUID, uuid4
 
 import redis.asyncio as aioredis
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.models.user import User, UserRole
+from app.services import stream_credential_service
 from app.services.redis_service import (
     CAMERA_PREVIEW_META_PREFIX,
     RedisService,
@@ -31,6 +33,9 @@ async def start_camera_preview(
     stream_url: str,
     protocol: str,
     company_id: UUID | None,
+    *,
+    db: AsyncSession | None = None,
+    camera_id: UUID | None = None,
 ) -> UUID:
     if protocol.strip().lower() == "browser":
         raise BadRequestException(
@@ -40,6 +45,14 @@ async def start_camera_preview(
             )
         )
     cid = _resolve_company_id(user, company_id)
+    effective_url = stream_url
+    if db is not None and camera_id is not None:
+        effective_url = await stream_credential_service.resolve_stream_url_with_credentials(
+            db,
+            company_id=cid,
+            stream_url=stream_url,
+            camera_id=camera_id,
+        )
     session_id = uuid4()
     meta = json.dumps({"company_id": str(cid)})
     await redis.set(_meta_key(session_id), meta.encode(), ex=600)
@@ -48,7 +61,7 @@ async def start_camera_preview(
         {
             "action": "camera_preview_start",
             "preview_session_id": str(session_id),
-            "stream_url": stream_url,
+            "stream_url": effective_url,
             "camera_protocol": protocol,
             "company_id": str(cid),
         }

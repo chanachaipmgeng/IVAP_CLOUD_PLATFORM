@@ -74,6 +74,33 @@
             }
           </button>
         </form>
+
+        @if (systemFeatures.ssoLogin() && (ssoProviders().length || ssoDiscovering())) {
+          <div class="sso-divider mt-5 pt-4 border-t" style="border-color: var(--border-color);">
+            <p class="text-xs uppercase tracking-wider mb-3 m-0" style="color: var(--text-muted);">
+              {{ 'AUTH.SSO_OR' | translate }}
+            </p>
+            @if (ssoDiscovering()) {
+              <p class="text-xs m-0" style="color: var(--text-secondary);">{{ 'AUTH.SSO_DISCOVERING' | translate }}</p>
+            } @else {
+              <div class="flex flex-col gap-2">
+                @for (p of ssoProviders(); track p.id) {
+                  <button
+                    type="button"
+                    mat-stroked-button
+                    class="btn-cyber-secondary !rounded-lg w-full"
+                    (click)="startSso(p.id)"
+                  >
+                    <span class="inline-flex items-center gap-2">
+                      <mat-icon style="font-size: 18px; width: 18px; height: 18px;">vpn_key</mat-icon>
+                      {{ 'AUTH.SSO_SIGN_IN_WITH' | translate:{ name: p.name } }}
+                    </span>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
       </div>
 
       <p class="text-center text-xs mt-5" style="color: var(--text-muted);">

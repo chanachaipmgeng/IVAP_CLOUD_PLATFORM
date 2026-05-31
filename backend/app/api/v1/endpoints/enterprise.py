@@ -18,6 +18,8 @@ from app.schemas.enterprise_governance_schema import (
     WorkerNodeResponse,
 )
 from app.services import data_export_service, saved_view_service, worker_node_service
+from app.services.redis_service import RedisService
+from app.tasks.export_worker import EXPORT_WORKER_ENABLED
 
 router = APIRouter(prefix="/enterprise", tags=["Enterprise"])
 
@@ -85,17 +87,22 @@ async def list_export_jobs(
 async def create_export_job(
     data: DataExportJobCreate,
     db: DBSession,
+    redis: RedisClient,
     current_user: User = Depends(require_role("company_admin")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)
-    return await data_export_service.create_export_job(
+    row = await data_export_service.create_export_job(
         db,
         company_id=cid,
         requested_by_user_id=current_user.id,
         export_type=data.export_type,
         filters=data.filter,
     )
+    await db.commit()
+    if EXPORT_WORKER_ENABLED:
+        await RedisService(redis).enqueue_export_job(str(row.id))
+    return row
 
 
 @router.get("/export-jobs/{job_id}", response_model=DataExportJobResponse)

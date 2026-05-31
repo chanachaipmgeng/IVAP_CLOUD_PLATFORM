@@ -1,5 +1,6 @@
 """Enterprise P3–P5 — camera ops, event traceability, governance."""
 
+import json
 from uuid import uuid4
 
 import pytest
@@ -8,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.tenant import Company
 from app.models.user import User
-from app.models.vision import Camera
-from app.services import rbac_service, saved_view_service
+from app.models.vision import AIModel, Camera, Pipeline
+from app.services import rbac_service, saved_view_service, stream_credential_service
 from app.utils.credential_crypto import decrypt_credentials, encrypt_credentials
 from tests.conftest import get_auth_headers
 
@@ -142,3 +143,66 @@ async def test_create_export_job_api(
     body = resp.json()
     assert body["export_type"] == "events"
     assert body["status"] == "pending"
+
+
+@pytest.mark.asyncio
+async def test_start_pipeline_merges_stream_credentials(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    company_admin_user: User,
+):
+    """Worker task should receive URL with stored credentials merged."""
+    from tests import conftest as conf
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Cred Pipeline Cam",
+        stream_url="rtsp://192.168.0.10:554/stream",
+        protocol="rtsp",
+    )
+    model = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Test YOLO",
+        model_type="yolov8",
+        file_path="/app/models_store/yolov8n.pt",
+        version="1.0",
+        config=None,
+    )
+    db_session.add_all([cam, model])
+    await db_session.flush()
+
+    await stream_credential_service.upsert_stream_credentials(
+        db_session,
+        cam,
+        username="cctv",
+        password="pass123",
+    )
+
+    pipe = Pipeline(
+        id=uuid4(),
+        company_id=test_company.id,
+        camera_id=cam.id,
+        model_id=model.id,
+        ai_config={"models": []},
+        status="stopped",
+        is_active=False,
+    )
+    db_session.add(pipe)
+    await db_session.commit()
+
+    conf._fake_redis._data.pop("ai_vision:task_queue", None)
+
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.post(f"/api/v1/pipelines/{pipe.id}/start", headers=headers)
+    assert resp.status_code == 200
+
+    q = conf._fake_redis._data.get("ai_vision:task_queue", [])
+    assert q
+    raw = q[-1]
+    if isinstance(raw, bytes):
+        raw = raw.decode()
+    payload = json.loads(raw)
+    assert payload["camera_stream_url"] == "rtsp://cctv:pass123@192.168.0.10:554/stream"

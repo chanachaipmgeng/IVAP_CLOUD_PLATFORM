@@ -30,6 +30,11 @@
     "secure": false,
     "changeOrigin": true
   },
+  "/exports": {
+    "target": "http://localhost:8000",
+    "secure": false,
+    "changeOrigin": true
+  },
   "/mediamtx": {
     "target": "http://localhost:8889",
     "secure": false,

@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 import redis.asyncio as aioredis
 
 
+EXPORT_QUEUE_KEY = "ai_vision:export_queue"
 TASK_QUEUE_KEY = "ai_vision:task_queue"
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 STREAM_META_CHANNEL_PREFIX = "ai_vision:stream_meta:"
@@ -44,6 +45,9 @@ class RedisService:
 
     async def enqueue_task(self, payload: str) -> None:
         await self._client.rpush(TASK_QUEUE_KEY, payload)
+
+    async def enqueue_export_job(self, job_id: str) -> None:
+        await self._client.rpush(EXPORT_QUEUE_KEY, job_id)
 
     async def dequeue_task(self, timeout: int = 0) -> str | None:
         result = await self._client.blpop(TASK_QUEUE_KEY, timeout=timeout)

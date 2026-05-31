@@ -25,6 +25,8 @@ export interface SystemFeatures {
   events_partition_maintenance: boolean;
   heatmap_mv_refresh: boolean;
   client_bbox_overlay: boolean;
+  data_export_worker: boolean;
+  sso_login: boolean;
 }
 
 const DEFAULT_FEATURES: SystemFeatures = {
@@ -36,6 +38,8 @@ const DEFAULT_FEATURES: SystemFeatures = {
   events_partition_maintenance: true,
   heatmap_mv_refresh: true,
   client_bbox_overlay: true,
+  data_export_worker: true,
+  sso_login: false,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -51,6 +55,7 @@ export class SystemFeaturesService {
   /** Convenience flags for the most common consumers. */
   readonly mediamtxPublish = computed(() => this._features().mediamtx_publish);
   readonly clientBboxOverlay = computed(() => this._features().client_bbox_overlay);
+  readonly ssoLogin = computed(() => this._features().sso_login);
 
   /** Trigger a refresh; safe to call multiple times. */
   refresh(): Observable<SystemFeatures> {

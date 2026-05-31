@@ -36,6 +36,7 @@ from app.services.kafka_broker import close_producer as close_kafka_producer
 from app.services.pipeline_health_service import start_pipeline_health_monitor
 from app.tasks.feedback_curator import start_feedback_curator
 from app.tasks.drift_detector import start_drift_detector
+from app.tasks.export_worker import start_export_worker
 from app.tasks.silent_failure_detector import start_silent_failure_detector
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if silent_failure_task is not None:
         logger.info("Silent failure detector background task started")
 
+    export_worker_task = await start_export_worker(app.state.redis)
+    if export_worker_task is not None:
+        logger.info("Data export worker background task started")
+
     yield
 
     consumer_task.cancel()
@@ -101,6 +106,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         drift_detector_task.cancel()
     if silent_failure_task is not None:
         silent_failure_task.cancel()
+    if export_worker_task is not None:
+        export_worker_task.cancel()
     try:
         tasks = [
             consumer_task,
@@ -118,6 +125,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             tasks.append(drift_detector_task)
         if silent_failure_task is not None:
             tasks.append(silent_failure_task)
+        if export_worker_task is not None:
+            tasks.append(export_worker_task)
         await asyncio.gather(*tasks, return_exceptions=True)
     except asyncio.CancelledError:
         pass
@@ -166,6 +175,7 @@ def create_app() -> FastAPI:
     floor_plans_dir = media_dirs["floor_plans"]
     camera_previews_dir = media_dirs["camera_previews"]
     model_artifacts_dir = media_dirs["model_artifacts"]
+    exports_dir = media_dirs["exports"]
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
@@ -177,6 +187,7 @@ def create_app() -> FastAPI:
     # mount.
     app.mount("/training-runs", StaticFiles(directory=model_artifacts_dir), name="training_runs")
     app.mount("/model-artifacts", StaticFiles(directory=model_artifacts_dir), name="model_artifacts")
+    app.mount("/exports", StaticFiles(directory=exports_dir), name="exports")
 
     @app.get("/health", tags=["Health"])
     async def health_check():
