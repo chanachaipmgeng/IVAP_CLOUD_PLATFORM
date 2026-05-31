@@ -303,6 +303,85 @@ async def test_create_and_assign_custom_role(
 
 
 @pytest.mark.asyncio
+async def test_normal_user_saved_views_use_events_read_permission(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    normal_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await rbac_service.set_user_primary_role(db_session, normal_user)
+    await db_session.commit()
+
+    headers = get_auth_headers(normal_user)
+    create = await client.post(
+        "/api/v1/enterprise/saved-views",
+        headers=headers,
+        json={
+            "page_key": "events",
+            "name": "My pending",
+            "filters": {"status": "pending"},
+            "is_shared": False,
+        },
+    )
+    assert create.status_code == 201
+
+    listing = await client.get(
+        "/api/v1/enterprise/saved-views?page_key=events",
+        headers=headers,
+    )
+    assert listing.status_code == 200
+    assert any(v["name"] == "My pending" for v in listing.json())
+
+
+@pytest.mark.asyncio
+async def test_platform_users_role_filter_uses_rbac_assignment(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    superadmin_user: User,
+    normal_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    admin_role = (
+        await db_session.execute(
+            select(Role).where(
+                Role.company_id == test_company.id,
+                Role.code == UserRole.COMPANY_ADMIN.value,
+            )
+        )
+    ).scalar_one()
+    await db_session.execute(
+        delete(UserRoleAssignment).where(
+            UserRoleAssignment.user_id == normal_user.id,
+            UserRoleAssignment.company_id == test_company.id,
+        )
+    )
+    db_session.add(
+        UserRoleAssignment(
+            id=uuid4(),
+            user_id=normal_user.id,
+            role_id=admin_role.id,
+            company_id=test_company.id,
+        )
+    )
+    await db_session.commit()
+    assert normal_user.role == UserRole.USER.value
+
+    headers = get_auth_headers(superadmin_user)
+    resp = await client.get(
+        "/api/v1/superadmin/users",
+        headers=headers,
+        params={"role": UserRole.COMPANY_ADMIN.value, "q": normal_user.email},
+    )
+    assert resp.status_code == 200
+    items = resp.json()["items"]
+    assert any(item["id"] == str(normal_user.id) for item in items)
+    matched = next(item for item in items if item["id"] == str(normal_user.id))
+    assert matched["assigned_role_code"] == UserRole.COMPANY_ADMIN.value
+
+
+@pytest.mark.asyncio
 async def test_cannot_edit_system_role(
     client: AsyncClient,
     db_session: AsyncSession,

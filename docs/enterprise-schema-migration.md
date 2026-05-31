@@ -186,7 +186,7 @@ cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5
 | RBAC seed ตอนสร้าง company | ✅ |
 | `data_export_jobs` background worker (`ENABLE_DATA_EXPORT_WORKER`, `/exports`) | ✅ |
 | SSO login flow (`ENABLE_SSO_LOGIN`, discover/start/callback + SPA `/auth/sso-complete`) | ✅ |
-| Auth ใช้ตาราง RBAC (`ENABLE_RBAC_AUTH`, `require_role` → `user_role_assignments`) | ✅ |
+| Auth ใช้ตาราง RBAC (`ENABLE_RBAC_AUTH`, **`require_permission`** → `user_role_assignments`) | ✅ |
 | RBAC introspection API (`GET /enterprise/rbac/me`, `/rbac/roles`) + Settings UI | ✅ |
 | Permission guards pilot (`cameras:write`, `settings:write` on export create) | ✅ |
 | Permission guards rollout (pipelines, settings, events, users, locations, api-keys, enterprise admin) | ✅ |
@@ -261,6 +261,18 @@ Frontend: **Settings → Enterprise** — สร้าง/แก้/ลบ custo
 | UI | `/app/users`, `/superadmin/users` — chip แสดงชื่อ role (custom = cyan) · export Excel/PDF ใช้ชื่อที่ enrich แล้ว |
 
 Legacy field ``users.role`` ยังอยู่สำหรับ JWT / backward compat — **UI ใช้ assigned fields เป็นหลัก**
+
+### Permission catalog (custom roles)
+
+| Permission | ใช้กับ (ตัวอย่าง) |
+|------------|------------------|
+| `cameras:read` / `cameras:write` | list/get vs create/update/delete cameras, locations write |
+| `pipelines:read` / `pipelines:write` | list/start/stop vs CRUD pipeline |
+| `events:read` / `events:write` | list vs bulk handle/delete/send-to-dataset |
+| `users:read` / `users:write` | list users vs CRUD/face/role assignment |
+| `settings:read` / `settings:write` | read settings vs notifications/API keys/enterprise |
+| `models:read` / `models:write` | AI models list vs upload/evaluate |
+| `ai_studio:read` / `ai_studio:write` | datasets/playground read vs train/admin |
 
 ## อ้างอิง
 

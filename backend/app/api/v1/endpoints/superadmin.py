@@ -85,7 +85,10 @@ async def list_platform_users(
     db: DBSession,
     _: User = Depends(require_role("superadmin")),
     company_id: UUID | None = Query(default=None),
-    role: str | None = Query(default=None),
+    role: str | None = Query(
+        default=None,
+        description="Filter by effective RBAC role code (system or custom); falls back to legacy users.role when unassigned",
+    ),
     q: str | None = Query(default=None, max_length=200),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),

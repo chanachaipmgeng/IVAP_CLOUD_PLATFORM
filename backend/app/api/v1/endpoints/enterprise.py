@@ -208,7 +208,7 @@ async def assign_user_tenant_role(
 @router.get("/saved-views", response_model=list[SavedViewResponse])
 async def list_saved_views(
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin", "user")),
+    current_user: User = Depends(require_permission("events:read")),
     company_id: UUID | None = Query(default=None),
     page_key: str | None = Query(default=None),
 ):
@@ -223,10 +223,16 @@ async def list_saved_views(
 async def create_saved_view(
     data: SavedViewCreate,
     db: DBSession,
-    current_user: User = Depends(require_permission("settings:write")),
+    current_user: User = Depends(require_permission("events:read")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)
+    if data.is_shared and not await rbac_service.user_has_permission(
+        db, current_user, "events:write"
+    ):
+        raise ForbiddenException(
+            detail="Shared saved views require events:write permission"
+        )
     return await saved_view_service.create_saved_view(
         db,
         company_id=cid,
@@ -242,7 +248,7 @@ async def create_saved_view(
 async def delete_saved_view(
     view_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin", "user")),
+    current_user: User = Depends(require_permission("events:read")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)
