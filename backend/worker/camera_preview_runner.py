@@ -14,6 +14,18 @@ import redis.asyncio as aioredis
 from worker.pipeline_runner import _sync_open_capture_prime
 from worker.utils import FPSLimiter, frame_to_bytes
 
+try:
+    from app.services.redis_service import (
+        PREVIEW_LATEST_TTL_SECONDS,
+        camera_preview_latest_key,
+    )
+except ImportError:
+    # Worker process imports without FastAPI app package layout in some tests.
+    PREVIEW_LATEST_TTL_SECONDS = 60
+
+    def camera_preview_latest_key(session_id: str) -> str:
+        return f"ai_vision:camera_preview_latest:{session_id}"
+
 logger = logging.getLogger(__name__)
 
 PREVIEW_STREAM_PREFIX = "ai_vision:stream:preview:"
@@ -143,6 +155,11 @@ async def run_camera_preview(
                         pass
                     # #endregion
                 await redis_client.publish(channel, frame_bytes)
+                await redis_client.set(
+                    camera_preview_latest_key(preview_session_id),
+                    frame_bytes,
+                    ex=PREVIEW_LATEST_TTL_SECONDS,
+                )
                 await asyncio.sleep(0)
 
             if cap is not None:

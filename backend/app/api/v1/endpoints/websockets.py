@@ -291,6 +291,22 @@ async def stream_camera_preview(
 
     try:
         redis_svc = RedisService(redis_client)
+        from app.services.redis_service import camera_preview_latest_key
+
+        latest = await redis_client.get(camera_preview_latest_key(str(session_id)))
+        if latest:
+            try:
+                await websocket.send_bytes(latest)
+                # #region agent log
+                try:
+                    with open("debug-f34158.log", "a", encoding="utf-8") as _f:
+                        _f.write(_json.dumps({"sessionId": "f34158", "location": "websockets.py:stream_camera_preview", "message": "sent cached latest frame", "data": {"session_id": str(session_id), "frame_bytes": len(latest)}, "timestamp": int(_time.time() * 1000), "hypothesisId": "F", "runId": "post-fix"}) + "\n")
+                except OSError:
+                    pass
+                # #endregion
+            except WebSocketDisconnect:
+                return
+
         _preview_frames_sent = 0
         async for frame_data in redis_svc.subscribe_camera_preview(str(session_id)):
             try:

@@ -98,6 +98,7 @@ export class WsBlobCanvasComponent {
   private blobDrawGen = 0;
   private decodeInFlight = false;
   private pendingBlob: Blob | null = null;
+  private static readonly CANVAS_WAIT_MAX_RAF = 120;
 
   /** True when worker sends overlay metadata and video canvas is synced to a clean frame. */
   readonly detectionOverlayActive = computed(() => {
@@ -238,11 +239,21 @@ export class WsBlobCanvasComponent {
   private async decodeBlobChain(initial: Blob): Promise<void> {
     this.decodeInFlight = true;
     let blob: Blob | null = initial;
+    let canvasWaitRaf = 0;
     try {
       while (blob) {
         const gen = ++this.blobDrawGen;
         const canvas = this.cv()?.nativeElement;
-        if (!canvas) return;
+        if (!canvas) {
+          canvasWaitRaf += 1;
+          if (canvasWaitRaf > WsBlobCanvasComponent.CANVAS_WAIT_MAX_RAF) {
+            this.pending.set(false);
+            return;
+          }
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          continue;
+        }
+        canvasWaitRaf = 0;
         await drawBlobToCanvas(canvas, blob);
         if (gen !== this.blobDrawGen) {
           blob = this.pendingBlob;
