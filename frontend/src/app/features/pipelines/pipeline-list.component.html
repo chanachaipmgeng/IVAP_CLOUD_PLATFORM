@@ -67,8 +67,40 @@
     </button>
   </div>
 
+  <!-- Camera filter (from /app/cameras) -->
+  @if (cameraFilterId()) {
+    <div
+      class="flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 cyber-border"
+      style="background: var(--bg-card);"
+    >
+      <mat-icon class="!text-lg text-cyan" aria-hidden="true">videocam</mat-icon>
+      <span class="text-sm text-primary">
+        {{ 'PIPELINES.FILTER_BY_CAMERA' | translate }}:
+        <strong>{{ cameraFilterName() || (cameraFilterId() | slice:0:8) + '…' }}</strong>
+      </span>
+      <button
+        mat-stroked-button
+        type="button"
+        class="btn-cyber-secondary !h-8 !text-xs ml-auto"
+        (click)="addPipelineForCamera()"
+      >
+        <mat-icon class="!text-base mr-1">add</mat-icon>
+        {{ 'PIPELINES.ADD_FOR_CAMERA' | translate }}
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        class="!w-8 !h-8"
+        [matTooltip]="'PIPELINES.CLEAR_CAMERA_FILTER' | translate"
+        (click)="clearCameraFilter()"
+      >
+        <mat-icon class="!text-lg">close</mat-icon>
+      </button>
+    </div>
+  }
+
   <!-- Search + Status filter bar -->
-  @if (pipelines().length > 0 || searchQuery() || statusFilter() !== 'all') {
+  @if (pipelines().length > 0 || searchQuery() || statusFilter() !== 'all' || cameraFilterId()) {
     <div class="flex flex-col sm:flex-row sm:items-center gap-3">
       <mat-form-field appearance="outline" class="dense-field !min-w-0 w-full sm:w-auto sm:flex-1 sm:max-w-sm">
         <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
@@ -94,7 +126,17 @@
 
   @if (loading()) {
     <app-skeleton-loader type="card" [count]="5" />
-  } @else if (pipelines().length === 0 && !searchQuery() && statusFilter() === 'all') {
+  } @else if (pipelines().length === 0 && cameraFilterId() && !searchQuery() && statusFilter() === 'all') {
+    <div class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16 bg-surface">
+      <mat-icon class="!text-5xl mb-3 text-muted">account_tree</mat-icon>
+      <h2 class="text-lg font-semibold m-0 mb-2 text-primary">{{ 'PIPELINES.EMPTY_FOR_CAMERA_TITLE' | translate }}</h2>
+      <p class="text-sm m-0 mb-6 max-w-md text-muted">{{ 'PIPELINES.EMPTY_FOR_CAMERA_DESC' | translate }}</p>
+      <button mat-button class="btn-cyber-primary" (click)="addPipelineForCamera()">
+        <mat-icon class="!text-lg mr-1">add_circle</mat-icon>
+        {{ 'PIPELINES.ADD_FOR_CAMERA' | translate }}
+      </button>
+    </div>
+  } @else if (pipelines().length === 0 && !searchQuery() && statusFilter() === 'all' && !cameraFilterId()) {
     <div
       class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16 bg-surface"
     >

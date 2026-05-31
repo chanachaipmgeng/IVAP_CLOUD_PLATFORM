@@ -481,3 +481,13 @@ async def test_list_pipelines_status_filter_and_sort(
     assert r_sort.status_code == 200
     names = [row["camera_name"] for row in r_sort.json()["items"]]
     assert names == ["Alpha Cam", "Err Cam", "Zebra Cam"]
+
+    r_cam = await client.get(
+        f"/api/v1/pipelines?camera_id={cam_alpha.id}",
+        headers=headers,
+    )
+    assert r_cam.status_code == 200
+    body_cam = r_cam.json()
+    assert body_cam["total"] == 1
+    assert body_cam["items"][0]["id"] == str(pipe_stopped.id)
+    assert body_cam["items"][0]["camera_id"] == str(cam_alpha.id)
