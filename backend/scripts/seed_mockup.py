@@ -261,6 +261,7 @@ async def seed_mockup() -> None:
 
                 p1 = Pipeline(
                     id=uuid4(),
+                    company_id=cams[0].company_id,
                     camera_id=cams[0].id,
                     model_id=primary.id,
                     ai_config={
@@ -329,6 +330,7 @@ async def seed_mockup() -> None:
 
                 p2 = Pipeline(
                     id=uuid4(),
+                    company_id=cams[1].company_id,
                     camera_id=cams[1].id,
                     model_id=primary.id,
                     ai_config={"models": p2_models, "target_fps": 10},
@@ -340,6 +342,7 @@ async def seed_mockup() -> None:
 
                 p3 = Pipeline(
                     id=uuid4(),
+                    company_id=cams[2].company_id,
                     camera_id=cams[2].id,
                     model_id=secondary.id,
                     ai_config={"confidence_threshold": 0.5, "target_fps": 5},
@@ -357,6 +360,7 @@ async def seed_mockup() -> None:
             if face_model is not None:
                 p_face = Pipeline(
                     id=uuid4(),
+                    company_id=cams[3].company_id,
                     camera_id=cams[3].id,
                     model_id=face_model.id,
                     ai_config={

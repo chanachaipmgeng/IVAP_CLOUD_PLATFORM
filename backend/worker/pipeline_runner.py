@@ -429,13 +429,20 @@ async def run_pipeline(
         except Exception as e:
             logger.error("Failed to publish %s event: %s", status_str, e)
 
-    async def _fatal_pipeline_error() -> None:
+    async def _fatal_pipeline_error(message: str | None = None) -> None:
         nonlocal skip_final_stop_publish
         skip_final_stop_publish = True
         try:
+            from worker.main import WORKER_ID
             from worker.pipeline_status_sync import persist_pipeline_row_status
 
-            await persist_pipeline_row_status(pipeline_id, "error", is_active=False)
+            await persist_pipeline_row_status(
+                pipeline_id,
+                "error",
+                is_active=False,
+                error_message=message,
+                worker_id=WORKER_ID,
+            )
         except Exception:
             logger.exception("Failed to persist pipeline error status pipeline_id=%s", pipeline_id)
         await _publish_status("PIPELINE_ERROR")
@@ -750,7 +757,7 @@ async def run_pipeline(
                 with contextlib.suppress(asyncio.CancelledError):
                     await load_task
                 logger.error("Pipeline %s invalid browser stream_url", pipeline_id)
-                await _fatal_pipeline_error()
+                await _fatal_pipeline_error("Invalid browser stream_url")
                 return
             else:
                 try:
@@ -845,7 +852,9 @@ async def run_pipeline(
                         task.get("model_path"),
                         exc_info=lm_result,
                     )
-                    await _fatal_pipeline_error()
+                    await _fatal_pipeline_error(
+                        f"Failed to load models (model_path={task.get('model_path')})"
+                    )
                     return
 
                 loaded_models = lm_result
@@ -872,7 +881,7 @@ async def run_pipeline(
                             "Max reconnect attempts reached for pipeline %s, stopping",
                             pipeline_id,
                         )
-                        await _fatal_pipeline_error()
+                        await _fatal_pipeline_error("Max reconnect attempts reached for stream")
                         return
 
                     delay = min(2**reconnect_attempts, 30)

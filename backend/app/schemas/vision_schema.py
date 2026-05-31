@@ -21,6 +21,13 @@ class CompanyUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     is_active: bool | None = None
+    plan_tier: str | None = Field(default=None, max_length=32)
+    max_cameras: int | None = Field(default=None, ge=0)
+    max_pipelines: int | None = Field(default=None, ge=0)
+    max_concurrent_running_pipelines: int | None = Field(default=None, ge=1, le=500)
+    max_storage_bytes: int | None = Field(default=None, ge=0)
+    default_timezone: str | None = Field(default=None, max_length=64)
+    feature_overrides: dict[str, Any] | None = None
 
 
 class CompanyResponse(BaseModel):
@@ -29,6 +36,13 @@ class CompanyResponse(BaseModel):
     slug: str
     description: str | None
     is_active: bool
+    plan_tier: str = "standard"
+    max_cameras: int | None = None
+    max_pipelines: int | None = None
+    max_concurrent_running_pipelines: int = 10
+    max_storage_bytes: int | None = None
+    default_timezone: str = "Asia/Bangkok"
+    feature_overrides: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -337,21 +351,33 @@ class AIModelStatsResponse(BaseModel):
 class PipelineCreate(BaseModel):
     camera_id: UUID
     model_id: UUID
+    name: str | None = Field(default=None, max_length=255)
     ai_config: dict[str, Any] | None = None
 
 
 class PipelineUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=255)
     ai_config: dict[str, Any] | None = None
     is_active: bool | None = None
 
 
 class PipelineResponse(BaseModel):
     id: UUID
+    company_id: UUID
+    name: str | None = None
+    display_name: str | None = None
     camera_id: UUID
     model_id: UUID
     ai_config: dict[str, Any] | None
+    config_hash: str | None = None
     is_active: bool
     status: str
+    last_error_message: str | None = None
+    last_error_at: datetime | None = None
+    last_started_at: datetime | None = None
+    last_stopped_at: datetime | None = None
+    started_by_user_id: UUID | None = None
+    active_ai_model_version_id: UUID | None = None
     created_at: datetime
     updated_at: datetime
     model_type: str | None = None
@@ -362,6 +388,15 @@ class PipelineResponse(BaseModel):
     location_name: str | None = None
 
     model_config = {"from_attributes": True}
+
+    @model_validator(mode="after")
+    def fill_display_name(self) -> Self:
+        if not self.display_name:
+            if self.name and self.name.strip():
+                self.display_name = self.name.strip()
+            elif self.camera_name and self.model_name:
+                self.display_name = f"{self.camera_name} — {self.model_name}"
+        return self
 
 
 class PipelineListSummary(BaseModel):
@@ -407,3 +442,19 @@ class PipelineHealthResponse(BaseModel):
     db_status: str
     worker_heartbeat: bool
     healthy: bool
+
+
+class PipelineRunLogResponse(BaseModel):
+    id: UUID
+    pipeline_id: UUID
+    company_id: UUID
+    action: str
+    status: str
+    user_id: UUID | None = None
+    worker_id: str | None = None
+    ai_model_version_id: UUID | None = None
+    error_message: str | None = None
+    detail: dict[str, Any] | None = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

@@ -81,7 +81,7 @@ state and exposed via `GET /system/features`.
 
 ## Alembic head
 
-Current chain head: `023_cameras_preview_image`. Always bump from the latest head; **`revision` id ≤ 32 chars** (`alembic_version.version_num`).
+Current chain head: `025_enterprise_pipeline_ops`. Always bump from the latest head; **`revision` id ≤ 32 chars** (`alembic_version.version_num`).
 `alembic heads` should report a single id.
 
 ## Test surface

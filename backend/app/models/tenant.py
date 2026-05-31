@@ -1,7 +1,7 @@
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -16,6 +16,19 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    plan_tier: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="standard", server_default="standard"
+    )
+    max_cameras: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_pipelines: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_concurrent_running_pipelines: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=10, server_default="10"
+    )
+    max_storage_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    default_timezone: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="Asia/Bangkok", server_default="Asia/Bangkok"
+    )
+    feature_overrides: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     locations: Mapped[list["Location"]] = relationship(
         back_populates="company", cascade="all, delete-orphan"

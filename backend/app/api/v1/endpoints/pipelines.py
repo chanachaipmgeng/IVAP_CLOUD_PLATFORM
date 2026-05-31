@@ -9,6 +9,7 @@ from app.schemas.vision_schema import (
     PipelineBulkIdsRequest,
     PipelineCreate,
     PipelineHealthResponse,
+    PipelineRunLogResponse,
     PipelineListResponse,
     PipelineListSummary,
     PipelineResponse,
@@ -177,7 +178,7 @@ async def bulk_start_pipelines(
     cid = _resolve(current_user, company_id)
     redis_svc = RedisService(redis_client)
     ok, failed, errors = await vision_service.bulk_start_pipelines(
-        db, data.pipeline_ids, cid, redis_svc,
+        db, data.pipeline_ids, cid, redis_svc, user=current_user,
     )
     return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
 
@@ -194,7 +195,7 @@ async def bulk_stop_pipelines(
     cid = _resolve(current_user, company_id)
     redis_svc = RedisService(redis_client)
     ok, failed, errors = await vision_service.bulk_stop_pipelines(
-        db, data.pipeline_ids, cid, redis_svc,
+        db, data.pipeline_ids, cid, redis_svc, user=current_user,
     )
     return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
 
@@ -214,6 +215,21 @@ async def bulk_delete_pipelines(
         db, data.pipeline_ids, cid, redis_svc,
     )
     return PipelineBulkActionResponse(ok=ok, failed=failed, errors=errors)
+
+
+@router.get("/{pipeline_id}/run-log", response_model=list[PipelineRunLogResponse])
+async def list_pipeline_run_log(
+    pipeline_id: UUID,
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
+):
+    """Recent start/stop/error audit rows for a pipeline."""
+    cid = _resolve(current_user, company_id)
+    return await vision_service.list_pipeline_run_log(
+        db, pipeline_id, cid, limit=limit,
+    )
 
 
 @router.get("/{pipeline_id}", response_model=PipelineResponse)
@@ -253,7 +269,7 @@ async def start_pipeline(
 ):
     redis_svc = RedisService(redis_client)
     return await vision_service.start_pipeline(
-        db, pipeline_id, _resolve(current_user, company_id), redis_svc
+        db, pipeline_id, _resolve(current_user, company_id), redis_svc, user=current_user,
     )
 
 
@@ -267,7 +283,7 @@ async def stop_pipeline(
 ):
     redis_svc = RedisService(redis_client)
     return await vision_service.stop_pipeline(
-        db, pipeline_id, _resolve(current_user, company_id), redis_svc
+        db, pipeline_id, _resolve(current_user, company_id), redis_svc, user=current_user,
     )
 
 
