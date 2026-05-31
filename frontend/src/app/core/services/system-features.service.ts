@@ -28,6 +28,10 @@ export interface SystemFeatures {
   data_export_worker: boolean;
   sso_login: boolean;
   rbac_auth: boolean;
+  access_token_expire_minutes: number;
+  refresh_token_enabled: boolean;
+  default_session_idle_timeout_minutes: number;
+  default_session_idle_warning_lead_minutes: number;
 }
 
 const DEFAULT_FEATURES: SystemFeatures = {
@@ -42,6 +46,10 @@ const DEFAULT_FEATURES: SystemFeatures = {
   data_export_worker: true,
   sso_login: false,
   rbac_auth: true,
+  access_token_expire_minutes: 30,
+  refresh_token_enabled: true,
+  default_session_idle_timeout_minutes: 15,
+  default_session_idle_warning_lead_minutes: 1,
 };
 
 @Injectable({ providedIn: 'root' })

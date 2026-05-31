@@ -10,6 +10,11 @@ _MISSING_FACE_CACHE = object()
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    refresh_token: str | None = None
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str = Field(..., min_length=10)
 
 
 class TokenPayload(BaseModel):

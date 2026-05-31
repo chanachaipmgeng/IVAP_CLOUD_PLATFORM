@@ -24,5 +24,6 @@ class CompanySetting(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     notification_channels: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     ai_default_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     retention_policy: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    session_policy: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="settings")  # noqa: F821

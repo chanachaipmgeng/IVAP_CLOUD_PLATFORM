@@ -2,18 +2,29 @@ import { Injectable } from '@angular/core';
 import { TokenPayload } from '../models';
 
 const TOKEN_KEY = 'access_token';
+const REFRESH_TOKEN_KEY = 'refresh_token';
 
 @Injectable({ providedIn: 'root' })
 export class TokenService {
   /** Cached decoded JWT payload — invalidated on save/remove */
   private cachedPayload: TokenPayload | null | undefined = undefined;
 
-  saveToken(token: string, remember = true): void {
-    this.cachedPayload = undefined; // invalidate cache
-    if (remember) {
-      localStorage.setItem(TOKEN_KEY, token);
+  saveToken(accessToken: string, remember = true, refreshToken?: string | null): void {
+    this.cachedPayload = undefined;
+    const storage = remember ? localStorage : sessionStorage;
+    storage.setItem(TOKEN_KEY, accessToken);
+    if (refreshToken) {
+      storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
     } else {
-      sessionStorage.setItem(TOKEN_KEY, token);
+      storage.removeItem(REFRESH_TOKEN_KEY);
+      (remember ? sessionStorage : localStorage).removeItem(REFRESH_TOKEN_KEY);
+    }
+    if (remember) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
     }
   }
 
@@ -21,10 +32,18 @@ export class TokenService {
     return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
   }
 
+  getRefreshToken(): string | null {
+    return (
+      localStorage.getItem(REFRESH_TOKEN_KEY) ?? sessionStorage.getItem(REFRESH_TOKEN_KEY)
+    );
+  }
+
   removeToken(): void {
-    this.cachedPayload = undefined; // invalidate cache
+    this.cachedPayload = undefined;
     localStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    sessionStorage.removeItem(REFRESH_TOKEN_KEY);
   }
 
   decodeToken(): TokenPayload | null {
@@ -49,10 +68,22 @@ export class TokenService {
     }
   }
 
+  expiresAtMs(): number | null {
+    const payload = this.decodeToken();
+    if (!payload?.exp) return null;
+    return payload.exp * 1000;
+  }
+
   isExpired(): boolean {
     const payload = this.decodeToken();
     if (!payload) return true;
     return Date.now() >= payload.exp * 1000;
+  }
+
+  expiresWithinMs(withinMs: number): boolean {
+    const exp = this.expiresAtMs();
+    if (exp == null) return true;
+    return exp - Date.now() <= withinMs;
   }
 
   getRole(): string | null {
@@ -75,4 +106,3 @@ export class TokenService {
     return !!this.getToken() && !this.isExpired();
   }
 }
-

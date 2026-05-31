@@ -649,6 +649,8 @@ async def test_system_features_includes_export_and_sso(client):
     assert data["data_export_worker"] is True
     assert data["sso_login"] is False
     assert data["rbac_auth"] is True
+    assert data["access_token_expire_minutes"] >= 1
+    assert "refresh_token_enabled" in data
 
 
 def test_system_features_rbac_auth_respects_env(monkeypatch):

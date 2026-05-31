@@ -13,9 +13,11 @@ from app.schemas.auth_public_schema import (
     AuthPublicMessageResponse,
     ForgotPasswordBody,
 )
-from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse, ChangePasswordRequest
+from app.schemas.setting_schema import SessionPolicyResponse
+from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse, ChangePasswordRequest, RefreshTokenRequest
 from app.schemas.enterprise_governance_schema import SsoDiscoverResponse
-from app.services import auth_public_service, sso_service, user_service
+from app.services import auth_public_service, sso_service, user_service, setting_service
+from app.services.session_policy_service import effective_session_policy
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -24,6 +26,22 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 @limiter.limit("5/minute")
 async def login(request: Request, data: UserLogin, db: DBSession):
     return await user_service.authenticate_user(db, data.email, data.password)
+
+
+@router.post("/refresh", response_model=Token)
+@limiter.limit("30/minute")
+async def refresh_token(request: Request, data: RefreshTokenRequest, db: DBSession):
+    """Issue a new access token (and rotated refresh token) from a valid refresh JWT."""
+    return await user_service.refresh_access_token(db, data.refresh_token)
+
+
+@router.get("/session-policy", response_model=SessionPolicyResponse)
+async def get_session_policy(db: DBSession, current_user: CurrentUser):
+    """Effective idle timeout + platform token TTL for the authenticated tenant."""
+    if current_user.company_id is None:
+        return effective_session_policy(None)
+    settings = await setting_service.get_settings(db, current_user.company_id)
+    return effective_session_policy(settings)
 
 
 @router.post(
@@ -128,7 +146,10 @@ async def sso_callback(
     )
     await db.commit()
     return RedirectResponse(
-        sso_service.frontend_success_redirect(token.access_token),
+        sso_service.frontend_success_redirect(
+            token.access_token,
+            token.refresh_token,
+        ),
         status_code=302,
     )
 

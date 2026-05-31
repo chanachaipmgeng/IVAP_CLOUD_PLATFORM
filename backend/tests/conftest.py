@@ -306,6 +306,11 @@ from fastapi_cache import FastAPICache  # noqa: E402
 from fastapi_cache.backends.inmemory import InMemoryBackend  # noqa: E402
 FastAPICache.init(InMemoryBackend(), prefix="test-cache")
 
+# Rate limits (e.g. login 5/min) share 127.0.0.1 across the suite — disable in tests.
+from app.core.limiter import limiter  # noqa: E402
+
+limiter.enabled = False
+
 
 @pytest_asyncio.fixture
 async def db_session() -> AsyncGenerator[AsyncSession, None]:

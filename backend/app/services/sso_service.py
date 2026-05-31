@@ -15,7 +15,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, ForbiddenException, UnauthorizedException
-from app.core.security import create_access_token
 from app.models.governance import SsoProvider
 from app.models.user import User
 from app.schemas.user_schema import Token
@@ -234,26 +233,22 @@ async def complete_oidc_callback(
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
 
-    from app.services import rbac_service
+    from app.services import rbac_service, user_service
 
     if user.company_id:
         await rbac_service.sync_user_role_assignment(db, user)
 
-    assigned_code = await rbac_service.primary_assigned_role_code(db, user)
-    permissions = await rbac_service.jwt_permission_claims(db, user)
-    jwt = create_access_token(
-        user_id=user.id,
-        company_id=user.company_id,
-        role=user.role,
-        assigned_role_code=assigned_code,
-        permissions=permissions,
-    )
-    return Token(access_token=jwt)
+    return await user_service.issue_auth_tokens(db, user)
 
 
-def frontend_success_redirect(token: str) -> str:
+def frontend_success_redirect(access_token: str, refresh_token: str | None = None) -> str:
+    from urllib.parse import quote
+
     base = _frontend_redirect_base()
-    return f"{base}/auth/sso-complete?access_token={token}"
+    url = f"{base}/auth/sso-complete?access_token={access_token}"
+    if refresh_token:
+        url += f"&refresh_token={quote(refresh_token)}"
+    return url
 
 
 def frontend_login_error_redirect(error: str) -> str:
