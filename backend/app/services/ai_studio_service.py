@@ -5,7 +5,7 @@ import shutil
 import time
 import uuid as uuid_mod
 from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
@@ -23,6 +23,9 @@ from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.ai_studio import TrainingJob
 from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import TrainingJobCreate, TrainingJobResponse
+
+if TYPE_CHECKING:
+    from app.models.algorithm import AlgorithmDefinition
 
 PLAYGROUND_DIR = os.environ.get("PLAYGROUND_DIR", "/app/playground")
 TRAINING_QUEUE_KEY = "ai_vision:training_queue"

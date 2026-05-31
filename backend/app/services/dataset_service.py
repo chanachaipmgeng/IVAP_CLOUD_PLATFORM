@@ -10,7 +10,7 @@ import uuid as uuid_mod
 import zipfile
 from collections import Counter
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import redis.asyncio as aioredis
@@ -25,6 +25,9 @@ from app.models.ai_studio import Dataset, DatasetImage, DatasetVersion, Training
 from app.models.vision import AIModel
 from app.schemas.ai_studio_schema import DatasetCreate, DatasetResponse
 from app.utils.runtime_paths import resolve_writable_dir
+
+if TYPE_CHECKING:
+    from app.schemas.ai_studio_schema import DatasetDetailResponse
 
 logger = logging.getLogger(__name__)
 

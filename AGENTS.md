@@ -44,6 +44,7 @@ For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export),
 ### Testing
 
 - Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed)
+- Backend lint: `cd backend && ruff check app/` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
 - Frontend build check: `cd frontend && npx ng build`
 - Pytest against SQLite: expect a small number of pre-existing failures (auth/training/camera edge cases); the majority of the suite should pass without Docker.
 - Cloud VMs may need `python3.12-venv` (`sudo apt-get install -y python3.12-venv`) before `python3 -m venv .venv`.
