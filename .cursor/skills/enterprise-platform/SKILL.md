@@ -1,6 +1,6 @@
 ---
 name: enterprise-platform
-description: Guides agents working on the IVAP Cloud Platform enterprise stack. Use when adding feature flags, building inference adapters, registering custom_logic algorithms, designing pipeline cascade rules, wiring MLflow / dataset versioning / shadow-model A/B, creating new Alembic migrations, model_type entries, AIModel rollback, or docker-compose ENABLE_* env vars on this repo (IVAP, AI_VISION).
+description: Guides agents working on the IVAP Cloud Platform enterprise stack. Use when adding feature flags, building inference adapters, registering custom_logic algorithms, designing pipeline cascade rules, wiring MLflow / dataset versioning / shadow-model A/B, creating new Alembic migrations, model_type entries, AIModel rollback, RBAC permissions / custom roles / require_permission, or docker-compose ENABLE_* env vars on this repo (IVAP, AI_VISION).
 disable-model-invocation: false
 ---
 
@@ -107,7 +107,7 @@ project-wide algorithms) with `code="my_rule"` and a JSON Schema in
 ### Write a new Alembic migration
 
 - Filename pattern: `NNN_<snake_case_summary>.py` where `NNN` is the next
-  integer after the current head (currently `020`). Verify with
+  integer after the current head (currently **`029_rbac_backfill`**). Verify with
   `docker exec ai_vision-postgres-1 psql -U ai_vision_user -d ai_vision_db
   -c "SELECT version_num FROM alembic_version;"`.
 - Use `down_revision = "<previous_id>"` not `"<previous_filename>"`.
@@ -123,6 +123,25 @@ data: { imageUrl, label, suggestedAnnotations } })`. The dialog calls
 `AIStudioService.saveImageToDataset` which posts to
 `POST /datasets/{id}/save-image`.
 
+### Add or change RBAC permissions / custom roles
+
+1. **Catalog** — append to `DEFAULT_PERMISSIONS` in
+   `app/services/rbac_service.py` (custom roles cannot use `*`).
+2. **Endpoint guard** — `Depends(require_permission("resource:action"))` in
+   `app/api/v1/endpoints/` (prefer over `require_role` for tenant modules).
+3. **Custom role CRUD** — `POST/PUT/DELETE /enterprise/rbac/roles` via
+   `rbac_service.create_custom_role` / `update_custom_role` / `delete_custom_role`.
+4. **User assignment** — `PUT /enterprise/rbac/users/{id}/assignment`; invalidate
+   `current_user_cache` on change.
+5. **List enrichment** — user rows: `user_service.enrich_user_responses()` adds
+   `assigned_role_code` / `assigned_role_name`.
+6. **Frontend** — `RbacService.hasPermission()`, `permissionGuard`, Settings →
+   Enterprise panel + `RbacRoleDialogComponent`; Users dialog calls
+   `EnterpriseService.assignUserRole`.
+7. **Tests** — `test_enterprise_rbac_auth.py`, `test_users.py`; flag default in
+   `test_enterprise_phases.py` (`rbac_auth`).
+8. **Docs** — update `docs/enterprise-schema-migration.md` (Phases 6–10).
+
 ## Anti-patterns
 
 - ❌ Hard-coding model_type strings in the frontend (use `ModelTypeService`).
@@ -135,6 +154,10 @@ data: { imageUrl, label, suggestedAnnotations } })`. The dialog calls
 - ❌ Skipping the `record_version_row` dual-write when updating
   `AIModel.file_path` (Phase 3.7 expects every weight change to land in
   `ai_model_versions` for rollback).
+- ❌ Gating admin nav with hard-coded `user.role` when `rbac_auth` is on — use
+  `RbacService.hasPermission()`.
+- ❌ Editing system RBAC roles via API — reserved codes only; custom roles use
+  `is_system=false`.
 - ❌ Tracking long-lived state in `pipeline_runner` module globals without
   keying by `pipeline_id` (use `_CUSTOM_LOGIC_STATE`-style dicts).
 

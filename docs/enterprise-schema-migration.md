@@ -168,7 +168,7 @@
 ```bash
 cd backend && alembic upgrade head
 cd backend && python -m scripts.backfill_rbac
-cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5.py tests/test_stream_url_auth.py tests/test_enterprise_export_sso.py tests/test_enterprise_rbac_auth.py -q
+cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5.py tests/test_stream_url_auth.py tests/test_enterprise_export_sso.py tests/test_enterprise_rbac_auth.py tests/test_users.py -q
 ```
 
 - [x] Backfill `pipelines.company_id` ครบ (migration 025)
@@ -192,10 +192,38 @@ cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5
 | Permission guards rollout (pipelines, settings, events, users, locations, api-keys, enterprise admin) | ✅ |
 | Permission guards Phase 8 (ai-models, ai-studio, worker, drift) + frontend ``RbacService`` | ✅ |
 | Custom role CRUD + user role assignment UI | ✅ |
+| User list แสดง ``assigned_role_code`` / ``assigned_role_name`` | ✅ |
 
 ---
 
-## Phase 8 — AI Studio / models + frontend RBAC
+## Auth & RBAC (post-migration Phases 6–10)
+
+> Flag: **`ENABLE_RBAC_AUTH`** (default **`1`**) · exposed as **`rbac_auth`** ใน `GET /system/features` · backfill: `python -m scripts.backfill_rbac`
+
+### Phase 6 — Introspection & permission guards (pilot)
+
+| Endpoint / โมดูล | สิทธิ์ / หมายเหตุ |
+|------------------|-------------------|
+| `GET /enterprise/rbac/me` | ทุก user ที่ login แล้ว |
+| `GET /enterprise/rbac/roles` | `settings:write` |
+| `POST /cameras` (mutate) | `cameras:write` |
+| `POST /enterprise/export-jobs` | `settings:write` |
+
+Frontend: **Settings → Enterprise** แสดง roles/permissions ของ tenant + สิทธิ์ของ user ปัจจุบัน
+
+### Phase 7 — Permission guards rollout
+
+| โมดูล | Write / admin | Read |
+|--------|---------------|------|
+| `pipelines` | `pipelines:write` | `CurrentUser` (list/get) |
+| `settings` | `settings:write` | — |
+| `events` (bulk/handle/send-to-dataset) | `events:write` | feedback ยังเปิด `user` |
+| `users` | `users:write` | `users:read` |
+| `locations` | `cameras:write` | `CurrentUser` |
+| `api-keys` | `settings:write` | — |
+| `enterprise` (export, SSO, rbac/roles) | `settings:write` | saved-views ยังใช้ role |
+
+### Phase 8 — AI Studio / models + frontend RBAC
 
 | โมดูล | Permission |
 |--------|------------|
@@ -208,9 +236,9 @@ cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5
 | `drift-alerts` list | `pipelines:read` |
 | `drift-alerts` ack/resolve | `pipelines:write` |
 
-Frontend: ``RbacService`` (``GET /enterprise/rbac/me``), ``companyAdminGuard`` + Settings/nav ใช้ permissions
+Frontend: ``RbacService`` (`GET /enterprise/rbac/me`), ``permissionGuard`` / ``companyAdminGuard``, Settings + sidebar nav กรองด้วย permissions
 
-## Phase 9 — Custom role editing
+### Phase 9 — Custom role editing
 
 | Endpoint | สิทธิ์ |
 |----------|--------|
@@ -220,32 +248,19 @@ Frontend: ``RbacService`` (``GET /enterprise/rbac/me``), ``companyAdminGuard`` +
 | `DELETE /enterprise/rbac/roles/{id}` | `settings:write` (custom, unassigned) |
 | `GET/PUT /enterprise/rbac/users/{id}/assignment` | `users:read` / `users:write` |
 
-Frontend: **Settings → Enterprise** — สร้าง/แก้/ลบ custom role + User dialog เลือก tenant role
+Frontend: **Settings → Enterprise** — สร้าง/แก้/ลบ custom role (`RbacRoleDialogComponent`) + **Users** dialog เลือก tenant role แล้ว assign
 
-User list API/UI แสดง ``assigned_role_code`` / ``assigned_role_name`` (ไม่ใช่ legacy ``user.role`` อย่างเดียว)
+**ข้อจำกัด:** system roles (`superadmin`, `company_admin`, `user`) แก้/ลบไม่ได้ · custom permissions ต้องอยู่ใน `KNOWN_PERMISSIONS` (ไม่มี `*`) · ห้ามเปลี่ยน role ตัวเอง
 
-## Phase 6 — RBAC introspection & permission guards
+### Phase 10 — User list role display
 
-| Endpoint | สิทธิ์ |
-|----------|--------|
-| `GET /enterprise/rbac/me` | ทุก role ที่ login แล้ว |
-| `GET /enterprise/rbac/roles` | `settings:write` |
-| `POST /cameras` (และ mutate อื่น ๆ ใน cameras) | `cameras:write` |
-| `POST /enterprise/export-jobs` | `settings:write` |
+| ชั้น | รายละเอียด |
+|------|------------|
+| API | `UserResponse.assigned_role_code` + `assigned_role_name` — enrich ผ่าน `rbac_service.bulk_assigned_role_display()` + `user_service.enrich_user_responses()` |
+| Endpoints | `GET/POST/PUT/DELETE /users`, superadmin `GET /superadmin/users` |
+| UI | `/app/users`, `/superadmin/users` — chip แสดงชื่อ role (custom = cyan) · export Excel/PDF ใช้ชื่อที่ enrich แล้ว |
 
-Frontend: **Settings → Enterprise** แสดง roles/permissions ของ tenant + สิทธิ์ของ user ปัจจุบัน
-
-## Phase 7 — Permission guards rollout
-
-| โมดูล | Write / admin | Read (where applicable) |
-|--------|---------------|-------------------------|
-| `pipelines` | `pipelines:write` | `CurrentUser` (list/get) |
-| `settings` | `settings:write` | — |
-| `events` (bulk/handle/send-to-dataset) | `events:write` | feedback ยังเปิด `user` |
-| `users` | `users:write` | `users:read` (list) |
-| `locations` | `cameras:write` | `CurrentUser` |
-| `api-keys` | `settings:write` | — |
-| `enterprise` (export, SSO, rbac/roles) | `settings:write` | saved-views ยังใช้ role |
+Legacy field ``users.role`` ยังอยู่สำหรับ JWT / backward compat — **UI ใช้ assigned fields เป็นหลัก**
 
 ## อ้างอิง
 

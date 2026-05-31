@@ -81,10 +81,27 @@ state and exposed via `GET /system/features`.
 
 ## Alembic head
 
-Current chain head: `028_enterprise_governance`. Always bump from the latest head; **`revision` id ≤ 32 chars** (`alembic_version.version_num`).
-`alembic heads` should report a single id.
+Current chain head: **`029_rbac_backfill`** (enterprise governance `028` + RBAC
+backfill marker `029`). Always bump from the latest head; **`revision` id ≤ 32
+chars** (`alembic_version.version_num`). `alembic heads` should report a single id.
+
+## Phase 5 — Enterprise governance (schema 024–029)
+
+| Item | Key files / tables |
+| --- | --- |
+| Tenant quotas + retention | migration `024`, `company_service.assert_can_*` |
+| Pipeline ops + run log | migration `025`, `pipeline_run_log` |
+| Camera connectivity + stream credentials | migration `026`, Fernet credentials |
+| Event trace + notification deliveries | migration `027` |
+| RBAC / SSO / exports / saved views / worker nodes | migration `028`, `/enterprise/*` |
+| RBAC data backfill | migration `029`, `scripts/backfill_rbac.py` |
+| Permission guards + custom roles (no new migration) | `rbac_service.py`, `require_permission`, Phases 6–10 in `docs/enterprise-schema-migration.md` |
 
 ## Test surface
 
 `backend/tests/test_enterprise_phases.py` covers the safe-default behavior
 of every feature flag — keep new flags / migrations covered there.
+
+RBAC-specific: `test_enterprise_rbac_auth.py`, `test_users.py`
+(`test_list_users_includes_assigned_role`), enterprise quota/P3–P5 suites in
+migration doc checklist.

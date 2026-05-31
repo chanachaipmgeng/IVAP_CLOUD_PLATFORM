@@ -2,7 +2,7 @@
 
 เอกสารชุดนี้ออกแบบให้**ครอบคลุม**การทำงานของระบบตั้งแต่สถาปัตยกรรม การติดตั้ง การใช้งาน อ้างอิง API/หน้า UI ฐานข้อมูล Redis ความปลอดภัย และแก้ปัญหา
 
-**อัปเดตล่าสุด:** พ.ค. 2569 (กล้อง↔ไปป์ไลน์ UX, live overlay, pytest 279, Alembic **023**)
+**อัปเดตล่าสุด:** พ.ค. 2569 (RBAC Phases 6–10, custom roles, Alembic **029**, pytest 290+)
 
 ---
 
@@ -28,7 +28,7 @@
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | snapshot grid, ping, `pipelines_stopped`, browser / RTSP / HLS |
 | [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | **`/app/pipelines`** — summary, bulk, duplicate, export CSV, ROI canvas |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, nginx, component map |
-| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 023**, Alembic head **`023_cameras_preview_image`** |
+| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 029**, Alembic head **`029_rbac_backfill`** |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, feature flags, Redis keys, volumes |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, backup, upgrade |
 | [โครงสร้างโฟลเดอร์-Repository.md](./โครงสร้างโฟลเดอร์-Repository.md) | แผนที่ repo |
@@ -40,7 +40,7 @@
 
 | เอกสาร | ใช้เมื่อ |
 |--------|----------|
-| [enterprise-schema-migration.md](./enterprise-schema-migration.md) | **แผน migration Enterprise P1–P5** + สถานะชุดแรก |
+| [enterprise-schema-migration.md](./enterprise-schema-migration.md) | **แผน migration Enterprise P1–P5b** + **Auth/RBAC Phases 6–10** (permission guards, custom roles, user list) |
 | [gap_analysis.md](../gap_analysis.md) | **สรุปสั้น** ฟีเจอร์ที่ทำแล้ว / backlog (แทน audit เก่าที่ถอดแล้ว) |
 
 ---

@@ -1,5 +1,5 @@
 ---
-description: Enforces Phase 1-4 conventions on the IVAP enterprise platform — feature flags via /system/features, worker plug-in registries (adapters + custom_logic), dataset/model versioning dual-write, and Alembic chain hygiene.
+description: Enforces Phase 1-4 + enterprise governance conventions on the IVAP platform — feature flags via /system/features, worker plug-in registries (adapters + custom_logic), dataset/model versioning dual-write, RBAC (ENABLE_RBAC_AUTH), and Alembic chain hygiene.
 alwaysApply: true
 ---
 
@@ -60,12 +60,31 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
 
 ## Alembic chain hygiene
 
-- The current head is **`028_enterprise_governance`**. New migrations:
+- The current head is **`029_rbac_backfill`**. New migrations:
   - Filename `NNN_<snake_case>.py` (next integer).
   - `down_revision = "<previous_id>"` (the revision string, not filename).
   - Use `use_alter=True` for FKs that close a cycle (precedent:
     `TrainingSweep.best_job_id`).
   - Guard column additions on legacy installs (`has_column(...)`).
+
+## RBAC (`ENABLE_RBAC_AUTH`)
+
+- Default **ON** (`ENABLE_RBAC_AUTH=1` in compose); exposed as **`rbac_auth`** in
+  `GET /system/features` — frontend reads via `SystemFeaturesService`, not env.
+- Authorization: prefer **`require_permission("resource:action")`** over
+  **`require_role(...)`** on tenant modules. Logic lives in
+  `app/services/rbac_service.py` (`get_user_permissions`, custom roles in
+  `roles` / `role_permissions` / `user_role_assignments`).
+- Custom roles: create via **`POST /enterprise/rbac/roles`**; assign via
+  **`PUT /enterprise/rbac/users/{id}/assignment`**. System role codes are
+  reserved — cannot edit/delete.
+- Frontend: **`RbacService`** (`GET /enterprise/rbac/me`), **`permissionGuard`**,
+  nav/settings gated by permissions. User lists show
+  **`assigned_role_name`** (enriched in `user_service.enrich_user_responses`).
+- After deploy / new company: run **`python -m scripts.backfill_rbac`** (also in
+  API Docker entrypoint).
+- Tests: `test_enterprise_rbac_auth.py`, `test_users.py`
+  (`test_list_users_includes_assigned_role`).
 
 ## Backend defaults
 
@@ -99,3 +118,6 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
   (use `ConfirmDialogComponent`).
 - Hard-coding `apiUrl` or transport choices when a flag exists.
 - Writing AIModel weights without a sha256 + size dual-write.
+- Gating admin UI with **`user.role`** alone when **`ENABLE_RBAC_AUTH=1`** — use
+  **`RbacService.hasPermission()`** or **`permissionGuard`**.
+- Assigning permissions outside **`rbac_service.KNOWN_PERMISSIONS`** for custom roles.

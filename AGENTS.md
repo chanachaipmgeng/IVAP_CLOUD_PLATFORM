@@ -12,6 +12,8 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 
 For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export), see Thai doc **`docs/ไปป์ไลน์-UX-และ-ROI.md`** and checklists in `ivap-full-stack/SKILL.md`.
 
+For **enterprise schema migration + RBAC Phases 6–10**, see **`docs/enterprise-schema-migration.md`**.
+
 ## Cursor Cloud specific instructions
 
 ### Services overview

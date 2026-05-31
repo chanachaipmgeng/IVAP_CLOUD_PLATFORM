@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission, require_role
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
