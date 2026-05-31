@@ -1,6 +1,6 @@
 # Enterprise Schema Migration Plan
 
-> **อัปเดต:** พ.ค. 2569 · Alembic head: **`028_enterprise_governance`**
+> **อัปเดต:** พ.ค. 2569 · Alembic head: **`029_rbac_backfill`**
 
 แผนนี้อ้างอิงการวิเคราะห์ schema สำหรับ IVAP Multi-Tenant SaaS — แบ่งเป็น 5 phase ตามผลกระทบและความเสี่ยง
 
@@ -15,6 +15,7 @@
 | **P3** | `026_enterprise_camera_ops` | ✅ | Camera connectivity persist + `stream_credentials` |
 | **P4** | `027_enterprise_event_trace` | ✅ | Event traceability + `notification_deliveries` |
 | **P5** | `028_enterprise_governance` | ✅ | RBAC / SSO / `data_export_jobs` / `saved_views` / `worker_nodes` |
+| **P5b** | `029_rbac_backfill` | ✅ | Marker + `scripts/backfill_rbac` (data backfill) |
 
 ---
 
@@ -166,14 +167,15 @@
 
 ```bash
 cd backend && alembic upgrade head
-cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5.py tests/test_stream_url_auth.py tests/test_enterprise_export_sso.py -q
+cd backend && python -m scripts.backfill_rbac
+cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5.py tests/test_stream_url_auth.py tests/test_enterprise_export_sso.py tests/test_enterprise_rbac_auth.py -q
 ```
 
 - [x] Backfill `pipelines.company_id` ครบ (migration 025)
 - [x] Stream credentials merge เข้า pipeline / ping / preview (API wiring)
-- [ ] Superadmin ตั้ง `max_pipelines` ทดสอบ create เกินโควต้า → 400
-- [ ] Start pipeline → มีแถวใน `pipeline_run_log`
-- [ ] Worker error → `pipelines.last_error_message` อัปเดต
+- [x] Superadmin ตั้ง `max_pipelines` ทดสอบ create เกินโควต้า → 400
+- [x] Start pipeline → มีแถวใน `pipeline_run_log`
+- [x] Worker error → `pipelines.last_error_message` อัปเดต
 
 ## Post-migration wiring (ไม่ต้อง Alembic ใหม่)
 
@@ -184,9 +186,22 @@ cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5
 | RBAC seed ตอนสร้าง company | ✅ |
 | `data_export_jobs` background worker (`ENABLE_DATA_EXPORT_WORKER`, `/exports`) | ✅ |
 | SSO login flow (`ENABLE_SSO_LOGIN`, discover/start/callback + SPA `/auth/sso-complete`) | ✅ |
-| Auth ใช้ตาราง RBAC แทน `User.role` | ⏳ |
+| Auth ใช้ตาราง RBAC (`ENABLE_RBAC_AUTH`, `require_role` → `user_role_assignments`) | ✅ |
+| RBAC introspection API (`GET /enterprise/rbac/me`, `/rbac/roles`) + Settings UI | ✅ |
+| Permission guards pilot (`cameras:write`, `settings:write` on export create) | ✅ |
 
 ---
+
+## Phase 6 — RBAC introspection & permission guards
+
+| Endpoint | สิทธิ์ |
+|----------|--------|
+| `GET /enterprise/rbac/me` | ทุก role ที่ login แล้ว |
+| `GET /enterprise/rbac/roles` | `company_admin` |
+| `POST /cameras` (และ mutate อื่น ๆ ใน cameras) | `cameras:write` |
+| `POST /enterprise/export-jobs` | `settings:write` |
+
+Frontend: **Settings → Enterprise** แสดง roles/permissions ของ tenant + สิทธิ์ของ user ปัจจุบัน
 
 ## อ้างอิง
 

@@ -5,19 +5,27 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 
-from app.core.dependencies import DBSession, RedisClient, require_role, resolve_tenant_company_id
+from app.core.dependencies import (
+    DBSession,
+    RedisClient,
+    require_permission,
+    require_role,
+    resolve_tenant_company_id,
+)
 from app.models.governance import SsoProvider
 from app.models.user import User
 from app.schemas.enterprise_governance_schema import (
     DataExportJobCreate,
     DataExportJobResponse,
+    RbacMeResponse,
     SavedViewCreate,
     SavedViewResponse,
     SsoProviderCreate,
     SsoProviderResponse,
+    TenantRoleResponse,
     WorkerNodeResponse,
 )
-from app.services import data_export_service, saved_view_service, worker_node_service
+from app.services import data_export_service, rbac_service, saved_view_service, worker_node_service
 from app.services.redis_service import RedisService
 from app.tasks.export_worker import EXPORT_WORKER_ENABLED
 
@@ -26,6 +34,37 @@ router = APIRouter(prefix="/enterprise", tags=["Enterprise"])
 
 def _tenant_id(user: User, company_id: UUID | None) -> UUID:
     return resolve_tenant_company_id(user, company_id)
+
+
+@router.get("/rbac/me", response_model=RbacMeResponse)
+async def get_rbac_me(
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin", "user")),
+):
+    """Effective RBAC roles + permissions for the current user."""
+    payload = await rbac_service.build_rbac_me_payload(db, current_user)
+    return RbacMeResponse(**payload)
+
+
+@router.get("/rbac/roles", response_model=list[TenantRoleResponse])
+async def list_tenant_rbac_roles(
+    db: DBSession,
+    current_user: User = Depends(require_role("company_admin")),
+    company_id: UUID | None = Query(default=None),
+):
+    """List system roles + permissions for the tenant (read-only)."""
+    cid = _tenant_id(current_user, company_id)
+    rows = await rbac_service.list_tenant_roles_with_permissions(db, cid)
+    return [
+        TenantRoleResponse(
+            id=role.id,
+            code=role.code,
+            name=role.name,
+            is_system=role.is_system,
+            permissions=perms,
+        )
+        for role, perms in rows
+    ]
 
 
 @router.get("/saved-views", response_model=list[SavedViewResponse])
@@ -88,7 +127,7 @@ async def create_export_job(
     data: DataExportJobCreate,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)

@@ -9,6 +9,8 @@ import {
   SavedViewResponse,
   SsoProviderCreate,
   SsoProviderResponse,
+  RbacMeResponse,
+  TenantRoleResponse,
   WorkerNodeResponse,
 } from '../models/enterprise.model';
 import { buildCompanyParams } from '../utils/http-params';
@@ -59,5 +61,14 @@ export class EnterpriseService {
   createSsoProvider(body: SsoProviderCreate, companyId?: string): Observable<SsoProviderResponse> {
     const params = buildCompanyParams(companyId);
     return this.http.post<SsoProviderResponse>(`${this.baseUrl}/sso-providers`, body, { params });
+  }
+
+  getRbacMe(): Observable<RbacMeResponse> {
+    return this.http.get<RbacMeResponse>(`${this.baseUrl}/rbac/me`);
+  }
+
+  listTenantRoles(companyId?: string): Observable<TenantRoleResponse[]> {
+    const params = buildCompanyParams(companyId);
+    return this.http.get<TenantRoleResponse[]>(`${this.baseUrl}/rbac/roles`, { params });
   }
 }

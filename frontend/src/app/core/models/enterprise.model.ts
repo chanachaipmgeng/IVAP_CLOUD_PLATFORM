@@ -78,6 +78,20 @@ export interface SsoProviderCreate {
   is_active?: boolean;
 }
 
+export interface RbacMeResponse {
+  roles: string[];
+  permissions: string[];
+  rbac_strict: boolean;
+}
+
+export interface TenantRoleResponse {
+  id: string;
+  code: string;
+  name: string;
+  is_system: boolean;
+  permissions: string[];
+}
+
 export interface NotificationDeliveryResponse {
   id: string;
   company_id: string;

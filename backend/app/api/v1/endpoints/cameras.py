@@ -10,7 +10,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from sqlalchemy import select, func as sa_func
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve
+from app.core.dependencies import (
+    CurrentUser,
+    DBSession,
+    RedisClient,
+    require_permission,
+    resolve_tenant_company_id_strict as _resolve,
+)
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
 from app.models.user import User
@@ -42,7 +48,7 @@ async def create_camera(
     data: CameraCreate,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
 ):
     return await camera_service.create_camera(db, data, current_user, redis=redis)
 
@@ -52,7 +58,7 @@ async def batch_import_cameras(
     file: UploadFile,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
 ):
     if not file.filename or not file.filename.endswith('.csv'):
         raise BadRequestException(detail="Only CSV files are supported. Use columns: name, rtsp_url, description")
@@ -114,7 +120,7 @@ async def start_camera_preview_endpoint(
     body: CameraPreviewStartRequest,
     redis: RedisClient,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = None,
 ):
     """Queue a worker-only preview (no pipeline). Frames: WebSocket ``/ws/camera-preview/{id}``."""
@@ -143,7 +149,7 @@ async def start_camera_preview_endpoint(
 async def stop_camera_preview_endpoint(
     session_id: UUID,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = None,
 ):
     await camera_preview_service.stop_camera_preview(
@@ -160,7 +166,7 @@ async def stop_camera_preview_endpoint(
 async def get_camera_preview_status_endpoint(
     session_id: UUID,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = None,
 ):
     """While WS is connecting, worker may set ``preview_status=error`` when the stream cannot open."""
@@ -217,7 +223,7 @@ async def ping_camera(
 async def get_stream_credentials_status(
     camera_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _resolve(current_user, company_id)
@@ -230,7 +236,7 @@ async def upsert_stream_credentials(
     camera_id: UUID,
     data: StreamCredentialUpsert,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _resolve(current_user, company_id)
@@ -249,7 +255,7 @@ async def upsert_stream_credentials(
 async def delete_stream_credentials(
     camera_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _resolve(current_user, company_id)
@@ -264,7 +270,7 @@ async def upload_camera_stream_file(
     request: Request,
     camera_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     file: UploadFile = File(...),
     company_id: UUID | None = Query(default=None),
 ):
@@ -280,7 +286,7 @@ async def upload_camera_preview_image(
     request: Request,
     camera_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     file: UploadFile = File(...),
     company_id: UUID | None = Query(default=None),
 ):
@@ -298,7 +304,7 @@ async def update_camera(
     data: CameraUpdate,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = None,
 ):
     cid = _resolve(current_user, company_id)
@@ -315,7 +321,7 @@ async def delete_camera(
     camera_id: UUID,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = None,
 ):
     await camera_service.delete_camera(
