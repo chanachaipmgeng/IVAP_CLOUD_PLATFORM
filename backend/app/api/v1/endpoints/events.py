@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.dependencies import CurrentUser, DBSession, require_role, resolve_tenant_company_id as _resolve
+from app.core.dependencies import CurrentUser, DBSession, require_permission, require_role, resolve_tenant_company_id as _resolve
 from app.core.exceptions import BadRequestException
 from app.models.user import User
 from app.schemas.event_schema import (
@@ -103,7 +103,7 @@ async def get_pending_count(db: DBSession, current_user: CurrentUser):
 async def bulk_delete_events(
     data: BulkDeleteEventsRequest,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("events:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Delete events (and snapshot/clip files + playback rows for event clips)."""
@@ -128,7 +128,7 @@ async def bulk_delete_events(
 async def bulk_handle_events(
     data: BulkHandleRequest,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("events:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Bulk update status ของ events หลายรายการพร้อมกัน (เฉพาะ pending events เท่านั้น)."""
@@ -169,7 +169,7 @@ async def list_event_notification_deliveries(
 @router.put("/{event_id}/handle", response_model=EventResponse)
 async def handle_event(
     event_id: UUID, data: EventHandleRequest, db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("events:write")),
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
@@ -229,7 +229,7 @@ async def send_event_to_dataset_endpoint(
     event_id: UUID,
     body: SendEventToDatasetRequest,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("events:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Copy event snapshot + YOLO label into the chosen dataset (Phase 1.3)."""

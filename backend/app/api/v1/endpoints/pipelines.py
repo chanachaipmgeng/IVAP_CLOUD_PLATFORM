@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission, resolve_tenant_company_id_strict as _resolve
 from app.models.user import User
 from app.schemas.vision_schema import (
     PipelineBulkActionResponse,
@@ -26,7 +26,7 @@ router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
 async def create_pipeline(
     data: PipelineCreate,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
 ):
     return await vision_service.create_pipeline(db, data, current_user)
 
@@ -171,7 +171,7 @@ async def bulk_start_pipelines(
     data: PipelineBulkIdsRequest,
     db: DBSession,
     redis_client: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     """Start up to 100 pipelines; per-id failures do not abort the batch."""
@@ -188,7 +188,7 @@ async def bulk_stop_pipelines(
     data: PipelineBulkIdsRequest,
     db: DBSession,
     redis_client: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     """Stop up to 100 pipelines; per-id failures do not abort the batch."""
@@ -205,7 +205,7 @@ async def bulk_delete_pipelines(
     data: PipelineBulkIdsRequest,
     db: DBSession,
     redis_client: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     """Delete up to 100 pipelines (running rows are stopped first)."""
@@ -250,7 +250,7 @@ async def update_pipeline(
     data: PipelineUpdate,
     db: DBSession,
     redis_client: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     redis_svc = RedisService(redis_client)
@@ -264,7 +264,7 @@ async def start_pipeline(
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     redis_svc = RedisService(redis_client)
@@ -278,7 +278,7 @@ async def stop_pipeline(
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     redis_svc = RedisService(redis_client)
@@ -291,7 +291,7 @@ async def stop_pipeline(
 async def duplicate_pipeline(
     pipeline_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     """Clone camera, model, and ai_config into a new stopped pipeline."""
@@ -306,7 +306,7 @@ async def duplicate_pipeline(
 async def shadow_summary(
     pipeline_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
 ):
     """Aggregate primary-vs-shadow comparison metrics for the pipeline."""
     return await shadow_model_service.get_shadow_comparison_summary(
@@ -318,7 +318,7 @@ async def shadow_summary(
 async def promote_shadow(
     pipeline_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     """Promote the configured shadow model to be the new primary."""
@@ -333,7 +333,7 @@ async def delete_pipeline(
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("pipelines:write")),
     company_id: UUID | None = None,
 ):
     """

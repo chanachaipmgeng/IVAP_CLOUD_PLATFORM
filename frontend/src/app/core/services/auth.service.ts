@@ -15,6 +15,7 @@ import {
 } from '../models';
 import { TokenService } from './token.service';
 import { FeatureFlagsService } from './feature-flags.service';
+import { RbacService } from './rbac.service';
 import { WebSocketService } from './websocket.service';
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +23,7 @@ export class AuthService {
   private http = inject(HttpClient);
   private tokenService = inject(TokenService);
   private featureFlags = inject(FeatureFlagsService);
+  private rbac = inject(RbacService);
   private wsService = inject(WebSocketService);
   private router = inject(Router);
   private baseUrl = `${environment.apiUrl}/auth`;
@@ -72,6 +74,7 @@ export class AuthService {
   logout(): void {
     this.wsService.resetSharedEventsConnection();
     this.featureFlags.clear();
+    this.rbac.clear();
     this.tokenService.removeToken();
     this.router.navigate(['/']);
   }

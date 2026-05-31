@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 
-from app.core.dependencies import CurrentUser, DBSession, require_role, resolve_tenant_company_id as _resolve
+from app.core.dependencies import CurrentUser, DBSession, require_permission, resolve_tenant_company_id as _resolve
 from app.models.user import User
 from app.schemas.vision_schema import LocationCreate, LocationResponse, LocationUpdate
 from app.services import location_service
@@ -24,7 +24,7 @@ async def list_locations(
 async def create_location(
     data: LocationCreate,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
 ):
     return await location_service.create_location(db, data, current_user)
 
@@ -45,7 +45,7 @@ async def upload_location_floor_plan(
     location_id: UUID,
     db: DBSession,
     file: UploadFile = File(...),
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """Upload a floor-plan image for E-Map (stored under ``/floor-plans``)."""
@@ -61,7 +61,7 @@ async def update_location(
     location_id: UUID,
     data: LocationUpdate,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)
@@ -72,7 +72,7 @@ async def update_location(
 async def delete_location(
     location_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = Query(default=None),
 ):
     resolved = _resolve(current_user, company_id)

@@ -49,7 +49,7 @@ async def get_rbac_me(
 @router.get("/rbac/roles", response_model=list[TenantRoleResponse])
 async def list_tenant_rbac_roles(
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
     company_id: UUID | None = Query(default=None),
 ):
     """List system roles + permissions for the tenant (read-only)."""
@@ -85,7 +85,7 @@ async def list_saved_views(
 async def create_saved_view(
     data: SavedViewCreate,
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)
@@ -114,7 +114,7 @@ async def delete_saved_view(
 @router.get("/export-jobs", response_model=list[DataExportJobResponse])
 async def list_export_jobs(
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
     company_id: UUID | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
 ):
@@ -148,7 +148,7 @@ async def create_export_job(
 async def get_export_job(
     job_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)
@@ -171,7 +171,7 @@ async def list_worker_nodes(
 @router.get("/sso-providers", response_model=list[SsoProviderResponse])
 async def list_sso_providers(
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)
@@ -185,7 +185,7 @@ async def list_sso_providers(
 async def create_sso_provider(
     data: SsoProviderCreate,
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)

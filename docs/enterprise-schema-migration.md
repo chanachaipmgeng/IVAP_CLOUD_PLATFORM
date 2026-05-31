@@ -189,19 +189,48 @@ cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5
 | Auth ใช้ตาราง RBAC (`ENABLE_RBAC_AUTH`, `require_role` → `user_role_assignments`) | ✅ |
 | RBAC introspection API (`GET /enterprise/rbac/me`, `/rbac/roles`) + Settings UI | ✅ |
 | Permission guards pilot (`cameras:write`, `settings:write` on export create) | ✅ |
+| Permission guards rollout (pipelines, settings, events, users, locations, api-keys, enterprise admin) | ✅ |
+| Permission guards Phase 8 (ai-models, ai-studio, worker, drift) + frontend ``RbacService`` | ✅ |
 
 ---
+
+## Phase 8 — AI Studio / models + frontend RBAC
+
+| โมดูล | Permission |
+|--------|------------|
+| `ai-models` GET | `models:read` |
+| `ai-models` mutate / evaluate | `models:write` |
+| `ai-studio` admin ops | `ai_studio:write` |
+| `ai-studio` version list / import (user) | `ai_studio:read` |
+| `worker/stats`, `reload-results` | `pipelines:read` |
+| `worker/reload-models` | `models:write` |
+| `drift-alerts` list | `pipelines:read` |
+| `drift-alerts` ack/resolve | `pipelines:write` |
+
+Frontend: ``RbacService`` (``GET /enterprise/rbac/me``), ``companyAdminGuard`` + Settings/nav ใช้ permissions
 
 ## Phase 6 — RBAC introspection & permission guards
 
 | Endpoint | สิทธิ์ |
 |----------|--------|
 | `GET /enterprise/rbac/me` | ทุก role ที่ login แล้ว |
-| `GET /enterprise/rbac/roles` | `company_admin` |
+| `GET /enterprise/rbac/roles` | `settings:write` |
 | `POST /cameras` (และ mutate อื่น ๆ ใน cameras) | `cameras:write` |
 | `POST /enterprise/export-jobs` | `settings:write` |
 
 Frontend: **Settings → Enterprise** แสดง roles/permissions ของ tenant + สิทธิ์ของ user ปัจจุบัน
+
+## Phase 7 — Permission guards rollout
+
+| โมดูล | Write / admin | Read (where applicable) |
+|--------|---------------|-------------------------|
+| `pipelines` | `pipelines:write` | `CurrentUser` (list/get) |
+| `settings` | `settings:write` | — |
+| `events` (bulk/handle/send-to-dataset) | `events:write` | feedback ยังเปิด `user` |
+| `users` | `users:write` | `users:read` (list) |
+| `locations` | `cameras:write` | `CurrentUser` |
+| `api-keys` | `settings:write` | — |
+| `enterprise` (export, SSO, rbac/roles) | `settings:write` | saved-views ยังใช้ role |
 
 ## อ้างอิง
 

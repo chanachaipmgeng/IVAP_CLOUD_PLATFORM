@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 
-from app.core.dependencies import DBSession, RedisClient, require_role, resolve_tenant_company_id_strict as _resolve_company_id
+from app.core.dependencies import DBSession, RedisClient, require_permission, resolve_tenant_company_id_strict as _resolve_company_id
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.user import User
 from app.schemas.vision_schema import (
@@ -37,7 +37,7 @@ _MAX_WEIGHT_UPLOAD_BYTES = 512 * 1024 * 1024
 @router.get("", response_model=list[AIModelListItemResponse])
 async def list_company_ai_models(
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:read")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     cid = _resolve_company_id(current_user, company_id)
@@ -47,7 +47,7 @@ async def list_company_ai_models(
 @router.post("/upload-weight", response_model=AIModelUploadWeightResponse)
 async def upload_company_model_weight(
     file: UploadFile = File(...),
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:write")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     """อัปโหลดน้ำหนัก (ชื่อไฟล์ unique) — ใช้โฟลเดอร์เดียวกับ superadmin mount ``/app/models_store``."""
@@ -62,7 +62,7 @@ async def upload_company_model_weight(
 async def get_ai_model_stats(
     model_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:read")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
     days: int = Query(default=30, ge=1, le=365),
 ):
@@ -74,7 +74,7 @@ async def get_ai_model_stats(
 async def get_company_ai_model_versions(
     model_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:read")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     cid = _resolve_company_id(current_user, company_id)
@@ -86,7 +86,7 @@ async def update_company_ai_model(
     model_id: UUID,
     data: AIModelUpdate,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:write")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     cid = _resolve_company_id(current_user, company_id)
@@ -99,7 +99,7 @@ async def rollback_company_ai_model(
     body: AIModelRollbackRequest,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:write")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     """Rollback น้ำหนัก AI model ไปยัง version ก่อนหน้า.
@@ -156,7 +156,7 @@ async def create_model_evaluation(
     body: EvaluationCreate,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:write")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     """Queue a model evaluation against a chosen dataset.
@@ -186,7 +186,7 @@ async def create_model_evaluation(
 async def list_model_evaluations(
     model_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:read")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
@@ -208,7 +208,7 @@ async def list_model_evaluations(
 async def get_evaluation_detail(
     evaluation_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("models:read")),
     company_id: UUID | None = Query(default=None, description="Required when caller is superadmin"),
 ):
     cid = _resolve_company_id(current_user, company_id)

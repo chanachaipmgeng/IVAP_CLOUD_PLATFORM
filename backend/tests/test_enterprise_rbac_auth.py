@@ -167,3 +167,99 @@ async def test_user_without_cameras_write_cannot_create_camera(
         },
     )
     assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_user_without_pipelines_write_cannot_create_pipeline(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    normal_user: User,
+):
+    from app.models.vision import AIModel, Camera
+
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="User Pipe Cam",
+        stream_url="rtsp://x",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Det",
+        model_type="yolov8",
+        file_path="/app/models_store/yolov8n.pt",
+    )
+    db_session.add_all([cam, mdl])
+    await rbac_service.set_user_primary_role(db_session, normal_user)
+    await db_session.commit()
+
+    headers = get_auth_headers(normal_user)
+    resp = await client.post(
+        "/api/v1/pipelines",
+        headers=headers,
+        json={
+            "camera_id": str(cam.id),
+            "model_id": str(mdl.id),
+            "ai_config": {"target_fps": 12},
+        },
+    )
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_user_without_settings_write_cannot_get_settings(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    normal_user: User,
+):
+    await rbac_service.set_user_primary_role(db_session, normal_user)
+    await db_session.commit()
+
+    headers = get_auth_headers(normal_user)
+    resp = await client.get("/api/v1/settings", headers=headers)
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_user_without_models_read_cannot_list_ai_models(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    normal_user: User,
+):
+    await rbac_service.set_user_primary_role(db_session, normal_user)
+    await db_session.commit()
+
+    headers = get_auth_headers(normal_user)
+    resp = await client.get("/api/v1/ai-models", headers=headers)
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_user_cannot_create_training_job(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    normal_user: User,
+):
+    from app.models.ai_studio import Dataset
+
+    ds = Dataset(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="RBAC DS",
+        status="ready",
+    )
+    db_session.add(ds)
+    await rbac_service.set_user_primary_role(db_session, normal_user)
+    await db_session.commit()
+
+    headers = get_auth_headers(normal_user)
+    resp = await client.post(
+        "/api/v1/ai-studio/train",
+        headers=headers,
+        json={"dataset_id": str(ds.id)},
+    )
+    assert resp.status_code == 403
