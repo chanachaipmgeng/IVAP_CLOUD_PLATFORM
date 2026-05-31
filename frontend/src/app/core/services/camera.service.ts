@@ -46,7 +46,7 @@ export class CameraService extends BaseCrudService<CameraResponse, CameraCreate,
 
   /** Worker-backed live preview while registering a camera (no pipeline). */
   startPreview(
-    body: { stream_url: string; protocol: string },
+    body: { stream_url: string; protocol: string; camera_id?: string },
     companyId?: string,
   ): Observable<{ preview_session_id: string }> {
     const params = buildCompanyParams(companyId);

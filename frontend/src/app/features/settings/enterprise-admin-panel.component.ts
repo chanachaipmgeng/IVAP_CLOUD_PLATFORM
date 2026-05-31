@@ -13,6 +13,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { EnterpriseService } from '../../core/services/enterprise.service';
 import { DataExportJobResponse, SsoProviderResponse } from '../../core/models';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 @Component({
@@ -73,6 +74,26 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
               <ng-container matColumnDef="created_at">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'EVENTS.TIME' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs whitespace-nowrap">{{ row.created_at | date:'medium' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="download">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.EXPORT_DOWNLOAD' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="text-xs">
+                  @if (row.status === 'completed' && row.file_path) {
+                    <a
+                      [href]="exportDownloadUrl(row.file_path)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 auth-link"
+                    >
+                      <mat-icon style="font-size: 16px; width: 16px; height: 16px;">download</mat-icon>
+                      {{ 'ENTERPRISE.EXPORT_DOWNLOAD' | translate }}
+                    </a>
+                  } @else if (row.status === 'failed') {
+                    <span class="text-xs" style="color: var(--accent-red);" [title]="row.error_message || ''">{{ 'ENTERPRISE.EXPORT_FAILED' | translate }}</span>
+                  } @else {
+                    <span style="color: var(--text-muted);">—</span>
+                  }
+                </td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="exportColumns"></tr>
               <tr mat-row *matRowDef="let row; columns: exportColumns"></tr>
@@ -151,7 +172,7 @@ export class EnterpriseAdminPanelComponent implements OnInit {
   exportSubmitting = signal(false);
   ssoSubmitting = signal(false);
 
-  exportColumns = ['export_type', 'status', 'created_at'];
+  exportColumns = ['export_type', 'status', 'created_at', 'download'];
   ssoColumns = ['name', 'provider_type', 'is_active'];
 
   exportForm = this.fb.nonNullable.group({
@@ -185,6 +206,10 @@ export class EnterpriseAdminPanelComponent implements OnInit {
     this.enterprise.listSsoProviders().subscribe({
       next: (rows) => this.ssoProviders.set(rows),
     });
+  }
+
+  exportDownloadUrl(filePath: string | null | undefined): string {
+    return resolveApiMediaUrl(filePath) ?? '#';
   }
 
   requestExport(): void {

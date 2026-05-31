@@ -113,6 +113,7 @@ async def start_camera_preview_endpoint(
     request: Request,
     body: CameraPreviewStartRequest,
     redis: RedisClient,
+    db: DBSession,
     current_user: User = Depends(require_role("superadmin", "company_admin")),
     company_id: UUID | None = None,
 ):
@@ -123,6 +124,8 @@ async def start_camera_preview_endpoint(
         body.stream_url,
         body.protocol,
         company_id,
+        db=db,
+        camera_id=body.camera_id,
     )
     return CameraPreviewSessionResponse(preview_session_id=sid)
 
@@ -199,8 +202,9 @@ async def ping_camera(
     camera = await camera_service.get_camera(
         db, camera_id, _resolve(current_user, company_id)
     )
+    effective_url = await stream_credential_service.resolve_effective_stream_url(db, camera)
     result = await check_stream_reachability(
-        camera.stream_url or "",
+        effective_url,
         protocol=camera.protocol or "rtsp",
         timeout=4.0,
     )

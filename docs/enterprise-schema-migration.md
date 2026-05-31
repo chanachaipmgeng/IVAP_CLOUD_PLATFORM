@@ -129,6 +129,8 @@
 
 บันทึก channel / status / latency ต่อ event — `notify_event` + `GET /events/{id}/notification-deliveries`
 
+> **หมายเหตุ:** `events` เป็น partitioned table (PK `(id, created_at)`) — `notification_deliveries.event_id` เป็น logical link **ไม่มี FK** (แบบเดียวกับ `event_feedback`)
+
 ---
 
 ## P5 — Governance (`028`)
@@ -164,13 +166,25 @@
 
 ```bash
 cd backend && alembic upgrade head
-cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5.py -q
+cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5.py tests/test_stream_url_auth.py tests/test_enterprise_export_sso.py -q
 ```
 
-- [ ] Backfill `pipelines.company_id` ครบ (migration 025)
+- [x] Backfill `pipelines.company_id` ครบ (migration 025)
+- [x] Stream credentials merge เข้า pipeline / ping / preview (API wiring)
 - [ ] Superadmin ตั้ง `max_pipelines` ทดสอบ create เกินโควต้า → 400
 - [ ] Start pipeline → มีแถวใน `pipeline_run_log`
 - [ ] Worker error → `pipelines.last_error_message` อัปเดต
+
+## Post-migration wiring (ไม่ต้อง Alembic ใหม่)
+
+| รายการ | สถานะ |
+|--------|--------|
+| `stream_credentials` → pipeline start / ping / preview | ✅ |
+| `notification_deliveries` จาก `notify_event` | ✅ |
+| RBAC seed ตอนสร้าง company | ✅ |
+| `data_export_jobs` background worker (`ENABLE_DATA_EXPORT_WORKER`, `/exports`) | ✅ |
+| SSO login flow (`ENABLE_SSO_LOGIN`, discover/start/callback + SPA `/auth/sso-complete`) | ✅ |
+| Auth ใช้ตาราง RBAC แทน `User.role` | ⏳ |
 
 ---
 

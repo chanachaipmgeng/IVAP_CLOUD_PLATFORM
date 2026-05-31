@@ -140,6 +140,10 @@ class CameraPreviewStartRequest(BaseModel):
 
     stream_url: str = Field(min_length=1, max_length=2048)
     protocol: str = Field(default="rtsp", pattern=_PROTOCOL_PATTERN)
+    camera_id: UUID | None = Field(
+        default=None,
+        description="When set, merge stored stream credentials for this camera into stream_url",
+    )
 
 
 class CameraPreviewSessionResponse(BaseModel):

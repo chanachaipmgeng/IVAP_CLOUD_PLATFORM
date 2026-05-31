@@ -1,13 +1,16 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { debounceTime, distinctUntilChanged, filter, Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { TokenService } from '../../core/services/token.service';
+import { SystemFeaturesService } from '../../core/services/system-features.service';
+import { SsoDiscoverOption } from '../../core/models';
 import { AuthFeaturePanelComponent } from './auth-feature-panel.component';
 import { AuthToolbarComponent } from './auth-toolbar.component';
 import { AuthFieldComponent } from './auth-field.component';
@@ -34,13 +37,18 @@ export class LoginComponent implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private tokenService = inject(TokenService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  readonly systemFeatures = inject(SystemFeaturesService);
 
   hidePassword = signal(true);
   loading = signal(false);
+  ssoDiscovering = signal(false);
+  ssoProviders = signal<SsoDiscoverOption[]>([]);
   currentTime = signal('');
   private timeInterval: ReturnType<typeof setInterval> | null = null;
+  private emailSub: Subscription | null = null;
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -51,10 +59,46 @@ export class LoginComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.updateTime();
     this.timeInterval = setInterval(() => this.updateTime(), 1000);
+    this.systemFeatures.ensureLoaded();
+
+    const ssoError = this.route.snapshot.queryParamMap.get('sso_error');
+    if (ssoError) {
+      this.toastr.error(ssoError, this.translate.instant('AUTH.SSO_ERROR_TITLE'));
+    }
+
+    this.emailSub = this.form.controls.email.valueChanges.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      filter(() => this.systemFeatures.ssoLogin()),
+    ).subscribe((email) => this.discoverSso(email));
   }
 
   ngOnDestroy(): void {
     if (this.timeInterval) clearInterval(this.timeInterval);
+    this.emailSub?.unsubscribe();
+  }
+
+  private discoverSso(email: string): void {
+    const trimmed = (email || '').trim();
+    if (!trimmed || this.form.controls.email.invalid) {
+      this.ssoProviders.set([]);
+      return;
+    }
+    this.ssoDiscovering.set(true);
+    this.authService.discoverSsoProviders(trimmed).subscribe({
+      next: (rows) => {
+        this.ssoProviders.set(rows ?? []);
+        this.ssoDiscovering.set(false);
+      },
+      error: () => {
+        this.ssoProviders.set([]);
+        this.ssoDiscovering.set(false);
+      },
+    });
+  }
+
+  startSso(providerId: string): void {
+    this.authService.startSsoLogin(providerId, this.form.controls.email.value);
   }
 
   private updateTime(): void {

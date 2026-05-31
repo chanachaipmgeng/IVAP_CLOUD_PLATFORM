@@ -7,6 +7,7 @@ import {
   AccessRequest,
   AuthPublicMessage,
   ForgotPasswordRequest,
+  SsoDiscoverOption,
   Token,
   UserCreate,
   UserLogin,
@@ -49,6 +50,23 @@ export class AuthService {
 
   getMe(): Observable<UserResponse> {
     return this.http.get<UserResponse>(`${this.baseUrl}/me`);
+  }
+
+  discoverSsoProviders(email: string): Observable<SsoDiscoverOption[]> {
+    return this.http.get<SsoDiscoverOption[]>(`${this.baseUrl}/sso/discover`, {
+      params: { email },
+    });
+  }
+
+  /** Full-page redirect to the API SSO start endpoint (302 → IdP). */
+  startSsoLogin(providerId: string, email?: string): void {
+    const base = `${this.baseUrl}/sso/${providerId}/start`;
+    const q = email?.trim() ? `?email=${encodeURIComponent(email.trim())}` : '';
+    globalThis.location.assign(`${base}${q}`);
+  }
+
+  completeSsoLogin(token: string, remember = true): void {
+    this.tokenService.saveToken(token, remember);
   }
 
   logout(): void {

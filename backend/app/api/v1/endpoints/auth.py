@@ -1,6 +1,10 @@
-from fastapi import APIRouter, Depends, Request
+from uuid import UUID
 
-from app.core.dependencies import CurrentUser, DBSession, require_role
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import RedirectResponse
+
+from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
+from app.core.exceptions import BadRequestException
 from app.services.feature_flags import feature_flags
 from app.core.limiter import limiter
 from app.models.user import User
@@ -10,7 +14,8 @@ from app.schemas.auth_public_schema import (
     ForgotPasswordBody,
 )
 from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse, ChangePasswordRequest
-from app.services import auth_public_service, user_service
+from app.schemas.enterprise_governance_schema import SsoDiscoverResponse
+from app.services import auth_public_service, sso_service, user_service
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -66,6 +71,66 @@ async def forgot_password(
     """Public: password reset request (always returns generic success message)."""
     payload = await auth_public_service.submit_forgot_password(db, data, request)
     return AuthPublicMessageResponse(**payload)
+
+
+@router.get("/sso/discover", response_model=list[SsoDiscoverResponse])
+@limiter.limit("30/minute")
+async def sso_discover(
+    request: Request,
+    db: DBSession,
+    email: str = Query(min_length=3, max_length=255),
+):
+    """Public: list active OIDC providers matching the email domain."""
+    if not sso_service.sso_login_enabled():
+        return []
+    rows = await sso_service.discover_providers_for_email(db, email)
+    return [
+        SsoDiscoverResponse(id=r.id, name=r.name, provider_type=r.provider_type)
+        for r in rows
+    ]
+
+
+@router.get("/sso/{provider_id}/start")
+@limiter.limit("20/minute")
+async def sso_start(
+    request: Request,
+    provider_id: UUID,
+    db: DBSession,
+    redis: RedisClient,
+    email: str | None = Query(default=None, max_length=255),
+):
+    """Redirect browser to the tenant IdP authorization endpoint."""
+    if not sso_service.sso_login_enabled():
+        raise BadRequestException(detail="SSO login is disabled")
+    url = await sso_service.build_authorize_url(
+        db, redis, provider_id, email_hint=email
+    )
+    return RedirectResponse(url, status_code=302)
+
+
+@router.get("/sso/callback")
+@limiter.limit("30/minute")
+async def sso_callback(
+    request: Request,
+    db: DBSession,
+    redis: RedisClient,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+):
+    """OIDC redirect target — exchanges code and sends user back to the SPA."""
+    if error:
+        from app.services.sso_service import frontend_login_error_redirect
+
+        return RedirectResponse(frontend_login_error_redirect(error), status_code=302)
+    token = await sso_service.complete_oidc_callback(
+        db, redis, code=code or "", state=state or ""
+    )
+    await db.commit()
+    return RedirectResponse(
+        sso_service.frontend_success_redirect(token.access_token),
+        status_code=302,
+    )
 
 
 @router.get("/me", response_model=UserResponse)

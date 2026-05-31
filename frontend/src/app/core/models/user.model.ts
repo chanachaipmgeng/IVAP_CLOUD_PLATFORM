@@ -31,6 +31,12 @@ export interface AuthPublicMessage {
   message: string;
 }
 
+export interface SsoDiscoverOption {
+  id: string;
+  name: string;
+  provider_type: string;
+}
+
 export interface UserCreate {
   email: string;
   password: string;

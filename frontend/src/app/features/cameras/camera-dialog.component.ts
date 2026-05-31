@@ -198,6 +198,7 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
           [streamUrl]="previewStream()"
           [protocol]="previewProtocol()"
           [companyId]="companyIdForPreview()"
+          [cameraId]="data?.id"
           [forceHls]="form.get('force_hls')?.value ?? false"
           [autoStartPreview]="shouldAutoStartLivePreview()"
         />

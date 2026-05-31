@@ -21,7 +21,6 @@ class NotificationDelivery(UUIDPrimaryKeyMixin, Base):
     )
     event_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("events.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
