@@ -96,3 +96,5 @@ MediaMTX มักแยก **พอร์ต/โปรโตคอล** ตา�
 - [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) — ตาราง endpoint + WebSocket  
 - [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) — Redis / Worker / volumes  
 - [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) — pipeline / worker ทั่วไป
+
+**หน้า Pipelines (`/app/pipelines`):** ตั้ง ROI, bulk, duplicate, export CSV — chip ไปป์ไลน์จากหน้านี้ชี้ `?camera_id=`. รายละเอียดครบ: [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md)

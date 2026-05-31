@@ -10,6 +10,8 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | Enterprise conventions (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
 | GPU training failures / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
+For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export), see Thai doc **`docs/ไปป์ไลน์-UX-และ-ROI.md`** and checklists in `ivap-full-stack/SKILL.md`.
+
 ## Cursor Cloud specific instructions
 
 ### Services overview

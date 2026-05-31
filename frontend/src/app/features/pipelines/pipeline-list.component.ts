@@ -16,17 +16,36 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { forkJoin, interval, of, Subject } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { forkJoin, interval, Observable, of, Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs/operators';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { PipelineService } from '../../core/services/pipeline.service';
+import { CameraService, CameraPingResult } from '../../core/services/camera.service';
 import { WebSocketService } from '../../core/services/websocket.service';
-import { PipelineHealthResponse, PipelineResponse } from '../../core/models';
+import { ExportService } from '../../core/services/export.service';
+import { CameraResponse, PipelineListSummary, PipelineResponse } from '../../core/models';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { TokenService } from '../../core/services/token.service';
 import { PipelineDialogComponent, PipelineDialogData } from './pipeline-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import {
+  DataTableColumn,
+  DataTableToolbarComponent,
+} from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
+import { PingIndicatorComponent } from '../../shared/components/ping-indicator/ping-indicator.component';
+import { PipelineGridLiveThumbComponent } from './pipeline-grid-live-thumb.component';
+import {
+  pipelineFpsLabel,
+  pipelineHasSchedule,
+  pipelineRoiKind,
+  PipelineRoiKind,
+} from './pipeline-config-ui';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -44,15 +63,23 @@ import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader
     MatFormFieldModule,
     MatInputModule,
     MatButtonToggleModule,
+    MatMenuModule,
+    MatSelectModule,
+    MatCheckboxModule,
     TranslateModule,
     MatProgressBarModule,
     AppBadgeComponent,
     SkeletonLoaderComponent,
+    EmptyStateComponent,
+    DataTableToolbarComponent,
+    PingIndicatorComponent,
+    PipelineGridLiveThumbComponent,
   ],
   templateUrl: './pipeline-list.component.html',
 })
 export class PipelineListComponent implements OnInit {
   private pipelineService = inject(PipelineService);
+  private cameraService = inject(CameraService);
   private wsService = inject(WebSocketService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
@@ -61,37 +88,124 @@ export class PipelineListComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private tokenService = inject(TokenService);
   private translate = inject(TranslateService);
+  private exportService = inject(ExportService);
 
   pipelines = signal<PipelineResponse[]>([]);
-  /** healthy flag from GET /pipelines/{id}/health (running pipelines only) */
   healthById = signal<Record<string, boolean>>({});
-  displayedColumns = ['pipeline', 'stream', 'location', 'status', 'actions'];
+
+  readonly tableId = 'pipelines';
+  readonly tableColumns: DataTableColumn[] = [
+    { id: 'select', labelKey: 'BULK.SELECT_ALL', required: true },
+    { id: 'pipeline', labelKey: 'PIPELINES.COL_PIPELINE', required: true },
+    { id: 'stream', labelKey: 'PIPELINES.COL_STREAM' },
+    { id: 'location', labelKey: 'PIPELINES.COL_LOCATION' },
+    { id: 'status', labelKey: 'PIPELINES.COL_STATUS' },
+    { id: 'actions', labelKey: 'PIPELINES.COL_ACTIONS', required: true },
+  ];
+  visibleColumns = signal<string[]>(['pipeline', 'stream', 'location', 'status', 'actions']);
+  displayedColumns = computed(() => {
+    const v = this.visibleColumns();
+    const all = ['select', 'pipeline', 'stream', 'location', 'status', 'actions'];
+    if (!v.length) return all;
+    return all.filter(
+      (id) => id === 'select' || id === 'pipeline' || id === 'actions' || v.includes(id),
+    );
+  });
+
+  selectedIds = signal<Set<string>>(new Set());
+  /** When true, bulk actions target all rows matching current filters (up to export cap). */
+  selectAllMatching = signal(false);
+  bulkLoading = signal(false);
+  exportLoading = signal(false);
+
+  isAllSelected = computed(() => {
+    if (this.selectAllMatching()) return this.pipelines().length > 0;
+    const rows = this.pipelines();
+    const ids = this.selectedIds();
+    return rows.length > 0 && rows.every((p) => ids.has(p.id));
+  });
+
+  isIndeterminate = computed(() => {
+    if (this.selectAllMatching()) return false;
+    const rows = this.pipelines();
+    const ids = this.selectedIds();
+    const n = rows.filter((p) => ids.has(p.id)).length;
+    return n > 0 && n < rows.length;
+  });
+
+  selectedCount = computed(() =>
+    this.selectAllMatching() ? this.totalPipelines() : this.selectedIds().size,
+  );
+
+  showSelectAllMatchingPrompt = computed(
+    () =>
+      !this.selectAllMatching() &&
+      this.isAllSelected() &&
+      this.totalPipelines() > this.pipelines().length &&
+      this.pipelines().length > 0,
+  );
+
+  /** Max concurrent live WS thumbs on grid cards (current page). */
+  private static readonly GRID_LIVE_PREVIEW_LIMIT = 4;
+  private static readonly EXPORT_MAX = 500;
+  private static readonly BULK_CHUNK = 100;
+
+  readonly sortOptions: { id: string; labelKey: string }[] = [
+    { id: 'camera_name', labelKey: 'PIPELINES.SORT_CAMERA' },
+    { id: 'status', labelKey: 'PIPELINES.COL_STATUS' },
+    { id: 'model_name', labelKey: 'PIPELINES.SORT_MODEL' },
+    { id: 'created_at', labelKey: 'PIPELINES.SORT_CREATED' },
+    { id: 'stream_url', labelKey: 'PIPELINES.COL_STREAM' },
+  ];
 
   totalPipelines = signal(0);
+  statusSummary = signal<PipelineListSummary>({ running: 0, stopped: 0, error: 0, total: 0 });
   pageIndex = signal(0);
   pageSize = signal(20);
   loading = signal(false);
-
-  /** true เมื่อ WebSocket events กำลัง active — ใช้แสดง real-time indicator ใน UI */
   wsConnected = signal(false);
 
-  /** Filter / search state */
   searchQuery = signal('');
   statusFilter = signal<'all' | 'running' | 'stopped' | 'error'>('all');
-  /** จาก query ``?camera_id=`` — กรองรายการ pipeline ตามกล้อง */
   cameraFilterId = signal<string | null>(null);
   cameraFilterName = signal<string | null>(null);
+  cameraFilterDetail = signal<CameraResponse | null>(null);
+  cameraFilterPing = signal<CameraPingResult | null | 'pinging'>(null);
+
   private searchSubject = new Subject<string>();
-  /** เมื่อ WS แจ้ง pipeline ที่ไม่อยู่ในหน้า paginate ปัจจุบัน — โหลดรายการใหม่แบบ debounce */
   private missedPipelineStatus$ = new Subject<void>();
-  sortActive = signal('');   // column key
+  sortActive = signal('');
   sortDirection = signal<'asc' | 'desc' | ''>('');
 
-  runningCount = computed(() => this.pipelines().filter((p) => p.status === 'running').length);
-  stoppedCount = computed(() => this.pipelines().filter((p) => p.status === 'stopped').length);
-  errorCount = computed(() => this.pipelines().filter((p) => p.status === 'error').length);
+  viewMode = signal<'table' | 'grid'>(
+    (localStorage.getItem('pipeline_view_mode') as 'table' | 'grid') || 'table',
+  );
+  cameraPreviewById = signal<Record<string, string | null>>({});
 
-  /** Main title: camera → model, or short id if names missing. */
+  runningCount = computed(() => this.statusSummary().running);
+  stoppedCount = computed(() => this.statusSummary().stopped);
+  errorCount = computed(() => this.statusSummary().error);
+
+  hasActiveListFilters = computed(
+    () =>
+      Boolean(this.searchQuery().trim()) ||
+      this.statusFilter() !== 'all' ||
+      Boolean(this.cameraFilterId()),
+  );
+
+  showNoMatchEmpty = computed(
+    () => !this.loading() && this.pipelines().length === 0 && this.hasActiveListFilters(),
+  );
+
+  gridLivePreviewIds = computed(() =>
+    this.pipelines()
+      .filter((p) => p.status === 'running')
+      .slice(0, PipelineListComponent.GRID_LIVE_PREVIEW_LIMIT)
+      .map((p) => p.id),
+  );
+
+  gridSortField = computed(() => this.sortActive() || 'camera_name');
+
   primaryLabel(row: PipelineResponse): string {
     if (row.camera_name && row.model_name) {
       return `${row.camera_name} → ${row.model_name}`;
@@ -108,12 +222,77 @@ export class PipelineListComponent implements OnInit {
     return `${t.slice(0, max)}\u2026`;
   }
 
+  roiKind(row: PipelineResponse): PipelineRoiKind {
+    return pipelineRoiKind(row.ai_config);
+  }
+
+  hasSchedule(row: PipelineResponse): boolean {
+    return pipelineHasSchedule(row.ai_config);
+  }
+
+  fpsLabel(row: PipelineResponse): string | null {
+    return pipelineFpsLabel(row.ai_config);
+  }
+
+  onViewModeChange(ev: { value: string | null }): void {
+    const mode = (ev.value === 'grid' ? 'grid' : 'table') as 'table' | 'grid';
+    this.viewMode.set(mode);
+    localStorage.setItem('pipeline_view_mode', mode);
+  }
+
+  cameraPreviewUrl(cameraId: string | null | undefined): string | null {
+    if (!cameraId) return null;
+    return resolveApiMediaUrl(this.cameraPreviewById()[cameraId] ?? null);
+  }
+
+  showGridLivePreview(row: PipelineResponse): boolean {
+    return row.status === 'running' && this.gridLivePreviewIds().includes(row.id);
+  }
+
+  canPingFilterCamera(cam: CameraResponse | null): boolean {
+    if (!cam) return false;
+    const p = (cam.protocol ?? '').toLowerCase();
+    return p !== 'browser' && p !== 'file';
+  }
+
+  onGridSortFieldChange(field: string): void {
+    if (this.sortActive() === field) {
+      this.sortDirection.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortActive.set(field);
+      this.sortDirection.set('asc');
+    }
+    this.pageIndex.set(0);
+    this.loadPipelines();
+  }
+
+  toggleGridSortDirection(): void {
+    this.sortDirection.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+    this.pageIndex.set(0);
+    this.loadPipelines();
+  }
+
+  private loadCameraPreviews(): void {
+    this.cameraService.list().subscribe({
+      next: (cams) => {
+        const map: Record<string, string | null> = {};
+        for (const c of cams) {
+          map[c.id] = c.preview_image_url ?? null;
+        }
+        this.cameraPreviewById.set(map);
+      },
+      error: () => undefined,
+    });
+  }
+
   ngOnInit(): void {
     const camId = this.route.snapshot.queryParamMap.get('camera_id')?.trim();
     if (camId) {
       this.cameraFilterId.set(camId);
+      this.loadCameraFilterDetail(camId);
     }
     this.loadPipelines();
+    this.loadCameraPreviews();
     this._subscribeRealtimeStatus();
     this.missedPipelineStatus$
       .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
@@ -128,13 +307,13 @@ export class PipelineListComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshHealthForRunning(this.pipelines()));
 
-    // Debounced search
     this.searchSubject.pipe(
       debounceTime(300),
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(q => {
+    ).subscribe((q) => {
       this.searchQuery.set(q);
+      this.selectAllMatching.set(false);
       this.pageIndex.set(0);
       this.loadPipelines();
     });
@@ -146,8 +325,37 @@ export class PipelineListComponent implements OnInit {
       if (id !== this.cameraFilterId()) {
         this.cameraFilterId.set(id);
         this.pageIndex.set(0);
+        if (id) {
+          this.loadCameraFilterDetail(id);
+        } else {
+          this.cameraFilterDetail.set(null);
+          this.cameraFilterName.set(null);
+          this.cameraFilterPing.set(null);
+        }
         this.loadPipelines();
       }
+    });
+  }
+
+  private loadCameraFilterDetail(cameraId: string): void {
+    this.cameraFilterPing.set('pinging');
+    this.cameraService.getById(cameraId).subscribe({
+      next: (cam) => {
+        this.cameraFilterDetail.set(cam);
+        this.cameraFilterName.set(cam.name);
+        if (this.canPingFilterCamera(cam)) {
+          this.cameraService.ping(cam.id).subscribe({
+            next: (r) => this.cameraFilterPing.set(r),
+            error: () => this.cameraFilterPing.set(null),
+          });
+        } else {
+          this.cameraFilterPing.set(null);
+        }
+      },
+      error: () => {
+        this.cameraFilterDetail.set(null);
+        this.cameraFilterPing.set(null);
+      },
     });
   }
 
@@ -157,8 +365,274 @@ export class PipelineListComponent implements OnInit {
 
   onStatusFilterChange(value: string): void {
     this.statusFilter.set(value as 'all' | 'running' | 'stopped' | 'error');
+    this.selectAllMatching.set(false);
     this.pageIndex.set(0);
     this.loadPipelines();
+  }
+
+  filterByStatusChip(status: 'running' | 'stopped' | 'error'): void {
+    const next = this.statusFilter() === status ? 'all' : status;
+    this.statusFilter.set(next);
+    this.pageIndex.set(0);
+    this.loadPipelines();
+  }
+
+  isStatChipActive(status: 'running' | 'stopped' | 'error'): boolean {
+    return this.statusFilter() === status;
+  }
+
+  toggleSelectAll(): void {
+    if (this.isAllSelected()) {
+      this.selectedIds.set(new Set());
+      this.selectAllMatching.set(false);
+    } else {
+      this.selectedIds.set(new Set(this.pipelines().map((p) => p.id)));
+      this.selectAllMatching.set(false);
+    }
+  }
+
+  selectAllMatchingFilters(): void {
+    this.selectAllMatching.set(true);
+    this.selectedIds.set(new Set(this.pipelines().map((p) => p.id)));
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+    this.selectAllMatching.set(false);
+  }
+
+  exportPipelinesCsv(): void {
+    if (this.exportLoading()) return;
+    this.exportLoading.set(true);
+    this.fetchMatchingPipelines(PipelineListComponent.EXPORT_MAX).subscribe({
+      next: (items) => {
+        this.exportLoading.set(false);
+        if (!items.length) {
+          this.toastr.info(
+            this.translate.instant('PIPELINES.EXPORT_CSV_EMPTY'),
+            this.translate.instant('PIPELINES.TITLE'),
+          );
+          return;
+        }
+        const rows = items.map((p) => ({
+          id: p.id,
+          camera: p.camera_name ?? '',
+          model: p.model_name ?? '',
+          status: p.status,
+          protocol: p.camera_protocol ?? '',
+          stream_url: p.camera_stream_url ?? '',
+          location: p.location_name ?? '',
+          roi: this.roiKind(p) ?? '',
+          schedule: this.hasSchedule(p) ? 'yes' : 'no',
+          fps: this.fpsLabel(p) ?? '',
+          created_at: p.created_at,
+        }));
+        const stamp = new Date().toISOString().slice(0, 10);
+        this.exportService.exportToCsv(rows, `pipelines-${stamp}`);
+        this.toastr.success(
+          this.translate.instant('PIPELINES.EXPORT_CSV_DONE', { n: items.length }),
+          this.translate.instant('PIPELINES.TITLE'),
+        );
+      },
+      error: () => {
+        this.exportLoading.set(false);
+        this.toastr.error(
+          this.translate.instant('PIPELINES.EXPORT_CSV_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        );
+      },
+    });
+  }
+
+  private listFilterOpts(extra?: { skip?: number; limit?: number }) {
+    const sortBy = this.sortActive() && this.sortDirection() ? this.sortActive() : undefined;
+    return {
+      skip: extra?.skip ?? 0,
+      limit: extra?.limit,
+      q: this.searchQuery().trim() || undefined,
+      status: this.statusFilter() === 'all' ? undefined : this.statusFilter(),
+      camera_id: this.cameraFilterId() ?? undefined,
+      sort_by: sortBy,
+      sort_dir: this.sortDirection() || undefined,
+    };
+  }
+
+  private fetchMatchingPipelines(
+    max = PipelineListComponent.EXPORT_MAX,
+  ): Observable<PipelineResponse[]> {
+    const total = this.totalPipelines();
+    if (total <= 0) return of([]);
+    return this.pipelineService
+      .listPaged({ ...this.listFilterOpts(), limit: Math.min(total, max) })
+      .pipe(map((r) => r.items));
+  }
+
+  private getBulkTargetRows(): Observable<PipelineResponse[]> {
+    if (this.selectAllMatching()) {
+      return this.fetchMatchingPipelines(PipelineListComponent.EXPORT_MAX);
+    }
+    const ids = this.selectedIds();
+    return of(this.pipelines().filter((p) => ids.has(p.id)));
+  }
+
+  private chunkIds(ids: string[], size: number): string[][] {
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += size) {
+      chunks.push(ids.slice(i, i + size));
+    }
+    return chunks;
+  }
+
+  toggleSelectRow(id: string): void {
+    this.selectAllMatching.set(false);
+    this.selectedIds.update((set) => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  isRowSelected(id: string): boolean {
+    return this.selectAllMatching() || this.selectedIds().has(id);
+  }
+
+  bulkStartSelected(): void {
+    this.bulkLoading.set(true);
+    this.getBulkTargetRows().subscribe({
+      next: (rows) => {
+        const targets = rows.filter((p) => p.status !== 'running');
+        if (!targets.length) {
+          this.bulkLoading.set(false);
+          this.toastr.info(
+            this.translate.instant('PIPELINES.BULK_NONE_START'),
+            this.translate.instant('PIPELINES.TITLE'),
+          );
+          return;
+        }
+        this.runBulkApi('start', targets.map((p) => p.id));
+      },
+      error: () => this.bulkLoading.set(false),
+    });
+  }
+
+  bulkStopSelected(): void {
+    this.bulkLoading.set(true);
+    this.getBulkTargetRows().subscribe({
+      next: (rows) => {
+        const targets = rows.filter((p) => p.status === 'running');
+        if (!targets.length) {
+          this.bulkLoading.set(false);
+          this.toastr.info(
+            this.translate.instant('PIPELINES.BULK_NONE_STOP'),
+            this.translate.instant('PIPELINES.TITLE'),
+          );
+          return;
+        }
+        this.runBulkApi('stop', targets.map((p) => p.id));
+      },
+      error: () => this.bulkLoading.set(false),
+    });
+  }
+
+  bulkDeleteSelected(): void {
+    this.bulkLoading.set(true);
+    this.getBulkTargetRows().subscribe({
+      next: (rows) => {
+        this.bulkLoading.set(false);
+        if (!rows.length) return;
+        const runningCount = rows.filter((p) => p.status === 'running').length;
+        const data: ConfirmDialogData = {
+          title: this.translate.instant('PIPELINES.CONFIRM_BULK_DELETE_TITLE'),
+          message: runningCount
+            ? this.translate.instant('PIPELINES.CONFIRM_BULK_DELETE_RUNNING', {
+                n: rows.length,
+                running: runningCount,
+              })
+            : this.translate.instant('PIPELINES.CONFIRM_BULK_DELETE_MSG', { n: rows.length }),
+          confirmText: this.translate.instant('CONFIRM_DIALOG.BTN_DELETE'),
+          cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+          color: 'warn',
+          icon: 'delete_forever',
+        };
+        this.dialog
+          .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+          .afterClosed()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((confirmed) => {
+            if (!confirmed) return;
+            this.runBulkApi('delete', rows.map((p) => p.id));
+          });
+      },
+      error: () => this.bulkLoading.set(false),
+    });
+  }
+
+  duplicatePipeline(row: PipelineResponse, ev?: Event): void {
+    ev?.stopPropagation();
+    this.pipelineService.duplicate(row.id).subscribe({
+      next: (created) => {
+        this.toastr.success(
+          this.translate.instant('PIPELINES.DUPLICATE_OPEN_EDIT'),
+          this.translate.instant('TOAST.SUCCESS'),
+        );
+        this.openDialog(created);
+      },
+      error: (err) => {
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('PIPELINES.DUPLICATE_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        );
+      },
+    });
+  }
+
+  private runBulkApi(kind: 'start' | 'stop' | 'delete', ids: string[]): void {
+    if (!ids.length) {
+      this.bulkLoading.set(false);
+      return;
+    }
+    this.bulkLoading.set(true);
+    const chunks = this.chunkIds(ids, PipelineListComponent.BULK_CHUNK);
+    const calls = chunks.map((chunk) => {
+      if (kind === 'start') return this.pipelineService.bulkStart(chunk);
+      if (kind === 'stop') return this.pipelineService.bulkStop(chunk);
+      return this.pipelineService.bulkDelete(chunk);
+    });
+    forkJoin(calls).subscribe({
+      next: (results) => {
+        const ok = results.reduce((s, r) => s + r.ok, 0);
+        const failed = results.reduce((s, r) => s + r.failed, 0);
+        this.bulkLoading.set(false);
+        this.clearSelection();
+        this.loadPipelines();
+        if (failed === 0) {
+          this.toastr.success(
+            this.translate.instant(
+              kind === 'start'
+                ? 'PIPELINES.BULK_START_DONE'
+                : kind === 'stop'
+                  ? 'PIPELINES.BULK_STOP_DONE'
+                  : 'PIPELINES.BULK_DELETE_DONE',
+              { n: ok },
+            ),
+            this.translate.instant('TOAST.SUCCESS'),
+          );
+        } else {
+          this.toastr.warning(
+            this.translate.instant('PIPELINES.BULK_PARTIAL_FAIL', { ok, fail: failed }),
+            this.translate.instant('TOAST.ERROR'),
+          );
+        }
+      },
+      error: (err) => {
+        this.bulkLoading.set(false);
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.ERROR'),
+          this.translate.instant('TOAST.ERROR'),
+        );
+      },
+    });
   }
 
   onSortChange(sort: Sort): void {
@@ -168,9 +642,6 @@ export class PipelineListComponent implements OnInit {
     this.loadPipelines();
   }
 
-  /**
-   * อ่านสถานะแถวจากข้อความ WS — รองรับทั้งฟิลด์ ``status`` และ ``event_type`` จาก worker
-   */
   private _derivePipelineStatusFromWsEvent(event: Record<string, unknown>): string | null {
     const raw = event['status'];
     if (typeof raw === 'string' && raw.trim()) {
@@ -183,9 +654,6 @@ export class PipelineListComponent implements OnInit {
     return null;
   }
 
-  /**
-   * Subscribe WebSocket `/events` — ข้อความควบคุม pipeline ต้องมี ``company_id`` ให้ตรง tenant (ฝั่ง API/worker)
-   */
   private _subscribeRealtimeStatus(): void {
     this.wsService
       .connectEvents()
@@ -225,7 +693,7 @@ export class PipelineListComponent implements OnInit {
 
   private _subscribePipelineStatus(): void {
     this.wsService.connectPipelineStatus().pipe(
-      takeUntilDestroyed(this.destroyRef)
+      takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (event) => {
         const pipelineId = event['pipeline_id'] as string;
@@ -234,19 +702,18 @@ export class PipelineListComponent implements OnInit {
 
         if (eventType === 'PIPELINE_HEALTH') {
           const isHealthy = Boolean(event['worker_heartbeat']);
-          this.healthById.update(h => ({ ...h, [pipelineId]: isHealthy }));
+          this.healthById.update((h) => ({ ...h, [pipelineId]: isHealthy }));
         } else if (eventType === 'PIPELINE_STOPPED') {
-          // Worker is stopped or degraded to the point of being dead, update UI
-          this.pipelines.update((list) => {
-            return list.map(p => p.id === pipelineId ? { ...p, status: 'stopped' } : p);
-          });
-          this.healthById.update(h => {
+          this.pipelines.update((list) =>
+            list.map((p) => (p.id === pipelineId ? { ...p, status: 'stopped' } : p)),
+          );
+          this.healthById.update((h) => {
             const newH = { ...h };
             delete newH[pipelineId];
             return newH;
           });
         }
-      }
+      },
     });
   }
 
@@ -268,11 +735,30 @@ export class PipelineListComponent implements OnInit {
     }).subscribe({
       next: (data) => {
         this.pipelines.set(data.items);
+        if (this.selectAllMatching()) {
+          this.selectedIds.set(new Set(data.items.map((p) => p.id)));
+        } else {
+          this.selectedIds.update((set) => {
+            const ids = new Set(data.items.map((p) => p.id));
+            const next = new Set<string>();
+            for (const id of set) {
+              if (ids.has(id)) next.add(id);
+            }
+            return next;
+          });
+        }
         this.totalPipelines.set(data.total);
+        if (data.total === 0) {
+          this.selectAllMatching.set(false);
+        }
+        if (data.summary) {
+          this.statusSummary.set(data.summary);
+        }
         if (cameraId && data.items.length) {
-          this.cameraFilterName.set(data.items[0].camera_name ?? null);
+          this.cameraFilterName.set(data.items[0].camera_name ?? this.cameraFilterName());
         } else if (!cameraId) {
           this.cameraFilterName.set(null);
+          this.cameraFilterDetail.set(null);
         }
         this._openFromQueryParamsIfNeeded(data.items);
         this.refreshHealthForRunning(data.items);
@@ -280,21 +766,54 @@ export class PipelineListComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_LOAD_FAIL'), this.translate.instant('TOAST.ERROR'));
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.PIPELINE_LOAD_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        );
       },
     });
   }
 
   workerHealthy(row: PipelineResponse): boolean | undefined {
     if (row.status !== 'running') return undefined;
-    const m = this.healthById();
-    return m[row.id];
+    return this.healthById()[row.id];
   }
 
   onPageChange(ev: PageEvent): void {
     this.pageIndex.set(ev.pageIndex);
     this.pageSize.set(ev.pageSize);
     this.loadPipelines();
+  }
+
+  clearSearchAndStatus(): void {
+    this.searchQuery.set('');
+    this.statusFilter.set('all');
+    this.selectAllMatching.set(false);
+    this.pageIndex.set(0);
+    this.loadPipelines();
+  }
+
+  copyStreamUrl(url: string | null | undefined, ev: Event): void {
+    ev.stopPropagation();
+    if (!url?.trim()) return;
+    void navigator.clipboard.writeText(url.trim()).then(() => {
+      this.toastr.success(
+        this.translate.instant('CAMERAS.STREAM_URL_COPIED'),
+        this.translate.instant('PIPELINES.TITLE'),
+      );
+    });
+  }
+
+  filterByCamera(row: PipelineResponse, ev: Event): void {
+    ev.stopPropagation();
+    void this.router.navigate(['/app/pipelines'], {
+      queryParams: { camera_id: row.camera_id },
+    });
+  }
+
+  openRoiDialog(row: PipelineResponse, ev?: Event): void {
+    ev?.stopPropagation();
+    this.openDialog(row, { focusRoi: true });
   }
 
   private refreshHealthForRunning(rows: PipelineResponse[]): void {
@@ -317,8 +836,11 @@ export class PipelineListComponent implements OnInit {
   }
 
   clearCameraFilter(): void {
+    this.selectAllMatching.set(false);
     this.cameraFilterId.set(null);
     this.cameraFilterName.set(null);
+    this.cameraFilterDetail.set(null);
+    this.cameraFilterPing.set(null);
     this.pageIndex.set(0);
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -335,7 +857,6 @@ export class PipelineListComponent implements OnInit {
     this.openDialog(undefined, { defaultCameraId: camId });
   }
 
-  /** Deep-link: ``openRoi=1`` / ``newPipelineCamera`` / ``prefill_algorithm`` — ไม่ auto-dialog เมื่อมีแค่ ``camera_id`` */
   private _openFromQueryParamsIfNeeded(data: PipelineResponse[]): void {
     const q = this.route.snapshot.queryParamMap;
     const camId = q.get('camera_id')?.trim();
@@ -383,7 +904,6 @@ export class PipelineListComponent implements OnInit {
     }
   }
 
-  /** Row click opens live only for running pipelines (actions column stops propagation). */
   onPipelineRowClick(row: PipelineResponse): void {
     if (row.status !== 'running') return;
     void this.router.navigate(['/app', 'live', row.id], { queryParamsHandling: 'merge' });
@@ -413,20 +933,25 @@ export class PipelineListComponent implements OnInit {
 
   startPipeline(id: string): void {
     const previous = this.pipelines().find((p) => p.id === id)?.status ?? 'stopped';
-    // Optimistic flip first so the UI feels instant; rollback on failure.
     this.pipelines.update((list) =>
       list.map((p) => (p.id === id ? { ...p, status: 'running' } : p)),
     );
     this.pipelineService.start(id).subscribe({
       next: () => {
-        this.toastr.success(this.translate.instant('TOAST.PIPELINE_STARTED'), this.translate.instant('TOAST.SUCCESS'));
-        this.refreshHealthForRunning(this.pipelines());
+        this.toastr.success(
+          this.translate.instant('TOAST.PIPELINE_STARTED'),
+          this.translate.instant('TOAST.SUCCESS'),
+        );
+        this.loadPipelines();
       },
       error: (err) => {
         this.pipelines.update((list) =>
           list.map((p) => (p.id === id ? { ...p, status: previous } : p)),
         );
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_FAIL'), this.translate.instant('TOAST.ERROR'));
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        );
       },
     });
   }
@@ -438,13 +963,20 @@ export class PipelineListComponent implements OnInit {
     );
     this.pipelineService.stop(id).subscribe({
       next: () => {
-        this.toastr.success(this.translate.instant('TOAST.PIPELINE_STOPPED'), this.translate.instant('TOAST.SUCCESS'));
+        this.toastr.success(
+          this.translate.instant('TOAST.PIPELINE_STOPPED'),
+          this.translate.instant('TOAST.SUCCESS'),
+        );
+        this.loadPipelines();
       },
       error: (err) => {
         this.pipelines.update((list) =>
           list.map((p) => (p.id === id ? { ...p, status: previous } : p)),
         );
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_FAIL'), this.translate.instant('TOAST.ERROR'));
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        );
       },
     });
   }
@@ -469,10 +1001,17 @@ export class PipelineListComponent implements OnInit {
         if (!confirmed) return;
         this.pipelineService.delete(pipeline.id).subscribe({
           next: () => {
-            this.toastr.success(this.translate.instant('TOAST.PIPELINE_DELETED'), this.translate.instant('TOAST.SUCCESS'));
+            this.toastr.success(
+              this.translate.instant('TOAST.PIPELINE_DELETED'),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
             this.loadPipelines();
           },
-          error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.PIPELINE_DELETE_FAIL'), this.translate.instant('TOAST.ERROR')),
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.PIPELINE_DELETE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
         });
       });
   }

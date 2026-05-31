@@ -353,10 +353,40 @@ class PipelineResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class PipelineListSummary(BaseModel):
+    """Status counts for the current list filters (excludes status filter and pagination)."""
+
+    running: int = 0
+    stopped: int = 0
+    error: int = 0
+    total: int = 0
+
+
 class PipelineListResponse(BaseModel):
     """Paginated pipeline list — items + total count for frontend pagination."""
     items: list[PipelineResponse]
     total: int
+    summary: PipelineListSummary = Field(default_factory=PipelineListSummary)
+
+
+class PipelineBulkIdsRequest(BaseModel):
+    """Up to 100 pipeline IDs for bulk admin actions."""
+
+    pipeline_ids: list[UUID] = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+        description="Pipeline UUIDs (tenant-scoped)",
+    )
+
+
+class PipelineBulkActionResponse(BaseModel):
+    ok: int = Field(description="Successful operations")
+    failed: int = Field(description="Failed operations")
+    errors: list[str] = Field(
+        default_factory=list,
+        description="Per-id error messages (failed items only)",
+    )
 
 
 class PipelineHealthResponse(BaseModel):

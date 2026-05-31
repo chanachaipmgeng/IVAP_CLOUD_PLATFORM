@@ -94,6 +94,40 @@ Live test: CameraPreviewDialog → worker camera_preview session (separate from 
 Pipeline start: vision_service enqueues camera_stream_url once — restart after camera URL change
 ```
 
+## Pipeline list UX (`/app/pipelines`)
+
+```
+Cameras chip → /app/pipelines?camera_id=
+  → banner (ping, add pipeline, clear filter)
+  → list filtered server-side (GET /pipelines?camera_id=)
+
+List features (PipelineListComponent):
+  summary stat chips (click filter) | table/grid | bulk select + select-all-matching (500 cap)
+  POST bulk-* (100/chunk) | duplicate → edit dialog | export CSV (500 cap)
+  crop_free → PipelineDialog focusRoi | mat-menu ⋮ actions
+
+ROI backdrop chain (PipelineDialogComponent step 3):
+  1. cameras.preview_image_url (auto)
+  2. worker preview WS frame (captureCameraFrame)
+  3. browser getUserMedia (protocol=browser)
+  4. grid + hint if none
+
+API (pipelines.py):
+  GET  /pipelines              → { items, total, summary }
+  POST /pipelines/bulk-{start|stop|delete}  → { ok, failed, errors[] }
+  POST /pipelines/{id}/duplicate            → new stopped row (201)
+  GET  /pipelines/health/batch?ids=         → batch worker heartbeat
+
+Frontend helpers:
+  pipeline-config-ui.ts | pipeline-grid-live-thumb.component.ts
+  PipelineService.listPaged | bulkStart/Stop/Delete | duplicate
+  ExportService.exportToCsv
+
+Tests: backend/tests/test_pipelines.py, test_pipelines_bulk.py
+Docs (TH): docs/ไปป์ไลน์-UX-และ-ROI.md
+Rules: .cursor/rules/angular-frontend.mdc § Pipelines page
+```
+
 ## Related skills in this repo
 
 - `.cursor/skills/enterprise-platform/` — flags, adapters, migrations, versioning

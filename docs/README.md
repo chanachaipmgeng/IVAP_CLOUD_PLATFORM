@@ -25,6 +25,7 @@
 |--------|------------------|
 | [อ้างอิง-API-และ-WebSocket.md](./อ้างอิง-API-และ-WebSocket.md) | รายการ endpoint REST + WS ทุกกลุ่ม (รวม **`GET /events`** + `summary` / ฟิลด์ enriched, **`POST /events/bulk-*`**, **`POST /ai-studio/train/{id}/resume`**, **`GET /cameras/.../recordings`**) |
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | พรีวิว worker, snapshot บนการ์ด, ping RTSP DESCRIBE, **`is_active`** + auto-stop pipeline, MediaMTX / RTSP / HLS; **`protocol=browser`** |
+| [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | หน้า **`/app/pipelines`** — stat summary, table/grid, bulk/duplicate/export CSV, ROI canvas, deep-link `?camera_id=` |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, โฟลเดอร์ Angular, nginx — **Playback**, **Events** (การ์ด/ตาราง + สรุปสถานะ), **AI Studio Training** (การ์ด + ตัวกรอง) |
 | [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตารางหลัก, migrations **001 → 023** (Alembic head **`023_cameras_preview_image`**), snapshot thumbnail, `training_jobs` snapshots |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, worker settings, คีย์ Redis, พอร์ต, volumes — รวม **feature flags ใหม่** (Triton/Kafka/ClickHouse/MediaMTX/HW decode) และ Kafka topics |

@@ -104,7 +104,7 @@ loadData(): void {
 - **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
 - **`superadmin-platform.service`** -- **`listPlatformUsers()`** → **`GET /superadmin/users`**; `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
 - **`setting.service`** — **`get()`**, **`testNotification()`** → **`POST /settings/test-notification`**
-- Others: auth, token, user, company, ai-model, location, pipeline, setting, **event** (`list` / `listFaces` with optional **`q`**; video wall)
+- Others: auth, token, user, company, ai-model, location, **`pipeline.service`** (`listPaged` + **`summary`**; `start`/`stop`; **`duplicate(id)`** → `POST .../duplicate`; **`bulkStart|bulkStop|bulkDelete`** → `POST .../bulk-*`; **`getHealthBatch`**), setting, **event** (`list` / `listFaces` with optional **`q`**; video wall); **`export.service`** — **`exportToCsv`** + Excel/PDF (analytics)
 
 ## Real-time Alerts (Tenant Layout)
 
@@ -169,6 +169,37 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 - **`CameraPreviewDialogComponent`** — full-screen live preview (RTSP worker / browser ingest); เปิดจาก list play หรือ E-Map
 - **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
 - **`InlineBrowserWebcamPushComponent`** — `input()` **`chromeless`** (video wall / preview dialog); **`captureFrame()`** คืน JPEG blob
+
+## Pipelines page (`/app/pipelines`)
+
+**Journey จากกล้อง:** `/app/cameras` chip **ไปป์ไลน์** → `?camera_id=` (กรอง + แบนเนอร์) — **ROI อยู่ที่นี่เท่านั้น** ไม่ใช่หน้ากล้อง. Legacy deep-link: `?camera_id=&openRoi=1` เปิด dialog step 3.
+
+### `PipelineListComponent`
+
+| ด้าน | รายละเอียด |
+|------|-------------|
+| **List API** | `GET /pipelines` — `items`, `total`, **`summary`** `{ running, stopped, error, total }` (นับทั้ง tenant ตาม filter ยกเว้น status); query `camera_id`, `status`, `q`, `sort_by`, `sort_dir`, paginate |
+| **Views** | Table / grid (`localStorage` **`pipeline_view_mode`**); skeleton แยก table vs grid |
+| **Stat chips** | คลิกกรอง running/stopped/error; คลิกซ้ำ → All; ring highlight เมื่อ active |
+| **Camera banner** | `?camera_id=` — ชื่อกล้อง, protocol, **ping** (`PingIndicatorComponent`), ลิงก์กล้อง, เพิ่ม pipeline, ล้าง filter |
+| **Filters / empty** | Search + status toggle; **`app-empty-state`** สำหรับ no data / no match / no pipeline for camera |
+| **Table** | `app-data-table-toolbar` (`tableId=pipelines`); คอลัมน์ ROI/schedule/FPS chips; stream URL truncate + copy; แถว running คลิก → Live; **`mat-menu` ⋮** (ROI, filter camera, duplicate, delete) |
+| **Grid** | Snapshot จาก `cameras.preview_image_url`; **`PipelineGridLiveThumbComponent`** (WS JPEG, สูงสุด **4** running/หน้า); sort dropdown + asc/desc |
+| **Bulk** | Checkbox + แถบ Start/Stop/Delete; **เลือกทั้งหมดตามตัวกรอง** (สูงสุด **500** id); API **`POST /pipelines/bulk-{start\|stop\|delete}`** (chunk **100** id/request); **`ConfirmDialogComponent`** ก่อน bulk delete |
+| **Duplicate** | เมนู ⋮ → **`POST /pipelines/{id}/duplicate`** → เปิด **`PipelineDialogComponent`** แก้ไขทันที |
+| **Export** | ปุ่ม toolbar → **`ExportService.exportToCsv`** (แถวตาม filter, สูงสุด 500) |
+| **WS** | `connectEvents` + `connectPipelineStatus`; worker health badge + **`GET /pipelines/health/batch`** |
+
+Helpers: **`pipeline-config-ui.ts`** (`pipelineRoiKind`, `pipelineHasSchedule`, `pipelineFpsLabel`).
+
+### `PipelineDialogComponent` (ROI / stepper)
+
+- Stepper 3 ขั้น; step 1 แถบกล้อง (protocol, มี snapshot, เปิดใช้งาน) + ปุ่มเปิด **`CameraDialogComponent`** จับ snapshot
+- **ROI canvas ร่วม** rect + polygon; auto-load **`preview_image_url`**; capture worker preview / **browser getUserMedia**
+- Rect: drag วาด/ย้าย/resize; polygon: คลิกเพิ่มจุด + **ลาก vertex**
+- ปุ่ม **`crop_free`** บน list → `{ pipeline, focusRoi: true }`
+
+**ห้าม** `window.confirm` — ใช้ **`ConfirmDialogComponent`** เท่านั้น.
 
 ## Design System
 

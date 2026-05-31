@@ -20,6 +20,12 @@ async def test_list_pipelines_empty(client: AsyncClient, company_admin_user: Use
     body = response.json()
     assert isinstance(body, dict) and body.get("items") == []
     assert body.get("total") == 0
+    assert body.get("summary") == {
+        "running": 0,
+        "stopped": 0,
+        "error": 0,
+        "total": 0,
+    }
 
 
 @pytest.mark.asyncio
@@ -472,7 +478,18 @@ async def test_list_pipelines_status_filter_and_sort(
 
     r_all = await client.get("/api/v1/pipelines", headers=headers)
     assert r_all.status_code == 200
-    assert r_all.json()["total"] == 3
+    body_all = r_all.json()
+    assert body_all["total"] == 3
+    assert body_all["summary"] == {
+        "running": 1,
+        "stopped": 1,
+        "error": 1,
+        "total": 3,
+    }
+
+    r_run_summary = await client.get("/api/v1/pipelines?status=running", headers=headers)
+    assert r_run_summary.json()["summary"]["total"] == 3
+    assert r_run_summary.json()["total"] == 1
 
     r_sort = await client.get(
         "/api/v1/pipelines?sort_by=camera_name&sort_dir=asc",
@@ -489,5 +506,7 @@ async def test_list_pipelines_status_filter_and_sort(
     assert r_cam.status_code == 200
     body_cam = r_cam.json()
     assert body_cam["total"] == 1
+    assert body_cam["summary"]["total"] == 1
+    assert body_cam["summary"]["stopped"] == 1
     assert body_cam["items"][0]["id"] == str(pipe_stopped.id)
     assert body_cam["items"][0]["camera_id"] == str(cam_alpha.id)
