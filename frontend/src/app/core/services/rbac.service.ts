@@ -94,6 +94,10 @@ export class RbacService {
     if (fromApi?.length) {
       return permissionGranted(fromApi, permission);
     }
+    const fromJwt = this.token.getPermissions();
+    if (fromJwt.length) {
+      return permissionGranted(fromJwt, permission);
+    }
     const role = this.token.getRole() ?? '';
     const legacy = LEGACY_ROLE_PERMISSIONS[role] ?? [];
     return permissionGranted(legacy, permission);

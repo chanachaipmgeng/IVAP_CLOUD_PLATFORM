@@ -39,7 +39,7 @@
 |---------|------|-------------|
 | `retention_policy` | `JSONB` NULL | `{ "events_days": 30, "clips_days": 30, "snapshots_days": 30, "recordings_days": 30 }` |
 
-**พฤติกรรม:** ถ้า `retention_policy` เป็น NULL → worker ใช้ `DATA_RETENTION_DAYS` (env global). ถ้ามีค่า → cleanup แยกตาม `company_id`.
+**พฤติกรรม:** ถ้า `retention_policy` เป็น NULL → worker ใช้ `DATA_RETENTION_DAYS` (env global). ถ้ามีค่า → cleanup แยกตาม `company_id`. Worker (`retention_policy.py`) ลบ event/recordings ตาม `events_days` / `recordings_days`, **strip media** ตาม `snapshots_days` / `clips_days` (รวม `_thumb.jpg`), และ **orphan sweep** ไฟล์ใน `SNAPSHOTS_DIR` / `CLIPS_DIR` ที่ไม่ถูกอ้างอิงใน DB
 
 **Enforcement (API):**
 
@@ -217,11 +217,11 @@ Frontend: **Settings → Enterprise** แสดง roles/permissions ของ t
 |--------|---------------|------|
 | `pipelines` | `pipelines:write` | `CurrentUser` (list/get) |
 | `settings` | `settings:write` | — |
-| `events` (bulk/handle/send-to-dataset) | `events:write` | feedback ยังเปิด `user` |
+| `events` (bulk/handle/send-to-dataset) | `events:write` | feedback → `events:read` |
 | `users` | `users:write` | `users:read` |
 | `locations` | `cameras:write` | `CurrentUser` |
 | `api-keys` | `settings:write` | — |
-| `enterprise` (export, SSO, rbac/roles) | `settings:write` | saved-views ยังใช้ role |
+| `enterprise` (export, SSO, rbac/roles) | `settings:write` | saved-views → `events:read` |
 
 ### Phase 8 — AI Studio / models + frontend RBAC
 

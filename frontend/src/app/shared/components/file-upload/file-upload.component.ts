@@ -15,7 +15,7 @@ import { TranslateModule } from '@ngx-translate/core';
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule],
   template: `
     <div
-      class="file-drop-zone border-2 border-dashed border-gray-600 rounded-xl p-8 text-center transition-colors"
+      class="file-drop-zone border-2 border-dashed border-border rounded-xl p-8 text-center transition-colors"
       [class.is-drag-over]="isDragging()"
       (dragover)="onDragOver($event)"
       (dragleave)="onDragLeave($event)"
@@ -30,21 +30,21 @@ import { TranslateModule } from '@ngx-translate/core';
         (change)="onFileSelected($event)" />
 
       @if (files().length === 0) {
-        <mat-icon class="!text-4xl text-gray-500 mb-2">cloud_upload</mat-icon>
-        <p class="text-gray-400 mb-1">{{ 'COMMON.DRAG_DROP_OR' | translate }}</p>
+        <mat-icon class="!text-4xl text-muted mb-2">cloud_upload</mat-icon>
+        <p class="text-secondary mb-1">{{ 'COMMON.DRAG_DROP_OR' | translate }}</p>
         <button mat-stroked-button color="primary" (click)="fileInput.click()">{{ 'COMMON.SELECT_FILE' | translate }}</button>
         @if (hint) {
-          <p class="text-xs text-gray-500 mt-2">{{ hint }}</p>
+          <p class="text-xs text-muted mt-2">{{ hint }}</p>
         }
       } @else {
         <div class="space-y-2 text-left">
           @for (f of files(); track f.name) {
-            <div class="flex items-center gap-2 bg-gray-800/40 rounded-lg px-3 py-2">
-              <mat-icon class="text-cyan-400 !text-lg">insert_drive_file</mat-icon>
-              <span class="flex-1 text-sm text-gray-300 truncate">{{ f.name }}</span>
-              <span class="text-xs text-gray-500">{{ formatSize(f.size) }}</span>
+            <div class="flex items-center gap-2 bg-surface-muted rounded-lg px-3 py-2">
+              <mat-icon class="text-cyan !text-lg">insert_drive_file</mat-icon>
+              <span class="flex-1 text-sm text-secondary truncate">{{ f.name }}</span>
+              <span class="text-xs text-muted">{{ formatSize(f.size) }}</span>
               <button mat-icon-button (click)="removeFile(f)">
-                <mat-icon class="!text-base text-gray-400">close</mat-icon>
+                <mat-icon class="!text-base text-secondary">close</mat-icon>
               </button>
             </div>
           }

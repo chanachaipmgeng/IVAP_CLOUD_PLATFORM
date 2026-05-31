@@ -181,69 +181,8 @@
     @apply !rounded-xl !p-4;
   }
 
-  /* ─── Badges / Status ────────────────────────────────────────────────── */
 
-  .badge-status {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-    letter-spacing: 0.02em;
-  }
 
-  .badge-status-success {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-    letter-spacing: 0.02em;
-    background: rgba(16, 185, 129, 0.15);
-    color: var(--accent-green);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-  }
-
-  .badge-status-error {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-    letter-spacing: 0.02em;
-    background: rgba(239, 68, 68, 0.15);
-    color: var(--accent-red);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-  }
-
-  .badge-status-warning {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-    letter-spacing: 0.02em;
-    background: rgba(245, 158, 11, 0.15);
-    color: var(--accent-orange);
-    border: 1px solid rgba(245, 158, 11, 0.3);
-  }
-
-  .badge-status-info {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-    letter-spacing: 0.02em;
-    background: rgba(6, 182, 212, 0.15);
-    color: var(--accent-cyan);
-    border: 1px solid rgba(6, 182, 212, 0.3);
-  }
-
-  .badge-status-neutral {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-    letter-spacing: 0.02em;
-    background: var(--surface-muted);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-color);
-  }
-
-  .badge-status-purple {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-    letter-spacing: 0.02em;
-    background: rgba(139, 92, 246, 0.15);
-    color: var(--accent-purple);
-    border: 1px solid rgba(139, 92, 246, 0.3);
-  }
-
-  /* Status dot indicator */
-  .status-dot {
-    @apply w-2 h-2 rounded-full shrink-0;
-  }
-  .status-dot-online  { background: var(--accent-green); box-shadow: 0 0 6px rgba(16, 185, 129, 0.5); }
-  .status-dot-offline { background: var(--accent-red); }
-  .status-dot-warning { background: var(--accent-orange); animation: pulse-glow 2s ease-in-out infinite; }
-  .status-dot-idle    { background: var(--text-muted); }
 
   /* ─── Page Layout ────────────────────────────────────────────────────── */
 

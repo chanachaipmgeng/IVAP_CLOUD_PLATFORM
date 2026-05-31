@@ -59,6 +59,14 @@ export class TokenService {
     return this.decodeToken()?.role ?? null;
   }
 
+  getAssignedRoleCode(): string | null {
+    return this.decodeToken()?.assigned_role_code ?? null;
+  }
+
+  getPermissions(): string[] {
+    return this.decodeToken()?.permissions ?? [];
+  }
+
   getCompanyId(): string | null {
     return this.decodeToken()?.company_id ?? null;
   }

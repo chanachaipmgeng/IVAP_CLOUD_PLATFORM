@@ -1377,7 +1377,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         ctx.lineWidth = 2;
         ctx.strokeRect(px, py, pw, ph);
         const hs = 5;
-        ctx.fillStyle = '#06b6d4';
+        ctx.fillStyle = this.themeCssVar('--accent-cyan', '#06b6d4');
         for (const [hx, hy] of [
           [px, py],
           [px + pw, py],
@@ -1412,7 +1412,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         ctx.beginPath();
         ctx.arc(px, py, 5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#06b6d4';
+        ctx.strokeStyle = this.themeCssVar('--accent-cyan', '#06b6d4');
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.fillStyle = this.themeCssVar('--btn-on-accent-fg', '#0a0e17');

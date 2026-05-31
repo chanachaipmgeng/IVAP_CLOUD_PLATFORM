@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 
 from app.core.dependencies import (
+    CurrentUser,
     DBSession,
     RedisClient,
     require_permission,
@@ -13,7 +14,7 @@ from app.core.dependencies import (
     resolve_tenant_company_id,
 )
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
-from app.models.governance import SsoProvider
+from app.models.governance import SavedView, SsoProvider
 from app.models.user import User
 from app.schemas.enterprise_governance_schema import (
     DataExportJobCreate,
@@ -30,12 +31,46 @@ from app.schemas.enterprise_governance_schema import (
     UserRoleAssignmentResponse,
     UserRoleAssignmentUpdate,
     WorkerNodeResponse,
+    NotificationDeliveryResponse,
 )
-from app.services import data_export_service, rbac_service, saved_view_service, worker_node_service
+from app.services import data_export_service, rbac_service, saved_view_service, worker_node_service, notification_delivery_service
 from app.services.redis_service import RedisService
 from app.tasks.export_worker import EXPORT_WORKER_ENABLED
 
 router = APIRouter(prefix="/enterprise", tags=["Enterprise"])
+
+SAVED_VIEW_PAGE_KEYS = frozenset({"events", "pipelines", "cameras"})
+SAVED_VIEW_READ_PERM: dict[str, str] = {
+    "events": "events:read",
+    "pipelines": "pipelines:read",
+    "cameras": "cameras:read",
+}
+SAVED_VIEW_WRITE_PERM: dict[str, str] = {
+    "events": "events:write",
+    "pipelines": "pipelines:write",
+    "cameras": "cameras:write",
+}
+
+
+def _validate_saved_view_page_key(page_key: str) -> str:
+    key = page_key.strip()
+    if key not in SAVED_VIEW_PAGE_KEYS:
+        raise BadRequestException(detail=f"Unsupported page_key: {page_key}")
+    return key
+
+
+async def _require_saved_view_read(db: DBSession, user: User, page_key: str) -> None:
+    key = _validate_saved_view_page_key(page_key)
+    perm = SAVED_VIEW_READ_PERM[key]
+    if not await rbac_service.user_has_permission(db, user, perm):
+        raise ForbiddenException(detail="Insufficient permission for saved views on this page")
+
+
+async def _require_saved_view_shared_write(db: DBSession, user: User, page_key: str) -> None:
+    key = _validate_saved_view_page_key(page_key)
+    perm = SAVED_VIEW_WRITE_PERM[key]
+    if not await rbac_service.user_has_permission(db, user, perm):
+        raise ForbiddenException(detail=f"Shared saved views require {perm} permission")
 
 
 def _tenant_id(user: User, company_id: UUID | None) -> UUID:
@@ -208,10 +243,11 @@ async def assign_user_tenant_role(
 @router.get("/saved-views", response_model=list[SavedViewResponse])
 async def list_saved_views(
     db: DBSession,
-    current_user: User = Depends(require_permission("events:read")),
+    current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
-    page_key: str | None = Query(default=None),
+    page_key: str = Query(..., min_length=1, max_length=64),
 ):
+    await _require_saved_view_read(db, current_user, page_key)
     cid = _tenant_id(current_user, company_id)
     rows = await saved_view_service.list_saved_views(
         db, cid, current_user.id, page_key=page_key
@@ -223,16 +259,14 @@ async def list_saved_views(
 async def create_saved_view(
     data: SavedViewCreate,
     db: DBSession,
-    current_user: User = Depends(require_permission("events:read")),
+    current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
 ):
+    page_key = _validate_saved_view_page_key(data.page_key)
+    await _require_saved_view_read(db, current_user, page_key)
     cid = _tenant_id(current_user, company_id)
-    if data.is_shared and not await rbac_service.user_has_permission(
-        db, current_user, "events:write"
-    ):
-        raise ForbiddenException(
-            detail="Shared saved views require events:write permission"
-        )
+    if data.is_shared:
+        await _require_saved_view_shared_write(db, current_user, page_key)
     return await saved_view_service.create_saved_view(
         db,
         company_id=cid,
@@ -248,10 +282,20 @@ async def create_saved_view(
 async def delete_saved_view(
     view_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_permission("events:read")),
+    current_user: CurrentUser,
     company_id: UUID | None = Query(default=None),
 ):
     cid = _tenant_id(current_user, company_id)
+    result = await db.execute(
+        select(SavedView).where(
+            SavedView.id == view_id,
+            SavedView.company_id == cid,
+        )
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        raise NotFoundException(detail="Saved view not found")
+    await _require_saved_view_read(db, current_user, row.page_key)
     await saved_view_service.delete_saved_view(db, view_id, cid, current_user.id)
 
 
@@ -344,3 +388,15 @@ async def create_sso_provider(
     db.add(row)
     await db.flush()
     return row
+
+
+@router.get("/notification-deliveries", response_model=list[NotificationDeliveryResponse])
+async def list_all_notification_deliveries(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:read")),
+    company_id: UUID | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+):
+    """Phase 5: Global view of notification delivery logs for the tenant."""
+    cid = _tenant_id(current_user, company_id)
+    return await notification_delivery_service.list_all_deliveries(db, cid, limit=limit)

@@ -10,7 +10,7 @@ import { TranslateModule } from '@ngx-translate/core';
     <div class="flex flex-col items-center justify-center py-16 gap-4">
       <mat-spinner [diameter]="diameter" [color]="'primary'"></mat-spinner>
       @if (message) {
-        <p class="text-sm text-gray-400">{{ message | translate }}</p>
+        <p class="text-sm text-secondary">{{ message | translate }}</p>
       }
     </div>
   `,

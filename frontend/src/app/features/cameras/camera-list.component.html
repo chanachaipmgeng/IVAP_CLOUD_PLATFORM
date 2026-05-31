@@ -99,6 +99,12 @@
     </p>
   </div>
 
+  <app-saved-views-bar
+    pageKey="cameras"
+    [filters]="savedViewFilters()"
+    (filtersApply)="applySavedViewFilters($event)"
+  />
+
   @if (loading()) {
     @if (viewMode() === 'grid') {
       <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" />

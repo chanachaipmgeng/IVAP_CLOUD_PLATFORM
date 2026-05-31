@@ -1,7 +1,7 @@
 /**
  * Dataset detail — health stats, versions, training context, gallery, auto-label.
  */
-import { DatePipe, SlicePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -64,7 +64,6 @@ export type GalleryFilter = 'all' | 'labeled' | 'unlabeled';
     RouterLink,
     FormsModule,
     DatePipe,
-    SlicePipe,
     TranslateModule,
     NgxEchartsDirective,
     MatButtonModule,
@@ -178,9 +177,9 @@ export class DatasetDetailComponent {
           radius: ['42%', '68%'],
           center: ['50%', '45%'],
           data: [
-            { name: 'train', value: s.train_count, itemStyle: { color: '#06b6d4' } },
-            { name: 'val', value: s.val_count, itemStyle: { color: '#8b5cf6' } },
-            { name: 'test', value: s.test_count, itemStyle: { color: '#10b981' } },
+            { name: 'train', value: s.train_count, itemStyle: { color: this.chartTheme.seriesCyan } },
+            { name: 'val', value: s.val_count, itemStyle: { color: this.chartTheme.textMuted } },
+            { name: 'test', value: s.test_count, itemStyle: { color: this.chartTheme.accentGreen } },
           ].filter((d) => d.value > 0),
           label: { color: theme.axisLabel, fontSize: 11 },
         },

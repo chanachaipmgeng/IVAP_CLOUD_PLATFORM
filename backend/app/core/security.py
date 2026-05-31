@@ -29,6 +29,8 @@ def create_access_token(
     company_id: UUID | None,
     role: str,
     expires_delta: timedelta | None = None,
+    assigned_role_code: str | None = None,
+    permissions: list[str] | None = None,
 ) -> str:
     settings = get_settings()
     expire = datetime.now(timezone.utc) + (
@@ -41,6 +43,10 @@ def create_access_token(
         "role": role,
         "exp": expire,
     }
+    if assigned_role_code:
+        payload["assigned_role_code"] = assigned_role_code
+    if permissions is not None:
+        payload["permissions"] = sorted(permissions)
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 

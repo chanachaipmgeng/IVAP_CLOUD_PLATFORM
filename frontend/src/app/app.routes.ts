@@ -163,6 +163,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'cameras/health',
+        loadComponent: () =>
+          import('./features/cameras/camera-health.component').then(
+            (m) => m.CameraHealthComponent
+          ),
+      },
+      {
         path: 'cameras',
         loadComponent: () =>
           import('./features/cameras/camera-list.component').then(
@@ -244,6 +251,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/face-monitor/face-monitor.component').then(
             (m) => m.FaceMonitorComponent
+          ),
+      },
+      {
+        path: 'ai-studio/drift-alerts',
+        canActivate: [aiStudioFeatureGuard],
+        loadComponent: () =>
+          import('./features/ai-studio/drift-alerts/drift-alerts.component').then(
+            (m) => m.DriftAlertsComponent
           ),
       },
       {
