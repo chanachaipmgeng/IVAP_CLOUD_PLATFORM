@@ -195,7 +195,7 @@ async def get_user_permissions(db: AsyncSession, user: User) -> frozenset[str]:
     for code in codes:
         perms.update(DEFAULT_PERMISSIONS.get(code, ()))
         perms.update(ROLE_TO_PERMISSIONS.get(code, ()))
-    if not perms and user.company_id:
+    if user.company_id and codes:
         role_ids = await db.execute(
             select(Role.id).where(
                 Role.company_id == user.company_id,
@@ -290,3 +290,242 @@ async def build_rbac_me_payload(db: AsyncSession, user: User) -> dict:
         "permissions": perms,
         "rbac_strict": rbac_auth_enabled(),
     }
+
+
+RESERVED_ROLE_CODES = frozenset(
+    {UserRole.SUPERADMIN.value, UserRole.COMPANY_ADMIN.value, UserRole.USER.value}
+)
+
+KNOWN_PERMISSIONS: tuple[str, ...] = tuple(
+    sorted({p for perms in DEFAULT_PERMISSIONS.values() for p in perms if p != "*"})
+)
+
+
+def list_known_permissions() -> list[str]:
+    return list(KNOWN_PERMISSIONS)
+
+
+def _normalize_role_code(code: str) -> str:
+    return code.strip().lower().replace(" ", "_")
+
+
+def _validate_permission_list(permissions: list[str]) -> list[str]:
+    cleaned = sorted({p.strip() for p in permissions if p and p.strip()})
+    if not cleaned:
+        raise ValueError("At least one permission is required")
+    unknown = [p for p in cleaned if p not in KNOWN_PERMISSIONS]
+    if unknown:
+        raise ValueError(f"Unknown permissions: {', '.join(unknown)}")
+    return cleaned
+
+
+async def _get_tenant_role(
+    db: AsyncSession, company_id: UUID, role_id: UUID
+) -> Role | None:
+    result = await db.execute(
+        select(Role).where(Role.id == role_id, Role.company_id == company_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def _set_role_permissions(
+    db: AsyncSession, role_id: UUID, permissions: list[str]
+) -> None:
+    await db.execute(delete(RolePermission).where(RolePermission.role_id == role_id))
+    for perm in permissions:
+        db.add(RolePermission(id=uuid4(), role_id=role_id, permission=perm))
+    await db.flush()
+
+
+async def create_custom_role(
+    db: AsyncSession,
+    company_id: UUID,
+    *,
+    code: str,
+    name: str,
+    permissions: list[str],
+    description: str | None = None,
+) -> tuple[Role, list[str]]:
+    await ensure_system_roles(db, company_id)
+    norm_code = _normalize_role_code(code)
+    if norm_code in RESERVED_ROLE_CODES:
+        raise ValueError("Role code is reserved for system roles")
+    if not norm_code or len(norm_code) < 2:
+        raise ValueError("Role code must be at least 2 characters")
+    perms = _validate_permission_list(permissions)
+    existing = await _role_for_code(db, company_id, norm_code)
+    if existing is not None:
+        raise ValueError("Role code already exists for this tenant")
+    role = Role(
+        id=uuid4(),
+        company_id=company_id,
+        code=norm_code,
+        name=name.strip(),
+        description=(description or "").strip() or None,
+        is_system=False,
+    )
+    db.add(role)
+    await db.flush()
+    await _set_role_permissions(db, role.id, perms)
+    return role, perms
+
+
+async def update_custom_role(
+    db: AsyncSession,
+    company_id: UUID,
+    role_id: UUID,
+    *,
+    name: str | None = None,
+    description: str | None = None,
+    permissions: list[str] | None = None,
+) -> tuple[Role, list[str]]:
+    role = await _get_tenant_role(db, company_id, role_id)
+    if role is None:
+        raise LookupError("Role not found")
+    if role.is_system:
+        raise ValueError("System roles cannot be edited")
+    if name is not None:
+        role.name = name.strip()
+    if description is not None:
+        role.description = description.strip() or None
+    if permissions is not None:
+        perms = _validate_permission_list(permissions)
+        await _set_role_permissions(db, role.id, perms)
+    else:
+        rows = await db.execute(
+            select(RolePermission.permission)
+            .where(RolePermission.role_id == role.id)
+            .order_by(RolePermission.permission)
+        )
+        perms = [r[0] for r in rows.all()]
+    await db.flush()
+    return role, perms
+
+
+async def delete_custom_role(
+    db: AsyncSession,
+    company_id: UUID,
+    role_id: UUID,
+) -> None:
+    role = await _get_tenant_role(db, company_id, role_id)
+    if role is None:
+        raise LookupError("Role not found")
+    if role.is_system:
+        raise ValueError("System roles cannot be deleted")
+    assigned = await db.execute(
+        select(UserRoleAssignment.id).where(
+            UserRoleAssignment.role_id == role_id,
+            UserRoleAssignment.company_id == company_id,
+        ).limit(1)
+    )
+    if assigned.scalar_one_or_none() is not None:
+        raise ValueError("Role is assigned to users; reassign them first")
+    await db.execute(delete(RolePermission).where(RolePermission.role_id == role_id))
+    await db.delete(role)
+    await db.flush()
+
+
+async def assign_user_to_role_id(
+    db: AsyncSession,
+    user_id: UUID,
+    role_id: UUID,
+    company_id: UUID,
+) -> User:
+    from app.models.user import User as UserModel
+
+    user = (
+        await db.execute(select(UserModel).where(UserModel.id == user_id))
+    ).scalar_one_or_none()
+    if user is None or user.company_id != company_id:
+        raise LookupError("User not found")
+    role = await _get_tenant_role(db, company_id, role_id)
+    if role is None:
+        raise LookupError("Role not found")
+    await db.execute(
+        delete(UserRoleAssignment).where(
+            UserRoleAssignment.user_id == user_id,
+            UserRoleAssignment.company_id == company_id,
+        )
+    )
+    db.add(
+        UserRoleAssignment(
+            id=uuid4(),
+            user_id=user_id,
+            role_id=role.id,
+            company_id=company_id,
+        )
+    )
+    if role.code in (UserRole.COMPANY_ADMIN.value, UserRole.USER.value):
+        user.role = role.code
+    else:
+        user.role = UserRole.USER.value
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def get_user_assigned_role_id(
+    db: AsyncSession, user_id: UUID, company_id: UUID
+) -> UUID | None:
+    result = await db.execute(
+        select(UserRoleAssignment.role_id).where(
+            UserRoleAssignment.user_id == user_id,
+            UserRoleAssignment.company_id == company_id,
+        ).limit(1)
+    )
+    row = result.scalar_one_or_none()
+    return row
+
+
+def _fallback_role_name(code: str) -> str:
+    return code.replace("_", " ").title()
+
+
+async def bulk_assigned_role_display(
+    db: AsyncSession,
+    users: list[User],
+) -> dict[UUID, tuple[str, str]]:
+    """Map user id → (role_code, role_name) for list/detail API enrichment."""
+    if not users:
+        return {}
+
+    result: dict[UUID, tuple[str, str]] = {}
+    by_company: dict[UUID, list[User]] = {}
+
+    for user in users:
+        if user.company_id is None:
+            code = user.role or UserRole.SUPERADMIN.value
+            result[user.id] = (code, _fallback_role_name(code))
+            continue
+        by_company.setdefault(user.company_id, []).append(user)
+
+    for company_id, company_users in by_company.items():
+        user_ids = [u.id for u in company_users]
+        rows = await db.execute(
+            select(UserRoleAssignment.user_id, Role.code, Role.name)
+            .join(Role, Role.id == UserRoleAssignment.role_id)
+            .where(
+                UserRoleAssignment.company_id == company_id,
+                UserRoleAssignment.user_id.in_(user_ids),
+            )
+        )
+        assigned = {uid: (code, name) for uid, code, name in rows.all()}
+
+        missing = [u for u in company_users if u.id not in assigned]
+        if missing:
+            codes = {u.role for u in missing}
+            name_rows = await db.execute(
+                select(Role.code, Role.name).where(
+                    Role.company_id == company_id,
+                    Role.code.in_(tuple(codes)),
+                )
+            )
+            code_to_name = {code: name for code, name in name_rows.all()}
+            for user in missing:
+                code = user.role or UserRole.USER.value
+                name = code_to_name.get(code) or _fallback_role_name(code)
+                assigned[user.id] = (code, name)
+
+        result.update(assigned)
+
+    return result

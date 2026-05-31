@@ -229,17 +229,65 @@ export class UserManagementComponent implements OnInit {
   }
 
   exportExcel(): void {
-    const data = this.users().map((u) => ({ Name: u.full_name, Email: u.email, Role: u.role, Status: u.is_active ? 'Active' : 'Inactive' }));
+    const data = this.users().map((u) => ({
+      Name: u.full_name,
+      Email: u.email,
+      Role: this.roleLabel(u),
+      Status: u.is_active ? 'Active' : 'Inactive',
+    }));
     this.exportService.exportToExcel(data, 'users', 'Users');
   }
 
   exportPDF(): void {
     const columns = ['Name', 'Email', 'Role', 'Status'];
-    const rows = this.users().map((u) => [u.full_name, u.email, u.role, u.is_active ? 'Active' : 'Inactive']);
+    const rows = this.users().map((u) => [
+      u.full_name,
+      u.email,
+      this.roleLabel(u),
+      u.is_active ? 'Active' : 'Inactive',
+    ]);
     this.exportService.exportToPDF(columns, rows, 'users', 'User Report');
   }
 
   superadminManagingCompany(): boolean {
     return this.tokenService.getRole() === 'superadmin' && !!this.companyContextId();
+  }
+
+  roleLabel(user: UserResponse): string {
+    return user.assigned_role_name?.trim() || user.assigned_role_code?.trim() || user.role;
+  }
+
+  roleCode(user: UserResponse): string {
+    return user.assigned_role_code?.trim() || user.role;
+  }
+
+  roleChipStyle(user: UserResponse): { background: string; color: string; border: string } {
+    const code = this.roleCode(user);
+    if (code === 'company_admin') {
+      return {
+        background: 'rgba(139,92,246,0.1)',
+        color: 'var(--accent-purple)',
+        border: '1px solid rgba(139,92,246,0.2)',
+      };
+    }
+    if (code === 'superadmin') {
+      return {
+        background: 'rgba(251,191,36,0.08)',
+        color: '#fbbf24',
+        border: '1px solid rgba(251,191,36,0.2)',
+      };
+    }
+    if (code === 'user') {
+      return {
+        background: 'rgba(100,116,139,0.1)',
+        color: 'var(--text-muted)',
+        border: '1px solid rgba(100,116,139,0.2)',
+      };
+    }
+    return {
+      background: 'rgba(34,211,238,0.08)',
+      color: 'var(--accent-cyan)',
+      border: '1px solid rgba(34,211,238,0.25)',
+    };
   }
 }

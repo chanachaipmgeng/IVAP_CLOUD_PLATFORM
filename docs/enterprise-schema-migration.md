@@ -191,6 +191,7 @@ cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5
 | Permission guards pilot (`cameras:write`, `settings:write` on export create) | ✅ |
 | Permission guards rollout (pipelines, settings, events, users, locations, api-keys, enterprise admin) | ✅ |
 | Permission guards Phase 8 (ai-models, ai-studio, worker, drift) + frontend ``RbacService`` | ✅ |
+| Custom role CRUD + user role assignment UI | ✅ |
 
 ---
 
@@ -208,6 +209,20 @@ cd backend && pytest tests/test_enterprise_quotas.py tests/test_enterprise_p3_p5
 | `drift-alerts` ack/resolve | `pipelines:write` |
 
 Frontend: ``RbacService`` (``GET /enterprise/rbac/me``), ``companyAdminGuard`` + Settings/nav ใช้ permissions
+
+## Phase 9 — Custom role editing
+
+| Endpoint | สิทธิ์ |
+|----------|--------|
+| `GET /enterprise/rbac/permissions` | `settings:write` |
+| `POST /enterprise/rbac/roles` | `settings:write` |
+| `PUT /enterprise/rbac/roles/{id}` | `settings:write` (custom only) |
+| `DELETE /enterprise/rbac/roles/{id}` | `settings:write` (custom, unassigned) |
+| `GET/PUT /enterprise/rbac/users/{id}/assignment` | `users:read` / `users:write` |
+
+Frontend: **Settings → Enterprise** — สร้าง/แก้/ลบ custom role + User dialog เลือก tenant role
+
+User list API/UI แสดง ``assigned_role_code`` / ``assigned_role_name`` (ไม่ใช่ legacy ``user.role`` อย่างเดียว)
 
 ## Phase 6 — RBAC introspection & permission guards
 

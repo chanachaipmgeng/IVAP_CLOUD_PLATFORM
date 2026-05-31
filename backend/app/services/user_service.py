@@ -347,3 +347,29 @@ async def change_password(
     await current_user_cache.invalidate_cached_user(redis, user.id)
     return user
 
+
+async def enrich_user_response(db: AsyncSession, user: User):
+    from app.schemas.user_schema import UserResponse
+
+    role_map = await rbac_service.bulk_assigned_role_display(db, [user])
+    code, name = role_map.get(user.id, (user.role, user.role))
+    return UserResponse.from_user(
+        user,
+        assigned_role_code=code,
+        assigned_role_name=name,
+    )
+
+
+async def enrich_user_responses(db: AsyncSession, users: list[User]):
+    from app.schemas.user_schema import UserResponse
+
+    role_map = await rbac_service.bulk_assigned_role_display(db, users)
+    return [
+        UserResponse.from_user(
+            user,
+            assigned_role_code=role_map.get(user.id, (user.role, user.role))[0],
+            assigned_role_name=role_map.get(user.id, (user.role, user.role))[1],
+        )
+        for user in users
+    ]
+

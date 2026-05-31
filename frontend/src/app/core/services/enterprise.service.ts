@@ -11,6 +11,11 @@ import {
   SsoProviderResponse,
   RbacMeResponse,
   TenantRoleResponse,
+  PermissionCatalogResponse,
+  TenantRoleCreate,
+  TenantRoleUpdate,
+  UserRoleAssignmentUpdate,
+  UserRoleAssignmentResponse,
   WorkerNodeResponse,
 } from '../models/enterprise.model';
 import { buildCompanyParams } from '../utils/http-params';
@@ -70,5 +75,52 @@ export class EnterpriseService {
   listTenantRoles(companyId?: string): Observable<TenantRoleResponse[]> {
     const params = buildCompanyParams(companyId);
     return this.http.get<TenantRoleResponse[]>(`${this.baseUrl}/rbac/roles`, { params });
+  }
+
+  listRbacPermissions(): Observable<PermissionCatalogResponse> {
+    return this.http.get<PermissionCatalogResponse>(`${this.baseUrl}/rbac/permissions`);
+  }
+
+  createTenantRole(body: TenantRoleCreate, companyId?: string): Observable<TenantRoleResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<TenantRoleResponse>(`${this.baseUrl}/rbac/roles`, body, { params });
+  }
+
+  updateTenantRole(
+    roleId: string,
+    body: TenantRoleUpdate,
+    companyId?: string,
+  ): Observable<TenantRoleResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.put<TenantRoleResponse>(`${this.baseUrl}/rbac/roles/${roleId}`, body, { params });
+  }
+
+  deleteTenantRole(roleId: string, companyId?: string): Observable<void> {
+    const params = buildCompanyParams(companyId);
+    return this.http.delete<void>(`${this.baseUrl}/rbac/roles/${roleId}`, { params });
+  }
+
+  assignUserRole(
+    userId: string,
+    body: UserRoleAssignmentUpdate,
+    companyId?: string,
+  ): Observable<UserRoleAssignmentResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.put<UserRoleAssignmentResponse>(
+      `${this.baseUrl}/rbac/users/${userId}/assignment`,
+      body,
+      { params },
+    );
+  }
+
+  getUserRoleAssignment(
+    userId: string,
+    companyId?: string,
+  ): Observable<UserRoleAssignmentResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.get<UserRoleAssignmentResponse>(
+      `${this.baseUrl}/rbac/users/${userId}/assignment`,
+      { params },
+    );
   }
 }
