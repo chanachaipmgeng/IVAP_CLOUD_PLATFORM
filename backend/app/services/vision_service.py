@@ -98,6 +98,7 @@ async def list_pipelines(
     limit: int | None = None,
     q: str | None = None,
     status: str | None = None,
+    camera_id: UUID | None = None,
     sort_by: str | None = None,
     sort_dir: str | None = None,
 ) -> tuple[list[Pipeline], int]:
@@ -109,6 +110,8 @@ async def list_pipelines(
     from sqlalchemy import and_, desc, func as sa_func, or_
 
     conds = [Camera.company_id == company_id]
+    if camera_id is not None:
+        conds.append(Pipeline.camera_id == camera_id)
     if q:
         q_lower = q.lower()
         conds.append(

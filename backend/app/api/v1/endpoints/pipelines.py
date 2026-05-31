@@ -39,6 +39,10 @@ async def list_pipelines(
         default=None,
         description="Filter: running | stopped | error",
     ),
+    camera_id: UUID | None = Query(
+        default=None,
+        description="Filter pipelines bound to this camera",
+    ),
     sort_by: str | None = Query(
         default=None,
         description="created_at | camera_name | status | model_name | stream_url",
@@ -53,6 +57,7 @@ async def list_pipelines(
         limit=limit,
         q=q,
         status=status,
+        camera_id=camera_id,
         sort_by=sort_by,
         sort_dir=sort_dir,
     )

@@ -78,6 +78,9 @@ export class PipelineListComponent implements OnInit {
   /** Filter / search state */
   searchQuery = signal('');
   statusFilter = signal<'all' | 'running' | 'stopped' | 'error'>('all');
+  /** จาก query ``?camera_id=`` — กรองรายการ pipeline ตามกล้อง */
+  cameraFilterId = signal<string | null>(null);
+  cameraFilterName = signal<string | null>(null);
   private searchSubject = new Subject<string>();
   /** เมื่อ WS แจ้ง pipeline ที่ไม่อยู่ในหน้า paginate ปัจจุบัน — โหลดรายการใหม่แบบ debounce */
   private missedPipelineStatus$ = new Subject<void>();
@@ -106,6 +109,10 @@ export class PipelineListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const camId = this.route.snapshot.queryParamMap.get('camera_id')?.trim();
+    if (camId) {
+      this.cameraFilterId.set(camId);
+    }
     this.loadPipelines();
     this._subscribeRealtimeStatus();
     this.missedPipelineStatus$
@@ -133,6 +140,15 @@ export class PipelineListComponent implements OnInit {
     });
 
     this._subscribePipelineStatus();
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((q) => {
+      const id = q.get('camera_id')?.trim() || null;
+      if (id !== this.cameraFilterId()) {
+        this.cameraFilterId.set(id);
+        this.pageIndex.set(0);
+        this.loadPipelines();
+      }
+    });
   }
 
   onSearchInput(event: Event): void {
@@ -240,17 +256,24 @@ export class PipelineListComponent implements OnInit {
     const sortBy = this.sortActive() && this.sortDirection() ? this.sortActive() : undefined;
     const sortDir = this.sortDirection() || undefined;
     this.loading.set(true);
+    const cameraId = this.cameraFilterId() ?? undefined;
     this.pipelineService.listPaged({
       skip: this.pageIndex() * this.pageSize(),
       limit: this.pageSize(),
       q,
       status,
+      camera_id: cameraId,
       sort_by: sortBy,
       sort_dir: sortDir,
     }).subscribe({
       next: (data) => {
         this.pipelines.set(data.items);
         this.totalPipelines.set(data.total);
+        if (cameraId && data.items.length) {
+          this.cameraFilterName.set(data.items[0].camera_name ?? null);
+        } else if (!cameraId) {
+          this.cameraFilterName.set(null);
+        }
         this._openFromQueryParamsIfNeeded(data.items);
         this.refreshHealthForRunning(data.items);
         this.loading.set(false);
@@ -293,39 +316,61 @@ export class PipelineListComponent implements OnInit {
     });
   }
 
-  /** Deep-link from Cameras: ``/app/pipelines?camera_id=&openRoi=1`` or ``?newPipelineCamera=``. */
+  clearCameraFilter(): void {
+    this.cameraFilterId.set(null);
+    this.cameraFilterName.set(null);
+    this.pageIndex.set(0);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { camera_id: null, openRoi: null, newPipelineCamera: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.loadPipelines();
+  }
+
+  addPipelineForCamera(): void {
+    const camId = this.cameraFilterId();
+    if (!camId) return;
+    this.openDialog(undefined, { defaultCameraId: camId });
+  }
+
+  /** Deep-link: ``openRoi=1`` / ``newPipelineCamera`` / ``prefill_algorithm`` — ไม่ auto-dialog เมื่อมีแค่ ``camera_id`` */
   private _openFromQueryParamsIfNeeded(data: PipelineResponse[]): void {
     const q = this.route.snapshot.queryParamMap;
     const camId = q.get('camera_id')?.trim();
     const openRoi = q.get('openRoi') === '1' || q.get('openRoi') === 'true';
     const newCam = q.get('newPipelineCamera')?.trim();
-    // Phase 2.5 — "Apply to pipeline" deep-link from Algorithm Store
     const prefillAlgorithm = q.get('prefill_algorithm')?.trim();
-    if (!camId && !newCam && !prefillAlgorithm) return;
+    if (!openRoi && !newCam && !prefillAlgorithm) return;
 
-    const clearQs = () =>
+    const clearActionQs = () =>
       this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: {},
+        queryParams: {
+          openRoi: null,
+          newPipelineCamera: null,
+          prefill_algorithm: null,
+        },
+        queryParamsHandling: 'merge',
         replaceUrl: true,
       });
 
-    if (prefillAlgorithm && !camId && !newCam) {
-      clearQs();
+    if (prefillAlgorithm && !newCam) {
+      clearActionQs();
       this.openDialog(undefined, { prefillAlgorithmCode: prefillAlgorithm });
       return;
     }
 
-    if (camId) {
+    if (openRoi && camId) {
       const pl = data.find((p) => p.camera_id === camId);
+      clearActionQs();
       if (pl) {
-        clearQs();
-        this.openDialog(pl, { focusRoi: openRoi });
+        this.openDialog(pl, { focusRoi: true });
       } else {
-        clearQs();
         this.toastr.warning(
-          '\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35 pipeline \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e01\u0e25\u0e49\u0e2d\u0e07\u0e19\u0e35\u0e49 \u2014 \u0e2a\u0e23\u0e49\u0e32\u0e07 pipeline \u0e41\u0e25\u0e49\u0e27\u0e08\u0e36\u0e07\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 ROI \u0e44\u0e14\u0e49',
-          'ROI / Pipeline',
+          this.translate.instant('PIPELINES.NO_PIPELINE_FOR_CAMERA'),
+          this.translate.instant('PIPELINES.TITLE'),
         );
         this.openDialog(undefined, { defaultCameraId: camId });
       }
@@ -333,7 +378,7 @@ export class PipelineListComponent implements OnInit {
     }
 
     if (newCam) {
-      clearQs();
+      clearActionQs();
       this.openDialog(undefined, { defaultCameraId: newCam });
     }
   }
