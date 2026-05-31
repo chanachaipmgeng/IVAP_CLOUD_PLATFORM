@@ -38,11 +38,25 @@ class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     map_pos_y: Mapped[float | None] = mapped_column(Float, nullable=True)
     force_hls: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="false")
     preview_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_ping_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    connectivity_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="unknown", server_default="unknown"
+    )
+    last_ping_latency_ms: Mapped[int | None] = mapped_column(nullable=True)
+    external_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    tags: Mapped[dict | list | None] = mapped_column(JSONB, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="cameras")  # noqa: F821
     location: Mapped["Location | None"] = relationship(back_populates="cameras")  # noqa: F821
     pipelines: Mapped[list["Pipeline"]] = relationship(
         back_populates="camera", cascade="all, delete-orphan"
+    )
+    stream_credential: Mapped["StreamCredential | None"] = relationship(  # noqa: F821
+        back_populates="camera",
+        cascade="all, delete-orphan",
+        uselist=False,
     )
 
 
@@ -123,6 +137,13 @@ class AIModelVersion(UUIDPrimaryKeyMixin, Base):
 class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "pipelines"
 
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     camera_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("cameras.id", ondelete="CASCADE"),
@@ -142,9 +163,30 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
     ai_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    config_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[str] = mapped_column(
         String(20), default="stopped", nullable=False
+    )
+    last_error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_error_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_stopped_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    started_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    active_ai_model_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ai_model_versions.id", ondelete="SET NULL"),
+        nullable=True,
     )
 
     camera: Mapped["Camera"] = relationship(back_populates="pipelines")
@@ -158,6 +200,16 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     events: Mapped[list["Event"]] = relationship(  # noqa: F821
         back_populates="pipeline", cascade="all, delete-orphan"
     )
+
+    @property
+    def display_name(self) -> str | None:
+        if self.name and self.name.strip():
+            return self.name.strip()
+        cam = getattr(self, "camera", None)
+        mdl = getattr(self, "ai_model", None)
+        if cam is not None and mdl is not None:
+            return f"{cam.name} — {mdl.name}"
+        return None
 
     @property
     def model_type(self) -> str | None:

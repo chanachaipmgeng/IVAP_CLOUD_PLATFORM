@@ -54,4 +54,12 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 
 **ใช้ `unittest.mock.patch` + `AsyncMock`** สำหรับ feature-flagged services เพื่อทดสอบทั้ง enabled และ disabled path โดยไม่ต้องสตาร์ท Kafka/Triton/ClickHouse จริงในเทส
 
-ชุด pytest ปัจจุบันรวม **193** tests ใน `tests/test_*.py` (อัปเดตเมื่อรัน `pytest --collect-only`; รวม `test_enterprise_phases` (13), `test_model_files`, `test_ai_models_tenant`, `test_cameras` recordings **`source`**, `test_superadmin` upload/versions ฯลฯ). มี **2 pre-existing failures** ใน `test_cameras` (`test_get_camera_recordings_pagination_and_page_cache`, `test_get_camera_recordings_source_db_skips_filesystem_scan`) ที่ไม่เกี่ยวข้องกับ Enterprise Gaps Closure — อย่าแก้ในชุดนั้น
+## SQLite conftest gotchas
+
+- **`import app.models as _registered_models`** — ลงทะเบียน `AuditLog` และตารางอื่นใน metadata (อย่า shadow FastAPI `app`)
+- **`from app.main import app as fastapi_app`** — ใช้ alias ใน dependency override / `TestClient`
+- **`uuid_generate_v4()`** — SQLite UDF ใน `@event.listens_for(engine.sync_engine, "connect")` สำหรับ server_default ของ Postgres
+- **`get_settings.cache_clear()`** — หลัง `monkeypatch.setenv("MODELS_DIR", ...)` ในเทส training resume
+- **`MODELS_DIR`** — CI ตั้ง env; local dev ใช้ pytest temp dir จาก conftest
+
+ชุด pytest ปัจจุบันรวม **290** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).

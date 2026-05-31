@@ -331,6 +331,7 @@ async def test_update_camera_stream_url_stops_running_pipelines(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=UUID(cam_id),
         model_id=mdl.id,
         ai_config={},

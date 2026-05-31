@@ -23,6 +23,11 @@ export interface EventResponse {
   pipeline_label?: string | null;
   handled_by_name?: string | null;
   snapshot_thumbnail_url?: string | null;
+  ai_model_version_id?: string | null;
+  dedup_key?: string | null;
+  severity?: string;
+  assigned_to?: string | null;
+  sla_due_at?: string | null;
 }
 
 export interface EventListResponse {

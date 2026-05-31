@@ -18,16 +18,16 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { SettingService } from '../../core/services/setting.service';
-import { AuthService } from '../../core/services/auth.service';
+import { RbacService } from '../../core/services/rbac.service';
 import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
 import {
   CompanySettingResponse,
   NotificationTestChannel,
-  UserResponse,
 } from '../../core/models';
 import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
+import { EnterpriseAdminPanelComponent } from './enterprise-admin-panel.component';
 import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 
 @Component({
@@ -49,13 +49,14 @@ import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard'
     DatePipe,
     TranslateModule,
     WorkerModelReloadPanelComponent,
+    EnterpriseAdminPanelComponent,
   ],
   templateUrl: './settings.component.html',
 })
 export class SettingsComponent implements OnInit, CanComponentDeactivate {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
-  private authService = inject(AuthService);
+  private rbac = inject(RbacService);
   private apiKeyService = inject(ApiKeyService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
@@ -66,6 +67,7 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
   canManageApiKeys = signal(false);
   /** superadmin / company_admin — ตรงกับสิทธิ์ API ``/worker/*`` */
   canWorkerReload = signal(false);
+  canManageEnterprise = signal(false);
   /** Which notification test channel is currently running, or null */
   testNotifying = signal<NotificationTestChannel | null>(null);
 
@@ -93,17 +95,14 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
   });
 
   ngOnInit(): void {
-    this.authService.getMe().subscribe({
-      next: (user: UserResponse) => {
-        const ok =
-          !!user.company_id &&
-          (user.role === 'company_admin' || user.role === 'superadmin');
-        this.canManageApiKeys.set(ok);
-        if (ok) this.loadApiKeys();
-        this.canWorkerReload.set(
-          user.role === 'company_admin' || user.role === 'superadmin',
-        );
-      },
+    this.rbac.ensureLoaded().subscribe(() => {
+      const canSettings = this.rbac.hasPermission('settings:write');
+      this.canManageApiKeys.set(canSettings);
+      this.canWorkerReload.set(this.rbac.hasPermission('models:write'));
+      this.canManageEnterprise.set(canSettings);
+      if (canSettings) {
+        this.loadApiKeys();
+      }
     });
 
     this.settingsLoading.set(true);

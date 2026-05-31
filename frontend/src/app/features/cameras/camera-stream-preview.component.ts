@@ -250,6 +250,8 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   streamUrl = input<string>('');
   protocol = input<string>('rtsp');
   companyId = input<string | undefined>(undefined);
+  /** Existing camera — merge stored stream credentials on worker preview. */
+  cameraId = input<string | undefined>(undefined);
   forceHls = input(false);
   sectionTitle = input<string>('ทดสอบการเชื่อมต่อและพรีวิว');
   autoStartPreview = input(false);
@@ -380,7 +382,13 @@ export class CameraStreamPreviewComponent implements OnDestroy {
     this.previewHasFrame.set(false);
     this.previewError.set(null);
     this.previewStarting.set(true);
-    this.cameraService.startPreview({ stream_url: su, protocol: this.protocol() }, this.companyId()).subscribe({
+    const body: { stream_url: string; protocol: string; camera_id?: string } = {
+      stream_url: su,
+      protocol: this.protocol(),
+    };
+    const cid = this.cameraId()?.trim();
+    if (cid) body.camera_id = cid;
+    this.cameraService.startPreview(body, this.companyId()).subscribe({
       next: (res: { preview_session_id: string }) => {
         this.previewStarting.set(false);
         this.previewSessionId.set(res.preview_session_id);

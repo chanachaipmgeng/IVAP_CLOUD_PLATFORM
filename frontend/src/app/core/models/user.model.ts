@@ -31,6 +31,12 @@ export interface AuthPublicMessage {
   message: string;
 }
 
+export interface SsoDiscoverOption {
+  id: string;
+  name: string;
+  provider_type: string;
+}
+
 export interface UserCreate {
   email: string;
   password: string;
@@ -50,6 +56,9 @@ export interface UserResponse {
   email: string;
   full_name: string;
   role: string;
+  /** Effective tenant RBAC role (includes custom roles). */
+  assigned_role_code?: string | null;
+  assigned_role_name?: string | null;
   company_id: string | null;
   is_active: boolean;
   has_face_enrolled: boolean;

@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     cameras,
     dashboard,
     drift_alerts,
+    enterprise,
     events,
     locations,
     model_types,
@@ -41,3 +42,4 @@ api_router.include_router(websockets.router)
 api_router.include_router(drift_alerts.router)
 api_router.include_router(model_types.router)
 api_router.include_router(system_features.router)
+api_router.include_router(enterprise.router)

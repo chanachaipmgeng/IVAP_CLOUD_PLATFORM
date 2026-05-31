@@ -119,3 +119,43 @@ async def test_clear_face_embedding(
     assert response.status_code == 200
     data = response.json()
     assert data["has_face_enrolled"] is False
+
+
+@pytest.mark.asyncio
+async def test_list_users_includes_assigned_role(
+    client: AsyncClient,
+    db_session,
+    test_company,
+    company_admin_user: User,
+    normal_user: User,
+):
+    from app.services import rbac_service
+
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await db_session.commit()
+    headers = get_auth_headers(company_admin_user)
+
+    create = await client.post(
+        "/api/v1/enterprise/rbac/roles",
+        headers=headers,
+        json={
+            "code": "analyst",
+            "name": "Analyst",
+            "permissions": ["events:read"],
+        },
+    )
+    assert create.status_code == 201
+    role_id = create.json()["id"]
+
+    assign = await client.put(
+        f"/api/v1/enterprise/rbac/users/{normal_user.id}/assignment",
+        headers=headers,
+        json={"role_id": role_id},
+    )
+    assert assign.status_code == 200
+
+    response = await client.get("/api/v1/users", headers=headers)
+    assert response.status_code == 200
+    item = next(i for i in response.json()["items"] if i["id"] == str(normal_user.id))
+    assert item["assigned_role_code"] == "analyst"
+    assert item["assigned_role_name"] == "Analyst"

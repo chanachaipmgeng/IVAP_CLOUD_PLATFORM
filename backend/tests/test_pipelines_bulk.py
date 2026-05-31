@@ -38,6 +38,7 @@ async def test_duplicate_pipeline_copies_config(
     ai_cfg = {"target_fps": 10, "roi_rect": {"x": 0.1, "y": 0.2, "w": 0.5, "h": 0.4}}
     source = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=ai_cfg,
@@ -89,6 +90,7 @@ async def test_bulk_stop_pipelines(
     )
     p1 = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=None,
@@ -97,6 +99,7 @@ async def test_bulk_stop_pipelines(
     )
     p2 = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=None,

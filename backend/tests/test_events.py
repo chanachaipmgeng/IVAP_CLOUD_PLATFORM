@@ -58,6 +58,7 @@ async def test_list_events_keyword_q(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config={"target_fps": 5},
@@ -128,6 +129,7 @@ async def test_list_events_enriched_fields(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config={"target_fps": 5},
@@ -204,6 +206,7 @@ async def test_bulk_delete_events_by_ids(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config={"target_fps": 5},

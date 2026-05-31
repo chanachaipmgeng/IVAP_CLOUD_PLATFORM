@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.core.dependencies import DBSession, require_role
+from app.core.dependencies import DBSession, require_permission
 from app.models.user import User
 from app.schemas.setting_schema import (
     AIDefaultConfigUpdate,
@@ -18,7 +18,7 @@ router = APIRouter(prefix="/settings", tags=["Settings"])
 @router.get("", response_model=CompanySettingResponse)
 async def get_settings(
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
 ):
     return await setting_service.get_settings(db, current_user.company_id)
 
@@ -27,7 +27,7 @@ async def get_settings(
 async def update_notification_settings(
     data: NotificationSettingsUpdate,
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
 ):
     return await setting_service.update_notification_settings(
         db, current_user.company_id, data
@@ -38,7 +38,7 @@ async def update_notification_settings(
 async def post_test_notification(
     body: TestNotificationRequest,
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
 ):
     raw = await test_notification_channel(
         db, current_user.company_id, body.channel,
@@ -50,7 +50,7 @@ async def post_test_notification(
 async def update_ai_default_config(
     data: AIDefaultConfigUpdate,
     db: DBSession,
-    current_user: User = Depends(require_role("company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
 ):
     return await setting_service.update_ai_default_config(
         db, current_user.company_id, data

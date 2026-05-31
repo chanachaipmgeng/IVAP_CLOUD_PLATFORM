@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
-from app.core.dependencies import DBSession, require_role
+from app.core.dependencies import DBSession, require_permission
 from app.core.exceptions import BadRequestException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
@@ -23,7 +23,7 @@ async def create_api_key(
     request: Request,
     data: ApiKeyCreate,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
 ):
     if current_user.company_id is None and current_user.role != UserRole.SUPERADMIN:
         raise BadRequestException(detail="company_id is required")
@@ -55,7 +55,7 @@ async def create_api_key(
 @router.get("", response_model=ApiKeyListResponse)
 async def list_api_keys(
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
 ):
     if current_user.company_id is None:
         raise BadRequestException(detail="company_id is required")
@@ -69,7 +69,7 @@ async def list_api_keys(
 async def revoke_api_key(
     key_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_role("superadmin", "company_admin")),
+    current_user: User = Depends(require_permission("settings:write")),
 ):
     if current_user.company_id is None:
         raise BadRequestException(detail="company_id is required")

@@ -21,6 +21,11 @@ export const routes: Routes = [
       import('./features/auth/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'auth/sso-complete',
+    loadComponent: () =>
+      import('./features/auth/sso-complete.component').then((m) => m.SsoCompleteComponent),
+  },
+  {
     path: 'register',
     loadComponent: () =>
       import('./features/auth/register.component').then((m) => m.RegisterComponent),

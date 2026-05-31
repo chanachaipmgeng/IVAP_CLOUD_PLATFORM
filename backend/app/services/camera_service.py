@@ -18,6 +18,7 @@ from app.schemas.vision_schema import (
     CameraCreate,
     CameraUpdate,
 )
+from app.services import company_quota_service
 from app.services.redis_service import RedisService
 from app.utils.browser_feed import (
     format_browser_stream_url,
@@ -45,6 +46,8 @@ async def create_camera(
     redis: aioredis.Redis | None = None,
 ) -> Camera:
     company_id = _resolve_company_id(user, data.company_id)
+
+    await company_quota_service.assert_can_add_camera(db, company_id)
 
     if data.location_id:
         loc_result = await db.execute(

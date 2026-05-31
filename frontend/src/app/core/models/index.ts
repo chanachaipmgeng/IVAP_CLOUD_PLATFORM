@@ -6,3 +6,4 @@ export * from './setting.model';
 export * from './algorithm.model';
 export * from './ai-studio.model';
 export * from './bbox-overlay.model';
+export * from './enterprise.model';

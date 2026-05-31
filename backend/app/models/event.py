@@ -54,6 +54,23 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     needs_review: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    ai_model_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ai_model_versions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    dedup_key: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    severity: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="info", server_default="info"
+    )
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    sla_due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     pipeline: Mapped["Pipeline"] = relationship(back_populates="events")  # noqa: F821
     company: Mapped["Company"] = relationship(back_populates="events")  # noqa: F821

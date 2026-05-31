@@ -1,0 +1,346 @@
+"""Enterprise governance endpoints — saved views, exports, worker fleet, SSO."""
+
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
+
+from app.core.dependencies import (
+    DBSession,
+    RedisClient,
+    require_permission,
+    require_role,
+    resolve_tenant_company_id,
+)
+from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.models.governance import SsoProvider
+from app.models.user import User
+from app.schemas.enterprise_governance_schema import (
+    DataExportJobCreate,
+    DataExportJobResponse,
+    PermissionCatalogResponse,
+    RbacMeResponse,
+    SavedViewCreate,
+    SavedViewResponse,
+    SsoProviderCreate,
+    SsoProviderResponse,
+    TenantRoleCreate,
+    TenantRoleResponse,
+    TenantRoleUpdate,
+    UserRoleAssignmentResponse,
+    UserRoleAssignmentUpdate,
+    WorkerNodeResponse,
+)
+from app.services import data_export_service, rbac_service, saved_view_service, worker_node_service
+from app.services.redis_service import RedisService
+from app.tasks.export_worker import EXPORT_WORKER_ENABLED
+
+router = APIRouter(prefix="/enterprise", tags=["Enterprise"])
+
+
+def _tenant_id(user: User, company_id: UUID | None) -> UUID:
+    return resolve_tenant_company_id(user, company_id)
+
+
+def _role_response(role, perms: list[str]) -> TenantRoleResponse:
+    return TenantRoleResponse(
+        id=role.id,
+        code=role.code,
+        name=role.name,
+        is_system=role.is_system,
+        permissions=perms,
+        description=role.description,
+    )
+
+
+@router.get("/rbac/me", response_model=RbacMeResponse)
+async def get_rbac_me(
+    db: DBSession,
+    current_user: User = Depends(require_role("superadmin", "company_admin", "user")),
+):
+    """Effective RBAC roles + permissions for the current user."""
+    payload = await rbac_service.build_rbac_me_payload(db, current_user)
+    return RbacMeResponse(**payload)
+
+
+@router.get("/rbac/roles", response_model=list[TenantRoleResponse])
+async def list_tenant_rbac_roles(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    """List system roles + permissions for the tenant (read-only)."""
+    cid = _tenant_id(current_user, company_id)
+    rows = await rbac_service.list_tenant_roles_with_permissions(db, cid)
+    return [_role_response(role, perms) for role, perms in rows]
+
+
+@router.get("/rbac/permissions", response_model=PermissionCatalogResponse)
+async def list_rbac_permissions(
+    _: User = Depends(require_permission("settings:write")),
+):
+    """Catalog of permission strings available for custom roles."""
+    return PermissionCatalogResponse(permissions=rbac_service.list_known_permissions())
+
+
+@router.post("/rbac/roles", response_model=TenantRoleResponse, status_code=201)
+async def create_tenant_rbac_role(
+    data: TenantRoleCreate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    try:
+        role, perms = await rbac_service.create_custom_role(
+            db,
+            cid,
+            code=data.code,
+            name=data.name,
+            permissions=data.permissions,
+            description=data.description,
+        )
+    except ValueError as exc:
+        raise BadRequestException(detail=str(exc)) from exc
+    return _role_response(role, perms)
+
+
+@router.put("/rbac/roles/{role_id}", response_model=TenantRoleResponse)
+async def update_tenant_rbac_role(
+    role_id: UUID,
+    data: TenantRoleUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    try:
+        role, perms = await rbac_service.update_custom_role(
+            db,
+            cid,
+            role_id,
+            name=data.name,
+            description=data.description,
+            permissions=data.permissions,
+        )
+    except LookupError as exc:
+        raise NotFoundException(detail=str(exc)) from exc
+    except ValueError as exc:
+        raise BadRequestException(detail=str(exc)) from exc
+    return _role_response(role, perms)
+
+
+@router.delete("/rbac/roles/{role_id}", status_code=204)
+async def delete_tenant_rbac_role(
+    role_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    try:
+        await rbac_service.delete_custom_role(db, cid, role_id)
+    except LookupError as exc:
+        raise NotFoundException(detail=str(exc)) from exc
+    except ValueError as exc:
+        raise BadRequestException(detail=str(exc)) from exc
+
+
+@router.get("/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse)
+async def get_user_tenant_role_assignment(
+    user_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("users:read")),
+    company_id: UUID | None = Query(default=None),
+):
+    from app.models.user import User as UserModel
+
+    cid = _tenant_id(current_user, company_id)
+    user = (
+        await db.execute(select(UserModel).where(UserModel.id == user_id))
+    ).scalar_one_or_none()
+    if user is None or user.company_id != cid:
+        raise NotFoundException(detail="User not found")
+    role_id = await rbac_service.get_user_assigned_role_id(db, user_id, cid)
+    if role_id is None:
+        await rbac_service.sync_user_role_assignment(db, user)
+        role_id = await rbac_service.get_user_assigned_role_id(db, user_id, cid)
+    if role_id is None:
+        raise NotFoundException(detail="No role assignment")
+    codes = await rbac_service.get_assigned_role_codes(db, user)
+    return UserRoleAssignmentResponse(
+        user_id=user_id,
+        role_id=role_id,
+        role_code=sorted(codes)[0] if codes else user.role,
+    )
+
+
+@router.put("/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse)
+async def assign_user_tenant_role(
+    user_id: UUID,
+    data: UserRoleAssignmentUpdate,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("users:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    if current_user.id == user_id:
+        raise ForbiddenException(detail="Cannot change your own role")
+    try:
+        user = await rbac_service.assign_user_to_role_id(
+            db, user_id, data.role_id, cid
+        )
+    except LookupError as exc:
+        raise NotFoundException(detail=str(exc)) from exc
+    from app.services import current_user_cache
+
+    await current_user_cache.invalidate_cached_user(redis, user.id)
+    role_id = await rbac_service.get_user_assigned_role_id(db, user.id, cid)
+    codes = await rbac_service.get_assigned_role_codes(db, user)
+    return UserRoleAssignmentResponse(
+        user_id=user.id,
+        role_id=role_id or data.role_id,
+        role_code=sorted(codes)[0] if codes else user.role,
+    )
+
+
+@router.get("/saved-views", response_model=list[SavedViewResponse])
+async def list_saved_views(
+    db: DBSession,
+    current_user: User = Depends(require_permission("events:read")),
+    company_id: UUID | None = Query(default=None),
+    page_key: str | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    rows = await saved_view_service.list_saved_views(
+        db, cid, current_user.id, page_key=page_key
+    )
+    return rows
+
+
+@router.post("/saved-views", response_model=SavedViewResponse, status_code=201)
+async def create_saved_view(
+    data: SavedViewCreate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("events:read")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    if data.is_shared and not await rbac_service.user_has_permission(
+        db, current_user, "events:write"
+    ):
+        raise ForbiddenException(
+            detail="Shared saved views require events:write permission"
+        )
+    return await saved_view_service.create_saved_view(
+        db,
+        company_id=cid,
+        user_id=current_user.id,
+        page_key=data.page_key,
+        name=data.name,
+        filters=data.filters,
+        is_shared=data.is_shared,
+    )
+
+
+@router.delete("/saved-views/{view_id}", status_code=204)
+async def delete_saved_view(
+    view_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("events:read")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    await saved_view_service.delete_saved_view(db, view_id, cid, current_user.id)
+
+
+@router.get("/export-jobs", response_model=list[DataExportJobResponse])
+async def list_export_jobs(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await data_export_service.list_export_jobs(db, cid, limit=limit)
+
+
+@router.post("/export-jobs", response_model=DataExportJobResponse, status_code=201)
+async def create_export_job(
+    data: DataExportJobCreate,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    row = await data_export_service.create_export_job(
+        db,
+        company_id=cid,
+        requested_by_user_id=current_user.id,
+        export_type=data.export_type,
+        filters=data.filter,
+    )
+    await db.commit()
+    if EXPORT_WORKER_ENABLED:
+        await RedisService(redis).enqueue_export_job(str(row.id))
+    return row
+
+
+@router.get("/export-jobs/{job_id}", response_model=DataExportJobResponse)
+async def get_export_job(
+    job_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await data_export_service.get_export_job(db, job_id, cid)
+
+
+@router.get("/worker-nodes", response_model=list[WorkerNodeResponse])
+async def list_worker_nodes(
+    db: DBSession,
+    redis: RedisClient,
+    _: User = Depends(require_role("superadmin")),
+    sync: bool = Query(default=True, description="Refresh from Redis heartbeats first"),
+):
+    if sync:
+        await worker_node_service.sync_worker_nodes_from_redis(db, redis)
+        await db.commit()
+    return await worker_node_service.list_worker_nodes(db)
+
+
+@router.get("/sso-providers", response_model=list[SsoProviderResponse])
+async def list_sso_providers(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    result = await db.execute(
+        select(SsoProvider).where(SsoProvider.company_id == cid).order_by(SsoProvider.name)
+    )
+    return list(result.scalars().all())
+
+
+@router.post("/sso-providers", response_model=SsoProviderResponse, status_code=201)
+async def create_sso_provider(
+    data: SsoProviderCreate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    row = SsoProvider(
+        id=uuid4(),
+        company_id=cid,
+        provider_type=data.provider_type,
+        name=data.name,
+        config=data.config,
+        is_active=data.is_active,
+    )
+    db.add(row)
+    await db.flush()
+    return row

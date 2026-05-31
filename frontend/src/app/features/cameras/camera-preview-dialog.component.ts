@@ -19,6 +19,7 @@ import { TranslateModule } from '@ngx-translate/core';
         [streamUrl]="data.stream_url"
         [protocol]="data.protocol"
         [companyId]="data.company_id"
+        [cameraId]="data.id"
         [autoStartPreview]="true"
         [sectionTitle]="'CAMERAS.TEST_FROM_LIST' | translate"
       />

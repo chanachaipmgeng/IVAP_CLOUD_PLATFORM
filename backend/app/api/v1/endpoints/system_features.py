@@ -63,6 +63,15 @@ class SystemFeaturesResponse(BaseModel):
     """Frontend may render smooth, animated bounding boxes from the worker's
     per-frame detection metadata (``/ws/detections/{pipeline_id}``)."""
 
+    data_export_worker: bool = True
+    """API background task processes ``data_export_jobs`` queue."""
+
+    sso_login: bool = False
+    """OIDC SSO discover / callback login is enabled."""
+
+    rbac_auth: bool = True
+    """Authorization reads ``user_role_assignments`` (strict; no legacy fallback)."""
+
 
 @router.get("/features", response_model=SystemFeaturesResponse)
 def get_system_features() -> SystemFeaturesResponse:
@@ -85,4 +94,7 @@ def get_system_features() -> SystemFeaturesResponse:
         ),
         heatmap_mv_refresh=_env_truthy("ENABLE_HEATMAP_MV_REFRESH", "1"),
         client_bbox_overlay=_env_truthy("ENABLE_CLIENT_BBOX_OVERLAY", "1"),
+        data_export_worker=_env_truthy("ENABLE_DATA_EXPORT_WORKER", "1"),
+        sso_login=_env_truthy("ENABLE_SSO_LOGIN", "0"),
+        rbac_auth=_env_truthy("ENABLE_RBAC_AUTH", "1"),
     )

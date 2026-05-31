@@ -29,10 +29,12 @@ COPY . .
 RUN cat <<'EOT' > /docker-entrypoint-api.sh
 #!/bin/sh
 set -e
-mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/playground/pending /app/datasets /app/floor_plans /app/camera_previews /app/camera_streams /app/model_artifacts
-chown -R appuser:appgroup /app/snapshots /app/clips /app/playground /app/datasets /app/floor_plans /app/camera_previews /app/camera_streams /app/model_artifacts 2>/dev/null || true
+mkdir -p /app/snapshots/face_enroll_pending /app/clips /app/playground/pending /app/datasets /app/floor_plans /app/camera_previews /app/camera_streams /app/model_artifacts /app/exports
+chown -R appuser:appgroup /app/snapshots /app/clips /app/playground /app/datasets /app/floor_plans /app/camera_previews /app/camera_streams /app/model_artifacts /app/exports 2>/dev/null || true
 echo "=== Alembic: upgrade head (idempotent) ==="
 gosu appuser alembic upgrade head
+echo "=== RBAC backfill (idempotent) ==="
+gosu appuser python -m scripts.backfill_rbac || true
 exec gosu appuser "$@"
 EOT
 RUN sed -i 's/\r$//' /docker-entrypoint-api.sh && chmod +x /docker-entrypoint-api.sh

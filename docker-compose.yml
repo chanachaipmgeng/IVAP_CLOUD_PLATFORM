@@ -50,6 +50,12 @@ services:
       ENABLE_CLICKHOUSE_ANALYTICS: ${ENABLE_CLICKHOUSE_ANALYTICS:-0}
       ENABLE_EVENTS_PARTITION_MAINTENANCE: ${ENABLE_EVENTS_PARTITION_MAINTENANCE:-1}
       ENABLE_HEATMAP_MV_REFRESH: ${ENABLE_HEATMAP_MV_REFRESH:-1}
+      ENABLE_DATA_EXPORT_WORKER: ${ENABLE_DATA_EXPORT_WORKER:-1}
+      ENABLE_SSO_LOGIN: ${ENABLE_SSO_LOGIN:-0}
+      ENABLE_RBAC_AUTH: ${ENABLE_RBAC_AUTH:-1}
+      EXPORTS_DIR: /app/exports
+      SSO_FRONTEND_REDIRECT_URL: ${SSO_FRONTEND_REDIRECT_URL:-http://localhost:4200}
+      SSO_OIDC_REDIRECT_URI: ${SSO_OIDC_REDIRECT_URI:-http://localhost:8000/api/v1/auth/sso/callback}
     volumes:
       - ./backend/app:/app/app
       - ./backend/alembic:/app/alembic
@@ -64,6 +70,7 @@ services:
       - camera_streams:/app/camera_streams
       # Phase 1.5 — Training run + evaluation artifacts (results.csv, PR curves, confusion matrix PNGs)
       - model_artifacts:/app/model_artifacts
+      - exports:/app/exports
     healthcheck:
       # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
@@ -474,3 +481,4 @@ volumes:
   model_artifacts:
   # Phase 4.1 — MLflow artifact root (run-scoped models, metrics, params)
   mlflow_artifacts:
+  exports:

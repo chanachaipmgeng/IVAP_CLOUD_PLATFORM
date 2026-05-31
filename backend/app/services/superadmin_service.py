@@ -43,6 +43,10 @@ async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
     db.add(settings)
     await db.flush()
 
+    from app.services import rbac_service
+
+    await rbac_service.ensure_system_roles(db, company.id)
+
     await db.refresh(company)
     return company
 

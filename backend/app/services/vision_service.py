@@ -1,8 +1,9 @@
 import copy
 import json
+from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -12,10 +13,17 @@ from app.core.exceptions import (
     ForbiddenException,
     NotFoundException,
 )
+from app.models.pipeline_run_log import PipelineRunLog
 from app.models.user import User, UserRole
 from app.models.vision import AIModel, Camera, Pipeline
 from app.schemas.vision_schema import PipelineCreate, PipelineUpdate
-from app.services import setting_service
+from app.services import company_quota_service, setting_service
+from app.services import stream_credential_service
+from app.services.pipeline_run_log_service import (
+    append_pipeline_run_log,
+    hash_ai_config,
+    resolve_current_ai_model_version_id,
+)
 from app.services.redis_service import RedisService
 from app.utils.pipeline_ai_config import validate_pipeline_ai_config
 
@@ -63,15 +71,23 @@ async def create_pipeline(
             AIModel.company_id == company_id,
         )
     )
-    if model_result.scalar_one_or_none() is None:
+    ai_model = model_result.scalar_one_or_none()
+    if ai_model is None:
         raise NotFoundException(detail="AI Model not found")
 
+    await company_quota_service.assert_can_add_pipeline(db, company_id)
+
     validate_pipeline_ai_config(data.ai_config)
+    ai_cfg = data.ai_config
+    display_name = (data.name or "").strip() or f"{camera.name} — {ai_model.name}"
 
     pipeline = Pipeline(
+        company_id=company_id,
+        name=display_name,
         camera_id=data.camera_id,
         model_id=data.model_id,
-        ai_config=data.ai_config,
+        ai_config=ai_cfg,
+        config_hash=hash_ai_config(ai_cfg),
     )
     db.add(pipeline)
     await db.flush()
@@ -92,7 +108,7 @@ async def get_pipeline(
     pipeline = result.scalar_one_or_none()
     if pipeline is None:
         raise NotFoundException(detail="Pipeline not found")
-    if pipeline.camera.company_id != company_id:
+    if pipeline.company_id != company_id:
         raise ForbiddenException(detail="Pipeline does not belong to your company")
     return pipeline
 
@@ -111,11 +127,11 @@ async def list_pipelines(
     """คืน (items, total) — ถ้าไม่ส่ง limit จะคืน records ทั้งหมด.
 
     *status*: ``running`` | ``stopped`` | ``error`` (หรือไม่ส่ง = ทั้งหมด)
-    *sort_by*: whitelist — ``created_at``, ``camera_name``, ``status``, ``model_name``, ``stream_url``
+    *sort_by*: whitelist — ``created_at``, ``camera_name``, ``status``, ``model_name``, ``stream_url``, ``name``
     """
     from sqlalchemy import and_, desc, func as sa_func, or_
 
-    conds = [Camera.company_id == company_id]
+    conds = [Pipeline.company_id == company_id]
     if camera_id is not None:
         conds.append(Pipeline.camera_id == camera_id)
     if q:
@@ -124,6 +140,7 @@ async def list_pipelines(
             or_(
                 sa_func.lower(Camera.name).contains(q_lower),
                 sa_func.lower(AIModel.name).contains(q_lower),
+                sa_func.lower(Pipeline.name).contains(q_lower),
             )
         )
     if status == "running":
@@ -149,6 +166,7 @@ async def list_pipelines(
     sort_column = {
         "created_at": Pipeline.created_at,
         "camera_name": Camera.name,
+        "name": Pipeline.name,
         "status": Pipeline.status,
         "model_name": AIModel.name,
         "stream_url": Camera.stream_url,
@@ -187,7 +205,7 @@ async def pipeline_list_status_summary(
     """Counts by status for list header chips — same base filters as ``list_pipelines`` minus ``status``."""
     from sqlalchemy import and_, case, func as sa_func, or_
 
-    conds = [Camera.company_id == company_id]
+    conds = [Pipeline.company_id == company_id]
     if camera_id is not None:
         conds.append(Pipeline.camera_id == camera_id)
     if q:
@@ -196,6 +214,7 @@ async def pipeline_list_status_summary(
             or_(
                 sa_func.lower(Camera.name).contains(q_lower),
                 sa_func.lower(AIModel.name).contains(q_lower),
+                sa_func.lower(Pipeline.name).contains(q_lower),
             )
         )
     final_where = and_(*conds) if len(conds) > 1 else conds[0]
@@ -237,6 +256,7 @@ async def update_pipeline(
     update_data = data.model_dump(exclude_unset=True)
     if "ai_config" in update_data:
         validate_pipeline_ai_config(update_data["ai_config"])
+        pipeline.config_hash = hash_ai_config(update_data["ai_config"])
     for field, value in update_data.items():
         setattr(pipeline, field, value)
     await db.flush()
@@ -256,6 +276,8 @@ async def start_pipeline(
     pipeline_id: UUID,
     company_id: UUID,
     redis_service: RedisService,
+    *,
+    user: User | None = None,
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
 
@@ -267,18 +289,9 @@ async def start_pipeline(
     if pipeline.status == "running":
         raise BadRequestException(detail="Pipeline is already running")
 
-    count_result = await db.execute(
-        select(func.count()).select_from(Pipeline).where(Pipeline.status == "running")
-    )
-    active_count = count_result.scalar() or 0
-    max_concurrent = 10
-    if active_count >= max_concurrent:
-        raise BadRequestException(
-            detail=f"Resource limit reached: {active_count}/{max_concurrent} pipelines running. "
-            "Stop an existing pipeline or scale workers."
-        )
+    await company_quota_service.assert_can_start_pipeline(db, company_id)
 
-    company_id_uuid = pipeline.camera.company_id
+    company_id_uuid = pipeline.company_id
     ai_config = dict(pipeline.ai_config or {})
     ai_config["bbox_overlay"] = True
     if "face_threshold" not in ai_config:
@@ -291,12 +304,16 @@ async def start_pipeline(
     if ai_config.get("ai_fps") is None:
         ai_config["ai_fps"] = 6
 
+    effective_stream_url = await stream_credential_service.resolve_effective_stream_url(
+        db, pipeline.camera
+    )
+
     task_payload = {
         "action": "start",
         "pipeline_id": str(pipeline.id),
         "company_id": str(company_id_uuid),
         "camera_id": str(pipeline.camera_id),
-        "camera_stream_url": pipeline.camera.stream_url,
+        "camera_stream_url": effective_stream_url,
         "camera_protocol": pipeline.camera.protocol,
         "model_type": pipeline.ai_model.model_type,
         "model_path": pipeline.ai_model.file_path,
@@ -304,8 +321,25 @@ async def start_pipeline(
     }
     await redis_service.enqueue_task(json.dumps(task_payload))
 
+    now = datetime.now(timezone.utc)
+    version_id = await resolve_current_ai_model_version_id(db, pipeline.model_id)
     pipeline.status = "running"
     pipeline.is_active = True
+    pipeline.last_started_at = now
+    pipeline.last_error_message = None
+    pipeline.last_error_at = None
+    pipeline.started_by_user_id = user.id if user is not None else None
+    pipeline.active_ai_model_version_id = version_id
+    pipeline.config_hash = hash_ai_config(ai_config)
+    await append_pipeline_run_log(
+        db,
+        pipeline_id=pipeline.id,
+        company_id=company_id_uuid,
+        action="start",
+        status="running",
+        user_id=user.id if user is not None else None,
+        ai_model_version_id=version_id,
+    )
     await db.flush()
 
     # Publish PIPELINE_STARTED → WS กรองตาม company_id ต้องมีฟิลด์นี้เสมอ
@@ -325,6 +359,8 @@ async def stop_pipeline(
     pipeline_id: UUID,
     company_id: UUID,
     redis_service: RedisService,
+    *,
+    user: User | None = None,
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
 
@@ -337,8 +373,18 @@ async def stop_pipeline(
     }
     await redis_service.enqueue_task(json.dumps(task_payload))
 
+    now = datetime.now(timezone.utc)
     pipeline.status = "stopped"
     pipeline.is_active = False
+    pipeline.last_stopped_at = now
+    await append_pipeline_run_log(
+        db,
+        pipeline_id=pipeline.id,
+        company_id=pipeline.company_id,
+        action="stop",
+        status="stopped",
+        user_id=user.id if user is not None else None,
+    )
     await db.flush()
 
     event_msg = json.dumps({
@@ -391,9 +437,13 @@ async def duplicate_pipeline(
     """Clone camera, model, and ai_config into a new stopped pipeline."""
     source = await get_pipeline(db, pipeline_id, company_id)
     ai_cfg = copy.deepcopy(source.ai_config) if source.ai_config else None
+    dup_name = source.name or source.display_name
+    if dup_name:
+        dup_name = f"{dup_name} (copy)"
     data = PipelineCreate(
         camera_id=source.camera_id,
         model_id=source.model_id,
+        name=dup_name,
         ai_config=ai_cfg,
     )
     return await create_pipeline(db, data, user)
@@ -404,12 +454,14 @@ async def bulk_start_pipelines(
     pipeline_ids: list[UUID],
     company_id: UUID,
     redis_service: RedisService,
+    *,
+    user: User | None = None,
 ) -> tuple[int, int, list[str]]:
     ok = failed = 0
     errors: list[str] = []
     for pid in pipeline_ids:
         try:
-            await start_pipeline(db, pid, company_id, redis_service)
+            await start_pipeline(db, pid, company_id, redis_service, user=user)
             ok += 1
         except AppException as exc:
             failed += 1
@@ -422,17 +474,40 @@ async def bulk_stop_pipelines(
     pipeline_ids: list[UUID],
     company_id: UUID,
     redis_service: RedisService,
+    *,
+    user: User | None = None,
 ) -> tuple[int, int, list[str]]:
     ok = failed = 0
     errors: list[str] = []
     for pid in pipeline_ids:
         try:
-            await stop_pipeline(db, pid, company_id, redis_service)
+            await stop_pipeline(db, pid, company_id, redis_service, user=user)
             ok += 1
         except AppException as exc:
             failed += 1
             errors.append(_bulk_error_message(pid, exc))
     return ok, failed, errors
+
+
+async def list_pipeline_run_log(
+    db: AsyncSession,
+    pipeline_id: UUID,
+    company_id: UUID,
+    *,
+    limit: int = 50,
+) -> list[PipelineRunLog]:
+    await get_pipeline(db, pipeline_id, company_id)
+    cap = min(max(limit, 1), 200)
+    result = await db.execute(
+        select(PipelineRunLog)
+        .where(
+            PipelineRunLog.pipeline_id == pipeline_id,
+            PipelineRunLog.company_id == company_id,
+        )
+        .order_by(PipelineRunLog.created_at.desc())
+        .limit(cap)
+    )
+    return list(result.scalars().all())
 
 
 async def bulk_delete_pipelines(

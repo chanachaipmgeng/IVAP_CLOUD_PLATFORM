@@ -1,6 +1,6 @@
 ---
 name: ivap-full-stack
-description: Runs end-to-end IVAP feature work across FastAPI, GPU workers, and Angular 21. Use when adding or fixing a user-facing capability that touches API + UI, when wiring Redis/Kafka events, training or AI Studio flows, pipeline/camera changes, Angular pages, REST endpoints, WebSocket events, or when the user asks for a full-stack implementation or review on this repo (IVAP, AI_VISION).
+description: Runs end-to-end IVAP feature work across FastAPI, GPU workers, and Angular 21. Use when adding or fixing a user-facing capability that touches API + UI, when wiring Redis/Kafka events, training or AI Studio flows, pipeline/camera changes, RBAC/custom roles/Settings Enterprise, Angular pages, REST endpoints, WebSocket events, or when the user asks for a full-stack implementation or review on this repo (IVAP, AI_VISION).
 disable-model-invocation: false
 ---
 
@@ -91,9 +91,9 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 | Worker | GPU optional for API/UI dev; training needs `training-worker` |
 | Frontend | Zoneless: async callbacks must `.set()` signals |
 | WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS + **`BrowserIngestCoordinatorService`** |
-| Live overlay | `ai_config.bbox_overlay` + `SystemFeaturesService.clientBboxOverlay()`; ห้ามซ้อน baked JPEG + client overlay; Stop→Start หลังเปลี่ยน overlay |
+| Live overlay | `bbox_overlay` **always ON** (validation + start); `SystemFeaturesService.clientBboxOverlay()`; ห้าม worker bake boxes; legacy pipeline → Stop→Start (banner `OVERLAY_RESTART_*`) |
 | Multi-pipeline same camera | Live แสดง banner `LIVE_VIEW.SIBLING_*`; หยุด pipeline ซ้ำบนกล้องเดียวกัน |
-| DB | Alembic head `023_cameras_preview_image`; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
+| DB | Alembic head **`029_rbac_backfill`**; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
 
 ## Anti-patterns (full-stack)
 
@@ -101,7 +101,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - Endpoint returns only UUIDs when the list page needs human names (add fields or bulk enrichment).
 - Frontend hardcodes model types or algorithm lists (use API services).
 - Changing `AIModel.file_path` without `record_version_row` / version table dual-write.
-- Enabling **Smooth boxes** overlay while worker still bakes OpenCV boxes into the JPEG stream.
+- Enabling client overlay while worker bakes OpenCV boxes into the JPEG stream (legacy pipeline — restart once).
 - Running **two pipelines** on the same browser camera without warning the operator (use sibling banner + stop extras).
 - Treating **`Camera.is_active`** badge (admin enable) as TCP/stream connectivity — ping is separate (`GET /cameras/{id}/ping`).
 - Editing **`stream_url`** without telling the operator that **running pipelines keep the old URL** until stopped — `update_camera` auto-stops them; UI shows `pipelines_stopped` toast.
@@ -149,7 +149,7 @@ When touching `/app/pipelines`, pipeline CRUD, ROI dialog, or bulk/export:
 When touching Live, worker stream loop, or browser ingest:
 
 ```
-- [ ] ai_config.bbox_overlay: clean JPEG + stream_meta (not double boxes)
+- [ ] ai_config.bbox_overlay: always true — clean JPEG + stream_meta (not double boxes)
 - [ ] Metadata includes pipeline_id + model_type; client filters wrong pipeline
 - [ ] target_fps / ai_fps defaults (12 / 6) or explicit in dialog + vision_service.start
 - [ ] Stream loop publishes video before awaiting AI (background _run_ai_pass task)
@@ -158,6 +158,22 @@ When touching Live, worker stream loop, or browser ingest:
 - [ ] ws-blob-canvas: coalesce blobs while decode in flight; no awaitingVideoSync reset on every meta
 - [ ] Sibling running pipelines on same camera_id → LIVE_VIEW.SIBLING_* banner
 - [ ] i18n en.json + th.json for any new Live/pipeline copy
+```
+
+## RBAC / Enterprise admin checklist
+
+When touching permissions, custom roles, Settings → Enterprise, or Users role assignment:
+
+```
+- [ ] ENABLE_RBAC_AUTH exposed as rbac_auth in system_features + compose api (default 1)
+- [ ] New tenant permission → DEFAULT_PERMISSIONS + KNOWN_PERMISSIONS in rbac_service
+- [ ] Endpoint uses require_permission (not require_role) unless superadmin-only
+- [ ] Custom role CRUD: system roles not editable; permissions from catalog only
+- [ ] User assignment: PUT /enterprise/rbac/users/{id}/assignment + invalidate current_user_cache
+- [ ] User list/detail: enrich_user_responses → assigned_role_code / assigned_role_name
+- [ ] Frontend: RbacService.hasPermission(), permissionGuard, EnterpriseService RBAC methods
+- [ ] UI lists show assigned_role_name (not legacy user.role alone)
+- [ ] Tests: test_enterprise_rbac_auth.py + test_users.py; docs enterprise-schema-migration.md
 ```
 
 ## Additional resources

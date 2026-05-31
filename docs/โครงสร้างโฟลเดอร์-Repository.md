@@ -27,7 +27,7 @@
 | `Dockerfile` | build Angular + Nginx |
 | `nginx.conf` | SPA + proxy API/WS |
 | `.postcssrc.json` | Tailwind v4 PostCSS |
-| `src/app/` | แอปหลัก (core, layouts, features, shared) — superadmin: `audit-logs/`, `feature-flags/`; settings: `api-key-created-dialog` |
+| `src/app/core/` | services (incl. **`RbacService`**, **`EnterpriseService`**), guards (**`permissionGuard`**), stores |
 | **`src/app/core/stores/`** | **NgRx SignalStore** — `alarm.store.ts`, `company.store.ts`, `pipeline.store.ts` (ใช้ `@ngrx/signals`) |
 | `src/tailwind.css` | `@import "tailwindcss"` |
 | `src/assets/i18n/` | `en.json`, `th.json` — รวม `VIDEO_WALL.LOADING_SLOT` สำหรับ `@defer` placeholder |
@@ -40,13 +40,13 @@
 |--------|----------|
 | `app/main.py` | FastAPI entry, lifespan, health, metrics; lifespan spawn `event_consumer`, `events_partition_maintenance`, `heatmap_mv_refresh`, optional Kafka consumer |
 | `app/api/v1/` | router รวม + `endpoints/*.py` (15 routers) |
-| `app/services/` | ธุรกิจ 22+ modules (redis, event_consumer, embedding, ai_studio, audit, api_key, dashboard, **`spatial_analytics_service`**, **`events_partition_maintenance`**, **`heatmap_mv_refresh`**, **`kafka_broker`**, **`clickhouse_client`**, …) |
+| `app/services/` | ธุรกิจ 22+ modules (redis, event_consumer, embedding, ai_studio, audit, api_key, dashboard, **`rbac_service`**, **`spatial_analytics_service`**, …) |
 | `app/models/` | SQLAlchemy ORM |
 | `app/schemas/` | Pydantic |
 | `app/middlewares/` | logging, security, request id, … |
-| `alembic/` | migration — ล่าสุด `008` (GIN payload), `009` (events partition), `010` (events_heatmap_daily MV) |
-| `scripts/` | seed, seed_mockup, seed_algorithms, **`export_to_triton.py`** (สร้าง ONNX ลง `triton/model_repository/`) |
-| `tests/` | pytest (**193** tests รวม `test_enterprise_phases.py` ครอบคลุม Phase 1-6) |
+| `alembic/` | migration — head **`029_rbac_backfill`** (001–029) |
+| `scripts/` | seed, seed_mockup, seed_algorithms, **`export_to_triton.py`**, **`backfill_rbac.py`** |
+| `tests/` | pytest (**290+** tests รวม `test_enterprise_quotas`, `test_enterprise_p3_p5`, `test_enterprise_rbac_auth`, `test_users`, `test_stream_url_auth`, `test_enterprise_phases`, `test_pipelines_bulk`, `test_training_resume`) |
 | `worker/` | inference + training + `pipeline_runner` (รวม **`protocol=browser`** ingest loop, MediaMTX publish, Kafka mirror), `face_matcher`, **`hw_video_capture`** (PyAV+NVDEC/OpenCV), **`mediamtx_publisher`** (ffmpeg/nvenc), **`triton_client`** (gRPC), **`kafka_publisher`** (aiokafka), `inference_batcher`, `app.utils.browser_feed` (import จาก worker) |
 | `models/` (ราก repo) | น้ำหนัก `.pt` — mount เข้า worker เป็น **`/app/models_store`**; seed mockup ลงทะเบียนเฉพาะไฟล์ที่มีจริง |
 | `Dockerfile` | API image |

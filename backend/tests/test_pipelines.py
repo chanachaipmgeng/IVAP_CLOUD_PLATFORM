@@ -82,6 +82,7 @@ async def test_list_pipelines_includes_model_type(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config={"target_fps": 5},
@@ -151,6 +152,7 @@ async def test_start_pipeline_injects_company_face_threshold(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config={"target_fps": 5},
@@ -215,6 +217,7 @@ async def test_start_pipeline_allowed_when_status_error(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=None,
@@ -263,6 +266,7 @@ async def test_get_pipeline_health_stopped(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=None,
@@ -312,6 +316,7 @@ async def test_get_pipeline_health_running_with_redis_heartbeat(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=None,
@@ -363,6 +368,7 @@ async def test_get_pipeline_health_running_missing_heartbeat(
     )
     pipe = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam.id,
         model_id=mdl.id,
         ai_config=None,
@@ -427,6 +433,7 @@ async def test_list_pipelines_status_filter_and_sort(
     )
     pipe_stopped = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam_alpha.id,
         model_id=mdl.id,
         ai_config=None,
@@ -435,6 +442,7 @@ async def test_list_pipelines_status_filter_and_sort(
     )
     pipe_running = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam_zebra.id,
         model_id=mdl.id,
         ai_config=None,
@@ -443,6 +451,7 @@ async def test_list_pipelines_status_filter_and_sort(
     )
     pipe_error = Pipeline(
         id=uuid4(),
+        company_id=test_company.id,
         camera_id=cam_err.id,
         model_id=mdl.id,
         ai_config=None,

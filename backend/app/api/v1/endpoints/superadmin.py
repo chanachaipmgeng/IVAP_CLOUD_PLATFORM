@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, File, Query, UploadFile
 from app.core.dependencies import DBSession, RedisClient, require_role
 from app.models.user import User
 from app.schemas.audit_log_schema import AuditLogListResponse, AuditLogResponse
-from app.schemas.user_schema import PlatformUserListResponse, PlatformUserResponse, UserResponse
+from app.schemas.user_schema import PlatformUserListResponse, PlatformUserResponse
 from app.core.exceptions import BadRequestException
 from app.schemas.vision_schema import (
     AIModelCreate,
@@ -85,7 +85,10 @@ async def list_platform_users(
     db: DBSession,
     _: User = Depends(require_role("superadmin")),
     company_id: UUID | None = Query(default=None),
-    role: str | None = Query(default=None),
+    role: str | None = Query(
+        default=None,
+        description="Filter by effective RBAC role code (system or custom); falls back to legacy users.role when unassigned",
+    ),
     q: str | None = Query(default=None, max_length=200),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
@@ -99,9 +102,15 @@ async def list_platform_users(
         role=role,
         q=q,
     )
+    users = [u for u, _ in rows]
+    enriched = await user_service.enrich_user_responses(db, users)
+    enriched_by_id = {item.id: item for item in enriched}
     items = [
         PlatformUserResponse.model_validate(
-            {**UserResponse.from_user(u).model_dump(), "company_name": cname}
+            {
+                **enriched_by_id[u.id].model_dump(),
+                "company_name": cname,
+            }
         )
         for u, cname in rows
     ]

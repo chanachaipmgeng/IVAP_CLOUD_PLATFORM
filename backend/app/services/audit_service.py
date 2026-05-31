@@ -21,6 +21,9 @@ async def log_action(
     detail: dict[str, Any] | None = None,
     ip_address: str | None = None,
     user_agent: str | None = None,
+    request_id: str | None = None,
+    before_state: dict[str, Any] | None = None,
+    after_state: dict[str, Any] | None = None,
 ) -> None:
     from app.models.audit_log import AuditLog
 
@@ -33,6 +36,9 @@ async def log_action(
         detail=detail,
         ip_address=ip_address,
         user_agent=user_agent,
+        request_id=request_id,
+        before_state=before_state,
+        after_state=after_state,
     )
     db.add(entry)
     try:

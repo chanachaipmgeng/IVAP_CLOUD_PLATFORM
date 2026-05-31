@@ -223,6 +223,30 @@
       hintKey="EVENTS.DATE_RANGE_HINT"
       (rangeChange)="onDateRangeChange($event)"
     />
+
+    <div class="flex flex-wrap items-end gap-2 pt-1">
+      <mat-form-field appearance="outline" class="dense-field !mb-0 flex-1 min-w-[160px] max-w-xs">
+        <mat-label>{{ 'ENTERPRISE.SAVED_VIEWS' | translate }}</mat-label>
+        <mat-select
+          [value]="selectedSavedViewId()"
+          (selectionChange)="applySavedView($event.value)"
+        >
+          <mat-option value="">{{ 'ENTERPRISE.SAVED_VIEW_NONE' | translate }}</mat-option>
+          @for (v of savedViews(); track v.id) {
+            <mat-option [value]="v.id">{{ v.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button type="button" class="btn-cyber-secondary !rounded-lg !mb-1" (click)="saveCurrentView()">
+        <mat-icon class="!text-base mr-1">bookmark_add</mat-icon>
+        {{ 'ENTERPRISE.SAVED_VIEW_SAVE' | translate }}
+      </button>
+      @if (selectedSavedViewId()) {
+        <button mat-icon-button type="button" class="!mb-1" [matTooltip]="'ENTERPRISE.SAVED_VIEW_DELETE' | translate" (click)="deleteSelectedSavedView()">
+          <mat-icon style="color: var(--accent-red);">delete</mat-icon>
+        </button>
+      }
+    </div>
   </div>
 
   @if (selectedCount() > 0) {

@@ -18,6 +18,18 @@ from app.models.event_feedback import EventFeedback
 from app.models.drift_alert import ModelDriftAlert
 from app.models.promotion_gate import ModelPromotionGate
 from app.models.camera_health import CameraHealthScore
+from app.models.pipeline_run_log import PipelineRunLog
+from app.models.stream_credential import StreamCredential
+from app.models.notification_delivery import NotificationDelivery
+from app.models.governance import (
+    DataExportJob,
+    Role,
+    RolePermission,
+    SavedView,
+    SsoProvider,
+    UserRoleAssignment,
+    WorkerNode,
+)
 
 __all__ = [
     "Company",
@@ -43,4 +55,14 @@ __all__ = [
     "ModelDriftAlert",
     "ModelPromotionGate",
     "CameraHealthScore",
+    "PipelineRunLog",
+    "StreamCredential",
+    "NotificationDelivery",
+    "Role",
+    "RolePermission",
+    "UserRoleAssignment",
+    "SsoProvider",
+    "DataExportJob",
+    "SavedView",
+    "WorkerNode",
 ]
