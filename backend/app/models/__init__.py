@@ -12,6 +12,7 @@ from app.models.ai_studio import (
     TrainingSweep,
 )
 from app.models.api_key import ApiKey
+from app.models.audit_log import AuditLog
 from app.models.model_evaluation import ModelEvaluation
 from app.models.event_feedback import EventFeedback
 from app.models.drift_alert import ModelDriftAlert
@@ -36,6 +37,7 @@ __all__ = [
     "TrainingJob",
     "TrainingSweep",
     "ApiKey",
+    "AuditLog",
     "ModelEvaluation",
     "EventFeedback",
     "ModelDriftAlert",

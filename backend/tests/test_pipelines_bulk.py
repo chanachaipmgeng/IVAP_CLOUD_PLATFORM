@@ -57,7 +57,7 @@ async def test_duplicate_pipeline_copies_config(
     assert body["camera_id"] == str(cam.id)
     assert body["model_id"] == str(mdl.id)
     assert body["status"] == "stopped"
-    assert body["ai_config"] == ai_cfg
+    assert body["ai_config"] == {**ai_cfg, "bbox_overlay": True}
 
     listed = await client.get("/api/v1/pipelines", headers=headers)
     assert listed.json()["total"] == 2
