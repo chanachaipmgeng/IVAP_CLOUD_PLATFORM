@@ -51,7 +51,7 @@ jobs:
       - name: Lint with ruff
         run: |
           pip install ruff
-          ruff check app/ --select E,W,F --ignore E501
+          ruff check app/
 
       - name: Run tests
         env:

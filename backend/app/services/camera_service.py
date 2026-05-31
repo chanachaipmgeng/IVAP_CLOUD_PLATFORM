@@ -24,7 +24,6 @@ from app.utils.browser_feed import (
     is_browser_protocol,
     parse_browser_feed_id,
 )
-from app.utils.model_files import is_ai_model_visible_in_ui
 
 
 def _resolve_company_id(user: User, requested_company_id: UUID | None) -> UUID:
