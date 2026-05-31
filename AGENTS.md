@@ -24,7 +24,7 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 ### Running services (startup caveats)
 
 - **Docker daemon must be running** before starting PostgreSQL/Redis containers: `sudo dockerd &>/tmp/dockerd.log &` then wait ~3s.
-- The backend requires `/app/snapshots`, `/app/clips`, and `/app/playground` directories to exist (auto-created from Docker, but in local dev must be created manually): `sudo mkdir -p /app/snapshots /app/clips /app/playground && sudo chown -R ubuntu:ubuntu /app`.
+- The backend requires `/app/snapshots`, `/app/clips`, `/app/playground`, and `/app/camera-previews` directories to exist (auto-created from Docker, but in local dev must be created manually): `sudo mkdir -p /app/snapshots /app/clips /app/playground /app/camera-previews && sudo chown -R ubuntu:ubuntu /app`.
 - The backend `.env` file is at `backend/.env` (copy from `backend/.env.example` if missing). For host-run API against compose Postgres, set `DATABASE_URL=postgresql+asyncpg://ai_vision_user:ai_vision_pass@localhost:5432/ai_vision_db` (replace `@pgbouncer:5432` from the example).
 - **Database migrations**: `cd backend && source .venv/bin/activate && alembic upgrade head`
 - **Seed data** (creates test users/companies/cameras): `python -m scripts.seed_mockup && python -m scripts.seed_algorithms`. If migrations already created tables, `seed_mockup` fails on `Base.metadata.create_all` — run the insert-only path (skip `create_all`) or re-seed on an empty DB; algorithms seed has the same pattern.

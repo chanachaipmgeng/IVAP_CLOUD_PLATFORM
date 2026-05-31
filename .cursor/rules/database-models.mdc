@@ -19,7 +19,7 @@ class MyModel(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 - `tenant.py` -- `Company`, `Location` (optional **`map_image_url`** for E-Map floor plan)
 - `user.py` -- `User` with optional `face_embedding = Vector(512)` (pgvector); enrollment via API + `embedding_service`
-- `vision.py` -- `Camera` (`stream_url` + **`protocol`** รวม **`browser`** → `browser://{uuid}`; **`map_pos_x` / `map_pos_y`**), `AIModel` (บรรทัด DB; **รายการที่ API ส่งออก**กรองฝั่ง service ด้วย **`model_files.is_ai_model_visible_in_ui`** — แถว yolov8 ที่ `file_path` หาไฟล์บน `models/` / mount ไม่เจอจะไม่แสดง; เมื่อเปลี่ยนน้ำหนัก **`ai_model_versioning.append_previous_file_path_on_change`** เก็บ path เก่าใน **`config.previous_file_paths`** สูงสุด ~20 รายการ), `Pipeline`, **`VideoRecording`** (ตาราง `video_recordings` สำหรับจัดการคลิปย้อนหลังระดับ Enterprise)
+- `vision.py` -- `Camera` (`stream_url` + **`protocol`** รวม **`browser`** → `browser://{uuid}`; **`preview_image_url`** สำหรับ grid snapshot; **`map_pos_x` / `map_pos_y`**; **`is_active`** admin enable), `AIModel` (บรรทัด DB; **รายการที่ API ส่งออก**กรองฝั่ง service ด้วย **`model_files.is_ai_model_visible_in_ui`** — แถว yolov8 ที่ `file_path` หาไฟล์บน `models/` / mount ไม่เจอจะไม่แสดง; เมื่อเปลี่ยนน้ำหนัก **`ai_model_versioning.append_previous_file_path_on_change`** เก็บ path เก่าใน **`config.previous_file_paths`** สูงสุด ~20 รายการ), `Pipeline`, **`VideoRecording`** (ตาราง `video_recordings` สำหรับจัดการคลิปย้อนหลังระดับ Enterprise)
 - `event.py` -- `Event` (optional **`camera_id`** FK → `cameras`; **`payload_text`** generated สำหรับค้นหา)
 - `setting.py` -- `CompanySetting`
 - `algorithm.py` -- `AlgorithmDefinition` (algorithm storehouse)
@@ -60,6 +60,8 @@ Alembic chain in `alembic/versions/` (down_revision order):
 10. `008_events_payload_gin_index.py` (`008_events_payload_gin`) — `CREATE INDEX ix_events_payload_gin ON events USING gin (payload jsonb_path_ops)` เร่ง JSONB filter (`@>`, `jsonb_array_elements`)
 11. `009_events_partition.py` (`009_events_partition`) — **แปลง `events` เป็น partitioned table** ด้วย `PARTITION BY RANGE (created_at)` รายเดือน: rename `events` → `events_legacy`, สร้าง `events` ใหม่ (PK `(id, created_at)`), สร้าง partitions ย้อนหลัง 12 เดือน + ล่วงหน้า 3 เดือน + `events_default`, migrate ข้อมูลผ่าน `INSERT ... SELECT`, สร้าง index ใหม่, drop `events_legacy CASCADE`. ทำงานคู่กับ background task `events_partition_maintenance` ใน lifespan (สร้าง partition ของเดือนใหม่อัตโนมัติ)
 12. `010_events_heatmap_mv.py` (`010_events_heatmap_mv`) — `CREATE MATERIALIZED VIEW events_heatmap_daily` pre-aggregate `(company_id, camera_id, day, col, row_idx, count)` จาก `events.payload->'detections'` กริด 20×20; unique index รองรับ `REFRESH CONCURRENTLY`; refresh ทุก 5 นาทีโดย background task `heatmap_mv_refresh`
+
+**Enterprise chain (011–023):** ดู `alembic/versions/` — head ปัจจุบัน **`023_cameras_preview_image`** (`cameras.preview_image_url` สำหรับ grid snapshot)
 
 ตาราง **`events`**:
 - คอลัมน์ **`payload_text`** ใน ORM ใช้ `Computed(..., persisted=True)` — สอดคล้องกับ DB หลัง migration 007; ใช้สำหรับค้นหา **`q`** แทน `cast(payload)`

@@ -41,7 +41,7 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - Face upload with valid/invalid file types
 - **Pipeline `ai_config`:** `test_pipeline_ai_config.py` covers `validate_pipeline_ai_config()` (รวม ROI polygon/rect, smart crop ต่อขั้น, **`event_label_mode` / `event_labels`**) และ worker helpers (`derive_non_face_event_type`, **`should_trigger_event`** รวม label filter, threshold resolution). For `HTTPException` / `BadRequestException` assertions, prefer **`excinfo.value.detail`** (or response JSON) over `pytest.raises(..., match=...)` on exception stringification.
 - **Worker helpers:** `test_worker_roi_filter.py`, `test_worker_smart_crop.py` — กรอง ROI / crop รอบ bbox
-- **กล้อง / Superadmin:** `test_cameras.py` (รวม `stream-upload`; **`GET /cameras`** คาดหวัง **`CameraListResponse`** — `items` + `total` ไม่ใช่ `list` ดิบ), `test_superadmin.py` (`/superadmin/observability`, **`GET /superadmin/users`**, **`GET /superadmin/companies/{id}/usage`**)
+- **กล้อง / Superadmin:** `test_cameras.py` (รวม `stream-upload`, **`preview-image`**, **`pipelines_stopped`** on URL change, **`GET /cameras`** คาดหวัง **`CameraListResponse`** — `items` + `total`), **`test_stream_ping.py`** (RTSP DESCRIBE mock), `test_superadmin.py` (`/superadmin/observability`, **`GET /superadmin/users`**, **`GET /superadmin/companies/{id}/usage`**)
 - **Settings / แจ้งเตือน:** `test_settings.py` (merge `notification_channels`, **`POST /settings/test-notification`**), `test_notification_service.py`
 - **Pipeline / โมเดล:** `test_pipelines.py` (รวม **`GET /pipelines/{id}/health`**), `test_ai_model_stats.py`
 - **Enterprise Phases (P1–P6):** `test_enterprise_phases.py` — 13 tests ไม่ต้องใช้ DB ฟิกซ์เจอร์:
