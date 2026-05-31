@@ -6,6 +6,9 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 import { WorkerModelReloadPanelComponent } from '../../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { DatePipe } from '@angular/common';
+import { EnterpriseService } from '../../../core/services/enterprise.service';
+import { WorkerNodeResponse } from '../../../core/models';
 
 @Component({
   selector: 'app-observability',
@@ -16,6 +19,7 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
     WorkerModelReloadPanelComponent,
     TranslateModule,
     SkeletonLoaderComponent,
+    DatePipe,
   ],
   template: `
     <div class="space-y-6 max-w-5xl px-1 sm:px-0">
@@ -66,6 +70,28 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
             </table>
           </div>
         }
+
+        @if (workerNodes().length) {
+          <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-card);">
+            <p class="text-xs uppercase tracking-wider px-4 pt-4 m-0 text-muted">{{ 'ENTERPRISE.WORKER_NODES_TITLE' | translate }}</p>
+            <table mat-table [dataSource]="workerNodes()" class="w-full min-w-[520px]">
+              <ng-container matColumnDef="worker_id">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.WORKER_ID' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="font-mono text-xs">{{ row.worker_id }}</td>
+              </ng-container>
+              <ng-container matColumnDef="hostname">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.WORKER_HOST' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="text-xs">{{ row.hostname || '—' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="last_seen_at">
+                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.WORKER_LAST_SEEN' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="text-xs whitespace-nowrap">{{ row.last_seen_at ? (row.last_seen_at | date:'medium') : '—' }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="nodeCols; sticky: true"></tr>
+              <tr mat-row *matRowDef="let row; columns: nodeCols"></tr>
+            </table>
+          </div>
+        }
       }
     </div>
   `,
@@ -73,6 +99,7 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 export class ObservabilityComponent implements OnInit {
   private http = inject(HttpClient);
   private translate = inject(TranslateService);
+  private enterprise = inject(EnterpriseService);
   data = signal<{
     task_queue_key: string;
     task_queue_length: number;
@@ -82,9 +109,15 @@ export class ObservabilityComponent implements OnInit {
   error = signal<string | null>(null);
   loading = signal(true);
   cols = ['key', 'preview'];
+  workerNodes = signal<WorkerNodeResponse[]>([]);
+  nodeCols = ['worker_id', 'hostname', 'last_seen_at'];
 
   ngOnInit(): void {
     this.loading.set(true);
+    this.enterprise.listWorkerNodes(true).subscribe({
+      next: (nodes) => this.workerNodes.set(nodes),
+      error: () => this.workerNodes.set([]),
+    });
     this.http.get(`${environment.apiUrl}/superadmin/observability`).subscribe({
       next: (res) => {
         this.data.set(res as {

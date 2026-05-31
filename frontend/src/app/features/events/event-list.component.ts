@@ -57,6 +57,12 @@ import {
   DateRangeFilterComponent,
   DateRangeFilterChange,
 } from '../../shared/components/date-range-filter/date-range-filter.component';
+import { EnterpriseService } from '../../core/services/enterprise.service';
+import {
+  SavedViewNameDialogComponent,
+  SavedViewNameDialogResult,
+} from '../../shared/components/saved-view-name-dialog/saved-view-name-dialog.component';
+import { SavedViewResponse } from '../../core/models';
 import { EVENTS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
 import { DateRangePreset, parseIsoDateRange } from '../../core/utils/date-range';
 
@@ -114,6 +120,7 @@ export class EventListComponent implements OnInit {
   private tokenService = inject(TokenService);
   private translate = inject(TranslateService);
   protected uiPrefs = inject(UiPrefsService);
+  private enterpriseService = inject(EnterpriseService);
 
   /** มี query จาก Playback — ใช้แสดงแถบแจ้ง + ปุ่มล้าง */
   playbackQueryActive = signal(false);
@@ -191,6 +198,9 @@ export class EventListComponent implements OnInit {
 
   selectedCount = computed(() => this.selectedIds().size);
 
+  savedViews = signal<SavedViewResponse[]>([]);
+  selectedSavedViewId = signal<string>('');
+
   readonly pageStats = computed(() => {
     const rows = this.events();
     const s = this.summary();
@@ -254,6 +264,97 @@ export class EventListComponent implements OnInit {
       .subscribe({
         next: (ev) => this._onWsEvent(ev),
       });
+    this.loadSavedViews();
+  }
+
+  loadSavedViews(): void {
+    this.enterpriseService.listSavedViews('events').subscribe({
+      next: (rows) => this.savedViews.set(rows),
+      error: () => this.savedViews.set([]),
+    });
+  }
+
+  saveCurrentView(): void {
+    this.dialog
+      .open(SavedViewNameDialogComponent, {
+        ...APP_DIALOG_DEFAULTS,
+        data: { titleKey: 'ENTERPRISE.SAVED_VIEW_SAVE_TITLE' },
+      })
+      .afterClosed()
+      .subscribe((result: SavedViewNameDialogResult | undefined) => {
+        if (!result?.name) return;
+        this.enterpriseService
+          .createSavedView({
+            page_key: 'events',
+            name: result.name,
+            filters: this.buildFiltersSnapshot(),
+            is_shared: result.is_shared,
+          })
+          .subscribe({
+            next: () => {
+              this.toastr.success(this.translate.instant('ENTERPRISE.SAVED_VIEW_SAVED'));
+              this.loadSavedViews();
+            },
+            error: (err) =>
+              this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+          });
+      });
+  }
+
+  applySavedView(viewId: string): void {
+    this.selectedSavedViewId.set(viewId);
+    if (!viewId) return;
+    const view = this.savedViews().find((v) => v.id === viewId);
+    if (!view?.filters) return;
+    const f = view.filters as Record<string, string>;
+    if (f['viewMode'] === 'faces' || f['viewMode'] === 'all') {
+      this.viewMode.set(f['viewMode']);
+    }
+    this.filterPipelineId.set(f['filterPipelineId'] ?? '');
+    this.filterStatus.set(f['filterStatus'] ?? '');
+    this.searchControl.setValue(f['searchQuery'] ?? '', { emitEvent: false });
+    if (f['datePreset']) {
+      this.datePreset.set(f['datePreset'] as DateRangePreset);
+    }
+    this.onFilterChange();
+  }
+
+  deleteSelectedSavedView(): void {
+    const id = this.selectedSavedViewId();
+    if (!id) return;
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        ...APP_DIALOG_DEFAULTS,
+        data: {
+          title: this.translate.instant('ENTERPRISE.SAVED_VIEW_DELETE_TITLE'),
+          message: this.translate.instant('ENTERPRISE.SAVED_VIEW_DELETE_CONFIRM'),
+          confirmText: this.translate.instant('COMMON.DELETE'),
+          color: 'warn',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.enterpriseService.deleteSavedView(id).subscribe({
+          next: () => {
+            this.selectedSavedViewId.set('');
+            this.loadSavedViews();
+            this.toastr.success(this.translate.instant('ENTERPRISE.SAVED_VIEW_DELETED'));
+          },
+          error: (err) =>
+            this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+        });
+      });
+  }
+
+  private buildFiltersSnapshot(): Record<string, string> {
+    return {
+      viewMode: this.viewMode(),
+      filterPipelineId: this.filterPipelineId(),
+      filterStatus: this.filterStatus(),
+      searchQuery: this.searchControl.value.trim(),
+      datePreset: this.datePreset(),
+    };
   }
 
   refreshNewFromServer(): void {

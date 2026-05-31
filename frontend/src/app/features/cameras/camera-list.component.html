@@ -142,17 +142,12 @@
                 {{ cam.is_active ? ('CAMERAS.ENABLED' | translate) : ('CAMERAS.DISABLED' | translate) }}
               </app-badge>
               @if (canPingCamera(cam)) {
-                @if (getPingStatus(cam.id) === 'pinging') {
-                  <app-ping-indicator status="pinging"></app-ping-indicator>
-                } @else if (getPingStatus(cam.id); as ps) {
-                  <app-ping-indicator
-                    [status]="$any(ps).online ? 'online' : 'offline'"
-                    [latencyMs]="$any(ps).latency_ms"
-                    [text]="$any(ps).online ? ('CAMERAS.STATUS_ONLINE' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate)"
-                  ></app-ping-indicator>
-                } @else {
-                  <app-ping-indicator status="unknown" [text]="'CAMERAS.CONNECTIVITY_CHECKING' | translate"></app-ping-indicator>
-                }
+                @let ci = connectivityIndicator(cam);
+                <app-ping-indicator
+                  [status]="ci.status"
+                  [latencyMs]="ci.latencyMs"
+                  [text]="ci.status === 'unknown' ? ('CAMERAS.CONNECTIVITY_CHECKING' | translate) : (ci.status === 'online' ? ('CAMERAS.STATUS_ONLINE' | translate) : ci.status === 'offline' ? ('CAMERAS.STATUS_OFFLINE' | translate) : '')"
+                ></app-ping-indicator>
               }
             </div>
           </div>
@@ -318,17 +313,12 @@
                 {{ row.is_active ? ('CAMERAS.ENABLED' | translate) : ('CAMERAS.DISABLED' | translate) }}
               </app-badge>
               @if (canPingCamera(row)) {
-                @if (getPingStatus(row.id) === 'pinging') {
-                  <app-ping-indicator status="pinging"></app-ping-indicator>
-                } @else if (getPingStatus(row.id); as ps) {
-                  <app-ping-indicator
-                    [status]="$any(ps).online ? 'online' : 'offline'"
-                    [latencyMs]="$any(ps).latency_ms"
-                    [text]="$any(ps).online ? ('CAMERAS.STATUS_ONLINE' | translate) : ('CAMERAS.STATUS_OFFLINE' | translate)"
-                  ></app-ping-indicator>
-                } @else {
-                  <app-ping-indicator status="unknown" [text]="'CAMERAS.CONNECTIVITY_CHECKING' | translate"></app-ping-indicator>
-                }
+                @let ci = connectivityIndicator(row);
+                <app-ping-indicator
+                  [status]="ci.status"
+                  [latencyMs]="ci.latencyMs"
+                  [text]="ci.status === 'unknown' ? ('CAMERAS.CONNECTIVITY_CHECKING' | translate) : (ci.status === 'online' ? ('CAMERAS.STATUS_ONLINE' | translate) : ci.status === 'offline' ? ('CAMERAS.STATUS_OFFLINE' | translate) : '')"
+                ></app-ping-indicator>
               }
             </div>
           </td>

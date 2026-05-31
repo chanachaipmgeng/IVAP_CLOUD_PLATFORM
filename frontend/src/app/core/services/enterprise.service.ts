@@ -1,0 +1,63 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {
+  DataExportJobCreate,
+  DataExportJobResponse,
+  SavedViewCreate,
+  SavedViewResponse,
+  SsoProviderCreate,
+  SsoProviderResponse,
+  WorkerNodeResponse,
+} from '../models/enterprise.model';
+import { buildCompanyParams } from '../utils/http-params';
+
+@Injectable({ providedIn: 'root' })
+export class EnterpriseService {
+  private http = inject(HttpClient);
+  private baseUrl = `${environment.apiUrl}/enterprise`;
+
+  listSavedViews(pageKey?: string, companyId?: string): Observable<SavedViewResponse[]> {
+    let params = buildCompanyParams(companyId);
+    if (pageKey) params = params.set('page_key', pageKey);
+    return this.http.get<SavedViewResponse[]>(`${this.baseUrl}/saved-views`, { params });
+  }
+
+  createSavedView(body: SavedViewCreate, companyId?: string): Observable<SavedViewResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<SavedViewResponse>(`${this.baseUrl}/saved-views`, body, { params });
+  }
+
+  deleteSavedView(viewId: string, companyId?: string): Observable<void> {
+    const params = buildCompanyParams(companyId);
+    return this.http.delete<void>(`${this.baseUrl}/saved-views/${viewId}`, { params });
+  }
+
+  listExportJobs(companyId?: string, limit = 50): Observable<DataExportJobResponse[]> {
+    let params = buildCompanyParams(companyId);
+    params = params.set('limit', String(limit));
+    return this.http.get<DataExportJobResponse[]>(`${this.baseUrl}/export-jobs`, { params });
+  }
+
+  createExportJob(body: DataExportJobCreate, companyId?: string): Observable<DataExportJobResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<DataExportJobResponse>(`${this.baseUrl}/export-jobs`, body, { params });
+  }
+
+  listWorkerNodes(sync = true): Observable<WorkerNodeResponse[]> {
+    return this.http.get<WorkerNodeResponse[]>(`${this.baseUrl}/worker-nodes`, {
+      params: { sync: String(sync) },
+    });
+  }
+
+  listSsoProviders(companyId?: string): Observable<SsoProviderResponse[]> {
+    const params = buildCompanyParams(companyId);
+    return this.http.get<SsoProviderResponse[]>(`${this.baseUrl}/sso-providers`, { params });
+  }
+
+  createSsoProvider(body: SsoProviderCreate, companyId?: string): Observable<SsoProviderResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<SsoProviderResponse>(`${this.baseUrl}/sso-providers`, body, { params });
+  }
+}
