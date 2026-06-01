@@ -74,7 +74,7 @@ import {
           </div>
         </div>
 
-        <div class="rounded-xl overflow-hidden border border-border bg-card">
+        <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel">
           <table mat-table [dataSource]="cameras()" class="w-full">
             <ng-container matColumnDef="camera">
               <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">

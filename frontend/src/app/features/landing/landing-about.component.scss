@@ -3,8 +3,20 @@
   gap: 2.5rem;
 
   @media (min-width: 960px) {
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .landing-section__title,
+  .landing-section__subtitle {
+    text-align: left;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .landing-section__subtitle {
+    margin-bottom: 1.5rem;
   }
 }
 
@@ -36,10 +48,8 @@
     gap: 1rem;
     padding: 1.25rem;
     border-radius: 0.75rem;
-    background: color-mix(in srgb, var(--bg-card) 60%, transparent);
-    border: 1px solid color-mix(in srgb, var(--border-color) 30%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: var(--landing-inset-bg, color-mix(in srgb, var(--glass-bg) 38%, transparent));
+    border: 1px solid color-mix(in srgb, var(--glass-border) 80%, transparent);
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 
     &:hover {

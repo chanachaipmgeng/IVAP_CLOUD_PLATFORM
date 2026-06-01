@@ -1,19 +1,21 @@
 .landing-hero {
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: min(100vh, 100dvh);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8rem 1.5rem 4rem;
-  overflow: hidden;
+  padding: clamp(6.5rem, 14vh, 9rem) clamp(1rem, 4vw, 2rem) clamp(3rem, 8vh, 5rem);
 }
 
 .landing-hero__content {
   position: relative;
   z-index: 1;
-  max-width: 48rem;
+  width: 100%;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: clamp(var(--space-7), 5vw, var(--space-8)) clamp(var(--space-5), 4vw, var(--space-7));
   text-align: center;
+  border-radius: var(--radius-xl);
 }
 
 /* Staggered Animations */
@@ -84,13 +86,12 @@
 }
 
 .landing-hero__title {
-  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-size: clamp(2.25rem, 5.5vw, 3.75rem);
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  margin: 0 0 1.25rem;
+  letter-spacing: -0.03em;
+  line-height: var(--line-tight);
+  margin: 0 0 var(--space-4);
   color: var(--text-primary);
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
 }
 
 .landing-hero__gradient {
@@ -103,11 +104,11 @@
 }
 
 .landing-hero__tagline {
-  font-size: clamp(1rem, 2vw, 1.15rem);
-  line-height: 1.6;
-  color: var(--text-muted);
-  margin: 0 auto 2rem;
-  max-width: 36rem;
+  font-size: clamp(1rem, 2vw, 1.125rem);
+  line-height: var(--line-relaxed);
+  color: var(--text-secondary);
+  margin: 0 auto var(--space-7);
+  max-width: 38rem;
   font-weight: 400;
 }
 
@@ -115,19 +116,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 1rem;
-  margin-bottom: 2.5rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-7);
 }
 
 .landing-hero__stat {
-  padding: 0.75rem 1.25rem;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--bg-card) 60%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border-color) 40%, transparent);
-  min-width: 6rem;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--landing-inset-bg, color-mix(in srgb, var(--glass-bg) 38%, transparent));
+  border: 1px solid color-mix(in srgb, var(--glass-border) 90%, transparent);
+  min-width: 6.5rem;
   transition: transform 0.2s ease, border-color 0.2s ease;
 
   &:hover {
@@ -161,8 +159,14 @@
 }
 
 .landing-hero__link-request {
-  width: 100%;
+  flex: 1 1 100%;
   font-size: 0.85rem;
+  text-align: center;
+
+  @media (min-width: 480px) {
+    flex: 0 1 auto;
+    width: auto;
+  }
   color: var(--accent-cyan);
   text-decoration: none;
   font-weight: 500;

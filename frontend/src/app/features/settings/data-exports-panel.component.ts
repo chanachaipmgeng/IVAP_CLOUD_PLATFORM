@@ -35,7 +35,7 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
         </button>
       </div>
 
-      <div class="rounded-xl overflow-hidden border border-border bg-card">
+      <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel">
         <table mat-table [dataSource]="jobs()" class="w-full">
           <ng-container matColumnDef="id">
             <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">

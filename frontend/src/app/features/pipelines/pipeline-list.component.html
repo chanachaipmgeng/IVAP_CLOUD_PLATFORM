@@ -86,8 +86,7 @@
   <!-- Camera filter (from /app/cameras) -->
   @if (cameraFilterId()) {
     <div
-      class="flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 cyber-border"
-      style="background: var(--bg-card);"
+      class="flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 glass-panel-strong cyber-border-hover page-panel"
     >
       <mat-icon class="!text-lg text-cyan shrink-0" aria-hidden="true">videocam</mat-icon>
       <div class="min-w-0 flex-1">
@@ -341,7 +340,7 @@
       </app-empty-state>
     </div>
   } @else if (pipelines().length === 0 && cameraFilterId() && !searchQuery() && statusFilter() === 'all') {
-    <div class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16 bg-surface">
+    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel flex flex-col items-center justify-center text-center px-6 py-16 bg-surface">
       <span class="icon-tile icon-tile--4xl block mx-auto mb-3 text-muted"><mat-icon>account_tree</mat-icon></span>
       <h2 class="text-lg font-semibold m-0 mb-2 text-primary">{{ 'PIPELINES.EMPTY_FOR_CAMERA_TITLE' | translate }}</h2>
       <p class="text-sm m-0 mb-6 max-w-md text-muted">{{ 'PIPELINES.EMPTY_FOR_CAMERA_DESC' | translate }}</p>
@@ -352,7 +351,7 @@
     </div>
   } @else if (pipelines().length === 0 && !searchQuery() && statusFilter() === 'all' && !cameraFilterId()) {
     <div
-      class="rounded-xl cyber-border flex flex-col items-center justify-center text-center px-6 py-16 bg-surface"
+      class="rounded-xl glass-panel-strong cyber-border-hover page-panel flex flex-col items-center justify-center text-center px-6 py-16 bg-surface"
     >
       <div
         class="icon-tile icon-tile--2xl w-16 h-16 rounded-2xl mb-4 bg-cyan-500/10"
@@ -503,8 +502,7 @@
       </div>
     } @else {
     <div
-      class="rounded-xl overflow-auto max-h-[min(55vh,720px)] sm:max-h-[min(70vh,720px)] cyber-border -mx-1 sm:mx-0"
-      style="background: var(--bg-card);"
+      class="rounded-xl overflow-auto max-h-[min(55vh,720px)] sm:max-h-[min(70vh,720px)] glass-panel-strong cyber-border-hover page-panel -mx-1 sm:mx-0"
     >
       <table mat-table matSort [dataSource]="pipelines()" class="w-full min-w-[720px]"
              (matSortChange)="onSortChange($event)"

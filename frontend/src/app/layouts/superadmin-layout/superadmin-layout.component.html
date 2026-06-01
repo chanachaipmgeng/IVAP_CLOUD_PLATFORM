@@ -10,15 +10,16 @@
     <div class="fixed inset-0 bg-mobile-scrim z-40 md:hidden" (click)="closeMobileMenu()"></div>
   }
 
-  <aside class="flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
+  <aside
+    class="app-sidebar flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
     [class.w-64]="true"
     [class.md:!w-[72px]]="isDesktopCollapsed()"
     [class.-translate-x-full]="!isMobileMenuOpen()"
     [class.translate-x-0]="isMobileMenuOpen()"
-    style="background: var(--bg-sidebar); border-color: var(--border-color);"
     role="navigation"
-    [attr.aria-label]="'SUPERADMIN_NAV.HEADER_TITLE' | translate">
-    <div class="p-5 border-b flex items-center gap-3 overflow-hidden" style="border-color: var(--border-color);">
+    [attr.aria-label]="'SUPERADMIN_NAV.HEADER_TITLE' | translate"
+  >
+    <div class="app-sidebar__header p-5 border-b flex items-center gap-3 overflow-hidden">
         <div
           class="brand-mark brand-mark--md"
           style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));"
@@ -35,8 +36,7 @@
 
     <nav class="flex-1 overflow-y-auto py-3 px-2 layout-scrollbar">
       <div
-        class="mx-2 mb-4 rounded-xl px-3 py-3 transition-all duration-300 overflow-hidden"
-        style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.22);"
+        class="app-sidebar__tenant-card mx-2 mb-4 rounded-xl px-3 py-3 transition-all duration-300 overflow-hidden"
         [class.md:!p-1]="isDesktopCollapsed()"
         [class.md:!mx-0]="isDesktopCollapsed()"
         [class.md:!border-transparent]="isDesktopCollapsed()"
@@ -89,7 +89,7 @@
       }
     </nav>
 
-    <div class="p-3 border-t shrink-0 overflow-hidden" style="border-color: var(--border-color);">
+    <div class="app-sidebar__footer p-3 border-t shrink-0 overflow-hidden">
       <div class="flex items-center gap-2 mb-3" [class.md:hidden]="isDesktopCollapsed()">
         <div class="w-2 h-2 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
         <span class="text-xs" style="color: var(--text-muted);">{{ 'SUPERADMIN_NAV.STATUS_OK' | translate }}</span>

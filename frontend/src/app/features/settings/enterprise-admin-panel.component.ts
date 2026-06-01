@@ -57,7 +57,7 @@ import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
           </button>
         </div>
         @if (rbacMe()) {
-          <div class="rounded-xl cyber-border p-4 space-y-2" style="background: var(--bg-input);">
+          <div class="rounded-xl glass-inset-row cyber-border-hover p-4 space-y-2">
             <p class="text-xs m-0" style="color: var(--text-secondary);">
               {{ 'ENTERPRISE.RBAC_MY_ROLES' | translate }}:
               <span class="font-mono">{{ rbacMe()!.roles.join(', ') || '—' }}</span>
@@ -69,7 +69,7 @@ import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
           </div>
         }
         @if (tenantRoles().length) {
-          <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-input);">
+          <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel overflow-x-auto">
             <table mat-table [dataSource]="tenantRoles()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="code">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_ROLE_CODE' | translate }}</th>
@@ -139,7 +139,7 @@ import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
           <mat-progress-bar mode="indeterminate" />
         }
         @if (exportJobs().length) {
-          <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-input);">
+          <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel overflow-x-auto">
             <table mat-table [dataSource]="exportJobs()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="export_type">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.EXPORT_TYPE' | translate }}</th>
@@ -215,7 +215,7 @@ import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
           </div>
         </form>
         @if (ssoProviders().length) {
-          <div class="rounded-xl cyber-border overflow-x-auto" style="background: var(--bg-input);">
+          <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel overflow-x-auto">
             <table mat-table [dataSource]="ssoProviders()" class="w-full min-w-[480px]">
               <ng-container matColumnDef="name">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'COMMON.NAME' | translate }}</th>

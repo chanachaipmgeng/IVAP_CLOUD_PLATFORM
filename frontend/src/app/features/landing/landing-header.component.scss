@@ -9,14 +9,22 @@
   gap: 1rem;
   padding: 0.75rem 1.25rem;
   padding-top: calc(0.75rem + env(safe-area-inset-top));
-  background: rgba(10, 14, 23, 0.72);
-  backdrop-filter: blur(12px);
+  background: var(--glass-chrome-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid transparent;
-  transition: border-color 0.2s, background 0.2s;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--glass-border) 40%, transparent);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 
   &--scrolled {
-    border-color: var(--border-color);
-    background: rgba(10, 14, 23, 0.92);
+    border-color: var(--glass-sidebar-border);
+    background: color-mix(in srgb, var(--glass-chrome-bg) 92%, var(--glass-bg-strong));
+    box-shadow:
+      0 1px 0 var(--glass-border),
+      0 8px 32px rgba(0, 0, 0, 0.12);
   }
 }
 
@@ -81,8 +89,10 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--text-secondary);
 }
 

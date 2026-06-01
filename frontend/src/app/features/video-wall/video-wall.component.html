@@ -2,7 +2,7 @@
   <div class="flex-1 min-w-0 space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'VIDEO_WALL.TITLE' | translate }}</h1>
+        <h1 class="page-title-gradient text-2xl font-bold">{{ 'VIDEO_WALL.TITLE' | translate }}</h1>
         <p class="text-sm mt-1" style="color: var(--text-muted);">{{ 'VIDEO_WALL.SUBTITLE' | translate }}</p>
       </div>
       <div class="flex flex-col gap-1 shrink-0">
@@ -23,10 +23,11 @@
     <div [class]="gridClass()">
       @for (i of wallSlotIndices(); track i) {
         <div
-          class="rounded-xl overflow-hidden cyber-border"
-          [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'var(--video-wall-slot-empty)' : 'var(--bg-card)'"
+          class="rounded-xl overflow-hidden border"
+          style="border-color: var(--glass-border);"
+          [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'var(--video-wall-slot-empty)' : 'transparent'"
         >
-          <div class="p-2 border-b cyber-border">
+          <div class="p-2 border-b glass-inset-row">
             <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
               <mat-label>{{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}</mat-label>
               <mat-select [value]="slotIds()[i]" (valueChange)="setSlot(i, $event)">
@@ -67,10 +68,9 @@
   </div>
 
   <aside
-    class="w-full xl:w-80 shrink-0 rounded-xl cyber-border flex flex-col overflow-hidden max-xl:max-h-[min(52vh,560px)] xl:max-h-[min(85vh,900px)]"
-    style="background: var(--bg-card);"
+    class="w-full xl:w-80 shrink-0 rounded-xl glass-panel-strong cyber-border-hover page-panel flex flex-col overflow-hidden max-xl:max-h-[min(52vh,560px)] xl:max-h-[min(85vh,900px)]"
   >
-    <div class="p-3 border-b cyber-border flex flex-wrap items-center gap-2 justify-between">
+    <div class="p-3 border-b flex flex-wrap items-center gap-2 justify-between" style="border-color: var(--glass-border);">
       <div class="min-w-0">
         <h2 class="text-sm font-semibold uppercase tracking-wide m-0" style="color: var(--text-secondary);">
           {{ 'VIDEO_WALL.EVENTS' | translate }}
@@ -86,7 +86,7 @@
         <mat-button-toggle value="all">{{ 'VIDEO_WALL.FILTER_ALL' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
-    <div class="p-2 border-b cyber-border flex justify-end">
+    <div class="p-2 border-b flex justify-end" style="border-color: var(--glass-border);">
       <button mat-stroked-button type="button" class="!rounded-lg !min-h-8 !text-xs" (click)="clearEvents()" [disabled]="wallEvents().length === 0">
         <mat-icon class="!text-base">clear_all</mat-icon>
         {{ 'VIDEO_WALL.CLEAR' | translate }}
@@ -127,7 +127,8 @@
                     [href]="snap"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="shrink-0 w-16 h-12 rounded overflow-hidden cyber-border"
+                    class="shrink-0 w-16 h-12 rounded overflow-hidden border"
+                    style="border-color: var(--glass-border);"
                     (click)="$event.stopPropagation()"
                   >
                     <img [src]="snap" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
@@ -161,7 +162,7 @@
         </cdk-virtual-scroll-viewport>
       }
     </div>
-    <div class="p-2 border-t cyber-border">
+    <div class="p-2 border-t" style="border-color: var(--glass-border);">
       <a mat-stroked-button routerLink="/app/events" class="w-full !rounded-lg !justify-center !text-xs">
         <mat-icon class="!text-base">open_in_new</mat-icon>
         {{ 'VIDEO_WALL.OPEN_EVENTS' | translate }}

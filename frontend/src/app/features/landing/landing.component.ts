@@ -6,11 +6,13 @@ import { LandingFeaturesComponent } from './landing-features.component';
 import { LandingHowItWorksComponent } from './landing-how-it-works.component';
 import { LandingAboutComponent } from './landing-about.component';
 import { LandingFooterComponent } from './landing-footer.component';
+import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
 
 @Component({
   selector: 'app-landing',
   standalone: true,
   imports: [
+    AuroraBackdropComponent,
     LandingHeaderComponent,
     LandingHeroComponent,
     LandingFeaturesComponent,

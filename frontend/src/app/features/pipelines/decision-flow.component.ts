@@ -37,7 +37,7 @@ export interface DecisionFlowInput {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, DecimalPipe, TranslateModule, MatIconModule, MatTooltipModule],
   template: `
-    <div class="rounded-xl cyber-border p-3 space-y-2 text-xs" style="background: var(--bg-card);">
+    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-3 space-y-2 text-xs">
       <div class="flex items-center gap-2 mb-1">
         <mat-icon class="!text-base" style="color: var(--accent-cyan);">account_tree</mat-icon>
         <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">

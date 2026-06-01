@@ -49,9 +49,9 @@ import { BrowserIngestCoordinatorService } from '../../core/services/browser-ing
       </div>
     } @else {
       <div
-        class="rounded-xl cyber-border space-y-3"
+        class="rounded-xl glass-panel-strong cyber-border-hover page-panel space-y-3"
         [class]="compact() ? 'p-3' : 'p-4'"
-        style="background: var(--bg-card); border-color: rgba(6, 182, 212, 0.35);"
+        style="border-color: rgba(6, 182, 212, 0.35);"
       >
         <div class="flex items-start gap-2">
           <mat-icon class="!text-cyan-400 flex-shrink-0" [class]="compact() ? '!text-lg' : '!text-xl'">

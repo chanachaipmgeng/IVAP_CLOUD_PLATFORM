@@ -100,3 +100,101 @@
     -webkit-backdrop-filter: blur(8px);
   }
 }
+
+// Frosted glass app sidebar (tenant + superadmin)
+.app-sidebar {
+  position: relative;
+  background: var(--glass-sidebar-bg);
+  border-color: var(--glass-sidebar-border) !important;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.04),
+    4px 0 28px rgba(0, 0, 0, 0.22);
+  transition:
+    background-color var(--duration-normal) var(--ease-soft),
+    border-color var(--duration-normal) var(--ease-soft);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 8%;
+    right: 0;
+    bottom: 8%;
+    width: 1px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--accent-cyan) 55%, transparent) 35%,
+      color-mix(in srgb, var(--accent-purple) 45%, transparent) 65%,
+      transparent 100%
+    );
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: 1;
+  }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .app-sidebar {
+    backdrop-filter: blur(var(--glass-sidebar-blur));
+    -webkit-backdrop-filter: blur(var(--glass-sidebar-blur));
+  }
+}
+
+.app-sidebar__header,
+.app-sidebar__footer {
+  position: relative;
+  z-index: 2;
+  background: color-mix(in srgb, var(--glass-sidebar-bg) 88%, transparent);
+  border-color: var(--glass-sidebar-border) !important;
+}
+
+.app-sidebar__tenant-card {
+  background: color-mix(in srgb, var(--accent-purple) 10%, var(--glass-sidebar-bg));
+  border: 1px solid color-mix(in srgb, var(--accent-purple) 28%, transparent);
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.08);
+}
+
+:root[data-theme='light'] .app-sidebar__tenant-card {
+  background: color-mix(in srgb, var(--accent-purple) 6%, var(--glass-sidebar-bg));
+  box-shadow: 0 0 12px rgba(124, 58, 237, 0.06);
+}
+
+// Active nav on glass sidebar — slightly stronger glow
+.app-sidebar .nav-active {
+  background-color: color-mix(in srgb, var(--accent-cyan) 14%, transparent) !important;
+  box-shadow: inset 0 0 20px rgba(6, 182, 212, 0.06), var(--glow-cyan);
+}
+
+// Enterprise / Settings tables on glass panels — light theme readability
+:root[data-theme='light'] .glass-panel-strong:has(.mat-mdc-table) {
+  .mat-mdc-header-row,
+  thead tr {
+    background: color-mix(in srgb, var(--bg-secondary) 50%, var(--glass-bg-strong)) !important;
+  }
+
+  .mat-mdc-header-cell,
+  thead th {
+    color: var(--text-secondary) !important;
+    font-weight: 600;
+  }
+
+  .mat-mdc-row:hover,
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--accent-cyan) 7%, var(--glass-bg-strong)) !important;
+  }
+
+  .mat-mdc-cell,
+  tbody td {
+    border-bottom-color: color-mix(in srgb, var(--glass-border) 80%, var(--border-color)) !important;
+  }
+}
+
+:root[data-theme='light'] .glass-panel-strong table:not(.mat-mdc-table) {
+  thead tr {
+    background: color-mix(in srgb, var(--bg-secondary) 45%, var(--glass-bg-strong));
+  }
+
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--accent-cyan) 6%, transparent);
+  }
+}

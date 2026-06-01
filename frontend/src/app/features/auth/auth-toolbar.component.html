@@ -2,8 +2,7 @@
   @if (showBackToLogin()) {
     <a
       routerLink="/login"
-      class="px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 no-underline"
-      style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary);"
+      class="auth-toolbar-chip px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 no-underline"
     >
       <mat-icon class="!text-[14px] !w-3.5 !h-3.5" aria-hidden="true">arrow_back</mat-icon>
       <span>{{ 'AUTH.BACK_LOGIN' | translate }}</span>
@@ -15,8 +14,7 @@
   <button
     type="button"
     (click)="theme.toggle()"
-    class="icon-tile icon-tile--xs w-7 h-7 rounded-md"
-    style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary);"
+    class="auth-toolbar-chip icon-tile icon-tile--xs w-7 h-7 rounded-md"
     [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
   >
     <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>

@@ -1,6 +1,6 @@
 <div class="max-w-[1600px] mx-auto space-y-6 px-2 sm:px-0">
   <div>
-    <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'LIVE_HUB.TITLE' | translate }}</h1>
+    <h1 class="page-title-gradient text-2xl font-bold">{{ 'LIVE_HUB.TITLE' | translate }}</h1>
     <p class="text-sm mt-1" style="color: var(--text-muted);">{{ 'LIVE_HUB.SUBTITLE' | translate }}</p>
   </div>
 
@@ -8,8 +8,7 @@
     <a
       routerLink="/app/video-wall"
       queryParamsHandling="merge"
-      class="block rounded-xl p-6 cyber-border transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
-      style="background: var(--bg-card);"
+      class="block rounded-xl p-6 glass-panel-strong cyber-border-hover page-panel transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
     >
       <div class="flex items-start gap-4">
         <div
@@ -32,8 +31,7 @@
     <a
       routerLink="/app/pipelines"
       queryParamsHandling="merge"
-      class="block rounded-xl p-6 cyber-border transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
-      style="background: var(--bg-card);"
+      class="block rounded-xl p-6 glass-panel-strong cyber-border-hover page-panel transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
     >
       <div class="flex items-start gap-4">
         <div
@@ -55,7 +53,7 @@
   </div>
 
   @if (loadError()) {
-    <div class="rounded-xl p-4 cyber-border text-sm" style="color: var(--accent-red); background: rgba(239,68,68,0.08);">
+    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel text-sm" style="color: var(--accent-red); background: rgba(239,68,68,0.08);">
       {{ loadError() }}
     </div>
   }
@@ -176,7 +174,7 @@
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         @for (i of quickWallSlotIndices(); track i) {
-          <div class="rounded-xl overflow-hidden cyber-border" style="background: var(--bg-input);">
+          <div class="rounded-xl overflow-hidden border" style="border-color: var(--glass-border);">
             <div class="p-2 border-b" style="border-color: var(--border-color);">
               <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
                 <mat-label>{{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}</mat-label>
@@ -226,7 +224,7 @@
         @if (selectedLocation(); as loc) {
           @if (planUrl(loc)) {
             <div
-              class="relative rounded-xl overflow-hidden cyber-border mx-auto"
+              class="relative rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel mx-auto"
               style="max-width: 960px; aspect-ratio: 16/10; background: #111;"
             >
               <img [src]="planUrl(loc)" alt="" class="absolute inset-0 w-full h-full object-contain" />

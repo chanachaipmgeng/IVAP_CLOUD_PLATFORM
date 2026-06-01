@@ -166,11 +166,10 @@
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         @for (row of filteredDatasets(); track row.id) {
           <article
-            class="dataset-card rounded-xl border p-4 flex flex-col gap-3 cyber-border"
+            class="dataset-card rounded-xl border p-4 flex flex-col gap-3 glass-panel-strong cyber-border-hover page-panel"
             [class.is-training]="(row.active_training_jobs_count ?? 0) > 0"
             [class.drop-active]="dropHighlightId() === row.id"
             [class.is-uploading]="uploadingDatasetId() === row.id"
-            style="background: var(--bg-card);"
             (dragover)="onDatasetDragOver($event, row)"
             (dragleave)="onDatasetDragLeave($event, row)"
             (drop)="onDatasetDrop($event, row)"
