@@ -84,6 +84,7 @@ Defined in **`frontend/src/tailwind.css`**. Material `mat-icon` defaults to **24
 - Initial load: `loadingInitial = signal(true)` + `<app-skeleton-loader>`.
 - Empty data: `<app-empty-state>` with actions in projected content.
 - `mat-table` + `displayedColumns`; link rows with `routerLink` where appropriate.
+- **Pagination:** **`app-ivap-paginator`** only — never raw `mat-paginator` on feature pages. Server lists: `[length]` + `[pageSize]` + `[pageIndex]` + `(page)`. Table footer: `variant="bar"`. Presets: `ivap-paginator.constants.ts`; labels via global `IvapPaginatorIntlService` (`PAGINATOR.*`). Client `MatTableDataSource`: `#ref` + `wrap.matPaginator()`. See **`docs/frontend-ui-chrome.md`** § Pagination.
 
 ## Related entities on lists (e.g. training jobs)
 

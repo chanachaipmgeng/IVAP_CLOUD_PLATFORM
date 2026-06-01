@@ -58,6 +58,51 @@ Use **`app-kpi-grid`** + **`app-statistics-card`** on every page that shows summ
 
 Components: `shared/components/kpi-grid/` (`ivap-kpi-grid`: **1.25rem gap**, equal-height stretch), `shared/components/statistics-card/` (`h-full` flex column + reserved progress footer). Styles: `page-glass.scss` (`.kpi-accent-card--*`).
 
+## Pagination (`app-ivap-paginator`)
+
+Use **`app-ivap-paginator`** on every server- or client-paginated list — do not drop raw `mat-paginator` on feature pages.
+
+```html
+<!-- Server-side (API skip/limit) -->
+<app-ivap-paginator
+  [length]="total()"
+  [pageSize]="pageSize"
+  [pageIndex]="pageIndex()"
+  (page)="onPage($event)"
+/>
+
+<!-- Table footer (inside `.ivap-panel` table) -->
+<app-ivap-paginator variant="bar" … />
+
+<!-- Card grid (e.g. Events cards) -->
+<app-ivap-paginator
+  [pageSizeOptions]="cardPageSizeOptions"
+  …
+/>
+```
+
+| Variant | Use |
+|---------|-----|
+| `panel` (default) | Standalone footer below list/grid — glass card |
+| `bar` | Flush strip under `mat-table` |
+| `inline` | Minimal chrome when nested |
+
+**Page size presets** (`ivap-paginator.constants.ts`): `IVAP_DEFAULT_PAGE_SIZE_OPTIONS` `[10,20,50,100]`, `IVAP_CARD_PAGE_SIZE_OPTIONS` `[12,20,50]`, `IVAP_ADMIN_PAGE_SIZE_OPTIONS` `[10,25,50,100]`, `IVAP_PLAYBACK_PAGE_SIZE_OPTIONS` `[10,20,50]`.
+
+**i18n:** `MatPaginatorIntl` → `IvapPaginatorIntlService` (`PAGINATOR.*` in `en.json` / `th.json`). Registered in `app.config.ts`.
+
+**Client-side `MatTableDataSource`:** template ref + `matPaginator()` from the wrapper:
+
+```typescript
+@ViewChild('companyPaginator') private wrap?: IvapPaginatorComponent;
+private wireClientPaginator(): void {
+  const inner = this.wrap?.matPaginator();
+  if (inner) this.dataSource.paginator = inner;
+}
+```
+
+Component: `shared/components/ivap-paginator/`; global styles in `ivap-paginator.component.scss`.
+
 ## Detection toasts (live events)
 
 - **Position:** top-right under the app header (`toast-top-right` + `#toast-container` in `styles.scss`; requires `@import 'ngx-toastr/toastr'`).

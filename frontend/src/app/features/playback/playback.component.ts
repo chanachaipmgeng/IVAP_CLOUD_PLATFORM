@@ -17,7 +17,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
@@ -41,6 +41,8 @@ import {
   DateRangeFilterChange,
 } from '../../shared/components/date-range-filter/date-range-filter.component';
 import { PLAYBACK_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_PLAYBACK_PAGE_SIZE_OPTIONS } from '../../shared/components/ivap-paginator/ivap-paginator.constants';
 import {
   DateRangePreset,
   addDays,
@@ -83,11 +85,11 @@ function dayKeyFromChunk(chunk: RecordingChunk): string {
     DateRangeFilterComponent,
     MatProgressSpinnerModule,
     MatProgressBarModule,
-    MatPaginatorModule,
     MatTooltipModule,
     RouterLink,
     TranslateModule,
     MediaPlayerComponent,
+    IvapPaginatorComponent,
   ],
   providers: [DatePipe],
   templateUrl: './playback.component.html',
@@ -129,6 +131,7 @@ export class PlaybackComponent implements OnInit {
 
   readonly playbackStreamKinds = [MediaStreamKind.Html5Recording];
   readonly defaultListPageSize = 20;
+  readonly listPageSizeOptions = [...IVAP_PLAYBACK_PAGE_SIZE_OPTIONS];
   readonly maxRangeDays = PLAYBACK_MAX_RANGE_DAYS;
 
   private fb = inject(FormBuilder);

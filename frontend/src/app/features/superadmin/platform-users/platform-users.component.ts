@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { PageEvent } from '@angular/material/paginator';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -29,6 +29,8 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
 
 @Component({
   selector: 'app-platform-users',
@@ -41,16 +43,17 @@ import {
     MatChipsModule,
     MatMenuModule,
     MatTooltipModule,
-    MatPaginatorModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     TranslateModule,
     DataTableToolbarComponent,
+    IvapPaginatorComponent,
   ],
   templateUrl: './platform-users.component.html',
 })
 export class PlatformUsersComponent implements OnInit {
+  readonly adminPageSizeOptions = [...IVAP_ADMIN_PAGE_SIZE_OPTIONS];
   private fb = inject(FormBuilder);
   private platform = inject(SuperadminPlatformService);
   private companyService = inject(CompanyService);

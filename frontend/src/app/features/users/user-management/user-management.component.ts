@@ -13,7 +13,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { PageEvent } from '@angular/material/paginator';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { UserService } from '../../../core/services/user.service';
@@ -28,6 +28,7 @@ import {
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
 
 @Component({
   selector: 'app-user-management',
@@ -39,13 +40,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
     MatChipsModule,
     MatMenuModule,
     MatTooltipModule,
-    MatPaginatorModule,
     MatFormFieldModule,
     MatInputModule,
     ReactiveFormsModule,
     TranslateModule,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    IvapPaginatorComponent,
   ],
   templateUrl: './user-management.component.html',
 })

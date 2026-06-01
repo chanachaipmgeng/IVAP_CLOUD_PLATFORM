@@ -2,6 +2,8 @@
 
 เทคโนโลยี: **Angular 21** (standalone, zoneless, Signals), **Angular Material**, **TailwindCSS v4**, **ngx-translate** (TH/EN)
 
+**UI ร่วม (list/table):** แถบเปลี่ยนหน้าใช้ **`app-ivap-paginator`** (`shared/components/ivap-paginator/`) — ป้าย **`PAGINATOR.*`**, สไตล์ glass (`panel` / `bar`). ดู **`docs/frontend-ui-chrome.md`** § Pagination
+
 ---
 
 ## 1. เส้นทาง (Routes) และ Guard
@@ -10,10 +12,10 @@
 |------|-------|-----------|
 | `/login` | — | เข้าสู่ระบบ |
 | `/superadmin/companies` | auth + superadmin | จัดการบริษัท — เมนูแถว **Manage members / face data** เรียก **`Router.navigate`** ไป **`/app/users?company_id=`**; **เปิดโมเดล AI ของบริษัท** → **`/app/ai-models?company_id=`** (หลีกเลี่ยงปัญหา `routerLink` ใน `mat-menu` เมื่อจำเป็น) |
-| `/superadmin/users` | auth + superadmin | **ผู้ใช้ทั้งระบบ** — ตาราง + กรองบริษัท / role / ค้นหา + paginator; เรียก **`GET /superadmin/users`** ผ่าน **`SuperadminPlatformService.listPlatformUsers`**; เปิดจัดการต่อใน tenant ได้ที่ **`/app/users?company_id=`** |
+| `/superadmin/users` | auth + superadmin | **ผู้ใช้ทั้งระบบ** — ตาราง + กรองบริษัท / role / ค้นหา + **`app-ivap-paginator`**; เรียก **`GET /superadmin/users`** ผ่าน **`SuperadminPlatformService.listPlatformUsers`**; เปิดจัดการต่อใน tenant ได้ที่ **`/app/users?company_id=`** |
 | `/superadmin/models` | auth + superadmin | **Global models** — `GlobalModelsComponent` + `AIModelDialogComponent`; สร้าง/แก้ไข; เลือก *ทุกบริษัท* หรือ company เดียว (สอดคล้อง `POST /superadmin/models`) |
 | `/superadmin/logs` | auth + superadmin | System Health (รวม proxy `/health/detailed`) |
-| `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |
+| `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + **`app-ivap-paginator`** |
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
 | `/superadmin/observability` | auth + superadmin | สรุปคิว/Redis (เรียก `GET /superadmin/observability`) |
 | `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`**; การ์ดสรุป **face events 24h** (`listFaces` + `start_date`); คลิกการ์ด → **`EventDetailDialogComponent`** (snapshot + clip + payload); กราฟ ECharts ใช้ **`ChartThemeService`** (สี/แกน/tooltip ร่วมกับ Analytics) |

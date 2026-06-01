@@ -113,7 +113,7 @@ Angular Material icons render in a **24×24px** box by default. IVAP uses many *
 
 **OK without wrapper:** icons inline with labels in buttons (`<mat-icon class="!text-lg mr-1">`), `mat-icon-button`, form field prefixes, and **text avatars** (initial letter in `w-8 h-8`, no mat-icon).
 
-Reusable building blocks already using this pattern: **`app-empty-state`**, **`app-statistics-card`**, **`app-kpi-strip`**, dashboard KPI tiles, pipeline list empty card.
+Reusable building blocks already using this pattern: **`app-empty-state`**, **`app-statistics-card`**, **`app-kpi-grid`**, **`app-ivap-paginator`**, dashboard KPI tiles, pipeline list empty card.
 
 ## Glass UI chrome & toolbars (Phase 4)
 
@@ -129,6 +129,10 @@ Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `styles.scss` (tokens + `
 
 - **`.ivap-filter-toolbar`** — wrap search + `mat-select` + toggles; use `subscriptSizing="dynamic"` on outline fields.
 - **`.ivap-page-toolbar`** — page header links/buttons; keeps stroked buttons and icon buttons aligned with view toggle height.
+
+### `app-ivap-paginator`
+
+All paginated lists/tables — **do not** use raw `mat-paginator`. Variants: `panel` (default footer), `bar` (table strip), `inline`. Page-size presets: `ivap-paginator.constants.ts`; i18n: `IvapPaginatorIntlService` + `PAGINATOR.*` (registered in `app.config.ts`). Client `MatTableDataSource`: template ref → `wrap.matPaginator()`. Full spec: **`docs/frontend-ui-chrome.md`** § Pagination.
 
 ### `app-view-toggle`
 
@@ -155,7 +159,7 @@ Add **`ivap-toggle-group`** (and **`ivap-toggle-group--icon`** only when not usi
 - **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
 - **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
 - **Advanced Analytics**: `/app/analytics` — `ngx-echarts` (**tree-shake** จาก `core/echarts/register-echarts.ts` + lazy `import()` ใน `provideEchartsCore` รวม **Heatmap + VisualMap** / export PDF + **per-chart PNG** จาก `echarts.getInstanceByDom().getDataURL()`), ตัวกรองวัน/pipeline/camera — โหลดสรุป **`DashboardService.getAggregates()`** พร้อมส่ง **`heatmap_timezone`** (IANA จากเบราว์เซอร์) และแสดง heatmap ตาม **`events_heatmap_timezone`** ใน response. **Spatial Analytics**: Spatial Heatmap (Grid 20x20) และ Dwell Time Analysis ถูกเพิ่มเข้ามาดึง API แบบ Parallel; ปุ่ม **Export Excel** + **Export PDF** + **Export charts (PNG)** (`ExportService` / dynamic import `register-echarts`)
-- **Playback**: `/app/playback` — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **ข้อมูลดึงจาก `video_recordings` table ไม่สแกนดิสก์ (SQL LIMIT/OFFSET ล้วน)**; **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`** — HLS ใช้ **`Html5VideoSurfaceComponent`** (`hlsMode` / `MediaPlayerComponent.html5HlsMode`); **`mat-paginator`**; i18n **`PLAYBACK.*`** + เลือกลิงก์; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`); **heatmap-style bar** ใต้ seek bar จาก events ในวันเดียวกัน
+- **Playback**: `/app/live/playback` (redirect `/app/playback`) — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **ข้อมูลดึงจาก `video_recordings` table ไม่สแกนดิสก์ (SQL LIMIT/OFFSET ล้วน)**; **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`** — HLS ใช้ **`Html5VideoSurfaceComponent`** (`hlsMode` / `MediaPlayerComponent.html5HlsMode`); **`app-ivap-paginator`** (`variant="bar"`, `IVAP_PLAYBACK_PAGE_SIZE_OPTIONS`); i18n **`PLAYBACK.*`** + เลือกลิงก์; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`); **heatmap-style bar** ใต้ seek bar จาก events ในวันเดียวกัน
 - **Video Streaming / MJPEG Rendering (Critical)**: สตรีม pipeline / พรีวิว worker ใช้ **`app-media-player`** + **`app-ws-blob-canvas`** — ถอด JPEG ด้วย **`drawBlobToCanvas()`** (`createImageBitmap` + fallback `Image`; coalesce latest blob ขณะ decode ใน flight); API **`/ws/stream/{id}`** coalesce JPEG เป็นเฟรมล่าสุด (reader/writer). **`app-bbox-overlay`**: rAF interpolation, deadzone, กรอง metadata ตาม `pipeline_id`; เปิดเมื่อ **`pipelineBboxOverlayEnabled()`** + WS mode. กล้อง **browser** บน **Live** / **Face Monitor** / **Video wall**: canvas ซ่อน + **`[drawTarget]`** ให้ **`app-inline-browser-webcam-push`** + **`BrowserIngestCoordinatorService`** (ingest WS ต่อ feed ต่อแท็บ; fixed-interval pacing ~15 fps)
 - **HTML5 + HLS**: **`shared/components/html5-video-surface`** — `src` + `hlsMode` (`auto` = ใช้ **hls.js** เมื่อ URL ลงท้าย **`.m3u8`**; `force` / `off`); จัดการ `src` ใน `effect` (ไม่ bind `src` ที่ template เมื่อใช้ hls.js). **`MediaPlayerComponent`** ส่งต่อ **`html5HlsMode`** (ค่าเริ่ม `auto`) + **`showKindBadge`** (เช่น video wall ปิด). **`core/utils/hls-url.ts`** — `isHlsManifestUrl()`
 - **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings (dashboard, event detail, **playback**, playground).
@@ -167,7 +171,7 @@ Add **`ivap-toggle-group`** (and **`ivap-toggle-group--icon`** only when not usi
 - `core/base/base.component.ts` -- Optional base for shared lifecycle/helpers
 - `core/services/base-crud.service.ts` -- Generic list/get/create/update/delete patterns
 - `core/services/error-handler.service.ts` -- Centralized HTTP/toast error handling
-- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500); **`html5-video-surface`** (progressive + **HLS**); **`media-player`**, **`ws-blob-canvas`**, **`bbox-overlay`**; util **`draw-blob-to-canvas`**, **`pipeline-bbox-overlay`**
+- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, **`ivap-paginator`** (cyber `mat-paginator` wrapper — all list pages), form-field, file-upload, error-pages (404/500); **`html5-video-surface`** (progressive + **HLS**); **`media-player`**, **`ws-blob-canvas`**, **`bbox-overlay`**; util **`draw-blob-to-canvas`**, **`pipeline-bbox-overlay`**
 - `core/guards/` -- `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin may enter **`/app/**`** only when the URL has a valid **`company_id`** query (UUID); otherwise redirect to **`/superadmin/companies`**. Tenant **Users** / **face enroll** / **`/app/ai-models`** flows pass **`company_id`** for superadmin (`UserDialogData`, full-page enroll route). **`companyAdminGuard`** — จำกัด **`/app/ai-models`** ให้ **`company_admin`** (และ superadmin เมื่อมี `company_id` ผ่าน tenant guard).
 - `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
 - `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
@@ -235,7 +239,7 @@ All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
 ## Virtual Scrolling (`@angular/cdk/scrolling`)
 
 - ใช้ **`<cdk-virtual-scroll-viewport>`** สำหรับ list ที่อาจยาวมากและไม่ paginate (event sidebar video-wall): import `ScrollingModule` ใน standalone component, ตั้ง `itemSize` (พิกเซลต่อ row), `minBufferPx`/`maxBufferPx`; ผูก `*cdkVirtualFor` + **`trackBy`** ที่คืน id เสมอ (เช่น `trackEventById = (_: number, e) => e.id`) เพื่อกัน DOM thrash เมื่อ prepend event ใหม่
-- หน้า **events**, pipelines, cameras ใช้ `mat-paginator` อยู่แล้ว — ไม่ต้องใช้ virtual scroll ซ้ำ
+- หน้า **events**, pipelines, cameras ใช้ **`app-ivap-paginator`** (server-side skip/limit) — ไม่ต้องใช้ virtual scroll ซ้ำ; อย่าใส่ raw `mat-paginator` บนหน้า feature
 
 ## NgRx SignalStore (Shared State)
 

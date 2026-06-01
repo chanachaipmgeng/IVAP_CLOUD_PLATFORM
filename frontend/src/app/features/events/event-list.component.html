@@ -465,16 +465,15 @@
       }
     </div>
 
-    <div class="rounded-xl ivap-panel px-2">
-      <mat-paginator
-        [length]="total()"
-        [pageSize]="pageSize"
-        [pageIndex]="pageIndex()"
-        [pageSizeOptions]="[12, 20, 50]"
-        (page)="onPage($event)"
-        style="background: transparent !important; color: var(--text-muted) !important;"
-      />
-    </div>
+    <app-ivap-paginator
+      class="rounded-xl ivap-panel block overflow-hidden"
+      variant="bar"
+      [length]="total()"
+      [pageSize]="pageSize"
+      [pageIndex]="pageIndex()"
+      [pageSizeOptions]="cardPageSizeOptions"
+      (page)="onPage($event)"
+    />
   } @else {
     <div class="rounded-xl overflow-x-auto ivap-panel">
       <table mat-table [dataSource]="events()" class="w-full min-w-[960px]">
@@ -589,16 +588,13 @@
         ></tr>
       </table>
 
-      <div class="px-4 py-2" style="border-top: 1px solid var(--border-color);">
-        <mat-paginator
-          [length]="total()"
-          [pageSize]="pageSize"
-          [pageIndex]="pageIndex()"
-          [pageSizeOptions]="[10, 20, 50]"
-          (page)="onPage($event)"
-          style="background: transparent !important; color: var(--text-muted) !important;"
-        />
-      </div>
+      <app-ivap-paginator
+        variant="bar"
+        [length]="total()"
+        [pageSize]="pageSize"
+        [pageIndex]="pageIndex()"
+        (page)="onPage($event)"
+      />
     </div>
   }
 </div>

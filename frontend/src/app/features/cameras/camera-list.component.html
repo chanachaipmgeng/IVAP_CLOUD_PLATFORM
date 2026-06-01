@@ -346,16 +346,12 @@
     </div>
   }
 
-  <div class="mt-4 flex justify-end">
-    <mat-paginator
-      [length]="totalCameras()"
-      [pageSize]="pageSize()"
-      [pageIndex]="pageIndex()"
-      [pageSizeOptions]="[10, 20, 50, 100]"
-      (page)="onPageChange($event)"
-      class="bg-transparent"
-    >
-    </mat-paginator>
-  </div>
+  <app-ivap-paginator
+    class="mt-4 block"
+    [length]="totalCameras()"
+    [pageSize]="pageSize()"
+    [pageIndex]="pageIndex()"
+    (page)="onPageChange($event)"
+  />
   }
 </div>

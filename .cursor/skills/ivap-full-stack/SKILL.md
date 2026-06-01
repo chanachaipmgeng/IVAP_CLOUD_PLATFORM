@@ -35,6 +35,7 @@ Copy and track:
 - [ ] Feature flag? → system_features + compose api+worker + SystemFeaturesService
 - [ ] Fixed-box `mat-icon`? → wrap with `icon-tile` / `brand-mark` from `tailwind.css` (see `angular-frontend-core.mdc`)
 - [ ] List/table page chrome? → `.ivap-panel` + toolbars; view mode → `app-view-toggle` (see `docs/frontend-ui-chrome.md`)
+- [ ] Paginated list? → `app-ivap-paginator` (not raw `mat-paginator`); `PAGINATOR.*` i18n if new copy; presets from `ivap-paginator.constants.ts`
 - [ ] Settings section? → child route in `settings.routes.ts` + `settings-nav` item + `SettingsPageService` (no `mat-tab-group`)
 - [ ] Hub page (Live / Cameras / AI Studio / Settings / Superadmin ops)? → `loadChildren` + layout + `ivap-section-rail` (no duplicate rail SCSS in feature folder)
 - [ ] Pipeline live stream `/app/live/:id`? → sidebar highlights Pipelines (`live-route-url.ts`); hub rail hidden on stream route
@@ -69,10 +70,10 @@ async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJo
 1. **Model** — `frontend/src/app/core/models/`.
 2. **Service** — `frontend/src/app/core/services/` (extends patterns in `base-crud.service.ts` where applicable).
 3. **Feature UI** — standalone component, `signal()` / `computed()`, `@if` / `@for`.
-4. **Lists** — skeleton → empty-state → table; poll or WS only when necessary.
+4. **Lists** — skeleton → empty-state → table → **`app-ivap-paginator`** (`panel` below grid, `bar` under `mat-table`); poll or WS only when necessary.
 5. **Related labels** — `forkJoin` + id map when API might omit denormalized fields (legacy rows).
 6. **Theme** — `var(--*)` tokens (dark + light via `ThemeService`); charts via `ChartThemeService` + `themeEpoch`.
-7. **UI chrome** — section shells: **`.ivap-panel`**; filter row: **`.ivap-filter-toolbar`**; header actions: **`.ivap-page-toolbar`**; grid/table switch: **`app-view-toggle`** + `view-toggle.presets.ts`; other toggles: **`ivap-toggle-group`**. See **`docs/frontend-ui-chrome.md`**.
+7. **UI chrome** — section shells: **`.ivap-panel`**; filter row: **`.ivap-filter-toolbar`**; header actions: **`.ivap-page-toolbar`**; grid/table switch: **`app-view-toggle`** + `view-toggle.presets.ts`; pagination: **`app-ivap-paginator`** + `IvapPaginatorIntlService`; other toggles: **`ivap-toggle-group`**. See **`docs/frontend-ui-chrome.md`**.
 8. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
 9. **Icons in tiles** — KPI / empty / overlay / card header: `<span class="icon-tile icon-tile--{size}">` (or `brand-mark--{sm|md|lg}` for gradient logos) **around** `<mat-icon>`, not on it; pick size from box (`w-8`→`--sm`, `w-10`→`--md`, `w-12`→`--lg`, `w-16`→`--2xl`). Skip for button-inline icons and `mat-icon-button`.
 
@@ -116,6 +117,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - **`mat-icon` with only `!text-*` or mismatched `!w-*`/`!h-*`** inside fixed flex squares — use **`icon-tile`** / **`brand-mark`** (`frontend/src/tailwind.css`); never `@apply icon-tile` in component SCSS.
 - **New list page** with opaque `var(--bg-card)` panels or duplicate `glass-panel-strong page-panel` — use **`.ivap-panel`** once per section.
 - **Raw `mat-button-toggle-group`** for cards/table/grid icons — use **`app-view-toggle`**; filter chips need **`ivap-toggle-group`** for theme colors.
+- **Raw `mat-paginator`** on feature pages — use **`app-ivap-paginator`** (`variant` `panel` | `bar` | `inline`); client tables wire `matPaginator()` from template ref.
 
 ## UI chrome checklist
 
@@ -130,7 +132,9 @@ When touching tenant list pages, filters, or Material toggles:
 - [ ] Text/status/date toggles: mat-button-toggle-group.ivap-toggle-group
 - [ ] Colors: var(--*) / color-mix — no hardcoded dark-theme rgba in components
 - [ ] Light theme: spot-check with data-theme=light (toggle tokens --toggle-segment-*)
-- [ ] Doc: docs/frontend-ui-chrome.md if adding new surface/toggle patterns
+- [ ] Server-paginated footer: app-ivap-paginator [length] [pageSize] [pageIndex] (page); table → variant="bar"
+- [ ] Page size options: IVAP_DEFAULT_PAGE_SIZE_OPTIONS | IVAP_CARD_PAGE_SIZE_OPTIONS | IVAP_ADMIN_PAGE_SIZE_OPTIONS | IVAP_PLAYBACK_PAGE_SIZE_OPTIONS — do not hard-code [10,20,50] in templates
+- [ ] Doc: docs/frontend-ui-chrome.md if adding new surface/toggle/pagination patterns
 ```
 
 ## Cameras page checklist
@@ -162,6 +166,7 @@ When touching `/app/pipelines`, pipeline CRUD, ROI dialog, or bulk/export:
 - [ ] GET /pipelines returns summary + items/total; stat chips use summary (not page-local counts)
 - [ ] ?camera_id= filter (API + banner with ping/protocol); legacy openRoi=1 → focusRoi dialog
 - [ ] PipelineList: table/grid (pipeline_view_mode); empty states for no data / no match / camera filter
+- [ ] Footer: app-ivap-paginator (server total from listPaged)
 - [ ] Bulk: POST /pipelines/bulk-{start|stop|delete} (max 100 ids/request); frontend chunks + select-all-matching (max 500)
 - [ ] Duplicate: POST /pipelines/{id}/duplicate → open PipelineDialogComponent on new row
 - [ ] Export CSV + Excel: ExportService.exportToCsv / exportToExcel; fetch matching rows (max 500) with same filters as list

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, computed, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,7 +6,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
@@ -22,6 +21,8 @@ import {
 } from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
 
 @Component({
   selector: 'app-company-management',
@@ -33,24 +34,26 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
     MatChipsModule,
     MatMenuModule,
     MatTooltipModule,
-    MatPaginatorModule,
     TranslateModule,
     DatePipe,
     DataTableToolbarComponent,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    IvapPaginatorComponent,
   ],
   templateUrl: './company-management.component.html',
 })
-export class CompanyManagementComponent implements OnInit {
+export class CompanyManagementComponent implements OnInit, AfterViewInit {
   private companyService = inject(CompanyService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
   private router = inject(Router);
+  readonly adminPageSizeOptions = [...IVAP_ADMIN_PAGE_SIZE_OPTIONS];
+
   companies = signal<CompanyResponse[]>([]);
   dataSource = new MatTableDataSource<CompanyResponse>([]);
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild('companyPaginator') private companyPaginatorWrap?: IvapPaginatorComponent;
   loading = signal(false);
   readonly tableId = 'companies';
   readonly tableColumns: DataTableColumn[] = [
@@ -70,7 +73,20 @@ export class CompanyManagementComponent implements OnInit {
 
   activeCount = computed(() => this.companies().filter(c => c.is_active).length);
 
-  ngOnInit(): void { this.loadCompanies(); }
+  ngOnInit(): void {
+    this.loadCompanies();
+  }
+
+  ngAfterViewInit(): void {
+    this.wireClientPaginator();
+  }
+
+  private wireClientPaginator(): void {
+    const inner = this.companyPaginatorWrap?.matPaginator();
+    if (inner) {
+      this.dataSource.paginator = inner;
+    }
+  }
 
   loadCompanies(): void {
     this.loading.set(true);
@@ -78,7 +94,7 @@ export class CompanyManagementComponent implements OnInit {
       next: (data) => {
         this.companies.set(data);
         this.dataSource.data = data;
-        this.dataSource.paginator = this.paginator;
+        this.wireClientPaginator();
         this.loading.set(false);
       },
       error: (err) => {

@@ -14,8 +14,10 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideLuxonDateAdapter } from '@angular/material-luxon-adapter';
 import { MAT_DATE_FORMATS } from '@angular/material/core';
+import { MatPaginatorIntl } from '@angular/material/paginator';
 
 import { routes } from './app.routes';
+import { IvapPaginatorIntlService } from './core/i18n/ivap-paginator-intl.service';
 import { IVAP_LUXON_DATE_FORMATS } from './core/config/luxon-date-formats';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
@@ -31,6 +33,7 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     provideLuxonDateAdapter(),
     { provide: MAT_DATE_FORMATS, useValue: IVAP_LUXON_DATE_FORMATS },
+    { provide: MatPaginatorIntl, useExisting: IvapPaginatorIntlService },
     provideToastr({
       positionClass: 'toast-top-right',
       maxOpened: 5,

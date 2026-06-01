@@ -167,7 +167,12 @@
       <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
     </table>
-    <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons style="background: transparent !important; border-top: 1px solid var(--border-color);"></mat-paginator>
+    <app-ivap-paginator
+      #companyPaginator
+      variant="bar"
+      [length]="companies().length"
+      [pageSizeOptions]="adminPageSizeOptions"
+    />
   </div>
   }
 </div>
