@@ -21,39 +21,35 @@
 
   <!-- Summary stats -->
   @if (!loadingInitial() && jobs().length > 0) {
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <app-kpi-grid [cols]="4">
       <app-statistics-card
+        tone="cyan"
         icon="inventory_2"
         [label]="'AI_STUDIO.TRAINING_STAT_TOTAL' | translate"
         [value]="stats().total"
-        iconBg="rgba(6, 182, 212, 0.12)"
-        iconColor="var(--accent-cyan)"
       />
       <app-statistics-card
+        tone="cyan"
         icon="sync"
         [label]="'AI_STUDIO.TRAINING_STAT_RUNNING' | translate"
         [value]="stats().running + stats().queued"
-        [subtitle]="stats().queued > 0 ? ('AI_STUDIO.TRAINING_STAT_QUEUED' | translate: { count: stats().queued }) : ''"
-        iconBg="rgba(6, 182, 212, 0.12)"
-        iconColor="var(--accent-cyan)"
+        [hint]="stats().queued > 0 ? ('AI_STUDIO.TRAINING_STAT_QUEUED' | translate: { count: stats().queued }) : ''"
       />
       <app-statistics-card
+        tone="green"
         icon="check_circle"
         [label]="'AI_STUDIO.TRAINING_STAT_COMPLETED' | translate"
         [value]="stats().completed"
-        iconBg="rgba(16, 185, 129, 0.12)"
-        iconColor="var(--accent-green)"
         valueColor="var(--accent-green)"
       />
       <app-statistics-card
+        tone="red"
         icon="error_outline"
         [label]="'AI_STUDIO.TRAINING_STAT_FAILED' | translate"
         [value]="stats().failed"
-        iconBg="rgba(239, 68, 68, 0.12)"
-        iconColor="var(--accent-red)"
         valueColor="var(--accent-red)"
       />
-    </div>
+    </app-kpi-grid>
   }
 
   <!-- Hint -->

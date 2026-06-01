@@ -18,6 +18,8 @@ import { pipelineBboxOverlayEnabled } from '../../core/utils/pipeline-bbox-overl
 import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
 import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 import { ToastrService } from 'ngx-toastr';
 
@@ -59,6 +61,8 @@ interface FaceEvent {
     TranslateModule,
     InlineBrowserWebcamPushComponent,
     MediaPlayerComponent,
+    StatisticsCardComponent,
+    KpiGridComponent,
   ],
   templateUrl: './face-monitor.component.html',
 })

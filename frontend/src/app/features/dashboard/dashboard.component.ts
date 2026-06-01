@@ -20,6 +20,8 @@ import { DashboardService } from '../../core/services/dashboard.service';
 import { DetectionAlertService } from '../../core/services/detection-alert.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
@@ -45,6 +47,8 @@ const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
     MatTooltipModule,
     NgxEchartsDirective,
     SkeletonLoaderComponent,
+    StatisticsCardComponent,
+    KpiGridComponent,
     TranslateModule,
     FormsModule,
   ],

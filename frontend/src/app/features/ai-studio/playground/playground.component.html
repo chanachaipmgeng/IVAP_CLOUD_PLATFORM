@@ -23,39 +23,35 @@
   }
 
   @if (status(); as st) {
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <app-kpi-grid [cols]="4">
       <app-statistics-card
+        [tone]="workerOnline() ? 'green' : 'orange'"
         icon="memory"
         [label]="'PLAYGROUND.STAT_WORKERS' | translate"
         [value]="st.inference_workers_online"
-        [subtitle]="workerOnline() ? ('PLAYGROUND.WORKER_ONLINE' | translate) : ('PLAYGROUND.WORKER_OFFLINE' | translate)"
-        iconBg="rgba(6, 182, 212, 0.12)"
-        [iconColor]="workerOnline() ? 'var(--accent-green)' : 'var(--accent-orange)'"
+        [hint]="workerOnline() ? ('PLAYGROUND.WORKER_ONLINE' | translate) : ('PLAYGROUND.WORKER_OFFLINE' | translate)"
         [valueColor]="workerOnline() ? 'var(--accent-green)' : 'var(--accent-orange)'"
       />
       <app-statistics-card
+        tone="purple"
         icon="queue"
         [label]="'PLAYGROUND.STAT_QUEUE' | translate"
         [value]="st.playground_queue_length"
-        [subtitle]="st.active_playground_jobs > 0 ? ('PLAYGROUND.STAT_ACTIVE_JOBS' | translate: { count: st.active_playground_jobs }) : ''"
-        iconBg="rgba(139, 92, 246, 0.12)"
-        iconColor="var(--accent-purple)"
+        [hint]="st.active_playground_jobs > 0 ? ('PLAYGROUND.STAT_ACTIVE_JOBS' | translate: { count: st.active_playground_jobs }) : ''"
       />
       <app-statistics-card
+        tone="green"
         icon="history"
         [label]="'PLAYGROUND.STAT_HISTORY' | translate"
         [value]="history().length"
-        iconBg="rgba(16, 185, 129, 0.12)"
-        iconColor="var(--accent-green)"
       />
       <app-statistics-card
+        tone="orange"
         icon="hub"
         [label]="'PLAYGROUND.STAT_PIPELINE_QUEUE' | translate"
         [value]="st.task_queue_length"
-        iconBg="rgba(245, 158, 11, 0.12)"
-        iconColor="var(--accent-orange)"
       />
-    </div>
+    </app-kpi-grid>
   }
 
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
@@ -289,38 +285,34 @@
           </div>
         }
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <app-kpi-grid [cols]="4">
           <app-statistics-card
+            tone="cyan"
             icon="center_focus_strong"
             [label]="'PLAYGROUND.STAT_DETECTIONS' | translate"
             [value]="detectionStats().total"
-            iconBg="rgba(6, 182, 212, 0.12)"
-            iconColor="var(--accent-cyan)"
           />
           <app-statistics-card
+            tone="green"
             icon="timer"
             [label]="'PLAYGROUND.STAT_TIME' | translate"
             [value]="(r.processing_time_ms | number: '1.0-0') + ' ms'"
-            [subtitle]="r.queue_wait_ms != null ? ('PLAYGROUND.QUEUE_WAIT' | translate: { ms: (r.queue_wait_ms | number: '1.0-0') }) : ''"
-            iconBg="rgba(16, 185, 129, 0.12)"
-            iconColor="var(--accent-green)"
+            [hint]="r.queue_wait_ms != null ? ('PLAYGROUND.QUEUE_WAIT' | translate: { ms: (r.queue_wait_ms | number: '1.0-0') }) : ''"
           />
           <app-statistics-card
+            tone="purple"
             icon="model_training"
             [label]="'PLAYGROUND.STAT_MODEL' | translate"
             [value]="displayModelName()"
-            [subtitle]="r.model_used?.is_default ? ('PLAYGROUND.DEFAULT_WEIGHT' | translate) : ''"
-            iconBg="rgba(139, 92, 246, 0.12)"
-            iconColor="var(--accent-purple)"
+            [hint]="r.model_used?.is_default ? ('PLAYGROUND.DEFAULT_WEIGHT' | translate) : ''"
           />
           <app-statistics-card
+            tone="orange"
             icon="tune"
             [label]="'PLAYGROUND.STAT_CONF' | translate"
             [value]="confidencePercent() + '%'"
-            iconBg="rgba(245, 158, 11, 0.12)"
-            iconColor="var(--accent-orange)"
           />
-        </div>
+        </app-kpi-grid>
 
         @if (inputMetaSummary(r); as metaLine) {
           <p class="text-xs m-0 font-mono" style="color: var(--text-muted);">{{ metaLine }}</p>

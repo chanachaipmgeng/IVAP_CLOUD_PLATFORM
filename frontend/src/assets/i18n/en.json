@@ -1331,7 +1331,11 @@
     "FILTER_CAMERA": "Camera",
     "FILTER_ALL_CAMERAS": "All cameras",
     "FILTER_PIPELINE": "Pipeline",
-    "FILTER_ALL_PIPELINES": "All pipelines"
+    "FILTER_ALL_PIPELINES": "All pipelines",
+    "STAT_TOTAL_EVENTS": "Total events",
+    "STAT_PENDING": "Pending",
+    "STAT_ACTIVE_CAMERAS": "Active cameras",
+    "STAT_RUNNING_PIPELINES": "Running pipelines"
   },
   "ALGORITHMS": {
     "TITLE": "AI algorithm store",

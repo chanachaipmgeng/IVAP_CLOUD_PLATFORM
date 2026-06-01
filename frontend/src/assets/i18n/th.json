@@ -1338,7 +1338,11 @@
     "FILTER_CAMERA": "กล้อง",
     "FILTER_ALL_CAMERAS": "กล้องทั้งหมด",
     "FILTER_PIPELINE": "ไปป์ไลน์",
-    "FILTER_ALL_PIPELINES": "ไปป์ไลน์ทั้งหมด"
+    "FILTER_ALL_PIPELINES": "ไปป์ไลน์ทั้งหมด",
+    "STAT_TOTAL_EVENTS": "อีเวนต์ทั้งหมด",
+    "STAT_PENDING": "รอดำเนินการ",
+    "STAT_ACTIVE_CAMERAS": "กล้องที่ใช้งาน",
+    "STAT_RUNNING_PIPELINES": "ไปป์ไลน์ที่รันอยู่"
   },
   "ALGORITHMS": {
     "TITLE": "คลังอัลกอริทึม AI",

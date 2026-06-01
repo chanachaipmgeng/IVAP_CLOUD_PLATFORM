@@ -5,6 +5,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
 import {
   EnterpriseFeaturesService,
   CameraHealth,
@@ -21,6 +23,8 @@ import {
     TranslateModule,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    StatisticsCardComponent,
+    KpiGridComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -34,29 +38,27 @@ import {
           [subtitle]="'CAMERA_HEALTH.EMPTY_SUBTITLE' | translate"
         />
       } @else {
-        <div class="stats-grid mb-6">
-          <div class="stat-card">
-            <div class="stat-card-icon bg-green-500/15 text-green-500"><mat-icon>videocam</mat-icon></div>
-            <div>
-              <p class="stat-card-label">{{ 'CAMERA_HEALTH.STAT_CAMERAS' | translate }}</p>
-              <p class="stat-card-value text-green-500">{{ cameras().length }}</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-card-icon bg-orange-500/15 text-orange-500"><mat-icon>network_ping</mat-icon></div>
-            <div>
-              <p class="stat-card-label">{{ 'CAMERA_HEALTH.STAT_AVG_FPS' | translate }}</p>
-              <p class="stat-card-value">{{ avgFps() | number: '1.0-1' }}</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-card-icon bg-cyan-500/15 text-cyan-400"><mat-icon>insights</mat-icon></div>
-            <div>
-              <p class="stat-card-label">{{ 'CAMERA_HEALTH.STAT_EVENTS' | translate }}</p>
-              <p class="stat-card-value">{{ totalEvents() | number: '1.0-0' }}</p>
-            </div>
-          </div>
-        </div>
+        <app-kpi-grid [cols]="3" class="mb-6 block">
+          <app-statistics-card
+            tone="green"
+            icon="videocam"
+            [label]="'CAMERA_HEALTH.STAT_CAMERAS' | translate"
+            [value]="cameras().length"
+            valueColor="var(--accent-green)"
+          />
+          <app-statistics-card
+            tone="orange"
+            icon="network_ping"
+            [label]="'CAMERA_HEALTH.STAT_AVG_FPS' | translate"
+            [value]="avgFpsLabel()"
+          />
+          <app-statistics-card
+            tone="cyan"
+            icon="insights"
+            [label]="'CAMERA_HEALTH.STAT_EVENTS' | translate"
+            [value]="totalEvents()"
+          />
+        </app-kpi-grid>
 
         <div class="rounded-xl overflow-hidden ivap-panel">
           <table mat-table [dataSource]="cameras()" class="w-full">
@@ -119,6 +121,8 @@ export class CameraHealthComponent implements OnInit {
   totalEvents = computed(() =>
     this.cameras().reduce((sum, c) => sum + (c.event_count ?? 0), 0),
   );
+
+  avgFpsLabel = computed(() => this.avgFps().toFixed(1));
 
   ngOnInit(): void {
     this.enterpriseService.getCameraHealth(24).subscribe({

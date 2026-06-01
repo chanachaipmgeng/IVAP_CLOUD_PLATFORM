@@ -11,7 +11,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -45,6 +44,8 @@ import { ExportService } from '../../core/services/export.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, PipelineResponse } from '../../core/models';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
@@ -65,11 +66,13 @@ import {
   selector: 'app-analytics',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule, MatCardModule, MatIconModule, MatButtonModule,
+    CommonModule, ReactiveFormsModule, MatIconModule, MatButtonModule,
     MatFormFieldModule,
     MatSelectModule,
     NgxEchartsDirective,
     SkeletonLoaderComponent,
+    StatisticsCardComponent,
+    KpiGridComponent,
     TranslateModule,
     DateRangeFilterComponent,
   ],

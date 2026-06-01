@@ -25,6 +25,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/compo
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '../../../shared/components/kpi-grid/kpi-grid.component';
 import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
 import { ViewToggleComponent } from '../../../shared/components/view-toggle/view-toggle.component';
 import { IVAP_VIEW_CARDS_TABLE_DATASET } from '../../../shared/components/view-toggle/view-toggle.presets';
@@ -55,6 +56,7 @@ export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
     SkeletonLoaderComponent,
     EmptyStateComponent,
     StatisticsCardComponent,
+    KpiGridComponent,
     AppBadgeComponent,
     ViewToggleComponent,
     AiStudioSectionHeaderComponent,
