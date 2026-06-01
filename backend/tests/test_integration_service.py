@@ -36,6 +36,13 @@ def test_build_canonical_payload_resolves_media_urls(monkeypatch):
     assert payload["media"]["clip_url"] == "https://api.example.com/clips/a.mp4"
 
 
+def test_build_idempotency_key_includes_endpoint():
+    event = _fake_event()
+    endpoint_id = uuid4()
+    key = integration_service.build_idempotency_key(event, endpoint_id)
+    assert key == f"abc-123:{endpoint_id}"
+
+
 def test_build_outbound_payload_maps_snapshot_and_clip():
     event = _fake_event()
     endpoint = SimpleNamespace(

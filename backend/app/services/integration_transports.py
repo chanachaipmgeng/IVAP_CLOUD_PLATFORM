@@ -1,0 +1,163 @@
+"""Pluggable outbound transports for data integration (Phase 5)."""
+
+from __future__ import annotations
+
+import re
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+
+from app.models.integration import IntegrationEndpoint
+from app.utils.integration_url_guard import (
+    validate_integration_endpoint_url,
+    validate_integration_endpoint_url_at_send,
+)
+
+_KAFKA_TOPIC_RE = re.compile(r"^[a-zA-Z0-9._-]{1,249}$")
+_REGISTRY: dict[str, type["BaseIntegrationTransport"]] = {}
+
+ALLOWED_TRANSPORT_TYPES = frozenset({"http_webhook", "kafka_topic"})
+
+
+def register_transport(name: str):
+    def _decorator(cls: type["BaseIntegrationTransport"]):
+        _REGISTRY[name.strip().lower()] = cls
+        return cls
+
+    return _decorator
+
+
+def normalize_transport_type(value: str | None) -> str:
+    tt = (value or "http_webhook").strip().lower()
+    if tt not in ALLOWED_TRANSPORT_TYPES:
+        raise ValueError(f"Unsupported transport_type: {value!r}")
+    return tt
+
+
+def validate_kafka_topic(topic: str) -> str:
+    text = (topic or "").strip()
+    if not text or not _KAFKA_TOPIC_RE.match(text):
+        raise ValueError("Kafka topic must be 1–249 chars (letters, digits, . _ -)")
+    return text
+
+
+def validate_endpoint_target(transport_type: str, endpoint_url: str) -> str:
+    tt = normalize_transport_type(transport_type)
+    if tt == "kafka_topic":
+        return validate_kafka_topic(endpoint_url)
+    return validate_integration_endpoint_url(endpoint_url)
+
+
+def normalize_transport_config(cfg: dict | None) -> dict | None:
+    if not isinstance(cfg, dict) or not cfg:
+        return None
+    out: dict[str, Any] = {}
+    pk = str(cfg.get("partition_key_path") or "").strip()
+    if pk:
+        out["partition_key_path"] = pk
+    return out or None
+
+
+@dataclass
+class TransportContext:
+    endpoint: IntegrationEndpoint
+    body: bytes
+    payload: dict
+    headers: dict[str, str]
+    timeout_seconds: int
+
+
+@dataclass
+class TransportSendResult:
+    ok: bool
+    response_status: int | None = None
+    response_body: str | None = None
+    error_detail: str | None = None
+
+
+class BaseIntegrationTransport(ABC):
+    @abstractmethod
+    async def send(self, ctx: TransportContext) -> TransportSendResult:
+        ...
+
+
+def _resolve_path(obj: dict, path: str) -> Any:
+    cur = obj
+    for part in path.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            return None
+        cur = cur[part]
+    return cur
+
+
+def resolve_kafka_partition_key(payload: dict, transport_config: dict | None) -> str | None:
+    cfg = transport_config if isinstance(transport_config, dict) else {}
+    path = str(cfg.get("partition_key_path") or "").strip()
+    if not path:
+        return None
+    value = _resolve_path(payload, path)
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+@register_transport("http_webhook")
+class HttpWebhookTransport(BaseIntegrationTransport):
+    async def send(self, ctx: TransportContext) -> TransportSendResult:
+        try:
+            validate_integration_endpoint_url_at_send(ctx.endpoint.endpoint_url)
+            async with httpx.AsyncClient(timeout=ctx.timeout_seconds) as client:
+                response = await client.post(
+                    ctx.endpoint.endpoint_url,
+                    content=ctx.body,
+                    headers=ctx.headers,
+                )
+            ok = response.status_code < 300
+            body_snippet = (response.text or "")[:2000]
+            return TransportSendResult(
+                ok=ok,
+                response_status=response.status_code,
+                response_body=body_snippet,
+                error_detail=None if ok else body_snippet,
+            )
+        except Exception as exc:
+            return TransportSendResult(ok=False, error_detail=str(exc)[:2000])
+
+
+@register_transport("kafka_topic")
+class KafkaTopicTransport(BaseIntegrationTransport):
+    async def send(self, ctx: TransportContext) -> TransportSendResult:
+        from app.services import kafka_broker
+
+        if not kafka_broker.is_enabled():
+            return TransportSendResult(
+                ok=False,
+                error_detail="Kafka broker disabled (set ENABLE_KAFKA_BROKER=1)",
+            )
+        topic = ctx.endpoint.endpoint_url
+        key = resolve_kafka_partition_key(
+            ctx.payload,
+            getattr(ctx.endpoint, "transport_config", None),
+        )
+        ok = await kafka_broker.publish(topic, ctx.payload, key=key)
+        if ok:
+            return TransportSendResult(
+                ok=True,
+                response_status=200,
+                response_body=f"published to {topic}",
+            )
+        return TransportSendResult(
+            ok=False,
+            error_detail=f"Kafka publish failed for topic {topic}",
+        )
+
+
+async def dispatch_transport(ctx: TransportContext) -> TransportSendResult:
+    tt = normalize_transport_type(getattr(ctx.endpoint, "transport_type", "http_webhook"))
+    cls = _REGISTRY.get(tt)
+    if cls is None:
+        return TransportSendResult(ok=False, error_detail=f"Unknown transport: {tt}")
+    return await cls().send(ctx)

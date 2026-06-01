@@ -9,7 +9,6 @@ import time
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-import httpx
 import redis.asyncio as aioredis
 
 from app.models.event import Event
@@ -24,7 +23,6 @@ from app.services.redis_service import (
     RedisService,
 )
 from app.utils.integration_rate_limit import try_acquire_delivery_slot
-from app.utils.integration_url_guard import validate_integration_endpoint_url_at_send
 
 logger = logging.getLogger(__name__)
 
@@ -133,33 +131,16 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
         body = __import__("json").dumps(
             batch_body_obj, separators=(",", ":"), ensure_ascii=False
         ).encode("utf-8")
-        headers = {
-            "Content-Type": "application/json",
-            "X-IVAP-Batch-Id": str(batch_body_obj.get("batch_id")),
-        }
-        if isinstance(endpoint.custom_headers, dict):
-            for key, value in endpoint.custom_headers.items():
-                headers[str(key)] = str(value)
-        headers.update(integration_service.build_auth_headers(endpoint, body))
-        timeout_seconds = max(1, int(endpoint.timeout_seconds or 10))
-
-        response_status: int | None = None
-        response_body: str | None = None
-        latency_ms: float | None = None
-        error_detail: str | None = None
-        ok = False
-        t0 = time.perf_counter()
-        try:
-            validate_integration_endpoint_url_at_send(endpoint.endpoint_url)
-            async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-                response = await client.post(endpoint.endpoint_url, content=body, headers=headers)
-            response_status = response.status_code
-            response_body = (response.text or "")[:2000]
-            ok = response.status_code < 300
-        except Exception as exc:
-            error_detail = str(exc)[:2000]
-        finally:
-            latency_ms = (time.perf_counter() - t0) * 1000.0
+        idem = str(batch_body_obj.get("batch_id") or delivery_ids[0])
+        ok, response_status, response_body, error_detail, latency_ms = (
+            await integration_service.send_outbound_delivery(
+                endpoint,
+                body=body,
+                payload=batch_body_obj,
+                idempotency_key=idem,
+                extra_headers={"X-IVAP-Batch-Id": idem},
+            )
+        )
 
         max_attempts = max(1, int(endpoint.max_attempts or 5))
         for delivery in deliveries:
@@ -246,30 +227,14 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
         body = __import__("json").dumps(payload, separators=(",", ":"), ensure_ascii=False).encode(
             "utf-8"
         )
-        headers = {"Content-Type": "application/json", "X-IVAP-Idempotency-Key": str(delivery.idempotency_key or event.id)}
-        if isinstance(endpoint.custom_headers, dict):
-            for key, value in endpoint.custom_headers.items():
-                headers[str(key)] = str(value)
-        headers.update(integration_service.build_auth_headers(endpoint, body))
-        timeout_seconds = max(1, int(endpoint.timeout_seconds or 10))
-
-        response_status: int | None = None
-        response_body: str | None = None
-        latency_ms: float | None = None
-        error_detail: str | None = None
-        ok = False
-        t0 = time.perf_counter()
-        try:
-            validate_integration_endpoint_url_at_send(endpoint.endpoint_url)
-            async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-                response = await client.post(endpoint.endpoint_url, content=body, headers=headers)
-            response_status = response.status_code
-            response_body = (response.text or "")[:2000]
-            ok = response.status_code < 300
-        except Exception as exc:
-            error_detail = str(exc)[:2000]
-        finally:
-            latency_ms = (time.perf_counter() - t0) * 1000.0
+        ok, response_status, response_body, error_detail, latency_ms = (
+            await integration_service.send_outbound_delivery(
+                endpoint,
+                body=body,
+                payload=payload,
+                idempotency_key=str(delivery.idempotency_key or event.id),
+            )
+        )
 
         if ok:
             integration_service.mark_delivery_success(

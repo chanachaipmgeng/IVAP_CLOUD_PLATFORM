@@ -45,6 +45,55 @@ async def test_create_integration_rejects_private_url(
 
 
 @pytest.mark.asyncio
+async def test_create_kafka_integration_topic(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await db_session.commit()
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.post(
+        "/api/v1/enterprise/integrations",
+        headers=headers,
+        json={
+            "name": "Partner Kafka",
+            "endpoint_url": "partner.ivap.events",
+            "transport_type": "kafka_topic",
+            "transport_config": {"partition_key_path": "event.id"},
+        },
+    )
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["transport_type"] == "kafka_topic"
+    assert body["endpoint_url"] == "partner.ivap.events"
+    assert body["transport_config"]["partition_key_path"] == "event.id"
+
+
+@pytest.mark.asyncio
+async def test_create_kafka_integration_rejects_invalid_topic(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await db_session.commit()
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.post(
+        "/api/v1/enterprise/integrations",
+        headers=headers,
+        json={
+            "name": "Bad topic",
+            "endpoint_url": "bad topic name",
+            "transport_type": "kafka_topic",
+        },
+    )
+    assert resp.status_code == 400
+
+
+@pytest.mark.asyncio
 async def test_integrations_crud(
     client: AsyncClient,
     db_session: AsyncSession,
@@ -83,6 +132,14 @@ async def test_integrations_crud(
     )
     assert listed.status_code == 200
     assert any(row["id"] == integration_id for row in listed.json())
+
+    get_one = await client.get(
+        f"/api/v1/enterprise/integrations/{integration_id}",
+        headers=headers,
+    )
+    assert get_one.status_code == 200
+    assert get_one.json()["id"] == integration_id
+    assert get_one.json()["transport_type"] == "http_webhook"
 
     patch = await client.patch(
         f"/api/v1/enterprise/integrations/{integration_id}",

@@ -152,6 +152,8 @@ export interface IntegrationEndpointResponse {
   batch_enabled: boolean;
   batch_max_events: number;
   batch_flush_seconds: number;
+  transport_type: string;
+  transport_config: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 }
@@ -174,6 +176,8 @@ export interface IntegrationEndpointUpsert {
   batch_enabled?: boolean;
   batch_max_events?: number;
   batch_flush_seconds?: number;
+  transport_type?: string;
+  transport_config?: Record<string, unknown> | null;
 }
 
 export interface IntegrationPreviewResponse {
