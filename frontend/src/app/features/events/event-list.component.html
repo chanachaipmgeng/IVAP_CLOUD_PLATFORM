@@ -145,23 +145,23 @@
   <div
     class="rounded-xl ivap-panel p-4 flex flex-col gap-4"
   >
-    <div class="flex flex-col xl:flex-row xl:items-center gap-3">
+    <div class="flex flex-col xl:flex-row xl:items-center gap-3 ivap-filter-toolbar">
       <mat-button-toggle-group
         [value]="viewMode()"
         (change)="setViewMode($event.value)"
-        class="!rounded-xl shrink-0"
+        class="ivap-toggle-group !rounded-xl shrink-0"
       >
-        <mat-button-toggle value="all" class="!px-3 !text-xs">
-          <mat-icon class="!text-base mr-1 align-middle">sensors</mat-icon>
+        <mat-button-toggle value="all" class="!px-3 !text-sm">
+          <mat-icon class="!text-lg">sensors</mat-icon>
           {{ 'EVENTS.VIEW_ALL' | translate }}
         </mat-button-toggle>
-        <mat-button-toggle value="faces" class="!px-3 !text-xs">
-          <mat-icon class="!text-base mr-1 align-middle">face</mat-icon>
+        <mat-button-toggle value="faces" class="!px-3 !text-sm">
+          <mat-icon class="!text-lg">face</mat-icon>
           {{ 'EVENTS.VIEW_FACES' | translate }}
         </mat-button-toggle>
       </mat-button-toggle-group>
 
-      <mat-form-field appearance="outline" class="dense-field !mb-0 w-full xl:w-52 min-w-0">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dense-field !mb-0 w-full xl:w-52 min-w-0">
         <mat-label>{{ 'EVENTS.PIPELINE' | translate }}</mat-label>
         <mat-select
           [value]="filterPipelineId()"
@@ -174,7 +174,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="dense-field !mb-0 w-full xl:w-40 min-w-0">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dense-field !mb-0 w-full xl:w-40 min-w-0">
         <mat-label>{{ 'EVENTS.COL_STATUS' | translate }}</mat-label>
         <mat-select
           [value]="filterStatus()"
@@ -187,7 +187,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="dense-field !mb-0 flex-1 min-w-0">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dense-field !mb-0 flex-1 min-w-0">
         <mat-label>{{ 'EVENTS.SEARCH_LABEL' | translate }}</mat-label>
         <input
           matInput
@@ -203,7 +203,11 @@
         <span class="text-xs hidden sm:inline" style="color: var(--text-muted);">
           {{ 'EVENTS.SHOWING' | translate: { count: events().length, total: total() } }}
         </span>
-        <mat-button-toggle-group [value]="layoutMode()" (change)="layoutMode.set($event.value)" class="!h-9">
+        <mat-button-toggle-group
+          [value]="layoutMode()"
+          (change)="layoutMode.set($event.value)"
+          class="ivap-toggle-group ivap-toggle-group--icon shrink-0"
+        >
           <mat-button-toggle value="cards" [matTooltip]="'EVENTS.VIEW_CARDS' | translate">
             <mat-icon class="!text-lg">grid_view</mat-icon>
           </mat-button-toggle>
@@ -223,8 +227,8 @@
       (rangeChange)="onDateRangeChange($event)"
     />
 
-    <div class="flex flex-wrap items-end gap-2 pt-1">
-      <mat-form-field appearance="outline" class="dense-field !mb-0 flex-1 min-w-[160px] max-w-xs">
+    <div class="flex flex-wrap items-center gap-2 ivap-filter-toolbar pt-1">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dense-field !mb-0 flex-1 min-w-[160px] max-w-xs">
         <mat-label>{{ 'ENTERPRISE.SAVED_VIEWS' | translate }}</mat-label>
         <mat-select
           [value]="selectedSavedViewId()"
@@ -236,12 +240,12 @@
           }
         </mat-select>
       </mat-form-field>
-      <button mat-stroked-button type="button" class="btn-cyber-secondary !rounded-lg !mb-1" (click)="saveCurrentView()">
-        <mat-icon class="!text-base mr-1">bookmark_add</mat-icon>
+      <button mat-stroked-button type="button" class="btn-cyber-secondary !rounded-lg !min-h-10" (click)="saveCurrentView()">
+        <mat-icon class="!text-lg">bookmark_add</mat-icon>
         {{ 'ENTERPRISE.SAVED_VIEW_SAVE' | translate }}
       </button>
       @if (selectedSavedViewId()) {
-        <button mat-icon-button type="button" class="!mb-1" [matTooltip]="'ENTERPRISE.SAVED_VIEW_DELETE' | translate" (click)="deleteSelectedSavedView()">
+        <button mat-icon-button type="button" class="!w-10 !h-10" [matTooltip]="'ENTERPRISE.SAVED_VIEW_DELETE' | translate" (click)="deleteSelectedSavedView()">
           <mat-icon style="color: var(--accent-red);">delete</mat-icon>
         </button>
       }

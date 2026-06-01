@@ -1,4 +1,5 @@
 // Shared glass / neon page chrome (Phase 4)
+// Agent doc: docs/frontend-ui-chrome.md
 //
 // Surface tiers (tenant / superadmin app chrome):
 // - .ivap-panel — one outer shell per section/card/table wrapper (replaces glass-panel-strong + cyber-border-hover + page-panel)
@@ -97,7 +98,7 @@
 
   &:hover {
     border-color: color-mix(in srgb, var(--accent-cyan) 35%, transparent);
-    box-shadow: 0 0 12px rgba(6, 182, 212, 0.12);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent-cyan) 18%, transparent);
   }
 }
 

@@ -56,6 +56,11 @@
     color: white !important;
     border: none;
   }
+  .mat-mdc-button.btn-cyber-primary,
+  .mat-mdc-unelevated-button.btn-cyber-primary,
+  .mat-mdc-raised-button.btn-cyber-primary {
+    @apply inline-flex items-center justify-center;
+  }
   .btn-cyber-primary:hover:not(:disabled) {
     box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
     opacity: 0.95;
@@ -71,6 +76,11 @@
     border-color: rgba(6, 182, 212, 0.45);
     color: var(--accent-cyan);
     background: transparent;
+  }
+  .mat-mdc-button.btn-cyber-secondary,
+  .mat-mdc-outlined-button.btn-cyber-secondary,
+  .mat-mdc-unelevated-button.btn-cyber-secondary {
+    @apply inline-flex items-center justify-center;
   }
   .btn-cyber-secondary:hover:not(:disabled) {
     background: rgba(6, 182, 212, 0.05);

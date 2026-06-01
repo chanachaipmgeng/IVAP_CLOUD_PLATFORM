@@ -12,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
@@ -30,6 +30,11 @@ import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
+import {
+  IVAP_VIDEO_WALL_EVENT_FILTER,
+  IVAP_VIDEO_WALL_LAYOUT,
+} from '../../shared/components/view-toggle/view-toggle.presets';
 
 const MAX_EVENTS = 50;
 const WALL_STATE_KEY = 'ivap_video_wall_state';
@@ -70,10 +75,14 @@ export interface VideoWallEventItem {
     MatTooltipModule,
     ScrollingModule,
     WallSlotPlayerComponent,
+    ViewToggleComponent,
   ],
   templateUrl: './video-wall.component.html',
 })
 export class VideoWallComponent implements OnInit {
+  readonly layoutToggleOptions = IVAP_VIDEO_WALL_LAYOUT;
+  readonly eventFilterToggleOptions = IVAP_VIDEO_WALL_EVENT_FILTER;
+
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
@@ -163,6 +172,12 @@ export class VideoWallComponent implements OnInit {
     return { layout: '2x2', slots: ['', '', '', ''] };
   }
 
+  onLayoutModeChange(value: string): void {
+    if (value === '1x1' || value === '2x2' || value === '3x3') {
+      this.setLayoutMode(value);
+    }
+  }
+
   setLayoutMode(mode: WallLayoutMode): void {
     const need = this._slotCountForLayout(mode);
     const prev = this.slotIds();
@@ -216,10 +231,9 @@ export class VideoWallComponent implements OnInit {
       });
   }
 
-  onEventFilterChange(ev: MatButtonToggleChange): void {
-    const v = ev.value;
-    if (v === 'wall' || v === 'all') {
-      this.eventFilter.set(v);
+  onEventFilterChange(value: string): void {
+    if (value === 'wall' || value === 'all') {
+      this.eventFilter.set(value);
     }
   }
 

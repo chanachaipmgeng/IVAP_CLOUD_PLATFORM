@@ -235,19 +235,12 @@
                (input)="onSearchInput($event)" />
       </mat-form-field>
       <div class="flex flex-wrap items-center gap-2">
-        <mat-button-toggle-group
+        <app-view-toggle
           [value]="viewMode()"
-          (change)="onViewModeChange($event)"
-          class="!h-9 shrink-0"
-          [attr.aria-label]="'PIPELINES.VIEW_MODE' | translate"
-        >
-          <mat-button-toggle value="table" class="!text-xs">
-            <mat-icon aria-hidden="true">table_rows</mat-icon>
-          </mat-button-toggle>
-          <mat-button-toggle value="grid" class="!text-xs">
-            <mat-icon aria-hidden="true">grid_view</mat-icon>
-          </mat-button-toggle>
-        </mat-button-toggle-group>
+          [options]="viewToggleOptions"
+          groupLabelKey="PIPELINES.VIEW_MODE"
+          (valueChange)="onViewModeChange($event)"
+        />
         <button
           mat-stroked-button
           type="button"
@@ -303,7 +296,7 @@
         <mat-button-toggle-group
           [value]="statusFilter()"
           (change)="onStatusFilterChange($event.value)"
-          class="!h-9"
+          class="ivap-toggle-group !h-9"
         >
           <mat-button-toggle value="all" class="!text-xs">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-button-toggle>
           <mat-button-toggle value="running" class="!text-xs">{{ 'PIPELINES.RUNNING' | translate }}</mat-button-toggle>

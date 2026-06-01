@@ -2,6 +2,7 @@
 @use 'app/core/theme/tokens';
 @use 'app/shared/styles/file-drop-zone';
 @use 'app/shared/styles/page-glass';
+@use 'app/shared/styles/material-alignment';
 @use 'app/features/landing/landing-page';
 
 html {
@@ -107,6 +108,15 @@ app-forgot-password {
   --player-chrome-bar: var(--bg-secondary);
   --video-scrim: rgba(15, 23, 42, 0.55);
   --video-controls-bar: var(--bg-secondary);
+
+  --toggle-track-bg: color-mix(in srgb, var(--glass-bg-strong) 94%, var(--bg-secondary));
+  --toggle-track-border: var(--glass-border);
+  --toggle-divider: color-mix(in srgb, var(--border-color) 65%, var(--glass-border));
+  --toggle-segment-fg: var(--text-secondary);
+  --toggle-segment-hover-bg: color-mix(in srgb, var(--accent-cyan) 10%, var(--bg-card));
+  --toggle-segment-checked-bg: color-mix(in srgb, var(--accent-cyan) 16%, var(--glass-bg-strong));
+  --toggle-segment-checked-fg: var(--accent-cyan);
+  --toggle-segment-checked-glow: var(--glow-cyan);
 }
 
 // ── Cyber Dark Theme Variables ──
@@ -179,6 +189,15 @@ app-forgot-password {
   --player-chrome-bar: rgba(15, 23, 42, 0.95);
   --video-scrim: rgba(0, 0, 0, 0.7);
   --video-controls-bar: rgba(0, 0, 0, 0.4);
+
+  --toggle-track-bg: color-mix(in srgb, var(--glass-bg) 72%, transparent);
+  --toggle-track-border: var(--glass-border);
+  --toggle-divider: color-mix(in srgb, var(--glass-border) 50%, var(--border-color));
+  --toggle-segment-fg: var(--text-secondary);
+  --toggle-segment-hover-bg: color-mix(in srgb, var(--accent-cyan) 14%, transparent);
+  --toggle-segment-checked-bg: color-mix(in srgb, var(--accent-cyan) 24%, var(--glass-bg-strong));
+  --toggle-segment-checked-fg: var(--accent-cyan);
+  --toggle-segment-checked-glow: var(--glow-cyan);
 }
 
 // ── Material Overrides ──

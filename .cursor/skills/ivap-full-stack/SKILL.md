@@ -34,6 +34,7 @@ Copy and track:
 - [ ] No window.confirm — ConfirmDialogComponent
 - [ ] Feature flag? → system_features + compose api+worker + SystemFeaturesService
 - [ ] Fixed-box `mat-icon`? → wrap with `icon-tile` / `brand-mark` from `tailwind.css` (see `angular-frontend-core.mdc`)
+- [ ] List/table page chrome? → `.ivap-panel` + toolbars; view mode → `app-view-toggle` (see `docs/frontend-ui-chrome.md`)
 - [ ] Data Integration touched? → keep `ENABLE_DATA_INTEGRATION` default ON and configurable via `.env`
 ```
 
@@ -67,9 +68,10 @@ async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJo
 3. **Feature UI** — standalone component, `signal()` / `computed()`, `@if` / `@for`.
 4. **Lists** — skeleton → empty-state → table; poll or WS only when necessary.
 5. **Related labels** — `forkJoin` + id map when API might omit denormalized fields (legacy rows).
-6. **Theme** — `var(--*)` tokens; charts via `ChartThemeService`.
-7. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
-8. **Icons in tiles** — KPI / empty / overlay / card header: `<span class="icon-tile icon-tile--{size}">` (or `brand-mark--{sm|md|lg}` for gradient logos) **around** `<mat-icon>`, not on it; pick size from box (`w-8`→`--sm`, `w-10`→`--md`, `w-12`→`--lg`, `w-16`→`--2xl`). Skip for button-inline icons and `mat-icon-button`.
+6. **Theme** — `var(--*)` tokens (dark + light via `ThemeService`); charts via `ChartThemeService` + `themeEpoch`.
+7. **UI chrome** — section shells: **`.ivap-panel`**; filter row: **`.ivap-filter-toolbar`**; header actions: **`.ivap-page-toolbar`**; grid/table switch: **`app-view-toggle`** + `view-toggle.presets.ts`; other toggles: **`ivap-toggle-group`**. See **`docs/frontend-ui-chrome.md`**.
+8. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
+9. **Icons in tiles** — KPI / empty / overlay / card header: `<span class="icon-tile icon-tile--{size}">` (or `brand-mark--{sm|md|lg}` for gradient logos) **around** `<mat-icon>`, not on it; pick size from box (`w-8`→`--sm`, `w-10`→`--md`, `w-12`→`--lg`, `w-16`→`--2xl`). Skip for button-inline icons and `mat-icon-button`.
 
 ### 4. Verify locally
 
@@ -109,6 +111,24 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - Treating **`Camera.is_active`** badge (admin enable) as TCP/stream connectivity — ping is separate (`GET /cameras/{id}/ping`).
 - Editing **`stream_url`** without telling the operator that **running pipelines keep the old URL** until stopped — `update_camera` auto-stops them; UI shows `pipelines_stopped` toast.
 - **`mat-icon` with only `!text-*` or mismatched `!w-*`/`!h-*`** inside fixed flex squares — use **`icon-tile`** / **`brand-mark`** (`frontend/src/tailwind.css`); never `@apply icon-tile` in component SCSS.
+- **New list page** with opaque `var(--bg-card)` panels or duplicate `glass-panel-strong page-panel` — use **`.ivap-panel`** once per section.
+- **Raw `mat-button-toggle-group`** for cards/table/grid icons — use **`app-view-toggle`**; filter chips need **`ivap-toggle-group`** for theme colors.
+
+## UI chrome checklist
+
+When touching tenant list pages, filters, or Material toggles:
+
+```
+- [ ] Outer section/table wrapper: .ivap-panel (not glass-panel-strong + page-panel + inline bg-card)
+- [ ] KPI/stat tiles: kpi-accent-card + glass-panel (analytics/dashboard) — not ivap-panel
+- [ ] Filter row: ivap-filter-toolbar; mat-form-field subscriptSizing="dynamic" where outline
+- [ ] Header actions: ivap-page-toolbar; icon-only actions → mat-icon-button btn-cyber-icon-outline
+- [ ] View mode icons: app-view-toggle + preset from view-toggle.presets.ts + setViewMode(string)
+- [ ] Text/status/date toggles: mat-button-toggle-group.ivap-toggle-group
+- [ ] Colors: var(--*) / color-mix — no hardcoded dark-theme rgba in components
+- [ ] Light theme: spot-check with data-theme=light (toggle tokens --toggle-segment-*)
+- [ ] Doc: docs/frontend-ui-chrome.md if adding new surface/toggle patterns
+```
 
 ## Cameras page checklist
 

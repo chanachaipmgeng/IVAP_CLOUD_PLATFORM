@@ -26,6 +26,8 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
 import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
+import { ViewToggleComponent } from '../../../shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_CARDS_TABLE_DATASET } from '../../../shared/components/view-toggle/view-toggle.presets';
 import { allowDatasetFileDrop } from '../../../core/utils/dataset-file-drop';
 import {
   DatasetDropUploadError,
@@ -53,11 +55,14 @@ export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
     EmptyStateComponent,
     StatisticsCardComponent,
     AppBadgeComponent,
+    ViewToggleComponent,
   ],
   templateUrl: './dataset-list.component.html',
   styleUrl: './dataset-list.component.scss',
 })
 export class DatasetListComponent implements OnInit {
+  readonly viewToggleOptions = IVAP_VIEW_CARDS_TABLE_DATASET;
+
   private studioService = inject(AIStudioService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
@@ -69,6 +74,11 @@ export class DatasetListComponent implements OnInit {
   statusFilter = signal<DatasetStatusFilter>('all');
   categoryFilter = signal<string>('all');
   viewMode = signal<'cards' | 'table'>('cards');
+
+  setViewMode(mode: string): void {
+    this.viewMode.set(mode as 'cards' | 'table');
+  }
+
   dropHighlightId = signal<string | null>(null);
   uploadingDatasetId = signal<string | null>(null);
 

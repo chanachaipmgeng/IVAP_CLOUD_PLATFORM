@@ -16,6 +16,8 @@ For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, s
 
 For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery logs), see **`docs/data-integration-blueprint.md`** and the Data integration checklist in **`ivap-full-stack/SKILL.md`**.
 
+For **tenant UI chrome** (glass `.ivap-panel`, toolbars, `app-view-toggle`, dark/light toggle tokens), see **`docs/frontend-ui-chrome.md`** and the UI chrome checklist in **`ivap-full-stack/SKILL.md`**.
+
 ## Cursor Cloud specific instructions
 
 ### Services overview

@@ -1,10 +1,9 @@
 <div class="date-range-filter" [class.date-range-filter--compact]="compact">
   <div class="flex flex-col gap-3">
     <mat-button-toggle-group
-      class="preset-toggle flex flex-wrap !h-auto !rounded-xl"
+      class="preset-toggle ivap-toggle-group flex flex-wrap !rounded-xl w-full sm:w-auto"
       [value]="form.value.preset"
       (change)="onPresetChange($event.value)"
-      style="border: 1px solid var(--border-color);"
     >
       @if (showAllPreset) {
         <mat-button-toggle value="all">{{ 'COMMON.DATE_ALL' | translate }}</mat-button-toggle>
@@ -27,7 +26,7 @@
     </mat-button-toggle-group>
 
     @if (isCustom) {
-      <mat-form-field appearance="outline" class="w-full max-w-md dense-field !mb-0">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full max-w-md dense-field !mb-0">
         <mat-label>{{ 'COMMON.DATE_RANGE_LABEL' | translate }}</mat-label>
         <mat-date-range-input [rangePicker]="rangePicker">
           <input
@@ -56,10 +55,10 @@
         <button
           mat-stroked-button
           type="button"
-          class="!rounded-lg !text-xs shrink-0"
+          class="btn-cyber-secondary !rounded-lg !text-sm !min-h-10 shrink-0"
           (click)="clearRange()"
         >
-          <mat-icon class="!text-base mr-1">close</mat-icon>
+          <mat-icon class="!text-lg">close</mat-icon>
           {{ 'COMMON.DATE_CLEAR' | translate }}
         </button>
       }

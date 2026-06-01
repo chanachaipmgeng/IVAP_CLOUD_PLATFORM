@@ -115,6 +115,39 @@ Angular Material icons render in a **24×24px** box by default. IVAP uses many *
 
 Reusable building blocks already using this pattern: **`app-empty-state`**, **`app-statistics-card`**, **`app-kpi-strip`**, dashboard KPI tiles, pipeline list empty card.
 
+## Glass UI chrome & toolbars (Phase 4)
+
+Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `styles.scss` (tokens + `.ivap-panel`), `shared/styles/page-glass.scss`, `shared/styles/material-alignment.scss`.
+
+### Surfaces
+
+- **`.ivap-panel`** — default outer shell for list filters, card grids, `mat-table` wrappers (tenant pages migrated from `glass-panel-strong cyber-border-hover page-panel`).
+- **`.kpi-accent-card`** — analytics/dashboard KPI `mat-card` with accent underline (`--cyan|--green|…`).
+- **`.ivap-media-stage`** / **`bg-stream-stage`** — opaque stream/map inside a panel; do not glass the video canvas.
+
+### Toolbars (2.5rem / 40px)
+
+- **`.ivap-filter-toolbar`** — wrap search + `mat-select` + toggles; use `subscriptSizing="dynamic"` on outline fields.
+- **`.ivap-page-toolbar`** — page header links/buttons; keeps stroked buttons and icon buttons aligned with view toggle height.
+
+### `app-view-toggle`
+
+```typescript
+// component.ts
+readonly viewToggleOptions = IVAP_VIEW_LIST_GRID; // or IVAP_VIEW_CARDS_TABLE, IVAP_VIEW_TABLE_GRID, …
+setViewMode(mode: string): void { this.viewMode.set(mode as 'table' | 'grid'); }
+```
+
+```html
+<app-view-toggle [value]="viewMode()" [options]="viewToggleOptions" (valueChange)="setViewMode($event)" />
+```
+
+Presets in `shared/components/view-toggle/view-toggle.presets.ts`. Used on cameras, pipelines, AI models, datasets, training, video wall (layout + event filter).
+
+### Filter `mat-button-toggle-group`
+
+Add **`ivap-toggle-group`** (and **`ivap-toggle-group--icon`** only when not using `app-view-toggle`). Theme tokens: `--toggle-segment-*` in `styles.scss` (dark + `data-theme='light'`). Material M3 checked padding is reset globally so icons stay centered.
+
 ## Reliability & UX Standards
 
 - **Global Error Handling**: `GlobalErrorHandler` implements `ErrorHandler` to catch unhandled exceptions and show Toastr notifications. Registered in `app.config.ts`.

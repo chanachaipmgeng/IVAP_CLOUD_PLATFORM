@@ -114,7 +114,7 @@
       <mat-button-toggle-group
         [value]="statusFilter()"
         (change)="statusFilter.set($event.value)"
-        class="!h-9 flex-wrap"
+        class="ivap-toggle-group !h-9 flex-wrap shrink-0"
       >
         <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_ALL' | translate }}</mat-button-toggle>
         <mat-button-toggle value="running" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_RUNNING' | translate }}</mat-button-toggle>
@@ -127,14 +127,11 @@
         <span class="text-xs" style="color: var(--text-muted);">
           {{ 'AI_STUDIO.TRAINING_SHOWING' | translate: { count: filteredJobs().length, total: jobs().length } }}
         </span>
-        <mat-button-toggle-group [value]="viewMode()" (change)="viewMode.set($event.value)" class="!h-9">
-          <mat-button-toggle value="cards" [matTooltip]="'AI_STUDIO.TRAINING_VIEW_CARDS' | translate">
-            <mat-icon class="!text-lg">grid_view</mat-icon>
-          </mat-button-toggle>
-          <mat-button-toggle value="table" [matTooltip]="'AI_STUDIO.TRAINING_VIEW_TABLE' | translate">
-            <mat-icon class="!text-lg">table_rows</mat-icon>
-          </mat-button-toggle>
-        </mat-button-toggle-group>
+        <app-view-toggle
+          [value]="viewMode()"
+          [options]="viewToggleOptions"
+          (valueChange)="setViewMode($event)"
+        />
       </div>
     </div>
 

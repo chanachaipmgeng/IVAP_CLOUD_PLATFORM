@@ -40,6 +40,8 @@ import {
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/saved-views-bar.component';
+import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_LIST_GRID } from '../../shared/components/view-toggle/view-toggle.presets';
 
 export interface CameraPipelineStats {
   total: number;
@@ -69,10 +71,13 @@ export interface CameraPipelineStats {
     SkeletonLoaderComponent,
     EmptyStateComponent,
     SavedViewsBarComponent,
+    ViewToggleComponent,
   ],
   templateUrl: './camera-list.component.html',
 })
 export class CameraListComponent implements OnInit {
+  readonly viewToggleOptions = IVAP_VIEW_LIST_GRID;
+
   private cameraService = inject(CameraService);
   private pipelineService = inject(PipelineService);
   private tokenService = inject(TokenService);
@@ -300,8 +305,8 @@ export class CameraListComponent implements OnInit {
       });
   }
 
-  onViewModeChange(ev: { value: string }): void {
-    const mode = ev.value as 'table' | 'grid';
+  onViewModeChange(value: string): void {
+    const mode = value as 'table' | 'grid';
     this.viewMode.set(mode);
     localStorage.setItem('camera_view_mode', mode);
   }
