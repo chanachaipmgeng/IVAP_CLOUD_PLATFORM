@@ -18,6 +18,7 @@ from app.models.event import Event
 from app.models.integration import IntegrationDelivery, IntegrationEndpoint
 from app.utils.credential_crypto import decrypt_credentials, encrypt_credentials
 from app.utils.integration_url_guard import validate_integration_endpoint_url
+from app.services import integration_mapper
 
 
 ALLOWED_AUTH_TYPES = {"none", "bearer", "basic", "hmac"}
@@ -26,6 +27,25 @@ ALLOWED_AUTH_TYPES = {"none", "bearer", "basic", "hmac"}
 def data_integration_enabled() -> bool:
     """Runtime gate aligned with ``ENABLE_DATA_INTEGRATION`` / integration worker."""
     return os.environ.get("ENABLE_DATA_INTEGRATION", "1") not in ("0", "false", "")
+
+
+def _normalize_rate_limit_rps(value: int | None) -> int | None:
+    if value is None:
+        return None
+    return max(1, min(1000, int(value)))
+
+
+def _normalize_batch_settings(
+    *,
+    batch_enabled: bool = False,
+    batch_max_events: int = 10,
+    batch_flush_seconds: int = 5,
+) -> tuple[bool, int, int]:
+    return (
+        bool(batch_enabled),
+        max(1, min(100, int(batch_max_events))),
+        max(1, min(300, int(batch_flush_seconds))),
+    )
 
 
 def _normalize_auth_type(value: str) -> str:
@@ -59,27 +79,28 @@ def _encrypted_auth_blob(auth_type: str, cfg: dict | None) -> str | None:
     return encrypt_credentials(config)
 
 
-def _get_path(obj: dict, path: str):
-    cur = obj
-    for part in path.split("."):
-        if not isinstance(cur, dict) or part not in cur:
-            return None
-        cur = cur[part]
-    return cur
-
-
-def _set_path(obj: dict, path: str, value) -> None:
-    parts = [p for p in path.split(".") if p]
-    if not parts:
+async def enqueue_scheduled_deliveries(
+    db: AsyncSession,
+    redis_client,
+    deliveries: list[IntegrationDelivery],
+) -> None:
+    """Route deliveries to immediate queue or Redis batch buffer per endpoint."""
+    if not deliveries or redis_client is None:
         return
-    cur = obj
-    for part in parts[:-1]:
-        nxt = cur.get(part)
-        if not isinstance(nxt, dict):
-            nxt = {}
-            cur[part] = nxt
-        cur = nxt
-    cur[parts[-1]] = value
+    from app.services.redis_service import RedisService
+
+    redis_svc = RedisService(redis_client)
+    endpoint_ids = {d.integration_endpoint_id for d in deliveries}
+    result = await db.execute(
+        select(IntegrationEndpoint).where(IntegrationEndpoint.id.in_(endpoint_ids))
+    )
+    by_id = {row.id: row for row in result.scalars()}
+    for delivery in deliveries:
+        endpoint = by_id.get(delivery.integration_endpoint_id)
+        if endpoint is not None and bool(getattr(endpoint, "batch_enabled", False)):
+            await redis_svc.stage_integration_batch(str(endpoint.id), str(delivery.id))
+        else:
+            await redis_svc.enqueue_integration_delivery(str(delivery.id))
 
 
 async def list_endpoints(
@@ -127,11 +148,22 @@ async def create_endpoint(
     timeout_seconds: int = 10,
     max_attempts: int = 5,
     backoff_seconds: int = 2,
+    rate_limit_rps: int | None = None,
+    contract_version: str = "1",
+    batch_enabled: bool = False,
+    batch_max_events: int = 10,
+    batch_flush_seconds: int = 5,
 ) -> IntegrationEndpoint:
     safe_url = validate_integration_endpoint_url(endpoint_url)
     normalized_auth_type = _normalize_auth_type(auth_type)
     auth_blob = _encrypted_auth_blob(normalized_auth_type, auth_config)
     public_cfg = _public_auth_config(normalized_auth_type, auth_config)
+    batch_on, batch_max, batch_flush = _normalize_batch_settings(
+        batch_enabled=batch_enabled,
+        batch_max_events=batch_max_events,
+        batch_flush_seconds=batch_flush_seconds,
+    )
+    contract = (contract_version or "1").strip()[:20] or "1"
     endpoint = IntegrationEndpoint(
         id=uuid4(),
         company_id=company_id,
@@ -148,6 +180,11 @@ async def create_endpoint(
         timeout_seconds=max(1, int(timeout_seconds)),
         max_attempts=max(1, min(20, int(max_attempts))),
         backoff_seconds=max(1, min(300, int(backoff_seconds))),
+        rate_limit_rps=_normalize_rate_limit_rps(rate_limit_rps),
+        contract_version=contract,
+        batch_enabled=batch_on,
+        batch_max_events=batch_max,
+        batch_flush_seconds=batch_flush,
     )
     db.add(endpoint)
     await db.flush()
@@ -170,6 +207,11 @@ async def update_endpoint(
     timeout_seconds: int | None = None,
     max_attempts: int | None = None,
     backoff_seconds: int | None = None,
+    rate_limit_rps: int | None = None,
+    contract_version: str | None = None,
+    batch_enabled: bool | None = None,
+    batch_max_events: int | None = None,
+    batch_flush_seconds: int | None = None,
 ) -> IntegrationEndpoint:
     if name is not None:
         endpoint.name = name.strip()
@@ -205,6 +247,21 @@ async def update_endpoint(
         endpoint.max_attempts = max(1, min(20, int(max_attempts)))
     if backoff_seconds is not None:
         endpoint.backoff_seconds = max(1, min(300, int(backoff_seconds)))
+    if rate_limit_rps is not None:
+        endpoint.rate_limit_rps = _normalize_rate_limit_rps(rate_limit_rps)
+    if contract_version is not None:
+        endpoint.contract_version = (contract_version or "1").strip()[:20] or "1"
+    if batch_enabled is not None or batch_max_events is not None or batch_flush_seconds is not None:
+        batch_on, batch_max, batch_flush = _normalize_batch_settings(
+            batch_enabled=endpoint.batch_enabled if batch_enabled is None else batch_enabled,
+            batch_max_events=endpoint.batch_max_events if batch_max_events is None else batch_max_events,
+            batch_flush_seconds=(
+                endpoint.batch_flush_seconds if batch_flush_seconds is None else batch_flush_seconds
+            ),
+        )
+        endpoint.batch_enabled = batch_on
+        endpoint.batch_max_events = batch_max
+        endpoint.batch_flush_seconds = batch_flush
     await db.flush()
     return endpoint
 
@@ -335,6 +392,21 @@ async def retry_delivery(
     return delivery
 
 
+def _resolve_outbound_media_url(url: str | None) -> str | None:
+    """Turn relative ``/snapshots/`` / ``/clips/`` paths into absolute URLs for webhooks."""
+    if not url:
+        return None
+    text = url.strip()
+    if not text:
+        return None
+    if text.startswith("http://") or text.startswith("https://"):
+        return text
+    if text.startswith("/"):
+        base = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+        return f"{base}{text}"
+    return text
+
+
 def build_canonical_payload(event: Event) -> dict:
     return {
         "schema_version": "canonical_v1",
@@ -353,74 +425,38 @@ def build_canonical_payload(event: Event) -> dict:
             "camera_id": str(event.camera_id) if event.camera_id else None,
         },
         "media": {
-            "snapshot_url": event.snapshot_url,
-            "clip_url": event.clip_url,
+            "snapshot_url": _resolve_outbound_media_url(event.snapshot_url),
+            "clip_url": _resolve_outbound_media_url(event.clip_url),
         },
         "payload": event.payload or {},
     }
 
 
-def apply_mapping_profile(canonical_payload: dict, mapping_profile: dict | None) -> dict:
-    """Map canonical payload to outbound payload using ``field_map``.
-
-    mapping_profile format:
-    {
-      "field_map": {
-        "target.eventId": "event.id",
-        "target.static": {"const": "hello"}
-      }
-    }
-    """
-    if not isinstance(mapping_profile, dict):
-        return canonical_payload
-    field_map = mapping_profile.get("field_map")
-    if not isinstance(field_map, dict) or not field_map:
-        return canonical_payload
-    out: dict = {}
-    for target_path, source_spec in field_map.items():
-        value = resolve_mapping_value(canonical_payload, source_spec)
-        _set_path(out, str(target_path), value)
-    return out
-
-
-def resolve_mapping_value(canonical_payload: dict, source_spec):
-    if isinstance(source_spec, str):
-        return _get_path(canonical_payload, source_spec)
-    if not isinstance(source_spec, dict):
-        return None
-    if "const" in source_spec:
-        return source_spec.get("const")
-    if "from" in source_spec:
-        value = _get_path(canonical_payload, str(source_spec.get("from")))
-        if value is None and "default" in source_spec:
-            return source_spec.get("default")
-        return value
-    if "first_of" in source_spec and isinstance(source_spec.get("first_of"), list):
-        for path in source_spec.get("first_of"):
-            value = _get_path(canonical_payload, str(path))
-            if value is not None:
-                return value
-        return source_spec.get("default")
-    if "concat" in source_spec and isinstance(source_spec.get("concat"), list):
-        parts = []
-        for part in source_spec.get("concat"):
-            resolved = resolve_mapping_value(canonical_payload, part)
-            if resolved is None:
-                continue
-            parts.append(str(resolved))
-        return "".join(parts)
-    if source_spec.get("op") == "now_iso":
-        return datetime.now(timezone.utc).isoformat()
-    return source_spec.get("default")
-
-
-def build_outbound_payload(event: Event, endpoint: IntegrationEndpoint) -> tuple[dict, dict]:
+def build_outbound_payload(
+    event: Event,
+    endpoint: IntegrationEndpoint,
+    *,
+    wrap: bool = True,
+) -> tuple[dict, dict]:
     canonical = build_canonical_payload(event)
+    sanitized = integration_mapper.sanitize_canonical_payload(
+        canonical, endpoint.mapping_profile
+    )
     mode = (endpoint.payload_mode or "canonical_v1").strip().lower()
     if mode == "mapped_v1":
-        mapped = apply_mapping_profile(canonical, endpoint.mapping_profile)
-        return canonical, mapped
-    return canonical, canonical
+        outbound = integration_mapper.apply_mapping_profile(
+            sanitized, endpoint.mapping_profile
+        )
+    else:
+        outbound = sanitized
+    if wrap:
+        outbound = integration_mapper.wrap_outbound_for_mode(outbound, endpoint)
+    return canonical, outbound
+
+
+# Re-export for tests and legacy imports.
+apply_mapping_profile = integration_mapper.apply_mapping_profile
+resolve_mapping_value = integration_mapper.resolve_mapping_value
 
 
 async def resolve_preview_event(

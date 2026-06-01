@@ -12,7 +12,10 @@ from app.db.session import AsyncSessionLocal
 from app.models.vision import Pipeline
 from app.schemas.event_schema import EventCreate
 from app.services.event_service import create_event
-from app.services.integration_service import schedule_deliveries_for_event
+from app.services.integration_service import (
+    enqueue_scheduled_deliveries,
+    schedule_deliveries_for_event,
+)
 from app.services.notification_service import notify_event
 from app.services.redis_service import RedisService
 
@@ -245,10 +248,7 @@ async def _try_persist_and_notify(
             )
             # Phase 1–2 data integration: enqueue outbound delivery jobs per endpoint.
             scheduled = await schedule_deliveries_for_event(db, event=saved_event)
-            if scheduled and redis_client is not None:
-                redis_service = RedisService(redis_client)
-                for delivery in scheduled:
-                    await redis_service.enqueue_integration_delivery(str(delivery.id))
+            await enqueue_scheduled_deliveries(db, redis_client, scheduled)
             await db.commit()
         except Exception:
             logger.exception("Failed to send notification for event")
@@ -359,10 +359,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                         event_id=saved_event.id,
                     )
                     scheduled = await schedule_deliveries_for_event(db, event=saved_event)
-                    if scheduled:
-                        redis_service = RedisService(redis_client)
-                        for delivery in scheduled:
-                            await redis_service.enqueue_integration_delivery(str(delivery.id))
+                    await enqueue_scheduled_deliveries(db, redis_client, scheduled)
                 except Exception:
                     logger.exception("Failed to send notification for event in bulk")
             await db.commit()

@@ -53,6 +53,7 @@ from app.services import (
 )
 from app.services.redis_service import RedisService
 from app.tasks.export_worker import EXPORT_WORKER_ENABLED
+from app.utils.integration_url_guard import validate_integration_endpoint_url_at_send
 
 router = APIRouter(prefix="/enterprise", tags=["Enterprise"])
 
@@ -467,6 +468,11 @@ async def create_integration(
             timeout_seconds=data.timeout_seconds,
             max_attempts=data.max_attempts,
             backoff_seconds=data.backoff_seconds,
+            rate_limit_rps=data.rate_limit_rps,
+            contract_version=data.contract_version,
+            batch_enabled=data.batch_enabled,
+            batch_max_events=data.batch_max_events,
+            batch_flush_seconds=data.batch_flush_seconds,
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
@@ -504,6 +510,11 @@ async def update_integration(
             timeout_seconds=data.timeout_seconds,
             max_attempts=data.max_attempts,
             backoff_seconds=data.backoff_seconds,
+            rate_limit_rps=data.rate_limit_rps,
+            contract_version=data.contract_version,
+            batch_enabled=data.batch_enabled,
+            batch_max_events=data.batch_max_events,
+            batch_flush_seconds=data.batch_flush_seconds,
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
@@ -615,6 +626,7 @@ async def send_test_integration_payload(
     headers.update(integration_service.build_auth_headers(endpoint, body))
     t0 = time.perf_counter()
     try:
+        validate_integration_endpoint_url_at_send(endpoint.endpoint_url)
         async with httpx.AsyncClient(timeout=max(1, int(endpoint.timeout_seconds or 10))) as client:
             response = await client.post(endpoint.endpoint_url, content=body, headers=headers)
         latency = (time.perf_counter() - t0) * 1000.0

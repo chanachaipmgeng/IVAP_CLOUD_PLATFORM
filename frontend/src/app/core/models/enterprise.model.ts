@@ -147,6 +147,11 @@ export interface IntegrationEndpointResponse {
   timeout_seconds: number;
   max_attempts: number;
   backoff_seconds: number;
+  rate_limit_rps: number | null;
+  contract_version: string;
+  batch_enabled: boolean;
+  batch_max_events: number;
+  batch_flush_seconds: number;
   created_at: string;
   updated_at: string;
 }
@@ -164,6 +169,11 @@ export interface IntegrationEndpointUpsert {
   timeout_seconds?: number;
   max_attempts?: number;
   backoff_seconds?: number;
+  rate_limit_rps?: number | null;
+  contract_version?: string;
+  batch_enabled?: boolean;
+  batch_max_events?: number;
+  batch_flush_seconds?: number;
 }
 
 export interface IntegrationPreviewResponse {

@@ -28,6 +28,30 @@ def _fake_event():
     )
 
 
+def test_build_canonical_payload_resolves_media_urls(monkeypatch):
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://api.example.com")
+    event = _fake_event()
+    payload = integration_service.build_canonical_payload(event)
+    assert payload["media"]["snapshot_url"] == "https://api.example.com/snapshots/a.jpg"
+    assert payload["media"]["clip_url"] == "https://api.example.com/clips/a.mp4"
+
+
+def test_build_outbound_payload_maps_snapshot_and_clip():
+    event = _fake_event()
+    endpoint = SimpleNamespace(
+        payload_mode="mapped_v1",
+        mapping_profile={
+            "field_map": {
+                "imageUrl": "media.snapshot_url",
+                "videoUrl": "media.clip_url",
+            }
+        },
+    )
+    _canonical, outbound = integration_service.build_outbound_payload(event, endpoint)
+    assert outbound["imageUrl"] == "http://localhost:8000/snapshots/a.jpg"
+    assert outbound["videoUrl"] == "http://localhost:8000/clips/a.mp4"
+
+
 def test_apply_mapping_profile_field_map_and_const():
     canonical = {
         "event": {"id": "evt-1", "type": "face_recognition"},
