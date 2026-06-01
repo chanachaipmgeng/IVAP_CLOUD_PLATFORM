@@ -47,33 +47,6 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
       [style.background]="hostBg()"
       [style.min-height]="minHeight() ?? null"
     >
-      @if (showKindBadge() && kinds().length) {
-        <div class="absolute top-3 left-3 z-30 pointer-events-none max-w-[min(100%,480px)]">
-          <app-media-stream-kind-badge [kinds]="kinds()" />
-        </div>
-      }
-
-      @if (showFullscreenButton()) {
-        <div class="absolute top-3 right-3 z-30 flex gap-2">
-          @if (wsOverlayEnabled()) {
-             <button mat-stroked-button type="button" class="!rounded-xl !min-h-9 border-none shadow-sm" [style.background]="autoFrame() ? 'rgba(34, 211, 238, 0.2)' : 'rgba(10,14,23,0.5)'" style="color: var(--text-secondary);" (click)="toggleAutoFrame()">
-               <mat-icon class="mr-1 !text-lg" [style.color]="autoFrame() ? 'var(--accent-cyan)' : ''">center_focus_strong</mat-icon>
-               {{ 'LIVE_VIEW.AUTO_FRAME' | translate }}
-             </button>
-          }
-          <button
-            mat-stroked-button
-            type="button"
-            class="!rounded-xl !min-h-9 border-none shadow-sm"
-            style="background: rgba(10,14,23,0.5); color: var(--text-secondary);"
-            (click)="toggleFullscreen()"
-          >
-            <mat-icon class="mr-1 !text-lg">{{ isFullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
-            {{ isFullscreen() ? ('LIVE_VIEW.EXIT_FULLSCREEN' | translate) : ('LIVE_VIEW.FULLSCREEN' | translate) }}
-          </button>
-        </div>
-      }
-
       <div class="shrink-0 empty:hidden bg-player-chrome">
         <ng-content select="[media-player-browser-ingest]" />
       </div>
@@ -83,6 +56,41 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
         [class.bg-stream-stage]="variant() === 'ws_canvas' || variant() === 'webrtc'"
         [class.bg-transparent]="variant() === 'html5' || variant() === 'chrome_only'"
       >
+        @if (showKindBadge() && kinds().length) {
+          <div class="absolute top-3 left-3 z-30 pointer-events-none max-w-[min(100%,480px)]">
+            <app-media-stream-kind-badge [kinds]="kinds()" />
+          </div>
+        }
+
+        @if (showFullscreenButton()) {
+          <div class="absolute top-3 right-3 z-30 flex gap-2">
+            @if (wsOverlayEnabled()) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="!rounded-xl !min-h-9 border-none shadow-sm"
+                [style.background]="autoFrame() ? 'rgba(34, 211, 238, 0.2)' : 'rgba(10,14,23,0.5)'"
+                style="color: var(--text-secondary);"
+                (click)="toggleAutoFrame()"
+              >
+                <mat-icon class="mr-1 !text-lg" [style.color]="autoFrame() ? 'var(--accent-cyan)' : ''"
+                  >center_focus_strong</mat-icon
+                >
+                {{ 'LIVE_VIEW.AUTO_FRAME' | translate }}
+              </button>
+            }
+            <button
+              mat-stroked-button
+              type="button"
+              class="!rounded-xl !min-h-9 border-none shadow-sm"
+              style="background: rgba(10,14,23,0.5); color: var(--text-secondary);"
+              (click)="toggleFullscreen()"
+            >
+              <mat-icon class="mr-1 !text-lg">{{ isFullscreen() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+              {{ isFullscreen() ? ('LIVE_VIEW.EXIT_FULLSCREEN' | translate) : ('LIVE_VIEW.FULLSCREEN' | translate) }}
+            </button>
+          </div>
+        }
         <div class="absolute inset-0 flex flex-col" [style.transform]="panZoomTransform()" style="transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1); transform-origin: center center;">
           @switch (variant()) {
           @case ('html5') {

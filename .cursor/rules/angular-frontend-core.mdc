@@ -121,6 +121,8 @@ datasetLabel(row: TrainingJobResponse): string {
 - **Sections:** `overview` | `wall` | `playback`; stream **`/app/live/:pipelineId`** (register static segments before param).
 - **Stream chrome:** route `data: { hideHubHeader: true, liveStreamLayout: true }` — layout hides hub `page-header` + **section rail**; full-width content (tenant sidebar only).
 - **Chrome:** `app-live-nav` + shared **`ivap-section-rail`** / **`ivap-section-shell`** (`shared/styles/section-rail.scss`).
+- **Tenant sidebar active:** `/app/live/{uuid}` → highlight **Pipelines** (not Live monitor); hub sections → **Live monitor** — `TenantLayoutComponent.isNavItemActive()` + **`live-route-url.ts`**.
+- **Live stream:** kind badge on video area only; browser ingest strip via `media-player-browser-ingest` — no duplicate `BrowserWebcamIngest` badge; i18n `LIVE_VIEW.FULLSCREEN` / `EXIT_FULLSCREEN` / `AUTO_FRAME`.
 
 ## Cameras hub (`/app/cameras`)
 

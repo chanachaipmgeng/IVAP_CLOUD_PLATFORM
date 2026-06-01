@@ -1,6 +1,7 @@
 import { Component, computed, HostListener, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
@@ -28,6 +29,7 @@ import { NotificationDrawerComponent } from '../../shared/components/notificatio
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
+import { isLiveHubSectionUrl, isLivePipelineStreamUrl } from '../../core/utils/live-route-url';
 
 export type TenantNavItem = {
   path: string;
@@ -50,7 +52,6 @@ export type TenantNavGroup = {
   imports: [
     RouterOutlet,
     RouterLink,
-    RouterLinkActive,
     TranslateModule,
     MatSidenavModule,
     MatToolbarModule,
@@ -95,6 +96,23 @@ export class TenantLayoutComponent implements OnInit {
   commandPaletteOpen = signal(false);
   notificationsOpen = signal(false);
 
+  /** Current URL for sidebar active state (pipeline stream → highlight Pipelines). */
+  private readonly navUrl = signal(this.router.url);
+
+  isNavItemActive(item: TenantNavItem): boolean {
+    const path = this.navUrl().split('?')[0];
+    if (isLivePipelineStreamUrl(path)) {
+      return item.path === '/app/pipelines';
+    }
+    if (item.path === '/app/live') {
+      return isLiveHubSectionUrl(path);
+    }
+    if (item.exact) {
+      return path === item.path;
+    }
+    return path === item.path || path.startsWith(`${item.path}/`);
+  }
+
   /** Track sequential "g d" / "g e" / "g c" navigation shortcuts. */
   private lastShortcutKey: string | null = null;
   private lastShortcutAt = 0;
@@ -118,7 +136,7 @@ export class TenantLayoutComponent implements OnInit {
       titleKey: 'TENANT_NAV.GROUP_LIVE_PLAYBACK',
       items: [
         { path: '/app/pipelines', icon: 'account_tree', labelKey: 'NAV.PIPELINES' },
-        { path: '/app/live', icon: 'live_tv', labelKey: 'NAV.LIVE_MONITOR' },
+        { path: '/app/live', icon: 'live_tv', labelKey: 'NAV.LIVE_MONITOR', exact: true },
         { path: '/app/events', icon: 'notifications', labelKey: 'NAV.EVENTS', badge: true },
       ],
     },
@@ -166,6 +184,14 @@ export class TenantLayoutComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.navUrl.set(this.router.url);
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((e) => this.navUrl.set(e.urlAfterRedirects));
+
     this.featureFlags.getFlags().subscribe({
       next: (f) => this.navFlags.set(f),
       error: () => this.navFlags.set(null),

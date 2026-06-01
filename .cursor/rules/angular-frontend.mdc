@@ -207,7 +207,7 @@ Add **`ivap-toggle-group`** (and **`ivap-toggle-group--icon`** only when not usi
 2. `detectionAlert.pendingAlarmCount` = `computed(() => alarmStore.pendingCount())` — incremented on WebSocket messages that pass filters below; refresh ครั้งแรกผ่าน `alarmStore.refreshPendingCount()`
 3. **Ignore** `event_type` values starting with **`PIPELINE_`** (lifecycle noise on same Redis channel as detections)
 4. **Dedupe** recent keys `pipeline_id|timestamp|event_type` (bounded queue) เพื่อลด toast ซ้ำ
-5. Shows `ToastrService.warning()` + `alert.mp3` **ยกเว้น**เมื่อ URL มี **`/app/video-wall`** หรือ **`/app/dashboard`** (dashboard มี alarm wall ของตัวเอง)
+5. Shows `ToastrService.warning()` + `alert.mp3` **ยกเว้น**เมื่อ URL มี **`/app/live/wall`**, **`/app/video-wall`** (redirect legacy), หรือ **`/app/dashboard`** (dashboard มี alarm wall ของตัวเอง)
 6. Badge via `[matBadge]="detectionAlert.pendingAlarmCount()"`; เมื่อ live event เข้ามายัง `alarmStore.pushLive()` ด้วย เพื่อให้ dashboard/video-wall consume ได้ตรง store เดียวกัน
 
 ## Dashboard page (`/app/dashboard`)
@@ -319,28 +319,27 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 
 List sections use **`app-ai-studio-section-header`** (projected `[titleExtra]` / `[actions]`). Chrome: `docs/frontend-ui-chrome.md` § AI Studio navigation.
 
-## Live stream + Face Monitor
+## Live hub + stream + Face Monitor
 
-- **`LiveStreamComponent`** (`/app/live/:pipelineId`): **`app-media-player`** `variant="ws_canvas"`, **`[wsConnectionId]="pipelineId()"`**, **`[wsOverlayEnabled]="showBboxOverlay()`** — overlay เปิดอัตโนมัติเมื่อ WS + `ENABLE_CLIENT_BBOX_OVERLAY`; banner **`LIVE_VIEW.OVERLAY_RESTART_*`** เมื่อ worker ยังส่ง JPEG แบบฝังกรอบ (pipeline เก่า — Stop→Start); banner **`LIVE_VIEW.SIBLING_*`** เมื่อ pipeline **running** อื่นบน `camera_id` เดียวกัน
-- **`FaceMonitorComponent`** (`/app/face-monitor`): เลือก pipeline ด้วย **`mat-select`** `[value]` + **`(selectionChange)`** (รีเซ็ตตัวนับเฟรมเมื่อเปลี่ยน pipeline); สตรีมผ่าน **`app-media-player`** เช่นเดียวกับ Live (มุมมองมอนิเตอร์ + REC + สถิติเฟรม + known/unknown); Events: **`connectEvents()`** แบบไม่กรอง pipeline ใน service — กรอง `face_recognition` + `pipeline_id` ใน component; ไม่เปิด raw `WebSocket` สำหรับสตรีม (ใช้ media player ภายใน)
+**Hub** (`loadChildren` → **`live.routes.ts`**): **`LiveLayoutComponent`** + **`app-live-nav`**; sections `overview` | `wall` | `playback`. Legacy **`/app/video-wall`** → `live/wall`, **`/app/playback`** → `live/playback`.
 
-## Video wall (`/app/video-wall`)
+- **`LiveStreamComponent`** (`/app/live/:pipelineId`): nested under hub; route data **`liveStreamLayout`** hides hub header + section rail. **`app-media-player`** `ws_canvas`, **`[wsConnectionId]="pipelineId()"`**, **`[wsOverlayEnabled]="showBboxOverlay()`**; banners **`LIVE_VIEW.OVERLAY_RESTART_*`**, **`LIVE_VIEW.SIBLING_*`**; browser camera: ingest strip + hidden canvas `drawTarget` (ไม่ซ้อน badge ประเภทสตรีม); i18n **`LIVE_VIEW.FULLSCREEN`** / **`EXIT_FULLSCREEN`**
+- **`FaceMonitorComponent`** (`/app/face-monitor`): **`mat-select`** pipeline; **`app-media-player`** เหมือน Live; Events กรอง `face_recognition` ใน component
 
-- **`VideoWallComponent`** — layout + grid; ช่องละ **`WallSlotPlayerComponent`**: **`app-media-player`** `ws_canvas` + `wsType` `pipeline` + **`[showKindBadge]="false"`**; พื้นที่วิดีโอ **`object-cover`**; browser pipeline: `media-player-browser-ingest` ซ่อน + **`inline-browser-webcam-push`** **`[chromeless]="true"`** + canvas encode 1px (เหมือน Live แต่ไม่มีปุ่ม/คำอธิบาย)
-- **`@defer (on viewport; prefetch on idle)`** ครอบ `<app-wall-slot-player>` ในแต่ละช่อง (3×3 = 9 ช่อง) — ลด initial WebRTC/WS connection แบบ stagger; `@placeholder` แสดง icon + i18n `VIDEO_WALL.LOADING_SLOT`; `@loading (minimum 200ms)` แสดง `mat-spinner` ขนาดเล็ก
-- **Event sidebar** ใช้ **`<cdk-virtual-scroll-viewport itemSize="92" minBufferPx="200" maxBufferPx="400">`** + `*cdkVirtualFor` + `trackEventById` กัน DOM thrash ตอน prepend event ใหม่; ต้อง import `ScrollingModule` ใน `VideoWallComponent.imports`
+## Video wall (`/app/live/wall`)
+
+- **`VideoWallComponent`** at **`/app/live/wall`** (canonical); **`/app/video-wall`** redirects. ช่องละ **`WallSlotPlayerComponent`**: **`app-media-player`** `ws_canvas`, **`[showKindBadge]="false"`**; browser: **`inline-browser-webcam-push`** `[chromeless]="true"`
+- **`@defer (on viewport; prefetch on idle)`** per slot; event sidebar: **CDK virtual scroll** (`itemSize` 92)
+- Toast/sound ในเพจ — **`DetectionAlertService`** ข้าม toast เมื่อ URL มี **`/app/live/wall`** หรือ **`/app/video-wall`**
 
 ## Routing
 
-Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes **`/app/video-wall`**, **`/app/locations/:locationId/map`** (E-Map), `/app/algorithms`, `/app/ai-studio/*`, **`/app/face-monitor`**, **`/app/live/:pipelineId`**, and **`/app/users/:id/face`** in addition to **FaceEnrollDialog** from User Management.
+Tenant **`/app`**: `loadChildren` สำหรับ **`live`**, **`cameras`**, **`settings`**, **`ai-studio`**; flat routes สำหรับ pipelines, events, dashboard, ฯลฯ. Superadmin ops: **`superadminOpsChild()`** — URLs เดิม (`/superadmin/observability`, `logs`, `audit-logs`, `feature-flags`) + shared **`SuperadminOpsLayoutComponent`** rail.
 
 ## Superadmin ops UI
 
-- **`/superadmin/users`** -- `PlatformUsersComponent`: cross-tenant user table + filters + `mat-paginator`; **`SuperadminPlatformService.listPlatformUsers()`**; **Companies** menu **Manage members** uses **`Router.navigate(['/app','users'], { queryParams: { company_id } })`** (not `routerLink` inside `mat-menu`)
-- **`/superadmin/models`** (Global models) -- **`GlobalModelsComponent`** + **`AIModelDialogComponent`**: สร้าง/แก้ไข; เลือก *All companies* หรือ company เดียว — สอดคล้อง `POST` superadmin (หลายแถว vs แถวเดียว)
-- **`/superadmin/audit-logs`** -- `AuditLogsComponent`: filters + `mat-table` + `mat-paginator`; calls `superadmin-platform.service.listAuditLogs()`
-- **`/superadmin/feature-flags`** -- `FeatureFlagsComponent`: `mat-slide-toggle` per flag; `PUT` with body `{ enabled }`
-- Sidebar nav in `SuperadminLayoutComponent.navItems` includes Companies, AI Models, System Logs, **Observability**, Audit Logs, Feature Flags
+- URLs คงเดิม; shell **`SuperadminOpsLayoutComponent`** + **`app-superadmin-ops-nav`** (`superadmin-ops.routes.ts`)
+- Sidebar: รายการ **Operations** เดียว → observability (สลับ section ผ่าน rail)
 
 ## Settings (tenant) — child routes + left rail
 
@@ -359,7 +358,7 @@ Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin
 | `/app/settings/delivery-logs` | `SettingsDeliveryLogsComponent` | `settings:write` |
 | `/app/settings/integration` | `SettingsIntegrationComponent` | `settingsIntegrationGuard` (flag + permission) |
 
-- **Nav rail:** `settings-nav.component` — items from `SettingsPageService` permission signals; **`ivap-panel`**, **`nav-sidebar-link`**, **`nav-active`** (see `docs/frontend-ui-chrome.md`).
+- **Nav rail:** `settings-nav.component` — **`ivap-section-rail`** + `nav-active`; layout **`ivap-section-shell`** (see `docs/frontend-ui-chrome.md`).
 - **Section pages:** `app-settings-section-header` (`h2` + optional subtitle); form bodies in **`.ivap-panel`** + **`glass-inset-row`** where applicable.
 - **Tenant sidebar:** single **Settings** link (`/app/settings`); no nested section links.
 - **Breadcrumb:** `AppBreadcrumbComponent.settingsSubSeg` for child segments.

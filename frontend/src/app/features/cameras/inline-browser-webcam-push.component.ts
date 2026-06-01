@@ -49,17 +49,38 @@ import { BrowserIngestCoordinatorService } from '../../core/services/browser-ing
       </div>
     } @else {
       <div
-        class="rounded-xl ivap-panel space-y-3"
-        [class]="compact() ? 'p-3' : 'p-4'"
+        class="rounded-xl ivap-panel"
+        [class]="compact() ? 'p-3 space-y-2' : 'p-4 space-y-3'"
         style="border-color: rgba(6, 182, 212, 0.35);"
       >
-        <div class="flex items-start gap-2">
-          <mat-icon class="!text-cyan-400 flex-shrink-0" [class]="compact() ? '!text-lg' : '!text-xl'">
-            videocam
-          </mat-icon>
-          <p class="text-xs m-0 leading-relaxed flex-1" style="color: var(--text-secondary);">
-            {{ 'BROWSER_INGEST.INLINE_HINT' | translate }}
-          </p>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div class="flex items-start gap-2 min-w-0 flex-1">
+            <mat-icon class="!text-cyan-400 shrink-0" [class]="compact() ? '!text-lg' : '!text-xl'">
+              videocam
+            </mat-icon>
+            <p class="text-xs m-0 leading-relaxed min-w-0" style="color: var(--text-secondary);">
+              {{ 'BROWSER_INGEST.INLINE_HINT' | translate }}
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            @if (!running()) {
+              <button
+                mat-flat-button
+                type="button"
+                class="!rounded-lg"
+                (click)="start()"
+                [disabled]="starting() || !feedId().trim()"
+              >
+                <mat-icon class="!text-base mr-1 align-middle">play_arrow</mat-icon>
+                {{ 'BROWSER_INGEST.START' | translate }}
+              </button>
+            } @else {
+              <button mat-stroked-button type="button" class="!rounded-lg" (click)="stop()">
+                <mat-icon class="!text-base mr-1 align-middle">stop</mat-icon>
+                {{ 'BROWSER_INGEST.STOP' | translate }}
+              </button>
+            }
+          </div>
         </div>
         @if (httpsHint()) {
           <p class="text-[11px] rounded-lg p-2 border border-amber-800/40 m-0" style="color: var(--text-muted);">
@@ -84,25 +105,6 @@ import { BrowserIngestCoordinatorService } from '../../core/services/browser-ing
             [class.max-h-48]="!compact()"
           ></canvas>
         }
-        <div class="flex flex-wrap gap-2">
-          @if (!running()) {
-            <button
-              mat-flat-button
-              type="button"
-              class="!rounded-lg"
-              (click)="start()"
-              [disabled]="starting() || !feedId().trim()"
-            >
-              <mat-icon class="!text-base mr-1 align-middle">play_arrow</mat-icon>
-              {{ 'BROWSER_INGEST.START' | translate }}
-            </button>
-          } @else {
-            <button mat-stroked-button type="button" class="!rounded-lg" (click)="stop()">
-              <mat-icon class="!text-base mr-1 align-middle">stop</mat-icon>
-              {{ 'BROWSER_INGEST.STOP' | translate }}
-            </button>
-          }
-        </div>
       </div>
     }
   `,

@@ -137,13 +137,11 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   liveStreamKinds = computed(() => {
     const kinds = [
-      this.streamMode() === 'webrtc' 
-        ? MediaStreamKind.WebRTC 
-        : MediaStreamKind.PipelineWebSocket
+      this.streamMode() === 'webrtc'
+        ? MediaStreamKind.WebRTC
+        : MediaStreamKind.PipelineWebSocket,
     ];
-    if (this.browserIngestFeedId()) {
-      kinds.push(MediaStreamKind.BrowserWebcamIngest);
-    }
+    // Browser ingest strip explains webcam → worker; avoid duplicate badge labels on top.
     return kinds;
   });
 

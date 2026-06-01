@@ -167,7 +167,52 @@ Panels (embedded in section components)
 
 Chrome
   docs/frontend-ui-chrome.md § Settings navigation
-  ivap-panel + nav-active on rail; settings-section-header on each section
+  ivap-section-rail + ivap-section-shell; settings-section-header on each section
+```
+
+## Live hub
+
+```
+Routing
+  app.routes.ts → loadChildren live.routes.ts
+  LiveLayoutComponent; default redirect overview
+  overview → live-hub | wall → video-wall | playback → playback component
+  :pipelineId → live-stream (static segments registered first)
+
+Sidebar (tenant)
+  GROUP_LIVE_PLAYBACK: Pipelines | Live monitor | Events
+  isNavItemActive: /app/live/{uuid} → Pipelines; overview|wall|playback → Live monitor
+  core/utils/live-route-url.ts
+
+Stream page
+  route data: hideHubHeader, liveStreamLayout
+  app-media-player; browser ingest strip; LIVE_VIEW.FULLSCREEN i18n
+  injectRouteAnimationState (tenant layout)
+
+Legacy
+  /app/video-wall → live/wall
+  /app/playback → live/playback
+```
+
+## Cameras hub
+
+```
+Routing
+  app.routes.ts → loadChildren cameras.routes.ts
+  CamerasLayoutComponent; default list
+  list → camera-list | health → camera-health
+  ingest/:feedId → browser-camera-ingest (no hub chrome)
+
+Chrome: app-cameras-nav + ivap-section-rail
+```
+
+## Superadmin operations hub
+
+```
+superadminOpsChild(path, loadComponent) in app.routes.ts
+SuperadminOpsLayoutComponent + app-superadmin-ops-nav
+URLs unchanged: /superadmin/observability | logs | audit-logs | feature-flags
+Sidebar: single Operations entry
 ```
 
 ## Settings enterprise panels
