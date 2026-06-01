@@ -104,6 +104,8 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
   clear transient error/response fields, enqueue delivery id back to Redis.
 - UI in Settings uses confirm dialog for bulk retry actions; no browser-native
   confirm/alert usage.
+- Outbound URL safety: `app/utils/integration_url_guard.validate_integration_endpoint_url`
+  on create/update (http/https only; block localhost/private/reserved IPs).
 
 ## Backend defaults
 

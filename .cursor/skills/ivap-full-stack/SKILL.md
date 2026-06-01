@@ -204,7 +204,7 @@ When touching Settings → Data Integration, integration routing, or delivery re
 - [ ] Default behavior: compose/.env.example keeps ENABLE_DATA_INTEGRATION default = 1
 - [ ] Settings tab key exists: SETTINGS.INTEGRATION_TAB (en.json + th.json)
 - [ ] Panel component wired: app-integration-routing-panel under settings enterprise tabs
-- [ ] Tenant + RBAC: settings:read for listing/logs, settings:write for create/update/delete/retry
+- [ ] Tenant + RBAC: integrations:read/write/deliveries:read (fallback settings:* for legacy roles)
 - [ ] Integration endpoint API: GET/POST/PATCH/DELETE /enterprise/integrations
 - [ ] Preview/test API: POST /enterprise/integrations/{id}/preview and /test-send
 - [ ] Event filter supports pipeline_ids (plus event_types/severities)
@@ -214,7 +214,9 @@ When touching Settings → Data Integration, integration routing, or delivery re
 - [ ] Bulk retry UX: ConfirmDialogComponent + disabled state + tooltip when no retryable rows
 - [ ] Retry summary UX: show retryable/total counter with warning tone when retryable > 0
 - [ ] i18n: INTEGRATION.* keys in both en.json and th.json
-- [ ] Tests: integration_service retry/filter tests + enterprise phases feature-flag assertion
+- [ ] SSRF: validate_integration_endpoint_url on create/update (no localhost/private IPs)
+- [ ] UI: custom_headers + mapping_profile JSON + preview payload panel
+- [ ] Tests: integration_service + test_enterprise_integrations + test_integration_url_guard
 ```
 
 ## Additional resources

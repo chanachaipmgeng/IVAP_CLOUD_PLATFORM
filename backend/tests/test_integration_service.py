@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
+
 from app.services import integration_service
 from app.utils.credential_crypto import encrypt_credentials
 
@@ -113,6 +115,35 @@ def test_endpoint_matches_event_respects_pipeline_ids_filter():
     )
 
 
+def test_endpoint_matches_event_respects_severities_filter():
+    endpoint = SimpleNamespace(
+        event_filter={"severities": ["high"]},
+    )
+    assert integration_service.endpoint_matches_event(
+        endpoint,
+        event_type="yolov8_detection",
+        severity="high",
+    )
+    assert not integration_service.endpoint_matches_event(
+        endpoint,
+        event_type="yolov8_detection",
+        severity="info",
+    )
+
+
+@pytest.mark.asyncio
+async def test_schedule_deliveries_skips_when_flag_disabled(monkeypatch):
+    monkeypatch.setenv("ENABLE_DATA_INTEGRATION", "0")
+    event = SimpleNamespace(company_id=uuid4(), event_type="test", pipeline_id=None)
+
+    class _StubDb:
+        pass
+
+    rows = await integration_service.schedule_deliveries_for_event(_StubDb(), event=event)
+    assert rows == []
+
+
+@pytest.mark.asyncio
 async def test_retry_delivery_resets_state():
     delivery = SimpleNamespace(
         status="dead_letter",

@@ -25,6 +25,9 @@ DEFAULT_PERMISSIONS: dict[str, list[str]] = {
         "users:write",
         "settings:read",
         "settings:write",
+        "integrations:read",
+        "integrations:write",
+        "integrations:deliveries:read",
         "models:read",
         "models:write",
         "ai_studio:read",
@@ -35,6 +38,7 @@ DEFAULT_PERMISSIONS: dict[str, list[str]] = {
         "pipelines:read",
         "events:read",
         "settings:read",
+        "integrations:deliveries:read",
         "ai_studio:read",
     ],
 }
