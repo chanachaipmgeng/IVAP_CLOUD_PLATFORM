@@ -91,6 +91,96 @@ class NotificationDeliveryResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class IntegrationEndpointCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    endpoint_url: str = Field(min_length=1, max_length=2000)
+    enabled: bool = True
+    auth_type: str = Field(default="none", description="none|bearer|basic|hmac")
+    auth_config: dict[str, Any] | None = None
+    custom_headers: dict[str, Any] | None = None
+    event_filter: dict[str, Any] | None = None
+    mapping_profile: dict[str, Any] | None = None
+    payload_mode: str = Field(default="canonical_v1", max_length=40)
+    timeout_seconds: int = Field(default=10, ge=1, le=120)
+    max_attempts: int = Field(default=5, ge=1, le=20)
+    backoff_seconds: int = Field(default=2, ge=1, le=300)
+
+
+class IntegrationEndpointUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    endpoint_url: str | None = Field(default=None, min_length=1, max_length=2000)
+    enabled: bool | None = None
+    auth_type: str | None = Field(default=None, description="none|bearer|basic|hmac")
+    auth_config: dict[str, Any] | None = None
+    custom_headers: dict[str, Any] | None = None
+    event_filter: dict[str, Any] | None = None
+    mapping_profile: dict[str, Any] | None = None
+    payload_mode: str | None = Field(default=None, max_length=40)
+    timeout_seconds: int | None = Field(default=None, ge=1, le=120)
+    max_attempts: int | None = Field(default=None, ge=1, le=20)
+    backoff_seconds: int | None = Field(default=None, ge=1, le=300)
+
+
+class IntegrationEndpointResponse(BaseModel):
+    id: UUID
+    company_id: UUID
+    name: str
+    enabled: bool
+    endpoint_url: str
+    auth_type: str
+    auth_config: dict[str, Any] | None
+    custom_headers: dict[str, Any] | None
+    event_filter: dict[str, Any] | None
+    mapping_profile: dict[str, Any] | None
+    payload_mode: str
+    timeout_seconds: int
+    max_attempts: int
+    backoff_seconds: int
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class IntegrationDeliveryResponse(BaseModel):
+    id: UUID
+    company_id: UUID
+    integration_endpoint_id: UUID
+    event_id: UUID
+    status: str
+    attempt_count: int
+    next_retry_at: datetime | None
+    latency_ms: float | None
+    response_status: int | None
+    response_body_snippet: str | None
+    error_detail: str | None
+    payload_preview: dict[str, Any] | None
+    idempotency_key: str | None
+    sent_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class IntegrationPreviewRequest(BaseModel):
+    event_id: UUID | None = None
+
+
+class IntegrationPreviewResponse(BaseModel):
+    event_id: UUID
+    canonical_payload: dict[str, Any]
+    outbound_payload: dict[str, Any]
+
+
+class IntegrationSendTestResponse(BaseModel):
+    success: bool
+    status_code: int | None
+    latency_ms: float
+    detail: str | None = None
+    event_id: UUID
+
+
 class SsoProviderCreate(BaseModel):
     provider_type: str = Field(pattern=r"^(oidc|saml)$")
     name: str = Field(min_length=1, max_length=100)

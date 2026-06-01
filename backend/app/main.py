@@ -37,6 +37,7 @@ from app.services.pipeline_health_service import start_pipeline_health_monitor
 from app.tasks.feedback_curator import start_feedback_curator
 from app.tasks.drift_detector import start_drift_detector
 from app.tasks.export_worker import start_export_worker
+from app.tasks.integration_worker import start_integration_worker
 from app.tasks.silent_failure_detector import start_silent_failure_detector
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if export_worker_task is not None:
         logger.info("Data export worker background task started")
 
+    integration_worker_task = await start_integration_worker(app.state.redis)
+    if integration_worker_task is not None:
+        logger.info("Data integration worker background task started")
+
     yield
 
     consumer_task.cancel()
@@ -108,6 +113,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         silent_failure_task.cancel()
     if export_worker_task is not None:
         export_worker_task.cancel()
+    if integration_worker_task is not None:
+        integration_worker_task.cancel()
     try:
         tasks = [
             consumer_task,
@@ -127,6 +134,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             tasks.append(silent_failure_task)
         if export_worker_task is not None:
             tasks.append(export_worker_task)
+        if integration_worker_task is not None:
+            tasks.append(integration_worker_task)
         await asyncio.gather(*tasks, return_exceptions=True)
     except asyncio.CancelledError:
         pass

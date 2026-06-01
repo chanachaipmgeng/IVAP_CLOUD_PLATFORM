@@ -34,6 +34,42 @@ load(): void {
 - Cards: `cyber-border`; table rows: `hover-row` (from `styles.scss`).
 - ECharts: `ChartThemeService`; refresh charts when theme toggles (`themeEpoch`).
 
+## mat-icon in fixed tiles (`icon-tile` / `brand-mark`)
+
+Defined in **`frontend/src/tailwind.css`**. Material `mat-icon` defaults to **24×24px**; using only Tailwind `!text-xl` / `!text-4xl` without synced `width`/`height` + flex centering makes glyphs look **off-center** inside fixed square/gradient boxes.
+
+```html
+<!-- KPI / card / empty-state tile -->
+<div class="icon-tile icon-tile--md w-10 h-10 rounded-lg" style="background: rgba(6,182,212,0.1);">
+  <mat-icon style="color: var(--accent-cyan);">videocam</mat-icon>
+</div>
+
+<!-- Large empty / overlay (no fixed w/h on parent — use block mx-auto on span) -->
+<span class="icon-tile icon-tile--4xl block mx-auto mb-2 opacity-50">
+  <mat-icon>cloud_upload</mat-icon>
+</span>
+
+<!-- Logo / auth / sidebar -->
+<div class="brand-mark brand-mark--sm">
+  <mat-icon>visibility</mat-icon>
+</div>
+```
+
+| Modifier | Glyph | Typical box |
+|----------|-------|-------------|
+| `--xs` | 14px | `w-7` |
+| `--sm` | 18px | `w-8 h-8` |
+| `--md` | 20px | `w-10 h-10` |
+| `--lg` | 24px | `w-12 h-12` |
+| `--xl` | 28px | `w-14 h-14` |
+| `--2xl` | 32px | `w-16 h-16` |
+| `--3xl` | 40px | hero / empty |
+| `--4xl` | 48px | hero / stream overlay |
+
+- Put **`icon-tile` / `brand-mark` on the wrapper** (`div`/`span`), not on `mat-icon`.
+- **Do not** `@apply icon-tile` in component SCSS (Tailwind v4 unknown utility) — apply classes in HTML; `.stat-card-icon` duplicates flex + md sizing inline.
+- **Skip** for inline button icons (`mr-1 !text-lg`), `mat-icon-button`, and letter avatars (`w-8` + `font-bold` text, no mat-icon).
+
 ## Dialogs & confirms
 
 - Open dialogs with `APP_DIALOG_DEFAULTS` from `core/dialog/app-dialog-defaults`.

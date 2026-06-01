@@ -33,6 +33,7 @@ Copy and track:
 - [ ] i18n: en.json + th.json if user-visible strings added
 - [ ] No window.confirm — ConfirmDialogComponent
 - [ ] Feature flag? → system_features + compose api+worker + SystemFeaturesService
+- [ ] Fixed-box `mat-icon`? → wrap with `icon-tile` / `brand-mark` from `tailwind.css` (see `angular-frontend-core.mdc`)
 ```
 
 ## Standard implementation order
@@ -67,6 +68,7 @@ async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJo
 5. **Related labels** — `forkJoin` + id map when API might omit denormalized fields (legacy rows).
 6. **Theme** — `var(--*)` tokens; charts via `ChartThemeService`.
 7. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
+8. **Icons in tiles** — KPI / empty / overlay / card header: `<span class="icon-tile icon-tile--{size}">` (or `brand-mark--{sm|md|lg}` for gradient logos) **around** `<mat-icon>`, not on it; pick size from box (`w-8`→`--sm`, `w-10`→`--md`, `w-12`→`--lg`, `w-16`→`--2xl`). Skip for button-inline icons and `mat-icon-button`.
 
 ### 4. Verify locally
 
@@ -105,6 +107,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - Running **two pipelines** on the same browser camera without warning the operator (use sibling banner + stop extras).
 - Treating **`Camera.is_active`** badge (admin enable) as TCP/stream connectivity — ping is separate (`GET /cameras/{id}/ping`).
 - Editing **`stream_url`** without telling the operator that **running pipelines keep the old URL** until stopped — `update_camera` auto-stops them; UI shows `pipelines_stopped` toast.
+- **`mat-icon` with only `!text-*` or mismatched `!w-*`/`!h-*`** inside fixed flex squares — use **`icon-tile`** / **`brand-mark`** (`frontend/src/tailwind.css`); never `@apply icon-tile` in component SCSS.
 
 ## Cameras page checklist
 

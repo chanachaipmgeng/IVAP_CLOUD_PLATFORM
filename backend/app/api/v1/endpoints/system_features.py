@@ -68,6 +68,9 @@ class SystemFeaturesResponse(BaseModel):
     data_export_worker: bool = True
     """API background task processes ``data_export_jobs`` queue."""
 
+    data_integration: bool = True
+    """API background task processes outbound integration deliveries queue."""
+
     sso_login: bool = False
     """OIDC SSO discover / callback login is enabled."""
 
@@ -110,6 +113,7 @@ def get_system_features() -> SystemFeaturesResponse:
         heatmap_mv_refresh=_env_truthy("ENABLE_HEATMAP_MV_REFRESH", "1"),
         client_bbox_overlay=_env_truthy("ENABLE_CLIENT_BBOX_OVERLAY", "1"),
         data_export_worker=_env_truthy("ENABLE_DATA_EXPORT_WORKER", "1"),
+        data_integration=_env_truthy("ENABLE_DATA_INTEGRATION", "1"),
         sso_login=_env_truthy("ENABLE_SSO_LOGIN", "0"),
         rbac_auth=_env_truthy("ENABLE_RBAC_AUTH", "1"),
         access_token_expire_minutes=max(1, cfg.ACCESS_TOKEN_EXPIRE_MINUTES),
