@@ -41,6 +41,8 @@ import {
 import { PingIndicatorComponent } from '../../shared/components/ping-indicator/ping-indicator.component';
 import { PipelineGridLiveThumbComponent } from './pipeline-grid-live-thumb.component';
 import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/saved-views-bar.component';
+import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_TABLE_GRID } from '../../shared/components/view-toggle/view-toggle.presets';
 import {
   pipelineFpsLabel,
   pipelineHasSchedule,
@@ -76,10 +78,13 @@ import {
     PingIndicatorComponent,
     PipelineGridLiveThumbComponent,
     SavedViewsBarComponent,
+    ViewToggleComponent,
   ],
   templateUrl: './pipeline-list.component.html',
 })
 export class PipelineListComponent implements OnInit {
+  readonly viewToggleOptions = IVAP_VIEW_TABLE_GRID;
+
   private pipelineService = inject(PipelineService);
   private cameraService = inject(CameraService);
   private wsService = inject(WebSocketService);
@@ -245,8 +250,8 @@ export class PipelineListComponent implements OnInit {
     return pipelineFpsLabel(row.ai_config);
   }
 
-  onViewModeChange(ev: { value: string | null }): void {
-    const mode = (ev.value === 'grid' ? 'grid' : 'table') as 'table' | 'grid';
+  onViewModeChange(value: string): void {
+    const mode = (value === 'grid' ? 'grid' : 'table') as 'table' | 'grid';
     this.viewMode.set(mode);
     localStorage.setItem('pipeline_view_mode', mode);
   }

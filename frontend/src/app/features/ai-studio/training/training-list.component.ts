@@ -26,6 +26,8 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
 import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
+import { ViewToggleComponent } from '../../../shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_CARDS_TABLE_TRAINING } from '../../../shared/components/view-toggle/view-toggle.presets';
 import {
   extractTrainingScalars,
   formatMetricPercent,
@@ -55,11 +57,14 @@ export type TrainingStatusFilter = 'all' | 'running' | 'queued' | 'completed' | 
     EmptyStateComponent,
     StatisticsCardComponent,
     AppBadgeComponent,
+    ViewToggleComponent,
   ],
   templateUrl: './training-list.component.html',
   styleUrl: './training-list.component.scss',
 })
 export class TrainingListComponent implements OnInit, OnDestroy {
+  readonly viewToggleOptions = IVAP_VIEW_CARDS_TABLE_TRAINING;
+
   private studioService = inject(AIStudioService);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
@@ -72,6 +77,11 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   searchQuery = signal('');
   statusFilter = signal<TrainingStatusFilter>('all');
   viewMode = signal<'cards' | 'table'>('cards');
+
+  setViewMode(mode: string): void {
+    this.viewMode.set(mode as 'cards' | 'table');
+  }
+
   resumeBusyId = signal<string | null>(null);
   deleteBusyId = signal<string | null>(null);
 

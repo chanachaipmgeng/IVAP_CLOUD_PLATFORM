@@ -14,6 +14,10 @@
 | `frontend/src/app/features/` | Lazy-loaded pages |
 | `frontend/src/assets/i18n/` | `en.json`, `th.json` |
 | `frontend/src/tailwind.css` | Tailwind v4 + **`icon-tile`** / **`brand-mark`** / **`stat-card-icon`** (mat-icon centering in fixed boxes) |
+| `frontend/src/app/shared/styles/page-glass.scss` | Glass sidebar, KPI accents, nested `.ivap-panel`, light table readability |
+| `frontend/src/app/shared/styles/material-alignment.scss` | Toolbars 40px, **`.ivap-toggle-group`** theme + M3 checkbox padding reset |
+| `frontend/src/app/shared/components/view-toggle/` | **`app-view-toggle`** + **`view-toggle.presets.ts`** |
+| `docs/frontend-ui-chrome.md` | Glass surfaces, toolbars, toggles (dark/light) |
 | `docker-compose.yml` | api, worker, training-worker, postgres, redis, … |
 
 ## Local services (AGENTS.md)
@@ -26,6 +30,14 @@
 | Frontend | 4200 | `npx ng serve` in `frontend/` |
 
 Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground`, `/app/camera-previews` (or project-equivalent paths from `.env`).
+
+## UI chrome (glass + toggles)
+
+- **Theme:** `ThemeService` → `data-theme` on `<html>`; tokens in `frontend/src/styles.scss` (`:root` dark, `:root[data-theme='light']`).
+- **Panel:** `.ivap-panel` = `glass-panel-strong` + `cyber-border-hover` + `page-panel` (see `styles.scss`).
+- **Toolbars:** `.ivap-filter-toolbar`, `.ivap-page-toolbar`, `.ivap-table-toolbar` — `material-alignment.scss`.
+- **View switch:** `app-view-toggle` — presets `IVAP_VIEW_LIST_GRID`, `IVAP_VIEW_TABLE_GRID`, `IVAP_VIEW_CARDS_TABLE`, `IVAP_VIEW_CARDS_TABLE_DATASET`, `IVAP_VIEW_CARDS_TABLE_TRAINING`, `IVAP_VIDEO_WALL_*`.
+- **Toggle colors:** `--toggle-track-bg`, `--toggle-segment-checked-fg`, … (both themes).
 
 ## Event pipeline (detection → UI)
 

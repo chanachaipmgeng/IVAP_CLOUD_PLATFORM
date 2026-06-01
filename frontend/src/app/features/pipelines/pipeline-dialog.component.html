@@ -542,7 +542,7 @@
           <div class="flex flex-wrap items-center gap-3 mb-3">
             <mat-slide-toggle formControlName="roi_enabled">{{ 'PIPELINES.DIALOG.ROI_ENABLE' | translate }}</mat-slide-toggle>
             @if (advancedGroup.get('roi_enabled')?.value) {
-              <mat-button-toggle-group formControlName="roi_kind" class="!rounded-lg shrink-0">
+              <mat-button-toggle-group formControlName="roi_kind" class="ivap-toggle-group !rounded-lg shrink-0">
                 <mat-button-toggle value="rect">{{ 'PIPELINES.DIALOG.ROI_SHAPE_RECT' | translate }}</mat-button-toggle>
                 <mat-button-toggle value="polygon">{{ 'PIPELINES.DIALOG.ROI_SHAPE_POLYGON' | translate }}</mat-button-toggle>
               </mat-button-toggle-group>

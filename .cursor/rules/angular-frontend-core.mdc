@@ -30,9 +30,13 @@ load(): void {
 
 ## Theme / styling
 
-- Use semantic CSS variables (`var(--text-primary)`, `--bg-card`, `--accent-cyan`, `--border-color`) — avoid hardcoded dark hex/rgba in components.
-- Cards: `cyber-border`; table rows: `hover-row` (from `styles.scss`).
-- ECharts: `ChartThemeService`; refresh charts when theme toggles (`themeEpoch`).
+- **Dark + light:** `ThemeService` → `document.documentElement.dataset.theme` (`light` = `:root[data-theme='light']`). Use semantic tokens only — `var(--text-primary)`, `--glass-bg`, `--accent-cyan`, `--border-color`; no hardcoded cyber hex in feature HTML/SCSS.
+- **Page sections / tables:** **`.ivap-panel`** (one shell per block) — not `glass-panel-strong` + `page-panel` + `style="background: var(--bg-card)"` on the same node. KPI tiles: **`kpi-accent-card`** + `glass-panel`. Nested blocks: **`glass-inset-row`**. Full reference: **`docs/frontend-ui-chrome.md`**.
+- **Filter / header rows:** **`.ivap-filter-toolbar`** (filters, 40px) and **`.ivap-page-toolbar`** (actions). Table column menu: **`.ivap-table-toolbar`** on `app-data-table-toolbar`.
+- **View mode (grid/table/cards):** **`app-view-toggle`** + preset from `view-toggle.presets.ts` (`IVAP_VIEW_LIST_GRID`, `IVAP_VIEW_CARDS_TABLE`, …) — not raw `mat-button-toggle-group` for icons.
+- **Other toggles:** `mat-button-toggle-group` with class **`ivap-toggle-group`** (text filters, date presets, status chips). Styling + M3 checkbox padding reset: `shared/styles/material-alignment.scss`.
+- **Icon-only edit/actions:** `mat-icon-button` + **`btn-cyber-icon-outline`** — not `mat-stroked-button` with icon only.
+- Table rows: **`hover-row`** (`styles.scss`). ECharts: **`ChartThemeService`**; refresh on `themeEpoch`.
 
 ## mat-icon in fixed tiles (`icon-tile` / `brand-mark`)
 

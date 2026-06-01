@@ -10,7 +10,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -34,6 +33,8 @@ import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
 import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
+import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_CARDS_TABLE } from '../../shared/components/view-toggle/view-toggle.presets';
 
 export type ModelStatusFilter = 'all' | 'active' | 'inactive';
 export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
@@ -51,8 +52,8 @@ export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatButtonToggleModule,
     MatTooltipModule,
+    ViewToggleComponent,
     TranslateModule,
     SkeletonLoaderComponent,
     EmptyStateComponent,
@@ -63,6 +64,8 @@ export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
   styleUrl: './company-ai-models.component.scss',
 })
 export class CompanyAiModelsComponent {
+  readonly viewToggleOptions = IVAP_VIEW_CARDS_TABLE;
+
   private aiModelService = inject(AIModelService);
   private dialog = inject(MatDialog);
   private router = inject(Router);
@@ -77,6 +80,10 @@ export class CompanyAiModelsComponent {
   statusFilter = signal<ModelStatusFilter>('all');
   typeFilter = signal<ModelTypeFilter>('all');
   viewMode = signal<'cards' | 'table'>('cards');
+
+  setViewMode(mode: string): void {
+    this.viewMode.set(mode as 'cards' | 'table');
+  }
 
   displayedColumns = [
     'name',

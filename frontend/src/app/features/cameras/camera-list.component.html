@@ -8,52 +8,45 @@
         {{ 'CAMERAS.GRID_HINT' | translate }}
       </p>
     </div>
-    <div class="flex flex-wrap items-center gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2 shrink-0 ivap-page-toolbar">
       <button
         mat-stroked-button
-        class="btn-cyber-secondary !h-10"
+        class="btn-cyber-secondary"
         (click)="pingAll()"
         [disabled]="pingLoading()"
         [matTooltip]="'CAMERAS.PING_ALL_TOOLTIP' | translate"
         [attr.aria-label]="'CAMERAS.PING_ALL' | translate"
       >
         @if (pingLoading()) {
-          <mat-spinner diameter="16" class="mr-2 inline-block align-middle"></mat-spinner>
+          <mat-spinner diameter="18" aria-hidden="true"></mat-spinner>
         } @else {
-          <mat-icon class="mr-1 !text-lg" aria-hidden="true">wifi_find</mat-icon>
+          <mat-icon class="!text-lg" aria-hidden="true">wifi_find</mat-icon>
         }
         {{ 'CAMERAS.PING_ALL' | translate }}
       </button>
-      <mat-button-toggle-group
+      <app-view-toggle
         [value]="viewMode()"
-        (change)="onViewModeChange($event)"
-        class="!rounded-xl !overflow-hidden border-border"
-        [attr.aria-label]="'COMMON.VIEW' | translate"
-      >
-        <mat-button-toggle value="table" class="bg-surface text-secondary">
-          <mat-icon aria-hidden="true">view_list</mat-icon>
-        </mat-button-toggle>
-        <mat-button-toggle value="grid" class="bg-surface text-secondary">
-          <mat-icon aria-hidden="true">grid_view</mat-icon>
-        </mat-button-toggle>
-      </mat-button-toggle-group>
+        [options]="viewToggleOptions"
+        (valueChange)="onViewModeChange($event)"
+      />
       @if (viewMode() === 'table') {
         <app-data-table-toolbar
+          class="ivap-table-toolbar"
           [tableId]="tableId"
           [columns]="tableColumns"
           [visibleColumns]="visibleColumns()"
           (visibleColumnsChange)="visibleColumns.set($event)"
         />
       }
-      <button mat-button class="btn-cyber-primary" (click)="openDialog()">
-        <mat-icon class="!text-lg mr-1" aria-hidden="true">videocam</mat-icon>
+      <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openDialog()">
+        <mat-icon class="!text-lg" aria-hidden="true">videocam</mat-icon>
         {{ 'CAMERAS.ADD' | translate }}
       </button>
     </div>
   </div>
 
-  <div class="flex flex-col md:flex-row flex-wrap gap-3 items-stretch md:items-end">
-    <mat-form-field appearance="outline" class="flex-1 min-w-[200px] dense-field">
+  <div class="flex flex-col md:flex-row flex-wrap gap-3 ivap-filter-toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-[200px] dense-field !mb-0">
       <mat-label>{{ 'CAMERAS.FILTER_SEARCH' | translate }}</mat-label>
       <input
         matInput
@@ -65,7 +58,7 @@
       />
       <mat-icon matSuffix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
     </mat-form-field>
-    <mat-form-field appearance="outline" class="w-full md:w-40 dense-field">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full md:w-40 dense-field !mb-0">
       <mat-label>{{ 'CAMERAS.FILTER_PROTOCOL' | translate }}</mat-label>
       <mat-select [value]="cameraProtocolFilter()" (valueChange)="cameraProtocolFilter.set($event); onFilterChange()">
         <mat-option value="">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
@@ -74,7 +67,7 @@
         }
       </mat-select>
     </mat-form-field>
-    <mat-form-field appearance="outline" class="w-full md:w-44 dense-field">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full md:w-44 dense-field !mb-0">
       <mat-label>{{ 'CAMERAS.FILTER_ENABLED' | translate }}</mat-label>
       <mat-select [value]="cameraStatusFilter()" (valueChange)="cameraStatusFilter.set($event); onFilterChange()">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
@@ -82,7 +75,7 @@
         <mat-option value="inactive">{{ 'CAMERAS.DISABLED' | translate }}</mat-option>
       </mat-select>
     </mat-form-field>
-    <mat-form-field appearance="outline" class="w-full md:w-44 dense-field">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full md:w-44 dense-field !mb-0">
       <mat-label>{{ 'CAMERAS.FILTER_CONNECTIVITY' | translate }}</mat-label>
       <mat-select [value]="cameraConnectivityFilter()" (valueChange)="cameraConnectivityFilter.set($event)">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
@@ -90,7 +83,7 @@
         <mat-option value="offline">{{ 'CAMERAS.STATUS_OFFLINE' | translate }}</mat-option>
       </mat-select>
     </mat-form-field>
-    <p class="text-xs m-0 md:mb-3 self-center md:self-end text-muted">
+    <p class="text-xs m-0 self-center text-muted shrink-0">
       @if (cameraConnectivityFilter() !== 'all') {
         {{ 'CAMERAS.SHOWING_FILTERED' | translate: { count: filteredCameras().length, total: totalCameras() } }}
       } @else {

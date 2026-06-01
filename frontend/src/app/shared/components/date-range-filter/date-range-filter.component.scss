@@ -1,14 +1,7 @@
+// Sizing lives in material-alignment.scss (.date-range-filter .preset-toggle)
+
 .date-range-filter {
   .preset-toggle {
-    ::ng-deep .mat-button-toggle-label-content {
-      line-height: 1.25;
-      padding: 0 0.65rem;
-      font-size: 0.75rem;
-    }
-  }
-
-  &--compact .preset-toggle ::ng-deep .mat-button-toggle-label-content {
-    font-size: 0.7rem;
-    padding: 0 0.5rem;
+    width: 100%;
   }
 }

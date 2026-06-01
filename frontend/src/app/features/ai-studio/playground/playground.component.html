@@ -279,7 +279,11 @@
           {{ 'PLAYGROUND.RESULT_TITLE' | translate }}
         </h2>
         @if (result()) {
-          <mat-button-toggle-group [value]="resultView()" (change)="resultView.set($event.value)" class="!h-8">
+          <mat-button-toggle-group
+            [value]="resultView()"
+            (change)="resultView.set($event.value)"
+            class="ivap-toggle-group !h-8 shrink-0"
+          >
             <mat-button-toggle value="annotated" class="!text-xs">{{ 'PLAYGROUND.VIEW_ANNOTATED' | translate }}</mat-button-toggle>
             <mat-button-toggle value="compare" class="!text-xs" [disabled]="!previewUrl()">{{ 'PLAYGROUND.VIEW_COMPARE' | translate }}</mat-button-toggle>
           </mat-button-toggle-group>
