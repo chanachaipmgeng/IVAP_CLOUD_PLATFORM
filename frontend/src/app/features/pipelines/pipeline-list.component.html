@@ -227,7 +227,7 @@
   <!-- Search + Status filter bar -->
   @if (pipelines().length > 0 || searchQuery() || statusFilter() !== 'all' || cameraFilterId()) {
     <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-      <mat-form-field appearance="outline" class="dense-field !min-w-0 w-full sm:w-auto sm:flex-1 sm:max-w-sm">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchSmMax">
         <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
         <input matInput
                [placeholder]="'COMMON.SEARCH' | translate"
@@ -274,7 +274,7 @@
             (visibleColumnsChange)="visibleColumns.set($event)"
           />
         } @else {
-          <mat-form-field appearance="outline" class="dense-field !w-40 !min-w-0">
+          <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSort" [ivapFieldInline]="true">
             <mat-label>{{ 'PIPELINES.SORT_BY' | translate }}</mat-label>
             <mat-select [value]="gridSortField()" (selectionChange)="onGridSortFieldChange($event.value)">
               @for (opt of sortOptions; track opt.id) {

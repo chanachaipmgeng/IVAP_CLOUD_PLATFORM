@@ -28,19 +28,19 @@
     (ngSubmit)="applyFilters()"
     class="rounded-xl p-3 sm:p-4 ivap-panel grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"
   >
-    <mat-form-field appearance="outline" class="dense-field w-full">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFull">
       <mat-label>{{ 'AUDIT.FILTER_COMPANY_ID' | translate }}</mat-label>
       <input matInput formControlName="company_id" placeholder="UUID">
     </mat-form-field>
-    <mat-form-field appearance="outline" class="dense-field w-full">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFull">
       <mat-label>{{ 'AUDIT.FILTER_USER_ID' | translate }}</mat-label>
       <input matInput formControlName="user_id" placeholder="UUID">
     </mat-form-field>
-    <mat-form-field appearance="outline" class="dense-field w-full">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFull">
       <mat-label>{{ 'AUDIT.FILTER_ACTION' | translate }}</mat-label>
       <input matInput formControlName="action">
     </mat-form-field>
-    <mat-form-field appearance="outline" class="dense-field w-full">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFull">
       <mat-label>{{ 'AUDIT.FILTER_RESOURCE_TYPE' | translate }}</mat-label>
       <input matInput formControlName="resource_type">
     </mat-form-field>

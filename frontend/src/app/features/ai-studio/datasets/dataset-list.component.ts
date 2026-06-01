@@ -6,7 +6,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
@@ -35,6 +34,9 @@ import {
   uploadFilesToDataset,
 } from './dataset-drop-upload';
 import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
 
 export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
 
@@ -48,8 +50,9 @@ export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
-    MatFormFieldModule,
     MatInputModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     MatButtonToggleModule,
     DatePipe,
     SlicePipe,
@@ -66,6 +69,7 @@ export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
 })
 export class DatasetListComponent implements OnInit {
   readonly viewToggleOptions = IVAP_VIEW_CARDS_TABLE_DATASET;
+  readonly fieldWidthSearchMaxMd = IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD;
 
   private studioService = inject(AIStudioService);
   private dialog = inject(MatDialog);

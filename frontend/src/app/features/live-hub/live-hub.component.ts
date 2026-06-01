@@ -11,7 +11,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -33,6 +32,9 @@ import { WebSocketService } from '../../core/services/websocket.service';
 import { environment } from '../../../environments/environment';
 import { CameraPreviewDialogComponent } from '../cameras/camera-preview-dialog.component';
 import { WallSlotPlayerComponent } from '../video-wall/wall-slot-player.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_FULL } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 
 const MAX_HUB_EVENTS = 40;
 const LIVE_HUB_QUICK_WALL_KEY = 'ivap_live_hub_quick_wall_slots';
@@ -60,8 +62,9 @@ export interface LiveHubEventRow {
     RouterLink,
     MatIconModule,
     MatButtonModule,
-    MatFormFieldModule,
     MatSelectModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     TranslateModule,
     DatePipe,
     SlicePipe,
@@ -70,6 +73,8 @@ export interface LiveHubEventRow {
   templateUrl: './live-hub.component.html',
 })
 export class LiveHubComponent implements OnInit {
+  readonly fieldWidthFull = IVAP_FIELD_WIDTH_FULL;
+
   private pipelineService = inject(PipelineService);
   private cameraService = inject(CameraService);
   private locationService = inject(LocationService);

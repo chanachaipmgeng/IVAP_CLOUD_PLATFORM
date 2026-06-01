@@ -8,8 +8,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
@@ -50,8 +52,9 @@ export type TrainingStatusFilter = 'all' | 'running' | 'queued' | 'completed' | 
     MatIconModule,
     MatProgressBarModule,
     MatTooltipModule,
-    MatFormFieldModule,
     MatInputModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     MatButtonToggleModule,
     DatePipe,
     SlicePipe,
@@ -68,6 +71,7 @@ export type TrainingStatusFilter = 'all' | 'running' | 'queued' | 'completed' | 
 })
 export class TrainingListComponent implements OnInit, OnDestroy {
   readonly viewToggleOptions = IVAP_VIEW_CARDS_TABLE_TRAINING;
+  readonly fieldWidthSearchMaxMd = IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD;
 
   private studioService = inject(AIStudioService);
   private dialog = inject(MatDialog);

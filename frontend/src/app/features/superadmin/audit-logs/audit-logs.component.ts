@@ -23,6 +23,8 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
 import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
 
 @Component({
   selector: 'app-audit-logs',
@@ -42,11 +44,13 @@ import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-pa
     SkeletonLoaderComponent,
     EmptyStateComponent,
     IvapPaginatorComponent,
+    IvapFormFieldDirective,
   ],
   templateUrl: './audit-logs.component.html',
 })
 export class AuditLogsComponent implements OnInit {
   readonly adminPageSizeOptions = [...IVAP_ADMIN_PAGE_SIZE_OPTIONS];
+  readonly fieldWidthFull = IVAP_FIELD_WIDTH_FULL;
   private platform = inject(SuperadminPlatformService);
   private fb = inject(FormBuilder);
   private toastr = inject(ToastrService);

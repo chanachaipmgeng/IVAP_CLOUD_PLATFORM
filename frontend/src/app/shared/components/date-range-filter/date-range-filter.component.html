@@ -26,7 +26,7 @@
     </mat-button-toggle-group>
 
     @if (isCustom) {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full max-w-md dense-field !mb-0">
+      <mat-form-field ivapField="toolbar" ivapFieldWidth="w-full max-w-md">
         <mat-label>{{ 'COMMON.DATE_RANGE_LABEL' | translate }}</mat-label>
         <mat-date-range-input [rangePicker]="rangePicker">
           <input

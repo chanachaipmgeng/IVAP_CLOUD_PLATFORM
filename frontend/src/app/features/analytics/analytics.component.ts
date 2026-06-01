@@ -13,8 +13,10 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_FILTER_LG_ROW } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsOption } from 'echarts';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -67,7 +69,6 @@ import {
   standalone: true,
   imports: [
     CommonModule, ReactiveFormsModule, MatIconModule, MatButtonModule,
-    MatFormFieldModule,
     MatSelectModule,
     NgxEchartsDirective,
     SkeletonLoaderComponent,
@@ -75,11 +76,14 @@ import {
     KpiGridComponent,
     TranslateModule,
     DateRangeFilterComponent,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
   ],
   providers: [DatePipe],
   templateUrl: './analytics.component.html',
 })
 export class AnalyticsComponent implements OnInit {
+  readonly fieldWidthLgRow = IVAP_FIELD_WIDTH_FILTER_LG_ROW;
   @ViewChild('chartTrendEl', { read: ElementRef }) chartTrendEl?: ElementRef<HTMLElement>;
   @ViewChild('chartTypeEl', { read: ElementRef }) chartTypeEl?: ElementRef<HTMLElement>;
   @ViewChild('chartStatusEl', { read: ElementRef }) chartStatusEl?: ElementRef<HTMLElement>;

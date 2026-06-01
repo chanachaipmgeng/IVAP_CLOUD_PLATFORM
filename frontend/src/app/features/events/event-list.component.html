@@ -157,7 +157,7 @@
         </mat-button-toggle>
       </mat-button-toggle-group>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dense-field !mb-0 w-full xl:w-52 min-w-0">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthLg">
         <mat-label>{{ 'EVENTS.PIPELINE' | translate }}</mat-label>
         <mat-select
           [value]="filterPipelineId()"
@@ -170,7 +170,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dense-field !mb-0 w-full xl:w-40 min-w-0">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthXs">
         <mat-label>{{ 'EVENTS.COL_STATUS' | translate }}</mat-label>
         <mat-select
           [value]="filterStatus()"
@@ -183,7 +183,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dense-field !mb-0 flex-1 min-w-0">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchFlex">
         <mat-label>{{ 'EVENTS.SEARCH_LABEL' | translate }}</mat-label>
         <input
           matInput
@@ -224,7 +224,7 @@
     />
 
     <div class="flex flex-wrap items-center gap-2 ivap-filter-toolbar pt-1">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dense-field !mb-0 flex-1 min-w-[160px] max-w-xs">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSavedView">
         <mat-label>{{ 'ENTERPRISE.SAVED_VIEWS' | translate }}</mat-label>
         <mat-select
           [value]="selectedSavedViewId()"

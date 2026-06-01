@@ -1,6 +1,5 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -17,13 +16,17 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../confirm-dialog/confirm-dialog.component';
+import { IvapFormFieldDirective } from '../ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_SAVED_VIEW } from '../ivap-form-field/ivap-form-field.constants';
 
 @Component({
   selector: 'app-saved-views-bar',
   standalone: true,
   imports: [
-    MatFormFieldModule,
     MatSelectModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
@@ -31,7 +34,7 @@ import {
   ],
   template: `
     <div class="flex flex-wrap items-end gap-2">
-      <mat-form-field appearance="outline" class="dense-field !mb-0 flex-1 min-w-[160px] max-w-xs">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSavedView">
         <mat-label>{{ 'ENTERPRISE.SAVED_VIEWS' | translate }}</mat-label>
         <mat-select
           [value]="selectedSavedViewId()"
@@ -67,6 +70,8 @@ import {
   `,
 })
 export class SavedViewsBarComponent {
+  protected readonly fieldWidthSavedView = IVAP_FIELD_WIDTH_SAVED_VIEW;
+
   readonly pageKey = input.required<string>();
   readonly filters = input.required<Record<string, unknown>>();
   readonly filtersApply = output<Record<string, unknown>>();

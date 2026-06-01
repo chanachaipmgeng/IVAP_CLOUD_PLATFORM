@@ -36,6 +36,7 @@ Copy and track:
 - [ ] Fixed-box `mat-icon`? → wrap with `icon-tile` / `brand-mark` from `tailwind.css` (see `angular-frontend-core.mdc`)
 - [ ] List/table page chrome? → `.ivap-panel` + toolbars; view mode → `app-view-toggle` (see `docs/frontend-ui-chrome.md`)
 - [ ] Paginated list? → `app-ivap-paginator` (not raw `mat-paginator`); `PAGINATOR.*` i18n if new copy; presets from `ivap-paginator.constants.ts`
+- [ ] Filter/search/select? → `mat-form-field ivapField="toolbar"` in `.ivap-filter-toolbar`; `[ivapFieldWidth]` from `ivap-form-field.constants.ts`
 - [ ] Settings section? → child route in `settings.routes.ts` + `settings-nav` item + `SettingsPageService` (no `mat-tab-group`)
 - [ ] Hub page (Live / Cameras / AI Studio / Settings / Superadmin ops)? → `loadChildren` + layout + `ivap-section-rail` (no duplicate rail SCSS in feature folder)
 - [ ] Pipeline live stream `/app/live/:id`? → sidebar highlights Pipelines (`live-route-url.ts`); hub rail hidden on stream route
@@ -73,7 +74,7 @@ async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJo
 4. **Lists** — skeleton → empty-state → table → **`app-ivap-paginator`** (`panel` below grid, `bar` under `mat-table`); poll or WS only when necessary.
 5. **Related labels** — `forkJoin` + id map when API might omit denormalized fields (legacy rows).
 6. **Theme** — `var(--*)` tokens (dark + light via `ThemeService`); charts via `ChartThemeService` + `themeEpoch`.
-7. **UI chrome** — section shells: **`.ivap-panel`**; filter row: **`.ivap-filter-toolbar`**; header actions: **`.ivap-page-toolbar`**; grid/table switch: **`app-view-toggle`** + `view-toggle.presets.ts`; pagination: **`app-ivap-paginator`** + `IvapPaginatorIntlService`; other toggles: **`ivap-toggle-group`**. See **`docs/frontend-ui-chrome.md`**.
+7. **UI chrome** — section shells: **`.ivap-panel`**; filter row: **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`** on `mat-form-field`; header actions: **`.ivap-page-toolbar`**; grid/table switch: **`app-view-toggle`** + `view-toggle.presets.ts`; pagination: **`app-ivap-paginator`**; other toggles: **`ivap-toggle-group`**. See **`docs/frontend-ui-chrome.md`**.
 8. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
 9. **Icons in tiles** — KPI / empty / overlay / card header: `<span class="icon-tile icon-tile--{size}">` (or `brand-mark--{sm|md|lg}` for gradient logos) **around** `<mat-icon>`, not on it; pick size from box (`w-8`→`--sm`, `w-10`→`--md`, `w-12`→`--lg`, `w-16`→`--2xl`). Skip for button-inline icons and `mat-icon-button`.
 
@@ -118,6 +119,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - **New list page** with opaque `var(--bg-card)` panels or duplicate `glass-panel-strong page-panel` — use **`.ivap-panel`** once per section.
 - **Raw `mat-button-toggle-group`** for cards/table/grid icons — use **`app-view-toggle`**; filter chips need **`ivap-toggle-group`** for theme colors.
 - **Raw `mat-paginator`** on feature pages — use **`app-ivap-paginator`** (`variant` `panel` | `bar` | `inline`); client tables wire `matPaginator()` from template ref.
+- **Raw `mat-form-field`** on list filters without **`ivapField`** — use **`ivapField="toolbar"`** inside **`.ivap-filter-toolbar`**; shared width constants via `[ivapFieldWidth]`, not ad-hoc `dense-field` strings. Do **not** wrap controls in `<app-ivap-form-field>` (breaks Material).
 
 ## UI chrome checklist
 
@@ -126,7 +128,7 @@ When touching tenant list pages, filters, or Material toggles:
 ```
 - [ ] Outer section/table wrapper: .ivap-panel (not glass-panel-strong + page-panel + inline bg-card)
 - [ ] KPI/stat tiles: kpi-accent-card + glass-panel (analytics/dashboard) — not ivap-panel
-- [ ] Filter row: ivap-filter-toolbar; mat-form-field subscriptSizing="dynamic" where outline
+- [ ] Filter row: `.ivap-filter-toolbar` + `mat-form-field ivapField="toolbar"` + `IvapFormFieldDirective` imported
 - [ ] Header actions: ivap-page-toolbar; icon-only actions → mat-icon-button btn-cyber-icon-outline
 - [ ] View mode icons: app-view-toggle + preset from view-toggle.presets.ts + setViewMode(string)
 - [ ] Text/status/date toggles: mat-button-toggle-group.ivap-toggle-group

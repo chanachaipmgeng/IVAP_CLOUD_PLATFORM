@@ -13,7 +13,6 @@ import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -32,6 +31,9 @@ import { EventDetailDialogComponent } from '../events/event-detail-dialog.compon
 import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_FULL } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import {
   IVAP_VIDEO_WALL_EVENT_FILTER,
   IVAP_VIDEO_WALL_LAYOUT,
@@ -67,8 +69,9 @@ export interface VideoWallEventItem {
     SlicePipe,
     RouterLink,
     TranslateModule,
-    MatFormFieldModule,
     MatSelectModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     MatIconModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -83,6 +86,7 @@ export interface VideoWallEventItem {
 export class VideoWallComponent implements OnInit {
   readonly layoutToggleOptions = IVAP_VIDEO_WALL_LAYOUT;
   readonly eventFilterToggleOptions = IVAP_VIDEO_WALL_EVENT_FILTER;
+  readonly fieldWidthFull = IVAP_FIELD_WIDTH_FULL;
 
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);

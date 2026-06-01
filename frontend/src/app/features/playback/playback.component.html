@@ -32,7 +32,7 @@
 
     <form [formGroup]="filterForm" class="flex flex-col gap-4">
       <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-3">
-        <mat-form-field appearance="outline" class="w-full lg:w-56 min-w-0 dense-field">
+        <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthLgRow">
           <mat-label>{{ 'PLAYBACK.SELECT_CAMERA' | translate }}</mat-label>
           <mat-select formControlName="cameraId">
             @for (c of cameras(); track c.id) {
@@ -44,7 +44,7 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-full lg:w-44 min-w-0 dense-field">
+        <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMdRow">
           <mat-label>{{ 'PLAYBACK.FILTER_SOURCE' | translate }}</mat-label>
           <mat-select formControlName="sourceFilter">
             <mat-option value="all">{{ 'PLAYBACK.RECORDINGS_SOURCE_ALL' | translate }}</mat-option>
@@ -53,7 +53,7 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-full lg:flex-1 min-w-0 lg:min-w-[200px] dense-field">
+        <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchLgFlex">
           <mat-label>{{ 'PLAYBACK.SEARCH_CLIPS' | translate }}</mat-label>
           <input
             matInput

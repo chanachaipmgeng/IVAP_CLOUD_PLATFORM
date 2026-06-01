@@ -21,7 +21,7 @@
           [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'var(--video-wall-slot-empty)' : 'transparent'"
         >
           <div class="p-2 border-b glass-inset-row ivap-filter-toolbar">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full dense-field !text-sm !mb-0">
+            <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFull">
               <mat-label>{{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}</mat-label>
               <mat-select [value]="slotIds()[i]" (valueChange)="setSlot(i, $event)">
                 <mat-option value="">— {{ 'VIDEO_WALL.OFF' | translate }} —</mat-option>

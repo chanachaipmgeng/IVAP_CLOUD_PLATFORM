@@ -3,7 +3,6 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
@@ -19,6 +18,9 @@ import { AIModelService } from '../../core/services/ai-model.service';
 import { TokenService } from '../../core/services/token.service';
 import { AlgorithmCategory, AlgorithmDefinition, AIModelListItem } from '../../core/models';
 import { countReadyModelsForAlgorithm } from '../../core/utils/algorithm-model-match';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { AlgorithmDetailDialogComponent } from './algorithm-detail-dialog.component';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -44,8 +46,9 @@ const CATEGORY_LABELS: Record<string, string> = {
     MatButtonModule,
     MatIconModule,
     MatChipsModule,
-    MatFormFieldModule,
     MatInputModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     MatTooltipModule,
     FormsModule,
     TranslateModule,
@@ -54,6 +57,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   templateUrl: './algorithm-store.component.html',
 })
 export class AlgorithmStoreComponent implements OnInit {
+  readonly fieldWidthSearchFlex = IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX;
+
   private algorithmService = inject(AlgorithmService);
   private aiModelService = inject(AIModelService);
   private tokenService = inject(TokenService);

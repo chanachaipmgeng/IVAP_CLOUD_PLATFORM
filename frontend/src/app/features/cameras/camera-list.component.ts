@@ -43,6 +43,12 @@ import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/
 import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
 import { IVAP_VIEW_LIST_GRID } from '../../shared/components/view-toggle/view-toggle.presets';
 import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import {
+  IVAP_FIELD_WIDTH_FILTER_MD,
+  IVAP_FIELD_WIDTH_FILTER_SEARCH,
+  IVAP_FIELD_WIDTH_FILTER_SM,
+} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 
 export interface CameraPipelineStats {
   total: number;
@@ -73,10 +79,15 @@ export interface CameraPipelineStats {
     SavedViewsBarComponent,
     ViewToggleComponent,
     IvapPaginatorComponent,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
   ],
   templateUrl: './camera-list.component.html',
 })
 export class CameraListComponent implements OnInit {
+  readonly fieldWidthSearch = IVAP_FIELD_WIDTH_FILTER_SEARCH;
+  readonly fieldWidthSm = IVAP_FIELD_WIDTH_FILTER_SM;
+  readonly fieldWidthMd = IVAP_FIELD_WIDTH_FILTER_MD;
   readonly viewToggleOptions = IVAP_VIEW_LIST_GRID;
 
   private cameraService = inject(CameraService);

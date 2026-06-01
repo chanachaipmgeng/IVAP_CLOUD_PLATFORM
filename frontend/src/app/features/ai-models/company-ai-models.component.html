@@ -69,7 +69,7 @@
 
   <div class="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between ivap-filter-toolbar">
     <div class="flex flex-col sm:flex-row gap-2 flex-1 min-w-0">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-0 dense-field !mb-0">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchFlex">
         <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
         <input
           matInput
@@ -78,7 +78,7 @@
           (ngModelChange)="searchQuery.set($event)"
         />
       </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full sm:w-36 dense-field !mb-0">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSmFixed">
         <mat-label>{{ 'COMPANY_AI_MODELS.FILTER_STATUS' | translate }}</mat-label>
         <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
           <mat-option value="all">{{ 'COMPANY_AI_MODELS.FILTER_ALL' | translate }}</mat-option>
@@ -86,7 +86,7 @@
           <mat-option value="inactive">{{ 'COMPANY_AI_MODELS.STATUS_OFF' | translate }}</mat-option>
         </mat-select>
       </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full sm:w-36 dense-field !mb-0">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSmFixed">
         <mat-label>{{ 'COMPANY_AI_MODELS.FILTER_TYPE' | translate }}</mat-label>
         <mat-select [value]="typeFilter()" (selectionChange)="typeFilter.set($event.value)">
           <mat-option value="all">{{ 'COMPANY_AI_MODELS.FILTER_ALL' | translate }}</mat-option>

@@ -134,6 +134,10 @@ Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `styles.scss` (tokens + `
 
 All paginated lists/tables — **do not** use raw `mat-paginator`. Variants: `panel` (default footer), `bar` (table strip), `inline`. Page-size presets: `ivap-paginator.constants.ts`; i18n: `IvapPaginatorIntlService` + `PAGINATOR.*` (registered in `app.config.ts`). Client `MatTableDataSource`: template ref → `wrap.matPaginator()`. Full spec: **`docs/frontend-ui-chrome.md`** § Pagination.
 
+### `IvapFormFieldDirective` (`ivapField` on `mat-form-field`)
+
+Filter/search/select rows — put **`ivapField="toolbar"`** on **`mat-form-field`** inside **`.ivap-filter-toolbar`** (not a wrapper component — that breaks Material control detection). Variants: `toolbar` | `form` | `dialog`; widths: `[ivapFieldWidth]` from `ivap-form-field.constants.ts`. Import `IvapFormFieldDirective` + `MatFormFieldModule` in the feature component. Legacy `app-form-field` uses `ivapField="form"` internally. Full spec: **`docs/frontend-ui-chrome.md`** § Form fields.
+
 ### `app-view-toggle`
 
 ```typescript
@@ -171,7 +175,7 @@ Add **`ivap-toggle-group`** (and **`ivap-toggle-group--icon`** only when not usi
 - `core/base/base.component.ts` -- Optional base for shared lifecycle/helpers
 - `core/services/base-crud.service.ts` -- Generic list/get/create/update/delete patterns
 - `core/services/error-handler.service.ts` -- Centralized HTTP/toast error handling
-- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, **`ivap-paginator`** (cyber `mat-paginator` wrapper — all list pages), form-field, file-upload, error-pages (404/500); **`html5-video-surface`** (progressive + **HLS**); **`media-player`**, **`ws-blob-canvas`**, **`bbox-overlay`**; util **`draw-blob-to-canvas`**, **`pipeline-bbox-overlay`**
+- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, **`ivap-paginator`**, **`ivap-form-field/`** (directive + constants), form-field (FormControl helper), file-upload, error-pages (404/500); **`html5-video-surface`** (progressive + **HLS**); **`media-player`**, **`ws-blob-canvas`**, **`bbox-overlay`**; util **`draw-blob-to-canvas`**, **`pipeline-bbox-overlay`**
 - `core/guards/` -- `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin may enter **`/app/**`** only when the URL has a valid **`company_id`** query (UUID); otherwise redirect to **`/superadmin/companies`**. Tenant **Users** / **face enroll** / **`/app/ai-models`** flows pass **`company_id`** for superadmin (`UserDialogData`, full-page enroll route). **`companyAdminGuard`** — จำกัด **`/app/ai-models`** ให้ **`company_admin`** (และ superadmin เมื่อมี `company_id` ผ่าน tenant guard).
 - `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
 - `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
