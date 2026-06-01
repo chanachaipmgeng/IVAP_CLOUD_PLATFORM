@@ -14,6 +14,9 @@ alwaysApply: true
   `docker-compose.yml` using `${ENABLE_*:-<safe_default>}`.
 - Frontend MUST read flags via `SystemFeaturesService` — never via
   `environment.ts` constants — so the default UX matches the live deploy.
+- **Data Integration convention:** `ENABLE_DATA_INTEGRATION` is shipped
+  **default ON** (`${ENABLE_DATA_INTEGRATION:-1}`) and still configurable
+  from `.env`; expose runtime field as `data_integration`.
 
 ```ts
 // ✅ Good — auto-pick from runtime
@@ -89,6 +92,19 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
   `test_retention_policy.py`, `test_users.py`
   (`test_list_users_includes_assigned_role`).
 
+## Data integration (Settings Enterprise)
+
+- Integration endpoints live under enterprise routes and are tenant-scoped:
+  list/create/update/delete + preview/test-send + delivery logs.
+- Delivery retries support:
+  - per-row retry: `POST /enterprise/integrations/deliveries/{delivery_id}/retry`
+  - filtered bulk retry: `POST /enterprise/integrations/deliveries/retry-bulk`
+- Event routing filter supports `pipeline_ids` (plus existing type/severity filters).
+- Keep retries idempotent at queue level: reset delivery state to `pending`,
+  clear transient error/response fields, enqueue delivery id back to Redis.
+- UI in Settings uses confirm dialog for bulk retry actions; no browser-native
+  confirm/alert usage.
+
 ## Backend defaults
 
 - All endpoints are async + use `Depends(get_db)` for the session.
@@ -109,9 +125,12 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
 
 - Add coverage for new feature flags in
   `backend/tests/test_enterprise_phases.py` (one or two safe-default
-  assertions is enough — flag stays OFF + endpoint still works).
+  assertions is enough — assert documented default and override behavior).
 - Tests run against in-memory SQLite, so model definitions must not rely
   on Postgres-only features at import time.
+- For Data Integration changes, add/adjust:
+  - `backend/tests/test_integration_service.py` (mapping/auth/filter/retry state reset)
+  - `backend/tests/test_enterprise_phases.py` (`data_integration` feature response)
 
 ## Anti-patterns to reject
 

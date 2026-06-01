@@ -294,8 +294,9 @@ canonical string (example):
 
 ### Flag
 
-- `ENABLE_DATA_INTEGRATION` (default OFF)
-- ต้อง expose ผ่าน `/system/features` และ propagate ไป api+worker เช่น pattern ของโปรเจกต์
+- `ENABLE_DATA_INTEGRATION` (default ON via `${ENABLE_DATA_INTEGRATION:-1}`)
+- expose ผ่าน `/system/features` เป็น `data_integration`
+- ยังปรับได้ผ่าน `.env` ทั้ง local/dev/prod
 
 ### Rollout Phases
 
@@ -331,11 +332,27 @@ canonical string (example):
 
 ## 13) Deliverables Checklist
 
-- [ ] DB schema + Alembic migrations
-- [ ] Canonical event builder + sanitization
-- [ ] Mapping engine (v1) + preview API
-- [ ] Outbound dispatcher (async) + retry/dead-letter
-- [ ] Integration delivery audit endpoint
-- [ ] RBAC permissions + UI skeleton (ถ้ามี scope)
-- [ ] Feature flag wired into system_features + compose api+worker
+- [x] DB schema + Alembic migrations
+- [x] Canonical event builder + sanitization
+- [x] Mapping engine (v1) + preview API
+- [x] Outbound dispatcher (async) + retry/dead-letter
+- [x] Integration delivery audit endpoint
+- [x] Settings UI for integration routing (pipeline-based)
+- [x] Delivery logs UI + per-row retry + filtered bulk retry
+- [x] Feature flag wired into system_features + compose api+worker
+
+## 14) Current implementation notes (Jun 2026)
+
+- Frontend:
+  - Settings tab: `SETTINGS.INTEGRATION_TAB`
+  - Panel: `frontend/src/app/features/settings/integration-routing-panel.component.ts`
+  - Capabilities: destination CRUD, pipeline/event filters, preview/test send, delivery logs, retry UX
+- Backend:
+  - Retry endpoints:
+    - `POST /enterprise/integrations/deliveries/{delivery_id}/retry`
+    - `POST /enterprise/integrations/deliveries/retry-bulk`
+  - Service logic includes `pipeline_ids` filter matching and `retry_delivery()` state reset
+- UX safeguards:
+  - bulk retry button disabled + tooltip when no retryable rows
+  - retry summary (`retryable / total`) highlighted when pending retries exist
 

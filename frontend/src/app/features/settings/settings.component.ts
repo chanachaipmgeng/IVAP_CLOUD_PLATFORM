@@ -32,6 +32,7 @@ import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-
 import { EnterpriseAdminPanelComponent } from './enterprise-admin-panel.component';
 import { DataExportsPanelComponent } from './data-exports-panel.component';
 import { NotificationLogsPanelComponent } from './notification-logs-panel.component';
+import { IntegrationRoutingPanelComponent } from './integration-routing-panel.component';
 import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 
 @Component({
@@ -56,6 +57,7 @@ import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard'
     EnterpriseAdminPanelComponent,
     DataExportsPanelComponent,
     NotificationLogsPanelComponent,
+    IntegrationRoutingPanelComponent,
   ],
   templateUrl: './settings.component.html',
 })
