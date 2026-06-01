@@ -17,7 +17,6 @@ from app.services.integration_service import (
     schedule_deliveries_for_event,
 )
 from app.services.notification_service import notify_event
-from app.services.redis_service import RedisService
 
 logger = logging.getLogger(__name__)
 
