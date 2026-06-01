@@ -104,6 +104,38 @@ Checked segment: cyan tint + inset border; icon mode adds subtle glow.
 
 Player chrome and video stages use **`--media-viewport-bg`**, **`bg-stream-stage`**, **`ivap-media-stage`** — not full glass on the JPEG canvas.
 
+## Settings navigation (no tabs)
+
+`/app/settings` uses **`SettingsLayoutComponent`**: **section rail left** (`app-settings-nav` in `ivap-panel`, `nav-sidebar-link` + `nav-active`, sticky on `lg+`), **content right**. Empty path redirects to **`notifications`**. Tenant sidebar keeps a single **Settings** link (no nested section links).
+
+| Route | Notes |
+|-------|--------|
+| `/app/settings` | Redirects to `notifications` |
+| `/app/settings/notifications` | All tenants |
+| `/app/settings/ai` | All tenants |
+| `/app/settings/security` | `settings:write` |
+| `/app/settings/worker` | `models:write` |
+| `/app/settings/enterprise` | `settings:write` |
+| `/app/settings/api-keys` | `settings:write` |
+| `/app/settings/data-exports` | `settings:write` |
+| `/app/settings/delivery-logs` | `settings:write` |
+| `/app/settings/integration` | `data_integration` flag + integration/settings write |
+
+**Files (under `frontend/src/app/features/settings/`):**
+
+| File | Role |
+|------|------|
+| `settings.routes.ts` | Child routes + guards |
+| `settings-layout.component.*` | Page header + rail + `<router-outlet>` |
+| `settings-nav.component.*` | Left section rail |
+| `settings-page.service.ts` | Shared forms, permissions, API calls |
+| `settings.guards.ts` | `settingsPermissionGuard`, `settingsIntegrationGuard` |
+| `settings-{section}.component.*` | One lazy component per route |
+| `settings-section-header.component.ts` | Section `h2` title |
+| `*-panel.component.*` | Enterprise / integration / exports embeds |
+
+Shared state: `SettingsPageService`; **`UnsavedChangesGuard`** on layout. Rail styles: `settings-nav.component.scss`. Breadcrumb segments: `AppBreadcrumbComponent` → `settingsSubSeg`.
+
 ## Related rules
 
 - Always-on: `.cursor/rules/angular-frontend-core.mdc`

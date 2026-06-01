@@ -96,7 +96,7 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
   `test_retention_policy.py`, `test_users.py`
   (`test_list_users_includes_assigned_role`).
 
-## Data integration (Settings Enterprise)
+## Data integration (Settings → `/app/settings/integration`)
 
 - Integration endpoints live under enterprise routes and are tenant-scoped:
   list/create/update/delete + **`GET /{id}`** + preview/test-send + delivery logs.

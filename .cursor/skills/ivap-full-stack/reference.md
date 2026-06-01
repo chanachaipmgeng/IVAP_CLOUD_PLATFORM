@@ -142,19 +142,47 @@ Docs (TH): docs/ไปป์ไลน์-UX-และ-ROI.md
 Rules: .cursor/rules/angular-frontend.mdc § Pipelines page
 ```
 
+## Settings (tenant UI)
+
+```
+Routing
+  app.routes.ts → loadChildren settings.routes.ts
+  SettingsLayoutComponent + canDeactivate UnsavedChangesGuard
+  '' → redirect notifications
+
+Shell
+  settings-layout.component.* — page header + progress + left app-settings-nav + outlet
+  settings-page.service.ts — shared forms, RBAC flags, save/test API keys
+  settings-nav.component.* — rail items filtered by canManageApiKeys / canWorkerReload / …
+  settings.guards.ts — settingsPermissionGuard, settingsIntegrationGuard
+
+Section components (lazy)
+  settings-notifications | settings-ai | settings-security | settings-worker
+  settings-enterprise | settings-api-keys | settings-data-exports
+  settings-delivery-logs | settings-integration
+
+Panels (embedded in section components)
+  enterprise-admin-panel | data-exports-panel | notification-logs-panel
+  integration-routing-panel | worker-model-reload-panel (shared)
+
+Chrome
+  docs/frontend-ui-chrome.md § Settings navigation
+  ivap-panel + nav-active on rail; settings-section-header on each section
+```
+
 ## Settings enterprise panels
 
 ```
-Settings → Data Exports (canManageEnterprise + settings:read)
+/app/settings/data-exports — SettingsDataExportsComponent
   app-data-exports-panel → GET/POST /enterprise/export-jobs
   i18n DATA_EXPORTS.* + SETTINGS.DATA_EXPORTS_TAB
 
-Settings → Delivery Logs
+/app/settings/delivery-logs — SettingsDeliveryLogsComponent
   app-notification-logs-panel → GET /enterprise/notification-deliveries
   i18n NOTIFICATION_LOGS.* + SETTINGS.DELIVERY_LOGS_TAB
   channels: line|webhook|email|telegram|discord · status: success|failed|skipped
 
-Settings → Enterprise (RBAC)
+/app/settings/enterprise — SettingsEnterpriseComponent
   app-enterprise-admin-panel → /enterprise/rbac/*
 ```
 
@@ -165,9 +193,9 @@ Feature flag
   ENABLE_DATA_INTEGRATION default ON (1), configurable in .env
   Runtime check: GET /system/features -> data_integration
 
-Settings tab
-  SETTINGS.INTEGRATION_TAB
-  Component: app-integration-routing-panel (Settings enterprise section)
+Settings route
+  /app/settings/integration — SettingsIntegrationComponent
+  SETTINGS.INTEGRATION_TAB · app-integration-routing-panel
 
 Endpoints
   GET/POST/PATCH/DELETE /enterprise/integrations

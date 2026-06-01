@@ -1,0 +1,106 @@
+<app-settings-section-header
+  titleKey="SETTINGS.NOTIFICATIONS"
+  [subtitleKey]="'SETTINGS.ENABLE_NOTIFICATIONS_DESC'"
+/>
+
+<div class="rounded-xl ivap-panel p-4 sm:p-6 md:p-8">
+  <form [formGroup]="page.notificationForm" (ngSubmit)="page.saveNotifications()" class="flex flex-col gap-5">
+    <div
+      class="flex items-center justify-between p-4 rounded-xl glass-inset-row"
+    >
+      <div>
+        <p class="text-sm font-medium" style="color: var(--text-primary);">{{ 'SETTINGS.ENABLE_NOTIFICATIONS' | translate }}</p>
+        <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'SETTINGS.ENABLE_NOTIFICATIONS_DESC' | translate }}</p>
+      </div>
+      <mat-slide-toggle formControlName="notification_enabled" />
+    </div>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full dense-field">
+      <mat-label>{{ 'SETTINGS.LINE_TOKEN' | translate }}</mat-label>
+      <mat-icon matPrefix style="color: var(--accent-green);">chat</mat-icon>
+      <input matInput formControlName="line_notify_token" [placeholder]="'SETTINGS.LINE_PLACEHOLDER' | translate" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full dense-field">
+      <mat-label>{{ 'SETTINGS.WEBHOOK_URL' | translate }}</mat-label>
+      <mat-icon matPrefix style="color: var(--accent-purple);">webhook</mat-icon>
+      <input matInput formControlName="webhook_url" [placeholder]="'SETTINGS.WEBHOOK_PLACEHOLDER' | translate" />
+    </mat-form-field>
+
+    <div class="flex items-center justify-between p-4 rounded-xl glass-inset-row">
+      <div>
+        <p class="text-sm font-medium" style="color: var(--text-primary);">{{ 'SETTINGS.EMAIL_ALERTS' | translate }}</p>
+        <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'SETTINGS.EMAIL_ALERTS_DESC' | translate }}</p>
+      </div>
+      <mat-slide-toggle formControlName="email_alerts_enabled" />
+    </div>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full dense-field">
+      <mat-label>{{ 'SETTINGS.EMAIL_RECIPIENTS' | translate }}</mat-label>
+      <mat-icon matPrefix style="color: var(--accent-cyan);">mail</mat-icon>
+      <input matInput formControlName="email_recipients" [placeholder]="'SETTINGS.EMAIL_PLACEHOLDER' | translate" />
+    </mat-form-field>
+
+    <button mat-flat-button type="submit" class="btn-cyber-primary self-start">
+      <mat-icon class="!text-lg" aria-hidden="true">save</mat-icon>
+      {{ 'SETTINGS.SAVE_NOTIFICATIONS' | translate }}
+    </button>
+
+    <div class="rounded-xl p-4 space-y-3 glass-inset-row">
+      <p class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+        {{ 'SETTINGS.TEST_CHANNELS' | translate }}
+      </p>
+      <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'SETTINGS.TEST_CHANNELS_HINT' | translate }}</p>
+      <div class="flex flex-wrap gap-2 items-center ivap-page-toolbar">
+        @if (page.testNotifying()) {
+          <mat-spinner diameter="22" />
+        }
+        <button
+          mat-stroked-button
+          type="button"
+          class="btn-cyber-secondary btn-cyber-sm shrink-0"
+          [disabled]="!!page.testNotifying()"
+          (click)="page.testNotificationChannel('line')"
+        >
+          {{ 'SETTINGS.TEST_LINE' | translate }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="btn-cyber-secondary btn-cyber-sm shrink-0"
+          [disabled]="!!page.testNotifying()"
+          (click)="page.testNotificationChannel('webhook')"
+        >
+          {{ 'SETTINGS.TEST_WEBHOOK' | translate }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="btn-cyber-secondary btn-cyber-sm shrink-0"
+          [disabled]="!!page.testNotifying()"
+          (click)="page.testNotificationChannel('email')"
+        >
+          {{ 'SETTINGS.TEST_EMAIL' | translate }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="btn-cyber-secondary btn-cyber-sm shrink-0"
+          [disabled]="!!page.testNotifying()"
+          (click)="page.testNotificationChannel('telegram')"
+        >
+          {{ 'SETTINGS.TEST_TELEGRAM' | translate }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="btn-cyber-secondary btn-cyber-sm shrink-0"
+          [disabled]="!!page.testNotifying()"
+          (click)="page.testNotificationChannel('discord')"
+        >
+          {{ 'SETTINGS.TEST_DISCORD' | translate }}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

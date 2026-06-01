@@ -40,6 +40,8 @@ export type TenantNavItem = {
   labelKey: string;
   badge?: boolean;
   nested?: boolean;
+  /** When true, `routerLinkActive` only matches this path exactly (e.g. settings overview). */
+  exact?: boolean;
 };
 
 export type TenantNavGroup = {

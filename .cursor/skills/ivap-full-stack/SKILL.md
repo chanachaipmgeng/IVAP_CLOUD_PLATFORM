@@ -35,6 +35,7 @@ Copy and track:
 - [ ] Feature flag? → system_features + compose api+worker + SystemFeaturesService
 - [ ] Fixed-box `mat-icon`? → wrap with `icon-tile` / `brand-mark` from `tailwind.css` (see `angular-frontend-core.mdc`)
 - [ ] List/table page chrome? → `.ivap-panel` + toolbars; view mode → `app-view-toggle` (see `docs/frontend-ui-chrome.md`)
+- [ ] Settings section? → child route in `settings.routes.ts` + `settings-nav` item + `SettingsPageService` (no `mat-tab-group`)
 - [ ] Data Integration touched? → keep `ENABLE_DATA_INTEGRATION` default ON and configurable via `.env`
 ```
 
@@ -203,12 +204,27 @@ When touching permissions, custom roles, Settings → Enterprise, or Users role 
 - [ ] Tests: test_enterprise_rbac_auth.py + test_users.py; docs enterprise-schema-migration.md
 ```
 
+## Settings shell checklist
+
+When adding or changing tenant **Settings** UI:
+
+```
+- [ ] Route: settings.routes.ts child + settingsPermissionGuard / settingsIntegrationGuard as needed
+- [ ] Nav: settings-nav.component.ts items() mirrors guard visibility (SettingsPageService signals)
+- [ ] State: forms/save in SettingsPageService; section component injects page service only
+- [ ] Layout: SettingsLayoutComponent left rail + router-outlet; UnsavedChangesGuard on layout
+- [ ] i18n: SETTINGS.* keys (en.json + th.json); breadcrumb settingsSubSeg in app-breadcrumb.component.ts
+- [ ] Chrome: app-settings-nav (ivap-panel, nav-active); section body ivap-panel + settings-section-header
+- [ ] Docs: docs/frontend-ui-chrome.md § Settings navigation
+```
+
 ## Settings enterprise panels checklist
 
 When touching Settings → Data Exports / Delivery Logs / Enterprise RBAC:
 
 ```
-- [ ] Tabs: SETTINGS.DATA_EXPORTS_TAB / SETTINGS.DELIVERY_LOGS_TAB (en.json + th.json)
+- [ ] Routes: /app/settings/data-exports | delivery-logs | enterprise (settings:write guard)
+- [ ] Nav labels: SETTINGS.DATA_EXPORTS_TAB / SETTINGS.DELIVERY_LOGS_TAB / ENTERPRISE.SETTINGS_TAB (en.json + th.json)
 - [ ] Data exports: DATA_EXPORTS.* i18n; GET/POST /enterprise/export-jobs; resolveApiMediaUrl for download
 - [ ] Delivery logs: NOTIFICATION_LOGS.* i18n; GET /enterprise/notification-deliveries (settings:read)
 - [ ] Channel/status labels match backend (line/webhook/email/telegram/discord; success/failed/skipped)
@@ -223,8 +239,8 @@ When touching Settings → Data Integration, integration routing, or delivery re
 - [ ] Feature flag: ENABLE_DATA_INTEGRATION exposed as system_features.data_integration
 - [ ] Default behavior: compose/.env.example keeps ENABLE_DATA_INTEGRATION default = 1
 - [ ] S3 media (if used): ENABLE_INTEGRATION_S3_MEDIA + INTEGRATION_S3_BUCKET → integration_s3_media flag; gate UI s3_presigned option
-- [ ] Settings tab key exists: SETTINGS.INTEGRATION_TAB (en.json + th.json)
-- [ ] Panel component wired: app-integration-routing-panel under settings enterprise tabs
+- [ ] Route + nav: /app/settings/integration; SETTINGS.INTEGRATION_TAB (en.json + th.json)
+- [ ] Panel: SettingsIntegrationComponent → app-integration-routing-panel
 - [ ] Tenant + RBAC: integrations:read/write/deliveries:read (fallback settings:* for legacy roles)
 - [ ] Integration endpoint API: GET/POST/PATCH/DELETE /enterprise/integrations + GET /enterprise/integrations/{id}
 - [ ] Preview/test API: POST /enterprise/integrations/{id}/preview and /test-send (test-send runs prepare_outbound_media)

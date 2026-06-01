@@ -63,6 +63,7 @@
               [routerLink]="item.path"
               queryParamsHandling="merge"
               routerLinkActive="nav-active"
+              [routerLinkActiveOptions]="item.exact ? { exact: true } : { paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
               (click)="closeMobileMenu()"
               class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group nav-sidebar-link"
               [class.ml-2]="item.nested && !isDesktopCollapsed()"

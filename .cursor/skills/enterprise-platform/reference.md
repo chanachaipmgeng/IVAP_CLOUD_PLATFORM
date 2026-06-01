@@ -99,8 +99,8 @@ chars** (`alembic_version.version_num`). `alembic heads` should report a single 
 | Permission guards + custom roles (no new migration) | `rbac_service.py`, `require_permission`, Phases 6–10 in `docs/enterprise-schema-migration.md` |
 | JWT `permissions[]` + saved-view page_key RBAC | `user_service.authenticate_user`, `enterprise.py` saved-views guards |
 | Media retention worker (P1 policy keys) | `worker/retention_policy.py`, `test_retention_policy.py` |
-| Settings Data Exports / Delivery Logs UI | `data-exports-panel`, `notification-logs-panel`, i18n `DATA_EXPORTS` / `NOTIFICATION_LOGS` |
-| Settings Data Integration UI | `integration-routing-panel`, i18n `INTEGRATION.*`, blueprint `docs/data-integration-blueprint.md` |
+| Settings Data Exports / Delivery Logs UI | `/app/settings/data-exports`, `/app/settings/delivery-logs`; `data-exports-panel`, `notification-logs-panel`, i18n `DATA_EXPORTS` / `NOTIFICATION_LOGS` |
+| Settings Data Integration UI | `/app/settings/integration`; `integration-routing-panel`, i18n `INTEGRATION.*`, blueprint `docs/data-integration-blueprint.md` |
 | NOC UI | `/app/camera-health` (`camera-health.component`), `/app/ai-studio/drift-alerts` |
 
 ## Data integration migrations (031–036)

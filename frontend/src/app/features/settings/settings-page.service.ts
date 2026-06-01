@@ -1,21 +1,9 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { FormBuilder } from '@angular/forms';
 import { finalize } from 'rxjs';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MatTabsModule } from '@angular/material/tabs';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTableModule } from '@angular/material/table';
 import { MatDialog } from '@angular/material/dialog';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { SettingService } from '../../core/services/setting.service';
 import { SystemFeaturesService } from '../../core/services/system-features.service';
@@ -28,40 +16,20 @@ import {
 } from '../../core/models';
 import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
-import { EnterpriseAdminPanelComponent } from './enterprise-admin-panel.component';
-import { DataExportsPanelComponent } from './data-exports-panel.component';
-import { NotificationLogsPanelComponent } from './notification-logs-panel.component';
-import { IntegrationRoutingPanelComponent } from './integration-routing-panel.component';
-import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 
-@Component({
-  selector: 'app-settings',
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    MatTabsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatSlideToggleModule,
-    MatTableModule,
-    MatChipsModule,
-    MatTooltipModule,
-    MatProgressSpinnerModule,
-    MatProgressBarModule,
-    DatePipe,
-    TranslateModule,
-    WorkerModelReloadPanelComponent,
-    EnterpriseAdminPanelComponent,
-    DataExportsPanelComponent,
-    NotificationLogsPanelComponent,
-    IntegrationRoutingPanelComponent,
-  ],
-  templateUrl: './settings.component.html',
-})
-export class SettingsComponent implements OnInit, CanComponentDeactivate {
+export type SettingsSectionId =
+  | 'notifications'
+  | 'ai'
+  | 'security'
+  | 'worker'
+  | 'enterprise'
+  | 'api-keys'
+  | 'data-exports'
+  | 'delivery-logs'
+  | 'integration';
+
+@Injectable({ providedIn: 'root' })
+export class SettingsPageService {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
   private systemFeatures = inject(SystemFeaturesService);
@@ -72,14 +40,14 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
 
+  private initialized = false;
+
   settings = signal<CompanySettingResponse | null>(null);
   settingsLoading = signal(false);
   canManageApiKeys = signal(false);
-  /** superadmin / company_admin — ตรงกับสิทธิ์ API ``/worker/*`` */
   canWorkerReload = signal(false);
   canManageEnterprise = signal(false);
   canShowDataIntegration = signal(false);
-  /** Which notification test channel is currently running, or null */
   testNotifying = signal<NotificationTestChannel | null>(null);
 
   apiKeys = signal<ApiKeyRow[]>([]);
@@ -113,7 +81,13 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
     scopesText: [''],
   });
 
-  ngOnInit(): void {
+  ensureInitialized(): void {
+    if (this.initialized) return;
+    this.initialized = true;
+    this.bootstrap();
+  }
+
+  private bootstrap(): void {
     this.systemFeatures.ensureLoaded();
     this.systemFeatures.refresh().subscribe((feat) => {
       this.platformAccessTokenMinutes.set(feat.access_token_expire_minutes ?? 30);
@@ -177,7 +151,7 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
       },
       error: () => {
         this.settingsLoading.set(false);
-      }
+      },
     });
   }
 
@@ -199,7 +173,10 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
   createApiKey(): void {
     const name = this.newKeyForm.get('name')?.value?.trim();
     if (!name) {
-      this.toastr.warning(this.translate.instant('TOAST.API_KEY_NAME_REQUIRED'), this.translate.instant('TOAST.API_KEY_TITLE'));
+      this.toastr.warning(
+        this.translate.instant('TOAST.API_KEY_NAME_REQUIRED'),
+        this.translate.instant('TOAST.API_KEY_TITLE'),
+      );
       return;
     }
     const scopesRaw = this.newKeyForm.get('scopesText')?.value?.trim();
@@ -216,7 +193,11 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
           data: created,
         });
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.API_KEY_CREATE_FAIL'), this.translate.instant('TOAST.ERROR')),
+      error: (err) =>
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.API_KEY_CREATE_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        ),
     });
   }
 
@@ -237,10 +218,17 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
         if (!ok) return;
         this.apiKeyService.revoke(row.id).subscribe({
           next: () => {
-            this.toastr.success(this.translate.instant('TOAST.API_KEY_REVOKED'), this.translate.instant('TOAST.API_KEY_TITLE'));
+            this.toastr.success(
+              this.translate.instant('TOAST.API_KEY_REVOKED'),
+              this.translate.instant('TOAST.API_KEY_TITLE'),
+            );
             this.loadApiKeys();
           },
-          error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.API_KEY_REVOKE_FAIL'), this.translate.instant('TOAST.ERROR')),
+          error: (err) =>
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('TOAST.API_KEY_REVOKE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
         });
       });
   }
@@ -259,7 +247,7 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
       email: {
         ...prevEmail,
         enabled: !!raw.email_alerts_enabled,
-        recipients: recipients.length ? recipients : prevEmail['recipients'] ?? [],
+        recipients: recipients.length ? recipients : (prevEmail['recipients'] ?? []),
       },
     };
     const data = {
@@ -272,9 +260,16 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
       next: (res) => {
         this.settings.set(res);
         this.notificationForm.markAsPristine();
-        this.toastr.success(this.translate.instant('TOAST.SETTINGS_NOTIF_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE'));
+        this.toastr.success(
+          this.translate.instant('TOAST.SETTINGS_NOTIF_SAVED'),
+          this.translate.instant('TOAST.SETTINGS_TITLE'),
+        );
       },
-      error: () => this.toastr.error(this.translate.instant('TOAST.SETTINGS_NOTIF_FAIL'), this.translate.instant('TOAST.ERROR')),
+      error: () =>
+        this.toastr.error(
+          this.translate.instant('TOAST.SETTINGS_NOTIF_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        ),
     });
   }
 
@@ -286,9 +281,16 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
       .subscribe({
         next: () => {
           this.aiConfigForm.markAsPristine();
-          this.toastr.success(this.translate.instant('TOAST.SETTINGS_AI_SAVED'), this.translate.instant('TOAST.SETTINGS_TITLE'));
+          this.toastr.success(
+            this.translate.instant('TOAST.SETTINGS_AI_SAVED'),
+            this.translate.instant('TOAST.SETTINGS_TITLE'),
+          );
         },
-        error: () => this.toastr.error(this.translate.instant('TOAST.SETTINGS_AI_FAIL'), this.translate.instant('TOAST.ERROR')),
+        error: () =>
+          this.toastr.error(
+            this.translate.instant('TOAST.SETTINGS_AI_FAIL'),
+            this.translate.instant('TOAST.ERROR'),
+          ),
       });
   }
 
