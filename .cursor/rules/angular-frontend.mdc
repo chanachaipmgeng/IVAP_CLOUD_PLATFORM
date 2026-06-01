@@ -303,12 +303,21 @@ Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` ba
 
 `/app/algorithms` -- Marketplace grid with category chip filters, search bar, 119 algorithm cards. `AlgorithmDetailDialogComponent` shows supported events, default config JSON. Nav item "AI Algorithms" with psychology icon.
 
-## AI Studio Pages
+## AI Studio (child routes + left rail)
 
-3 new feature pages under `/app/ai-studio/`:
-- **Playground** (`/app/ai-studio/playground`) -- Upload image/video/webcam frame + algorithm + optional **model path**; API returns **`PlaygroundResult`** after worker completes (`demo_mode` / `demo_message` only if backend includes them — normally false/null)
-- **Dataset Manager** (`/app/ai-studio/datasets`) -- CRUD table for datasets. Create dialog + multi-file upload dialog. Delete with confirmation.
-- **Training Center** (`/app/ai-studio/training`) -- Table of training jobs with real-time progress bars (polls every 5s). Create dialog selects dataset + base model + epochs. Cancel running/queued jobs.
+**No nested tenant-sidebar links.** `app.routes.ts` → `loadChildren` → **`ai-studio.routes.ts`**; shell **`AiStudioLayoutComponent`** + **`app-ai-studio-nav`**; guard **`aiStudioFeatureGuard`** on layout; default redirect **`playground`**.
+
+| Path | Component |
+|------|-----------|
+| `/app/ai-studio/playground` | `PlaygroundComponent` — image/video/webcam + **`PlaygroundResult`** from worker |
+| `/app/ai-studio/datasets` | `DatasetListComponent` — CRUD, upload/ZIP dialogs |
+| `/app/ai-studio/datasets/:id` | `DatasetDetailComponent` |
+| `/app/ai-studio/datasets/:id/annotate/:imageIndex` | `AnnotationEditorComponent` |
+| `/app/ai-studio/training` | `TrainingListComponent` — progress poll ~5s, create/cancel |
+| `/app/ai-studio/training/:id` | `TrainingDetailComponent` |
+| `/app/ai-studio/drift-alerts` | `DriftAlertsComponent` |
+
+List sections use **`app-ai-studio-section-header`** (projected `[titleExtra]` / `[actions]`). Chrome: `docs/frontend-ui-chrome.md` § AI Studio navigation.
 
 ## Live stream + Face Monitor
 

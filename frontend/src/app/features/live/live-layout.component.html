@@ -1,0 +1,24 @@
+<div
+  class="ivap-section-page px-2 sm:px-0"
+  [class.ivap-section-page--stream]="liveStreamLayout()"
+  [class.max-w-[1600px]]="!liveStreamLayout()"
+  [class.mx-auto]="!liveStreamLayout()"
+>
+  @if (!hideHubHeader()) {
+    <header class="page-header">
+      <h1 class="page-title page-title-gradient">{{ 'LIVE.HUB_TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'LIVE.HUB_SUBTITLE' | translate }}</p>
+    </header>
+  }
+
+  <div class="ivap-section-shell" [class.ivap-section-shell--stream]="liveStreamLayout()">
+    @if (!liveStreamLayout()) {
+      <aside class="ivap-section-shell__nav">
+        <app-live-nav />
+      </aside>
+    }
+    <div class="ivap-section-shell__content">
+      <router-outlet />
+    </div>
+  </div>
+</div>

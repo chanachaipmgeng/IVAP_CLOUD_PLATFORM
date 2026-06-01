@@ -1,0 +1,31 @@
+<nav
+  class="ivap-section-rail ivap-panel"
+  [attr.aria-label]="'AI_STUDIO.NAV_ARIA' | translate"
+>
+  <div class="ivap-section-rail__header">
+    <div
+      class="ivap-section-rail__header-tile ivap-section-rail__header-tile--purple icon-tile icon-tile--md w-10 h-10 rounded-xl shrink-0"
+    >
+      <mat-icon>science</mat-icon>
+    </div>
+    <div class="min-w-0">
+      <p class="ivap-section-rail__title">{{ 'AI_STUDIO.NAV_TITLE' | translate }}</p>
+      <p class="ivap-section-rail__hint">{{ 'AI_STUDIO.NAV_HINT' | translate }}</p>
+    </div>
+  </div>
+
+  <div class="ivap-section-rail__list" role="list">
+    @for (item of items; track item.segment) {
+      <a
+        role="listitem"
+        [routerLink]="['/app/ai-studio', item.segment]"
+        routerLinkActive="nav-active"
+        [routerLinkActiveOptions]="{ paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
+        class="ivap-section-rail__link nav-sidebar-link"
+      >
+        <mat-icon class="ivap-section-rail__icon" aria-hidden="true">{{ item.icon }}</mat-icon>
+        <span class="ivap-section-rail__label">{{ item.labelKey | translate }}</span>
+      </a>
+    }
+  </div>
+</nav>

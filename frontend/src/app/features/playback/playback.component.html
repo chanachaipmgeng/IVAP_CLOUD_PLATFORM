@@ -1,10 +1,5 @@
 <div class="flex flex-col gap-5 min-h-[calc(100vh-120px)]">
-  <!-- Page header -->
-  <div class="flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-primary m-0">{{ 'PLAYBACK.PAGE_TITLE' | translate }}</h1>
-      <p class="text-sm mt-1 m-0 text-muted max-w-2xl">{{ 'PLAYBACK.PAGE_SUBTITLE' | translate }}</p>
-    </div>
+  <div class="flex flex-wrap items-start justify-end gap-4">
     @if (eventsQueryParams(); as eq) {
       <a
         mat-stroked-button

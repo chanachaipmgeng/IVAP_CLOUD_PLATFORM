@@ -51,13 +51,21 @@
   "TENANT_NAV": {
     "GROUP_OVERVIEW": "Overview",
     "GROUP_STRUCTURE": "Structure & data sources",
-    "GROUP_LIVE_PLAYBACK": "Live & playback",
+    "GROUP_LIVE_PLAYBACK": "Pipelines & live",
     "GROUP_AI": "AI",
     "AI_STUDIO_LABEL": "AI Studio",
     "GROUP_ORG": "Organization",
     "SETTINGS_SECTION_LABEL": "Settings sections",
     "HEADER_TITLE": "AI Camera Vision Platform",
     "STATUS_ONLINE": "System online"
+  },
+  "LIVE": {
+    "HUB_TITLE": "Live & playback",
+    "HUB_SUBTITLE": "Overview, video wall, playback, and per-pipeline live streams",
+    "NAV_TITLE": "Sections",
+    "NAV_HINT": "Monitor streams and review recordings",
+    "NAV_ARIA": "Live and playback sections",
+    "NAV_OVERVIEW": "Overview"
   },
   "LIVE_HUB": {
     "TITLE": "Live & monitor",
@@ -86,6 +94,11 @@
     "DELETE_MESSAGE": "Permanently delete dataset “{{name}}” and all image files on disk? Completed training jobs will keep their history and model weights; only the dataset record and files are removed. Cannot be undone."
   },
   "AI_STUDIO": {
+    "HUB_TITLE": "AI Studio",
+    "HUB_SUBTITLE": "Playground, datasets, training jobs, and drift monitoring",
+    "NAV_TITLE": "Sections",
+    "NAV_HINT": "Model development workflow",
+    "NAV_ARIA": "AI Studio sections",
     "DATASETS_TITLE": "Dataset manager",
     "DATASETS_SUBTITLE": "Upload a full YOLO or Roboflow ZIP (with labels), or add images only. Then start a job from Training.",
     "DATASETS_HINT": "ZIP upload replaces all files already stored for that dataset. In Docker, the API and workers use the same dataset volume so training can read files from disk.",
@@ -311,6 +324,13 @@
     "SYSTEM_LOGS": "System logs",
     "AUDIT_LOGS": "Audit logs",
     "FEATURE_FLAGS": "Feature flags"
+  },
+  "SUPERADMIN_OPS": {
+    "HUB_TITLE": "Platform operations",
+    "HUB_SUBTITLE": "Observability, logs, audit trail, and feature flags",
+    "NAV_TITLE": "Operations",
+    "NAV_HINT": "Monitor and configure the platform",
+    "NAV_ARIA": "Superadmin operations sections"
   },
   "AUTH": {
     "HERO_TITLE_LINE1": "AI-Powered",
@@ -545,7 +565,8 @@
     "SUPERADMIN": "Platform admin",
     "FLOOR_PLAN": "Floor map",
     "FACE_ENROLL": "Face enrollment",
-    "BROWSER_INGEST": "Browser camera ingest"
+    "BROWSER_INGEST": "Browser camera ingest",
+    "ANNOTATE": "Annotate images"
   },
   "SUPERADMIN_MODEL": {
     "WEIGHT_VERSIONS": "Weight file versions",
@@ -700,6 +721,12 @@
     "unknown": "Unknown"
   },
   "CAMERAS": {
+    "HUB_TITLE": "Cameras",
+    "HUB_SUBTITLE": "Manage sources and monitor fleet health",
+    "NAV_TITLE": "Sections",
+    "NAV_HINT": "Camera list and NOC health view",
+    "NAV_ARIA": "Camera sections",
+    "NAV_LIST": "Camera list",
     "TITLE": "Cameras",
     "SUBTITLE": "RTSP camera sources connected to the platform",
     "GRID_HINT": "Card view shows saved preview snapshots. Use the play button or edit dialog to test live streams via the worker.",

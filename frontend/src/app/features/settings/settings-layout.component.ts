@@ -11,7 +11,6 @@ import { SettingsNavComponent } from './settings-nav.component';
   standalone: true,
   imports: [RouterOutlet, MatProgressBarModule, TranslateModule, SettingsNavComponent],
   templateUrl: './settings-layout.component.html',
-  styleUrl: './settings-layout.component.scss',
 })
 export class SettingsLayoutComponent implements OnInit, CanComponentDeactivate {
   readonly page = inject(SettingsPageService);

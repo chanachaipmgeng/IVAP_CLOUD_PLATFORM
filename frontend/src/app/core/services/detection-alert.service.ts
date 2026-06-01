@@ -99,7 +99,11 @@ export class DetectionAlertService {
     // Context aware toast logic
     const camName = event['camera_name'] || this.translate.instant('EVENTS.COL_CAMERA');
 
-    if (this.router.url.includes('/app/video-wall') || this.router.url.includes('/app/dashboard')) {
+    if (
+      this.router.url.includes('/app/live/wall') ||
+      this.router.url.includes('/app/video-wall') ||
+      this.router.url.includes('/app/dashboard')
+    ) {
       // Dashboards handle their own display to avoid spam, but we still play sound + announce
       this.playAlertSound();
       this.announceDetection(String(camName));

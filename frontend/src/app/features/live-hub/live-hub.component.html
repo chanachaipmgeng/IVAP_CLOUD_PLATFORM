@@ -1,12 +1,7 @@
-<div class="max-w-[1600px] mx-auto space-y-6 px-2 sm:px-0">
-  <div>
-    <h1 class="page-title-gradient text-2xl font-bold">{{ 'LIVE_HUB.TITLE' | translate }}</h1>
-    <p class="text-sm mt-1" style="color: var(--text-muted);">{{ 'LIVE_HUB.SUBTITLE' | translate }}</p>
-  </div>
-
+<div class="space-y-6">
   <div class="grid gap-4 md:grid-cols-2">
     <a
-      routerLink="/app/video-wall"
+      routerLink="/app/live/wall"
       queryParamsHandling="merge"
       class="block rounded-xl p-6 ivap-panel transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
     >
@@ -164,7 +159,7 @@
           <p class="text-xs mt-1 m-0" style="color: var(--text-muted);">{{ 'LIVE_HUB.QUICK_WALL_SUBTITLE' | translate }}</p>
         </div>
         <a
-          routerLink="/app/video-wall"
+          routerLink="/app/live/wall"
           queryParamsHandling="merge"
           class="text-xs font-medium shrink-0 underline-offset-2 hover:underline"
           style="color: var(--accent-cyan);"

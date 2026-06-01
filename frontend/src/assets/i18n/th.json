@@ -51,13 +51,21 @@
   "TENANT_NAV": {
     "GROUP_OVERVIEW": "ภาพรวม",
     "GROUP_STRUCTURE": "โครงสร้าง & แหล่งข้อมูล",
-    "GROUP_LIVE_PLAYBACK": "ดูสด & ย้อนหลัง",
+    "GROUP_LIVE_PLAYBACK": "ไปป์ไลน์ & ดูสด",
     "GROUP_AI": "AI",
     "AI_STUDIO_LABEL": "AI Studio",
     "GROUP_ORG": "องค์กร",
     "SETTINGS_SECTION_LABEL": "หมวดตั้งค่า",
     "HEADER_TITLE": "แพลตฟอร์มวิชันจากกล้อง AI",
     "STATUS_ONLINE": "ระบบออนไลน์"
+  },
+  "LIVE": {
+    "HUB_TITLE": "ดูสดและ Playback",
+    "HUB_SUBTITLE": "ภาพรวม วิดีโอวอลล์ Playback และสตรีมตามไปป์ไลน์",
+    "NAV_TITLE": "หมวด",
+    "NAV_HINT": "มอนิเตอร์สตรีมและดูคลิปย้อนหลัง",
+    "NAV_ARIA": "หมวดดูสดและ Playback",
+    "NAV_OVERVIEW": "ภาพรวม"
   },
   "LIVE_HUB": {
     "TITLE": "ดูสด & มอนิเตอร์",
@@ -86,6 +94,11 @@
     "DELETE_MESSAGE": "ลบ Dataset “{{name}}” และไฟล์ภาพบนดิสก์ถาวรหรือไม่? งานเทรนที่เสร็จแล้วยังเห็นประวัติและน้ำหนักโมเดลได้ — ลบเฉพาะข้อมูลชุดนี้ ไม่สามารถกู้คืนได้"
   },
   "AI_STUDIO": {
+    "HUB_TITLE": "AI Studio",
+    "HUB_SUBTITLE": "Playground ชุดข้อมูล งานเทรน และการตรวจ drift",
+    "NAV_TITLE": "หมวด AI Studio",
+    "NAV_HINT": "ขั้นตอนพัฒนาโมเดล",
+    "NAV_ARIA": "หมวด AI Studio",
     "DATASETS_TITLE": "จัดการชุดข้อมูล",
     "DATASETS_SUBTITLE": "อัปโหลด ZIP แบบ YOLO หรือ Roboflow (มี label) หรืออัปโหลดเฉพาะรูป จากนั้นไปเริ่มงานเทรนที่หน้าเทรนนิ่ง",
     "DATASETS_HINT": "อัปโหลด ZIP จะแทนที่ไฟล์เดิมของชุดนั้นบนเซิร์ฟเวอร์ ใน Docker ให้ API กับ worker ใช้ volume ชุดข้อมูลเดียวกันเพื่อให้เทรนอ่านจากดิสก์ได้",
@@ -318,6 +331,13 @@
     "SYSTEM_LOGS": "บันทึกระบบ",
     "AUDIT_LOGS": "บันทึกการตรวจสอบ",
     "FEATURE_FLAGS": "ฟีเจอร์แฟล็ก"
+  },
+  "SUPERADMIN_OPS": {
+    "HUB_TITLE": "ปฏิบัติการแพลตฟอร์ม",
+    "HUB_SUBTITLE": "สังเกตการณ์ บันทึก ตรวจสอบ และฟีเจอร์แฟล็ก",
+    "NAV_TITLE": "ปฏิบัติการ",
+    "NAV_HINT": "มอนิเตอร์และตั้งค่าแพลตฟอร์ม",
+    "NAV_ARIA": "หมวดปฏิบัติการซูเปอร์แอดมิน"
   },
   "AUTH": {
     "HERO_TITLE_LINE1": "ขับเคลื่อนด้วย AI",
@@ -552,7 +572,8 @@
     "SUPERADMIN": "ผู้ดูแลแพลตฟอร์ม",
     "FLOOR_PLAN": "แผนชั้น",
     "FACE_ENROLL": "ลงทะเบียนใบหน้า",
-    "BROWSER_INGEST": "ส่งสตรีมจากเบราว์เซอร์"
+    "BROWSER_INGEST": "ส่งสตรีมจากเบราว์เซอร์",
+    "ANNOTATE": "ป้ายกำกับรูป"
   },
   "SUPERADMIN_MODEL": {
     "WEIGHT_VERSIONS": "เวอร์ชันไฟล์น้ำหนัก",
@@ -707,6 +728,12 @@
     "unknown": "ไม่ทราบ"
   },
   "CAMERAS": {
+    "HUB_TITLE": "กล้อง",
+    "HUB_SUBTITLE": "จัดการแหล่งสตรีมและสุขภาพกล้อง (NOC)",
+    "NAV_TITLE": "หมวด",
+    "NAV_HINT": "รายการกล้องและมอนิเตอร์สุขภาพ",
+    "NAV_ARIA": "หมวดกล้อง",
+    "NAV_LIST": "รายการกล้อง",
     "TITLE": "กล้องวงจรปิด",
     "SUBTITLE": "แหล่งกล้อง RTSP ที่เชื่อมต่อกับแพลตฟอร์ม",
     "GRID_HINT": "มุมมองการ์ดแสดงรูป snapshot ที่บันทึกไว้ — กด play หรือแก้ไขกล้องเพื่อทดสอบสตรีมสดผ่าน Worker",
