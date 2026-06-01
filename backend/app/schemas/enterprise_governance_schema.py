@@ -111,6 +111,7 @@ class IntegrationEndpointCreate(BaseModel):
     batch_flush_seconds: int = Field(default=5, ge=1, le=300)
     transport_type: str = Field(default="http_webhook", max_length=30)
     transport_config: dict[str, Any] | None = None
+    media_delivery_mode: str = Field(default="url", max_length=30)
 
 
 class IntegrationEndpointUpdate(BaseModel):
@@ -133,6 +134,7 @@ class IntegrationEndpointUpdate(BaseModel):
     batch_flush_seconds: int | None = Field(default=None, ge=1, le=300)
     transport_type: str | None = Field(default=None, max_length=30)
     transport_config: dict[str, Any] | None = None
+    media_delivery_mode: str | None = Field(default=None, max_length=30)
 
 
 class IntegrationEndpointResponse(BaseModel):
@@ -157,6 +159,7 @@ class IntegrationEndpointResponse(BaseModel):
     batch_flush_seconds: int
     transport_type: str
     transport_config: dict[str, Any] | None
+    media_delivery_mode: str
     created_at: datetime
     updated_at: datetime
 

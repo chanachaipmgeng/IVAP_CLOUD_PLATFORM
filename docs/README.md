@@ -2,7 +2,7 @@
 
 เอกสารชุดนี้ออกแบบให้**ครอบคลุม**การทำงานของระบบตั้งแต่สถาปัตยกรรม การติดตั้ง การใช้งาน อ้างอิง API/หน้า UI ฐานข้อมูล Redis ความปลอดภัย และแก้ปัญหา
 
-**อัปเดตล่าสุด:** พ.ค. 2569 (RBAC JWT `permissions[]`, media retention worker, Settings enterprise panels i18n, Alembic **029**, pytest **332**)
+**อัปเดตล่าสุด:** มิ.ย. 2569 (Data Integration Phases 1–6, multipart/S3 media, Alembic **036**, pytest **389**)
 
 ---
 
@@ -28,7 +28,8 @@
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | snapshot grid, ping, `pipelines_stopped`, browser / RTSP / HLS |
 | [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | **`/app/pipelines`** — summary, bulk, duplicate, export CSV **+ Excel**, ROI canvas, saved views |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, nginx, component map |
-| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 029**, Alembic head **`029_rbac_backfill`** |
+| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 036**, Alembic head **`036_integration_media_delivery`** |
+| [**data-integration-blueprint.md**](./data-integration-blueprint.md) | **Data Integration** Phases 1–6 — webhooks, Kafka, batch, multipart/S3 media |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, feature flags, Redis keys, volumes |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, backup, upgrade |
 | [โครงสร้างโฟลเดอร์-Repository.md](./โครงสร้างโฟลเดอร์-Repository.md) | แผนที่ repo |
@@ -50,7 +51,7 @@
 - [README.md](../README.md) — Quick start (EN)
 - [AGENTS.md](../AGENTS.md) — คำสั่ง dev, pytest, ruff
 - `.cursor/rules/` — มาตรฐานโค้ด (อัปเดต sync กับโค้ด):
-  - **`project-overview.mdc`** — สถาปัตยกรรม + **332 pytest**
+  - **`project-overview.mdc`** — สถาปัตยกรรม + **389 pytest** + Data Integration
   - **`angular-frontend.mdc`** — กล้อง / pipelines / live (overlay บังคับ ON)
   - **`testing.mdc`** — SQLite fixtures, `uuid_generate_v4` stub, `audit_logs` ใน metadata
   - **`python-backend.mdc`**, **`api-endpoints.mdc`**, **`ai-worker.mdc`**, **`enterprise-platform.mdc`**

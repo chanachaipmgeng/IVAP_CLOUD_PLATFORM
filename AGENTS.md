@@ -14,6 +14,8 @@ For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export),
 
 For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, saved views, retention), see **`docs/enterprise-schema-migration.md`** and **`gap_analysis.md`**.
 
+For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery logs), see **`docs/data-integration-blueprint.md`** and the Data integration checklist in **`ivap-full-stack/SKILL.md`**.
+
 ## Cursor Cloud specific instructions
 
 ### Services overview
@@ -45,7 +47,7 @@ For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, s
 
 ### Testing
 
-- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed) — ชุดปัจจุบัน **332** tests
+- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed) — ชุดปัจจุบัน **389** tests
 - Backend lint: `cd backend && ruff check app/` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
 - Frontend build check: `cd frontend && npx ng build`
 - Pytest SQLite gotchas: `AuditLog` ใน metadata, `uuid_generate_v4` stub, `get_settings.cache_clear()` หลัง override `MODELS_DIR` — ดู `docs/การแก้ปัญหาเบื้องต้น.md` §8.1

@@ -43,6 +43,7 @@ from app.schemas.enterprise_governance_schema import (
 )
 from app.services import (
     data_export_service,
+    integration_media,
     rbac_service,
     saved_view_service,
     worker_node_service,
@@ -486,6 +487,7 @@ async def create_integration(
             batch_flush_seconds=data.batch_flush_seconds,
             transport_type=data.transport_type,
             transport_config=data.transport_config,
+            media_delivery_mode=data.media_delivery_mode,
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
@@ -530,6 +532,7 @@ async def update_integration(
             batch_flush_seconds=data.batch_flush_seconds,
             transport_type=data.transport_type,
             transport_config=data.transport_config,
+            media_delivery_mode=data.media_delivery_mode,
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
@@ -628,6 +631,9 @@ async def send_test_integration_payload(
     endpoint = await integration_service.get_endpoint(db, cid, integration_id)
     event = await integration_service.resolve_preview_event(db, cid, data.event_id)
     _, outbound_payload = integration_service.build_outbound_payload(event, endpoint)
+    outbound_payload, media_attachments = await integration_media.prepare_outbound_media(
+        event, endpoint, outbound_payload
+    )
     body = __import__("json").dumps(
         outbound_payload, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
@@ -637,6 +643,8 @@ async def send_test_integration_payload(
         body=body,
         payload=outbound_payload,
         idempotency_key=idem,
+        media_attachments=media_attachments,
+        media_delivery_mode=getattr(endpoint, "media_delivery_mode", "url"),
     )
     return IntegrationSendTestResponse(
         success=ok,

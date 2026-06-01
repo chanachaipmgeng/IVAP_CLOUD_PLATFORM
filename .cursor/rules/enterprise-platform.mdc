@@ -17,6 +17,10 @@ alwaysApply: true
 - **Data Integration convention:** `ENABLE_DATA_INTEGRATION` is shipped
   **default ON** (`${ENABLE_DATA_INTEGRATION:-1}`) and still configurable
   from `.env`; expose runtime field as `data_integration`.
+- **S3 integration media:** `ENABLE_INTEGRATION_S3_MEDIA` default **OFF**
+  (`${ENABLE_INTEGRATION_S3_MEDIA:-0}`); requires `INTEGRATION_S3_BUCKET`;
+  expose as `integration_s3_media` in `/system/features` (API-only env is OK —
+  worker reads local files; S3 upload runs in API `integration_media`).
 
 ```ts
 // ✅ Good — auto-pick from runtime
@@ -63,7 +67,7 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
 
 ## Alembic chain hygiene
 
-- The current head is **`030_session_policy`**. New migrations:
+- The current head is **`036_integration_media_delivery`**. New migrations:
   - Filename `NNN_<snake_case>.py` (next integer).
   - `down_revision = "<previous_id>"` (the revision string, not filename).
   - Use `use_alter=True` for FKs that close a cycle (precedent:
@@ -95,7 +99,15 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
 ## Data integration (Settings Enterprise)
 
 - Integration endpoints live under enterprise routes and are tenant-scoped:
-  list/create/update/delete + preview/test-send + delivery logs.
+  list/create/update/delete + **`GET /{id}`** + preview/test-send + delivery logs.
+- **Transports** (`transport_type` on `integration_endpoints`):
+  `http_webhook` (default) and `kafka_topic` (requires `ENABLE_KAFKA_BROKER=1`).
+  Dispatch via `integration_transports.py` registry — do not add `if transport`
+  branches in `integration_worker`.
+- **Media delivery** (`media_delivery_mode`): `url` (default) |
+  `http_multipart` (HTTP webhook only, no batch) | `s3_presigned`
+  (requires `ENABLE_INTEGRATION_S3_MEDIA=1` + bucket). Logic in
+  `integration_media.py`; worker/API call `prepare_outbound_media()` before send.
 - Delivery retries support:
   - per-row retry: `POST /enterprise/integrations/deliveries/{delivery_id}/retry`
   - filtered bulk retry: `POST /enterprise/integrations/deliveries/retry-bulk`
@@ -132,7 +144,10 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
   on Postgres-only features at import time.
 - For Data Integration changes, add/adjust:
   - `backend/tests/test_integration_service.py` (mapping/auth/filter/retry state reset)
-  - `backend/tests/test_enterprise_phases.py` (`data_integration` feature response)
+  - `backend/tests/test_integration_media.py` (multipart collect, S3 URL replace, transport)
+  - `backend/tests/test_enterprise_integrations.py` (CRUD, transports, media modes)
+  - `backend/tests/test_enterprise_phases.py` (`data_integration`, `integration_s3_media`)
+  - Blueprint: `docs/data-integration-blueprint.md`
 
 ## Anti-patterns to reject
 

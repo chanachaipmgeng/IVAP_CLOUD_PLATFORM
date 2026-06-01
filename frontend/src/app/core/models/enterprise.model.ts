@@ -154,6 +154,7 @@ export interface IntegrationEndpointResponse {
   batch_flush_seconds: number;
   transport_type: string;
   transport_config: Record<string, unknown> | null;
+  media_delivery_mode: string;
   created_at: string;
   updated_at: string;
 }
@@ -178,6 +179,7 @@ export interface IntegrationEndpointUpsert {
   batch_flush_seconds?: number;
   transport_type?: string;
   transport_config?: Record<string, unknown> | null;
+  media_delivery_mode?: string;
 }
 
 export interface IntegrationPreviewResponse {
