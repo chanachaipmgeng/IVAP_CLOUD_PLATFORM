@@ -36,7 +36,7 @@ import { EventDetailViewComponent } from './event-detail-view.component';
         </span>
       </div>
     </div>
-    <mat-dialog-content class="!mt-0">
+    <mat-dialog-content class="!mt-0 !max-h-[min(88vh,920px)] !overflow-y-auto">
       <app-event-detail-view [event]="data" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">

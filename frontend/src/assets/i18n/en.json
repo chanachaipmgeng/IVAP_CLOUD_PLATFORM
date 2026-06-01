@@ -1516,6 +1516,8 @@
     "HANDLED_BY": "Handled by",
     "STAT_MEDIA_PAGE": "With snapshot",
     "STAT_CLIP_HINT": "{{count}} with video clip",
+    "NEW_DETECTION_TITLE": "Detection alert",
+    "NEW_DETECTION_BODY": "{{camera}}",
     "LIVE_NEW_SHORT": "{{count}} new",
     "HAS_CLIP": "Event clip available",
     "DETECTION_COUNT": "{{count}} labels",
