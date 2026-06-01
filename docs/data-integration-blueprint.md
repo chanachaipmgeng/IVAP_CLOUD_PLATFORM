@@ -277,18 +277,15 @@ canonical string (example):
 
 - `GET /enterprise/integrations/{id}/deliveries?status=&limit=&cursor=`
 
-## 10) RBAC Permissions (Proposal)
+## 10) RBAC Permissions (implemented)
 
-เพิ่ม permission strings ใน RBAC catalog:
+Permission strings ใน RBAC catalog (`rbac_service.DEFAULT_PERMISSIONS`):
 
-- `integrations:read`
-- `integrations:write`
-- `integrations:deliveries:read`
+- `integrations:read` — list/preview (fallback: `settings:read`)
+- `integrations:write` — CRUD/test/retry (fallback: `settings:write`)
+- `integrations:deliveries:read` — delivery logs (fallback: `integrations:read` / `settings:read`)
 
-แนะนำ guard:
-
-- settings UI ใช้ `integrations:write`
-- delivery logs ใช้ `integrations:deliveries:read`
+Settings UI แสดงแท็บเมื่อ `data_integration` flag ON และผู้ใช้มี `integrations:write` หรือ `settings:write`
 
 ## 11) Feature Flag & Rollout Plan
 
@@ -355,4 +352,8 @@ canonical string (example):
 - UX safeguards:
   - bulk retry button disabled + tooltip when no retryable rows
   - retry summary (`retryable / total`) highlighted when pending retries exist
+- Security:
+  - `app/utils/integration_url_guard.py` blocks localhost/private/reserved hosts (http/https only)
+- UI advanced fields:
+  - custom headers JSON, mapping profile JSON, preview canonical/outbound payloads
 

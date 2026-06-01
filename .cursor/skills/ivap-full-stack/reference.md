@@ -174,6 +174,14 @@ Delivery logs UX
   bulk retry uses ConfirmDialogComponent
   disabled bulk retry with tooltip when no failed/dead_letter rows
   retryable summary counter (retryable / total) with warning tone
+
+Form extras
+  severities filter, timeout/max_attempts/backoff
+  custom_headers JSON, mapping_profile JSON (mapped_v1)
+  preview canonical + outbound payloads (GET via POST .../preview)
+
+SSRF guard
+  app/utils/integration_url_guard.py on endpoint create/update
 ```
 
 ## Media retention (worker)

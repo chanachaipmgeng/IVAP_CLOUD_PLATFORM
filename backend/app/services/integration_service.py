@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 import base64
 import hashlib
@@ -16,9 +17,15 @@ from app.core.exceptions import NotFoundException
 from app.models.event import Event
 from app.models.integration import IntegrationDelivery, IntegrationEndpoint
 from app.utils.credential_crypto import decrypt_credentials, encrypt_credentials
+from app.utils.integration_url_guard import validate_integration_endpoint_url
 
 
 ALLOWED_AUTH_TYPES = {"none", "bearer", "basic", "hmac"}
+
+
+def data_integration_enabled() -> bool:
+    """Runtime gate aligned with ``ENABLE_DATA_INTEGRATION`` / integration worker."""
+    return os.environ.get("ENABLE_DATA_INTEGRATION", "1") not in ("0", "false", "")
 
 
 def _normalize_auth_type(value: str) -> str:
@@ -121,6 +128,7 @@ async def create_endpoint(
     max_attempts: int = 5,
     backoff_seconds: int = 2,
 ) -> IntegrationEndpoint:
+    safe_url = validate_integration_endpoint_url(endpoint_url)
     normalized_auth_type = _normalize_auth_type(auth_type)
     auth_blob = _encrypted_auth_blob(normalized_auth_type, auth_config)
     public_cfg = _public_auth_config(normalized_auth_type, auth_config)
@@ -128,7 +136,7 @@ async def create_endpoint(
         id=uuid4(),
         company_id=company_id,
         name=name.strip(),
-        endpoint_url=endpoint_url.strip(),
+        endpoint_url=safe_url,
         enabled=enabled,
         auth_type=normalized_auth_type,
         auth_blob=auth_blob,
@@ -166,7 +174,7 @@ async def update_endpoint(
     if name is not None:
         endpoint.name = name.strip()
     if endpoint_url is not None:
-        endpoint.endpoint_url = endpoint_url.strip()
+        endpoint.endpoint_url = validate_integration_endpoint_url(endpoint_url)
     if enabled is not None:
         endpoint.enabled = enabled
     if auth_type is not None:
@@ -240,6 +248,8 @@ async def schedule_deliveries_for_event(
     *,
     event: Event,
 ) -> list[IntegrationDelivery]:
+    if not data_integration_enabled():
+        return []
     result = await db.execute(
         select(IntegrationEndpoint).where(
             IntegrationEndpoint.company_id == event.company_id,
