@@ -1,9 +1,4 @@
-<div
-  class="ivap-section-page px-2 sm:px-0"
-  [class.ivap-section-page--stream]="liveStreamLayout()"
-  [class.max-w-[1600px]]="!liveStreamLayout()"
-  [class.mx-auto]="!liveStreamLayout()"
->
+<div class="ivap-section-page space-y-4" [class.ivap-section-page--stream]="liveStreamLayout()">
   @if (!hideHubHeader()) {
     <header class="page-header">
       <h1 class="page-title page-title-gradient">{{ 'LIVE.HUB_TITLE' | translate }}</h1>

@@ -1,10 +1,7 @@
 :host {
   display: block;
-}
-
-.ivap-section-page--stream {
   width: 100%;
-  max-width: none;
+  min-width: 0;
 }
 
 .ivap-section-shell--stream {
