@@ -32,6 +32,12 @@ def _env_truthy(name: str, default: str = "0") -> bool:
     return str(raw).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _integration_s3_media_enabled() -> bool:
+    if not _env_truthy("ENABLE_INTEGRATION_S3_MEDIA", "0"):
+        return False
+    return bool((os.getenv("INTEGRATION_S3_BUCKET") or "").strip())
+
+
 class SystemFeaturesResponse(BaseModel):
     """Runtime feature flags surfaced to the frontend.
 
@@ -70,6 +76,9 @@ class SystemFeaturesResponse(BaseModel):
 
     data_integration: bool = True
     """API background task processes outbound integration deliveries queue."""
+
+    integration_s3_media: bool = False
+    """S3 presigned media delivery for integrations (``ENABLE_INTEGRATION_S3_MEDIA`` + bucket)."""
 
     sso_login: bool = False
     """OIDC SSO discover / callback login is enabled."""
@@ -114,6 +123,7 @@ def get_system_features() -> SystemFeaturesResponse:
         client_bbox_overlay=_env_truthy("ENABLE_CLIENT_BBOX_OVERLAY", "1"),
         data_export_worker=_env_truthy("ENABLE_DATA_EXPORT_WORKER", "1"),
         data_integration=_env_truthy("ENABLE_DATA_INTEGRATION", "1"),
+        integration_s3_media=_integration_s3_media_enabled(),
         sso_login=_env_truthy("ENABLE_SSO_LOGIN", "0"),
         rbac_auth=_env_truthy("ENABLE_RBAC_AUTH", "1"),
         access_token_expire_minutes=max(1, cfg.ACCESS_TOKEN_EXPIRE_MINUTES),

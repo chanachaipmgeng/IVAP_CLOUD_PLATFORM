@@ -315,6 +315,11 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
    - `http_webhook` (default) + `kafka_topic` (requires `ENABLE_KAFKA_BROKER=1`)
    - per-endpoint idempotency key `{dedup_key|event_id}:{endpoint_id}`
    - HMAC signing includes `X-IVAP-Nonce`
+6. **Phase 6: Media delivery modes** (implemented)
+   - `media_delivery_mode`: `url` (default) | `http_multipart` | `s3_presigned`
+   - `http_multipart`: snapshot/clip as multipart file fields (`snapshot`, `clip`) + JSON `payload` field (HTTP webhook only, no batch)
+   - `s3_presigned`: upload local files to S3/MinIO and replace URLs in outbound JSON (requires `ENABLE_INTEGRATION_S3_MEDIA=1` + `INTEGRATION_S3_BUCKET`)
+   - migration `036_integration_media_delivery`
 
 ## 12) Implementation Notes (Ties to Existing Code)
 
@@ -337,15 +342,16 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
 
 ## 13) Deliverables Checklist
 
-- [x] DB schema + Alembic migrations (031–035)
+- [x] DB schema + Alembic migrations (031–036)
 - [x] Canonical event builder + sanitization + `PUBLIC_BASE_URL` media links
 - [x] Mapping engine (v1) + visual field mapper + preview/test-send API
 - [x] Outbound dispatcher (async) + retry/dead-letter + delivery audit
-- [x] Settings UI for integration routing (pipeline/event filters, batch, transports)
+- [x] Settings UI for integration routing (pipeline/event filters, batch, transports, media modes)
 - [x] Delivery logs UI + per-row retry + filtered bulk retry
-- [x] Feature flag wired into system_features + compose (`ENABLE_DATA_INTEGRATION`)
+- [x] Feature flag wired into system_features + compose (`ENABLE_DATA_INTEGRATION`, `integration_s3_media`)
 - [x] Phase 4: computed fields, redact paths, batch envelope, contract version
 - [x] Phase 5: transport registry (`http_webhook`, `kafka_topic`), idempotency per endpoint
+- [x] Phase 6: `media_delivery_mode` (`url`, `http_multipart`, `s3_presigned`), `integration_media.py`
 
 ## 14) Current implementation notes (Jun 2026)
 
@@ -378,4 +384,9 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
   - `integration_transports.py` — HTTP webhook + Kafka topic publishers
   - DB `transport_type` / `transport_config` (migration 035)
   - Settings transport selector + optional Kafka partition key path
+- Phase 6:
+  - `integration_media.py` — collect local snapshot/clip, multipart attachments, S3 presign
+  - DB `media_delivery_mode` (migration 036)
+  - Settings media delivery selector; `integration_s3_media` runtime flag
+  - Env: `ENABLE_INTEGRATION_S3_MEDIA`, `INTEGRATION_S3_BUCKET`, optional MinIO `INTEGRATION_S3_ENDPOINT`
 

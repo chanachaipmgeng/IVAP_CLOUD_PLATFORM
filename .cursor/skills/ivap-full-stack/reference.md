@@ -159,11 +159,18 @@ Settings tab
 
 Endpoints
   GET/POST/PATCH/DELETE /enterprise/integrations
+  GET  /enterprise/integrations/{id}
   POST /enterprise/integrations/{id}/preview
   POST /enterprise/integrations/{id}/test-send
   GET  /enterprise/integrations/deliveries?integration_id=&status=&limit=
   POST /enterprise/integrations/deliveries/{delivery_id}/retry
   POST /enterprise/integrations/deliveries/retry-bulk
+
+Transports + media (Phases 5–6)
+  transport_type: http_webhook | kafka_topic (kafka_broker flag)
+  media_delivery_mode: url | http_multipart | s3_presigned (integration_s3_media flag)
+  integration_transports.py + integration_media.py
+  prepare_outbound_media() before send in worker + test-send
 
 Routing/filtering
   endpoint.event_filter supports pipeline_ids + event_types + severities
@@ -176,12 +183,17 @@ Delivery logs UX
   retryable summary counter (retryable / total) with warning tone
 
 Form extras
+  visual field mapper (mapped_v1), batch toggle, computed fields, redact paths
+  transport selector, media delivery mode, Kafka partition key path
   severities filter, timeout/max_attempts/backoff
-  custom_headers JSON, mapping_profile JSON (mapped_v1)
-  preview canonical + outbound payloads (GET via POST .../preview)
+  custom_headers JSON (non-Kafka), preview canonical + outbound payloads
 
 SSRF guard
-  app/utils/integration_url_guard.py on endpoint create/update
+  integration_url_guard on http_webhook URLs; validate_endpoint_target for kafka topics
+
+Tests
+  test_enterprise_integrations.py, test_integration_service.py, test_integration_media.py
+  test_enterprise_phases.py (data_integration, integration_s3_media flags)
 ```
 
 ## Media retention (worker)

@@ -61,7 +61,7 @@ Alembic chain in `alembic/versions/` (down_revision order):
 11. `009_events_partition.py` (`009_events_partition`) — **แปลง `events` เป็น partitioned table** ด้วย `PARTITION BY RANGE (created_at)` รายเดือน: rename `events` → `events_legacy`, สร้าง `events` ใหม่ (PK `(id, created_at)`), สร้าง partitions ย้อนหลัง 12 เดือน + ล่วงหน้า 3 เดือน + `events_default`, migrate ข้อมูลผ่าน `INSERT ... SELECT`, สร้าง index ใหม่, drop `events_legacy CASCADE`. ทำงานคู่กับ background task `events_partition_maintenance` ใน lifespan (สร้าง partition ของเดือนใหม่อัตโนมัติ)
 12. `010_events_heatmap_mv.py` (`010_events_heatmap_mv`) — `CREATE MATERIALIZED VIEW events_heatmap_daily` pre-aggregate `(company_id, camera_id, day, col, row_idx, count)` จาก `events.payload->'detections'` กริด 20×20; unique index รองรับ `REFRESH CONCURRENTLY`; refresh ทุก 5 นาทีโดย background task `heatmap_mv_refresh`
 
-**Enterprise chain (011–029):** ดู `alembic/versions/` — head ปัจจุบัน **`029_rbac_backfill`** (governance `028` + RBAC backfill marker `029`; ก่อนหน้านั้น `023_cameras_preview_image` สำหรับ `cameras.preview_image_url`)
+**Enterprise chain (011–036):** ดู `alembic/versions/` — head ปัจจุบัน **`036_integration_media_delivery`** (`030_session_policy`; integrations **`031`–`036`**; governance **`024`–`029`** + RBAC backfill **`029`**; `023_cameras_preview_image` สำหรับ `cameras.preview_image_url`)
 
 ตาราง **`events`**:
 - คอลัมน์ **`payload_text`** ใน ORM ใช้ `Computed(..., persisted=True)` — สอดคล้องกับ DB หลัง migration 007; ใช้สำหรับค้นหา **`q`** แทน `cast(payload)`

@@ -1,6 +1,6 @@
 # Enterprise Schema Migration Plan
 
-> **อัปเดต:** พ.ค. 2569 · Alembic head: **`029_rbac_backfill`**
+> **อัปเดต:** มิ.ย. 2569 · Alembic head: **`036_integration_media_delivery`** (ดู `docs/data-integration-blueprint.md` สำหรับ migrations 031–036)
 
 แผนนี้อ้างอิงการวิเคราะห์ schema สำหรับ IVAP Multi-Tenant SaaS — แบ่งเป็น 5 phase ตามผลกระทบและความเสี่ยง
 

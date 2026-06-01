@@ -24,6 +24,10 @@ from app.services.integration_transports import (
     normalize_transport_type,
     validate_endpoint_target,
 )
+from app.services.integration_media import (
+    normalize_media_delivery_mode,
+    validate_media_delivery_for_transport,
+)
 
 
 ALLOWED_AUTH_TYPES = {"none", "bearer", "basic", "hmac"}
@@ -180,8 +184,15 @@ async def create_endpoint(
     batch_flush_seconds: int = 5,
     transport_type: str = "http_webhook",
     transport_config: dict | None = None,
+    media_delivery_mode: str = "url",
 ) -> IntegrationEndpoint:
     normalized_transport = normalize_transport_type(transport_type)
+    normalized_media = normalize_media_delivery_mode(media_delivery_mode)
+    validate_media_delivery_for_transport(
+        normalized_transport,
+        normalized_media,
+        batch_enabled=batch_enabled,
+    )
     safe_target = validate_endpoint_target(normalized_transport, endpoint_url)
     normalized_auth_type = _normalize_auth_type(auth_type)
     auth_blob = _encrypted_auth_blob(normalized_auth_type, auth_config)
@@ -215,6 +226,7 @@ async def create_endpoint(
         batch_flush_seconds=batch_flush,
         transport_type=normalized_transport,
         transport_config=normalize_transport_config(transport_config),
+        media_delivery_mode=normalized_media,
     )
     db.add(endpoint)
     await db.flush()
@@ -244,6 +256,7 @@ async def update_endpoint(
     batch_flush_seconds: int | None = None,
     transport_type: str | None = None,
     transport_config: dict | None = None,
+    media_delivery_mode: str | None = None,
 ) -> IntegrationEndpoint:
     if name is not None:
         endpoint.name = name.strip()
@@ -256,6 +269,8 @@ async def update_endpoint(
         endpoint.transport_type = normalize_transport_type(transport_type)
     if transport_config is not None:
         endpoint.transport_config = normalize_transport_config(transport_config)
+    if media_delivery_mode is not None:
+        endpoint.media_delivery_mode = normalize_media_delivery_mode(media_delivery_mode)
     if enabled is not None:
         endpoint.enabled = enabled
     if auth_type is not None:
@@ -301,6 +316,11 @@ async def update_endpoint(
         endpoint.batch_enabled = batch_on
         endpoint.batch_max_events = batch_max
         endpoint.batch_flush_seconds = batch_flush
+    validate_media_delivery_for_transport(
+        endpoint.transport_type,
+        endpoint.media_delivery_mode,
+        batch_enabled=bool(endpoint.batch_enabled),
+    )
     await db.flush()
     return endpoint
 
@@ -555,6 +575,8 @@ async def send_outbound_delivery(
     idempotency_key: str | None,
     timeout_seconds: int | None = None,
     extra_headers: dict[str, str] | None = None,
+    media_attachments: list | None = None,
+    media_delivery_mode: str | None = None,
 ) -> tuple[bool, int | None, str | None, str | None, float]:
     """Dispatch outbound payload via the endpoint's configured transport."""
     from app.services.integration_transports import TransportContext, dispatch_transport
@@ -568,6 +590,8 @@ async def send_outbound_delivery(
         payload=payload,
         headers=headers,
         timeout_seconds=max(1, int(timeout_seconds or endpoint.timeout_seconds or 10)),
+        media_attachments=media_attachments,
+        media_delivery_mode=media_delivery_mode or getattr(endpoint, "media_delivery_mode", "url"),
     )
     t0 = time.perf_counter()
     result = await dispatch_transport(ctx)

@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from app.models.integration import IntegrationEndpoint
+from app.services.integration_media import MediaAttachment
 from app.utils.integration_url_guard import (
     validate_integration_endpoint_url,
     validate_integration_endpoint_url_at_send,
@@ -67,6 +68,8 @@ class TransportContext:
     payload: dict
     headers: dict[str, str]
     timeout_seconds: int
+    media_attachments: list[MediaAttachment] | None = None
+    media_delivery_mode: str = "url"
 
 
 @dataclass
@@ -109,12 +112,32 @@ class HttpWebhookTransport(BaseIntegrationTransport):
     async def send(self, ctx: TransportContext) -> TransportSendResult:
         try:
             validate_integration_endpoint_url_at_send(ctx.endpoint.endpoint_url)
+            headers = dict(ctx.headers)
+            mode = (ctx.media_delivery_mode or "url").strip().lower()
+            attachments = list(ctx.media_attachments or [])
             async with httpx.AsyncClient(timeout=ctx.timeout_seconds) as client:
-                response = await client.post(
-                    ctx.endpoint.endpoint_url,
-                    content=ctx.body,
-                    headers=ctx.headers,
-                )
+                if mode == "http_multipart" and attachments:
+                    multipart_headers = {
+                        k: v for k, v in headers.items() if k.lower() != "content-type"
+                    }
+                    files: list[tuple[str, tuple[str, bytes, str]]] = []
+                    for att in attachments:
+                        with open(att.file_path, "rb") as handle:
+                            files.append(
+                                (att.field_name, (att.filename, handle.read(), att.content_type))
+                            )
+                    response = await client.post(
+                        ctx.endpoint.endpoint_url,
+                        data={"payload": ctx.body.decode("utf-8")},
+                        files=files,
+                        headers=multipart_headers,
+                    )
+                else:
+                    response = await client.post(
+                        ctx.endpoint.endpoint_url,
+                        content=ctx.body,
+                        headers=headers,
+                    )
             ok = response.status_code < 300
             body_snippet = (response.text or "")[:2000]
             return TransportSendResult(

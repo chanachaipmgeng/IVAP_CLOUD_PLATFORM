@@ -13,7 +13,7 @@ import redis.asyncio as aioredis
 
 from app.models.event import Event
 from app.models.integration import IntegrationDelivery, IntegrationEndpoint
-from app.services import integration_service
+from app.services import integration_media, integration_service
 from app.services.redis_service import (
     INTEGRATION_BATCH_FLUSH_QUEUE,
     INTEGRATION_BATCH_QUEUE_PREFIX,
@@ -115,6 +115,9 @@ async def _process_batch_flush(redis: aioredis.Redis, endpoint_id: str) -> None:
             deliveries.append(delivery)
             _canonical, outbound = integration_service.build_outbound_payload(
                 event, endpoint, wrap=False
+            )
+            outbound, attachments = await integration_media.prepare_outbound_media(
+                event, endpoint, outbound
             )
             event_payloads.append(outbound)
 
@@ -224,6 +227,9 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
         await db.commit()
 
         _canonical, payload = integration_service.build_outbound_payload(event, endpoint)
+        payload, media_attachments = await integration_media.prepare_outbound_media(
+            event, endpoint, payload
+        )
         body = __import__("json").dumps(payload, separators=(",", ":"), ensure_ascii=False).encode(
             "utf-8"
         )
@@ -233,6 +239,8 @@ async def _process_delivery(redis: aioredis.Redis, delivery_id: str) -> None:
                 body=body,
                 payload=payload,
                 idempotency_key=str(delivery.idempotency_key or event.id),
+                media_attachments=media_attachments,
+                media_delivery_mode=getattr(endpoint, "media_delivery_mode", "url"),
             )
         )
 

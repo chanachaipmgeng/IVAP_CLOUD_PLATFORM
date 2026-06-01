@@ -29,6 +29,7 @@ export interface SystemFeatures {
   sso_login: boolean;
   rbac_auth: boolean;
   data_integration: boolean;
+  integration_s3_media: boolean;
   access_token_expire_minutes: number;
   refresh_token_enabled: boolean;
   default_session_idle_timeout_minutes: number;
@@ -48,6 +49,7 @@ const DEFAULT_FEATURES: SystemFeatures = {
   sso_login: false,
   rbac_auth: true,
   data_integration: true,
+  integration_s3_media: false,
   access_token_expire_minutes: 30,
   refresh_token_enabled: true,
   default_session_idle_timeout_minutes: 15,

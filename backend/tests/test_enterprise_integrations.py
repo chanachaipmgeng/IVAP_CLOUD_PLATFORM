@@ -94,6 +94,54 @@ async def test_create_kafka_integration_rejects_invalid_topic(
 
 
 @pytest.mark.asyncio
+async def test_create_http_multipart_integration(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await db_session.commit()
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.post(
+        "/api/v1/enterprise/integrations",
+        headers=headers,
+        json={
+            "name": "Multipart partner",
+            "endpoint_url": "https://example.com/hooks/multipart",
+            "media_delivery_mode": "http_multipart",
+        },
+    )
+    assert resp.status_code == 201
+    assert resp.json()["media_delivery_mode"] == "http_multipart"
+
+
+@pytest.mark.asyncio
+async def test_create_s3_media_rejected_without_flag(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+    monkeypatch,
+):
+    monkeypatch.delenv("ENABLE_INTEGRATION_S3_MEDIA", raising=False)
+    monkeypatch.delenv("INTEGRATION_S3_BUCKET", raising=False)
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await db_session.commit()
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.post(
+        "/api/v1/enterprise/integrations",
+        headers=headers,
+        json={
+            "name": "S3 partner",
+            "endpoint_url": "https://example.com/hooks/s3",
+            "media_delivery_mode": "s3_presigned",
+        },
+    )
+    assert resp.status_code == 400
+
+
+@pytest.mark.asyncio
 async def test_integrations_crud(
     client: AsyncClient,
     db_session: AsyncSession,
@@ -140,6 +188,7 @@ async def test_integrations_crud(
     assert get_one.status_code == 200
     assert get_one.json()["id"] == integration_id
     assert get_one.json()["transport_type"] == "http_webhook"
+    assert get_one.json()["media_delivery_mode"] == "url"
 
     patch = await client.patch(
         f"/api/v1/enterprise/integrations/{integration_id}",

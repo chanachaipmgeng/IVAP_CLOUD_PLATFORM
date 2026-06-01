@@ -633,10 +633,22 @@ def test_system_features_export_and_sso_defaults(monkeypatch):
     monkeypatch.delenv("ENABLE_DATA_EXPORT_WORKER", raising=False)
     monkeypatch.delenv("ENABLE_DATA_INTEGRATION", raising=False)
     monkeypatch.delenv("ENABLE_SSO_LOGIN", raising=False)
+    monkeypatch.delenv("ENABLE_INTEGRATION_S3_MEDIA", raising=False)
+    monkeypatch.delenv("INTEGRATION_S3_BUCKET", raising=False)
     feats = sf.get_system_features()
     assert feats.data_export_worker is True
     assert feats.data_integration is True
+    assert feats.integration_s3_media is False
     assert feats.sso_login is False
+
+
+def test_system_features_integration_s3_media_enabled(monkeypatch):
+    from app.api.v1.endpoints import system_features as sf
+
+    monkeypatch.setenv("ENABLE_INTEGRATION_S3_MEDIA", "1")
+    monkeypatch.setenv("INTEGRATION_S3_BUCKET", "ivap-media")
+    feats = sf.get_system_features()
+    assert feats.integration_s3_media is True
 
 
 @pytest.mark.asyncio
@@ -646,6 +658,7 @@ async def test_system_features_includes_export_and_sso(client):
     data = resp.json()
     assert "data_export_worker" in data
     assert "data_integration" in data
+    assert "integration_s3_media" in data
     assert "sso_login" in data
     assert "rbac_auth" in data
     assert data["data_export_worker"] is True

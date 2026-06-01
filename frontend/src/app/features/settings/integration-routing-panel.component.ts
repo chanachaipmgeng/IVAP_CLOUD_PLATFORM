@@ -72,7 +72,7 @@ import {
             <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'COMMON.NAME' | translate }}</th>
             <td mat-cell *matCellDef="let row">
               <div class="font-medium">{{ row.name }}</div>
-              <div class="text-[11px] text-muted">{{ row.transport_type || 'http_webhook' }} · {{ row.endpoint_url }}</div>
+              <div class="text-[11px] text-muted">{{ row.transport_type || 'http_webhook' }} · {{ row.media_delivery_mode || 'url' }} · {{ row.endpoint_url }}</div>
             </td>
           </ng-container>
           <ng-container matColumnDef="pipelines">
@@ -151,6 +151,28 @@ import {
               <mat-hint>{{ 'INTEGRATION.KAFKA_PARTITION_KEY_HINT' | translate }}</mat-hint>
             </mat-form-field>
           }
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.MEDIA_DELIVERY_MODE' | translate }}</mat-label>
+            <mat-select formControlName="media_delivery_mode">
+              <mat-option value="url">url</mat-option>
+              <mat-option
+                value="http_multipart"
+                [disabled]="form.get('transport_type')?.value !== 'http_webhook' || form.get('batch_enabled')?.value"
+              >
+                http_multipart
+              </mat-option>
+              <mat-option value="s3_presigned" [disabled]="!integrationS3MediaEnabled()">s3_presigned</mat-option>
+            </mat-select>
+            @if (form.get('media_delivery_mode')?.value === 'http_multipart') {
+              <mat-hint>{{ 'INTEGRATION.MEDIA_MULTIPART_HINT' | translate }}</mat-hint>
+            }
+            @if (form.get('media_delivery_mode')?.value === 's3_presigned' && !integrationS3MediaEnabled()) {
+              <mat-hint>{{ 'INTEGRATION.S3_MEDIA_HINT' | translate }}</mat-hint>
+            }
+          </mat-form-field>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -524,6 +546,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     '{"generatedAt":{"op":"now_iso"},"eventKey":{"concat":[{"from":"event.type"},{"const":":"},{"from":"event.id"}]}}';
   readonly redactPathsPlaceholder = 'payload.detections';
   kafkaBrokerEnabled = signal(false);
+  integrationS3MediaEnabled = signal(false);
   mappingTargets = signal<Record<string, string>>({});
   fieldMapGroups = computed(() => {
     const byGroup = new Map<string, IntegrationCanonicalField[]>();
@@ -541,6 +564,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
   form = this.fb.group({
     name: [''],
     transport_type: ['http_webhook'],
+    media_delivery_mode: ['url'],
     endpoint_url: [''],
     partition_key_path: [''],
     auth_type: ['none'],
@@ -571,6 +595,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     this.systemFeatures.refresh().subscribe(() => {
       this.dataIntegrationEnabled.set(this.systemFeatures.dataIntegration());
       this.kafkaBrokerEnabled.set(this.systemFeatures.features().kafka_broker);
+      this.integrationS3MediaEnabled.set(this.systemFeatures.features().integration_s3_media);
       if (this.dataIntegrationEnabled()) {
         this.loadAll();
       }
@@ -633,6 +658,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     this.form.patchValue({
       name: row.name,
       transport_type: row.transport_type || 'http_webhook',
+      media_delivery_mode: row.media_delivery_mode || 'url',
       endpoint_url: row.endpoint_url,
       partition_key_path: this.partitionKeyFromConfig(row.transport_config),
       auth_type: row.auth_type,
@@ -662,6 +688,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     this.form.reset({
       name: '',
       transport_type: 'http_webhook',
+      media_delivery_mode: 'url',
       endpoint_url: '',
       partition_key_path: '',
       auth_type: 'none',
@@ -692,9 +719,24 @@ export class IntegrationRoutingPanelComponent implements OnInit {
   save(): void {
     const raw = this.form.getRawValue();
     const transportType = String(raw.transport_type || 'http_webhook');
+    const mediaMode = String(raw.media_delivery_mode || 'url');
     if (transportType === 'kafka_topic' && !this.kafkaBrokerEnabled()) {
       this.toastr.warning(this.translate.instant('INTEGRATION.KAFKA_TRANSPORT_HINT'));
       return;
+    }
+    if (mediaMode === 's3_presigned' && !this.integrationS3MediaEnabled()) {
+      this.toastr.warning(this.translate.instant('INTEGRATION.S3_MEDIA_HINT'));
+      return;
+    }
+    if (mediaMode === 'http_multipart') {
+      if (transportType !== 'http_webhook') {
+        this.toastr.warning(this.translate.instant('INTEGRATION.MEDIA_MULTIPART_TRANSPORT_HINT'));
+        return;
+      }
+      if (raw.batch_enabled) {
+        this.toastr.warning(this.translate.instant('INTEGRATION.MEDIA_MULTIPART_BATCH_HINT'));
+        return;
+      }
     }
     const authType = transportType === 'kafka_topic' ? 'none' : raw.auth_type || 'none';
     const eventTypes = String(raw.event_types || '')
@@ -754,6 +796,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       batch_flush_seconds: Math.min(300, Math.max(1, Number(raw.batch_flush_seconds) || 5)),
       transport_type: transportType,
       transport_config: this.buildTransportConfig(raw),
+      media_delivery_mode: mediaMode,
     };
 
     if (!payload.name || !payload.endpoint_url) {

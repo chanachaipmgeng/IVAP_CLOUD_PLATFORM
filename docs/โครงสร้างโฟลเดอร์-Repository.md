@@ -44,7 +44,7 @@
 | `app/models/` | SQLAlchemy ORM |
 | `app/schemas/` | Pydantic |
 | `app/middlewares/` | logging, security, request id, … |
-| `alembic/` | migration — head **`029_rbac_backfill`** (001–029) |
+| `alembic/` | migration — head **`036_integration_media_delivery`** (001–036) |
 | `scripts/` | seed, seed_mockup, seed_algorithms, **`export_to_triton.py`**, **`backfill_rbac.py`** |
 | `tests/` | pytest (**332** tests รวม `test_enterprise_rbac_auth`, `test_retention_policy`, `test_enterprise_quotas`, `test_enterprise_p3_p5`, `test_users`, `test_stream_url_auth`, `test_enterprise_phases`, `test_pipelines_bulk`, `test_training_resume`) |
 | `worker/` | inference + training + `pipeline_runner` (รวม **`protocol=browser`** ingest loop, MediaMTX publish, Kafka mirror), **`retention_policy.py`** (tenant media cleanup), `face_matcher`, **`hw_video_capture`** (PyAV+NVDEC/OpenCV), **`mediamtx_publisher`** (ffmpeg/nvenc), **`triton_client`** (gRPC), **`kafka_publisher`** (aiokafka), `inference_batcher`, `app.utils.browser_feed` (import จาก worker) |

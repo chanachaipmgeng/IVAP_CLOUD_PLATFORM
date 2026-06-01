@@ -107,7 +107,7 @@ project-wide algorithms) with `code="my_rule"` and a JSON Schema in
 ### Write a new Alembic migration
 
 - Filename pattern: `NNN_<snake_case_summary>.py` where `NNN` is the next
-  integer after the current head (currently **`029_rbac_backfill`**). Verify with
+  integer after the current head (currently **`036_integration_media_delivery`**). Verify with
   `docker exec ai_vision-postgres-1 psql -U ai_vision_user -d ai_vision_db
   -c "SELECT version_num FROM alembic_version;"`.
 - Use `down_revision = "<previous_id>"` not `"<previous_filename>"`.
@@ -159,6 +159,30 @@ data: { imageUrl, label, suggestedAnnotations } })`. The dialog calls
 - Orphan sweeps respect DB references (`events`, `cameras.stream_url`,
   `locations.map_image_url`, `data_export_jobs.file_path`).
 - Tests: `backend/tests/test_retention_policy.py`.
+
+### Data integration (outbound events)
+
+Phases 1–6 — full blueprint: **`docs/data-integration-blueprint.md`**.
+
+| Layer | Key files |
+| --- | --- |
+| Schedule | `event_consumer` → `integration_service.schedule_deliveries_for_event` |
+| Worker | `app/tasks/integration_worker.py` (single + batch flush) |
+| Transports | `integration_transports.py` — `http_webhook`, `kafka_topic` |
+| Media | `integration_media.py` — `url`, `http_multipart`, `s3_presigned` |
+| Mapping | `integration_mapper.py` — redact, computed fields, batch envelope |
+| API | `enterprise.py` — CRUD, preview, test-send, delivery logs, retry |
+| UI | `integration-routing-panel.component.ts` |
+| Migrations | `031`–`036` on `integration_endpoints` / `integration_deliveries` |
+
+Rules when extending:
+
+1. New transport → register in `integration_transports.py`, not inline in worker.
+2. New media mode → extend `integration_media.py` + validate in create/update.
+3. Flags: `data_integration` (default ON), `integration_s3_media` (default OFF + bucket),
+   `kafka_broker` for `kafka_topic` transport.
+4. Tests: `test_integration_media.py`, `test_enterprise_integrations.py`,
+   `test_integration_service.py`, flag asserts in `test_enterprise_phases.py`.
 
 ## Anti-patterns
 

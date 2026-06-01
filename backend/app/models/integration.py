@@ -59,6 +59,9 @@ class IntegrationEndpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(30), nullable=False, default="http_webhook", server_default="http_webhook"
     )
     transport_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    media_delivery_mode: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="url", server_default="url"
+    )
 
 
 class IntegrationDelivery(UUIDPrimaryKeyMixin, Base):
