@@ -16,7 +16,7 @@
 | **Enterprise schema** | quotas, pipeline ops, stream credentials, event trace, governance tables (024–028) |
 | **RBAC** | `ENABLE_RBAC_AUTH=1`, `require_permission` rollout, custom role CRUD, JWT **`assigned_role_code`** + **`permissions[]`**, platform role filter จาก RBAC — [docs/enterprise-schema-migration.md](docs/enterprise-schema-migration.md) Phases 6–10 |
 | **Enterprise ops** | export worker, SSO (flag), saved views (API `page_key`: events/pipelines/cameras; UI bar บน pipelines/cameras), worker nodes, **media retention** (snapshots/clips/playground/exports/camera_streams/floor_plans), **NOC** (`/app/camera-health`, `/app/ai-studio/drift-alerts`), Settings **Data Exports** + **Delivery Logs** + **Data Integration** (pipeline routing, delivery logs, retry; flag `ENABLE_DATA_INTEGRATION`, RBAC `integrations:*`) |
-| **DB** | Alembic head **`032_integration_profile_columns`** (001–032; integrations `031`–`032`) |
+| **DB** | Alembic head **`034_integration_phase4`** (001–034; integrations `031`–`034`) |
 | **Tests** | **332** pytest (SQLite in-memory); `cd backend && ruff check app/` |
 
 ---

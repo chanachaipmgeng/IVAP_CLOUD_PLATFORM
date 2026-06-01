@@ -305,8 +305,11 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
    - เพิ่ม retry/backoff + dead-letter
 3. **Phase 3: Mapping engine + contract versioning**
    - mapping JSON + preview + schema version
-4. **Phase 4: Advanced transforms / batching / additional transports**
-   - batch sends, computed fields, optional batch endpoint formats
+4. **Phase 4: Advanced transforms / batching / additional transports** (implemented)
+   - batch sends via Redis buffer + `batch_enabled` / `batch_max_events` / `batch_flush_seconds`
+   - computed fields + redact paths in `mapping_profile`
+   - `batch_array_v1` payload mode (single-event array envelope)
+   - `contract_version` on outbound batch envelope
 
 ## 12) Implementation Notes (Ties to Existing Code)
 
@@ -354,6 +357,14 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
   - retry summary (`retryable / total`) highlighted when pending retries exist
 - Security:
   - `app/utils/integration_url_guard.py` blocks localhost/private/reserved hosts (http/https only)
+  - DNS rebinding guard re-validates resolved host IPs at send time (`validate_integration_endpoint_url_at_send`)
+  - Redis per-endpoint rate limit (`rate_limit_rps` column + `INTEGRATION_DEFAULT_RPS` env fallback)
 - UI advanced fields:
-  - custom headers JSON, mapping profile JSON, preview canonical/outbound payloads
+  - visual field mapper for `mapped_v1` (source list + destination field inputs, incl. snapshot/clip URLs)
+  - custom headers JSON, preview canonical/outbound payloads
+  - `PUBLIC_BASE_URL` resolves relative snapshot/clip paths to absolute URLs in outbound payload
+- Phase 4:
+  - `integration_mapper.py` — redact_paths, computed_fields, batch envelope
+  - batch delivery worker flush (`ai_vision:integration_batch:*` Redis keys)
+  - Settings: contract version, batch toggle, computed fields, redact paths, `batch_array_v1` mode
 

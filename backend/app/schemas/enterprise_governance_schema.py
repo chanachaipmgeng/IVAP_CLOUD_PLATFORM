@@ -104,6 +104,11 @@ class IntegrationEndpointCreate(BaseModel):
     timeout_seconds: int = Field(default=10, ge=1, le=120)
     max_attempts: int = Field(default=5, ge=1, le=20)
     backoff_seconds: int = Field(default=2, ge=1, le=300)
+    rate_limit_rps: int | None = Field(default=None, ge=1, le=1000)
+    contract_version: str = Field(default="1", max_length=20)
+    batch_enabled: bool = False
+    batch_max_events: int = Field(default=10, ge=1, le=100)
+    batch_flush_seconds: int = Field(default=5, ge=1, le=300)
 
 
 class IntegrationEndpointUpdate(BaseModel):
@@ -119,6 +124,11 @@ class IntegrationEndpointUpdate(BaseModel):
     timeout_seconds: int | None = Field(default=None, ge=1, le=120)
     max_attempts: int | None = Field(default=None, ge=1, le=20)
     backoff_seconds: int | None = Field(default=None, ge=1, le=300)
+    rate_limit_rps: int | None = Field(default=None, ge=1, le=1000)
+    contract_version: str | None = Field(default=None, max_length=20)
+    batch_enabled: bool | None = None
+    batch_max_events: int | None = Field(default=None, ge=1, le=100)
+    batch_flush_seconds: int | None = Field(default=None, ge=1, le=300)
 
 
 class IntegrationEndpointResponse(BaseModel):
@@ -136,6 +146,11 @@ class IntegrationEndpointResponse(BaseModel):
     timeout_seconds: int
     max_attempts: int
     backoff_seconds: int
+    rate_limit_rps: int | None
+    contract_version: str
+    batch_enabled: bool
+    batch_max_events: int
+    batch_flush_seconds: int
     created_at: datetime
     updated_at: datetime
 

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -26,6 +26,10 @@ import { PipelineService } from '../../core/services/pipeline.service';
 import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  INTEGRATION_CANONICAL_FIELDS,
+  IntegrationCanonicalField,
+} from '../../core/constants/integration-canonical-fields';
 
 @Component({
   selector: 'app-integration-routing-panel',
@@ -140,8 +144,36 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             <mat-select formControlName="payload_mode">
               <mat-option value="canonical_v1">canonical_v1</mat-option>
               <mat-option value="mapped_v1">mapped_v1</mat-option>
+              <mat-option value="batch_array_v1">batch_array_v1</mat-option>
             </mat-select>
+            <mat-hint>{{ 'INTEGRATION.PAYLOAD_MODE_HINT' | translate }}</mat-hint>
           </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.CONTRACT_VERSION' | translate }}</mat-label>
+            <input matInput formControlName="contract_version" />
+          </mat-form-field>
+        </div>
+
+        <div class="rounded-xl border border-border p-4 bg-card space-y-3">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.BATCH_TITLE' | translate }}</div>
+              <p class="text-xs text-secondary m-0">{{ 'INTEGRATION.BATCH_HINT' | translate }}</p>
+            </div>
+            <mat-slide-toggle formControlName="batch_enabled">{{ 'INTEGRATION.BATCH_ENABLE' | translate }}</mat-slide-toggle>
+          </div>
+          @if (form.get('batch_enabled')?.value) {
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'INTEGRATION.BATCH_MAX_EVENTS' | translate }}</mat-label>
+                <input matInput type="number" min="1" max="100" formControlName="batch_max_events" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'INTEGRATION.BATCH_FLUSH_SECONDS' | translate }}</mat-label>
+                <input matInput type="number" min="1" max="300" formControlName="batch_flush_seconds" />
+              </mat-form-field>
+            </div>
+          }
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -189,18 +221,82 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           <mat-hint>{{ 'INTEGRATION.JSON_HINT' | translate }}</mat-hint>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-full dense-field">
-          <mat-label>{{ 'INTEGRATION.MAPPING_PROFILE' | translate }}</mat-label>
-          <textarea
-            matInput
-            rows="6"
-            formControlName="mapping_profile_json"
-            [placeholder]="mappingProfilePlaceholder"
-          ></textarea>
-          <mat-hint>{{ 'INTEGRATION.MAPPING_HINT' | translate }}</mat-hint>
-        </mat-form-field>
+        @if (form.get('payload_mode')?.value === 'mapped_v1') {
+          <div class="space-y-3 rounded-xl border border-border p-4 bg-[var(--bg-elevated)]">
+            <div>
+              <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.FIELD_MAP_TITLE' | translate }}</div>
+              <p class="text-xs text-secondary m-0 mt-1">{{ 'INTEGRATION.FIELD_MAP_HINT' | translate }}</p>
+            </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            @for (group of fieldMapGroups(); track group.groupKey) {
+              <div class="space-y-2">
+                <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{ group.groupKey | translate }}</div>
+                <div class="rounded-lg border border-border overflow-hidden">
+                  <table class="w-full text-sm">
+                    <thead>
+                      <tr class="border-b border-border bg-card">
+                        <th class="text-left text-xs uppercase px-3 py-2 text-muted font-medium w-[42%]">
+                          {{ 'INTEGRATION.FIELD_MAP_SOURCE' | translate }}
+                        </th>
+                        <th class="text-left text-xs uppercase px-3 py-2 text-muted font-medium">
+                          {{ 'INTEGRATION.FIELD_MAP_TARGET' | translate }}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (field of group.fields; track field.path) {
+                        <tr class="border-b border-border last:border-b-0 hover-row">
+                          <td class="px-3 py-2 align-top">
+                            <div class="font-medium text-primary">{{ field.labelKey | translate }}</div>
+                            <code class="text-[11px] text-muted">{{ field.path }}</code>
+                            @if (field.hintKey) {
+                              <div class="text-[11px] text-secondary mt-1">{{ field.hintKey | translate }}</div>
+                            }
+                          </td>
+                          <td class="px-3 py-2 align-top">
+                            <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+                              <input
+                                matInput
+                                [value]="mappingTarget(field.path)"
+                                (input)="setMappingTarget(field.path, $any($event.target).value)"
+                                [placeholder]="defaultTargetPlaceholder(field.path)"
+                              />
+                            </mat-form-field>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-border p-4 bg-card">
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.COMPUTED_FIELDS' | translate }}</mat-label>
+            <textarea
+              matInput
+              rows="4"
+              formControlName="computed_fields_json"
+              [placeholder]="computedFieldsPlaceholder"
+            ></textarea>
+            <mat-hint>{{ 'INTEGRATION.COMPUTED_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.REDACT_PATHS' | translate }}</mat-label>
+            <textarea
+              matInput
+              rows="4"
+              formControlName="redact_paths"
+              [placeholder]="redactPathsPlaceholder"
+            ></textarea>
+            <mat-hint>{{ 'INTEGRATION.REDACT_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
           <mat-form-field appearance="outline" class="w-full dense-field">
             <mat-label>{{ 'INTEGRATION.TIMEOUT_SECONDS' | translate }}</mat-label>
             <input matInput type="number" min="1" max="120" formControlName="timeout_seconds" />
@@ -212,6 +308,11 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           <mat-form-field appearance="outline" class="w-full dense-field">
             <mat-label>{{ 'INTEGRATION.BACKOFF_SECONDS' | translate }}</mat-label>
             <input matInput type="number" min="1" max="300" formControlName="backoff_seconds" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.RATE_LIMIT_RPS' | translate }}</mat-label>
+            <input matInput type="number" min="1" max="1000" formControlName="rate_limit_rps" />
+            <mat-hint>{{ 'INTEGRATION.RATE_LIMIT_HINT' | translate }}</mat-hint>
           </mat-form-field>
         </div>
 
@@ -387,9 +488,21 @@ export class IntegrationRoutingPanelComponent implements OnInit {
   saving = signal(false);
   previewing = signal(false);
   previewResult = signal<{ canonical_json: string; outbound_json: string } | null>(null);
-  readonly mappingProfilePlaceholder =
-    '{"field_map":{"payload.eventId":"event.id","payload.type":"event.type"}}';
+  readonly canonicalFields = INTEGRATION_CANONICAL_FIELDS;
   readonly customHeadersPlaceholder = '{"X-Source": "ivap"}';
+  readonly computedFieldsPlaceholder =
+    '{"generatedAt":{"op":"now_iso"},"eventKey":{"concat":[{"from":"event.type"},{"const":":"},{"from":"event.id"}]}}';
+  readonly redactPathsPlaceholder = 'payload.detections';
+  mappingTargets = signal<Record<string, string>>({});
+  fieldMapGroups = computed(() => {
+    const byGroup = new Map<string, IntegrationCanonicalField[]>();
+    for (const field of this.canonicalFields) {
+      const list = byGroup.get(field.groupKey) ?? [];
+      list.push(field);
+      byGroup.set(field.groupKey, list);
+    }
+    return Array.from(byGroup.entries()).map(([groupKey, fields]) => ({ groupKey, fields }));
+  });
   loadingLogs = signal(false);
   selectedLogIntegrationId = signal('');
   selectedLogStatus = signal('');
@@ -408,8 +521,14 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     timeout_seconds: [10],
     max_attempts: [5],
     backoff_seconds: [2],
+    rate_limit_rps: ['' as string | number],
+    contract_version: ['1'],
+    batch_enabled: [false],
+    batch_max_events: [10],
+    batch_flush_seconds: [5],
+    computed_fields_json: [''],
+    redact_paths: [''],
     custom_headers_json: [''],
-    mapping_profile_json: [''],
     enabled: [true],
   });
   deliveryColumns = ['endpoint', 'status', 'attempt', 'response', 'created_at', 'detail', 'actions'];
@@ -488,13 +607,19 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       timeout_seconds: row.timeout_seconds ?? 10,
       max_attempts: row.max_attempts ?? 5,
       backoff_seconds: row.backoff_seconds ?? 2,
+      rate_limit_rps: row.rate_limit_rps ?? '',
+      contract_version: row.contract_version ?? '1',
+      batch_enabled: !!row.batch_enabled,
+      batch_max_events: row.batch_max_events ?? 10,
+      batch_flush_seconds: row.batch_flush_seconds ?? 5,
       enabled: row.enabled,
       token: '',
       username: '',
       password_or_secret: '',
       custom_headers_json: this.stringifyJson(row.custom_headers),
-      mapping_profile_json: this.stringifyJson(row.mapping_profile),
     });
+    this.loadMappingTargetsFromProfile(row.mapping_profile);
+    this.loadAdvancedMappingFromProfile(row.mapping_profile);
   }
 
   resetForm(): void {
@@ -512,10 +637,17 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       timeout_seconds: 10,
       max_attempts: 5,
       backoff_seconds: 2,
+      rate_limit_rps: '',
+      contract_version: '1',
+      batch_enabled: false,
+      batch_max_events: 10,
+      batch_flush_seconds: 5,
+      computed_fields_json: '',
+      redact_paths: '',
       custom_headers_json: '',
-      mapping_profile_json: '',
       enabled: true,
     });
+    this.mappingTargets.set({});
     this.previewResult.set(null);
   }
 
@@ -543,10 +675,16 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     }
 
     let customHeaders: Record<string, unknown> | null = null;
-    let mappingProfile: Record<string, unknown> | null = null;
     try {
       customHeaders = this.parseJsonObject(raw.custom_headers_json, 'INTEGRATION.INVALID_CUSTOM_HEADERS');
-      mappingProfile = this.parseJsonObject(raw.mapping_profile_json, 'INTEGRATION.INVALID_MAPPING');
+    } catch {
+      return;
+    }
+
+    const payloadMode = String(raw.payload_mode || 'canonical_v1');
+    let mappingProfile: Record<string, unknown> | null = null;
+    try {
+      mappingProfile = this.buildMappingProfile(payloadMode, raw);
     } catch {
       return;
     }
@@ -556,7 +694,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       endpoint_url: String(raw.endpoint_url || '').trim(),
       enabled: !!raw.enabled,
       auth_type: authType,
-      payload_mode: String(raw.payload_mode || 'canonical_v1'),
+      payload_mode: payloadMode,
       event_filter: Object.keys(eventFilter).length ? eventFilter : null,
       auth_config: this.buildAuthConfig(authType, raw),
       custom_headers: customHeaders,
@@ -564,6 +702,11 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       timeout_seconds: Math.min(120, Math.max(1, Number(raw.timeout_seconds) || 10)),
       max_attempts: Math.min(20, Math.max(1, Number(raw.max_attempts) || 5)),
       backoff_seconds: Math.min(300, Math.max(1, Number(raw.backoff_seconds) || 2)),
+      rate_limit_rps: this.parseOptionalRateLimit(raw.rate_limit_rps),
+      contract_version: String(raw.contract_version || '1').trim() || '1',
+      batch_enabled: !!raw.batch_enabled,
+      batch_max_events: Math.min(100, Math.max(1, Number(raw.batch_max_events) || 10)),
+      batch_flush_seconds: Math.min(300, Math.max(1, Number(raw.batch_flush_seconds) || 5)),
     };
 
     if (!payload.name || !payload.endpoint_url) {
@@ -710,6 +853,103 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       canonical_json: JSON.stringify(canonical, null, 2),
       outbound_json: JSON.stringify(outbound, null, 2),
     });
+  }
+
+  mappingTarget(sourcePath: string): string {
+    return this.mappingTargets()[sourcePath] ?? '';
+  }
+
+  setMappingTarget(sourcePath: string, targetField: string): void {
+    this.mappingTargets.update((current) => ({
+      ...current,
+      [sourcePath]: targetField,
+    }));
+  }
+
+  defaultTargetPlaceholder(sourcePath: string): string {
+    const leaf = sourcePath.includes('.') ? sourcePath.split('.').pop()! : sourcePath;
+    return leaf.replace(/_url$/, 'Url');
+  }
+
+  private loadMappingTargetsFromProfile(
+    profile: Record<string, unknown> | null | undefined,
+  ): void {
+    const targets: Record<string, string> = {};
+    const fieldMap = profile?.['field_map'];
+    if (fieldMap && typeof fieldMap === 'object' && !Array.isArray(fieldMap)) {
+      for (const [targetField, sourceSpec] of Object.entries(fieldMap as Record<string, unknown>)) {
+        if (typeof sourceSpec === 'string') {
+          targets[sourceSpec] = targetField;
+        }
+      }
+    }
+    this.mappingTargets.set(targets);
+  }
+
+  private buildMappingProfile(
+    payloadMode: string,
+    raw: ReturnType<typeof this.form.getRawValue>,
+  ): Record<string, unknown> | null {
+    const profile: Record<string, unknown> = {};
+    if (payloadMode === 'mapped_v1') {
+      const fieldMap = this.buildFieldMapFromTargets();
+      if (Object.keys(fieldMap).length) {
+        profile['field_map'] = fieldMap;
+      }
+    }
+    try {
+      const computed = this.parseJsonObject(raw.computed_fields_json, 'INTEGRATION.INVALID_COMPUTED');
+      if (computed && Object.keys(computed).length) {
+        profile['computed_fields'] = computed;
+      }
+    } catch {
+      throw new Error('invalid computed');
+    }
+    const redactPaths = String(raw.redact_paths || '')
+      .split(/[\n,;]+/)
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (redactPaths.length) {
+      profile['redact_paths'] = redactPaths;
+    }
+    return Object.keys(profile).length ? profile : null;
+  }
+
+  private buildFieldMapFromTargets(): Record<string, string> {
+    const fieldMap: Record<string, string> = {};
+    for (const [sourcePath, targetField] of Object.entries(this.mappingTargets())) {
+      const target = targetField.trim();
+      if (target) {
+        fieldMap[target] = sourcePath;
+      }
+    }
+    return fieldMap;
+  }
+
+  private loadAdvancedMappingFromProfile(
+    profile: Record<string, unknown> | null | undefined,
+  ): void {
+    const computed = profile?.['computed_fields'];
+    const redact = profile?.['redact_paths'];
+    this.form.patchValue({
+      computed_fields_json:
+        computed && typeof computed === 'object' && !Array.isArray(computed)
+          ? JSON.stringify(computed, null, 2)
+          : '',
+      redact_paths: Array.isArray(redact) ? (redact as string[]).join('\n') : '',
+    });
+  }
+
+  private buildMappingProfileFromTargets(): Record<string, unknown> | null {
+    const fieldMap = this.buildFieldMapFromTargets();
+    return Object.keys(fieldMap).length ? { field_map: fieldMap } : null;
+  }
+
+  private parseOptionalRateLimit(raw: string | number | null | undefined): number | null {
+    const text = String(raw ?? '').trim();
+    if (!text) return null;
+    const value = Math.min(1000, Math.max(1, Number(text)));
+    return Number.isFinite(value) ? value : null;
   }
 
   private stringifyJson(value: Record<string, unknown> | null | undefined): string {

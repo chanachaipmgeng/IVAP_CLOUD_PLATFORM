@@ -6,6 +6,10 @@ import redis.asyncio as aioredis
 
 EXPORT_QUEUE_KEY = "ai_vision:export_queue"
 INTEGRATION_DELIVERY_QUEUE_KEY = "ai_vision:integration_delivery_queue"
+INTEGRATION_BATCH_QUEUE_PREFIX = "ai_vision:integration_batch:"
+INTEGRATION_BATCH_SINCE_PREFIX = "ai_vision:integration_batch_since:"
+INTEGRATION_BATCH_ACTIVE_SET = "ai_vision:integration_batch_active"
+INTEGRATION_BATCH_FLUSH_QUEUE = "ai_vision:integration_batch_flush"
 TASK_QUEUE_KEY = "ai_vision:task_queue"
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 STREAM_META_CHANNEL_PREFIX = "ai_vision:stream_meta:"
@@ -52,6 +56,22 @@ class RedisService:
 
     async def enqueue_integration_delivery(self, delivery_id: str) -> None:
         await self._client.rpush(INTEGRATION_DELIVERY_QUEUE_KEY, delivery_id)
+
+    async def stage_integration_batch(self, endpoint_id: str, delivery_id: str) -> None:
+        batch_key = f"{INTEGRATION_BATCH_QUEUE_PREFIX}{endpoint_id}"
+        since_key = f"{INTEGRATION_BATCH_SINCE_PREFIX}{endpoint_id}"
+        length = await self._client.rpush(batch_key, delivery_id)
+        if length == 1:
+            await self._client.set(since_key, str(__import__("time").time()))
+        await self._client.sadd(INTEGRATION_BATCH_ACTIVE_SET, endpoint_id)
+        await self._client.rpush(INTEGRATION_BATCH_FLUSH_QUEUE, endpoint_id)
+
+    async def dequeue_integration_batch_flush(self, timeout: int = 1) -> str | None:
+        result = await self._client.blpop(INTEGRATION_BATCH_FLUSH_QUEUE, timeout=timeout)
+        if result is None:
+            return None
+        _, raw = result
+        return raw.decode() if isinstance(raw, bytes) else str(raw)
 
     async def dequeue_task(self, timeout: int = 0) -> str | None:
         result = await self._client.blpop(TASK_QUEUE_KEY, timeout=timeout)
