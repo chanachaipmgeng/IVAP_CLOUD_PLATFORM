@@ -18,6 +18,8 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { SettingService } from '../../core/services/setting.service';
+import { SystemFeaturesService } from '../../core/services/system-features.service';
+import { SessionPolicyService } from '../../core/services/session-policy.service';
 import { RbacService } from '../../core/services/rbac.service';
 import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
 import {
@@ -28,6 +30,9 @@ import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
 import { EnterpriseAdminPanelComponent } from './enterprise-admin-panel.component';
+import { DataExportsPanelComponent } from './data-exports-panel.component';
+import { NotificationLogsPanelComponent } from './notification-logs-panel.component';
+import { IntegrationRoutingPanelComponent } from './integration-routing-panel.component';
 import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 
 @Component({
@@ -50,12 +55,17 @@ import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard'
     TranslateModule,
     WorkerModelReloadPanelComponent,
     EnterpriseAdminPanelComponent,
+    DataExportsPanelComponent,
+    NotificationLogsPanelComponent,
+    IntegrationRoutingPanelComponent,
   ],
   templateUrl: './settings.component.html',
 })
 export class SettingsComponent implements OnInit, CanComponentDeactivate {
   private fb = inject(FormBuilder);
   private settingService = inject(SettingService);
+  private systemFeatures = inject(SystemFeaturesService);
+  private sessionPolicy = inject(SessionPolicyService);
   private rbac = inject(RbacService);
   private apiKeyService = inject(ApiKeyService);
   private dialog = inject(MatDialog);
@@ -89,12 +99,32 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
     face_threshold: [0.55],
   });
 
+  sessionForm = this.fb.group({
+    idle_timeout_minutes: [15],
+    idle_warning_lead_minutes: [1],
+  });
+
+  platformAccessTokenMinutes = signal(30);
+  refreshTokenEnabled = signal(true);
+
   newKeyForm = this.fb.group({
     name: [''],
     scopesText: [''],
   });
 
   ngOnInit(): void {
+    this.systemFeatures.ensureLoaded();
+    this.systemFeatures.refresh().subscribe((feat) => {
+      this.platformAccessTokenMinutes.set(feat.access_token_expire_minutes ?? 30);
+      this.refreshTokenEnabled.set(feat.refresh_token_enabled ?? true);
+      if (!this.settings()?.session_policy) {
+        this.sessionForm.patchValue({
+          idle_timeout_minutes: feat.default_session_idle_timeout_minutes ?? 15,
+          idle_warning_lead_minutes: feat.default_session_idle_warning_lead_minutes ?? 1,
+        });
+      }
+    });
+
     this.rbac.ensureLoaded().subscribe(() => {
       const canSettings = this.rbac.hasPermission('settings:write');
       this.canManageApiKeys.set(canSettings);
@@ -123,6 +153,13 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
         });
         if (data.ai_default_config) {
           this.aiConfigForm.patchValue(data.ai_default_config as Record<string, number>);
+        }
+        const sess = (data.session_policy ?? {}) as Record<string, unknown>;
+        if (sess['idle_timeout_minutes'] != null || sess['idle_warning_lead_minutes'] != null) {
+          this.sessionForm.patchValue({
+            idle_timeout_minutes: Number(sess['idle_timeout_minutes'] ?? 15),
+            idle_warning_lead_minutes: Number(sess['idle_warning_lead_minutes'] ?? 1),
+          });
         }
         this.settingsLoading.set(false);
       },
@@ -243,6 +280,31 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
       });
   }
 
+  saveSessionPolicy(): void {
+    const raw = this.sessionForm.getRawValue();
+    this.settingService
+      .updateSessionPolicy({
+        idle_timeout_minutes: Number(raw.idle_timeout_minutes),
+        idle_warning_lead_minutes: Number(raw.idle_warning_lead_minutes),
+      })
+      .subscribe({
+        next: (res) => {
+          this.settings.set(res);
+          this.sessionForm.markAsPristine();
+          this.sessionPolicy.refresh().subscribe();
+          this.toastr.success(
+            this.translate.instant('TOAST.SETTINGS_SESSION_SAVED'),
+            this.translate.instant('TOAST.SETTINGS_TITLE'),
+          );
+        },
+        error: (err) =>
+          this.toastr.error(
+            err.error?.detail || this.translate.instant('TOAST.SETTINGS_SESSION_FAIL'),
+            this.translate.instant('TOAST.ERROR'),
+          ),
+      });
+  }
+
   testNotificationChannel(channel: NotificationTestChannel): void {
     if (this.testNotifying()) return;
     this.testNotifying.set(channel);
@@ -271,6 +333,6 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
   }
 
   canDeactivate(): boolean {
-    return !this.notificationForm.dirty && !this.aiConfigForm.dirty;
+    return !this.notificationForm.dirty && !this.aiConfigForm.dirty && !this.sessionForm.dirty;
   }
 }

@@ -168,6 +168,51 @@
         </div>
       </mat-tab>
 
+      @if (canManageApiKeys()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon class="!text-lg">shield</mat-icon>
+              <span>{{ 'SETTINGS.SECURITY_TAB' | translate }}</span>
+            </div>
+          </ng-template>
+          <div class="p-4 sm:p-6 md:p-8">
+            <form [formGroup]="sessionForm" (ngSubmit)="saveSessionPolicy()" class="flex flex-col gap-5 max-w-lg">
+              <p class="text-sm text-secondary m-0">{{ 'SETTINGS.SECURITY_SUBTITLE' | translate }}</p>
+
+              <div class="p-4 rounded-xl text-xs space-y-1" style="background: var(--bg-input); border: 1px solid var(--border-color);">
+                <p class="m-0 text-primary font-medium">{{ 'SETTINGS.ACCESS_TOKEN_TTL' | translate }}</p>
+                <p class="m-0 text-muted">
+                  {{ 'SETTINGS.ACCESS_TOKEN_TTL_HINT' | translate: { minutes: platformAccessTokenMinutes() } }}
+                </p>
+                @if (refreshTokenEnabled()) {
+                  <p class="m-0 text-muted">{{ 'SETTINGS.REFRESH_TOKEN_ENABLED' | translate }}</p>
+                } @else {
+                  <p class="m-0 text-muted">{{ 'SETTINGS.REFRESH_TOKEN_DISABLED' | translate }}</p>
+                }
+              </div>
+
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'SETTINGS.IDLE_TIMEOUT_MINUTES' | translate }}</mat-label>
+                <input matInput type="number" formControlName="idle_timeout_minutes" min="5" max="480" step="1" />
+                <mat-hint>{{ 'SETTINGS.IDLE_TIMEOUT_HINT' | translate }}</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'SETTINGS.IDLE_WARNING_LEAD' | translate }}</mat-label>
+                <input matInput type="number" formControlName="idle_warning_lead_minutes" min="1" max="60" step="1" />
+                <mat-hint>{{ 'SETTINGS.IDLE_WARNING_LEAD_HINT' | translate }}</mat-hint>
+              </mat-form-field>
+
+              <button mat-flat-button type="submit" class="btn-cyber-primary self-start">
+                <mat-icon class="mr-1 !text-lg">save</mat-icon>
+                {{ 'SETTINGS.SAVE_SESSION_POLICY' | translate }}
+              </button>
+            </form>
+          </div>
+        </mat-tab>
+      }
+
       @if (canWorkerReload()) {
         <mat-tab>
           <ng-template mat-tab-label>
@@ -177,7 +222,7 @@
             </div>
           </ng-template>
           <div class="p-6 sm:p-8">
-            <app-worker-model-reload-panel />
+            <app-worker-model-reload-panel></app-worker-model-reload-panel>
           </div>
         </mat-tab>
       }
@@ -191,7 +236,7 @@
             </div>
           </ng-template>
           <div class="p-6 sm:p-8">
-            <app-enterprise-admin-panel />
+            <app-enterprise-admin-panel></app-enterprise-admin-panel>
           </div>
         </mat-tab>
       }
@@ -293,6 +338,45 @@
                 <p class="text-xs text-center py-6 text-muted">{{ 'SETTINGS.NO_API_KEYS' | translate }}</p>
               }
             </div>
+          </div>
+        </mat-tab>
+      }
+      @if (canManageEnterprise()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon class="!text-lg">download</mat-icon>
+              <span>{{ 'SETTINGS.DATA_EXPORTS_TAB' | translate }}</span>
+            </div>
+          </ng-template>
+          <div class="p-6 sm:p-8">
+            <app-data-exports-panel></app-data-exports-panel>
+          </div>
+        </mat-tab>
+      }
+      @if (canManageEnterprise()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon class="!text-lg">receipt_long</mat-icon>
+              <span>{{ 'SETTINGS.DELIVERY_LOGS_TAB' | translate }}</span>
+            </div>
+          </ng-template>
+          <div class="p-6 sm:p-8">
+            <app-notification-logs-panel></app-notification-logs-panel>
+          </div>
+        </mat-tab>
+      }
+      @if (canManageEnterprise()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon class="!text-lg">alt_route</mat-icon>
+              <span>{{ 'SETTINGS.INTEGRATION_TAB' | translate }}</span>
+            </div>
+          </ng-template>
+          <div class="p-6 sm:p-8">
+            <app-integration-routing-panel></app-integration-routing-panel>
           </div>
         </mat-tab>
       }

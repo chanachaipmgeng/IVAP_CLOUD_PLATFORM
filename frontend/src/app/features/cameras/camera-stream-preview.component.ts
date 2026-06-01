@@ -104,7 +104,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
                 />
               } @else {
                 <div class="text-center px-4 py-8 max-w-md">
-                  <mat-icon class="!text-4xl !w-10 !h-10 mb-2" style="color: #fbbf24;">warning</mat-icon>
+                  <span class="icon-tile icon-tile--2xl block mx-auto mb-2" style="color: #fbbf24;"><mat-icon>warning</mat-icon></span>
                   <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
                     {{ 'CAMERAS.PREVIEW.NO_BROWSER_VALUE' | translate }}
                   </p>
@@ -171,7 +171,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
               media-player-body
               class="h-full w-full flex flex-col items-center justify-center text-center px-4 py-8 pointer-events-none"
             >
-              <mat-icon class="!text-4xl !w-10 !h-10 mb-1" style="color: var(--text-muted);">videocam_off</mat-icon>
+              <span class="icon-tile icon-tile--2xl block mx-auto mb-1" style="color: var(--text-muted);"><mat-icon>videocam_off</mat-icon></span>
               @if (embedInCard()) {
                 <p class="text-xs font-medium" style="color: var(--text-secondary);">{{ 'CAMERAS.PREVIEW.TAP_TO_PREVIEW' | translate }}</p>
                 <p class="text-[10px] mt-1" style="color: var(--text-muted);">{{ 'CAMERAS.PREVIEW.RTSP_NOTE' | translate }}</p>
@@ -188,7 +188,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
             class="absolute inset-0 z-25 flex flex-col items-center justify-center px-4 text-center pointer-events-none"
             style="background: rgba(10, 14, 23, 0.75);"
           >
-            <mat-icon class="!text-4xl !w-10 !h-10 mb-2 animate-spin" style="color: var(--accent-cyan);">sync</mat-icon>
+            <span class="icon-tile icon-tile--2xl block mx-auto mb-2 animate-spin" style="color: var(--accent-cyan);"><mat-icon>sync</mat-icon></span>
             <p class="text-xs" style="color: var(--text-muted);">{{ 'CAMERAS.PREVIEW.CONNECTING' | translate }}</p>
           </div>
         }
@@ -197,7 +197,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
             class="absolute inset-0 z-30 flex flex-col items-center justify-center px-4 text-center pointer-events-none"
             style="background: rgba(10, 14, 23, 0.88);"
           >
-            <mat-icon class="!text-4xl !w-10 !h-10 mb-2" style="color: #fbbf24;">error_outline</mat-icon>
+            <span class="icon-tile icon-tile--2xl block mx-auto mb-2" style="color: #fbbf24;"><mat-icon>error_outline</mat-icon></span>
             <p class="text-xs leading-relaxed max-w-xs" style="color: var(--text-secondary);">{{ previewError() }}</p>
           </div>
         }

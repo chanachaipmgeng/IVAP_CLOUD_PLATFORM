@@ -5,6 +5,12 @@ import { environment } from '../../../environments/environment';
 import {
   DataExportJobCreate,
   DataExportJobResponse,
+  IntegrationEndpointResponse,
+  IntegrationEndpointUpsert,
+  IntegrationDeliveryResponse,
+  IntegrationBulkRetryResponse,
+  IntegrationPreviewResponse,
+  IntegrationSendTestResponse,
   SavedViewCreate,
   SavedViewResponse,
   SsoProviderCreate,
@@ -50,6 +56,91 @@ export class EnterpriseService {
   createExportJob(body: DataExportJobCreate, companyId?: string): Observable<DataExportJobResponse> {
     const params = buildCompanyParams(companyId);
     return this.http.post<DataExportJobResponse>(`${this.baseUrl}/export-jobs`, body, { params });
+  }
+
+  listIntegrations(includeDisabled = true, companyId?: string): Observable<IntegrationEndpointResponse[]> {
+    const params = buildCompanyParams(companyId).set('include_disabled', String(includeDisabled));
+    return this.http.get<IntegrationEndpointResponse[]>(`${this.baseUrl}/integrations`, { params });
+  }
+
+  createIntegration(body: IntegrationEndpointUpsert, companyId?: string): Observable<IntegrationEndpointResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<IntegrationEndpointResponse>(`${this.baseUrl}/integrations`, body, { params });
+  }
+
+  updateIntegration(
+    id: string,
+    body: Partial<IntegrationEndpointUpsert>,
+    companyId?: string,
+  ): Observable<IntegrationEndpointResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.patch<IntegrationEndpointResponse>(`${this.baseUrl}/integrations/${id}`, body, { params });
+  }
+
+  deleteIntegration(id: string, companyId?: string): Observable<void> {
+    const params = buildCompanyParams(companyId);
+    return this.http.delete<void>(`${this.baseUrl}/integrations/${id}`, { params });
+  }
+
+  previewIntegration(id: string, eventId?: string, companyId?: string): Observable<IntegrationPreviewResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<IntegrationPreviewResponse>(
+      `${this.baseUrl}/integrations/${id}/preview`,
+      { event_id: eventId ?? null },
+      { params },
+    );
+  }
+
+  sendIntegrationTest(id: string, eventId?: string, companyId?: string): Observable<IntegrationSendTestResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<IntegrationSendTestResponse>(
+      `${this.baseUrl}/integrations/${id}/test-send`,
+      { event_id: eventId ?? null },
+      { params },
+    );
+  }
+
+  listIntegrationDeliveries(
+    opts?: {
+      companyId?: string;
+      integrationId?: string;
+      status?: string;
+      limit?: number;
+    },
+  ): Observable<IntegrationDeliveryResponse[]> {
+    let params = buildCompanyParams(opts?.companyId);
+    if (opts?.integrationId) params = params.set('integration_id', opts.integrationId);
+    if (opts?.status) params = params.set('status', opts.status);
+    params = params.set('limit', String(opts?.limit ?? 100));
+    return this.http.get<IntegrationDeliveryResponse[]>(`${this.baseUrl}/integrations/deliveries`, { params });
+  }
+
+  retryIntegrationDelivery(deliveryId: string, companyId?: string): Observable<IntegrationDeliveryResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<IntegrationDeliveryResponse>(
+      `${this.baseUrl}/integrations/deliveries/${deliveryId}/retry`,
+      {},
+      { params },
+    );
+  }
+
+  retryIntegrationDeliveriesBulk(
+    opts?: {
+      companyId?: string;
+      integrationId?: string;
+      status?: string;
+      limit?: number;
+    },
+  ): Observable<IntegrationBulkRetryResponse> {
+    let params = buildCompanyParams(opts?.companyId);
+    if (opts?.integrationId) params = params.set('integration_id', opts.integrationId);
+    if (opts?.status) params = params.set('status', opts.status);
+    params = params.set('limit', String(opts?.limit ?? 100));
+    return this.http.post<IntegrationBulkRetryResponse>(
+      `${this.baseUrl}/integrations/deliveries/retry-bulk`,
+      {},
+      { params },
+    );
   }
 
   listWorkerNodes(sync = true): Observable<WorkerNodeResponse[]> {

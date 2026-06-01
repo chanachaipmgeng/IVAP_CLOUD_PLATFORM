@@ -39,6 +39,7 @@ import {
 } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/saved-views-bar.component';
 
 export interface CameraPipelineStats {
   total: number;
@@ -67,6 +68,7 @@ export interface CameraPipelineStats {
     DataTableToolbarComponent,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    SavedViewsBarComponent,
   ],
   templateUrl: './camera-list.component.html',
 })
@@ -108,6 +110,14 @@ export class CameraListComponent implements OnInit {
       return conn === 'online' ? resolved === 'online' : resolved === 'offline';
     });
   });
+
+  savedViewFilters = computed(() => ({
+    cameraSearchQuery: this.cameraSearchQuery(),
+    cameraProtocolFilter: this.cameraProtocolFilter(),
+    cameraStatusFilter: this.cameraStatusFilter(),
+    cameraConnectivityFilter: this.cameraConnectivityFilter(),
+    viewMode: this.viewMode(),
+  }));
 
   viewMode = signal<'table' | 'grid'>(
     (localStorage.getItem('camera_view_mode') as 'table' | 'grid') || 'table',
@@ -330,6 +340,29 @@ export class CameraListComponent implements OnInit {
 
   onCameraSearchInput(ev: Event): void {
     this.searchSubject.next((ev.target as HTMLInputElement).value);
+  }
+
+  applySavedViewFilters(f: Record<string, unknown>): void {
+    const q = typeof f['cameraSearchQuery'] === 'string' ? f['cameraSearchQuery'] : '';
+    this.cameraSearchQuery.set(q);
+    this.cameraProtocolFilter.set(
+      typeof f['cameraProtocolFilter'] === 'string' ? f['cameraProtocolFilter'] : '',
+    );
+    const status = f['cameraStatusFilter'];
+    if (status === 'all' || status === 'active' || status === 'inactive') {
+      this.cameraStatusFilter.set(status);
+    }
+    const conn = f['cameraConnectivityFilter'];
+    if (conn === 'all' || conn === 'online' || conn === 'offline') {
+      this.cameraConnectivityFilter.set(conn);
+    }
+    const vm = f['viewMode'];
+    if (vm === 'table' || vm === 'grid') {
+      this.viewMode.set(vm);
+      localStorage.setItem('camera_view_mode', vm);
+    }
+    this.pageIndex.set(0);
+    this.loadCameras();
   }
 
   onFilterChange(): void {

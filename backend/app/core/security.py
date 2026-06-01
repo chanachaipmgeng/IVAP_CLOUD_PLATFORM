@@ -29,6 +29,8 @@ def create_access_token(
     company_id: UUID | None,
     role: str,
     expires_delta: timedelta | None = None,
+    assigned_role_code: str | None = None,
+    permissions: list[str] | None = None,
 ) -> str:
     settings = get_settings()
     expire = datetime.now(timezone.utc) + (
@@ -39,12 +41,29 @@ def create_access_token(
         "sub": str(user_id),
         "company_id": str(company_id) if company_id else None,
         "role": role,
+        "typ": "access",
+        "exp": expire,
+    }
+    if assigned_role_code:
+        payload["assigned_role_code"] = assigned_role_code
+    if permissions is not None:
+        payload["permissions"] = sorted(permissions)
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
+    settings = get_settings()
+    expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    payload = {
+        "sub": str(user_id),
+        "company_id": str(company_id) if company_id else None,
+        "typ": "refresh",
         "exp": expire,
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
-def decode_access_token(token: str) -> dict | None:
+def decode_token(token: str) -> dict | None:
     settings = get_settings()
     try:
         return jwt.decode(
@@ -52,3 +71,22 @@ def decode_access_token(token: str) -> dict | None:
         )
     except InvalidTokenError:
         return None
+
+
+def decode_access_token(token: str) -> dict | None:
+    payload = decode_token(token)
+    if payload is None:
+        return None
+    token_type = payload.get("typ")
+    if token_type is not None and token_type != "access":
+        return None
+    return payload
+
+
+def decode_refresh_token(token: str) -> dict | None:
+    payload = decode_token(token)
+    if payload is None:
+        return None
+    if payload.get("typ") != "refresh":
+        return None
+    return payload

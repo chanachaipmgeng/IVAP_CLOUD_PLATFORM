@@ -40,6 +40,7 @@ import {
 } from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
 import { PingIndicatorComponent } from '../../shared/components/ping-indicator/ping-indicator.component';
 import { PipelineGridLiveThumbComponent } from './pipeline-grid-live-thumb.component';
+import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/saved-views-bar.component';
 import {
   pipelineFpsLabel,
   pipelineHasSchedule,
@@ -74,6 +75,7 @@ import {
     DataTableToolbarComponent,
     PingIndicatorComponent,
     PipelineGridLiveThumbComponent,
+    SavedViewsBarComponent,
   ],
   templateUrl: './pipeline-list.component.html',
 })
@@ -192,6 +194,15 @@ export class PipelineListComponent implements OnInit {
       this.statusFilter() !== 'all' ||
       Boolean(this.cameraFilterId()),
   );
+
+  savedViewFilters = computed(() => ({
+    searchQuery: this.searchQuery(),
+    statusFilter: this.statusFilter(),
+    cameraFilterId: this.cameraFilterId() ?? '',
+    sortActive: this.sortActive(),
+    sortDirection: this.sortDirection(),
+    viewMode: this.viewMode(),
+  }));
 
   showNoMatchEmpty = computed(
     () => !this.loading() && this.pipelines().length === 0 && this.hasActiveListFilters(),
@@ -402,6 +413,14 @@ export class PipelineListComponent implements OnInit {
   }
 
   exportPipelinesCsv(): void {
+    this.exportPipelines('csv');
+  }
+
+  exportPipelinesExcel(): void {
+    this.exportPipelines('excel');
+  }
+
+  private exportPipelines(format: 'csv' | 'excel'): void {
     if (this.exportLoading()) return;
     this.exportLoading.set(true);
     this.fetchMatchingPipelines(PipelineListComponent.EXPORT_MAX).subscribe({
@@ -409,39 +428,52 @@ export class PipelineListComponent implements OnInit {
         this.exportLoading.set(false);
         if (!items.length) {
           this.toastr.info(
-            this.translate.instant('PIPELINES.EXPORT_CSV_EMPTY'),
+            this.translate.instant('PIPELINES.EXPORT_EMPTY'),
             this.translate.instant('PIPELINES.TITLE'),
           );
           return;
         }
-        const rows = items.map((p) => ({
-          id: p.id,
-          camera: p.camera_name ?? '',
-          model: p.model_name ?? '',
-          status: p.status,
-          protocol: p.camera_protocol ?? '',
-          stream_url: p.camera_stream_url ?? '',
-          location: p.location_name ?? '',
-          roi: this.roiKind(p) ?? '',
-          schedule: this.hasSchedule(p) ? 'yes' : 'no',
-          fps: this.fpsLabel(p) ?? '',
-          created_at: p.created_at,
-        }));
+        const rows = this.buildPipelineExportRows(items);
         const stamp = new Date().toISOString().slice(0, 10);
-        this.exportService.exportToCsv(rows, `pipelines-${stamp}`);
+        const filename = `pipelines-${stamp}`;
+        if (format === 'csv') {
+          this.exportService.exportToCsv(rows, filename);
+        } else {
+          this.exportService.exportToExcel(rows, filename, 'Pipelines');
+        }
+        const msgKey =
+          format === 'csv' ? 'PIPELINES.EXPORT_CSV_DONE' : 'PIPELINES.EXPORT_EXCEL_DONE';
         this.toastr.success(
-          this.translate.instant('PIPELINES.EXPORT_CSV_DONE', { n: items.length }),
+          this.translate.instant(msgKey, { n: items.length }),
           this.translate.instant('PIPELINES.TITLE'),
         );
       },
       error: () => {
         this.exportLoading.set(false);
+        const msgKey =
+          format === 'csv' ? 'PIPELINES.EXPORT_CSV_FAIL' : 'PIPELINES.EXPORT_EXCEL_FAIL';
         this.toastr.error(
-          this.translate.instant('PIPELINES.EXPORT_CSV_FAIL'),
+          this.translate.instant(msgKey),
           this.translate.instant('TOAST.ERROR'),
         );
       },
     });
+  }
+
+  private buildPipelineExportRows(items: PipelineResponse[]): Record<string, unknown>[] {
+    return items.map((p) => ({
+      id: p.id,
+      camera: p.camera_name ?? '',
+      model: p.model_name ?? '',
+      status: p.status,
+      protocol: p.camera_protocol ?? '',
+      stream_url: p.camera_stream_url ?? '',
+      location: p.location_name ?? '',
+      roi: this.roiKind(p) ?? '',
+      schedule: this.hasSchedule(p) ? 'yes' : 'no',
+      fps: this.fpsLabel(p) ?? '',
+      created_at: p.created_at,
+    }));
   }
 
   private listFilterOpts(extra?: { skip?: number; limit?: number }) {
@@ -788,6 +820,39 @@ export class PipelineListComponent implements OnInit {
   clearSearchAndStatus(): void {
     this.searchQuery.set('');
     this.statusFilter.set('all');
+    this.selectAllMatching.set(false);
+    this.pageIndex.set(0);
+    this.loadPipelines();
+  }
+
+  applySavedViewFilters(f: Record<string, unknown>): void {
+    this.searchQuery.set(typeof f['searchQuery'] === 'string' ? f['searchQuery'] : '');
+    const status = f['statusFilter'];
+    if (status === 'all' || status === 'running' || status === 'stopped' || status === 'error') {
+      this.statusFilter.set(status);
+    }
+    const camRaw = f['cameraFilterId'];
+    const camId = typeof camRaw === 'string' && camRaw.trim() ? camRaw.trim() : null;
+    this.cameraFilterId.set(camId);
+    if (camId) {
+      this.loadCameraFilterDetail(camId);
+    } else {
+      this.cameraFilterDetail.set(null);
+      this.cameraFilterName.set(null);
+      this.cameraFilterPing.set(null);
+    }
+    if (typeof f['sortActive'] === 'string') {
+      this.sortActive.set(f['sortActive']);
+    }
+    const dir = f['sortDirection'];
+    if (dir === 'asc' || dir === 'desc' || dir === '') {
+      this.sortDirection.set(dir);
+    }
+    const vm = f['viewMode'];
+    if (vm === 'table' || vm === 'grid') {
+      this.viewMode.set(vm);
+      localStorage.setItem('pipeline_view_mode', vm);
+    }
     this.selectAllMatching.set(false);
     this.pageIndex.set(0);
     this.loadPipelines();

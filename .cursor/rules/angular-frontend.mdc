@@ -53,6 +53,67 @@ loadData(): void {
 - **Styles array**: `angular.json` lists `["src/tailwind.css", "src/styles.scss"]` — Tailwind BEFORE SCSS
 - **No `postcss.config.js`** — use `.postcssrc.json` format for Angular compatibility
 - **No `tailwind.config.js`** — TailwindCSS v4 uses CSS-based configuration
+- **Shared icon utilities** live in `src/tailwind.css` under `@layer components`: **`.icon-tile`**, **`.brand-mark`**, **`.stat-card-icon`** — see also **`angular-frontend-core.mdc`** (always-on summary)
+
+### mat-icon centering in fixed boxes (Critical)
+
+Angular Material icons render in a **24×24px** box by default. IVAP uses many **fixed-size flex squares** (KPI tiles, empty states, card headers, stream overlays). Changing only `font-size` via `!text-*` or partial inline `width`/`height` **does not center the glyph** — this was the root cause of “sidebar/icon looks shifted” bugs.
+
+**Always wrap** `mat-icon` when it sits in a sized container:
+
+```html
+<!-- Card / KPI -->
+<div class="icon-tile icon-tile--md w-10 h-10 rounded-lg shrink-0"
+     style="background: rgba(139, 92, 246, 0.1);">
+  <mat-icon style="color: var(--accent-purple);">psychology</mat-icon>
+</div>
+
+<!-- Empty state (centered, no background box) -->
+<span class="icon-tile icon-tile--3xl block mx-auto" style="color: var(--text-muted);">
+  <mat-icon>search_off</mat-icon>
+</span>
+
+<!-- Auth / landing / sidebar logo -->
+<div class="brand-mark brand-mark--lg">
+  <mat-icon>visibility</mat-icon>
+</div>
+```
+
+| Class | Glyph size | Pair with container |
+|-------|------------|---------------------|
+| `icon-tile--xs` | 14px | `w-7 h-7` |
+| `icon-tile--sm` | 18px | `w-8 h-8` |
+| `icon-tile--md` | 20px | `w-10 h-10` |
+| `icon-tile--lg` | 24px | `w-12 h-12` |
+| `icon-tile--xl` | 28px | `w-14 h-14` |
+| `icon-tile--2xl` | 32px | `w-16 h-16` |
+| `icon-tile--3xl` | 40px | large empty states |
+| `icon-tile--4xl` | 48px | hero / no-signal overlay |
+| `brand-mark--sm` | 18px in gradient tile | sidebar, landing header |
+| `brand-mark--md` | 20px | compact auth |
+| `brand-mark--lg` | 28px in gradient tile | login/register hero |
+
+**Anti-patterns:**
+
+```html
+<!-- ❌ font-size only — glyph drifts in w-10 h-10 box -->
+<div class="w-10 h-10 flex items-center justify-center">
+  <mat-icon class="!text-xl">videocam</mat-icon>
+</div>
+
+<!-- ❌ mismatched sizes -->
+<mat-icon class="!text-4xl !w-10 !h-10">layers_clear</mat-icon>
+
+<!-- ❌ icon-tile classes on mat-icon itself -->
+<mat-icon class="icon-tile icon-tile--2xl">search_off</mat-icon>
+
+<!-- ❌ @apply icon-tile in component SCSS (Tailwind v4 build error) -->
+.my-tile { @apply icon-tile icon-tile--md; }
+```
+
+**OK without wrapper:** icons inline with labels in buttons (`<mat-icon class="!text-lg mr-1">`), `mat-icon-button`, form field prefixes, and **text avatars** (initial letter in `w-8 h-8`, no mat-icon).
+
+Reusable building blocks already using this pattern: **`app-empty-state`**, **`app-statistics-card`**, **`app-kpi-strip`**, dashboard KPI tiles, pipeline list empty card.
 
 ## Reliability & UX Standards
 

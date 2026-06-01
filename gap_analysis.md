@@ -11,22 +11,19 @@
 | พื้นที่ | รายละเอียด |
 |--------|-------------|
 | **กล้อง** | ตาราง/กริด snapshot (`preview_image_url`), ping RTSP DESCRIBE/HTTP HEAD, `is_active` แยก connectivity, auto-stop pipeline เมื่อแก้ URL, chip → `/app/pipelines?camera_id=` |
-| **ไปป์ไลน์** | list `summary`, bulk/duplicate/export CSV, ROI ใน dialog เท่านั้น, grid live thumb (4/หน้า) — [docs/ไปป์ไลน์-UX-และ-ROI.md](docs/ไปป์ไลน์-UX-และ-ROI.md) |
+| **ไปป์ไลน์** | list `summary`, bulk/duplicate/export CSV **+ Excel**, ROI ใน dialog เท่านั้น, grid live thumb (4/หน้า) — [docs/ไปป์ไลน์-UX-และ-ROI.md](docs/ไปป์ไลน์-UX-และ-ROI.md) |
 | **Live** | worker publish วิดีโอก่อน AI, `stream_meta` + client overlay (`bbox_overlay` **บังคับ ON**), sibling pipeline banner |
 | **Enterprise schema** | quotas, pipeline ops, stream credentials, event trace, governance tables (024–028) |
-| **RBAC** | `ENABLE_RBAC_AUTH=1`, `require_permission` rollout, custom role CRUD, user assignment, `RbacService` + nav guards, user list **`assigned_role_name`** — [docs/enterprise-schema-migration.md](docs/enterprise-schema-migration.md) Phases 6–10 |
-| **Enterprise ops** | export worker, SSO (flag), saved views บน Events, worker nodes registry |
+| **RBAC** | `ENABLE_RBAC_AUTH=1`, `require_permission` rollout, custom role CRUD, JWT **`assigned_role_code`** + **`permissions[]`**, platform role filter จาก RBAC — [docs/enterprise-schema-migration.md](docs/enterprise-schema-migration.md) Phases 6–10 |
+| **Enterprise ops** | export worker, SSO (flag), saved views (API `page_key`: events/pipelines/cameras; UI bar บน pipelines/cameras), worker nodes, **media retention** (snapshots/clips/playground/exports/camera_streams/floor_plans), **NOC** (`/app/camera-health`, `/app/ai-studio/drift-alerts`), Settings **Data Exports** + **Delivery Logs** (i18n `DATA_EXPORTS` / `NOTIFICATION_LOGS`) |
 | **DB** | Alembic head **`029_rbac_backfill`** (001–029) |
-| **Tests** | **290+** pytest (SQLite in-memory); `cd backend && ruff check app/` |
+| **Tests** | **332** pytest (SQLite in-memory); `cd backend && ruff check app/` |
 
 ---
 
 ## 📋 Backlog (ต่ำ / อนาคต)
 
-- Clip lifecycle / data retention policy อัตโนมัติ (policy JSON มีแล้ว — worker cleanup ยังไม่ครบทุก volume)
-- Excel export จากหน้า pipelines (CSV มีแล้ว)
-- **`saved-views`** บนหน้า list อื่น (Events มีแล้ว)
-- JWT claim ยังเป็น legacy `role` — optional refresh token ที่สะท้อน effective permissions
+- Retention สำหรับ `camera_previews` / `datasets` (ต้องออกแบบ policy แยก — ไม่ลบ asset ที่ยังอ้างอิงใน DB)
 
 ---
 

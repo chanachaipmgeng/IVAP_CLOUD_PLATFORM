@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    SESSION_IDLE_TIMEOUT_MINUTES: int = 15
+    SESSION_IDLE_WARNING_LEAD_MINUTES: int = 1
 
     # TTL วินาทีสำหรับแคช Redis ของ get_current_user (0 = ปิดแคช)
     CURRENT_USER_CACHE_TTL_SECONDS: int = 120

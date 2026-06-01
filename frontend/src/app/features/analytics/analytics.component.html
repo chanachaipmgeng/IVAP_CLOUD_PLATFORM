@@ -69,9 +69,9 @@
         <mat-card class="bg-card cyber-border-hover transition-all">
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
-              <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              <div class="icon-tile icon-tile--lg w-12 h-12 rounded-xl shrink-0"
                    style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);">
-                <mat-icon class="!w-6 !h-6 !text-[24px]">troubleshoot</mat-icon>
+                <mat-icon>troubleshoot</mat-icon>
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-semibold uppercase tracking-wider mb-1 opacity-70">Total Events</p>
@@ -84,9 +84,9 @@
         <mat-card class="bg-card cyber-border-hover transition-all">
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
-              <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              <div class="icon-tile icon-tile--lg w-12 h-12 rounded-xl shrink-0"
                    style="background: rgba(245, 158, 11, 0.1); color: var(--accent-orange);">
-                <mat-icon class="!w-6 !h-6 !text-[24px]">notification_important</mat-icon>
+                <mat-icon>notification_important</mat-icon>
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-semibold uppercase tracking-wider mb-1 opacity-70">Pending</p>
@@ -99,9 +99,9 @@
         <mat-card class="bg-card cyber-border-hover transition-all">
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
-              <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              <div class="icon-tile icon-tile--lg w-12 h-12 rounded-xl shrink-0"
                    style="background: rgba(139, 92, 246, 0.1); color: var(--accent-purple);">
-                <mat-icon class="!w-6 !h-6 !text-[24px]">videocam</mat-icon>
+                <mat-icon>videocam</mat-icon>
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-semibold uppercase tracking-wider mb-1 opacity-70">Active Cameras</p>
@@ -114,9 +114,9 @@
         <mat-card class="bg-card cyber-border-hover transition-all">
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
-              <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              <div class="icon-tile icon-tile--lg w-12 h-12 rounded-xl shrink-0"
                    style="background: rgba(16, 185, 129, 0.1); color: var(--accent-green);">
-                <mat-icon class="!w-6 !h-6 !text-[24px]">memory</mat-icon>
+                <mat-icon>memory</mat-icon>
               </div>
               <div class="min-w-0">
                 <p class="text-xs font-semibold uppercase tracking-wider mb-1 opacity-70">Running Pipelines</p>
@@ -271,8 +271,8 @@
           <div #chartSpatialEl echarts [options]="spatialHeatmapOptions()" class="h-[360px] w-full"></div>
         } @else {
           <div class="h-[360px] flex flex-col items-center justify-center" style="color: var(--text-muted);">
-            <div class="w-16 h-16 rounded-full flex items-center justify-center mb-4" style="background: rgba(148,163,184,0.1);">
-              <mat-icon class="!text-[32px] !w-8 !h-8">grid_off</mat-icon>
+            <div class="icon-tile icon-tile--2xl w-16 h-16 rounded-full mb-4" style="background: rgba(148,163,184,0.1);">
+              <mat-icon>grid_off</mat-icon>
             </div>
             <p class="text-sm text-center m-0">No spatial data available</p>
             <p class="text-xs text-center mt-1 opacity-70">Workers need to include <code class="text-cyan-400">detections[].bbox</code> in event payload</p>
@@ -293,8 +293,8 @@
           <div #chartDwellEl echarts [options]="dwellTimeChartOptions()" class="h-[360px] w-full"></div>
         } @else {
           <div class="h-[360px] flex flex-col items-center justify-center" style="color: var(--text-muted);">
-            <div class="w-16 h-16 rounded-full flex items-center justify-center mb-4" style="background: rgba(148,163,184,0.1);">
-              <mat-icon class="!text-[32px] !w-8 !h-8">hourglass_empty</mat-icon>
+            <div class="icon-tile icon-tile--2xl w-16 h-16 rounded-full mb-4" style="background: rgba(148,163,184,0.1);">
+              <mat-icon>hourglass_empty</mat-icon>
             </div>
             <p class="text-sm text-center m-0">No dwell time data</p>
             <p class="text-xs text-center mt-1 opacity-70">Requires multiple sequential events per camera to estimate sessions</p>

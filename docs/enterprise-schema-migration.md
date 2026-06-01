@@ -37,9 +37,9 @@
 
 | คอลัมน์ | ชนิด | รูปแบบ JSON |
 |---------|------|-------------|
-| `retention_policy` | `JSONB` NULL | `{ "events_days": 30, "clips_days": 30, "snapshots_days": 30, "recordings_days": 30 }` |
+| `retention_policy` | `JSONB` NULL | `{ "events_days": 30, "clips_days": 30, "snapshots_days": 30, "recordings_days": 30, "playground_days": 7, "exports_days": 30, "camera_streams_days": 90, "floor_plans_days": 365 }` |
 
-**พฤติกรรม:** ถ้า `retention_policy` เป็น NULL → worker ใช้ `DATA_RETENTION_DAYS` (env global). ถ้ามีค่า → cleanup แยกตาม `company_id`.
+**พฤติกรรม:** ถ้า `retention_policy` เป็น NULL → worker ใช้ `DATA_RETENTION_DAYS` (env global). ถ้ามีค่า → cleanup แยกตาม `company_id`. Worker (`retention_policy.py`) ลบ event/recordings ตาม `events_days` / `recordings_days`, **strip media** ตาม `snapshots_days` / `clips_days` (รวม `_thumb.jpg`), **orphan sweep** ใน `SNAPSHOTS_DIR` / `CLIPS_DIR`, **playground sweep** (`PLAYGROUND_DIR`), **export cleanup** (`EXPORTS_DIR`), และ **orphan-only** สำหรับ `CAMERA_STREAMS_DIR` / `FLOOR_PLAN_DIR` (ไฟล์ที่ไม่ถูกอ้างอิงใน `cameras.stream_url` / `locations.map_image_url`)
 
 **Enforcement (API):**
 
@@ -217,11 +217,12 @@ Frontend: **Settings → Enterprise** แสดง roles/permissions ของ t
 |--------|---------------|------|
 | `pipelines` | `pipelines:write` | `CurrentUser` (list/get) |
 | `settings` | `settings:write` | — |
-| `events` (bulk/handle/send-to-dataset) | `events:write` | feedback ยังเปิด `user` |
+| `events` (bulk/handle/send-to-dataset) | `events:write` | feedback → `events:read` |
 | `users` | `users:write` | `users:read` |
 | `locations` | `cameras:write` | `CurrentUser` |
 | `api-keys` | `settings:write` | — |
-| `enterprise` (export, SSO, rbac/roles) | `settings:write` | saved-views ยังใช้ role |
+| `enterprise` (export, SSO, rbac/roles) | `settings:write` | saved-views → per **`page_key`**: `{events\|pipelines\|cameras}:read`; shared → `{page_key}:write` |
+| `GET /enterprise/notification-deliveries` | `settings:read` | tenant delivery audit log (Settings → Delivery Logs) |
 
 ### Phase 8 — AI Studio / models + frontend RBAC
 
@@ -261,6 +262,24 @@ Frontend: **Settings → Enterprise** — สร้าง/แก้/ลบ custo
 | UI | `/app/users`, `/superadmin/users` — chip แสดงชื่อ role (custom = cyan) · export Excel/PDF ใช้ชื่อที่ enrich แล้ว |
 
 Legacy field ``users.role`` ยังอยู่สำหรับ JWT / backward compat — **UI ใช้ assigned fields เป็นหลัก**
+
+### Phase 10b — JWT permission snapshot (post-migration)
+
+| ชั้น | รายละเอียด |
+|------|------------|
+| Login / SSO | `create_access_token(..., assigned_role_code=..., permissions=[...])` จาก `rbac_service.jwt_permission_claims()` |
+| Frontend | `TokenService.getPermissions()` · `RbacService.hasPermission()` ใช้ JWT ก่อน `/enterprise/rbac/me` |
+| Tests | `test_login_jwt_includes_user_permissions`, `test_login_jwt_includes_assigned_role_code` |
+
+**หมายเหตุ:** API authorization ยังอ่าน DB (`user_role_assignments`) — JWT เป็น snapshot สำหรับ UI; เปลี่ยน role ต้อง login ใหม่หรือ refresh `/rbac/me`
+
+### Settings enterprise UI (post-schema)
+
+| แท็บ Settings | API / i18n |
+|---------------|------------|
+| Enterprise | RBAC roles + permissions (`ENTERPRISE.*`) |
+| Data exports | `GET/POST /enterprise/export-jobs` · `DATA_EXPORTS.*` · `SETTINGS.DATA_EXPORTS_TAB` |
+| Delivery logs | `GET /enterprise/notification-deliveries` · `NOTIFICATION_LOGS.*` · `SETTINGS.DELIVERY_LOGS_TAB` |
 
 ### Permission catalog (custom roles)
 

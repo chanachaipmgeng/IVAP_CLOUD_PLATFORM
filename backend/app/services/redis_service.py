@@ -5,6 +5,7 @@ import redis.asyncio as aioredis
 
 
 EXPORT_QUEUE_KEY = "ai_vision:export_queue"
+INTEGRATION_DELIVERY_QUEUE_KEY = "ai_vision:integration_delivery_queue"
 TASK_QUEUE_KEY = "ai_vision:task_queue"
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 STREAM_META_CHANNEL_PREFIX = "ai_vision:stream_meta:"
@@ -48,6 +49,9 @@ class RedisService:
 
     async def enqueue_export_job(self, job_id: str) -> None:
         await self._client.rpush(EXPORT_QUEUE_KEY, job_id)
+
+    async def enqueue_integration_delivery(self, delivery_id: str) -> None:
+        await self._client.rpush(INTEGRATION_DELIVERY_QUEUE_KEY, delivery_id)
 
     async def dequeue_task(self, timeout: int = 0) -> str | None:
         result = await self._client.blpop(TASK_QUEUE_KEY, timeout=timeout)

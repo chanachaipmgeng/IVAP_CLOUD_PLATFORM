@@ -6,6 +6,7 @@ from app.schemas.setting_schema import (
     AIDefaultConfigUpdate,
     CompanySettingResponse,
     NotificationSettingsUpdate,
+    SessionPolicyUpdate,
     TestNotificationRequest,
     TestNotificationResponse,
 )
@@ -53,5 +54,16 @@ async def update_ai_default_config(
     current_user: User = Depends(require_permission("settings:write")),
 ):
     return await setting_service.update_ai_default_config(
+        db, current_user.company_id, data
+    )
+
+
+@router.put("/session-policy", response_model=CompanySettingResponse)
+async def update_session_policy_settings(
+    data: SessionPolicyUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    return await setting_service.update_session_policy(
         db, current_user.company_id, data
     )

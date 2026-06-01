@@ -10,12 +10,19 @@ _MISSING_FACE_CACHE = object()
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    refresh_token: str | None = None
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str = Field(..., min_length=10)
 
 
 class TokenPayload(BaseModel):
     sub: str
     company_id: str | None = None
     role: str
+    assigned_role_code: str | None = None
+    permissions: list[str] = Field(default_factory=list)
     exp: int
 
 

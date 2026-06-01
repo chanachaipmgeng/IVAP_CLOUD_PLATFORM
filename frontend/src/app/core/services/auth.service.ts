@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import {
@@ -17,6 +18,8 @@ import { TokenService } from './token.service';
 import { FeatureFlagsService } from './feature-flags.service';
 import { RbacService } from './rbac.service';
 import { WebSocketService } from './websocket.service';
+import { SessionPolicyService } from './session-policy.service';
+import { TokenRefreshService } from './token-refresh.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -25,12 +28,19 @@ export class AuthService {
   private featureFlags = inject(FeatureFlagsService);
   private rbac = inject(RbacService);
   private wsService = inject(WebSocketService);
+  private sessionPolicy = inject(SessionPolicyService);
+  /** Lazy — breaks circular DI with ``TokenRefreshService``. */
+  private injector = inject(Injector);
   private router = inject(Router);
   private baseUrl = `${environment.apiUrl}/auth`;
 
   login(data: UserLogin, remember = true): Observable<Token> {
     return this.http.post<Token>(`${this.baseUrl}/login`, data).pipe(
-      tap((res) => this.tokenService.saveToken(res.access_token, remember))
+      tap((res) => {
+        this.tokenService.saveToken(res.access_token, remember, res.refresh_token);
+        this.sessionPolicy.refresh().subscribe();
+        this.injector.get(TokenRefreshService).start();
+      }),
     );
   }
 
@@ -67,15 +77,33 @@ export class AuthService {
     globalThis.location.assign(`${base}${q}`);
   }
 
-  completeSsoLogin(token: string, remember = true): void {
-    this.tokenService.saveToken(token, remember);
+  completeSsoLogin(token: string, remember = true, refreshToken?: string | null): void {
+    this.tokenService.saveToken(token, remember, refreshToken);
+    this.sessionPolicy.refresh().subscribe();
+    this.injector.get(TokenRefreshService).start();
   }
 
-  logout(): void {
+  refreshAccessToken(): Observable<Token> {
+    const refresh = this.tokenService.getRefreshToken();
+    if (!refresh) {
+      return this.http.post<Token>(`${this.baseUrl}/refresh`, { refresh_token: '' });
+    }
+    return this.http.post<Token>(`${this.baseUrl}/refresh`, { refresh_token: refresh }).pipe(
+      tap((res) => {
+        const remember = !!localStorage.getItem('access_token');
+        this.tokenService.saveToken(res.access_token, remember, res.refresh_token ?? refresh);
+        this.sessionPolicy.refresh().subscribe();
+      }),
+    );
+  }
+
+  logout(redirectTo = '/login'): void {
+    this.injector.get(TokenRefreshService).stop();
     this.wsService.resetSharedEventsConnection();
     this.featureFlags.clear();
     this.rbac.clear();
+    this.sessionPolicy.clear();
     this.tokenService.removeToken();
-    this.router.navigate(['/']);
+    void this.router.navigateByUrl(redirectTo);
   }
 }

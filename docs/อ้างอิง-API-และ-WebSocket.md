@@ -257,7 +257,7 @@ Prefix รวม RBAC, export, SSO, saved views, worker nodes — ส่วน�
 
 **Permission strings (catalog):** `cameras:read|write`, `pipelines:read|write`, `events:read|write`, `users:read|write`, `settings:read|write`, `models:read|write`, `ai_studio:read|write` — custom role ใช้ได้เฉพาะรายการนี้ (ไม่มี `*`)
 
-**หมายเหตุ:** JWT ยังมี claim **`role`** (legacy `users.role`) — authorization จริงอ่านจาก **`user_role_assignments`** + **`role_permissions`**
+**หมายเหตุ:** JWT มี claim **`role`** (legacy), **`assigned_role_code`**, **`permissions[]`** (snapshot ตอน login) — authorization ฝั่ง API ยังอ่าน **`user_role_assignments`** + **`role_permissions`** จาก DB; เปลี่ยน role ต้อง login ใหม่หรือเรียก **`GET /enterprise/rbac/me`** เพื่อ refresh UI
 
 ### Export / SSO / Saved views / Worker nodes
 
@@ -265,7 +265,7 @@ Prefix รวม RBAC, export, SSO, saved views, worker nodes — ส่วน�
 |--------|------|--------|-----------|
 | GET/POST | `/enterprise/export-jobs` | `settings:write` | คิว GDPR export (`ENABLE_DATA_EXPORT_WORKER`) |
 | GET | `/enterprise/export-jobs/{job_id}` | `settings:write` | สถานะ + download path |
-| GET/POST/DELETE | `/enterprise/saved-views` | `events:read` (shared views ต้อง `events:write`) | preset ตัวกรอง (ใช้บน Events) |
+| GET/POST/DELETE | `/enterprise/saved-views` | `events:read` / `pipelines:read` / `cameras:read` (ตาม `page_key`; shared ต้อง `:write` คู่กัน) | preset ตัวกรอง — UI บน Events, Pipelines, Cameras |
 | GET | `/enterprise/worker-nodes` | `settings:write` | fleet registry sync Redis |
 | GET/POST | `/enterprise/sso-providers` | `settings:write` | OIDC/SAML config (`ENABLE_SSO_LOGIN`) |
 

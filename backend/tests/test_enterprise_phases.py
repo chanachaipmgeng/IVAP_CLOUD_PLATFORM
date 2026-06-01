@@ -16,7 +16,6 @@ Phase coverage:
 
 from __future__ import annotations
 
-import os
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -632,9 +631,11 @@ def test_system_features_export_and_sso_defaults(monkeypatch):
     from app.api.v1.endpoints import system_features as sf
 
     monkeypatch.delenv("ENABLE_DATA_EXPORT_WORKER", raising=False)
+    monkeypatch.delenv("ENABLE_DATA_INTEGRATION", raising=False)
     monkeypatch.delenv("ENABLE_SSO_LOGIN", raising=False)
     feats = sf.get_system_features()
     assert feats.data_export_worker is True
+    assert feats.data_integration is True
     assert feats.sso_login is False
 
 
@@ -644,11 +645,15 @@ async def test_system_features_includes_export_and_sso(client):
     assert resp.status_code == 200
     data = resp.json()
     assert "data_export_worker" in data
+    assert "data_integration" in data
     assert "sso_login" in data
     assert "rbac_auth" in data
     assert data["data_export_worker"] is True
+    assert data["data_integration"] is True
     assert data["sso_login"] is False
     assert data["rbac_auth"] is True
+    assert data["access_token_expire_minutes"] >= 1
+    assert "refresh_token_enabled" in data
 
 
 def test_system_features_rbac_auth_respects_env(monkeypatch):

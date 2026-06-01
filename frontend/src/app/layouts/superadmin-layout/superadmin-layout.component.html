@@ -3,7 +3,7 @@
   style="background: var(--bg-primary); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);"
 >
   <app-offline-banner />
-  <a href="#main-content" class="skip-to-content">{{ 'A11Y.SKIP_TO_MAIN' | translate }}</a>
+
 
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
@@ -20,10 +20,10 @@
     [attr.aria-label]="'SUPERADMIN_NAV.HEADER_TITLE' | translate">
     <div class="p-5 border-b flex items-center gap-3 overflow-hidden" style="border-color: var(--border-color);">
         <div
-          class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+          class="brand-mark brand-mark--md"
           style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));"
         >
-          <mat-icon class="!text-white !text-xl">shield</mat-icon>
+          <mat-icon aria-hidden="true">shield</mat-icon>
         </div>
         <div class="min-w-0 transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()" [class.md:invisible]="isDesktopCollapsed()">
           <h1 class="text-sm font-bold tracking-wider m-0" style="color: var(--text-primary);">IVAP VISION</h1>

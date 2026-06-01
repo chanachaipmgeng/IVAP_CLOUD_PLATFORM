@@ -54,7 +54,9 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
               <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
 
               @if (!previewUrl()) {
-                <mat-icon class="!text-5xl text-muted mb-2">cloud_upload</mat-icon>
+                <span class="icon-tile icon-tile--4xl block mx-auto mb-2 text-muted">
+                  <mat-icon>cloud_upload</mat-icon>
+                </span>
                 <p class="text-secondary">{{ 'COMMON.FILE_DROP_OR_CLICK' | translate }}</p>
                 <p class="text-xs text-muted mt-1">{{ 'USERS.FACE_ENROLL_UPLOAD_LIMITS' | translate }}</p>
               } @else {

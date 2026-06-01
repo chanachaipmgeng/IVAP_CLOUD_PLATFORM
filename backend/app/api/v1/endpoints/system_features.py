@@ -18,6 +18,8 @@ import os
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from app.core.config import get_settings
+
 router = APIRouter(prefix="/system", tags=["System"])
 
 
@@ -66,11 +68,26 @@ class SystemFeaturesResponse(BaseModel):
     data_export_worker: bool = True
     """API background task processes ``data_export_jobs`` queue."""
 
+    data_integration: bool = True
+    """API background task processes outbound integration deliveries queue."""
+
     sso_login: bool = False
     """OIDC SSO discover / callback login is enabled."""
 
     rbac_auth: bool = True
     """Authorization reads ``user_role_assignments`` (strict; no legacy fallback)."""
+
+    access_token_expire_minutes: int = 30
+    """JWT access token lifetime (minutes) — mirrors ``ACCESS_TOKEN_EXPIRE_MINUTES``."""
+
+    refresh_token_enabled: bool = True
+    """When true, login returns a refresh token and ``POST /auth/refresh`` is available."""
+
+    default_session_idle_timeout_minutes: int = 15
+    """Platform default idle logout when tenant has no ``session_policy`` override."""
+
+    default_session_idle_warning_lead_minutes: int = 1
+    """Minutes before idle timeout to show the warning dialog."""
 
 
 @router.get("/features", response_model=SystemFeaturesResponse)
@@ -83,6 +100,7 @@ def get_system_features() -> SystemFeaturesResponse:
     the snapshot is accurate for UX defaults.
     """
 
+    cfg = get_settings()
     return SystemFeaturesResponse(
         mediamtx_publish=_env_truthy("ENABLE_MEDIAMTX_PUBLISH", "0"),
         hw_decode=_env_truthy("ENABLE_HW_DECODE", "0"),
@@ -95,6 +113,13 @@ def get_system_features() -> SystemFeaturesResponse:
         heatmap_mv_refresh=_env_truthy("ENABLE_HEATMAP_MV_REFRESH", "1"),
         client_bbox_overlay=_env_truthy("ENABLE_CLIENT_BBOX_OVERLAY", "1"),
         data_export_worker=_env_truthy("ENABLE_DATA_EXPORT_WORKER", "1"),
+        data_integration=_env_truthy("ENABLE_DATA_INTEGRATION", "1"),
         sso_login=_env_truthy("ENABLE_SSO_LOGIN", "0"),
         rbac_auth=_env_truthy("ENABLE_RBAC_AUTH", "1"),
+        access_token_expire_minutes=max(1, cfg.ACCESS_TOKEN_EXPIRE_MINUTES),
+        refresh_token_enabled=_env_truthy("ENABLE_REFRESH_TOKEN", "1"),
+        default_session_idle_timeout_minutes=max(5, min(480, cfg.SESSION_IDLE_TIMEOUT_MINUTES)),
+        default_session_idle_warning_lead_minutes=max(
+            1, min(60, cfg.SESSION_IDLE_WARNING_LEAD_MINUTES)
+        ),
     )

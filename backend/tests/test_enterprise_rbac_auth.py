@@ -114,6 +114,81 @@ async def test_login_syncs_rbac_assignment(
 
 
 @pytest.mark.asyncio
+async def test_login_jwt_includes_assigned_role_code(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    normal_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    admin_role = (
+        await db_session.execute(
+            select(Role).where(
+                Role.company_id == test_company.id,
+                Role.code == UserRole.COMPANY_ADMIN.value,
+            )
+        )
+    ).scalar_one()
+    await db_session.execute(
+        delete(UserRoleAssignment).where(
+            UserRoleAssignment.user_id == normal_user.id,
+            UserRoleAssignment.company_id == test_company.id,
+        )
+    )
+    db_session.add(
+        UserRoleAssignment(
+            id=uuid4(),
+            user_id=normal_user.id,
+            role_id=admin_role.id,
+            company_id=test_company.id,
+        )
+    )
+    await db_session.commit()
+
+    resp = await client.post(
+        "/api/v1/auth/login",
+        json={"email": normal_user.email, "password": "password123"},
+    )
+    assert resp.status_code == 200
+    from app.core.security import decode_access_token
+
+    payload = decode_access_token(resp.json()["access_token"])
+    assert payload is not None
+    assert payload["role"] == UserRole.USER.value
+    assert payload["assigned_role_code"] == UserRole.COMPANY_ADMIN.value
+    assert "cameras:write" in payload["permissions"]
+    assert "events:write" in payload["permissions"]
+    assert "cameras:read" in payload["permissions"]
+
+
+@pytest.mark.asyncio
+async def test_login_jwt_includes_user_permissions(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    normal_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await rbac_service.set_user_primary_role(db_session, normal_user)
+    await db_session.commit()
+
+    resp = await client.post(
+        "/api/v1/auth/login",
+        json={"email": normal_user.email, "password": "password123"},
+    )
+    assert resp.status_code == 200
+    from app.core.security import decode_access_token
+
+    payload = decode_access_token(resp.json()["access_token"])
+    assert payload is not None
+    perms = set(payload["permissions"])
+    assert "cameras:read" in perms
+    assert "pipelines:read" in perms
+    assert "events:read" in perms
+    assert "cameras:write" not in perms
+
+
+@pytest.mark.asyncio
 async def test_rbac_me_endpoint(
     client: AsyncClient,
     company_admin_user: User,
@@ -300,6 +375,58 @@ async def test_create_and_assign_custom_role(
     perms = await rbac_service.get_user_permissions(db_session, normal_user)
     assert "events:read" in perms
     assert "cameras:write" not in perms
+
+
+@pytest.mark.asyncio
+async def test_pipelines_saved_view_with_pipelines_read(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company: Company,
+    normal_user: User,
+):
+    await rbac_service.ensure_system_roles(db_session, test_company.id)
+    await rbac_service.set_user_primary_role(db_session, normal_user)
+    await db_session.commit()
+
+    headers = get_auth_headers(normal_user)
+    create = await client.post(
+        "/api/v1/enterprise/saved-views",
+        headers=headers,
+        json={
+            "page_key": "pipelines",
+            "name": "Running only",
+            "filters": {"statusFilter": "running"},
+            "is_shared": False,
+        },
+    )
+    assert create.status_code == 201
+
+    listing = await client.get(
+        "/api/v1/enterprise/saved-views",
+        headers=headers,
+        params={"page_key": "pipelines"},
+    )
+    assert listing.status_code == 200
+    assert any(v["name"] == "Running only" for v in listing.json())
+
+
+@pytest.mark.asyncio
+async def test_unsupported_saved_view_page_key_rejected(
+    client: AsyncClient,
+    company_admin_user: User,
+):
+    headers = get_auth_headers(company_admin_user)
+    resp = await client.post(
+        "/api/v1/enterprise/saved-views",
+        headers=headers,
+        json={
+            "page_key": "unknown_page",
+            "name": "Bad",
+            "filters": {},
+            "is_shared": False,
+        },
+    )
+    assert resp.status_code == 400
 
 
 @pytest.mark.asyncio

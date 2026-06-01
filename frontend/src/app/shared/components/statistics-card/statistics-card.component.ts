@@ -7,9 +7,9 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [MatIconModule],
   template: `
     <div class="cyber-border rounded-xl p-5 bg-stat-card flex items-center gap-4">
-      <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+      <div class="icon-tile icon-tile--lg w-12 h-12 rounded-lg"
            [style.background]="iconBg">
-        <mat-icon [style.color]="iconColor" class="!text-2xl !w-6 !h-6">{{ icon }}</mat-icon>
+        <mat-icon [style.color]="iconColor">{{ icon }}</mat-icon>
       </div>
       <div class="flex-1 min-w-0">
         <p class="text-xs text-muted uppercase tracking-wider truncate">{{ label }}</p>
@@ -33,7 +33,7 @@ export class StatisticsCardComponent {
   @Input() value: string | number = '0';
   @Input() subtitle = '';
   @Input() trend?: number;
-  @Input() iconBg = 'rgba(0, 200, 255, 0.12)';
-  @Input() iconColor = '#00c8ff';
+  @Input() iconBg = 'rgba(6, 182, 212, 0.12)';
+  @Input() iconColor = 'var(--accent-cyan)';
   @Input() valueColor = 'var(--text-primary)';
 }

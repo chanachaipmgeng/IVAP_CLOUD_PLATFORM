@@ -12,12 +12,19 @@ from app.core.exceptions import (
     NotFoundException,
     UnauthorizedException,
 )
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_refresh_token,
+    hash_password,
+    verify_password,
+)
 from app.models.governance import Role, UserRoleAssignment
 from app.models.tenant import Company
 from app.models.user import User, UserRole
 from app.schemas.user_schema import Token, UserCreate, UserUpdate
 from app.services import current_user_cache, rbac_service
+from app.services.session_policy_service import refresh_token_enabled
 
 
 async def create_user(db: AsyncSession, data: UserCreate, current_user: User | None = None) -> User:
@@ -60,6 +67,25 @@ async def create_user(db: AsyncSession, data: UserCreate, current_user: User | N
     return user
 
 
+async def issue_auth_tokens(db: AsyncSession, user: User) -> Token:
+    if user.company_id:
+        await rbac_service.sync_user_role_assignment(db, user)
+
+    assigned_code = await rbac_service.primary_assigned_role_code(db, user)
+    permissions = await rbac_service.jwt_permission_claims(db, user)
+    access_token = create_access_token(
+        user_id=user.id,
+        company_id=user.company_id,
+        role=user.role,
+        assigned_role_code=assigned_code,
+        permissions=permissions,
+    )
+    refresh: str | None = None
+    if refresh_token_enabled():
+        refresh = create_refresh_token(user.id, user.company_id)
+    return Token(access_token=access_token, refresh_token=refresh)
+
+
 async def authenticate_user(db: AsyncSession, email: str, password: str) -> Token:
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
@@ -70,15 +96,24 @@ async def authenticate_user(db: AsyncSession, email: str, password: str) -> Toke
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
 
-    if user.company_id:
-        await rbac_service.sync_user_role_assignment(db, user)
+    return await issue_auth_tokens(db, user)
 
-    access_token = create_access_token(
-        user_id=user.id,
-        company_id=user.company_id,
-        role=user.role,
-    )
-    return Token(access_token=access_token)
+
+async def refresh_access_token(db: AsyncSession, refresh_token: str) -> Token:
+    payload = decode_refresh_token(refresh_token)
+    if payload is None:
+        raise UnauthorizedException(detail="Invalid or expired refresh token")
+
+    try:
+        user_id = UUID(str(payload["sub"]))
+    except (ValueError, KeyError) as exc:
+        raise UnauthorizedException(detail="Invalid refresh token") from exc
+
+    user = await get_user_by_id(db, user_id)
+    if not user.is_active:
+        raise ForbiddenException(detail="User account is disabled")
+
+    return await issue_auth_tokens(db, user)
 
 
 async def get_user_by_id(db: AsyncSession, user_id: UUID, company_id: UUID | None = None) -> User:

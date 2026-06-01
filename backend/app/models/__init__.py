@@ -21,6 +21,7 @@ from app.models.camera_health import CameraHealthScore
 from app.models.pipeline_run_log import PipelineRunLog
 from app.models.stream_credential import StreamCredential
 from app.models.notification_delivery import NotificationDelivery
+from app.models.integration import IntegrationDelivery, IntegrationEndpoint
 from app.models.governance import (
     DataExportJob,
     Role,
@@ -58,6 +59,8 @@ __all__ = [
     "PipelineRunLog",
     "StreamCredential",
     "NotificationDelivery",
+    "IntegrationEndpoint",
+    "IntegrationDelivery",
     "Role",
     "RolePermission",
     "UserRoleAssignment",

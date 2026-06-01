@@ -1,12 +1,15 @@
 export interface Token {
   access_token: string;
   token_type: string;
+  refresh_token?: string | null;
 }
 
 export interface TokenPayload {
   sub: string;
   company_id: string | null;
   role: string;
+  assigned_role_code?: string | null;
+  permissions?: string[];
   exp: number;
 }
 

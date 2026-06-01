@@ -13,6 +13,7 @@
 | `frontend/src/app/core/models/` | TypeScript interfaces |
 | `frontend/src/app/features/` | Lazy-loaded pages |
 | `frontend/src/assets/i18n/` | `en.json`, `th.json` |
+| `frontend/src/tailwind.css` | Tailwind v4 + **`icon-tile`** / **`brand-mark`** / **`stat-card-icon`** (mat-icon centering in fixed boxes) |
 | `docker-compose.yml` | api, worker, training-worker, postgres, redis, … |
 
 ## Local services (AGENTS.md)
@@ -103,8 +104,8 @@ Cameras chip → /app/pipelines?camera_id=
 
 List features (PipelineListComponent):
   summary stat chips (click filter) | table/grid | bulk select + select-all-matching (500 cap)
-  POST bulk-* (100/chunk) | duplicate → edit dialog | export CSV (500 cap)
-  crop_free → PipelineDialog focusRoi | mat-menu ⋮ actions
+  POST bulk-* (100/chunk) | duplicate → edit dialog | export CSV + Excel (500 cap)
+  SavedViewsBar page_key=pipelines | crop_free → PipelineDialog focusRoi | mat-menu ⋮ actions
 
 ROI backdrop chain (PipelineDialogComponent step 3):
   1. cameras.preview_image_url (auto)
@@ -121,11 +122,69 @@ API (pipelines.py):
 Frontend helpers:
   pipeline-config-ui.ts | pipeline-grid-live-thumb.component.ts
   PipelineService.listPaged | bulkStart/Stop/Delete | duplicate
-  ExportService.exportToCsv
+  ExportService.exportToCsv | exportToExcel
+  SavedViewsBarComponent (page_key pipelines | cameras)
 
-Tests: backend/tests/test_pipelines.py, test_pipelines_bulk.py
+Tests: backend/tests/test_pipelines.py, test_pipelines_bulk.py, test_enterprise_rbac_auth.py
 Docs (TH): docs/ไปป์ไลน์-UX-และ-ROI.md
 Rules: .cursor/rules/angular-frontend.mdc § Pipelines page
+```
+
+## Settings enterprise panels
+
+```
+Settings → Data Exports (canManageEnterprise + settings:read)
+  app-data-exports-panel → GET/POST /enterprise/export-jobs
+  i18n DATA_EXPORTS.* + SETTINGS.DATA_EXPORTS_TAB
+
+Settings → Delivery Logs
+  app-notification-logs-panel → GET /enterprise/notification-deliveries
+  i18n NOTIFICATION_LOGS.* + SETTINGS.DELIVERY_LOGS_TAB
+  channels: line|webhook|email|telegram|discord · status: success|failed|skipped
+
+Settings → Enterprise (RBAC)
+  app-enterprise-admin-panel → /enterprise/rbac/*
+```
+
+## Data integration (current implementation)
+
+```
+Feature flag
+  ENABLE_DATA_INTEGRATION default ON (1), configurable in .env
+  Runtime check: GET /system/features -> data_integration
+
+Settings tab
+  SETTINGS.INTEGRATION_TAB
+  Component: app-integration-routing-panel (Settings enterprise section)
+
+Endpoints
+  GET/POST/PATCH/DELETE /enterprise/integrations
+  POST /enterprise/integrations/{id}/preview
+  POST /enterprise/integrations/{id}/test-send
+  GET  /enterprise/integrations/deliveries?integration_id=&status=&limit=
+  POST /enterprise/integrations/deliveries/{delivery_id}/retry
+  POST /enterprise/integrations/deliveries/retry-bulk
+
+Routing/filtering
+  endpoint.event_filter supports pipeline_ids + event_types + severities
+  event_consumer schedules deliveries after event persistence
+
+Delivery logs UX
+  destination/status filters, per-row retry, filtered bulk retry
+  bulk retry uses ConfirmDialogComponent
+  disabled bulk retry with tooltip when no failed/dead_letter rows
+  retryable summary counter (retryable / total) with warning tone
+```
+
+## Media retention (worker)
+
+```
+worker/retention_policy.py — loop every 6h when DATA_RETENTION_DAYS > 0
+Per tenant: delete events/recordings rows; strip snapshot/clip URLs + files
+Orphan sweep: SNAPSHOTS_DIR, CLIPS_DIR, PLAYGROUND_DIR, EXPORTS_DIR
+Orphan-only: CAMERA_STREAMS_DIR/{company_id}/, FLOOR_PLAN_DIR
+Policy keys: company_settings.retention_policy JSON (see enterprise-schema-migration P1)
+Tests: backend/tests/test_retention_policy.py
 ```
 
 ## Related skills in this repo

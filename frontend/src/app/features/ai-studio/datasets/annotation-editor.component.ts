@@ -38,6 +38,7 @@ import {
   DatasetImageResponse,
 } from '../../../core/models';
 import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
+import { ChartThemeService } from '../../../core/services/chart-theme.service';
 
 interface EditorBox {
   id: number;
@@ -75,6 +76,7 @@ export class AnnotationEditorComponent {
   private studio = inject(AIStudioService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  private chartTheme = inject(ChartThemeService);
 
   readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('drawCanvas');
 
@@ -206,9 +208,10 @@ export class AnnotationEditorComponent {
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
 
-    const palette = ['#06b6d4', '#8b5cf6', '#22c55e', '#ef4444', '#f97316', '#eab308', '#ec4899', '#3b82f6'];
+    const palette = this.chartTheme.palette;
+    const fallbackPalette = palette && palette.length > 0 ? palette : ['#06b6d4', '#8b5cf6', '#22c55e', '#ef4444', '#f97316', '#3b82f6'];
     for (const b of this.boxes()) {
-      const color = palette[b.classId % palette.length];
+      const color = fallbackPalette[b.classId % fallbackPalette.length];
       ctx.strokeStyle = color;
       ctx.lineWidth = b.id === this.selectedBoxId() ? 3 : 2;
       ctx.setLineDash(b.id === this.selectedBoxId() ? [4, 2] : []);

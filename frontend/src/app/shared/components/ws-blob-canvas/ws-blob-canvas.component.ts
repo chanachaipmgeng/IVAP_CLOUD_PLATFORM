@@ -54,7 +54,7 @@ export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
           class="absolute inset-0 z-10 flex flex-col items-center justify-center px-6"
           style="background: rgba(10, 14, 23, 0.92);"
         >
-          <mat-icon class="!text-6xl !w-16 !h-16 mb-3" style="color: var(--text-muted);">videocam_off</mat-icon>
+          <span class="icon-tile icon-tile--4xl block mx-auto mb-3" style="color: var(--text-muted);"><mat-icon>videocam_off</mat-icon></span>
           <p class="text-sm text-center max-w-md" style="color: var(--text-muted);">
             {{ 'LIVE_VIEW.NO_STREAM' | translate }}
           </p>

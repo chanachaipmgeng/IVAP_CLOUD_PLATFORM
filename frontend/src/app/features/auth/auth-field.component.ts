@@ -50,18 +50,6 @@ import { TranslateModule } from '@ngx-translate/core';
             [attr.autocomplete]="autocomplete"
             [attr.id]="inputId"
           />
-          <button
-            mat-icon-button
-            matSuffix
-            type="button"
-            (click)="hidePassword.set(!hidePassword())"
-            tabindex="-1"
-            [attr.aria-label]="(hidePassword() ? 'AUTH.PASSWORD_SHOW' : 'AUTH.PASSWORD_HIDE') | translate"
-          >
-            <mat-icon style="color: var(--text-muted); font-size: 18px;" aria-hidden="true">
-              {{ hidePassword() ? 'visibility_off' : 'visibility' }}
-            </mat-icon>
-          </button>
         }
         @default {
           <input
@@ -73,6 +61,21 @@ import { TranslateModule } from '@ngx-translate/core';
             [attr.id]="inputId"
           />
         }
+      }
+
+      @if (type === 'password') {
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="hidePassword.set(!hidePassword())"
+          tabindex="-1"
+          [attr.aria-label]="(hidePassword() ? 'AUTH.PASSWORD_SHOW' : 'AUTH.PASSWORD_HIDE') | translate"
+        >
+          <mat-icon style="color: var(--text-muted); font-size: 18px;" aria-hidden="true">
+            {{ hidePassword() ? 'visibility_off' : 'visibility' }}
+          </mat-icon>
+        </button>
       }
 
       @if (hint) {
