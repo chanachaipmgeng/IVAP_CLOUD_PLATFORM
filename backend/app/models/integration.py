@@ -55,6 +55,10 @@ class IntegrationEndpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     batch_flush_seconds: Mapped[int] = mapped_column(
         Integer, nullable=False, default=5, server_default="5"
     )
+    transport_type: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="http_webhook", server_default="http_webhook"
+    )
+    transport_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
 
 class IntegrationDelivery(UUIDPrimaryKeyMixin, Base):

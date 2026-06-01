@@ -109,6 +109,8 @@ class IntegrationEndpointCreate(BaseModel):
     batch_enabled: bool = False
     batch_max_events: int = Field(default=10, ge=1, le=100)
     batch_flush_seconds: int = Field(default=5, ge=1, le=300)
+    transport_type: str = Field(default="http_webhook", max_length=30)
+    transport_config: dict[str, Any] | None = None
 
 
 class IntegrationEndpointUpdate(BaseModel):
@@ -129,6 +131,8 @@ class IntegrationEndpointUpdate(BaseModel):
     batch_enabled: bool | None = None
     batch_max_events: int | None = Field(default=None, ge=1, le=100)
     batch_flush_seconds: int | None = Field(default=None, ge=1, le=300)
+    transport_type: str | None = Field(default=None, max_length=30)
+    transport_config: dict[str, Any] | None = None
 
 
 class IntegrationEndpointResponse(BaseModel):
@@ -151,6 +155,8 @@ class IntegrationEndpointResponse(BaseModel):
     batch_enabled: bool
     batch_max_events: int
     batch_flush_seconds: int
+    transport_type: str
+    transport_config: dict[str, Any] | None
     created_at: datetime
     updated_at: datetime
 

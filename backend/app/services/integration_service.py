@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import base64
 import hashlib
 import hmac
+import secrets
 import time
 from uuid import UUID, uuid4
 
@@ -17,8 +18,12 @@ from app.core.exceptions import NotFoundException
 from app.models.event import Event
 from app.models.integration import IntegrationDelivery, IntegrationEndpoint
 from app.utils.credential_crypto import decrypt_credentials, encrypt_credentials
-from app.utils.integration_url_guard import validate_integration_endpoint_url
 from app.services import integration_mapper
+from app.services.integration_transports import (
+    normalize_transport_config,
+    normalize_transport_type,
+    validate_endpoint_target,
+)
 
 
 ALLOWED_AUTH_TYPES = {"none", "bearer", "basic", "hmac"}
@@ -103,6 +108,26 @@ async def enqueue_scheduled_deliveries(
             await redis_svc.enqueue_integration_delivery(str(delivery.id))
 
 
+async def enqueue_delivery(
+    db: AsyncSession,
+    redis_client,
+    delivery: IntegrationDelivery,
+) -> None:
+    """Enqueue one delivery — batch buffer or immediate queue per endpoint."""
+    if redis_client is None:
+        return
+    endpoint = await db.get(IntegrationEndpoint, delivery.integration_endpoint_id)
+    if endpoint is None:
+        return
+    from app.services.redis_service import RedisService
+
+    redis_svc = RedisService(redis_client)
+    if bool(getattr(endpoint, "batch_enabled", False)):
+        await redis_svc.stage_integration_batch(str(endpoint.id), str(delivery.id))
+    else:
+        await redis_svc.enqueue_integration_delivery(str(delivery.id))
+
+
 async def list_endpoints(
     db: AsyncSession, company_id: UUID, *, include_disabled: bool = False
 ) -> list[IntegrationEndpoint]:
@@ -153,8 +178,11 @@ async def create_endpoint(
     batch_enabled: bool = False,
     batch_max_events: int = 10,
     batch_flush_seconds: int = 5,
+    transport_type: str = "http_webhook",
+    transport_config: dict | None = None,
 ) -> IntegrationEndpoint:
-    safe_url = validate_integration_endpoint_url(endpoint_url)
+    normalized_transport = normalize_transport_type(transport_type)
+    safe_target = validate_endpoint_target(normalized_transport, endpoint_url)
     normalized_auth_type = _normalize_auth_type(auth_type)
     auth_blob = _encrypted_auth_blob(normalized_auth_type, auth_config)
     public_cfg = _public_auth_config(normalized_auth_type, auth_config)
@@ -168,7 +196,7 @@ async def create_endpoint(
         id=uuid4(),
         company_id=company_id,
         name=name.strip(),
-        endpoint_url=safe_url,
+        endpoint_url=safe_target,
         enabled=enabled,
         auth_type=normalized_auth_type,
         auth_blob=auth_blob,
@@ -185,6 +213,8 @@ async def create_endpoint(
         batch_enabled=batch_on,
         batch_max_events=batch_max,
         batch_flush_seconds=batch_flush,
+        transport_type=normalized_transport,
+        transport_config=normalize_transport_config(transport_config),
     )
     db.add(endpoint)
     await db.flush()
@@ -212,11 +242,20 @@ async def update_endpoint(
     batch_enabled: bool | None = None,
     batch_max_events: int | None = None,
     batch_flush_seconds: int | None = None,
+    transport_type: str | None = None,
+    transport_config: dict | None = None,
 ) -> IntegrationEndpoint:
     if name is not None:
         endpoint.name = name.strip()
     if endpoint_url is not None:
-        endpoint.endpoint_url = validate_integration_endpoint_url(endpoint_url)
+        tt = normalize_transport_type(
+            transport_type if transport_type is not None else endpoint.transport_type
+        )
+        endpoint.endpoint_url = validate_endpoint_target(tt, endpoint_url)
+    if transport_type is not None:
+        endpoint.transport_type = normalize_transport_type(transport_type)
+    if transport_config is not None:
+        endpoint.transport_config = normalize_transport_config(transport_config)
     if enabled is not None:
         endpoint.enabled = enabled
     if auth_type is not None:
@@ -330,7 +369,7 @@ async def schedule_deliveries_for_event(
             event_id=event.id,
             status="pending",
             attempt_count=0,
-            idempotency_key=str(event.dedup_key or event.id),
+            idempotency_key=build_idempotency_key(event, endpoint.id),
         )
         db.add(delivery)
         deliveries.append(delivery)
@@ -482,6 +521,66 @@ async def resolve_preview_event(
     return row
 
 
+def build_idempotency_key(event: Event, endpoint_id: UUID) -> str:
+    """Per-endpoint idempotency key (dedup_key or event id + endpoint)."""
+    base = str(event.dedup_key or event.id)
+    return f"{base}:{endpoint_id}"
+
+
+def build_delivery_headers(
+    endpoint: IntegrationEndpoint,
+    body: bytes,
+    *,
+    idempotency_key: str | None = None,
+    extra_headers: dict[str, str] | None = None,
+) -> dict[str, str]:
+    headers = {
+        "Content-Type": "application/json",
+        "X-IVAP-Idempotency-Key": idempotency_key or "",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    if isinstance(endpoint.custom_headers, dict):
+        for key, value in endpoint.custom_headers.items():
+            headers[str(key)] = str(value)
+    headers.update(build_auth_headers(endpoint, body))
+    return headers
+
+
+async def send_outbound_delivery(
+    endpoint: IntegrationEndpoint,
+    *,
+    body: bytes,
+    payload: dict,
+    idempotency_key: str | None,
+    timeout_seconds: int | None = None,
+    extra_headers: dict[str, str] | None = None,
+) -> tuple[bool, int | None, str | None, str | None, float]:
+    """Dispatch outbound payload via the endpoint's configured transport."""
+    from app.services.integration_transports import TransportContext, dispatch_transport
+
+    headers = build_delivery_headers(
+        endpoint, body, idempotency_key=idempotency_key, extra_headers=extra_headers
+    )
+    ctx = TransportContext(
+        endpoint=endpoint,
+        body=body,
+        payload=payload,
+        headers=headers,
+        timeout_seconds=max(1, int(timeout_seconds or endpoint.timeout_seconds or 10)),
+    )
+    t0 = time.perf_counter()
+    result = await dispatch_transport(ctx)
+    latency_ms = (time.perf_counter() - t0) * 1000.0
+    return (
+        result.ok,
+        result.response_status,
+        result.response_body,
+        result.error_detail,
+        latency_ms,
+    )
+
+
 def build_auth_headers(endpoint: IntegrationEndpoint, body: bytes) -> dict[str, str]:
     headers: dict[str, str] = {}
     cfg = _effective_auth_config(endpoint)
@@ -500,13 +599,15 @@ def build_auth_headers(endpoint: IntegrationEndpoint, body: bytes) -> dict[str, 
         secret = str(cfg.get("secret") or "").strip()
         if secret:
             ts = str(int(time.time()))
+            nonce = secrets.token_hex(8)
             digest = hashlib.sha256(body).hexdigest()
             signature = hmac.new(
                 secret.encode("utf-8"),
-                f"{ts}\n{digest}".encode("utf-8"),
+                f"{ts}\n{nonce}\n{digest}".encode("utf-8"),
                 hashlib.sha256,
             ).hexdigest()
             headers["X-IVAP-Timestamp"] = ts
+            headers["X-IVAP-Nonce"] = nonce
             headers["X-IVAP-Signature"] = signature
     return headers
 

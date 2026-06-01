@@ -72,7 +72,7 @@ import {
             <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'COMMON.NAME' | translate }}</th>
             <td mat-cell *matCellDef="let row">
               <div class="font-medium">{{ row.name }}</div>
-              <div class="text-[11px] text-muted">{{ row.endpoint_url }}</div>
+              <div class="text-[11px] text-muted">{{ row.transport_type || 'http_webhook' }} · {{ row.endpoint_url }}</div>
             </td>
           </ng-container>
           <ng-container matColumnDef="pipelines">
@@ -124,21 +124,47 @@ import {
             <input matInput formControlName="name" />
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.ENDPOINT_URL' | translate }}</mat-label>
-            <input matInput formControlName="endpoint_url" />
+            <mat-label>{{ 'INTEGRATION.TRANSPORT_TYPE' | translate }}</mat-label>
+            <mat-select formControlName="transport_type">
+              <mat-option value="http_webhook">http_webhook</mat-option>
+              <mat-option value="kafka_topic" [disabled]="!kafkaBrokerEnabled()">kafka_topic</mat-option>
+            </mat-select>
+            @if (!kafkaBrokerEnabled()) {
+              <mat-hint>{{ 'INTEGRATION.KAFKA_TRANSPORT_HINT' | translate }}</mat-hint>
+            }
           </mat-form-field>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.AUTH_TYPE' | translate }}</mat-label>
-            <mat-select formControlName="auth_type">
-              <mat-option value="none">none</mat-option>
-              <mat-option value="bearer">bearer</mat-option>
-              <mat-option value="basic">basic</mat-option>
-              <mat-option value="hmac">hmac</mat-option>
-            </mat-select>
+            <mat-label>{{
+              form.get('transport_type')?.value === 'kafka_topic'
+                ? ('INTEGRATION.KAFKA_TOPIC' | translate)
+                : ('INTEGRATION.ENDPOINT_URL' | translate)
+            }}</mat-label>
+            <input matInput formControlName="endpoint_url" />
           </mat-form-field>
+          @if (form.get('transport_type')?.value === 'kafka_topic') {
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.KAFKA_PARTITION_KEY' | translate }}</mat-label>
+              <input matInput formControlName="partition_key_path" placeholder="event.id" />
+              <mat-hint>{{ 'INTEGRATION.KAFKA_PARTITION_KEY_HINT' | translate }}</mat-hint>
+            </mat-form-field>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          @if (form.get('transport_type')?.value !== 'kafka_topic') {
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.AUTH_TYPE' | translate }}</mat-label>
+              <mat-select formControlName="auth_type">
+                <mat-option value="none">none</mat-option>
+                <mat-option value="bearer">bearer</mat-option>
+                <mat-option value="basic">basic</mat-option>
+                <mat-option value="hmac">hmac</mat-option>
+              </mat-select>
+            </mat-form-field>
+          }
           <mat-form-field appearance="outline" class="w-full dense-field">
             <mat-label>{{ 'INTEGRATION.PAYLOAD_MODE' | translate }}</mat-label>
             <mat-select formControlName="payload_mode">
@@ -176,20 +202,22 @@ import {
           }
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.TOKEN' | translate }}</mat-label>
-            <input matInput formControlName="token" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.USERNAME' | translate }}</mat-label>
-            <input matInput formControlName="username" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.PASSWORD_OR_SECRET' | translate }}</mat-label>
-            <input matInput formControlName="password_or_secret" />
-          </mat-form-field>
-        </div>
+        @if (form.get('transport_type')?.value !== 'kafka_topic') {
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.TOKEN' | translate }}</mat-label>
+              <input matInput formControlName="token" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.USERNAME' | translate }}</mat-label>
+              <input matInput formControlName="username" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.PASSWORD_OR_SECRET' | translate }}</mat-label>
+              <input matInput formControlName="password_or_secret" />
+            </mat-form-field>
+          </div>
+        }
 
         <mat-form-field appearance="outline" class="w-full dense-field">
           <mat-label>{{ 'INTEGRATION.PIPELINES' | translate }}</mat-label>
@@ -210,16 +238,18 @@ import {
           <input matInput formControlName="severities" [placeholder]="'high, critical'" />
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-full dense-field">
-          <mat-label>{{ 'INTEGRATION.CUSTOM_HEADERS' | translate }}</mat-label>
-          <textarea
-            matInput
-            rows="3"
-            formControlName="custom_headers_json"
-            [placeholder]="customHeadersPlaceholder"
-          ></textarea>
-          <mat-hint>{{ 'INTEGRATION.JSON_HINT' | translate }}</mat-hint>
-        </mat-form-field>
+        @if (form.get('transport_type')?.value !== 'kafka_topic') {
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.CUSTOM_HEADERS' | translate }}</mat-label>
+            <textarea
+              matInput
+              rows="3"
+              formControlName="custom_headers_json"
+              [placeholder]="customHeadersPlaceholder"
+            ></textarea>
+            <mat-hint>{{ 'INTEGRATION.JSON_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+        }
 
         @if (form.get('payload_mode')?.value === 'mapped_v1') {
           <div class="space-y-3 rounded-xl border border-border p-4 bg-[var(--bg-elevated)]">
@@ -493,6 +523,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
   readonly computedFieldsPlaceholder =
     '{"generatedAt":{"op":"now_iso"},"eventKey":{"concat":[{"from":"event.type"},{"const":":"},{"from":"event.id"}]}}';
   readonly redactPathsPlaceholder = 'payload.detections';
+  kafkaBrokerEnabled = signal(false);
   mappingTargets = signal<Record<string, string>>({});
   fieldMapGroups = computed(() => {
     const byGroup = new Map<string, IntegrationCanonicalField[]>();
@@ -509,7 +540,9 @@ export class IntegrationRoutingPanelComponent implements OnInit {
 
   form = this.fb.group({
     name: [''],
+    transport_type: ['http_webhook'],
     endpoint_url: [''],
+    partition_key_path: [''],
     auth_type: ['none'],
     payload_mode: ['canonical_v1'],
     token: [''],
@@ -537,6 +570,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     this.systemFeatures.ensureLoaded();
     this.systemFeatures.refresh().subscribe(() => {
       this.dataIntegrationEnabled.set(this.systemFeatures.dataIntegration());
+      this.kafkaBrokerEnabled.set(this.systemFeatures.features().kafka_broker);
       if (this.dataIntegrationEnabled()) {
         this.loadAll();
       }
@@ -598,7 +632,9 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     const pipelineIds = Array.isArray(eventFilter['pipeline_ids']) ? (eventFilter['pipeline_ids'] as string[]) : [];
     this.form.patchValue({
       name: row.name,
+      transport_type: row.transport_type || 'http_webhook',
       endpoint_url: row.endpoint_url,
+      partition_key_path: this.partitionKeyFromConfig(row.transport_config),
       auth_type: row.auth_type,
       payload_mode: row.payload_mode,
       pipeline_ids: pipelineIds,
@@ -625,7 +661,9 @@ export class IntegrationRoutingPanelComponent implements OnInit {
   resetForm(): void {
     this.form.reset({
       name: '',
+      transport_type: 'http_webhook',
       endpoint_url: '',
+      partition_key_path: '',
       auth_type: 'none',
       payload_mode: 'canonical_v1',
       token: '',
@@ -653,7 +691,12 @@ export class IntegrationRoutingPanelComponent implements OnInit {
 
   save(): void {
     const raw = this.form.getRawValue();
-    const authType = raw.auth_type || 'none';
+    const transportType = String(raw.transport_type || 'http_webhook');
+    if (transportType === 'kafka_topic' && !this.kafkaBrokerEnabled()) {
+      this.toastr.warning(this.translate.instant('INTEGRATION.KAFKA_TRANSPORT_HINT'));
+      return;
+    }
+    const authType = transportType === 'kafka_topic' ? 'none' : raw.auth_type || 'none';
     const eventTypes = String(raw.event_types || '')
       .split(/[,;\s]+/)
       .map((v) => v.trim())
@@ -675,10 +718,12 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     }
 
     let customHeaders: Record<string, unknown> | null = null;
-    try {
-      customHeaders = this.parseJsonObject(raw.custom_headers_json, 'INTEGRATION.INVALID_CUSTOM_HEADERS');
-    } catch {
-      return;
+    if (transportType !== 'kafka_topic') {
+      try {
+        customHeaders = this.parseJsonObject(raw.custom_headers_json, 'INTEGRATION.INVALID_CUSTOM_HEADERS');
+      } catch {
+        return;
+      }
     }
 
     const payloadMode = String(raw.payload_mode || 'canonical_v1');
@@ -707,6 +752,8 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       batch_enabled: !!raw.batch_enabled,
       batch_max_events: Math.min(100, Math.max(1, Number(raw.batch_max_events) || 10)),
       batch_flush_seconds: Math.min(300, Math.max(1, Number(raw.batch_flush_seconds) || 5)),
+      transport_type: transportType,
+      transport_config: this.buildTransportConfig(raw),
     };
 
     if (!payload.name || !payload.endpoint_url) {
@@ -950,6 +997,22 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     if (!text) return null;
     const value = Math.min(1000, Math.max(1, Number(text)));
     return Number.isFinite(value) ? value : null;
+  }
+
+  private partitionKeyFromConfig(config: Record<string, unknown> | null | undefined): string {
+    const path = config?.['partition_key_path'];
+    return typeof path === 'string' ? path : '';
+  }
+
+  private buildTransportConfig(raw: {
+    transport_type?: string | null;
+    partition_key_path?: string | null;
+  }): Record<string, unknown> | null {
+    if (String(raw.transport_type || 'http_webhook') !== 'kafka_topic') {
+      return null;
+    }
+    const path = String(raw.partition_key_path || '').trim();
+    return path ? { partition_key_path: path } : null;
   }
 
   private stringifyJson(value: Record<string, unknown> | null | undefined): string {

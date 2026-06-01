@@ -1,9 +1,7 @@
 """Enterprise governance endpoints — saved views, exports, worker fleet, SSO."""
 
-import time
 from uuid import UUID, uuid4
 
-import httpx
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 
@@ -53,7 +51,6 @@ from app.services import (
 )
 from app.services.redis_service import RedisService
 from app.tasks.export_worker import EXPORT_WORKER_ENABLED
-from app.utils.integration_url_guard import validate_integration_endpoint_url_at_send
 
 router = APIRouter(prefix="/enterprise", tags=["Enterprise"])
 
@@ -441,6 +438,20 @@ async def list_integrations(
     )
 
 
+@router.get("/integrations/{integration_id}", response_model=IntegrationEndpointResponse)
+async def get_integration(
+    integration_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(
+        require_permission("integrations:read", "settings:read")
+    ),
+    company_id: UUID | None = Query(default=None),
+):
+    _assert_data_integration_enabled()
+    cid = _tenant_id(current_user, company_id)
+    return await integration_service.get_endpoint(db, cid, integration_id)
+
+
 @router.post("/integrations", response_model=IntegrationEndpointResponse, status_code=201)
 async def create_integration(
     data: IntegrationEndpointCreate,
@@ -473,6 +484,8 @@ async def create_integration(
             batch_enabled=data.batch_enabled,
             batch_max_events=data.batch_max_events,
             batch_flush_seconds=data.batch_flush_seconds,
+            transport_type=data.transport_type,
+            transport_config=data.transport_config,
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
@@ -515,6 +528,8 @@ async def update_integration(
             batch_enabled=data.batch_enabled,
             batch_max_events=data.batch_max_events,
             batch_flush_seconds=data.batch_flush_seconds,
+            transport_type=data.transport_type,
+            transport_config=data.transport_config,
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
@@ -616,37 +631,20 @@ async def send_test_integration_payload(
     body = __import__("json").dumps(
         outbound_payload, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
-    headers = {
-        "Content-Type": "application/json",
-        "X-IVAP-Idempotency-Key": str(event.dedup_key or event.id),
-    }
-    if isinstance(endpoint.custom_headers, dict):
-        for key, value in endpoint.custom_headers.items():
-            headers[str(key)] = str(value)
-    headers.update(integration_service.build_auth_headers(endpoint, body))
-    t0 = time.perf_counter()
-    try:
-        validate_integration_endpoint_url_at_send(endpoint.endpoint_url)
-        async with httpx.AsyncClient(timeout=max(1, int(endpoint.timeout_seconds or 10))) as client:
-            response = await client.post(endpoint.endpoint_url, content=body, headers=headers)
-        latency = (time.perf_counter() - t0) * 1000.0
-        ok = response.status_code < 300
-        return IntegrationSendTestResponse(
-            success=ok,
-            status_code=response.status_code,
-            latency_ms=round(latency, 2),
-            detail=None if ok else (response.text or "")[:2000],
-            event_id=event.id,
-        )
-    except Exception as exc:
-        latency = (time.perf_counter() - t0) * 1000.0
-        return IntegrationSendTestResponse(
-            success=False,
-            status_code=None,
-            latency_ms=round(latency, 2),
-            detail=str(exc)[:2000],
-            event_id=event.id,
-        )
+    idem = integration_service.build_idempotency_key(event, endpoint.id)
+    ok, status_code, body_snippet, error_detail, latency = await integration_service.send_outbound_delivery(
+        endpoint,
+        body=body,
+        payload=outbound_payload,
+        idempotency_key=idem,
+    )
+    return IntegrationSendTestResponse(
+        success=ok,
+        status_code=status_code,
+        latency_ms=round(latency, 2),
+        detail=None if ok else (error_detail or body_snippet or "Delivery failed"),
+        event_id=event.id,
+    )
 
 
 @router.post(
@@ -668,7 +666,7 @@ async def retry_integration_delivery(
     row = await integration_service.retry_delivery(db, delivery)
     await db.commit()
     await db.refresh(row)
-    await RedisService(redis).enqueue_integration_delivery(str(row.id))
+    await integration_service.enqueue_delivery(db, redis, row)
     return row
 
 
@@ -697,18 +695,16 @@ async def retry_integration_deliveries_bulk(
         limit=limit,
     )
     retried = 0
-    retried_ids: list[UUID] = []
+    retried_rows = []
     for row in rows:
         if str(row.status or "").strip().lower() not in {"failed", "dead_letter"}:
             continue
         await integration_service.retry_delivery(db, row)
         retried += 1
-        retried_ids.append(row.id)
+        retried_rows.append(row)
     await db.commit()
-    if retried:
-        redis_service = RedisService(redis)
-        for rid in retried_ids:
-            await redis_service.enqueue_integration_delivery(str(rid))
+    for row in retried_rows:
+        await integration_service.enqueue_delivery(db, redis, row)
     return IntegrationBulkRetryResponse(
         retried_count=retried,
         considered_count=len(rows),

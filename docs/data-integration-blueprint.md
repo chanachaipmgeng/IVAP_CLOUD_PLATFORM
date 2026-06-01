@@ -305,11 +305,16 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
    - เพิ่ม retry/backoff + dead-letter
 3. **Phase 3: Mapping engine + contract versioning**
    - mapping JSON + preview + schema version
-4. **Phase 4: Advanced transforms / batching / additional transports** (implemented)
+4. **Phase 4: Advanced transforms / batching** (implemented)
    - batch sends via Redis buffer + `batch_enabled` / `batch_max_events` / `batch_flush_seconds`
    - computed fields + redact paths in `mapping_profile`
    - `batch_array_v1` payload mode (single-event array envelope)
    - `contract_version` on outbound batch envelope
+5. **Phase 5: Additional transports** (implemented)
+   - pluggable transport registry (`integration_transports.py`)
+   - `http_webhook` (default) + `kafka_topic` (requires `ENABLE_KAFKA_BROKER=1`)
+   - per-endpoint idempotency key `{dedup_key|event_id}:{endpoint_id}`
+   - HMAC signing includes `X-IVAP-Nonce`
 
 ## 12) Implementation Notes (Ties to Existing Code)
 
@@ -332,14 +337,15 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
 
 ## 13) Deliverables Checklist
 
-- [x] DB schema + Alembic migrations
-- [x] Canonical event builder + sanitization
-- [x] Mapping engine (v1) + preview API
-- [x] Outbound dispatcher (async) + retry/dead-letter
-- [x] Integration delivery audit endpoint
-- [x] Settings UI for integration routing (pipeline-based)
+- [x] DB schema + Alembic migrations (031–035)
+- [x] Canonical event builder + sanitization + `PUBLIC_BASE_URL` media links
+- [x] Mapping engine (v1) + visual field mapper + preview/test-send API
+- [x] Outbound dispatcher (async) + retry/dead-letter + delivery audit
+- [x] Settings UI for integration routing (pipeline/event filters, batch, transports)
 - [x] Delivery logs UI + per-row retry + filtered bulk retry
-- [x] Feature flag wired into system_features + compose api+worker
+- [x] Feature flag wired into system_features + compose (`ENABLE_DATA_INTEGRATION`)
+- [x] Phase 4: computed fields, redact paths, batch envelope, contract version
+- [x] Phase 5: transport registry (`http_webhook`, `kafka_topic`), idempotency per endpoint
 
 ## 14) Current implementation notes (Jun 2026)
 
@@ -348,6 +354,7 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
   - Panel: `frontend/src/app/features/settings/integration-routing-panel.component.ts`
   - Capabilities: destination CRUD, pipeline/event filters, preview/test send, delivery logs, retry UX
 - Backend:
+  - `GET /enterprise/integrations/{id}` — single endpoint detail
   - Retry endpoints:
     - `POST /enterprise/integrations/deliveries/{delivery_id}/retry`
     - `POST /enterprise/integrations/deliveries/retry-bulk`
@@ -367,4 +374,8 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
   - `integration_mapper.py` — redact_paths, computed_fields, batch envelope
   - batch delivery worker flush (`ai_vision:integration_batch:*` Redis keys)
   - Settings: contract version, batch toggle, computed fields, redact paths, `batch_array_v1` mode
+- Phase 5:
+  - `integration_transports.py` — HTTP webhook + Kafka topic publishers
+  - DB `transport_type` / `transport_config` (migration 035)
+  - Settings transport selector + optional Kafka partition key path
 
