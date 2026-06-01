@@ -10,7 +10,7 @@ import { TranslateModule } from '@ngx-translate/core';
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatIconModule, MatDialogModule, TranslateModule],
   template: `
-    <div class="relative overflow-hidden glass-panel-strong page-panel" style="min-height: 480px;">
+    <div class="relative overflow-hidden ivap-panel" style="min-height: 480px;">
       <!-- Abstract Background -->
       <div class="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
       <div class="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>

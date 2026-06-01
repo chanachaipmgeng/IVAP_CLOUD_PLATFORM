@@ -228,7 +228,7 @@
 
     <!-- Alarms + cameras -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-      <div class="page-panel glass-panel-strong cyber-border-hover rounded-xl p-5 flex flex-col min-h-[200px]">
+      <div class="ivap-panel rounded-xl p-5 flex flex-col min-h-[200px]">
         <div class="flex items-start justify-between gap-3 mb-4">
           <div class="min-w-0">
             <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.ALARM_WALL_TITLE' | translate }}</h2>
@@ -302,7 +302,7 @@
         }
       </div>
 
-      <div class="page-panel glass-panel-strong cyber-border-hover rounded-xl p-5 flex flex-col min-h-[200px]">
+      <div class="ivap-panel rounded-xl p-5 flex flex-col min-h-[200px]">
         <div class="mb-4">
           <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CAMERA_STATUS_TITLE' | translate }}</h2>
           <p class="text-xs m-0 mt-1 leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.CAMERA_STATUS_SUB' | translate }}</p>
@@ -336,7 +336,7 @@
 
     <!-- Charts -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="page-panel glass-panel-strong cyber-border-hover rounded-xl p-5">
+      <div class="ivap-panel rounded-xl p-5">
         <div class="flex items-start justify-between gap-3 mb-4">
           <div class="min-w-0">
             <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_EVENTS_TITLE' | translate }}</h2>
@@ -350,7 +350,7 @@
         <div echarts [options]="eventChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
       </div>
 
-      <div class="page-panel glass-panel-strong neon-border--purple rounded-xl p-5">
+      <div class="ivap-panel neon-border--purple rounded-xl p-5">
         <div class="flex items-start justify-between gap-3 mb-4">
           <div class="min-w-0">
             <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_TYPES_TITLE' | translate }}</h2>
@@ -366,7 +366,7 @@
     </div>
 
     <div class="max-w-3xl mx-auto w-full">
-      <div class="page-panel glass-panel-strong neon-border rounded-xl p-5">
+      <div class="ivap-panel neon-border rounded-xl p-5">
         <div class="flex items-start justify-between gap-3 mb-4">
           <div class="min-w-0">
             <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_STATUS_TITLE' | translate }}</h2>

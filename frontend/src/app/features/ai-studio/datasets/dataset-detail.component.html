@@ -130,7 +130,7 @@
 
     @if (stats(); as s) {
       <!-- Label progress -->
-      <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4">
+      <div class="rounded-xl ivap-panel p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <span class="text-sm font-medium" style="color: var(--text-primary);">
             {{ 'AI_STUDIO.LABEL_PROGRESS' | translate }}
@@ -144,7 +144,7 @@
 
       <!-- Analytics row -->
       <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4 xl:col-span-1 space-y-3">
+        <div class="rounded-xl ivap-panel p-4 xl:col-span-1 space-y-3">
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
             {{ 'AI_STUDIO.DATASET_DETAIL_SPLIT' | translate }}
           </h2>
@@ -171,7 +171,7 @@
           </div>
         </div>
 
-        <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4 xl:col-span-2">
+        <div class="rounded-xl ivap-panel p-4 xl:col-span-2">
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
             {{ 'AI_STUDIO.CLASS_DISTRIBUTION' | translate }}
           </h2>
@@ -204,7 +204,7 @@
     <!-- Versions + training sidebar row -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       @if (versions().length > 0) {
-        <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4">
+        <div class="rounded-xl ivap-panel p-4">
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
             {{ 'AI_STUDIO.DATASET_DETAIL_VERSIONS' | translate }} ({{ versions().length }})
           </h2>
@@ -224,7 +224,7 @@
         </div>
       }
 
-      <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4">
+      <div class="rounded-xl ivap-panel p-4">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
             {{ 'AI_STUDIO.DATASET_DETAIL_RECENT_JOBS' | translate }}
@@ -256,7 +256,7 @@
 
     <!-- Auto-label -->
     @if (stats(); as s) {
-      <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4 space-y-4">
+      <div class="rounded-xl ivap-panel p-4 space-y-4">
         <div>
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
             <mat-icon class="!text-lg" style="color: var(--accent-purple);">auto_awesome</mat-icon>
@@ -312,7 +312,7 @@
 
     <!-- Gallery -->
     <div
-      class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4 file-drop-zone"
+      class="rounded-xl ivap-panel p-4 file-drop-zone"
       appFileDropZone
       accept="image/*,.zip,application/zip"
       [multiple]="true"

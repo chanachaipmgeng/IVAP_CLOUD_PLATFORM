@@ -509,6 +509,13 @@ html body {
   }
 }
 
+// Standard app page section shell (see page-glass.scss for nesting / KPI tiers)
+.ivap-panel {
+  @extend .glass-panel-strong;
+  @extend .cyber-border-hover;
+  @extend .page-panel;
+}
+
 .bg-surface-muted { background: var(--surface-muted); }
 .bg-surface-inset { background: var(--surface-inset); }
 .bg-stream-badge { background: var(--stream-badge-bg); }

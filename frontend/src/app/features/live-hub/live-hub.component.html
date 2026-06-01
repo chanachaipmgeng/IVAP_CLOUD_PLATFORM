@@ -8,7 +8,7 @@
     <a
       routerLink="/app/video-wall"
       queryParamsHandling="merge"
-      class="block rounded-xl p-6 glass-panel-strong cyber-border-hover page-panel transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
+      class="block rounded-xl p-6 ivap-panel transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
     >
       <div class="flex items-start gap-4">
         <div
@@ -31,7 +31,7 @@
     <a
       routerLink="/app/pipelines"
       queryParamsHandling="merge"
-      class="block rounded-xl p-6 glass-panel-strong cyber-border-hover page-panel transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
+      class="block rounded-xl p-6 ivap-panel transition-all duration-200 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
     >
       <div class="flex items-start gap-4">
         <div
@@ -53,7 +53,7 @@
   </div>
 
   @if (loadError()) {
-    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel text-sm" style="color: var(--accent-red); background: rgba(239,68,68,0.08);">
+    <div class="rounded-xl p-4 ivap-panel text-sm" style="color: var(--accent-red); background: rgba(239,68,68,0.08);">
       {{ loadError() }}
     </div>
   }
@@ -65,7 +65,7 @@
   } @else {
     <div class="grid gap-6 xl:grid-cols-2 xl:items-start">
       <!-- Pipelines by camera -->
-      <section class="rounded-2xl glass-panel-strong cyber-border-hover page-panel p-4 sm:p-5">
+      <section class="rounded-2xl ivap-panel p-4 sm:p-5">
         <h2 class="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!text-lg" style="color: var(--accent-cyan);">videocam</mat-icon>
           {{ 'LIVE_HUB.PIPELINES_BY_CAMERA' | translate }}
@@ -111,7 +111,7 @@
       </section>
 
       <!-- Live events -->
-      <section class="rounded-2xl glass-panel-strong cyber-border-hover page-panel p-4 sm:p-5 flex flex-col min-h-0">
+      <section class="rounded-2xl ivap-panel p-4 sm:p-5 flex flex-col min-h-0">
         <h2 class="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2 shrink-0" style="color: var(--text-secondary);">
           <mat-icon class="!text-lg" style="color: var(--accent-orange);">notifications_active</mat-icon>
           {{ 'LIVE_HUB.EVENTS_FEED' | translate }}
@@ -154,7 +154,7 @@
     </div>
 
     <!-- Quick video wall 2×2: after overview (pipelines + events), before map -->
-    <section class="rounded-2xl glass-panel-strong cyber-border-hover page-panel p-4 sm:p-5">
+    <section class="rounded-2xl ivap-panel p-4 sm:p-5">
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
         <div>
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
@@ -205,7 +205,7 @@
     </section>
 
     <!-- Map -->
-    <section class="rounded-2xl glass-panel-strong cyber-border-hover page-panel p-4 sm:p-5">
+    <section class="rounded-2xl ivap-panel p-4 sm:p-5">
       <h2 class="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!text-lg" style="color: var(--accent-green);">map</mat-icon>
         {{ 'LIVE_HUB.MAP_TITLE' | translate }}
@@ -224,8 +224,8 @@
         @if (selectedLocation(); as loc) {
           @if (planUrl(loc)) {
             <div
-              class="relative rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel mx-auto"
-              style="max-width: 960px; aspect-ratio: 16/10; background: #111;"
+              class="relative rounded-xl overflow-hidden ivap-panel ivap-media-stage mx-auto"
+              style="max-width: 960px; aspect-ratio: 16/10;"
             >
               <img [src]="planUrl(loc)" alt="" class="absolute inset-0 w-full h-full object-contain" />
               @for (cam of mapCameras(); track cam.id) {

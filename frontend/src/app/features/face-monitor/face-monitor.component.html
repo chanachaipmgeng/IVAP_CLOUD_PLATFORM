@@ -41,7 +41,7 @@
   </div>
 
   @if (!facePipelines().length) {
-    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-6 text-sm" style="color: var(--text-muted);">
+    <div class="rounded-xl ivap-panel p-6 text-sm" style="color: var(--text-muted);">
       <mat-icon class="!align-middle mr-2">info</mat-icon>
       {{ 'FACE_MONITOR.NO_FACE_PIPELINES' | translate }}
     </div>
@@ -58,15 +58,15 @@
   }
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 ivap-panel">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'FACE_MONITOR.TOTAL_FACES' | translate }}</p>
       <p class="text-2xl font-bold font-mono" style="color: var(--accent-cyan);">{{ faceEvents().length }}</p>
     </div>
-    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 ivap-panel">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'FACE_MONITOR.KNOWN_PERSONS' | translate }}</p>
       <p class="text-2xl font-bold font-mono" style="color: var(--accent-green);">{{ totalKnown() }}</p>
     </div>
-    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 ivap-panel">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'FACE_MONITOR.UNKNOWN_PERSONS' | translate }}</p>
       <p class="text-2xl font-bold font-mono" style="color: var(--accent-red);">{{ totalUnknown() }}</p>
     </div>
@@ -143,7 +143,7 @@
           </div>
         </app-media-player>
       } @else {
-        <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel">
+        <div class="rounded-xl overflow-hidden ivap-panel">
           <div class="aspect-video bg-stream-stage flex items-center justify-center relative">
             <div class="text-center" style="color: var(--text-muted);">
               <span class="icon-tile icon-tile--4xl block mx-auto mb-2"><mat-icon>videocam_off</mat-icon></span>
@@ -156,7 +156,7 @@
 
     <!-- Event Log -->
     <div class="lg:col-span-1">
-      <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel h-full flex flex-col">
+      <div class="rounded-xl ivap-panel h-full flex flex-col">
         <div class="px-4 py-3 border-b cyber-border flex items-center justify-between">
           <h3 class="text-sm font-semibold" style="color: var(--text-primary);">
             <mat-icon class="!text-base align-middle mr-1" style="color: var(--accent-cyan);">history</mat-icon>

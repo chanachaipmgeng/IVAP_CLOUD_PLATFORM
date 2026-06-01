@@ -92,7 +92,7 @@
   @if (loading()) {
     <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" />
   } @else if (datasets().length === 0) {
-    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
+    <div class="rounded-xl ivap-panel px-6">
       <app-empty-state
         icon="folder_open"
         [title]="'AI_STUDIO.EMPTY_TITLE' | translate"
@@ -166,7 +166,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         @for (row of filteredDatasets(); track row.id) {
           <article
-            class="dataset-card rounded-xl border p-4 flex flex-col gap-3 glass-panel-strong cyber-border-hover page-panel"
+            class="dataset-card rounded-xl border p-4 flex flex-col gap-3 ivap-panel"
             [class.is-training]="(row.active_training_jobs_count ?? 0) > 0"
             [class.drop-active]="dropHighlightId() === row.id"
             [class.is-uploading]="uploadingDatasetId() === row.id"
@@ -279,7 +279,7 @@
         }
       </div>
     } @else {
-      <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover overflow-x-auto">
+      <div class="rounded-xl overflow-hidden ivap-panel overflow-x-auto">
         <table mat-table [dataSource]="filteredDatasets()" class="w-full min-w-[880px]">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>

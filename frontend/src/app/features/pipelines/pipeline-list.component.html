@@ -86,7 +86,7 @@
   <!-- Camera filter (from /app/cameras) -->
   @if (cameraFilterId()) {
     <div
-      class="flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 glass-panel-strong cyber-border-hover page-panel"
+      class="flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 ivap-panel"
     >
       <mat-icon class="!text-lg text-cyan shrink-0" aria-hidden="true">videocam</mat-icon>
       <div class="min-w-0 flex-1">
@@ -325,10 +325,10 @@
     @if (viewMode() === 'grid') {
       <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" />
     } @else {
-      <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 rounded-xl glass-panel-strong cyber-border-hover page-panel p-4" />
+      <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 rounded-xl ivap-panel p-4" />
     }
   } @else if (showNoMatchEmpty()) {
-    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
+    <div class="rounded-xl ivap-panel px-6">
       <app-empty-state
         icon="search_off"
         [title]="'PIPELINES.NO_MATCH_TITLE' | translate"
@@ -340,7 +340,7 @@
       </app-empty-state>
     </div>
   } @else if (pipelines().length === 0 && cameraFilterId() && !searchQuery() && statusFilter() === 'all') {
-    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel flex flex-col items-center justify-center text-center px-6 py-16 bg-surface">
+    <div class="rounded-xl ivap-panel flex flex-col items-center justify-center text-center px-6 py-16">
       <span class="icon-tile icon-tile--4xl block mx-auto mb-3 text-muted"><mat-icon>account_tree</mat-icon></span>
       <h2 class="text-lg font-semibold m-0 mb-2 text-primary">{{ 'PIPELINES.EMPTY_FOR_CAMERA_TITLE' | translate }}</h2>
       <p class="text-sm m-0 mb-6 max-w-md text-muted">{{ 'PIPELINES.EMPTY_FOR_CAMERA_DESC' | translate }}</p>
@@ -351,7 +351,7 @@
     </div>
   } @else if (pipelines().length === 0 && !searchQuery() && statusFilter() === 'all' && !cameraFilterId()) {
     <div
-      class="rounded-xl glass-panel-strong cyber-border-hover page-panel flex flex-col items-center justify-center text-center px-6 py-16 bg-surface"
+      class="rounded-xl ivap-panel flex flex-col items-center justify-center text-center px-6 py-16"
     >
       <div
         class="icon-tile icon-tile--2xl w-16 h-16 rounded-2xl mb-4 bg-cyan-500/10"
@@ -376,7 +376,7 @@
     @if (viewMode() === 'grid') {
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (row of pipelines(); track row.id) {
-          <div class="rounded-xl p-5 glass-panel-strong cyber-border-hover page-panel flex flex-col relative">
+          <div class="rounded-xl p-5 ivap-panel flex flex-col relative">
             <mat-checkbox
               class="absolute top-3 right-3 z-10"
               [checked]="isRowSelected(row.id)"
@@ -502,7 +502,7 @@
       </div>
     } @else {
     <div
-      class="rounded-xl overflow-auto max-h-[min(55vh,720px)] sm:max-h-[min(70vh,720px)] glass-panel-strong cyber-border-hover page-panel -mx-1 sm:mx-0"
+      class="rounded-xl overflow-auto max-h-[min(55vh,720px)] sm:max-h-[min(70vh,720px)] ivap-panel -mx-1 sm:mx-0"
     >
       <table mat-table matSort [dataSource]="pipelines()" class="w-full min-w-[720px]"
              (matSortChange)="onSortChange($event)"

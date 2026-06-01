@@ -37,14 +37,14 @@ import { WorkerNodeResponse } from '../../../core/models';
         </div>
       } @else {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="rounded-xl p-5 glass-panel-strong cyber-border-hover page-panel">
+          <div class="rounded-xl p-5 ivap-panel">
             <p class="text-xs uppercase tracking-wider mb-1 text-muted">{{ 'OBSERVABILITY.TASK_QUEUE' | translate }}</p>
             <p class="text-3xl font-mono font-bold" style="color: var(--accent-cyan);">
               {{ data()?.task_queue_length ?? '—' }}
             </p>
             <p class="text-[10px] font-mono mt-2 truncate text-muted">{{ data()?.task_queue_key }}</p>
           </div>
-          <div class="rounded-xl p-5 glass-panel-strong cyber-border-hover page-panel">
+          <div class="rounded-xl p-5 ivap-panel">
             <p class="text-xs uppercase tracking-wider mb-1 text-muted">{{ 'OBSERVABILITY.WORKERS' | translate }}</p>
             <p class="text-3xl font-mono font-bold" style="color: var(--accent-green);">
               {{ data()?.worker_count ?? '—' }}
@@ -55,7 +55,7 @@ import { WorkerNodeResponse } from '../../../core/models';
         <app-worker-model-reload-panel />
 
         @if ((data()?.worker_heartbeats?.length ?? 0) > 0) {
-          <div class="rounded-xl overflow-x-auto glass-panel-strong cyber-border-hover">
+          <div class="rounded-xl overflow-x-auto ivap-panel">
             <table mat-table [dataSource]="data()!.worker_heartbeats" class="w-full min-w-[500px]">
               <ng-container matColumnDef="key">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'OBSERVABILITY.COL_KEY' | translate }}</th>
@@ -72,7 +72,7 @@ import { WorkerNodeResponse } from '../../../core/models';
         }
 
         @if (workerNodes().length) {
-          <div class="rounded-xl overflow-x-auto glass-panel-strong cyber-border-hover">
+          <div class="rounded-xl overflow-x-auto ivap-panel">
             <p class="text-xs uppercase tracking-wider px-4 pt-4 m-0 text-muted">{{ 'ENTERPRISE.WORKER_NODES_TITLE' | translate }}</p>
             <table mat-table [dataSource]="workerNodes()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="worker_id">

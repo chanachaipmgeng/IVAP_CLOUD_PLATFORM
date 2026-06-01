@@ -42,7 +42,7 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (svc of services(); track svc.key) {
-          <div class="rounded-xl p-5 glass-panel-strong cyber-border-hover page-panel">
+          <div class="rounded-xl p-5 ivap-panel">
             <div class="flex items-center gap-3 mb-3">
               <div
                 class="icon-tile icon-tile--md w-10 h-10 rounded-lg"

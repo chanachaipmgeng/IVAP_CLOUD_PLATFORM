@@ -26,7 +26,7 @@ import { EnterpriseFeaturesService, NotificationDelivery } from '../../core/serv
         <p class="text-sm text-secondary m-0">{{ 'NOTIFICATION_LOGS.SUBTITLE' | translate }}</p>
       </div>
 
-      <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel">
+      <div class="rounded-xl overflow-hidden ivap-panel">
         @if (loadingInitial()) {
           <mat-progress-bar mode="indeterminate" />
         }

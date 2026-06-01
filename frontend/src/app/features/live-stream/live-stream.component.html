@@ -81,7 +81,7 @@
   @if (pipeline(); as p) {
     @if (p.status !== 'running') {
       <div
-        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 glass-panel-strong cyber-border-hover page-panel"
+        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 ivap-panel"
         style="background: rgba(234, 179, 8, 0.08); border-color: rgba(234, 179, 8, 0.35);"
       >
         <mat-icon style="color: #fbbf24;">warning</mat-icon>
@@ -96,7 +96,7 @@
     }
     @if (siblingRunningPipelines().length > 0) {
       <div
-        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 glass-panel-strong cyber-border-hover page-panel"
+        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 ivap-panel"
         style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.35);"
       >
         <mat-icon style="color: #f87171;">warning</mat-icon>
@@ -132,7 +132,7 @@
       !videoContainer.overlayMetaActive()
     ) {
       <div
-        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 glass-panel-strong cyber-border-hover page-panel"
+        class="rounded-xl px-4 py-3 flex flex-wrap items-center gap-3 ivap-panel"
         style="background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.35);"
       >
         <mat-icon style="color: #fbbf24;">info</mat-icon>
@@ -208,15 +208,15 @@
 
   <!-- Stats row -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 ivap-panel">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.DETECTIONS' | translate }}</p>
       <p class="text-2xl font-bold font-mono" style="color: var(--accent-cyan);">{{ totalDetections() }}</p>
     </div>
-    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 ivap-panel">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.STREAM_MODE' | translate }}</p>
       <p class="text-sm font-medium" style="color: var(--text-secondary);">{{ streamMode() | uppercase }}</p>
     </div>
-    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 ivap-panel">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.PIPELINE_STATUS' | translate }}</p>
       @if (pipeline(); as pl) {
         <p class="text-sm font-medium" [style.color]="pl.status === 'running' ? 'var(--accent-green)' : 'var(--accent-red)'">
@@ -226,7 +226,7 @@
         <p class="text-sm font-medium" style="color: var(--text-muted);">—</p>
       }
     </div>
-    <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel lg:col-span-1">
+    <div class="rounded-xl p-4 ivap-panel lg:col-span-1">
       <p class="text-[10px] uppercase tracking-wider mb-1" style="color: var(--text-muted);">{{ 'LIVE_VIEW.LATEST_ALERTS' | translate }}</p>
       @if (detectionEvents().length === 0) {
         <p class="text-xs" style="color: var(--text-muted);">{{ 'LIVE_VIEW.NO_ALERTS' | translate }}</p>

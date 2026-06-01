@@ -69,7 +69,7 @@ import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
           </div>
         }
         @if (tenantRoles().length) {
-          <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel overflow-x-auto">
+          <div class="rounded-xl ivap-panel overflow-x-auto">
             <table mat-table [dataSource]="tenantRoles()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="code">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_ROLE_CODE' | translate }}</th>
@@ -139,7 +139,7 @@ import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
           <mat-progress-bar mode="indeterminate" />
         }
         @if (exportJobs().length) {
-          <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel overflow-x-auto">
+          <div class="rounded-xl ivap-panel overflow-x-auto">
             <table mat-table [dataSource]="exportJobs()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="export_type">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.EXPORT_TYPE' | translate }}</th>
@@ -215,7 +215,7 @@ import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
           </div>
         </form>
         @if (ssoProviders().length) {
-          <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel overflow-x-auto">
+          <div class="rounded-xl ivap-panel overflow-x-auto">
             <table mat-table [dataSource]="ssoProviders()" class="w-full min-w-[480px]">
               <ng-container matColumnDef="name">
                 <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'COMMON.NAME' | translate }}</th>

@@ -49,7 +49,7 @@ import { BrowserIngestCoordinatorService } from '../../core/services/browser-ing
       </div>
     } @else {
       <div
-        class="rounded-xl glass-panel-strong cyber-border-hover page-panel space-y-3"
+        class="rounded-xl ivap-panel space-y-3"
         [class]="compact() ? 'p-3' : 'p-4'"
         style="border-color: rgba(6, 182, 212, 0.35);"
       >
