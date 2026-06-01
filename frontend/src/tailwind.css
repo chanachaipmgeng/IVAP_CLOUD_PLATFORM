@@ -19,6 +19,7 @@
   --color-orange: var(--accent-orange);
   --color-red: var(--accent-red);
   --color-blue: var(--accent-blue);
+  --color-magenta: var(--accent-magenta);
 
   /* Typography bridge */
   --font-display: var(--font-display);
@@ -140,37 +141,66 @@
 
   .card-cyber {
     @apply rounded-2xl p-5;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-card);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card-cyber {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
   }
 
   .card-cyber-interactive {
     @apply rounded-2xl p-5 cursor-pointer;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-card);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
   }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card-cyber-interactive {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+  }
+
   .card-cyber-interactive:hover {
     border-color: var(--accent-cyan);
-    box-shadow: var(--glow-cyan);
+    box-shadow: var(--glow-cyan), var(--shadow-card), var(--glass-highlight);
   }
 
   .card-cyber-flat {
     @apply rounded-2xl p-5;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
     transition: border-color 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card-cyber-flat {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
   }
 
   .card-cyber-glow {
     @apply rounded-2xl p-5;
-    background: var(--bg-card);
-    border: 1px solid rgba(6, 182, 212, 0.3);
-    box-shadow: var(--glow-cyan);
+    background: var(--glass-bg);
+    border: 1px solid var(--neon-border-cyan);
+    box-shadow: var(--glow-cyan), var(--glass-highlight);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card-cyber-glow {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
   }
 
   .card-cyber-sm {
@@ -225,10 +255,17 @@
   /* Section panels within a page */
   .section-panel {
     @apply rounded-2xl p-5 mb-6;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-card);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .section-panel {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
   }
 
   .section-panel-header {

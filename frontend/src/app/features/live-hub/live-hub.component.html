@@ -67,7 +67,7 @@
   } @else {
     <div class="grid gap-6 xl:grid-cols-2 xl:items-start">
       <!-- Pipelines by camera -->
-      <section class="rounded-2xl cyber-border p-4 sm:p-5" style="background: var(--bg-card);">
+      <section class="rounded-2xl glass-panel-strong cyber-border-hover page-panel p-4 sm:p-5">
         <h2 class="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!text-lg" style="color: var(--accent-cyan);">videocam</mat-icon>
           {{ 'LIVE_HUB.PIPELINES_BY_CAMERA' | translate }}
@@ -113,7 +113,7 @@
       </section>
 
       <!-- Live events -->
-      <section class="rounded-2xl cyber-border p-4 sm:p-5 flex flex-col min-h-0" style="background: var(--bg-card);">
+      <section class="rounded-2xl glass-panel-strong cyber-border-hover page-panel p-4 sm:p-5 flex flex-col min-h-0">
         <h2 class="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2 shrink-0" style="color: var(--text-secondary);">
           <mat-icon class="!text-lg" style="color: var(--accent-orange);">notifications_active</mat-icon>
           {{ 'LIVE_HUB.EVENTS_FEED' | translate }}
@@ -156,7 +156,7 @@
     </div>
 
     <!-- Quick video wall 2×2: after overview (pipelines + events), before map -->
-    <section class="rounded-2xl cyber-border p-4 sm:p-5" style="background: var(--bg-card);">
+    <section class="rounded-2xl glass-panel-strong cyber-border-hover page-panel p-4 sm:p-5">
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
         <div>
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
@@ -207,7 +207,7 @@
     </section>
 
     <!-- Map -->
-    <section class="rounded-2xl cyber-border p-4 sm:p-5" style="background: var(--bg-card);">
+    <section class="rounded-2xl glass-panel-strong cyber-border-hover page-panel p-4 sm:p-5">
       <h2 class="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!text-lg" style="color: var(--accent-green);">map</mat-icon>
         {{ 'LIVE_HUB.MAP_TITLE' | translate }}

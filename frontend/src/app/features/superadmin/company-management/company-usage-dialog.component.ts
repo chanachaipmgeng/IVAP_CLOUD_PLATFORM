@@ -23,7 +23,7 @@ import { CompanyUsageStats } from '../../../core/models';
         </div>
       } @else if (stats()) {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 py-2">
-          <div class="rounded-lg p-4 cyber-border" style="background: var(--bg-card);">
+          <div class="rounded-lg p-4 glass-panel-strong cyber-border-hover page-panel">
             <p class="text-[10px] font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
               {{ 'SUPERADMIN.USAGE_CAMERAS' | translate }}
             </p>
@@ -31,7 +31,7 @@ import { CompanyUsageStats } from '../../../core/models';
               {{ stats()!.camera_count | number }}
             </p>
           </div>
-          <div class="rounded-lg p-4 cyber-border" style="background: var(--bg-card);">
+          <div class="rounded-lg p-4 glass-panel-strong cyber-border-hover page-panel">
             <p class="text-[10px] font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
               {{ 'SUPERADMIN.USAGE_PIPELINES' | translate }}
             </p>
@@ -39,7 +39,7 @@ import { CompanyUsageStats } from '../../../core/models';
               {{ stats()!.pipeline_count | number }}
             </p>
           </div>
-          <div class="rounded-lg p-4 cyber-border sm:col-span-1" style="background: var(--bg-card);">
+          <div class="rounded-lg p-4 glass-panel-strong cyber-border-hover sm:col-span-1">
             <p class="text-[10px] font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
               {{ 'SUPERADMIN.USAGE_EVENTS_30D' | translate }}
             </p>

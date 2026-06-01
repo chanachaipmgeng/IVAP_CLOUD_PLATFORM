@@ -77,7 +77,7 @@
 
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
     <!-- Input column -->
-    <div class="rounded-xl p-4 sm:p-5 cyber-border space-y-4" style="background: var(--bg-card);">
+    <div class="rounded-xl p-4 sm:p-5 glass-panel-strong cyber-border-hover page-panel space-y-4">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!text-lg" style="color: var(--accent-cyan);">input</mat-icon>
         {{ 'PLAYGROUND.INPUT_TITLE' | translate }}
@@ -272,7 +272,7 @@
     </div>
 
     <!-- Results column -->
-    <div class="rounded-xl p-4 sm:p-5 cyber-border space-y-4 min-h-[320px]" style="background: var(--bg-card);">
+    <div class="rounded-xl p-4 sm:p-5 glass-panel-strong cyber-border-hover page-panel space-y-4 min-h-[320px]">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!text-lg" style="color: var(--accent-purple);">analytics</mat-icon>
@@ -439,7 +439,7 @@
   </div>
 
   @if (history().length > 0) {
-    <div class="rounded-xl p-4 sm:p-5 cyber-border" style="background: var(--bg-card);">
+    <div class="rounded-xl p-4 sm:p-5 glass-panel-strong cyber-border-hover page-panel">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!text-lg" style="color: var(--accent-green);">history</mat-icon>
         {{ 'PLAYGROUND.RECENT_RUNS' | translate }}

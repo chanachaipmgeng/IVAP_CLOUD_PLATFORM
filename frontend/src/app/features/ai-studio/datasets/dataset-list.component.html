@@ -92,7 +92,7 @@
   @if (loading()) {
     <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" />
   } @else if (datasets().length === 0) {
-    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
       <app-empty-state
         icon="folder_open"
         [title]="'AI_STUDIO.EMPTY_TITLE' | translate"
@@ -280,7 +280,7 @@
         }
       </div>
     } @else {
-      <div class="rounded-xl overflow-hidden cyber-border overflow-x-auto" style="background: var(--bg-card);">
+      <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover overflow-x-auto">
         <table mat-table [dataSource]="filteredDatasets()" class="w-full min-w-[880px]">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>

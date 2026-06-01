@@ -13,7 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
       <ng-content></ng-content>
     </ng-container>
 
-    <div *ngIf="hasError" class="min-h-[400px] flex flex-col items-center justify-center text-center p-8 rounded-xl cyber-border" style="background: var(--bg-card);">
+    <div *ngIf="hasError" class="min-h-[400px] flex flex-col items-center justify-center text-center p-8 rounded-xl glass-panel-strong cyber-border-hover page-panel">
       <span class="icon-tile icon-tile--4xl block mx-auto mb-4 animate-pulse text-red-500"><mat-icon>error_outline</mat-icon></span>
       <h3 class="text-xl font-bold text-primary mb-2">{{ 'ERROR.BOUNDARY_TITLE' | translate: { default: 'Something went wrong' } }}</h3>
       <p class="text-muted max-w-md mb-6">

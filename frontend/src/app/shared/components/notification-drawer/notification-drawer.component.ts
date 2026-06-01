@@ -47,8 +47,8 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="'A11Y.NOTIFICATIONS_DRAWER' | translate"
-        class="fixed top-0 right-0 bottom-0 z-[901] w-full sm:w-[440px] flex flex-col border-l"
-        style="background: var(--bg-card); border-color: var(--border-color); box-shadow: var(--shadow-elevated);"
+        class="fixed top-0 right-0 bottom-0 z-[901] w-full sm:w-[440px] flex flex-col border-l glass-panel-strong"
+        style="border-color: var(--glass-border); box-shadow: var(--shadow-elevated), var(--glass-highlight);"
       >
         <header
           class="flex items-center justify-between gap-2 px-4 py-3 border-b"

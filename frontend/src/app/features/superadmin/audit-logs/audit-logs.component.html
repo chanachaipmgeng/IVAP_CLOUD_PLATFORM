@@ -56,7 +56,7 @@
   @if (loading()) {
     <app-skeleton-loader type="card" [count]="6" />
   } @else if (items().length === 0) {
-    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
       <app-empty-state
         icon="history"
         [title]="'AUDIT.EMPTY_TITLE' | translate"
@@ -64,7 +64,7 @@
       />
     </div>
   } @else {
-  <div class="rounded-xl cyber-border overflow-hidden" style="background: var(--bg-card);">
+  <div class="rounded-xl glass-panel-strong cyber-border-hover overflow-hidden">
     <div class="overflow-x-auto">
       <table mat-table [dataSource]="items()" class="w-full">
         <ng-container matColumnDef="created_at">

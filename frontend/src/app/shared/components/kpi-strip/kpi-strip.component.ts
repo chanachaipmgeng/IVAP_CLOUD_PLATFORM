@@ -10,7 +10,7 @@ export interface KpiItem {
   value: string | number;
   icon?: string;
   /** Accent color hint maps to a CSS variable */
-  tone?: 'cyan' | 'green' | 'purple' | 'orange' | 'red' | 'blue';
+  tone?: 'cyan' | 'green' | 'purple' | 'orange' | 'red' | 'blue' | 'magenta';
   hint?: string;
   hintKey?: string;
   delta?: number;
@@ -27,6 +27,7 @@ const TONE_VAR: Record<NonNullable<KpiItem['tone']>, string> = {
   orange: 'var(--accent-orange)',
   red: 'var(--accent-red)',
   blue: 'var(--accent-blue)',
+  magenta: 'var(--accent-magenta)',
 };
 
 @Component({
@@ -45,8 +46,11 @@ const TONE_VAR: Record<NonNullable<KpiItem['tone']>, string> = {
     >
       @for (item of items; track item.labelKey || item.label) {
         <div
-          class="rounded-2xl p-4 border cyber-border transition-all"
-          style="background: var(--bg-card); border-color: var(--border-color);"
+          [class]="
+            'rounded-2xl p-4 glass-panel cyber-border-hover kpi-accent-card kpi-accent-card--' +
+            (item.tone || 'cyan') +
+            ' transition-all'
+          "
           [attr.aria-label]="item.labelKey ? (item.labelKey | translate) : item.label"
         >
           <div class="flex items-start justify-between gap-3">
@@ -116,6 +120,7 @@ export class KpiStripComponent {
       orange: 'rgba(245, 158, 11, 0.12)',
       red: 'rgba(239, 68, 68, 0.12)',
       blue: 'rgba(59, 130, 246, 0.12)',
+      magenta: 'rgba(217, 70, 239, 0.12)',
     };
     return map[item.tone || 'cyan'];
   }

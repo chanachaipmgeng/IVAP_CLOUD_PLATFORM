@@ -119,11 +119,13 @@
   </aside>
 
   <!-- Main Content -->
-  <main class="flex-1 flex flex-col overflow-hidden min-w-0" role="main">
+  <main class="flex-1 flex flex-col overflow-hidden min-w-0 relative" role="main">
+    <app-aurora-backdrop />
+
     <!-- Top Bar -->
     <header
-      class="border-b shrink-0 flex flex-col"
-      style="background: var(--bg-secondary); border-color: var(--border-color); padding-top: env(safe-area-inset-top);"
+      class="border-b shrink-0 flex flex-col glass-chrome relative z-10"
+      style="border-color: var(--border-color); padding-top: env(safe-area-inset-top);"
       role="banner"
     >
       <div class="h-14 flex items-center px-4 sm:px-6 min-w-0">
@@ -148,8 +150,8 @@
           <button
             type="button"
             (click)="openCommandPalette()"
-            class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors"
-            style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted);"
+            class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors glass-panel cyber-border-hover"
+            style="color: var(--text-muted);"
             [matTooltip]="'CMD.OPEN_PALETTE' | translate"
             [attr.aria-label]="'CMD.OPEN_PALETTE' | translate"
           >
@@ -231,8 +233,8 @@
           </mat-menu>
 
           <div
-            class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg"
-            style="background: var(--bg-card); border: 1px solid var(--border-color);"
+            class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg glass-panel cyber-border-hover"
+            style="border: 1px solid var(--glass-border);"
           >
             <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
             <span class="text-xs" style="color: var(--text-muted);">{{ 'TENANT_NAV.STATUS_ONLINE' | translate }}</span>
@@ -247,7 +249,7 @@
     <!-- Content Area -->
     <div
       id="main-content"
-      class="flex-1 overflow-auto p-6 grid-scanline min-h-0"
+      class="relative z-10 flex-1 overflow-auto p-6 grid-scanline min-h-0"
       style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
       [@routeAnimation]="getRouteAnimationData()"
       tabindex="-1"

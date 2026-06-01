@@ -93,7 +93,7 @@ import { environment } from '../../../environments/environment';
 
         <!-- Sidebar for unassigned cameras -->
         @if (canDragMarkers()) {
-          <div class="w-64 shrink-0 rounded-xl cyber-border flex flex-col min-h-0 overflow-hidden" style="background: var(--bg-card);">
+          <div class="w-64 shrink-0 rounded-xl glass-panel-strong cyber-border-hover page-panel flex flex-col min-h-0 overflow-hidden">
             <div class="p-3 border-b cyber-border shrink-0">
               <h3 class="text-sm font-semibold m-0 text-secondary">{{ 'EMAP.UNASSIGNED_TITLE' | translate }}</h3>
               <p class="text-xs mt-1 text-muted">{{ 'EMAP.UNASSIGNED_HINT' | translate }}</p>
