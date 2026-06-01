@@ -82,7 +82,9 @@ function isProxiedApiMediaPath(pathname: string): boolean {
     pathname.startsWith('/clips/') ||
     pathname.startsWith('/playground/') ||
     pathname.startsWith('/camera-previews/') ||
-    pathname.startsWith('/exports/')
+    pathname.startsWith('/exports/') ||
+    pathname.startsWith('/company-logos/') ||
+    pathname.startsWith('/floor-plans/')
   );
 }
 

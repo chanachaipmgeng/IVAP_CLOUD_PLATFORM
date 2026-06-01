@@ -11,6 +11,11 @@ export const SETTINGS_ROUTES: Routes = [
     children: [
       { path: '', redirectTo: 'notifications', pathMatch: 'full' },
       {
+        path: 'company',
+        loadComponent: () =>
+          import('./settings-company.component').then((m) => m.SettingsCompanyComponent),
+      },
+      {
         path: 'notifications',
         loadComponent: () =>
           import('./settings-notifications.component').then((m) => m.SettingsNotificationsComponent),

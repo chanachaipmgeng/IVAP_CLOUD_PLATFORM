@@ -16,7 +16,9 @@ For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, s
 
 For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery logs), see **`docs/data-integration-blueprint.md`** and the Data integration checklist in **`ivap-full-stack/SKILL.md`**.
 
-For **tenant UI chrome** (glass `.ivap-panel`, toolbars, `app-view-toggle`, **`app-ivap-paginator`**, **`ivapField`** on `mat-form-field`, dark/light toggle tokens), see **`docs/frontend-ui-chrome.md`** and the UI chrome checklist in **`ivap-full-stack/SKILL.md`**.
+For **tenant UI chrome** (glass `.ivap-panel`, toolbars, `app-view-toggle`, **`app-ivap-paginator`**, filter fields via **`IvapFormFieldDirective`** / `ivapField="toolbar"` on `mat-form-field` — not `<app-ivap-form-field>`, dark/light toggle tokens), see **`docs/frontend-ui-chrome.md`** and the UI chrome + form-field sections in **`ivap-full-stack/SKILL.md`**.
+
+For **SaaS PPE model training roadmap** (Thailand market, phased TH PPE Core/Plus/Site, pipeline templates), see **`docs/แนวทางเทรนโมเดล-SaaS-PPE.md`**.
 
 For **Settings** (child routes `/app/settings/*`, left section rail, `SettingsPageService`), see **`docs/frontend-ui-chrome.md`** § Settings navigation and **Settings shell checklist** in **`ivap-full-stack/SKILL.md`**.
 

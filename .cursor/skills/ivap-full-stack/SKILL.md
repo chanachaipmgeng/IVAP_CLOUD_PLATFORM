@@ -139,6 +139,35 @@ When touching tenant list pages, filters, or Material toggles:
 - [ ] Doc: docs/frontend-ui-chrome.md if adding new surface/toggle/pagination patterns
 ```
 
+## Form fields (`IvapFormFieldDirective`)
+
+Use the **directive on `mat-form-field`**, not a wrapper component. Material requires `matInput` / `mat-select` / etc. as **direct** children of `mat-form-field`.
+
+```html
+<div class="ivap-filter-toolbar">
+  <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm">
+    <mat-label>{{ 'KEY' | translate }}</mat-label>
+    <mat-select [value]="x()" (valueChange)="x.set($event)">…</mat-select>
+  </mat-form-field>
+</div>
+```
+
+```typescript
+import { IvapFormFieldDirective } from '…/ivap-form-field/ivap-form-field.directive';
+import { IVAP_FIELD_WIDTH_FILTER_SM } from '…/ivap-form-field/ivap-form-field.constants';
+// component imports: IvapFormFieldDirective, MatFormFieldModule, MatSelectModule, MatInputModule
+readonly fieldWidthSm = IVAP_FIELD_WIDTH_FILTER_SM;
+```
+
+| Check | |
+|-------|---|
+| Toolbar filters | `ivapField="toolbar"` inside `.ivap-filter-toolbar` |
+| Widths | `[ivapFieldWidth]` + constants from `ivap-form-field.constants.ts` |
+| Imports | `IvapFormFieldDirective` + Material control modules (avoid duplicate `MatFormFieldModule`) |
+| Anti-pattern | `<app-ivap-form-field>` — breaks control detection; use directive only |
+
+Spec: **`docs/frontend-ui-chrome.md`** § Form fields.
+
 ## Cameras page checklist
 
 When touching `/app/cameras`, camera CRUD, or ping/preview:

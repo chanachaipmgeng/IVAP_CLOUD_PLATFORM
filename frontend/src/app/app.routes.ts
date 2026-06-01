@@ -185,6 +185,19 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'company',
+        loadComponent: () =>
+          import('./features/company/company-general.component').then(
+            (m) => m.CompanyGeneralComponent
+          ),
+        canDeactivate: [UnsavedChangesGuard],
+      },
+      {
+        path: 'settings/company',
+        redirectTo: 'company',
+        pathMatch: 'full',
+      },
+      {
         path: 'users',
         loadComponent: () =>
           import('./features/users/user-management/user-management.component').then(

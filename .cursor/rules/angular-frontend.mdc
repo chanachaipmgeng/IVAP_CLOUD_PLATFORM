@@ -136,7 +136,13 @@ All paginated lists/tables — **do not** use raw `mat-paginator`. Variants: `pa
 
 ### `IvapFormFieldDirective` (`ivapField` on `mat-form-field`)
 
-Filter/search/select rows — put **`ivapField="toolbar"`** on **`mat-form-field`** inside **`.ivap-filter-toolbar`** (not a wrapper component — that breaks Material control detection). Variants: `toolbar` | `form` | `dialog`; widths: `[ivapFieldWidth]` from `ivap-form-field.constants.ts`. Import `IvapFormFieldDirective` + `MatFormFieldModule` in the feature component. Legacy `app-form-field` uses `ivapField="form"` internally. Full spec: **`docs/frontend-ui-chrome.md`** § Form fields.
+Filter/search/select rows — put **`ivapField="toolbar"`** on **`mat-form-field`** inside **`.ivap-filter-toolbar`**. **Deprecated:** `<app-ivap-form-field>` wrapper — breaks `@ContentChild(MatFormFieldControl)` and throws at runtime. Variants: `toolbar` | `form` | `dialog`; widths: `[ivapFieldWidth]` from `ivap-form-field.constants.ts` (expose as `readonly fieldWidthSm = IVAP_FIELD_WIDTH_FILTER_SM` in the component). Import `IvapFormFieldDirective` + `MatFormFieldModule` + control modules (`MatSelectModule`, `MatInputModule`, …). Legacy **`app-form-field`** uses `ivapField="form"` internally. Full spec: **`docs/frontend-ui-chrome.md`** § Form fields.
+
+```typescript
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IVAP_FIELD_WIDTH_FILTER_SM } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+readonly fieldWidthSm = IVAP_FIELD_WIDTH_FILTER_SM;
+```
 
 ### `app-view-toggle`
 

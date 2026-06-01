@@ -40,7 +40,7 @@ Worker detects event -> publishes to Redis `ai_vision:events` channel (payload à
 
 ## UI Theme (Cyber glass â€” dark + light)
 
-**Default dark** SOC shell (`#0a0e17`, cyan/purple/green accents) + optional **light** via `ThemeService` (`data-theme='light'`). Tenant pages use **frosted glass**: **`.ivap-panel`** section shells, **`.ivap-filter-toolbar`** / **`.ivap-page-toolbar`** (40px), **`app-view-toggle`** for grid/table/cards, **`ivap-toggle-group`** for text filter chips (tokens `--toggle-segment-*` in `styles.scss`). KPI tiles: **`kpi-accent-card`**. Doc: **`docs/frontend-ui-chrome.md`**. Alarm wall / pop-up alerts unchanged (**`resolveApiMediaUrl()`**). See **`angular-frontend-core.mdc`** + **`angular-frontend.mdc`**.
+**Default dark** SOC shell (`#0a0e17`, cyan/purple/green accents) + optional **light** via `ThemeService` (`data-theme='light'`). Tenant pages use **frosted glass**: **`.ivap-panel`** section shells, **`.ivap-filter-toolbar`** / **`.ivap-page-toolbar`** (40px), filter fields via **`mat-form-field ivapField="toolbar"`** (`IvapFormFieldDirective`), **`app-ivap-paginator`**, **`app-view-toggle`** for grid/table/cards, **`ivap-toggle-group`** for text filter chips (tokens `--toggle-segment-*` in `styles.scss`). KPI tiles: **`kpi-accent-card`**. Doc: **`docs/frontend-ui-chrome.md`**. Alarm wall / pop-up alerts unchanged (**`resolveApiMediaUrl()`**). See **`angular-frontend-core.mdc`** + **`angular-frontend.mdc`**.
 
 ## Frontend Libraries
 

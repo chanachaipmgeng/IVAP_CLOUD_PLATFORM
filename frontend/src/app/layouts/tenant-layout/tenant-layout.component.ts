@@ -30,6 +30,8 @@ import { LanguageSwitcherComponent } from '../../shared/components/language-swit
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
 import { isLiveHubSectionUrl, isLivePipelineStreamUrl } from '../../core/utils/live-route-url';
+import { TenantCompanyProfileService } from '../../core/services/tenant-company-profile.service';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 
 export type TenantNavItem = {
   path: string;
@@ -73,6 +75,7 @@ export type TenantNavGroup = {
 })
 export class TenantLayoutComponent implements OnInit {
   private authService = inject(AuthService);
+  readonly companyProfile = inject(TenantCompanyProfileService);
   private featureFlags = inject(FeatureFlagsService);
   private rbac = inject(RbacService);
   private eventService = inject(EventService);
@@ -152,8 +155,9 @@ export class TenantLayoutComponent implements OnInit {
     {
       titleKey: 'TENANT_NAV.GROUP_ORG',
       items: [
+        { path: '/app/company', icon: 'business', labelKey: 'NAV.COMPANY' },
         { path: '/app/users', icon: 'people', labelKey: 'NAV.USERS' },
-        { path: '/app/settings', icon: 'settings', labelKey: 'NAV.SETTINGS' },
+        { path: '/app/settings', icon: 'settings', labelKey: 'NAV.SETTINGS', exact: true },
       ],
     },
   ];
@@ -168,6 +172,8 @@ export class TenantLayoutComponent implements OnInit {
     this.rbac.me();
     const canManageModels = this.rbac.hasPermission('models:read');
     const canManageUsers = this.rbac.hasPermission('users:read');
+    const canViewCompany =
+      this.rbac.hasPermission('settings:read') || this.rbac.hasPermission('settings:write');
     return this.allNavGroups
       .map((g) => ({
         ...g,
@@ -177,6 +183,7 @@ export class TenantLayoutComponent implements OnInit {
           }
           if (i.path === '/app/ai-models' && !canManageModels) return false;
           if (i.path === '/app/users' && !canManageUsers) return false;
+          if (i.path === '/app/company' && !canViewCompany) return false;
           return true;
         }),
       }))
@@ -200,6 +207,8 @@ export class TenantLayoutComponent implements OnInit {
     this.authService.getMe().subscribe({
       next: (user) => this.currentUser.set(user),
     });
+
+    this.companyProfile.load().subscribe({ error: () => {} });
 
     this.rbac.refresh().subscribe();
 
@@ -235,7 +244,16 @@ export class TenantLayoutComponent implements OnInit {
     }
   }
 
+  companyLogoUrl(): string | null {
+    return resolveApiMediaUrl(this.companyProfile.profile()?.logo_url);
+  }
+
+  companyDisplayName(): string {
+    return this.companyProfile.profile()?.name?.trim() || 'IVAP VISION';
+  }
+
   logout(): void {
+    this.companyProfile.clear();
     this.authService.logout();
   }
 

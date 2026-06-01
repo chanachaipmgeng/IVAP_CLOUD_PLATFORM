@@ -1,0 +1,115 @@
+@if (profileService.loading() && !profileService.profile()) {
+  <div class="ivap-panel p-8 flex justify-center">
+    <mat-spinner diameter="36" />
+  </div>
+} @else {
+  <div class="rounded-xl ivap-panel p-4 sm:p-6 md:p-8 flex flex-col gap-6">
+    <div class="glass-inset-row rounded-xl p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+      <div
+        class="w-20 h-20 rounded-xl shrink-0 flex items-center justify-center overflow-hidden border"
+        style="border-color: var(--border-color); background: color-mix(in srgb, var(--glass-bg) 80%, transparent);"
+      >
+        @if (logoUrl()) {
+          <img [src]="logoUrl()!" [alt]="profileService.profile()?.name ?? ''" class="w-full h-full object-contain" />
+        } @else {
+          <span class="icon-tile icon-tile--2xl">
+            <mat-icon style="color: var(--accent-cyan);">business</mat-icon>
+          </span>
+        }
+      </div>
+      <div class="flex flex-col gap-2 min-w-0 flex-1">
+        <p class="text-sm font-medium m-0" style="color: var(--text-primary);">
+          {{ 'SETTINGS.COMPANY_LOGO' | translate }}
+        </p>
+        <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'SETTINGS.COMPANY_LOGO_HINT' | translate }}</p>
+        @if (canEdit()) {
+          <div class="ivap-page-toolbar flex-wrap gap-2">
+            @if (logoUploading()) {
+              <mat-spinner diameter="22" />
+            }
+            <button mat-stroked-button type="button" (click)="logoInput.click()" [disabled]="logoUploading()">
+              <mat-icon class="!text-lg mr-1">upload</mat-icon>
+              {{ 'SETTINGS.COMPANY_LOGO_UPLOAD' | translate }}
+            </button>
+            @if (profileService.profile()?.logo_url) {
+              <button mat-button type="button" color="warn" (click)="removeLogo()" [disabled]="logoUploading()">
+                {{ 'SETTINGS.COMPANY_LOGO_REMOVE' | translate }}
+              </button>
+            }
+            <input
+              #logoInput
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+              class="hidden"
+              (change)="onLogoSelected($event)"
+            />
+          </div>
+        }
+      </div>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
+      <mat-form-field ivapField="form" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+        <mat-label>{{ 'SETTINGS.COMPANY_NAME' | translate }}</mat-label>
+        <input matInput formControlName="name" />
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+        <mat-label>{{ 'SETTINGS.COMPANY_LEGAL_NAME' | translate }}</mat-label>
+        <input matInput formControlName="legal_name" />
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" class="w-full">
+        <mat-label>{{ 'SETTINGS.COMPANY_DESCRIPTION' | translate }}</mat-label>
+        <textarea matInput formControlName="description" rows="3"></textarea>
+      </mat-form-field>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <mat-form-field ivapField="form" appearance="outline" class="w-full">
+          <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_EMAIL' | translate }}</mat-label>
+          <input matInput type="email" formControlName="contact_email" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" class="w-full">
+          <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_PHONE' | translate }}</mat-label>
+          <input matInput formControlName="contact_phone" />
+        </mat-form-field>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <mat-form-field ivapField="form" appearance="outline" class="w-full">
+          <mat-label>{{ 'SETTINGS.COMPANY_LOCALE' | translate }}</mat-label>
+          <mat-select formControlName="locale">
+            @for (opt of localeOptions; track opt.value) {
+              <mat-option [value]="opt.value">{{ opt.labelKey | translate }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" class="w-full">
+          <mat-label>{{ 'SETTINGS.COMPANY_TIMEZONE' | translate }}</mat-label>
+          <mat-select formControlName="default_timezone">
+            @for (tz of timezoneOptions; track tz) {
+              <mat-option [value]="tz">{{ tz }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      @if (profileService.profile(); as p) {
+        <p class="text-xs m-0 font-mono" style="color: var(--text-muted);">
+          {{ 'SETTINGS.COMPANY_SLUG' | translate }}: {{ p.slug }}
+        </p>
+      }
+
+      @if (canEdit()) {
+        <button mat-flat-button type="submit" class="btn-cyber-primary self-start" [disabled]="form.invalid || saving()">
+          @if (saving()) {
+            <mat-spinner diameter="20" class="inline-block mr-2" />
+          } @else {
+            <mat-icon class="!text-lg mr-1">save</mat-icon>
+          }
+          {{ 'SETTINGS.COMPANY_SAVE' | translate }}
+        </button>
+      }
+    </form>
+  </div>
+}
