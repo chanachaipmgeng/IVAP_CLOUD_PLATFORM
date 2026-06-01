@@ -1,25 +1,8 @@
 <div class="space-y-6">
-  <!-- Header -->
-  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold m-0" style="color: var(--text-primary);">
-        {{ 'PLAYGROUND.TITLE' | translate }}
-      </h1>
-      <p class="text-sm mt-1 max-w-2xl m-0" style="color: var(--text-muted);">
-        {{ 'PLAYGROUND.SUBTITLE' | translate }}
-      </p>
-    </div>
-    <div class="flex flex-col sm:flex-row gap-2 shrink-0">
-      <a mat-stroked-button routerLink="/app/ai-studio/datasets" class="btn-cyber-secondary !justify-center">
-        <mat-icon class="!text-lg mr-1">folder_open</mat-icon>
-        {{ 'AI_STUDIO.LINK_DATASETS' | translate }}
-      </a>
-      <a mat-stroked-button routerLink="/app/ai-studio/training" class="btn-cyber-secondary !justify-center">
-        <mat-icon class="!text-lg mr-1">model_training</mat-icon>
-        {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
-      </a>
-    </div>
-  </div>
+  <app-ai-studio-section-header
+    titleKey="PLAYGROUND.TITLE"
+    [subtitleKey]="'PLAYGROUND.SUBTITLE'"
+  />
 
   <div
     class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed flex gap-2"

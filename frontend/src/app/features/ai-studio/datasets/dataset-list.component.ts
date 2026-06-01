@@ -33,6 +33,7 @@ import {
   DatasetDropUploadError,
   uploadFilesToDataset,
 } from './dataset-drop-upload';
+import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
 
 export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
 
@@ -56,6 +57,7 @@ export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
     StatisticsCardComponent,
     AppBadgeComponent,
     ViewToggleComponent,
+    AiStudioSectionHeaderComponent,
   ],
   templateUrl: './dataset-list.component.html',
   styleUrl: './dataset-list.component.scss',

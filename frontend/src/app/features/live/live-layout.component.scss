@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+
+.ivap-section-page--stream {
+  width: 100%;
+  max-width: none;
+}
+
+.ivap-section-shell--stream {
+  @media (min-width: 1024px) {
+    gap: 1rem;
+  }
+}

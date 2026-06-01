@@ -15,7 +15,6 @@ export type SettingsNavItem = {
   standalone: true,
   imports: [RouterLink, RouterLinkActive, MatIconModule, TranslateModule],
   templateUrl: './settings-nav.component.html',
-  styleUrl: './settings-nav.component.scss',
 })
 export class SettingsNavComponent {
   private readonly page = inject(SettingsPageService);

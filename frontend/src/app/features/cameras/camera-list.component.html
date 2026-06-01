@@ -1,13 +1,9 @@
 <div class="space-y-6">
   <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-    <div class="min-w-0">
-      <h1 class="page-title-gradient text-2xl font-bold">{{ 'CAMERAS.TITLE' | translate }}</h1>
-      <p class="text-sm mt-1 text-muted">{{ 'CAMERAS.SUBTITLE' | translate }}</p>
-      <p class="text-xs mt-2 max-w-2xl leading-relaxed text-secondary">
-        <mat-icon class="!text-sm align-middle mr-0.5 text-cyan" aria-hidden="true">info</mat-icon>
-        {{ 'CAMERAS.GRID_HINT' | translate }}
-      </p>
-    </div>
+    <p class="text-xs max-w-2xl leading-relaxed text-secondary m-0 sm:flex-1">
+      <mat-icon class="!text-sm align-middle mr-0.5 text-cyan" aria-hidden="true">info</mat-icon>
+      {{ 'CAMERAS.GRID_HINT' | translate }}
+    </p>
     <div class="flex flex-wrap items-center gap-2 shrink-0 ivap-page-toolbar">
       <button
         mat-stroked-button

@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { MatButtonModule } from '@angular/material/button';
@@ -48,6 +48,7 @@ import {
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
+import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';
 
@@ -55,7 +56,6 @@ type PlaygroundInputTab = 'image' | 'video' | 'webcam';
   selector: 'app-playground',
   standalone: true,
   imports: [
-    RouterLink,
     FormsModule,
     DecimalPipe,
     DatePipe,
@@ -74,6 +74,7 @@ type PlaygroundInputTab = 'image' | 'video' | 'webcam';
     MatInputModule,
     EmptyStateComponent,
     FileDropZoneDirective,
+    AiStudioSectionHeaderComponent,
   ],
   templateUrl: './playground.component.html',
   styleUrl: './playground.component.scss',

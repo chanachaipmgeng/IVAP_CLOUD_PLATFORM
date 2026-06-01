@@ -134,7 +134,69 @@ Player chrome and video stages use **`--media-viewport-bg`**, **`bg-stream-stage
 | `settings-section-header.component.ts` | Section `h2` title |
 | `*-panel.component.*` | Enterprise / integration / exports embeds |
 
-Shared state: `SettingsPageService`; **`UnsavedChangesGuard`** on layout. Rail styles: `settings-nav.component.scss`. Breadcrumb segments: `AppBreadcrumbComponent` → `settingsSubSeg`.
+Shared state: `SettingsPageService`; **`UnsavedChangesGuard`** on layout. Rail + shell: **`ivap-section-rail`** / **`ivap-section-shell`** (global `section-rail.scss`, `section-shell.scss`). Breadcrumb segments: `AppBreadcrumbComponent` → `settingsSubSeg`.
+
+## AI Studio navigation (no sidebar nesting)
+
+`/app/ai-studio` mirrors Settings: **`AiStudioLayoutComponent`** + left **`app-ai-studio-nav`** (`ivap-panel`, `nav-active`), content right. Guard: **`aiStudioFeatureGuard`** on layout route. Default redirect → **`playground`**. Tenant sidebar: single **AI Studio** link (`TENANT_NAV.AI_STUDIO_LABEL`).
+
+| Route | Notes |
+|-------|--------|
+| `/app/ai-studio` | Redirects to `playground` |
+| `/app/ai-studio/playground` | Playground |
+| `/app/ai-studio/datasets` | Dataset list |
+| `/app/ai-studio/datasets/:id` | Dataset detail (datasets nav stays active) |
+| `/app/ai-studio/datasets/:id/annotate/:imageIndex` | Annotation editor |
+| `/app/ai-studio/training` | Training jobs list |
+| `/app/ai-studio/training/:id` | Job detail |
+| `/app/ai-studio/drift-alerts` | Drift alerts |
+
+**Files:** `ai-studio.routes.ts`, `ai-studio-layout.component.*`, `ai-studio-nav.component.*`, `ai-studio-section-header.component.ts`, section lazy components under `playground/`, `datasets/`, `training/`, `drift-alerts/`. Rail + shell: **`ivap-section-rail`** (purple header tile) / **`ivap-section-shell`**. Breadcrumb: `AppBreadcrumbComponent` → `aiStudioSubSeg`.
+
+## Shared section rail (DRY)
+
+Global classes in **`frontend/src/app/shared/styles/section-rail.scss`** + **`section-shell.scss`** (imported from `styles.scss`):
+
+- **`.ivap-section-rail`** — left (desktop) / horizontal scroll (mobile) nav inside `ivap-panel`
+- **`.ivap-section-shell`** — layout: rail + content column
+- Optional **`app-section-header`** — section `h2` + projected `[titleExtra]` / `[actions]`
+
+Settings, AI Studio, Live, Cameras, and Superadmin ops all use **`ivap-section-rail`** + **`ivap-section-shell`**; avoid duplicating rail/shell SCSS in feature folders.
+
+## Live & playback hub
+
+`/app/live` — **`LiveLayoutComponent`** + **`app-live-nav`**. Default → **`overview`**. **`/app/events`** stays a top-level sidebar item (badge). Legacy URLs redirect: `/app/video-wall` → `live/wall`, `/app/playback` → `live/playback`. Pipeline stream: **`/app/live/:pipelineId`** (UUID; static segments registered first).
+
+| Route | Notes |
+|-------|--------|
+| `/app/live` | Redirects to `overview` |
+| `/app/live/overview` | Live hub (pipelines, events, quick wall) |
+| `/app/live/wall` | Full video wall |
+| `/app/live/playback` | Enterprise playback |
+| `/app/live/:pipelineId` | Single-pipeline live stream — **hub header + section rail hidden**; full-width player (tenant sidebar only) |
+
+Tenant sidebar group **Pipelines & live**: Pipelines → Live monitor → Events (playback/wall via Live hub rail on overview/wall/playback only).
+
+**Files:** `features/live/live.routes.ts`, `live-layout.component.*`, `live-nav.component.ts`. Breadcrumb: `liveSubSeg`.
+
+## Cameras hub
+
+`/app/cameras` — **`CamerasLayoutComponent`** + **`app-cameras-nav`**. Default → **`list`**. **`/app/cameras/ingest/:feedId`** remains a sibling route (no hub chrome). Tenant sidebar: single **Cameras** link.
+
+| Route | Notes |
+|-------|--------|
+| `/app/cameras` | Redirects to `list` |
+| `/app/cameras/list` | Camera list / grid |
+| `/app/cameras/health` | NOC camera health |
+| `/app/cameras/ingest/:feedId` | Browser ingest (full page) |
+
+**Files:** `features/cameras/cameras.routes.ts`, `cameras-layout.component.*`, `cameras-nav.component.ts`. Breadcrumb: `camerasSubSeg`.
+
+## Superadmin operations hub
+
+Ops pages keep URLs **`/superadmin/observability`**, **`/logs`**, **`/audit-logs`**, **`/feature-flags`**. Each route uses **`SuperadminOpsLayoutComponent`** + shared **`app-superadmin-ops-nav`** (wrapper + child `path: ''`). Superadmin sidebar: one **Operations** entry → observability (rail switches section).
+
+**Files:** `superadmin-ops-layout.component.*`, `superadmin-ops-nav.component.ts`, `superadmin-ops.routes.ts` (`superadminOpsChild()`).
 
 ## Related rules
 

@@ -107,7 +107,25 @@ datasetLabel(row: TrainingJobResponse): string {
 - **Shell:** `SettingsLayoutComponent` + lazy children in `settings.routes.ts` — **no Material tabs**.
 - **State:** inject **`SettingsPageService`** (root); do not duplicate forms in new section components.
 - **New section:** add route + lazy component + nav item in `settings-nav.component.ts` (mirror `settings.guards.ts`); i18n `SETTINGS.*` + breadcrumb key in `app-breadcrumb.component.ts` `settingsSubSeg`.
-- **Chrome:** left rail `app-settings-nav` (`ivap-panel`, `nav-active`); section content uses `app-settings-section-header` + `.ivap-panel`. See **`docs/frontend-ui-chrome.md`**.
+- **Chrome:** left rail `app-settings-nav` (`ivap-section-rail`, `nav-active`); layout `ivap-section-shell`; section content uses `app-settings-section-header` + `.ivap-panel`. See **`docs/frontend-ui-chrome.md`**.
+
+## AI Studio (`/app/ai-studio`)
+
+- **Shell:** `AiStudioLayoutComponent` + **`ai-studio.routes.ts`**; **`aiStudioFeatureGuard`**; default **`playground`**.
+- **New section:** route in `ai-studio.routes.ts` + item in `ai-studio-nav.component.ts`; list pages use **`app-ai-studio-section-header`**.
+- **Chrome:** same left-rail pattern as Settings (`ivap-section-rail` + `ivap-section-shell`). See **`docs/frontend-ui-chrome.md`**.
+
+## Live hub (`/app/live`)
+
+- **Shell:** `LiveLayoutComponent` + **`live.routes.ts`**; default **`overview`**; **`/app/events`** stays top-level sidebar.
+- **Sections:** `overview` | `wall` | `playback`; stream **`/app/live/:pipelineId`** (register static segments before param).
+- **Stream chrome:** route `data: { hideHubHeader: true, liveStreamLayout: true }` — layout hides hub `page-header` + **section rail**; full-width content (tenant sidebar only).
+- **Chrome:** `app-live-nav` + shared **`ivap-section-rail`** / **`ivap-section-shell`** (`shared/styles/section-rail.scss`).
+
+## Cameras hub (`/app/cameras`)
+
+- **Shell:** `CamerasLayoutComponent` + **`cameras.routes.ts`**; default **`list`**; **`ingest/:feedId`** sibling (no layout).
+- **Chrome:** `app-cameras-nav` + shared section rail classes.
 
 ## Feature flags & media
 

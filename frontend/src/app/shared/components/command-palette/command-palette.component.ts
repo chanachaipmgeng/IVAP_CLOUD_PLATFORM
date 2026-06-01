@@ -143,12 +143,12 @@ export class CommandPaletteComponent implements OnInit {
 
   private staticActions: CommandItem[] = [
     { id: 'nav.dashboard', labelKey: 'NAV.DASHBOARD', groupKey: 'CMD.GROUP_NAV', icon: 'dashboard', link: '/app/dashboard', keys: 'g d' },
-    { id: 'nav.events', labelKey: 'NAV.EVENTS', groupKey: 'CMD.GROUP_NAV', icon: 'notifications', link: '/app/events', keys: 'g e' },
     { id: 'nav.cameras', labelKey: 'NAV.CAMERAS', groupKey: 'CMD.GROUP_NAV', icon: 'videocam', link: '/app/cameras', keys: 'g c' },
     { id: 'nav.pipelines', labelKey: 'NAV.PIPELINES', groupKey: 'CMD.GROUP_NAV', icon: 'account_tree', link: '/app/pipelines' },
     { id: 'nav.live', labelKey: 'NAV.LIVE_MONITOR', groupKey: 'CMD.GROUP_NAV', icon: 'live_tv', link: '/app/live' },
-    { id: 'nav.video-wall', labelKey: 'NAV.VIDEO_WALL', groupKey: 'CMD.GROUP_NAV', icon: 'grid_view', link: '/app/video-wall' },
-    { id: 'nav.playback', labelKey: 'NAV.PLAYBACK', groupKey: 'CMD.GROUP_NAV', icon: 'history', link: '/app/playback' },
+    { id: 'nav.events', labelKey: 'NAV.EVENTS', groupKey: 'CMD.GROUP_NAV', icon: 'notifications', link: '/app/events', keys: 'g e' },
+    { id: 'nav.video-wall', labelKey: 'NAV.VIDEO_WALL', groupKey: 'CMD.GROUP_NAV', icon: 'grid_view', link: '/app/live/wall' },
+    { id: 'nav.playback', labelKey: 'NAV.PLAYBACK', groupKey: 'CMD.GROUP_NAV', icon: 'history', link: '/app/live/playback' },
     { id: 'nav.analytics', labelKey: 'NAV.ANALYTICS', groupKey: 'CMD.GROUP_NAV', icon: 'insights', link: '/app/analytics' },
     { id: 'nav.locations', labelKey: 'NAV.LOCATIONS', groupKey: 'CMD.GROUP_NAV', icon: 'location_on', link: '/app/locations' },
     { id: 'nav.algorithms', labelKey: 'NAV.ALGORITHMS', groupKey: 'CMD.GROUP_NAV', icon: 'psychology', link: '/app/algorithms' },

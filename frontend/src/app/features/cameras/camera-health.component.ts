@@ -3,7 +3,6 @@ import { DecimalPipe, SlicePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import {
@@ -20,26 +19,11 @@ import {
     MatTableModule,
     MatIconModule,
     TranslateModule,
-    AppBreadcrumbComponent,
     SkeletonLoaderComponent,
     EmptyStateComponent,
   ],
   template: `
-    <div class="page-container">
-      <app-breadcrumb />
-
-      <div class="page-header mt-4">
-        <div class="page-header-title flex items-center gap-3">
-          <div class="icon-tile icon-tile--md w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400">
-            <mat-icon>monitor_heart</mat-icon>
-          </div>
-          <div>
-            <h1 class="page-title">{{ 'CAMERA_HEALTH.TITLE' | translate }}</h1>
-            <p class="page-subtitle">{{ 'CAMERA_HEALTH.SUBTITLE' | translate }}</p>
-          </div>
-        </div>
-      </div>
-
+    <div class="space-y-6">
       @if (loading()) {
         <app-skeleton-loader type="card" [count]="3" containerClass="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" />
         <app-skeleton-loader type="table" [count]="5" />

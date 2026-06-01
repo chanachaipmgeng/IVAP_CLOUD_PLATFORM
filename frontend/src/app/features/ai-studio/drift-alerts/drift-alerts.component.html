@@ -1,0 +1,79 @@
+<div class="space-y-6">
+  <app-ai-studio-section-header
+    titleKey="DRIFT_ALERTS.TITLE"
+    [subtitleKey]="'DRIFT_ALERTS.SUBTITLE'"
+  />
+
+  @if (loading()) {
+    <app-skeleton-loader type="table" [count]="5" />
+  } @else if (alerts().length === 0) {
+    <app-empty-state
+      icon="trending_down"
+      [title]="'DRIFT_ALERTS.EMPTY_TITLE' | translate"
+      [subtitle]="'DRIFT_ALERTS.EMPTY_SUBTITLE' | translate"
+    />
+  } @else {
+    <div class="rounded-xl overflow-hidden ivap-panel">
+      <table mat-table [dataSource]="alerts()" class="w-full">
+        <ng-container matColumnDef="pipeline">
+          <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            {{ 'DRIFT_ALERTS.COL_PIPELINE' | translate }}
+          </th>
+          <td mat-cell *matCellDef="let a" class="font-medium font-mono text-xs">
+            {{ a.pipeline_id ? (a.pipeline_id | slice: 0 : 8) : '—' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="alert_type">
+          <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            {{ 'DRIFT_ALERTS.COL_TYPE' | translate }}
+          </th>
+          <td mat-cell *matCellDef="let a">
+            <app-badge [status]="a.severity === 'critical' ? 'error' : 'warning'">
+              {{ a.alert_type }}
+            </app-badge>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="metric">
+          <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            {{ 'DRIFT_ALERTS.COL_METRIC' | translate }}
+          </th>
+          <td mat-cell *matCellDef="let a" class="text-xs text-secondary">
+            {{ a.metric || '—' }}
+            @if (a.current_value != null) {
+              ({{ a.current_value | number: '1.2-2' }})
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="timestamp">
+          <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            {{ 'DRIFT_ALERTS.COL_DETECTED' | translate }}
+          </th>
+          <td mat-cell *matCellDef="let a" class="text-xs">{{ a.created_at | date: 'medium' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase text-right">
+            {{ 'COMMON.ACTIONS' | translate }}
+          </th>
+          <td mat-cell *matCellDef="let a" class="text-right">
+            @if (a.status === 'open') {
+              <button mat-stroked-button class="btn-cyber-primary btn-cyber-sm" (click)="acknowledge(a.id)">
+                <mat-icon class="!text-sm">check</mat-icon>
+                {{ 'DRIFT_ALERTS.ACKNOWLEDGE' | translate }}
+              </button>
+            } @else if (a.status === 'acknowledged') {
+              <button mat-stroked-button color="primary" class="btn-cyber-sm" (click)="resolve(a.id)">
+                <mat-icon class="!text-sm">done_all</mat-icon>
+                {{ 'DRIFT_ALERTS.RESOLVE' | translate }}
+              </button>
+            } @else {
+              <span class="text-xs text-muted">{{ 'DRIFT_ALERTS.RESOLVED' | translate }}</span>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns" class="hover-row"></tr>
+      </table>
+    </div>
+  }
+</div>

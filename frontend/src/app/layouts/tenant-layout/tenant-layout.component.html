@@ -50,15 +50,6 @@
         </p>
         <div class="space-y-0.5 mb-2">
           @for (item of group.items; track item.path; let i = $index) {
-            @if (showAiStudioLabel(group, i, item)) {
-              <p
-                class="px-3 pt-1 pb-0.5 m-0 text-[10px] font-semibold uppercase tracking-wider transition-opacity duration-300"
-                [class.md:opacity-0]="isDesktopCollapsed()"
-                style="color: var(--text-muted); opacity: 0.85;"
-              >
-                {{ 'TENANT_NAV.AI_STUDIO_LABEL' | translate }}
-              </p>
-            }
             <a
               [routerLink]="item.path"
               queryParamsHandling="merge"
@@ -251,7 +242,7 @@
       id="main-content"
       class="app-page-content relative z-10 flex-1 overflow-auto p-6 grid-scanline min-h-0"
       style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
-      [@routeAnimation]="getRouteAnimationData()"
+      [@routeAnimation]="routeAnimationState()"
       tabindex="-1"
     >
       <router-outlet />

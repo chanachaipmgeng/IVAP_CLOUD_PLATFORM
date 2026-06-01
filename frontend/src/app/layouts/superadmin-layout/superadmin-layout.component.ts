@@ -1,11 +1,6 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  ChildrenOutletContexts,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet,
-} from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
@@ -17,6 +12,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
+import { injectRouteAnimationState } from '../../core/animations/route-animation-state';
 import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
@@ -57,7 +53,7 @@ export type SuperadminNavGroup = {
 })
 export class SuperadminLayoutComponent implements OnInit {
   private authService = inject(AuthService);
-  private contexts = inject(ChildrenOutletContexts);
+  readonly routeAnimationState = injectRouteAnimationState();
   private breakpointObserver = inject(BreakpointObserver);
   private destroyRef = inject(DestroyRef);
   readonly theme = inject(ThemeService);
@@ -86,10 +82,11 @@ export class SuperadminLayoutComponent implements OnInit {
     {
       titleKey: 'SUPERADMIN_NAV.GROUP_OPS',
       items: [
-        { path: '/superadmin/observability', icon: 'monitoring', labelKey: 'SUPERADMIN_NAV.OBSERVABILITY' },
-        { path: '/superadmin/logs', icon: 'receipt_long', labelKey: 'SUPERADMIN_NAV.SYSTEM_LOGS' },
-        { path: '/superadmin/audit-logs', icon: 'history', labelKey: 'SUPERADMIN_NAV.AUDIT_LOGS' },
-        { path: '/superadmin/feature-flags', icon: 'toggle_on', labelKey: 'SUPERADMIN_NAV.FEATURE_FLAGS' },
+        {
+          path: '/superadmin/observability',
+          icon: 'monitoring',
+          labelKey: 'SUPERADMIN_OPS.NAV_TITLE',
+        },
       ],
     },
   ];
@@ -121,10 +118,6 @@ export class SuperadminLayoutComponent implements OnInit {
     } catch {
       /* localStorage is unavailable — in-memory only. */
     }
-  }
-
-  getRouteAnimationData() {
-    return this.contexts.getContext('primary')?.route?.snapshot?.url;
   }
 
   logout(): void {

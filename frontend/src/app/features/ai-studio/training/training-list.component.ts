@@ -34,6 +34,7 @@ import {
   formatTrainingMetricsShort,
   hasTrainingScalars,
 } from '../../../core/utils/training-metrics';
+import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
 
 export type TrainingStatusFilter = 'all' | 'running' | 'queued' | 'completed' | 'failed' | 'cancelled';
 
@@ -58,6 +59,7 @@ export type TrainingStatusFilter = 'all' | 'running' | 'queued' | 'completed' | 
     StatisticsCardComponent,
     AppBadgeComponent,
     ViewToggleComponent,
+    AiStudioSectionHeaderComponent,
   ],
   templateUrl: './training-list.component.html',
   styleUrl: './training-list.component.scss',

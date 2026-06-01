@@ -1,4 +1,7 @@
-.settings-rail {
+// Shared left section rail (Settings, AI Studio, Live, Cameras, Superadmin ops)
+// Agent doc: docs/frontend-ui-chrome.md
+
+.ivap-section-rail {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -13,7 +16,7 @@
   }
 }
 
-.settings-rail__header {
+.ivap-section-rail__header {
   display: none;
   align-items: center;
   gap: 0.75rem;
@@ -25,35 +28,43 @@
   }
 }
 
-.settings-rail__header-tile {
-  background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-cyan) 28%, transparent);
-
+.ivap-section-rail__header-tile {
   mat-icon {
     color: var(--accent-cyan);
   }
 }
 
-.settings-rail__header-text {
-  min-width: 0;
+.ivap-section-rail__header-tile--purple mat-icon {
+  color: var(--accent-purple);
 }
 
-.settings-rail__title {
+.ivap-section-rail__header-tile--cyan {
+  background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 28%, transparent);
+}
+
+.ivap-section-rail__header-tile--purple {
+  background: color-mix(in srgb, var(--accent-purple) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-purple) 32%, transparent);
+}
+
+.ivap-section-rail__title {
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-muted);
+  margin: 0;
 }
 
-.settings-rail__hint {
+.ivap-section-rail__hint {
   font-size: 0.75rem;
   line-height: 1.35;
   color: var(--text-secondary);
-  margin-top: 0.125rem !important;
+  margin: 0.125rem 0 0 !important;
 }
 
-.settings-rail__list {
+.ivap-section-rail__list {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -73,7 +84,7 @@
   }
 }
 
-.settings-rail__link {
+.ivap-section-rail__link {
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
@@ -95,10 +106,9 @@
     width: 100%;
     flex-shrink: 1;
     padding: 0.625rem 0.75rem;
-    border-radius: 0.75rem;
   }
 
-  .settings-rail__icon {
+  .ivap-section-rail__icon {
     font-size: 1.125rem !important;
     width: 1.125rem !important;
     height: 1.125rem !important;
@@ -106,16 +116,13 @@
     transition: color 0.2s ease;
   }
 
-  &:hover:not(.nav-active) {
-    .settings-rail__icon {
-      color: var(--accent-cyan);
-    }
+  &:hover:not(.nav-active) .ivap-section-rail__icon {
+    color: var(--accent-cyan);
   }
 }
 
-// Mobile: bottom accent instead of left border from .nav-active
 @media (max-width: 1023.98px) {
-  .settings-rail .nav-active {
+  .ivap-section-rail .nav-active {
     border-left: none !important;
     border-bottom: 2px solid var(--accent-cyan);
     background-color: color-mix(in srgb, var(--accent-cyan) 14%, transparent) !important;
@@ -123,9 +130,8 @@
   }
 }
 
-// Desktop: align with tenant sidebar active treatment
 @media (min-width: 1024px) {
-  .settings-rail .nav-active {
+  .ivap-section-rail .nav-active {
     border-left-width: 3px;
     border-left-style: solid;
     border-left-color: var(--accent-cyan);
@@ -133,7 +139,7 @@
   }
 }
 
-.settings-rail__label {
+.ivap-section-rail__label {
   white-space: nowrap;
 
   @media (min-width: 1024px) {

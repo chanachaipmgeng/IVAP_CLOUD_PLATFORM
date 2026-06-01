@@ -1,12 +1,6 @@
 import { Component, computed, HostListener, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  ChildrenOutletContexts,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet,
-} from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
@@ -26,6 +20,7 @@ import { DetectionAlertService } from '../../core/services/detection-alert.servi
 import { UiPrefsService } from '../../core/services/ui-prefs.service';
 import { UserResponse } from '../../core/models';
 import { routeFadeAnimation } from '../../core/animations/route.animation';
+import { injectRouteAnimationState } from '../../core/animations/route-animation-state';
 import { ThemeService } from '../../core/services/theme.service';
 import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
 import { CommandPaletteComponent } from '../../shared/components/command-palette/command-palette.component';
@@ -82,7 +77,7 @@ export class TenantLayoutComponent implements OnInit {
   private eventService = inject(EventService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
-  private contexts = inject(ChildrenOutletContexts);
+  readonly routeAnimationState = injectRouteAnimationState();
   detectionAlert = inject(DetectionAlertService);
   readonly theme = inject(ThemeService);
   readonly uiPrefs = inject(UiPrefsService);
@@ -117,16 +112,13 @@ export class TenantLayoutComponent implements OnInit {
       items: [
         { path: '/app/locations', icon: 'location_on', labelKey: 'NAV.LOCATIONS' },
         { path: '/app/cameras', icon: 'videocam', labelKey: 'NAV.CAMERAS' },
-        { path: '/app/cameras/health', icon: 'monitor_heart', labelKey: 'NAV.CAMERA_HEALTH' },
-        { path: '/app/pipelines', icon: 'account_tree', labelKey: 'NAV.PIPELINES' },
       ],
     },
     {
       titleKey: 'TENANT_NAV.GROUP_LIVE_PLAYBACK',
       items: [
+        { path: '/app/pipelines', icon: 'account_tree', labelKey: 'NAV.PIPELINES' },
         { path: '/app/live', icon: 'live_tv', labelKey: 'NAV.LIVE_MONITOR' },
-        { path: '/app/video-wall', icon: 'grid_view', labelKey: 'NAV.VIDEO_WALL' },
-        { path: '/app/playback', icon: 'history', labelKey: 'NAV.PLAYBACK' },
         { path: '/app/events', icon: 'notifications', labelKey: 'NAV.EVENTS', badge: true },
       ],
     },
@@ -135,10 +127,7 @@ export class TenantLayoutComponent implements OnInit {
       items: [
         { path: '/app/ai-models', icon: 'model_training', labelKey: 'NAV.AI_MODELS' },
         { path: '/app/algorithms', icon: 'psychology', labelKey: 'NAV.ALGORITHMS' },
-        { path: '/app/ai-studio/drift-alerts', icon: 'trending_down', labelKey: 'NAV.DRIFT_ALERTS', nested: true },
-        { path: '/app/ai-studio/playground', icon: 'science', labelKey: 'NAV.AI_STUDIO_PLAYGROUND', nested: true },
-        { path: '/app/ai-studio/datasets', icon: 'folder_open', labelKey: 'NAV.AI_STUDIO_DATASETS', nested: true },
-        { path: '/app/ai-studio/training', icon: 'model_training', labelKey: 'NAV.AI_STUDIO_TRAINING', nested: true },
+        { path: '/app/ai-studio', icon: 'science', labelKey: 'TENANT_NAV.AI_STUDIO_LABEL' },
         { path: '/app/face-monitor', icon: 'face_retouching_natural', labelKey: 'NAV.FACE_MONITOR' },
       ],
     },
@@ -165,7 +154,9 @@ export class TenantLayoutComponent implements OnInit {
       .map((g) => ({
         ...g,
         items: g.items.filter((i) => {
-          if (hideAiStudio && i.path.startsWith('/app/ai-studio/')) return false;
+          if (hideAiStudio && (i.path === '/app/ai-studio' || i.path.startsWith('/app/ai-studio/'))) {
+            return false;
+          }
           if (i.path === '/app/ai-models' && !canManageModels) return false;
           if (i.path === '/app/users' && !canManageUsers) return false;
           return true;
@@ -216,19 +207,6 @@ export class TenantLayoutComponent implements OnInit {
     } catch {
       /* localStorage is unavailable (private mode / storage policy) — fall back to in-memory only. */
     }
-  }
-
-  showAiStudioLabel(group: TenantNavGroup, index: number, item: TenantNavItem): boolean {
-    return (
-      group.titleKey === 'TENANT_NAV.GROUP_AI' &&
-      !!item.nested &&
-      index > 0 &&
-      !group.items[index - 1]!.nested
-    );
-  }
-
-  getRouteAnimationData() {
-    return this.contexts.getContext('primary')?.route?.snapshot?.url;
   }
 
   logout(): void {

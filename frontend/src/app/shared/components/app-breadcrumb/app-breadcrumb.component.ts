@@ -56,7 +56,6 @@ export class AppBreadcrumbComponent {
     analytics: 'NAV.ANALYTICS',
     locations: 'NAV.LOCATIONS',
     map: 'BREADCRUMB.FLOOR_PLAN',
-    playback: 'NAV.PLAYBACK',
     cameras: 'NAV.CAMERAS',
     pipelines: 'NAV.PIPELINES',
     algorithms: 'NAV.ALGORITHMS',
@@ -65,7 +64,6 @@ export class AppBreadcrumbComponent {
     face: 'BREADCRUMB.FACE_ENROLL',
     settings: 'NAV.SETTINGS',
     ingest: 'BREADCRUMB.BROWSER_INGEST',
-    'video-wall': 'NAV.VIDEO_WALL',
     'face-monitor': 'NAV.FACE_MONITOR',
     live: 'NAV.LIVE_MONITOR',
     'ai-models': 'NAV.AI_MODELS',
@@ -73,6 +71,25 @@ export class AppBreadcrumbComponent {
     playground: 'NAV.AI_STUDIO_PLAYGROUND',
     datasets: 'NAV.AI_STUDIO_DATASETS',
     training: 'NAV.AI_STUDIO_TRAINING',
+  };
+
+  private readonly aiStudioSubSeg: Record<string, string> = {
+    playground: 'NAV.AI_STUDIO_PLAYGROUND',
+    datasets: 'NAV.AI_STUDIO_DATASETS',
+    training: 'NAV.AI_STUDIO_TRAINING',
+    'drift-alerts': 'NAV.DRIFT_ALERTS',
+    annotate: 'BREADCRUMB.ANNOTATE',
+  };
+
+  private readonly liveSubSeg: Record<string, string> = {
+    overview: 'LIVE.NAV_OVERVIEW',
+    wall: 'NAV.VIDEO_WALL',
+    playback: 'NAV.PLAYBACK',
+  };
+
+  private readonly camerasSubSeg: Record<string, string> = {
+    list: 'CAMERAS.NAV_LIST',
+    health: 'NAV.CAMERA_HEALTH',
   };
 
   private readonly settingsSubSeg: Record<string, string> = {
@@ -130,6 +147,9 @@ export class AppBreadcrumbComponent {
     if (parts[0] !== 'app') return c;
     let buildPath = '/app';
     let afterSettings = false;
+    let afterAiStudio = false;
+    let afterLive = false;
+    let afterCameras = false;
     for (let i = 1; i < parts.length; i++) {
       const seg = parts[i];
       if (!seg) continue;
@@ -137,7 +157,15 @@ export class AppBreadcrumbComponent {
         buildPath += `/${seg}`;
         continue;
       }
-      let labelKey = afterSettings ? this.settingsSubSeg[seg] : this.tenantSeg[seg];
+      let labelKey = afterSettings
+        ? this.settingsSubSeg[seg]
+        : afterAiStudio
+          ? this.aiStudioSubSeg[seg]
+          : afterLive
+            ? this.liveSubSeg[seg]
+            : afterCameras
+              ? this.camerasSubSeg[seg]
+              : this.tenantSeg[seg];
       if (!labelKey) continue;
       buildPath += `/${seg}`;
       const isLast = i === parts.length - 1;
@@ -146,10 +174,26 @@ export class AppBreadcrumbComponent {
         link = '/app/settings';
         afterSettings = true;
       } else if (seg === 'ai-studio' && !isLast) {
-        link = '/app/ai-studio/playground';
+        link = '/app/ai-studio';
+        afterAiStudio = true;
+      } else if (seg === 'live' && !isLast) {
+        link = '/app/live';
+        afterLive = true;
+      } else if (seg === 'cameras' && !isLast && parts[i + 1] !== 'ingest') {
+        link = '/app/cameras';
+        afterCameras = true;
       }
       if (seg === 'settings') {
         afterSettings = true;
+      }
+      if (seg === 'ai-studio') {
+        afterAiStudio = true;
+      }
+      if (seg === 'live') {
+        afterLive = true;
+      }
+      if (seg === 'cameras') {
+        afterCameras = true;
       }
       c.push({ labelKey, link });
     }
