@@ -58,6 +58,13 @@ Use **`app-kpi-grid`** + **`app-statistics-card`** on every page that shows summ
 
 Components: `shared/components/kpi-grid/` (`ivap-kpi-grid`: **1.25rem gap**, equal-height stretch), `shared/components/statistics-card/` (`h-full` flex column + reserved progress footer). Styles: `page-glass.scss` (`.kpi-accent-card--*`).
 
+## Detection toasts (live events)
+
+- **Position:** top-right under the app header (`toast-top-right` + `#toast-container` in `styles.scss`; requires `@import 'ngx-toastr/toastr'`).
+- **API:** `DetectionAlertService.showDetectionToast()` with `EVENT_DETECTION_TOAST_CONFIG` (`core/config/event-toast.config.ts`) — class `cyber-toast--event` (+ `cyber-toast--event-media` when `snapshot_url` is present), HTML body from `buildDetectionToastHtml()` (`core/utils/event-toast-message.ts`) with list thumbnail + full-image fallback, slide-in animation, cyan accent, tap opens event detail.
+- **Global defaults:** `provideToastr` in `app.config.ts` (`toast-top-right`, `cyber-toast` skin for other warnings/errors).
+- **Skipped routes (toast only):** `/app/dashboard`, `/app/video-wall`, `/app/live/wall` — those pages use their own UX or call `showDetectionToast` with `playSound: false` where sound is already global.
+
 ## Toolbar layout (40px row)
 
 | Class | Role |

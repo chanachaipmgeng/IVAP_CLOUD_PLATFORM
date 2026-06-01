@@ -373,15 +373,11 @@ export class DashboardComponent implements OnInit {
     const status = ev['status'] as string | undefined;
     if (status && status !== 'pending') return;
 
-    const rawType = String(ev['event_type'] ?? 'event');
-    const label = translateEventType(this.translate, rawType);
-    const confidence = ev['confidence'] as number | undefined;
-    const confStr = confidence != null ? ` (${(confidence * 100).toFixed(0)}%)` : '';
-    this.toastr.warning(
-      `${label}${confStr}`,
-      this.translate.instant('DASHBOARD.ALERT_DETECTION_TITLE'),
-      { timeOut: 5500, progressBar: true },
-    );
+    this.detectionAlert.showDetectionToast(ev, {
+      playSound: false,
+      announce: true,
+      blinkTitle: false,
+    });
   }
 
   private buildPipelineChart(data: { status: string; count: number }[]): void {

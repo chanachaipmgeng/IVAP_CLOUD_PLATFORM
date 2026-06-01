@@ -48,18 +48,20 @@ import {
               <app-media-player
                 variant="chrome_only"
                 [kinds]="snapshotStreamKinds"
-                [shellClass]="'relative rounded-xl overflow-hidden border'"
+                [shellClass]="eventMediaPlayerShell"
                 [hostBg]="'var(--media-viewport-bg)'"
+                [minHeight]="'200px'"
               >
                 <div
                   media-player-body
-                  class="flex justify-center items-center min-h-[200px]"
+                  class="flex flex-1 min-h-[200px] w-full justify-center items-center"
                   style="background: color-mix(in srgb, var(--media-viewport-bg) 65%, transparent);"
                 >
                   <img
                     [src]="snapshotResolved()!"
-                    alt=""
+                    [alt]="'EVENTS.DETAIL_SNAPSHOT' | translate"
                     class="w-full max-h-[min(52vh,520px)] object-contain"
+                    (error)="onSnapshotImgError()"
                   />
                 </div>
               </app-media-player>
@@ -105,12 +107,16 @@ import {
               <app-media-player
                 variant="html5"
                 [kinds]="clipStreamKinds"
-                [shellClass]="'relative'"
-                [hostBg]="'transparent'"
+                [showKindBadge]="false"
+                [shellClass]="eventClipPlayerShell"
+                [hostBg]="'var(--media-viewport-bg)'"
+                [minHeight]="eventClipMinHeight"
                 [html5Src]="clipResolved()!"
-                [html5HostClass]="'rounded-xl overflow-hidden border'"
+                [html5Controls]="true"
+                [html5Preload]="'metadata'"
+                [html5HostClass]="'relative w-full h-full min-h-[min(36vh,360px)] flex items-center justify-center'"
                 [html5HostBg]="'var(--media-viewport-bg)'"
-                [html5VideoClass]="'w-full max-h-[min(44vh,400px)] object-contain bg-stream-stage'"
+                [html5VideoClass]="'w-full h-full min-h-[min(32vh,320px)] max-h-[min(48vh,480px)] object-contain bg-stream-stage'"
               />
             } @else {
               <div
@@ -296,6 +302,12 @@ import {
 export class EventDetailViewComponent implements OnInit {
   readonly clipStreamKinds = [MediaStreamKind.Html5EventClip];
   readonly snapshotStreamKinds = [MediaStreamKind.EventSnapshot];
+  /** MatDialog + chrome_only/html5 need flex shell + min-height or media collapses to 0px. */
+  readonly eventMediaPlayerShell =
+    'relative w-full overflow-hidden border flex flex-col min-h-0 cyber-border';
+  readonly eventClipPlayerShell =
+    'relative w-full overflow-hidden border flex flex-col min-h-0 cyber-border min-h-[min(36vh,360px)]';
+  readonly eventClipMinHeight = 'min(36vh, 360px)';
 
   private dialog = inject(MatDialog);
   private tokenService = inject(TokenService);
@@ -305,9 +317,25 @@ export class EventDetailViewComponent implements OnInit {
   deliveries = signal<NotificationDeliveryResponse[]>([]);
   deliveriesLoading = signal(false);
 
-  snapshotResolved = computed(() => resolveApiMediaUrl(this.event().snapshot_url));
+  private snapshotUseThumbnail = signal(false);
+
+  snapshotResolved = computed(() => {
+    const e = this.event();
+    const primary = resolveApiMediaUrl(e.snapshot_url);
+    if (primary && !this.snapshotUseThumbnail()) return primary;
+    return (
+      resolveApiMediaUrl(e.snapshot_thumbnail_url) ??
+      primary
+    );
+  });
   clipResolved = computed(() => resolveApiMediaUrl(this.event().clip_url));
   faceSummaryLine = computed(() => faceMatchesSummary(this.event().payload));
+
+  onSnapshotImgError(): void {
+    const e = this.event();
+    if (!e.snapshot_url?.trim() || this.snapshotUseThumbnail()) return;
+    this.snapshotUseThumbnail.set(true);
+  }
 
   ngOnInit(): void {
     this.deliveriesLoading.set(true);

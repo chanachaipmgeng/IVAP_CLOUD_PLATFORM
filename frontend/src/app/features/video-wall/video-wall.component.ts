@@ -20,6 +20,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import { DetectionAlertService } from '../../core/services/detection-alert.service';
 import { PipelineResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { TokenService } from '../../core/services/token.service';
@@ -91,8 +92,7 @@ export class VideoWallComponent implements OnInit {
   private translate = inject(TranslateService);
   private dialog = inject(MatDialog);
   private tokenService = inject(TokenService);
-
-  private alertSound: HTMLAudioElement | null = null;
+  private detectionAlert = inject(DetectionAlertService);
 
   pipelines = signal<PipelineResponse[]>([]);
   layoutMode = signal<WallLayoutMode>('2x2');
@@ -204,13 +204,6 @@ export class VideoWallComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    try {
-      this.alertSound = new Audio('assets/sounds/alert.mp3');
-      this.alertSound.volume = 0.5;
-    } catch {
-      /* no audio */
-    }
-
     const st = this.restoreState();
     this.layoutMode.set(st.layout);
     this.slotIds.set(st.slots);
@@ -355,18 +348,11 @@ export class VideoWallComponent implements OnInit {
     const status = ev['status'] as string | undefined;
     if (status && status !== 'pending') return;
 
-    const eventType = String(ev['event_type'] ?? 'Detection');
-    const confidence = ev['confidence'] as number | undefined;
-    const confStr = confidence != null ? ` (${(confidence * 100).toFixed(0)}%)` : '';
-    this.toastr.warning(
-      `${eventType}${confStr}`,
-      this.translate.instant('VIDEO_WALL.ALERT_TITLE'),
-      { timeOut: 6000, progressBar: true },
-    );
-    try {
-      this.alertSound?.play();
-    } catch {
-      /* blocked by browser */
-    }
+    // Sound + a11y already handled globally on this route; show cyber toast only.
+    this.detectionAlert.showDetectionToast(ev, {
+      playSound: false,
+      announce: false,
+      blinkTitle: false,
+    });
   }
 }

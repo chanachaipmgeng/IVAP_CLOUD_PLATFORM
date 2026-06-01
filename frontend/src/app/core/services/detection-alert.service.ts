@@ -5,32 +5,37 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { WebSocketService } from './websocket.service';
-import { EventService } from './event.service';
 import { AlarmStore } from '../stores/alarm.store';
 import { EventDetailLauncherService } from './event-detail-launcher.service';
+import {
+  EVENT_DETECTION_TOAST_CONFIG,
+  EVENT_DETECTION_TOAST_MEDIA_CLASS,
+} from '../config/event-toast.config';
+import {
+  buildDetectionToastHtml,
+  detectionToastHasMedia,
+} from '../utils/event-toast-message';
+import { translateEventType } from '../utils/event-type-label';
 import { filter } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
 export class DetectionAlertService {
   private wsService = inject(WebSocketService);
-  private eventService = inject(EventService);
   private toastr = inject(ToastrService);
   private router = inject(Router);
   private translate = inject(TranslateService);
   private titleService = inject(Title);
   private liveAnnouncer = inject(LiveAnnouncer);
-  /** Phase 7 plan: shared SignalStore — navbar badge / dashboard / video-wall read here. */
   private alarmStore = inject(AlarmStore);
   private eventDetail = inject(EventDetailLauncherService);
 
-  /** Reactive computed proxy to AlarmStore.pendingCount — keeps API compat with templates. */
   pendingAlarmCount = computed(() => this.alarmStore.pendingCount());
   private alertSound: HTMLAudioElement | null = null;
   private recentToastKeys: string[] = [];
   private recentToastMax = 10;
   private isMuted = false;
 
-  private blinkingInterval: any;
+  private blinkingInterval: ReturnType<typeof setInterval> | undefined;
   private isTitleBlinking = false;
   private originalTitle = '';
 
@@ -40,29 +45,82 @@ export class DetectionAlertService {
       this.alertSound = new Audio('assets/sounds/alert.mp3');
       this.alertSound.volume = 0.5;
     } catch {
-      // Audio not available
+      /* Audio not available */
     }
   }
 
   init(): void {
-    // Phase 7 plan: pendingCount เก็บใน AlarmStore — refresh ครั้งแรกผ่าน store
     this.alarmStore.refreshPendingCount();
 
-    this.wsService.connectEvents().pipe(
-      filter(event => {
-        const eventType = (event['event_type'] as string) || '';
-        return !eventType.startsWith('PIPELINE_');
-      })
-    ).subscribe((event) => {
-      this.handleIncomingEvent(event);
-    });
+    this.wsService
+      .connectEvents()
+      .pipe(
+        filter((event) => {
+          const eventType = (event['event_type'] as string) || '';
+          return !eventType.startsWith('PIPELINE_');
+        }),
+      )
+      .subscribe((event) => {
+        this.handleIncomingEvent(event);
+      });
   }
 
   setMuted(muted: boolean): void {
     this.isMuted = muted;
   }
 
-  private handleIncomingEvent(event: any): void {
+  /** Floating detection toast (top-right). Used by layout WS handler and dashboard live row. */
+  showDetectionToast(
+    event: Record<string, unknown>,
+    options?: { playSound?: boolean; announce?: boolean; blinkTitle?: boolean },
+  ): void {
+    const camName =
+      (event['camera_name'] as string)?.trim() ||
+      this.translate.instant('EVENTS.COL_CAMERA');
+    const eventType = String(event['event_type'] ?? '').trim();
+    const typeLabel = eventType ? translateEventType(this.translate, eventType) : '';
+    const confidence = event['confidence'] as number | undefined;
+    const confStr =
+      confidence != null ? ` · ${(confidence * 100).toFixed(0)}%` : '';
+
+    const title = this.translate.instant('EVENTS.NEW_DETECTION_TITLE');
+    const cameraLine = this.translate.instant('EVENTS.NEW_DETECTION_BODY', { camera: camName });
+    const typeLine = typeLabel ? `${typeLabel}${confStr}` : undefined;
+    const hintLine = this.translate.instant('NOTIF.TAP_FOR_DETAIL');
+    const snapshotUrl = (event['snapshot_url'] as string | null) ?? null;
+    const snapshotThumbnailUrl =
+      (event['snapshot_thumbnail_url'] as string | null) ?? null;
+
+    const messageParts = {
+      cameraLine,
+      typeLine,
+      hintLine,
+      snapshotUrl,
+      snapshotThumbnailUrl,
+      snapshotAlt: this.translate.instant('DASHBOARD.SNAPSHOT_ALT'),
+    };
+    const hasMedia = detectionToastHasMedia(messageParts);
+
+    const toastRef = this.toastr.warning(buildDetectionToastHtml(messageParts), title, {
+      ...EVENT_DETECTION_TOAST_CONFIG,
+      toastClass: hasMedia ? EVENT_DETECTION_TOAST_MEDIA_CLASS : EVENT_DETECTION_TOAST_CONFIG.toastClass,
+    });
+    toastRef.onTap.subscribe(() => {
+      this.eventDetail.openFromWsPayload(event);
+    });
+
+    if (options?.playSound !== false) {
+      this.playAlertSound();
+    }
+    if (options?.announce !== false) {
+      this.announceDetection(String(camName));
+    }
+    if (options?.blinkTitle !== false) {
+      this.startTitleBlink();
+    }
+  }
+
+  private handleIncomingEvent(event: Record<string, unknown>): void {
     const status = event['status'] as string;
     if (status && status !== 'pending') return;
 
@@ -77,7 +135,6 @@ export class DetectionAlertService {
     }
 
     this.alarmStore.incrementPending(1);
-    // also push live event into store for dashboards/video-wall to consume
     try {
       const at = event['timestamp'] ? new Date(event['timestamp'] as string) : new Date();
       this.alarmStore.pushLive({
@@ -96,41 +153,22 @@ export class DetectionAlertService {
       /* ignore live event mirror errors */
     }
 
-    // Context aware toast logic
-    const camName = event['camera_name'] || this.translate.instant('EVENTS.COL_CAMERA');
-
+    const url = this.router.url;
     if (
-      this.router.url.includes('/app/live/wall') ||
-      this.router.url.includes('/app/video-wall') ||
-      this.router.url.includes('/app/dashboard')
+      url.includes('/app/live/wall') ||
+      url.includes('/app/video-wall') ||
+      url.includes('/app/dashboard')
     ) {
-      // Dashboards handle their own display to avoid spam, but we still play sound + announce
       this.playAlertSound();
-      this.announceDetection(String(camName));
+      this.announceDetection(
+        String(event['camera_name'] || this.translate.instant('EVENTS.COL_CAMERA')),
+      );
       return;
     }
 
-    this.playAlertSound();
-
-    const titleStr = this.translate.instant('EVENTS.NEW_DETECTION_TITLE', { camera: camName });
-    const message = `${titleStr}\n${this.translate.instant('NOTIF.TAP_FOR_DETAIL')}`;
-    const toastRef = this.toastr.warning(message, this.translate.instant('WARNING'), {
-      timeOut: 8000,
-      progressBar: true,
-      positionClass: 'toast-top-right',
-      tapToDismiss: false,
-      closeButton: true,
-      enableHtml: false,
-    });
-    toastRef.onTap.subscribe(() => {
-      this.eventDetail.openFromWsPayload(event as Record<string, unknown>);
-    });
-
-    this.announceDetection(String(camName));
-    this.startTitleBlink();
+    this.showDetectionToast(event);
   }
 
-  /** Announce new detection to screen readers via CDK LiveAnnouncer. */
   private announceDetection(camera: string): void {
     try {
       const msg = this.translate.instant('A11Y.NEW_DETECTION', { camera });
@@ -152,15 +190,18 @@ export class DetectionAlertService {
     this.isTitleBlinking = true;
     let blinkState = false;
     this.blinkingInterval = setInterval(() => {
-      this.titleService.setTitle(blinkState ? `⚠️ ${this.translate.instant('WARNING')} - ${this.originalTitle}` : this.originalTitle);
+      this.titleService.setTitle(
+        blinkState
+          ? `⚠️ ${this.translate.instant('WARNING')} - ${this.originalTitle}`
+          : this.originalTitle,
+      );
       blinkState = !blinkState;
     }, 1000);
 
-    // Stop blinking after 10 seconds or when user interacts
     setTimeout(() => {
       this.stopTitleBlink();
     }, 10000);
-    
+
     window.addEventListener('mousemove', () => this.stopTitleBlink(), { once: true });
     window.addEventListener('keydown', () => this.stopTitleBlink(), { once: true });
   }

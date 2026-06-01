@@ -1523,6 +1523,8 @@
     "HANDLED_BY": "จัดการโดย",
     "STAT_MEDIA_PAGE": "มี snapshot",
     "STAT_CLIP_HINT": "{{count}} มีคลิปวิดีโอ",
+    "NEW_DETECTION_TITLE": "แจ้งเตือนการตรวจจับ",
+    "NEW_DETECTION_BODY": "กล้อง: {{camera}}",
     "LIVE_NEW_SHORT": "ใหม่ {{count}}",
     "HAS_CLIP": "มีคลิปเหตุการณ์",
     "DETECTION_COUNT": "{{count}} ป้าย",

@@ -43,7 +43,7 @@ function localDevProxiedMediaOrigin(env: { apiUrl?: string }): string | null {
  *
  * ลำดับ: `apiMediaOrigin` → (dev localhost + API คนละพอร์ต → `location.origin` ผ่าน proxy) →
  * `staticUrl` → `apiUrl` (ถ้าเป็น URL เต็ม) →
- * `location.origin` หรือ `http://localhost:8000` เมื่อ `apiUrl` เป็น path และรันบน ng serve (:4200)
+ * `location.origin` เมื่อ `apiUrl` เป็น path (ng serve / nginx proxy `/snapshots`, `/clips`, …)
  */
 export function getApiOrigin(): string {
   const env = environment as {
@@ -67,8 +67,9 @@ export function getApiOrigin(): string {
   if (typeof globalThis.location !== 'undefined') {
     const origin = stripTrailingSlash(globalThis.location.origin);
     const apiPath = (env.apiUrl ?? '').trim();
-    if (apiPath.startsWith('/') && globalThis.location.port === '4200') {
-      return 'http://localhost:8000';
+    // Relative apiUrl (ng serve / nginx): `/snapshots` etc. are proxied on the page origin.
+    if (apiPath.startsWith('/')) {
+      return origin;
     }
     return origin;
   }

@@ -52,7 +52,8 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
       </div>
 
       <div
-        class="relative flex-1 min-h-0 flex flex-col overflow-hidden"
+        class="relative flex-1 min-h-0 flex flex-col"
+        [class.overflow-hidden]="variant() === 'ws_canvas' || variant() === 'webrtc'"
         [class.bg-stream-stage]="variant() === 'ws_canvas' || variant() === 'webrtc'"
         [class.bg-transparent]="variant() === 'html5' || variant() === 'chrome_only'"
       >
@@ -91,7 +92,15 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
             </button>
           </div>
         }
-        <div class="absolute inset-0 flex flex-col" [style.transform]="panZoomTransform()" style="transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1); transform-origin: center center;">
+        <div
+          class="flex flex-col w-full flex-1 min-h-0"
+          [class.absolute]="variant() === 'ws_canvas' || variant() === 'webrtc'"
+          [class.inset-0]="variant() === 'ws_canvas' || variant() === 'webrtc'"
+          [class.relative]="variant() === 'html5' || variant() === 'chrome_only'"
+          [style.transform]="variant() === 'ws_canvas' ? panZoomTransform() : null"
+          [style.transition]="variant() === 'ws_canvas' ? 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1)' : null"
+          [style.transform-origin]="variant() === 'ws_canvas' ? 'center center' : null"
+        >
           @switch (variant()) {
           @case ('html5') {
             <app-html5-video-surface
