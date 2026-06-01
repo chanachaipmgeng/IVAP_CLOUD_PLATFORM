@@ -143,8 +143,7 @@
 
   <!-- Filters -->
   <div
-    class="rounded-xl cyber-border p-4 flex flex-col gap-4"
-    style="background: var(--bg-card);"
+    class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4 flex flex-col gap-4"
   >
     <div class="flex flex-col xl:flex-row xl:items-center gap-3">
       <mat-button-toggle-group
@@ -317,10 +316,9 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
       @for (row of events(); track row.id) {
         <article
-          class="event-card rounded-xl cyber-border overflow-hidden flex flex-col"
+          class="event-card rounded-xl glass-panel-strong cyber-border-hover page-panel overflow-hidden flex flex-col"
           [class.is-pending]="row.status === 'pending'"
           [class.is-selected]="isRowSelected(row.id)"
-          style="background: var(--bg-card);"
         >
           <!-- Snapshot -->
           <div class="relative event-snapshot-wrap">

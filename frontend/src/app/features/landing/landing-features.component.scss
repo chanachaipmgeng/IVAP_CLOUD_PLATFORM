@@ -1,10 +1,11 @@
 .landing-features__grid {
   display: grid;
-  gap: 2.5rem;
+  gap: var(--space-6);
 
-  @media (min-width: 960px) {
-    grid-template-columns: minmax(240px, 280px) 1fr;
-    align-items: center;
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+    gap: var(--space-6) var(--space-8);
+    align-items: start;
   }
 }
 
@@ -41,7 +42,7 @@
   }
 
   &:hover {
-    background: color-mix(in srgb, var(--bg-card) 40%, transparent);
+    background: color-mix(in srgb, var(--glass-bg-strong) 40%, transparent);
     transform: translateX(4px);
     color: var(--text-primary);
   }
@@ -63,22 +64,25 @@
 .landing-features__preview {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  perspective: 1000px;
+  gap: var(--space-5);
+  min-width: 0;
 }
 
 .landing-mock-frame {
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent-cyan) 20%, transparent);
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4), 0 0 40px color-mix(in srgb, var(--accent-cyan) 10%, transparent);
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.6s ease;
-  transform-style: preserve-3d;
-  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 22%, transparent);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 0.35s ease,
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+  background: var(--landing-inset-bg, color-mix(in srgb, var(--glass-bg) 38%, transparent));
 
   &:hover {
-    transform: translateY(-8px) rotateX(2deg) rotateY(-2deg);
-    box-shadow: 0 35px 70px rgba(0, 0, 0, 0.5), 0 0 50px color-mix(in srgb, var(--accent-cyan) 20%, transparent);
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent-cyan) 45%, transparent);
+    box-shadow: var(--glow-cyan), var(--shadow-card);
   }
 }
 
@@ -188,21 +192,26 @@
 }
 
 .landing-features__copy {
-  padding: 0.5rem;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--landing-inset-bg, color-mix(in srgb, var(--glass-bg) 38%, transparent));
+  border: 1px solid color-mix(in srgb, var(--glass-border) 80%, transparent);
   animation: fade-in-up 0.5s ease forwards;
 }
 
 .landing-features__headline {
-  margin: 0 0 0.75rem;
-  font-size: 1.35rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-h3);
   font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: var(--line-snug);
   color: var(--text-primary);
 }
 
 .landing-features__text {
   margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.6;
+  font-size: var(--text-body);
+  line-height: var(--line-relaxed);
   color: var(--text-secondary);
 }
 

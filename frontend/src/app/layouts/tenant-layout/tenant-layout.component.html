@@ -12,17 +12,16 @@
 
   <!-- Sidebar -->
   <aside
-    class="flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
+    class="app-sidebar flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
     [class.w-64]="true"
     [class.md:!w-[72px]]="isDesktopCollapsed()"
     [class.-translate-x-full]="!isMobileMenuOpen()"
     [class.translate-x-0]="isMobileMenuOpen()"
-    style="background: var(--bg-sidebar); border-color: var(--border-color);"
     role="navigation"
     [attr.aria-label]="'NAV.DASHBOARD' | translate"
   >
     <!-- Logo -->
-    <div class="p-5 border-b shrink-0 flex items-center gap-3 overflow-hidden" style="border-color: var(--border-color);">
+    <div class="app-sidebar__header p-5 border-b shrink-0 flex items-center gap-3 overflow-hidden">
         <div
           class="brand-mark brand-mark--md"
           style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));"
@@ -89,7 +88,7 @@
     </nav>
 
     <!-- User Info Footer -->
-    <div class="p-3 border-t shrink-0 overflow-hidden" style="border-color: var(--border-color);">
+    <div class="app-sidebar__footer p-3 border-t shrink-0 overflow-hidden">
       @if (currentUser(); as user) {
         <div class="flex items-center gap-3 mb-3">
           <div

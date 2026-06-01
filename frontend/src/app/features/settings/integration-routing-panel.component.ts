@@ -50,7 +50,7 @@ import {
   ],
   template: `
     @if (!dataIntegrationEnabled()) {
-      <div class="rounded-xl border border-border bg-card p-6 text-sm text-secondary">
+      <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-6 text-sm text-secondary">
         {{ 'INTEGRATION.DISABLED_FLAG' | translate }}
       </div>
     } @else {
@@ -66,7 +66,7 @@ import {
         </button>
       </div>
 
-      <div class="rounded-xl overflow-hidden border border-border bg-card">
+      <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel">
         <table mat-table [dataSource]="integrations()" class="w-full">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'COMMON.NAME' | translate }}</th>
@@ -113,7 +113,7 @@ import {
         </table>
       </div>
 
-      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4 rounded-xl border border-border p-4 bg-card">
+      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4 rounded-xl glass-panel-strong cyber-border-hover page-panel p-4">
         <div class="text-sm font-medium text-primary">
           {{ editingId() ? ('INTEGRATION.EDIT_TITLE' | translate) : ('INTEGRATION.CREATE_TITLE' | translate) }}
         </div>
@@ -202,7 +202,7 @@ import {
           </mat-form-field>
         </div>
 
-        <div class="rounded-xl border border-border p-4 bg-card space-y-3">
+        <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4 space-y-3">
           <div class="flex items-center justify-between gap-4 flex-wrap">
             <div>
               <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.BATCH_TITLE' | translate }}</div>
@@ -286,7 +286,7 @@ import {
                 <div class="rounded-lg border border-border overflow-hidden">
                   <table class="w-full text-sm">
                     <thead>
-                      <tr class="border-b border-border bg-card">
+                      <tr class="border-b border-border">
                         <th class="text-left text-xs uppercase px-3 py-2 text-muted font-medium w-[42%]">
                           {{ 'INTEGRATION.FIELD_MAP_SOURCE' | translate }}
                         </th>
@@ -325,7 +325,7 @@ import {
           </div>
         }
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-border p-4 bg-card">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl glass-panel-strong cyber-border-hover page-panel p-4">
           <mat-form-field appearance="outline" class="w-full dense-field">
             <mat-label>{{ 'INTEGRATION.COMPUTED_FIELDS' | translate }}</mat-label>
             <textarea
@@ -395,7 +395,7 @@ import {
       </form>
 
       @if (previewResult()) {
-        <div class="rounded-xl border border-border p-4 bg-card space-y-3">
+        <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel p-4 space-y-3">
           <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.PREVIEW_RESULT' | translate }}</div>
           <div>
             <div class="text-xs text-secondary mb-1">{{ 'INTEGRATION.PREVIEW_CANONICAL' | translate }}</div>
@@ -408,7 +408,7 @@ import {
         </div>
       }
 
-      <div class="space-y-3 rounded-xl border border-border p-4 bg-card">
+      <div class="space-y-3 rounded-xl glass-panel-strong cyber-border-hover page-panel p-4">
         <div class="flex items-center justify-between gap-4 flex-wrap">
           <div>
             <h4 class="text-sm font-semibold text-primary m-0">{{ 'INTEGRATION.LOGS_TITLE' | translate }}</h4>
@@ -459,7 +459,7 @@ import {
           {{ 'INTEGRATION.LOGS_RETRYABLE_SUMMARY' | translate: { retryable: retryableCount(), total: deliveries().length } }}
         </div>
 
-        <div class="rounded-xl overflow-hidden border border-border bg-card">
+        <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel">
           @if (loadingLogs()) {
             <mat-progress-bar mode="indeterminate" />
           }

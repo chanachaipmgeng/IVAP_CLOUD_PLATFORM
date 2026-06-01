@@ -6,8 +6,9 @@
   --color-muted: var(--text-muted);
 
   --color-background: var(--bg-primary);
-  --color-surface: var(--bg-card);
+  --color-surface: var(--glass-bg-strong);
   --color-surface-hover: var(--bg-card-hover);
+  --color-card: var(--glass-bg-strong);
   --color-input: var(--bg-input);
   --color-sidebar: var(--bg-sidebar);
 
@@ -409,8 +410,9 @@
 
   .stat-card {
     @apply rounded-xl p-4 flex items-start gap-3;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
     transition: border-color 0.3s ease;
   }
 
@@ -466,8 +468,9 @@
   /* Mobile card item used within .mobile-card-view */
   .mobile-data-card {
     @apply rounded-xl p-4 mb-3;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
     transition: border-color 0.3s ease;
   }
 
@@ -610,8 +613,8 @@
 
   .skeleton-card {
     @apply rounded-2xl p-5 animate-pulse;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
     box-shadow: var(--shadow-card);
     min-height: 120px;
   }

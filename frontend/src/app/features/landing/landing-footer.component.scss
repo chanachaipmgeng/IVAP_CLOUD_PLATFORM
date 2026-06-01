@@ -6,15 +6,14 @@
 
 .landing-footer__cta {
   text-align: center;
-  padding: 3rem 1.5rem;
-  border-radius: 1rem;
-  margin-bottom: 3rem;
-  background: color-mix(in srgb, var(--accent-cyan) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-cyan) 15%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: clamp(var(--space-7), 5vw, var(--space-8)) var(--space-5);
+  border-radius: var(--radius-xl);
+  margin-bottom: var(--space-7);
   position: relative;
   overflow: hidden;
+  background: var(--landing-panel-bg, color-mix(in srgb, var(--glass-bg-strong) 52%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 28%, transparent);
+  box-shadow: var(--glow-cyan), var(--shadow-card);
 
   &::before {
     content: '';
@@ -73,11 +72,11 @@
   &--ghost {
     border: 1px solid color-mix(in srgb, var(--border-color) 50%, transparent);
     color: var(--text-primary);
-    background: color-mix(in srgb, var(--bg-card) 60%, transparent);
+    background: color-mix(in srgb, var(--glass-bg-strong) 60%, transparent);
     backdrop-filter: blur(4px);
 
     &:hover {
-      background: color-mix(in srgb, var(--bg-card) 90%, transparent);
+      background: color-mix(in srgb, var(--glass-bg-strong) 90%, transparent);
       transform: translateY(-2px);
     }
   }

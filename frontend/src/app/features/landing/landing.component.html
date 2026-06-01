@@ -1,7 +1,13 @@
 <div id="top" class="landing-page">
+  <div class="landing-page__backdrop" aria-hidden="true">
+    <app-aurora-backdrop />
+    <div class="landing-page__scan"></div>
+    <div class="landing-page__vignette"></div>
+  </div>
+
   <app-landing-header [scrolled]="headerScrolled()" />
 
-  <main>
+  <main class="landing-page__main">
     <app-landing-hero />
 
     @defer (on viewport) {

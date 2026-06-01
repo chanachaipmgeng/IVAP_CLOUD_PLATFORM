@@ -1,7 +1,7 @@
 <div class="space-y-6">
   @if (superadminManagingCompany()) {
     <div
-      class="rounded-lg px-4 py-3 text-sm cyber-border"
+      class="rounded-lg px-4 py-3 text-sm glass-panel-strong cyber-border-hover page-panel"
       style="background: rgba(139, 92, 246, 0.08); border-color: rgba(139, 92, 246, 0.35); color: var(--text-secondary);"
       role="status"
     >
@@ -225,8 +225,7 @@
       [pageSizeOptions]="[10, 20, 50, 100]"
       (page)="onPage($event)"
       showFirstLastButtons
-      class="border-t cyber-border"
-      style="background: var(--bg-card); color: var(--text-secondary);"
+      class="border-t glass-panel-strong cyber-border-hover page-panel" style="color: var(--text-secondary);"
     ></mat-paginator>
   </div>
   }

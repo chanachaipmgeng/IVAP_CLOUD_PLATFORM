@@ -31,10 +31,10 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     <div
       class="overflow-hidden"
       [class.rounded-xl]="!embedInCard()"
-      [class.cyber-border]="!embedInCard()"
+      [class.glass-panel-strong cyber-border-hover page-panel]="!embedInCard()"
       [class.rounded-lg]="embedInCard()"
       [style.border-color]="embedInCard() ? 'transparent' : 'var(--border-color)'"
-      [style.background]="embedInCard() ? 'transparent' : 'var(--bg-card)'"
+      [style.background]="embedInCard() ? 'transparent' : 'var(--glass-bg-strong)'"
     >
       @if (!embedInCard()) {
         <div class="px-3 pt-3 flex flex-wrap items-center justify-between gap-2">
@@ -255,7 +255,7 @@ export class CameraStreamPreviewComponent implements OnDestroy {
   forceHls = input(false);
   sectionTitle = input<string>('ทดสอบการเชื่อมต่อและพรีวิว');
   autoStartPreview = input(false);
-  /** ใช้บนการ์ดที่มี cyber-border อยู่แล้ว — ตัดกรอบ/พื้นหลังชั้นนอกซ้ำ */
+  /** ใช้บนการ์ดที่มี glass-panel-strong cyber-border-hover page-panel อยู่แล้ว — ตัดกรอบ/พื้นหลังชั้นนอกซ้ำ */
   embedInCard = input(false);
 
   isBrowserProtocol = computed(() => this.protocol().toLowerCase() === 'browser');
