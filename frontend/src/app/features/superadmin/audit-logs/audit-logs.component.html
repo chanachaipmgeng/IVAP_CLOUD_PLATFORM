@@ -26,7 +26,7 @@
   <form
     [formGroup]="filterForm"
     (ngSubmit)="applyFilters()"
-    class="rounded-xl p-3 sm:p-4 glass-panel-strong cyber-border-hover page-panel grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"
+    class="rounded-xl p-3 sm:p-4 ivap-panel grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"
   >
     <mat-form-field appearance="outline" class="dense-field w-full">
       <mat-label>{{ 'AUDIT.FILTER_COMPANY_ID' | translate }}</mat-label>
@@ -55,7 +55,7 @@
   @if (loading()) {
     <app-skeleton-loader type="card" [count]="6" />
   } @else if (items().length === 0) {
-    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
+    <div class="rounded-xl ivap-panel px-6">
       <app-empty-state
         icon="history"
         [title]="'AUDIT.EMPTY_TITLE' | translate"
@@ -63,7 +63,7 @@
       />
     </div>
   } @else {
-  <div class="rounded-xl glass-panel-strong cyber-border-hover overflow-hidden">
+  <div class="rounded-xl ivap-panel overflow-hidden">
     <div class="overflow-x-auto">
       <table mat-table [dataSource]="items()" class="w-full">
         <ng-container matColumnDef="created_at">

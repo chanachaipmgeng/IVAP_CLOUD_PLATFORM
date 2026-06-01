@@ -1,4 +1,11 @@
 // Shared glass / neon page chrome (Phase 4)
+//
+// Surface tiers (tenant / superadmin app chrome):
+// - .ivap-panel — one outer shell per section/card/table wrapper (replaces glass-panel-strong + cyber-border-hover + page-panel)
+// - .glass-inset-row — nested rows inside an .ivap-panel (sidebar items, sub-blocks)
+// - .kpi-accent-card + .glass-panel — KPI / stat tiles (not .ivap-panel; no ::before accent line)
+// - .ivap-media-stage — map / stream stage inside .ivap-panel (opaque viewport, hides top accent line)
+// - Drawers / command palette — .glass-panel-strong only (no .page-panel)
 
 .page-title-gradient {
   background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-cyan) 45%, var(--accent-purple) 100%);
@@ -166,7 +173,8 @@
 }
 
 // Enterprise / Settings tables on glass panels — light theme readability
-:root[data-theme='light'] .glass-panel-strong:has(.mat-mdc-table) {
+:root[data-theme='light'] .glass-panel-strong:has(.mat-mdc-table),
+:root[data-theme='light'] .ivap-panel:has(.mat-mdc-table) {
   .mat-mdc-header-row,
   thead tr {
     background: color-mix(in srgb, var(--bg-secondary) 50%, var(--glass-bg-strong)) !important;
@@ -189,12 +197,48 @@
   }
 }
 
-:root[data-theme='light'] .glass-panel-strong table:not(.mat-mdc-table) {
+:root[data-theme='light'] .glass-panel-strong table:not(.mat-mdc-table),
+:root[data-theme='light'] .ivap-panel table:not(.mat-mdc-table) {
   thead tr {
     background: color-mix(in srgb, var(--bg-secondary) 45%, var(--glass-bg-strong));
   }
 
   tbody tr:hover {
     background: color-mix(in srgb, var(--accent-cyan) 6%, transparent);
+  }
+}
+
+// Opaque media / floor-plan canvas inside a glass shell
+.ivap-media-stage {
+  background: var(--media-viewport-bg) !important;
+
+  &::before {
+    display: none;
+  }
+}
+
+// Avoid double frosted stacks when a panel wraps another panel
+.app-page-content,
+.landing-page {
+  .ivap-panel .ivap-panel,
+  .glass-panel-strong.page-panel .glass-panel-strong.page-panel {
+    background: color-mix(in srgb, var(--glass-bg) 70%, transparent) !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow: none !important;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .app-page-content,
+  .landing-page {
+    .ivap-panel .ivap-panel,
+    .glass-panel-strong.page-panel .glass-panel-strong.page-panel {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
   }
 }

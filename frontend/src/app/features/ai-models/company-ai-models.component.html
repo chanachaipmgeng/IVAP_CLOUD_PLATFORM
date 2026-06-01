@@ -124,7 +124,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       @for (m of filteredModels(); track m.id) {
         <article
-          class="model-card rounded-xl p-4 sm:p-5 glass-panel-strong cyber-border-hover page-panel flex flex-col gap-3"
+          class="model-card rounded-xl p-4 sm:p-5 ivap-panel flex flex-col gap-3"
           [class.model-card--inactive]="!m.is_active"
         >
           <div class="flex items-start justify-between gap-2">
@@ -216,7 +216,7 @@
       }
     </div>
   } @else {
-    <div class="rounded-xl overflow-x-auto glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl overflow-x-auto ivap-panel">
       <table mat-table [dataSource]="filteredModels()" class="w-full min-w-[800px]">
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>{{ 'COMPANY_AI_MODELS.COL_NAME' | translate }}</th>

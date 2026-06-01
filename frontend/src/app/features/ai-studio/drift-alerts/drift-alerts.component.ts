@@ -55,7 +55,7 @@ import {
           [subtitle]="'DRIFT_ALERTS.EMPTY_SUBTITLE' | translate"
         />
       } @else {
-        <div class="rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel">
+        <div class="rounded-xl overflow-hidden ivap-panel">
           <table mat-table [dataSource]="alerts()" class="w-full">
             <ng-container matColumnDef="pipeline">
               <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">

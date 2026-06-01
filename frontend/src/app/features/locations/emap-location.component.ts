@@ -57,7 +57,7 @@ import { environment } from '../../../environments/environment';
 
       <div class="flex-1 flex gap-4 min-h-0 relative">
         <!-- Main E-Map Canvas -->
-        <div class="flex-1 min-w-0 rounded-xl overflow-hidden glass-panel-strong cyber-border-hover page-panel relative" style="background: var(--bg-deep);">
+        <div class="flex-1 min-w-0 rounded-xl overflow-hidden ivap-panel ivap-media-stage relative">
           @if (!location()?.map_image_url) {
             <div class="p-6 text-sm text-center mt-10 text-muted">
               {{ 'EMAP.NO_FLOOR_PLAN' | translate }}
@@ -93,8 +93,8 @@ import { environment } from '../../../environments/environment';
 
         <!-- Sidebar for unassigned cameras -->
         @if (canDragMarkers()) {
-          <div class="w-64 shrink-0 rounded-xl glass-panel-strong cyber-border-hover page-panel flex flex-col min-h-0 overflow-hidden">
-            <div class="p-3 border-b glass-panel-strong cyber-border-hover page-panel shrink-0">
+          <div class="w-64 shrink-0 rounded-xl ivap-panel flex flex-col min-h-0 overflow-hidden">
+            <div class="p-3 border-b border-[var(--glass-border)] shrink-0">
               <h3 class="text-sm font-semibold m-0 text-secondary">{{ 'EMAP.UNASSIGNED_TITLE' | translate }}</h3>
               <p class="text-xs mt-1 text-muted">{{ 'EMAP.UNASSIGNED_HINT' | translate }}</p>
             </div>
@@ -103,12 +103,11 @@ import { environment } from '../../../environments/environment';
                 <div
                   cdkDrag
                   [cdkDragData]="cam"
-                  class="p-3 rounded-lg glass-panel-strong cyber-border-hover page-panel cursor-grab active:cursor-grabbing text-sm flex items-center gap-2 hover:opacity-90"
-                  style="background: var(--bg-deep);"
+                  class="p-3 rounded-lg glass-inset-row ivap-media-stage cursor-grab active:cursor-grabbing text-sm flex items-center gap-2 hover:opacity-90"
                 >
                   <mat-icon class="!text-lg text-muted">videocam</mat-icon>
                   <span class="truncate text-primary">{{ cam.name }}</span>
-                  <div *cdkDragPreview class="p-3 rounded-lg glass-panel-strong cyber-border-hover page-panel text-sm shadow-xl flex items-center gap-2 text-primary" style="width: 200px;">
+                  <div *cdkDragPreview class="p-3 rounded-lg glass-inset-row text-sm shadow-xl flex items-center gap-2 text-primary" style="width: 200px;">
                     <mat-icon class="!text-lg" style="color: var(--accent-cyan);">videocam</mat-icon>
                     <span class="truncate">{{ cam.name }}</span>
                   </div>

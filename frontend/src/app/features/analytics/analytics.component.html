@@ -25,7 +25,7 @@
 
   <form
     [formGroup]="filterForm"
-    class="flex flex-col gap-4 p-3 sm:p-4 rounded-xl glass-panel-strong cyber-border-hover page-panel"
+    class="flex flex-col gap-4 p-3 sm:p-4 rounded-xl ivap-panel"
   >
     <app-date-range-filter
       [profile]="analyticsDateProfile"
@@ -65,7 +65,7 @@
   } @else {
     @if (summary()) {
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <mat-card class="glass-panel-strong cyber-border-hover page-panel transition-all">
+        <mat-card class="kpi-accent-card kpi-accent-card--cyan glass-panel cyber-border-hover transition-all">
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
               <div class="icon-tile icon-tile--lg w-12 h-12 rounded-xl shrink-0"
@@ -80,7 +80,7 @@
           </mat-card-content>
         </mat-card>
 
-        <mat-card class="glass-panel-strong cyber-border-hover page-panel transition-all">
+        <mat-card class="kpi-accent-card kpi-accent-card--orange glass-panel cyber-border-hover transition-all">
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
               <div class="icon-tile icon-tile--lg w-12 h-12 rounded-xl shrink-0"
@@ -95,7 +95,7 @@
           </mat-card-content>
         </mat-card>
 
-        <mat-card class="glass-panel-strong cyber-border-hover page-panel transition-all">
+        <mat-card class="kpi-accent-card kpi-accent-card--purple glass-panel cyber-border-hover transition-all">
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
               <div class="icon-tile icon-tile--lg w-12 h-12 rounded-xl shrink-0"
@@ -110,7 +110,7 @@
           </mat-card-content>
         </mat-card>
 
-        <mat-card class="glass-panel-strong cyber-border-hover page-panel transition-all">
+        <mat-card class="kpi-accent-card kpi-accent-card--green glass-panel cyber-border-hover transition-all">
           <mat-card-content class="!p-5">
             <div class="flex items-center gap-4">
               <div class="icon-tile icon-tile--lg w-12 h-12 rounded-xl shrink-0"
@@ -128,7 +128,7 @@
     }
 
     <!-- Line Chart / Trend -->
-    <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel" style="min-height: 400px;">
+    <div class="rounded-xl p-4 lg:p-6 ivap-panel" style="min-height: 400px;">
       <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">trending_up</mat-icon>
         Events Trend
@@ -136,7 +136,7 @@
       <div #chartTrendEl echarts [options]="eventChartOptions()" class="h-[300px] w-full"></div>
     </div>
 
-    <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel" style="min-height: 420px;">
+    <div class="rounded-xl p-4 lg:p-6 ivap-panel" style="min-height: 420px;">
       <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-purple);">grid_on</mat-icon>
         {{ 'ANALYTICS_PAGE.HEATMAP_TITLE' | translate: { tz: heatmapTz() } }}
@@ -146,7 +146,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <!-- Event Type Pie Chart -->
-      <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
         <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">pie_chart</mat-icon>
           Event Type Distribution
@@ -155,7 +155,7 @@
       </div>
 
       <!-- Status Pie Chart -->
-      <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
         <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-green);">donut_large</mat-icon>
           Event Status Distribution
@@ -165,7 +165,7 @@
     </div>
 
     <!-- Event Type Bar Chart (horizontal) -->
-    <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 lg:p-6 ivap-panel">
       <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">bar_chart</mat-icon>
         Event Types — Bar Ranking
@@ -174,7 +174,7 @@
     </div>
 
     <!-- Stacked Area Chart (daily by type) -->
-    <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 lg:p-6 ivap-panel">
       <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-blue);">stacked_line_chart</mat-icon>
         Daily Events by Type — Stacked Area
@@ -183,7 +183,7 @@
     </div>
 
     <!-- P4: Hourly Peak Distribution -->
-    <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 lg:p-6 ivap-panel">
       <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">schedule</mat-icon>
         Hourly Peak Distribution
@@ -194,7 +194,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <!-- P4: Top-N Cameras -->
-      <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
         <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-green);">videocam</mat-icon>
           Top Cameras by Events
@@ -203,7 +203,7 @@
       </div>
 
       <!-- P4: Top-N Pipelines Ranking Table -->
-      <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
         <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">leaderboard</mat-icon>
           Top Pipelines Ranking
@@ -248,7 +248,7 @@
       </div>
     </div>
 
-    <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+    <div class="rounded-xl p-4 lg:p-6 ivap-panel">
       <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">radar</mat-icon>
         Event Types — Radar
@@ -258,7 +258,7 @@
 
     <!-- P5: Spatial Detection Heatmap -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
         <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">grid_view</mat-icon>
           Spatial Detection Heatmap
@@ -280,7 +280,7 @@
       </div>
 
       <!-- P5: Dwell Time Analysis -->
-      <div class="rounded-xl p-4 lg:p-6 glass-panel-strong cyber-border-hover page-panel">
+      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
         <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">timer</mat-icon>
           Dwell Time Analysis

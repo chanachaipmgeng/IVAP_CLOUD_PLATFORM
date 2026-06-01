@@ -1,7 +1,7 @@
 <div class="space-y-6">
   @if (superadminManagingCompany()) {
     <div
-      class="rounded-lg px-4 py-3 text-sm glass-panel-strong cyber-border-hover page-panel"
+      class="rounded-lg px-4 py-3 text-sm ivap-panel"
       style="background: rgba(139, 92, 246, 0.08); border-color: rgba(139, 92, 246, 0.35); color: var(--text-secondary);"
       role="status"
     >
@@ -66,7 +66,7 @@
   </div>
 
   @if (!companyContextId()) {
-    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
+    <div class="rounded-xl ivap-panel px-6">
       <app-empty-state
         icon="business"
         [title]="'USERS.TITLE' | translate"
@@ -76,7 +76,7 @@
   } @else if (loading()) {
     <app-skeleton-loader type="card" [count]="5" />
   } @else if (users().length === 0) {
-    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
+    <div class="rounded-xl ivap-panel px-6">
       <app-empty-state
         icon="group"
         [title]="'USERS.EMPTY_TITLE' | translate"
@@ -89,7 +89,7 @@
       </app-empty-state>
     </div>
   } @else {
-  <div class="rounded-xl overflow-x-auto glass-panel-strong cyber-border-hover page-panel">
+  <div class="rounded-xl overflow-x-auto ivap-panel">
     <table mat-table [dataSource]="users()" class="w-full min-w-[800px]">
       <ng-container matColumnDef="full_name">
         <th mat-header-cell *matHeaderCellDef>{{ 'USERS.FULL_NAME' | translate }}</th>
@@ -225,7 +225,7 @@
       [pageSizeOptions]="[10, 20, 50, 100]"
       (page)="onPage($event)"
       showFirstLastButtons
-      class="border-t glass-panel-strong cyber-border-hover page-panel" style="color: var(--text-secondary);"
+      class="border-t ivap-panel" style="color: var(--text-secondary);"
     ></mat-paginator>
   </div>
   }
