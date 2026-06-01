@@ -28,6 +28,8 @@ export interface SystemFeatures {
   data_export_worker: boolean;
   sso_login: boolean;
   rbac_auth: boolean;
+  data_integration: boolean;
+  integration_s3_media: boolean;
   access_token_expire_minutes: number;
   refresh_token_enabled: boolean;
   default_session_idle_timeout_minutes: number;
@@ -46,6 +48,8 @@ const DEFAULT_FEATURES: SystemFeatures = {
   data_export_worker: true,
   sso_login: false,
   rbac_auth: true,
+  data_integration: true,
+  integration_s3_media: false,
   access_token_expire_minutes: 30,
   refresh_token_enabled: true,
   default_session_idle_timeout_minutes: 15,
@@ -66,6 +70,7 @@ export class SystemFeaturesService {
   readonly mediamtxPublish = computed(() => this._features().mediamtx_publish);
   readonly clientBboxOverlay = computed(() => this._features().client_bbox_overlay);
   readonly ssoLogin = computed(() => this._features().sso_login);
+  readonly dataIntegration = computed(() => this._features().data_integration);
 
   /** Trigger a refresh; safe to call multiple times. */
   refresh(): Observable<SystemFeatures> {

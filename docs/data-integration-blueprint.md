@@ -277,18 +277,15 @@ canonical string (example):
 
 - `GET /enterprise/integrations/{id}/deliveries?status=&limit=&cursor=`
 
-## 10) RBAC Permissions (Proposal)
+## 10) RBAC Permissions (implemented)
 
-เพิ่ม permission strings ใน RBAC catalog:
+Permission strings ใน RBAC catalog (`rbac_service.DEFAULT_PERMISSIONS`):
 
-- `integrations:read`
-- `integrations:write`
-- `integrations:deliveries:read`
+- `integrations:read` — list/preview (fallback: `settings:read`)
+- `integrations:write` — CRUD/test/retry (fallback: `settings:write`)
+- `integrations:deliveries:read` — delivery logs (fallback: `integrations:read` / `settings:read`)
 
-แนะนำ guard:
-
-- settings UI ใช้ `integrations:write`
-- delivery logs ใช้ `integrations:deliveries:read`
+Settings UI แสดงแท็บเมื่อ `data_integration` flag ON และผู้ใช้มี `integrations:write` หรือ `settings:write`
 
 ## 11) Feature Flag & Rollout Plan
 
@@ -308,8 +305,21 @@ canonical string (example):
    - เพิ่ม retry/backoff + dead-letter
 3. **Phase 3: Mapping engine + contract versioning**
    - mapping JSON + preview + schema version
-4. **Phase 4: Advanced transforms / batching / additional transports**
-   - batch sends, computed fields, optional batch endpoint formats
+4. **Phase 4: Advanced transforms / batching** (implemented)
+   - batch sends via Redis buffer + `batch_enabled` / `batch_max_events` / `batch_flush_seconds`
+   - computed fields + redact paths in `mapping_profile`
+   - `batch_array_v1` payload mode (single-event array envelope)
+   - `contract_version` on outbound batch envelope
+5. **Phase 5: Additional transports** (implemented)
+   - pluggable transport registry (`integration_transports.py`)
+   - `http_webhook` (default) + `kafka_topic` (requires `ENABLE_KAFKA_BROKER=1`)
+   - per-endpoint idempotency key `{dedup_key|event_id}:{endpoint_id}`
+   - HMAC signing includes `X-IVAP-Nonce`
+6. **Phase 6: Media delivery modes** (implemented)
+   - `media_delivery_mode`: `url` (default) | `http_multipart` | `s3_presigned`
+   - `http_multipart`: snapshot/clip as multipart file fields (`snapshot`, `clip`) + JSON `payload` field (HTTP webhook only, no batch)
+   - `s3_presigned`: upload local files to S3/MinIO and replace URLs in outbound JSON (requires `ENABLE_INTEGRATION_S3_MEDIA=1` + `INTEGRATION_S3_BUCKET`)
+   - migration `036_integration_media_delivery`
 
 ## 12) Implementation Notes (Ties to Existing Code)
 
@@ -332,14 +342,16 @@ canonical string (example):
 
 ## 13) Deliverables Checklist
 
-- [x] DB schema + Alembic migrations
-- [x] Canonical event builder + sanitization
-- [x] Mapping engine (v1) + preview API
-- [x] Outbound dispatcher (async) + retry/dead-letter
-- [x] Integration delivery audit endpoint
-- [x] Settings UI for integration routing (pipeline-based)
+- [x] DB schema + Alembic migrations (031–036)
+- [x] Canonical event builder + sanitization + `PUBLIC_BASE_URL` media links
+- [x] Mapping engine (v1) + visual field mapper + preview/test-send API
+- [x] Outbound dispatcher (async) + retry/dead-letter + delivery audit
+- [x] Settings UI for integration routing (pipeline/event filters, batch, transports, media modes)
 - [x] Delivery logs UI + per-row retry + filtered bulk retry
-- [x] Feature flag wired into system_features + compose api+worker
+- [x] Feature flag wired into system_features + compose (`ENABLE_DATA_INTEGRATION`, `integration_s3_media`)
+- [x] Phase 4: computed fields, redact paths, batch envelope, contract version
+- [x] Phase 5: transport registry (`http_webhook`, `kafka_topic`), idempotency per endpoint
+- [x] Phase 6: `media_delivery_mode` (`url`, `http_multipart`, `s3_presigned`), `integration_media.py`
 
 ## 14) Current implementation notes (Jun 2026)
 
@@ -348,6 +360,7 @@ canonical string (example):
   - Panel: `frontend/src/app/features/settings/integration-routing-panel.component.ts`
   - Capabilities: destination CRUD, pipeline/event filters, preview/test send, delivery logs, retry UX
 - Backend:
+  - `GET /enterprise/integrations/{id}` — single endpoint detail
   - Retry endpoints:
     - `POST /enterprise/integrations/deliveries/{delivery_id}/retry`
     - `POST /enterprise/integrations/deliveries/retry-bulk`
@@ -355,4 +368,25 @@ canonical string (example):
 - UX safeguards:
   - bulk retry button disabled + tooltip when no retryable rows
   - retry summary (`retryable / total`) highlighted when pending retries exist
+- Security:
+  - `app/utils/integration_url_guard.py` blocks localhost/private/reserved hosts (http/https only)
+  - DNS rebinding guard re-validates resolved host IPs at send time (`validate_integration_endpoint_url_at_send`)
+  - Redis per-endpoint rate limit (`rate_limit_rps` column + `INTEGRATION_DEFAULT_RPS` env fallback)
+- UI advanced fields:
+  - visual field mapper for `mapped_v1` (source list + destination field inputs, incl. snapshot/clip URLs)
+  - custom headers JSON, preview canonical/outbound payloads
+  - `PUBLIC_BASE_URL` resolves relative snapshot/clip paths to absolute URLs in outbound payload
+- Phase 4:
+  - `integration_mapper.py` — redact_paths, computed_fields, batch envelope
+  - batch delivery worker flush (`ai_vision:integration_batch:*` Redis keys)
+  - Settings: contract version, batch toggle, computed fields, redact paths, `batch_array_v1` mode
+- Phase 5:
+  - `integration_transports.py` — HTTP webhook + Kafka topic publishers
+  - DB `transport_type` / `transport_config` (migration 035)
+  - Settings transport selector + optional Kafka partition key path
+- Phase 6:
+  - `integration_media.py` — collect local snapshot/clip, multipart attachments, S3 presign
+  - DB `media_delivery_mode` (migration 036)
+  - Settings media delivery selector; `integration_s3_media` runtime flag
+  - Env: `ENABLE_INTEGRATION_S3_MEDIA`, `INTEGRATION_S3_BUCKET`, optional MinIO `INTEGRATION_S3_ENDPOINT`
 

@@ -78,6 +78,7 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
   /** superadmin / company_admin — ตรงกับสิทธิ์ API ``/worker/*`` */
   canWorkerReload = signal(false);
   canManageEnterprise = signal(false);
+  canShowDataIntegration = signal(false);
   /** Which notification test channel is currently running, or null */
   testNotifying = signal<NotificationTestChannel | null>(null);
 
@@ -125,15 +126,26 @@ export class SettingsComponent implements OnInit, CanComponentDeactivate {
       }
     });
 
+    const syncIntegrationAccess = (): void => {
+      const flagOn = this.systemFeatures.dataIntegration();
+      const canWrite =
+        this.rbac.hasPermission('integrations:write') ||
+        this.rbac.hasPermission('settings:write');
+      this.canShowDataIntegration.set(flagOn && canWrite);
+    };
+
     this.rbac.ensureLoaded().subscribe(() => {
       const canSettings = this.rbac.hasPermission('settings:write');
       this.canManageApiKeys.set(canSettings);
       this.canWorkerReload.set(this.rbac.hasPermission('models:write'));
       this.canManageEnterprise.set(canSettings);
+      syncIntegrationAccess();
       if (canSettings) {
         this.loadApiKeys();
       }
     });
+
+    this.systemFeatures.refresh().subscribe(() => syncIntegrationAccess());
 
     this.settingsLoading.set(true);
     this.settingService.get().subscribe({

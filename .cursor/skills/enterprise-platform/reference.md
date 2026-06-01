@@ -81,8 +81,9 @@ state and exposed via `GET /system/features`.
 
 ## Alembic head
 
-Current chain head: **`029_rbac_backfill`** (enterprise governance `028` + RBAC
-backfill marker `029`). Always bump from the latest head; **`revision` id ≤ 32
+Current chain head: **`036_integration_media_delivery`** (integrations
+`031`–`036` after `030_session_policy`; enterprise governance `024`–`029`).
+Always bump from the latest head; **`revision` id ≤ 32
 chars** (`alembic_version.version_num`). `alembic heads` should report a single id.
 
 ## Phase 5 — Enterprise governance (schema 024–029)
@@ -99,7 +100,19 @@ chars** (`alembic_version.version_num`). `alembic heads` should report a single 
 | JWT `permissions[]` + saved-view page_key RBAC | `user_service.authenticate_user`, `enterprise.py` saved-views guards |
 | Media retention worker (P1 policy keys) | `worker/retention_policy.py`, `test_retention_policy.py` |
 | Settings Data Exports / Delivery Logs UI | `data-exports-panel`, `notification-logs-panel`, i18n `DATA_EXPORTS` / `NOTIFICATION_LOGS` |
+| Settings Data Integration UI | `integration-routing-panel`, i18n `INTEGRATION.*`, blueprint `docs/data-integration-blueprint.md` |
 | NOC UI | `/app/camera-health` (`camera-health.component`), `/app/ai-studio/drift-alerts` |
+
+## Data integration migrations (031–036)
+
+| Migration | Purpose |
+| --- | --- |
+| `031_data_integrations` | `integration_endpoints`, `integration_deliveries` |
+| `032_integration_profile_columns` | mapping profile, payload mode |
+| `033_integration_rate_limit` | `rate_limit_rps` |
+| `034_integration_phase4` | batch settings, contract version |
+| `035_integration_transport` | `transport_type`, `transport_config` |
+| `036_integration_media_delivery` | `media_delivery_mode` |
 
 ## Test surface
 

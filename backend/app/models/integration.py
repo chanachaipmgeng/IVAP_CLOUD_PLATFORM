@@ -42,6 +42,26 @@ class IntegrationEndpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     backoff_seconds: Mapped[int] = mapped_column(
         Integer, nullable=False, default=2, server_default="2"
     )
+    rate_limit_rps: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    contract_version: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="1", server_default="1"
+    )
+    batch_enabled: Mapped[bool] = mapped_column(
+        default=False, nullable=False, server_default="false"
+    )
+    batch_max_events: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=10, server_default="10"
+    )
+    batch_flush_seconds: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=5, server_default="5"
+    )
+    transport_type: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="http_webhook", server_default="http_webhook"
+    )
+    transport_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    media_delivery_mode: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="url", server_default="url"
+    )
 
 
 class IntegrationDelivery(UUIDPrimaryKeyMixin, Base):

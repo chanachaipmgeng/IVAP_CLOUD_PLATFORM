@@ -45,12 +45,13 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **Settings / แจ้งเตือน:** `test_settings.py` (merge `notification_channels`, **`POST /settings/test-notification`**), `test_notification_service.py`
 - **Pipeline / โมเดล:** `test_pipelines.py` (รวม **`GET /pipelines/{id}/health`**), `test_ai_model_stats.py`
 - **Enterprise / RBAC:** `test_enterprise_rbac_auth.py` (JWT `permissions[]`, saved-view `page_key`), `test_retention_policy.py`, `test_enterprise_quotas.py`, `test_enterprise_p3_p5.py`
+- **Data Integration:** `test_enterprise_integrations.py`, `test_integration_service.py`, `test_integration_media.py`, `test_integration_url_guard.py`
 - **Enterprise Phases (P1–P6):** `test_enterprise_phases.py` — 13 tests ไม่ต้องใช้ DB ฟิกซ์เจอร์:
   - **Phase 1**: spatial heatmap Redis cache (hit + miss), `FaceRecognizer.predict_batch()` returns `list[list]`
   - **Phase 2**: `events_partition_maintenance._ensure_monthly_partitions()` short-circuit เมื่อไม่ใช่ partitioned table; `heatmap_mv_refresh._refresh_once()` short-circuit เมื่อ MV ยังไม่มี
   - **Phase 3**: `mediamtx_publisher.is_publish_enabled()` + `create_publisher_if_enabled` คืน `None` เมื่อ flag ปิด; `hw_video_capture.open_capture()` fallback ไป OpenCV เมื่อ HW decode ปิด
   - **Phase 4**: `triton_client.is_triton_enabled() = False` (default) → `predict_yolo` คืน `[[], []]`
-  - **Phase 5**: `kafka_broker.is_enabled() = False` (default) → `publish` คืน `False`, `get_producer()` คืน `None`; worker `kafka_publisher.publish_event/publish_pipeline_status` no-op
+  - **Phase 5**: `kafka_broker.is_enabled() = False` (default) → `publish` คืน `False`, `get_producer()` คืน `None`; worker `kafka_publisher` no-op; `data_integration` default ON + `integration_s3_media` default OFF ใน `get_system_features()`
   - **Phase 6**: `clickhouse_client.is_enabled() = False` (default) → `query_heatmap_long_range` คืน `None`; service routing test — เปิด ClickHouse mock + range 14 วัน → service คืน payload ClickHouse + cache ลง Redis
 
 **ใช้ `unittest.mock.patch` + `AsyncMock`** สำหรับ feature-flagged services เพื่อทดสอบทั้ง enabled และ disabled path โดยไม่ต้องสตาร์ท Kafka/Triton/ClickHouse จริงในเทส
@@ -63,4 +64,4 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **`get_settings.cache_clear()`** — หลัง `monkeypatch.setenv("MODELS_DIR", ...)` ในเทส training resume
 - **`MODELS_DIR`** — CI ตั้ง env; local dev ใช้ pytest temp dir จาก conftest
 
-ชุด pytest ปัจจุบันรวม **332** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).
+ชุด pytest ปัจจุบันรวม **389** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).

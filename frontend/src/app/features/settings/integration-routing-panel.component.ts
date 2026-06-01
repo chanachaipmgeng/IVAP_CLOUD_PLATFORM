@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -23,8 +23,13 @@ import {
 } from '../../core/models';
 import { EnterpriseService } from '../../core/services/enterprise.service';
 import { PipelineService } from '../../core/services/pipeline.service';
+import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  INTEGRATION_CANONICAL_FIELDS,
+  IntegrationCanonicalField,
+} from '../../core/constants/integration-canonical-fields';
 
 @Component({
   selector: 'app-integration-routing-panel',
@@ -44,6 +49,11 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
     TranslateModule,
   ],
   template: `
+    @if (!dataIntegrationEnabled()) {
+      <div class="rounded-xl border border-border bg-card p-6 text-sm text-secondary">
+        {{ 'INTEGRATION.DISABLED_FLAG' | translate }}
+      </div>
+    } @else {
     <div class="space-y-6">
       <div class="flex items-center justify-between gap-4 flex-wrap">
         <div>
@@ -62,7 +72,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'COMMON.NAME' | translate }}</th>
             <td mat-cell *matCellDef="let row">
               <div class="font-medium">{{ row.name }}</div>
-              <div class="text-[11px] text-muted">{{ row.endpoint_url }}</div>
+              <div class="text-[11px] text-muted">{{ row.transport_type || 'http_webhook' }} · {{ row.media_delivery_mode || 'url' }} · {{ row.endpoint_url }}</div>
             </td>
           </ng-container>
           <ng-container matColumnDef="pipelines">
@@ -86,6 +96,9 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             <td mat-cell *matCellDef="let row" class="text-right whitespace-nowrap">
               <button mat-icon-button type="button" (click)="edit(row)" [matTooltip]="'COMMON.EDIT' | translate">
                 <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button type="button" (click)="previewRow(row)" [matTooltip]="'INTEGRATION.PREVIEW' | translate">
+                <mat-icon>visibility</mat-icon>
               </button>
               <button mat-icon-button type="button" (click)="sendTest(row)" [matTooltip]="'INTEGRATION.TEST_SEND' | translate">
                 <mat-icon>send</mat-icon>
@@ -111,44 +124,122 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             <input matInput formControlName="name" />
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.ENDPOINT_URL' | translate }}</mat-label>
-            <input matInput formControlName="endpoint_url" />
+            <mat-label>{{ 'INTEGRATION.TRANSPORT_TYPE' | translate }}</mat-label>
+            <mat-select formControlName="transport_type">
+              <mat-option value="http_webhook">http_webhook</mat-option>
+              <mat-option value="kafka_topic" [disabled]="!kafkaBrokerEnabled()">kafka_topic</mat-option>
+            </mat-select>
+            @if (!kafkaBrokerEnabled()) {
+              <mat-hint>{{ 'INTEGRATION.KAFKA_TRANSPORT_HINT' | translate }}</mat-hint>
+            }
           </mat-form-field>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.AUTH_TYPE' | translate }}</mat-label>
-            <mat-select formControlName="auth_type">
-              <mat-option value="none">none</mat-option>
-              <mat-option value="bearer">bearer</mat-option>
-              <mat-option value="basic">basic</mat-option>
-              <mat-option value="hmac">hmac</mat-option>
-            </mat-select>
+            <mat-label>{{
+              form.get('transport_type')?.value === 'kafka_topic'
+                ? ('INTEGRATION.KAFKA_TOPIC' | translate)
+                : ('INTEGRATION.ENDPOINT_URL' | translate)
+            }}</mat-label>
+            <input matInput formControlName="endpoint_url" />
           </mat-form-field>
+          @if (form.get('transport_type')?.value === 'kafka_topic') {
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.KAFKA_PARTITION_KEY' | translate }}</mat-label>
+              <input matInput formControlName="partition_key_path" placeholder="event.id" />
+              <mat-hint>{{ 'INTEGRATION.KAFKA_PARTITION_KEY_HINT' | translate }}</mat-hint>
+            </mat-form-field>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.MEDIA_DELIVERY_MODE' | translate }}</mat-label>
+            <mat-select formControlName="media_delivery_mode">
+              <mat-option value="url">url</mat-option>
+              <mat-option
+                value="http_multipart"
+                [disabled]="form.get('transport_type')?.value !== 'http_webhook' || form.get('batch_enabled')?.value"
+              >
+                http_multipart
+              </mat-option>
+              <mat-option value="s3_presigned" [disabled]="!integrationS3MediaEnabled()">s3_presigned</mat-option>
+            </mat-select>
+            @if (form.get('media_delivery_mode')?.value === 'http_multipart') {
+              <mat-hint>{{ 'INTEGRATION.MEDIA_MULTIPART_HINT' | translate }}</mat-hint>
+            }
+            @if (form.get('media_delivery_mode')?.value === 's3_presigned' && !integrationS3MediaEnabled()) {
+              <mat-hint>{{ 'INTEGRATION.S3_MEDIA_HINT' | translate }}</mat-hint>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          @if (form.get('transport_type')?.value !== 'kafka_topic') {
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.AUTH_TYPE' | translate }}</mat-label>
+              <mat-select formControlName="auth_type">
+                <mat-option value="none">none</mat-option>
+                <mat-option value="bearer">bearer</mat-option>
+                <mat-option value="basic">basic</mat-option>
+                <mat-option value="hmac">hmac</mat-option>
+              </mat-select>
+            </mat-form-field>
+          }
           <mat-form-field appearance="outline" class="w-full dense-field">
             <mat-label>{{ 'INTEGRATION.PAYLOAD_MODE' | translate }}</mat-label>
             <mat-select formControlName="payload_mode">
               <mat-option value="canonical_v1">canonical_v1</mat-option>
               <mat-option value="mapped_v1">mapped_v1</mat-option>
+              <mat-option value="batch_array_v1">batch_array_v1</mat-option>
             </mat-select>
+            <mat-hint>{{ 'INTEGRATION.PAYLOAD_MODE_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.CONTRACT_VERSION' | translate }}</mat-label>
+            <input matInput formControlName="contract_version" />
           </mat-form-field>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.TOKEN' | translate }}</mat-label>
-            <input matInput formControlName="token" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.USERNAME' | translate }}</mat-label>
-            <input matInput formControlName="username" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
-            <mat-label>{{ 'INTEGRATION.PASSWORD_OR_SECRET' | translate }}</mat-label>
-            <input matInput formControlName="password_or_secret" />
-          </mat-form-field>
+        <div class="rounded-xl border border-border p-4 bg-card space-y-3">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.BATCH_TITLE' | translate }}</div>
+              <p class="text-xs text-secondary m-0">{{ 'INTEGRATION.BATCH_HINT' | translate }}</p>
+            </div>
+            <mat-slide-toggle formControlName="batch_enabled">{{ 'INTEGRATION.BATCH_ENABLE' | translate }}</mat-slide-toggle>
+          </div>
+          @if (form.get('batch_enabled')?.value) {
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'INTEGRATION.BATCH_MAX_EVENTS' | translate }}</mat-label>
+                <input matInput type="number" min="1" max="100" formControlName="batch_max_events" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-label>{{ 'INTEGRATION.BATCH_FLUSH_SECONDS' | translate }}</mat-label>
+                <input matInput type="number" min="1" max="300" formControlName="batch_flush_seconds" />
+              </mat-form-field>
+            </div>
+          }
         </div>
+
+        @if (form.get('transport_type')?.value !== 'kafka_topic') {
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.TOKEN' | translate }}</mat-label>
+              <input matInput formControlName="token" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.USERNAME' | translate }}</mat-label>
+              <input matInput formControlName="username" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-label>{{ 'INTEGRATION.PASSWORD_OR_SECRET' | translate }}</mat-label>
+              <input matInput formControlName="password_or_secret" />
+            </mat-form-field>
+          </div>
+        }
 
         <mat-form-field appearance="outline" class="w-full dense-field">
           <mat-label>{{ 'INTEGRATION.PIPELINES' | translate }}</mat-label>
@@ -164,9 +255,134 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           <input matInput formControlName="event_types" [placeholder]="'face_recognition, smoke_alarm'" />
         </mat-form-field>
 
+        <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-label>{{ 'INTEGRATION.SEVERITIES' | translate }}</mat-label>
+          <input matInput formControlName="severities" [placeholder]="'high, critical'" />
+        </mat-form-field>
+
+        @if (form.get('transport_type')?.value !== 'kafka_topic') {
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.CUSTOM_HEADERS' | translate }}</mat-label>
+            <textarea
+              matInput
+              rows="3"
+              formControlName="custom_headers_json"
+              [placeholder]="customHeadersPlaceholder"
+            ></textarea>
+            <mat-hint>{{ 'INTEGRATION.JSON_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+        }
+
+        @if (form.get('payload_mode')?.value === 'mapped_v1') {
+          <div class="space-y-3 rounded-xl border border-border p-4 bg-[var(--bg-elevated)]">
+            <div>
+              <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.FIELD_MAP_TITLE' | translate }}</div>
+              <p class="text-xs text-secondary m-0 mt-1">{{ 'INTEGRATION.FIELD_MAP_HINT' | translate }}</p>
+            </div>
+
+            @for (group of fieldMapGroups(); track group.groupKey) {
+              <div class="space-y-2">
+                <div class="text-xs font-semibold uppercase tracking-wide text-muted">{{ group.groupKey | translate }}</div>
+                <div class="rounded-lg border border-border overflow-hidden">
+                  <table class="w-full text-sm">
+                    <thead>
+                      <tr class="border-b border-border bg-card">
+                        <th class="text-left text-xs uppercase px-3 py-2 text-muted font-medium w-[42%]">
+                          {{ 'INTEGRATION.FIELD_MAP_SOURCE' | translate }}
+                        </th>
+                        <th class="text-left text-xs uppercase px-3 py-2 text-muted font-medium">
+                          {{ 'INTEGRATION.FIELD_MAP_TARGET' | translate }}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (field of group.fields; track field.path) {
+                        <tr class="border-b border-border last:border-b-0 hover-row">
+                          <td class="px-3 py-2 align-top">
+                            <div class="font-medium text-primary">{{ field.labelKey | translate }}</div>
+                            <code class="text-[11px] text-muted">{{ field.path }}</code>
+                            @if (field.hintKey) {
+                              <div class="text-[11px] text-secondary mt-1">{{ field.hintKey | translate }}</div>
+                            }
+                          </td>
+                          <td class="px-3 py-2 align-top">
+                            <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+                              <input
+                                matInput
+                                [value]="mappingTarget(field.path)"
+                                (input)="setMappingTarget(field.path, $any($event.target).value)"
+                                [placeholder]="defaultTargetPlaceholder(field.path)"
+                              />
+                            </mat-form-field>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-border p-4 bg-card">
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.COMPUTED_FIELDS' | translate }}</mat-label>
+            <textarea
+              matInput
+              rows="4"
+              formControlName="computed_fields_json"
+              [placeholder]="computedFieldsPlaceholder"
+            ></textarea>
+            <mat-hint>{{ 'INTEGRATION.COMPUTED_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.REDACT_PATHS' | translate }}</mat-label>
+            <textarea
+              matInput
+              rows="4"
+              formControlName="redact_paths"
+              [placeholder]="redactPathsPlaceholder"
+            ></textarea>
+            <mat-hint>{{ 'INTEGRATION.REDACT_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.TIMEOUT_SECONDS' | translate }}</mat-label>
+            <input matInput type="number" min="1" max="120" formControlName="timeout_seconds" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.MAX_ATTEMPTS' | translate }}</mat-label>
+            <input matInput type="number" min="1" max="20" formControlName="max_attempts" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.BACKOFF_SECONDS' | translate }}</mat-label>
+            <input matInput type="number" min="1" max="300" formControlName="backoff_seconds" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-label>{{ 'INTEGRATION.RATE_LIMIT_RPS' | translate }}</mat-label>
+            <input matInput type="number" min="1" max="1000" formControlName="rate_limit_rps" />
+            <mat-hint>{{ 'INTEGRATION.RATE_LIMIT_HINT' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+
         <div class="flex items-center justify-between gap-4 flex-wrap">
           <mat-slide-toggle formControlName="enabled">{{ 'COMMON.ACTIVE' | translate }}</mat-slide-toggle>
-          <div class="flex gap-2">
+          <div class="flex gap-2 flex-wrap justify-end">
+            @if (editingId()) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="btn-cyber-secondary"
+                (click)="previewCurrent()"
+                [disabled]="previewing()"
+              >
+                <mat-icon>visibility</mat-icon>
+                {{ 'INTEGRATION.PREVIEW' | translate }}
+              </button>
+            }
             <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="resetForm()">
               {{ 'COMMON.CANCEL' | translate }}
             </button>
@@ -177,6 +393,20 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           </div>
         </div>
       </form>
+
+      @if (previewResult()) {
+        <div class="rounded-xl border border-border p-4 bg-card space-y-3">
+          <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.PREVIEW_RESULT' | translate }}</div>
+          <div>
+            <div class="text-xs text-secondary mb-1">{{ 'INTEGRATION.PREVIEW_CANONICAL' | translate }}</div>
+            <pre class="text-xs overflow-auto max-h-48 p-3 rounded-lg bg-[var(--bg-elevated)] border border-border">{{ previewResult()!.canonical_json }}</pre>
+          </div>
+          <div>
+            <div class="text-xs text-secondary mb-1">{{ 'INTEGRATION.PREVIEW_OUTBOUND' | translate }}</div>
+            <pre class="text-xs overflow-auto max-h-48 p-3 rounded-lg bg-[var(--bg-elevated)] border border-border">{{ previewResult()!.outbound_json }}</pre>
+          </div>
+        </div>
+      }
 
       <div class="space-y-3 rounded-xl border border-border p-4 bg-card">
         <div class="flex items-center justify-between gap-4 flex-wrap">
@@ -289,11 +519,13 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
         </div>
       </div>
     </div>
+    }
   `,
 })
 export class IntegrationRoutingPanelComponent implements OnInit {
   private enterprise = inject(EnterpriseService);
   private pipelinesApi = inject(PipelineService);
+  private systemFeatures = inject(SystemFeaturesService);
   private fb = inject(FormBuilder);
   private dialog = inject(MatDialog);
   private toastr = inject(ToastrService);
@@ -304,14 +536,37 @@ export class IntegrationRoutingPanelComponent implements OnInit {
   pipelines = signal<PipelineResponse[]>([]);
   deliveries = signal<IntegrationDeliveryResponse[]>([]);
   editingId = signal<string | null>(null);
+  dataIntegrationEnabled = signal(true);
   saving = signal(false);
+  previewing = signal(false);
+  previewResult = signal<{ canonical_json: string; outbound_json: string } | null>(null);
+  readonly canonicalFields = INTEGRATION_CANONICAL_FIELDS;
+  readonly customHeadersPlaceholder = '{"X-Source": "ivap"}';
+  readonly computedFieldsPlaceholder =
+    '{"generatedAt":{"op":"now_iso"},"eventKey":{"concat":[{"from":"event.type"},{"const":":"},{"from":"event.id"}]}}';
+  readonly redactPathsPlaceholder = 'payload.detections';
+  kafkaBrokerEnabled = signal(false);
+  integrationS3MediaEnabled = signal(false);
+  mappingTargets = signal<Record<string, string>>({});
+  fieldMapGroups = computed(() => {
+    const byGroup = new Map<string, IntegrationCanonicalField[]>();
+    for (const field of this.canonicalFields) {
+      const list = byGroup.get(field.groupKey) ?? [];
+      list.push(field);
+      byGroup.set(field.groupKey, list);
+    }
+    return Array.from(byGroup.entries()).map(([groupKey, fields]) => ({ groupKey, fields }));
+  });
   loadingLogs = signal(false);
   selectedLogIntegrationId = signal('');
   selectedLogStatus = signal('');
 
   form = this.fb.group({
     name: [''],
+    transport_type: ['http_webhook'],
+    media_delivery_mode: ['url'],
     endpoint_url: [''],
+    partition_key_path: [''],
     auth_type: ['none'],
     payload_mode: ['canonical_v1'],
     token: [''],
@@ -319,15 +574,36 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     password_or_secret: [''],
     pipeline_ids: [[] as string[]],
     event_types: [''],
+    severities: [''],
+    timeout_seconds: [10],
+    max_attempts: [5],
+    backoff_seconds: [2],
+    rate_limit_rps: ['' as string | number],
+    contract_version: ['1'],
+    batch_enabled: [false],
+    batch_max_events: [10],
+    batch_flush_seconds: [5],
+    computed_fields_json: [''],
+    redact_paths: [''],
+    custom_headers_json: [''],
     enabled: [true],
   });
   deliveryColumns = ['endpoint', 'status', 'attempt', 'response', 'created_at', 'detail', 'actions'];
 
   ngOnInit(): void {
-    this.loadAll();
+    this.systemFeatures.ensureLoaded();
+    this.systemFeatures.refresh().subscribe(() => {
+      this.dataIntegrationEnabled.set(this.systemFeatures.dataIntegration());
+      this.kafkaBrokerEnabled.set(this.systemFeatures.features().kafka_broker);
+      this.integrationS3MediaEnabled.set(this.systemFeatures.features().integration_s3_media);
+      if (this.dataIntegrationEnabled()) {
+        this.loadAll();
+      }
+    });
   }
 
   loadAll(): void {
+    if (!this.dataIntegrationEnabled()) return;
     this.enterprise.listIntegrations(true).subscribe({
       next: (rows) => {
         this.integrations.set(rows);
@@ -368,32 +644,53 @@ export class IntegrationRoutingPanelComponent implements OnInit {
 
   startCreate(): void {
     this.editingId.set(null);
+    this.previewResult.set(null);
     this.resetForm();
   }
 
   edit(row: IntegrationEndpointResponse): void {
     this.editingId.set(row.id);
+    this.previewResult.set(null);
     const eventFilter = (row.event_filter ?? {}) as Record<string, unknown>;
     const eventTypes = Array.isArray(eventFilter['event_types']) ? (eventFilter['event_types'] as string[]).join(', ') : '';
+    const severities = Array.isArray(eventFilter['severities']) ? (eventFilter['severities'] as string[]).join(', ') : '';
     const pipelineIds = Array.isArray(eventFilter['pipeline_ids']) ? (eventFilter['pipeline_ids'] as string[]) : [];
     this.form.patchValue({
       name: row.name,
+      transport_type: row.transport_type || 'http_webhook',
+      media_delivery_mode: row.media_delivery_mode || 'url',
       endpoint_url: row.endpoint_url,
+      partition_key_path: this.partitionKeyFromConfig(row.transport_config),
       auth_type: row.auth_type,
       payload_mode: row.payload_mode,
       pipeline_ids: pipelineIds,
       event_types: eventTypes,
+      severities,
+      timeout_seconds: row.timeout_seconds ?? 10,
+      max_attempts: row.max_attempts ?? 5,
+      backoff_seconds: row.backoff_seconds ?? 2,
+      rate_limit_rps: row.rate_limit_rps ?? '',
+      contract_version: row.contract_version ?? '1',
+      batch_enabled: !!row.batch_enabled,
+      batch_max_events: row.batch_max_events ?? 10,
+      batch_flush_seconds: row.batch_flush_seconds ?? 5,
       enabled: row.enabled,
       token: '',
       username: '',
       password_or_secret: '',
+      custom_headers_json: this.stringifyJson(row.custom_headers),
     });
+    this.loadMappingTargetsFromProfile(row.mapping_profile);
+    this.loadAdvancedMappingFromProfile(row.mapping_profile);
   }
 
   resetForm(): void {
     this.form.reset({
       name: '',
+      transport_type: 'http_webhook',
+      media_delivery_mode: 'url',
       endpoint_url: '',
+      partition_key_path: '',
       auth_type: 'none',
       payload_mode: 'canonical_v1',
       token: '',
@@ -401,14 +698,52 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       password_or_secret: '',
       pipeline_ids: [],
       event_types: '',
+      severities: '',
+      timeout_seconds: 10,
+      max_attempts: 5,
+      backoff_seconds: 2,
+      rate_limit_rps: '',
+      contract_version: '1',
+      batch_enabled: false,
+      batch_max_events: 10,
+      batch_flush_seconds: 5,
+      computed_fields_json: '',
+      redact_paths: '',
+      custom_headers_json: '',
       enabled: true,
     });
+    this.mappingTargets.set({});
+    this.previewResult.set(null);
   }
 
   save(): void {
     const raw = this.form.getRawValue();
-    const authType = raw.auth_type || 'none';
+    const transportType = String(raw.transport_type || 'http_webhook');
+    const mediaMode = String(raw.media_delivery_mode || 'url');
+    if (transportType === 'kafka_topic' && !this.kafkaBrokerEnabled()) {
+      this.toastr.warning(this.translate.instant('INTEGRATION.KAFKA_TRANSPORT_HINT'));
+      return;
+    }
+    if (mediaMode === 's3_presigned' && !this.integrationS3MediaEnabled()) {
+      this.toastr.warning(this.translate.instant('INTEGRATION.S3_MEDIA_HINT'));
+      return;
+    }
+    if (mediaMode === 'http_multipart') {
+      if (transportType !== 'http_webhook') {
+        this.toastr.warning(this.translate.instant('INTEGRATION.MEDIA_MULTIPART_TRANSPORT_HINT'));
+        return;
+      }
+      if (raw.batch_enabled) {
+        this.toastr.warning(this.translate.instant('INTEGRATION.MEDIA_MULTIPART_BATCH_HINT'));
+        return;
+      }
+    }
+    const authType = transportType === 'kafka_topic' ? 'none' : raw.auth_type || 'none';
     const eventTypes = String(raw.event_types || '')
+      .split(/[,;\s]+/)
+      .map((v) => v.trim())
+      .filter(Boolean);
+    const severities = String(raw.severities || '')
       .split(/[,;\s]+/)
       .map((v) => v.trim())
       .filter(Boolean);
@@ -420,15 +755,48 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     if (eventTypes.length) {
       eventFilter['event_types'] = eventTypes;
     }
+    if (severities.length) {
+      eventFilter['severities'] = severities;
+    }
+
+    let customHeaders: Record<string, unknown> | null = null;
+    if (transportType !== 'kafka_topic') {
+      try {
+        customHeaders = this.parseJsonObject(raw.custom_headers_json, 'INTEGRATION.INVALID_CUSTOM_HEADERS');
+      } catch {
+        return;
+      }
+    }
+
+    const payloadMode = String(raw.payload_mode || 'canonical_v1');
+    let mappingProfile: Record<string, unknown> | null = null;
+    try {
+      mappingProfile = this.buildMappingProfile(payloadMode, raw);
+    } catch {
+      return;
+    }
 
     const payload: IntegrationEndpointUpsert = {
       name: String(raw.name || '').trim(),
       endpoint_url: String(raw.endpoint_url || '').trim(),
       enabled: !!raw.enabled,
       auth_type: authType,
-      payload_mode: String(raw.payload_mode || 'canonical_v1'),
+      payload_mode: payloadMode,
       event_filter: Object.keys(eventFilter).length ? eventFilter : null,
       auth_config: this.buildAuthConfig(authType, raw),
+      custom_headers: customHeaders,
+      mapping_profile: mappingProfile,
+      timeout_seconds: Math.min(120, Math.max(1, Number(raw.timeout_seconds) || 10)),
+      max_attempts: Math.min(20, Math.max(1, Number(raw.max_attempts) || 5)),
+      backoff_seconds: Math.min(300, Math.max(1, Number(raw.backoff_seconds) || 2)),
+      rate_limit_rps: this.parseOptionalRateLimit(raw.rate_limit_rps),
+      contract_version: String(raw.contract_version || '1').trim() || '1',
+      batch_enabled: !!raw.batch_enabled,
+      batch_max_events: Math.min(100, Math.max(1, Number(raw.batch_max_events) || 10)),
+      batch_flush_seconds: Math.min(300, Math.max(1, Number(raw.batch_flush_seconds) || 5)),
+      transport_type: transportType,
+      transport_config: this.buildTransportConfig(raw),
+      media_delivery_mode: mediaMode,
     };
 
     if (!payload.name || !payload.endpoint_url) {
@@ -463,6 +831,26 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       },
       error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
     });
+  }
+
+  previewRow(row: IntegrationEndpointResponse): void {
+    this.previewing.set(true);
+    this.enterprise
+      .previewIntegration(row.id)
+      .pipe(finalize(() => this.previewing.set(false)))
+      .subscribe({
+        next: (res) => this.showPreview(res.canonical_payload, res.outbound_payload),
+        error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+      });
+  }
+
+  previewCurrent(): void {
+    const id = this.editingId();
+    if (!id) {
+      this.toastr.warning(this.translate.instant('INTEGRATION.PREVIEW_SAVE_FIRST'));
+      return;
+    }
+    this.previewRow({ id } as IntegrationEndpointResponse);
   }
 
   sendTest(row: IntegrationEndpointResponse): void {
@@ -545,6 +933,152 @@ export class IntegrationRoutingPanelComponent implements OnInit {
             error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
           });
       });
+  }
+
+  private showPreview(
+    canonical: Record<string, unknown>,
+    outbound: Record<string, unknown>,
+  ): void {
+    this.previewResult.set({
+      canonical_json: JSON.stringify(canonical, null, 2),
+      outbound_json: JSON.stringify(outbound, null, 2),
+    });
+  }
+
+  mappingTarget(sourcePath: string): string {
+    return this.mappingTargets()[sourcePath] ?? '';
+  }
+
+  setMappingTarget(sourcePath: string, targetField: string): void {
+    this.mappingTargets.update((current) => ({
+      ...current,
+      [sourcePath]: targetField,
+    }));
+  }
+
+  defaultTargetPlaceholder(sourcePath: string): string {
+    const leaf = sourcePath.includes('.') ? sourcePath.split('.').pop()! : sourcePath;
+    return leaf.replace(/_url$/, 'Url');
+  }
+
+  private loadMappingTargetsFromProfile(
+    profile: Record<string, unknown> | null | undefined,
+  ): void {
+    const targets: Record<string, string> = {};
+    const fieldMap = profile?.['field_map'];
+    if (fieldMap && typeof fieldMap === 'object' && !Array.isArray(fieldMap)) {
+      for (const [targetField, sourceSpec] of Object.entries(fieldMap as Record<string, unknown>)) {
+        if (typeof sourceSpec === 'string') {
+          targets[sourceSpec] = targetField;
+        }
+      }
+    }
+    this.mappingTargets.set(targets);
+  }
+
+  private buildMappingProfile(
+    payloadMode: string,
+    raw: ReturnType<typeof this.form.getRawValue>,
+  ): Record<string, unknown> | null {
+    const profile: Record<string, unknown> = {};
+    if (payloadMode === 'mapped_v1') {
+      const fieldMap = this.buildFieldMapFromTargets();
+      if (Object.keys(fieldMap).length) {
+        profile['field_map'] = fieldMap;
+      }
+    }
+    try {
+      const computed = this.parseJsonObject(raw.computed_fields_json, 'INTEGRATION.INVALID_COMPUTED');
+      if (computed && Object.keys(computed).length) {
+        profile['computed_fields'] = computed;
+      }
+    } catch {
+      throw new Error('invalid computed');
+    }
+    const redactPaths = String(raw.redact_paths || '')
+      .split(/[\n,;]+/)
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (redactPaths.length) {
+      profile['redact_paths'] = redactPaths;
+    }
+    return Object.keys(profile).length ? profile : null;
+  }
+
+  private buildFieldMapFromTargets(): Record<string, string> {
+    const fieldMap: Record<string, string> = {};
+    for (const [sourcePath, targetField] of Object.entries(this.mappingTargets())) {
+      const target = targetField.trim();
+      if (target) {
+        fieldMap[target] = sourcePath;
+      }
+    }
+    return fieldMap;
+  }
+
+  private loadAdvancedMappingFromProfile(
+    profile: Record<string, unknown> | null | undefined,
+  ): void {
+    const computed = profile?.['computed_fields'];
+    const redact = profile?.['redact_paths'];
+    this.form.patchValue({
+      computed_fields_json:
+        computed && typeof computed === 'object' && !Array.isArray(computed)
+          ? JSON.stringify(computed, null, 2)
+          : '',
+      redact_paths: Array.isArray(redact) ? (redact as string[]).join('\n') : '',
+    });
+  }
+
+  private buildMappingProfileFromTargets(): Record<string, unknown> | null {
+    const fieldMap = this.buildFieldMapFromTargets();
+    return Object.keys(fieldMap).length ? { field_map: fieldMap } : null;
+  }
+
+  private parseOptionalRateLimit(raw: string | number | null | undefined): number | null {
+    const text = String(raw ?? '').trim();
+    if (!text) return null;
+    const value = Math.min(1000, Math.max(1, Number(text)));
+    return Number.isFinite(value) ? value : null;
+  }
+
+  private partitionKeyFromConfig(config: Record<string, unknown> | null | undefined): string {
+    const path = config?.['partition_key_path'];
+    return typeof path === 'string' ? path : '';
+  }
+
+  private buildTransportConfig(raw: {
+    transport_type?: string | null;
+    partition_key_path?: string | null;
+  }): Record<string, unknown> | null {
+    if (String(raw.transport_type || 'http_webhook') !== 'kafka_topic') {
+      return null;
+    }
+    const path = String(raw.partition_key_path || '').trim();
+    return path ? { partition_key_path: path } : null;
+  }
+
+  private stringifyJson(value: Record<string, unknown> | null | undefined): string {
+    if (!value || !Object.keys(value).length) return '';
+    return JSON.stringify(value, null, 2);
+  }
+
+  private parseJsonObject(
+    raw: string | null | undefined,
+    errorKey: string,
+  ): Record<string, unknown> | null {
+    const text = String(raw ?? '').trim();
+    if (!text) return null;
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('not an object');
+      }
+      return parsed as Record<string, unknown>;
+    } catch {
+      this.toastr.warning(this.translate.instant(errorKey));
+      throw new Error('invalid json');
+    }
   }
 
   private buildAuthConfig(authType: string, raw: ReturnType<typeof this.form.getRawValue>): Record<string, unknown> | null {

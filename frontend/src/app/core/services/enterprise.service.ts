@@ -63,6 +63,11 @@ export class EnterpriseService {
     return this.http.get<IntegrationEndpointResponse[]>(`${this.baseUrl}/integrations`, { params });
   }
 
+  getIntegration(id: string, companyId?: string): Observable<IntegrationEndpointResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.get<IntegrationEndpointResponse>(`${this.baseUrl}/integrations/${id}`, { params });
+  }
+
   createIntegration(body: IntegrationEndpointUpsert, companyId?: string): Observable<IntegrationEndpointResponse> {
     const params = buildCompanyParams(companyId);
     return this.http.post<IntegrationEndpointResponse>(`${this.baseUrl}/integrations`, body, { params });

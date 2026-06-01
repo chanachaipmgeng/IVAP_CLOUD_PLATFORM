@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
+
 from app.services import integration_service
 from app.utils.credential_crypto import encrypt_credentials
 
@@ -24,6 +26,37 @@ def _fake_event():
         clip_url="/clips/a.mp4",
         payload={"detections": [{"label": "face:John"}]},
     )
+
+
+def test_build_canonical_payload_resolves_media_urls(monkeypatch):
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://api.example.com")
+    event = _fake_event()
+    payload = integration_service.build_canonical_payload(event)
+    assert payload["media"]["snapshot_url"] == "https://api.example.com/snapshots/a.jpg"
+    assert payload["media"]["clip_url"] == "https://api.example.com/clips/a.mp4"
+
+
+def test_build_idempotency_key_includes_endpoint():
+    event = _fake_event()
+    endpoint_id = uuid4()
+    key = integration_service.build_idempotency_key(event, endpoint_id)
+    assert key == f"abc-123:{endpoint_id}"
+
+
+def test_build_outbound_payload_maps_snapshot_and_clip():
+    event = _fake_event()
+    endpoint = SimpleNamespace(
+        payload_mode="mapped_v1",
+        mapping_profile={
+            "field_map": {
+                "imageUrl": "media.snapshot_url",
+                "videoUrl": "media.clip_url",
+            }
+        },
+    )
+    _canonical, outbound = integration_service.build_outbound_payload(event, endpoint)
+    assert outbound["imageUrl"] == "http://localhost:8000/snapshots/a.jpg"
+    assert outbound["videoUrl"] == "http://localhost:8000/clips/a.mp4"
 
 
 def test_apply_mapping_profile_field_map_and_const():
@@ -113,6 +146,35 @@ def test_endpoint_matches_event_respects_pipeline_ids_filter():
     )
 
 
+def test_endpoint_matches_event_respects_severities_filter():
+    endpoint = SimpleNamespace(
+        event_filter={"severities": ["high"]},
+    )
+    assert integration_service.endpoint_matches_event(
+        endpoint,
+        event_type="yolov8_detection",
+        severity="high",
+    )
+    assert not integration_service.endpoint_matches_event(
+        endpoint,
+        event_type="yolov8_detection",
+        severity="info",
+    )
+
+
+@pytest.mark.asyncio
+async def test_schedule_deliveries_skips_when_flag_disabled(monkeypatch):
+    monkeypatch.setenv("ENABLE_DATA_INTEGRATION", "0")
+    event = SimpleNamespace(company_id=uuid4(), event_type="test", pipeline_id=None)
+
+    class _StubDb:
+        pass
+
+    rows = await integration_service.schedule_deliveries_for_event(_StubDb(), event=event)
+    assert rows == []
+
+
+@pytest.mark.asyncio
 async def test_retry_delivery_resets_state():
     delivery = SimpleNamespace(
         status="dead_letter",

@@ -1,9 +1,7 @@
 """Enterprise governance endpoints — saved views, exports, worker fleet, SSO."""
 
-import time
 from uuid import UUID, uuid4
 
-import httpx
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 
@@ -45,6 +43,7 @@ from app.schemas.enterprise_governance_schema import (
 )
 from app.services import (
     data_export_service,
+    integration_media,
     rbac_service,
     saved_view_service,
     worker_node_service,
@@ -55,6 +54,11 @@ from app.services.redis_service import RedisService
 from app.tasks.export_worker import EXPORT_WORKER_ENABLED
 
 router = APIRouter(prefix="/enterprise", tags=["Enterprise"])
+
+
+def _assert_data_integration_enabled() -> None:
+    if not integration_service.data_integration_enabled():
+        raise BadRequestException(detail="Data integration is disabled")
 
 SAVED_VIEW_PAGE_KEYS = frozenset({"events", "pipelines", "cameras"})
 SAVED_VIEW_READ_PERM: dict[str, str] = {
@@ -422,23 +426,43 @@ async def list_all_notification_deliveries(
 @router.get("/integrations", response_model=list[IntegrationEndpointResponse])
 async def list_integrations(
     db: DBSession,
-    current_user: User = Depends(require_permission("settings:read")),
+    current_user: User = Depends(
+        require_permission("integrations:read", "settings:read")
+    ),
     company_id: UUID | None = Query(default=None),
     include_disabled: bool = Query(default=False),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     return await integration_service.list_endpoints(
         db, cid, include_disabled=include_disabled
     )
 
 
+@router.get("/integrations/{integration_id}", response_model=IntegrationEndpointResponse)
+async def get_integration(
+    integration_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(
+        require_permission("integrations:read", "settings:read")
+    ),
+    company_id: UUID | None = Query(default=None),
+):
+    _assert_data_integration_enabled()
+    cid = _tenant_id(current_user, company_id)
+    return await integration_service.get_endpoint(db, cid, integration_id)
+
+
 @router.post("/integrations", response_model=IntegrationEndpointResponse, status_code=201)
 async def create_integration(
     data: IntegrationEndpointCreate,
     db: DBSession,
-    current_user: User = Depends(require_permission("settings:write")),
+    current_user: User = Depends(
+        require_permission("integrations:write", "settings:write")
+    ),
     company_id: UUID | None = Query(default=None),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     try:
         row = await integration_service.create_endpoint(
@@ -456,10 +480,19 @@ async def create_integration(
             timeout_seconds=data.timeout_seconds,
             max_attempts=data.max_attempts,
             backoff_seconds=data.backoff_seconds,
+            rate_limit_rps=data.rate_limit_rps,
+            contract_version=data.contract_version,
+            batch_enabled=data.batch_enabled,
+            batch_max_events=data.batch_max_events,
+            batch_flush_seconds=data.batch_flush_seconds,
+            transport_type=data.transport_type,
+            transport_config=data.transport_config,
+            media_delivery_mode=data.media_delivery_mode,
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
     await db.commit()
+    await db.refresh(row)
     return row
 
 
@@ -468,9 +501,12 @@ async def update_integration(
     integration_id: UUID,
     data: IntegrationEndpointUpdate,
     db: DBSession,
-    current_user: User = Depends(require_permission("settings:write")),
+    current_user: User = Depends(
+        require_permission("integrations:write", "settings:write")
+    ),
     company_id: UUID | None = Query(default=None),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     endpoint = await integration_service.get_endpoint(db, cid, integration_id)
     try:
@@ -489,10 +525,19 @@ async def update_integration(
             timeout_seconds=data.timeout_seconds,
             max_attempts=data.max_attempts,
             backoff_seconds=data.backoff_seconds,
+            rate_limit_rps=data.rate_limit_rps,
+            contract_version=data.contract_version,
+            batch_enabled=data.batch_enabled,
+            batch_max_events=data.batch_max_events,
+            batch_flush_seconds=data.batch_flush_seconds,
+            transport_type=data.transport_type,
+            transport_config=data.transport_config,
+            media_delivery_mode=data.media_delivery_mode,
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
     await db.commit()
+    await db.refresh(row)
     return row
 
 
@@ -500,9 +545,12 @@ async def update_integration(
 async def delete_integration(
     integration_id: UUID,
     db: DBSession,
-    current_user: User = Depends(require_permission("settings:write")),
+    current_user: User = Depends(
+        require_permission("integrations:write", "settings:write")
+    ),
     company_id: UUID | None = Query(default=None),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     endpoint = await integration_service.get_endpoint(db, cid, integration_id)
     await integration_service.delete_endpoint(db, endpoint)
@@ -515,12 +563,19 @@ async def delete_integration(
 )
 async def list_integration_deliveries(
     db: DBSession,
-    current_user: User = Depends(require_permission("settings:read")),
+    current_user: User = Depends(
+        require_permission(
+            "integrations:deliveries:read",
+            "integrations:read",
+            "settings:read",
+        )
+    ),
     company_id: UUID | None = Query(default=None),
     integration_id: UUID | None = Query(default=None),
     status: str | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     return await integration_service.list_deliveries(
         db,
@@ -539,9 +594,12 @@ async def preview_integration_payload(
     integration_id: UUID,
     data: IntegrationPreviewRequest,
     db: DBSession,
-    current_user: User = Depends(require_permission("settings:read")),
+    current_user: User = Depends(
+        require_permission("integrations:read", "settings:read")
+    ),
     company_id: UUID | None = Query(default=None),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     endpoint = await integration_service.get_endpoint(db, cid, integration_id)
     event = await integration_service.resolve_preview_event(db, cid, data.event_id)
@@ -563,46 +621,38 @@ async def send_test_integration_payload(
     integration_id: UUID,
     data: IntegrationPreviewRequest,
     db: DBSession,
-    current_user: User = Depends(require_permission("settings:write")),
+    current_user: User = Depends(
+        require_permission("integrations:write", "settings:write")
+    ),
     company_id: UUID | None = Query(default=None),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     endpoint = await integration_service.get_endpoint(db, cid, integration_id)
     event = await integration_service.resolve_preview_event(db, cid, data.event_id)
     _, outbound_payload = integration_service.build_outbound_payload(event, endpoint)
+    outbound_payload, media_attachments = await integration_media.prepare_outbound_media(
+        event, endpoint, outbound_payload
+    )
     body = __import__("json").dumps(
         outbound_payload, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
-    headers = {
-        "Content-Type": "application/json",
-        "X-IVAP-Idempotency-Key": str(event.dedup_key or event.id),
-    }
-    if isinstance(endpoint.custom_headers, dict):
-        for key, value in endpoint.custom_headers.items():
-            headers[str(key)] = str(value)
-    headers.update(integration_service.build_auth_headers(endpoint, body))
-    t0 = time.perf_counter()
-    try:
-        async with httpx.AsyncClient(timeout=max(1, int(endpoint.timeout_seconds or 10))) as client:
-            response = await client.post(endpoint.endpoint_url, content=body, headers=headers)
-        latency = (time.perf_counter() - t0) * 1000.0
-        ok = response.status_code < 300
-        return IntegrationSendTestResponse(
-            success=ok,
-            status_code=response.status_code,
-            latency_ms=round(latency, 2),
-            detail=None if ok else (response.text or "")[:2000],
-            event_id=event.id,
-        )
-    except Exception as exc:
-        latency = (time.perf_counter() - t0) * 1000.0
-        return IntegrationSendTestResponse(
-            success=False,
-            status_code=None,
-            latency_ms=round(latency, 2),
-            detail=str(exc)[:2000],
-            event_id=event.id,
-        )
+    idem = integration_service.build_idempotency_key(event, endpoint.id)
+    ok, status_code, body_snippet, error_detail, latency = await integration_service.send_outbound_delivery(
+        endpoint,
+        body=body,
+        payload=outbound_payload,
+        idempotency_key=idem,
+        media_attachments=media_attachments,
+        media_delivery_mode=getattr(endpoint, "media_delivery_mode", "url"),
+    )
+    return IntegrationSendTestResponse(
+        success=ok,
+        status_code=status_code,
+        latency_ms=round(latency, 2),
+        detail=None if ok else (error_detail or body_snippet or "Delivery failed"),
+        event_id=event.id,
+    )
 
 
 @router.post(
@@ -613,14 +663,18 @@ async def retry_integration_delivery(
     delivery_id: UUID,
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_permission("settings:write")),
+    current_user: User = Depends(
+        require_permission("integrations:write", "settings:write")
+    ),
     company_id: UUID | None = Query(default=None),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     delivery = await integration_service.get_delivery(db, cid, delivery_id)
     row = await integration_service.retry_delivery(db, delivery)
     await db.commit()
-    await RedisService(redis).enqueue_integration_delivery(str(row.id))
+    await db.refresh(row)
+    await integration_service.enqueue_delivery(db, redis, row)
     return row
 
 
@@ -631,12 +685,15 @@ async def retry_integration_delivery(
 async def retry_integration_deliveries_bulk(
     db: DBSession,
     redis: RedisClient,
-    current_user: User = Depends(require_permission("settings:write")),
+    current_user: User = Depends(
+        require_permission("integrations:write", "settings:write")
+    ),
     company_id: UUID | None = Query(default=None),
     integration_id: UUID | None = Query(default=None),
     status: str | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
 ):
+    _assert_data_integration_enabled()
     cid = _tenant_id(current_user, company_id)
     rows = await integration_service.list_deliveries(
         db,
@@ -646,18 +703,16 @@ async def retry_integration_deliveries_bulk(
         limit=limit,
     )
     retried = 0
-    retried_ids: list[UUID] = []
+    retried_rows = []
     for row in rows:
         if str(row.status or "").strip().lower() not in {"failed", "dead_letter"}:
             continue
         await integration_service.retry_delivery(db, row)
         retried += 1
-        retried_ids.append(row.id)
+        retried_rows.append(row)
     await db.commit()
-    if retried:
-        redis_service = RedisService(redis)
-        for rid in retried_ids:
-            await redis_service.enqueue_integration_delivery(str(rid))
+    for row in retried_rows:
+        await integration_service.enqueue_delivery(db, redis, row)
     return IntegrationBulkRetryResponse(
         retried_count=retried,
         considered_count=len(rows),

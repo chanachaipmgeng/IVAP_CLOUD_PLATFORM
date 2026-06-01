@@ -96,7 +96,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 | WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS + **`BrowserIngestCoordinatorService`** |
 | Live overlay | `bbox_overlay` **always ON** (validation + start); `SystemFeaturesService.clientBboxOverlay()`; ห้าม worker bake boxes; legacy pipeline → Stop→Start (banner `OVERLAY_RESTART_*`) |
 | Multi-pipeline same camera | Live แสดง banner `LIVE_VIEW.SIBLING_*`; หยุด pipeline ซ้ำบนกล้องเดียวกัน |
-| DB | Alembic head **`029_rbac_backfill`**; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
+| DB | Alembic head **`036_integration_media_delivery`**; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
 
 ## Anti-patterns (full-stack)
 
@@ -202,19 +202,27 @@ When touching Settings → Data Integration, integration routing, or delivery re
 ```
 - [ ] Feature flag: ENABLE_DATA_INTEGRATION exposed as system_features.data_integration
 - [ ] Default behavior: compose/.env.example keeps ENABLE_DATA_INTEGRATION default = 1
+- [ ] S3 media (if used): ENABLE_INTEGRATION_S3_MEDIA + INTEGRATION_S3_BUCKET → integration_s3_media flag; gate UI s3_presigned option
 - [ ] Settings tab key exists: SETTINGS.INTEGRATION_TAB (en.json + th.json)
 - [ ] Panel component wired: app-integration-routing-panel under settings enterprise tabs
-- [ ] Tenant + RBAC: settings:read for listing/logs, settings:write for create/update/delete/retry
-- [ ] Integration endpoint API: GET/POST/PATCH/DELETE /enterprise/integrations
-- [ ] Preview/test API: POST /enterprise/integrations/{id}/preview and /test-send
+- [ ] Tenant + RBAC: integrations:read/write/deliveries:read (fallback settings:* for legacy roles)
+- [ ] Integration endpoint API: GET/POST/PATCH/DELETE /enterprise/integrations + GET /enterprise/integrations/{id}
+- [ ] Preview/test API: POST /enterprise/integrations/{id}/preview and /test-send (test-send runs prepare_outbound_media)
+- [ ] Transports: transport_type http_webhook | kafka_topic (gate kafka on kafka_broker flag)
+- [ ] Media modes: media_delivery_mode url | http_multipart | s3_presigned (validate in integration_media + create/update)
 - [ ] Event filter supports pipeline_ids (plus event_types/severities)
+- [ ] Batch: batch_enabled incompatible with http_multipart; batch flush per-event S3 presign OK
 - [ ] Delivery logs API: GET /enterprise/integrations/deliveries with destination/status filters
 - [ ] Per-row retry API: POST /enterprise/integrations/deliveries/{delivery_id}/retry
 - [ ] Bulk retry API: POST /enterprise/integrations/deliveries/retry-bulk (filtered scope + limit)
+- [ ] Retry enqueue: integration_service.enqueue_delivery() (batch buffer vs immediate queue)
 - [ ] Bulk retry UX: ConfirmDialogComponent + disabled state + tooltip when no retryable rows
 - [ ] Retry summary UX: show retryable/total counter with warning tone when retryable > 0
-- [ ] i18n: INTEGRATION.* keys in both en.json and th.json
-- [ ] Tests: integration_service retry/filter tests + enterprise phases feature-flag assertion
+- [ ] i18n: INTEGRATION.* keys in both en.json and th.json (transport, media, Kafka hints)
+- [ ] SSRF: validate_integration_endpoint_url on create/update; validate_endpoint_target for kafka topics
+- [ ] UI: visual field mapper (mapped_v1), batch/computed/redact, transport + media selectors
+- [ ] Tests: test_integration_service + test_integration_media + test_enterprise_integrations + test_integration_url_guard
+- [ ] Docs: docs/data-integration-blueprint.md when changing phases/contracts
 ```
 
 ## Additional resources
