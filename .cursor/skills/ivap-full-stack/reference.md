@@ -13,6 +13,7 @@
 | `frontend/src/app/core/models/` | TypeScript interfaces |
 | `frontend/src/app/features/` | Lazy-loaded pages |
 | `frontend/src/assets/i18n/` | `en.json`, `th.json` |
+| `frontend/src/tailwind.css` | Tailwind v4 + **`icon-tile`** / **`brand-mark`** / **`stat-card-icon`** (mat-icon centering in fixed boxes) |
 | `docker-compose.yml` | api, worker, training-worker, postgres, redis, … |
 
 ## Local services (AGENTS.md)

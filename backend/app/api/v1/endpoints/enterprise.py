@@ -1,7 +1,9 @@
 """Enterprise governance endpoints — saved views, exports, worker fleet, SSO."""
 
+import time
 from uuid import UUID, uuid4
 
+import httpx
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 
@@ -32,8 +34,22 @@ from app.schemas.enterprise_governance_schema import (
     UserRoleAssignmentUpdate,
     WorkerNodeResponse,
     NotificationDeliveryResponse,
+    IntegrationEndpointCreate,
+    IntegrationEndpointUpdate,
+    IntegrationEndpointResponse,
+    IntegrationDeliveryResponse,
+    IntegrationPreviewRequest,
+    IntegrationPreviewResponse,
+    IntegrationSendTestResponse,
 )
-from app.services import data_export_service, rbac_service, saved_view_service, worker_node_service, notification_delivery_service
+from app.services import (
+    data_export_service,
+    rbac_service,
+    saved_view_service,
+    worker_node_service,
+    notification_delivery_service,
+    integration_service,
+)
 from app.services.redis_service import RedisService
 from app.tasks.export_worker import EXPORT_WORKER_ENABLED
 
@@ -400,3 +416,189 @@ async def list_all_notification_deliveries(
     """Phase 5: Global view of notification delivery logs for the tenant."""
     cid = _tenant_id(current_user, company_id)
     return await notification_delivery_service.list_all_deliveries(db, cid, limit=limit)
+
+
+@router.get("/integrations", response_model=list[IntegrationEndpointResponse])
+async def list_integrations(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:read")),
+    company_id: UUID | None = Query(default=None),
+    include_disabled: bool = Query(default=False),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await integration_service.list_endpoints(
+        db, cid, include_disabled=include_disabled
+    )
+
+
+@router.post("/integrations", response_model=IntegrationEndpointResponse, status_code=201)
+async def create_integration(
+    data: IntegrationEndpointCreate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    try:
+        row = await integration_service.create_endpoint(
+            db,
+            company_id=cid,
+            name=data.name,
+            endpoint_url=data.endpoint_url,
+            enabled=data.enabled,
+            auth_type=data.auth_type,
+            auth_config=data.auth_config,
+            custom_headers=data.custom_headers,
+            event_filter=data.event_filter,
+            mapping_profile=data.mapping_profile,
+            payload_mode=data.payload_mode,
+            timeout_seconds=data.timeout_seconds,
+            max_attempts=data.max_attempts,
+            backoff_seconds=data.backoff_seconds,
+        )
+    except ValueError as exc:
+        raise BadRequestException(detail=str(exc)) from exc
+    await db.commit()
+    return row
+
+
+@router.patch("/integrations/{integration_id}", response_model=IntegrationEndpointResponse)
+async def update_integration(
+    integration_id: UUID,
+    data: IntegrationEndpointUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    endpoint = await integration_service.get_endpoint(db, cid, integration_id)
+    try:
+        row = await integration_service.update_endpoint(
+            db,
+            endpoint,
+            name=data.name,
+            endpoint_url=data.endpoint_url,
+            enabled=data.enabled,
+            auth_type=data.auth_type,
+            auth_config=data.auth_config,
+            custom_headers=data.custom_headers,
+            event_filter=data.event_filter,
+            mapping_profile=data.mapping_profile,
+            payload_mode=data.payload_mode,
+            timeout_seconds=data.timeout_seconds,
+            max_attempts=data.max_attempts,
+            backoff_seconds=data.backoff_seconds,
+        )
+    except ValueError as exc:
+        raise BadRequestException(detail=str(exc)) from exc
+    await db.commit()
+    return row
+
+
+@router.delete("/integrations/{integration_id}", status_code=204)
+async def delete_integration(
+    integration_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    endpoint = await integration_service.get_endpoint(db, cid, integration_id)
+    await integration_service.delete_endpoint(db, endpoint)
+    await db.commit()
+
+
+@router.get(
+    "/integrations/deliveries",
+    response_model=list[IntegrationDeliveryResponse],
+)
+async def list_integration_deliveries(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:read")),
+    company_id: UUID | None = Query(default=None),
+    integration_id: UUID | None = Query(default=None),
+    status: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+):
+    cid = _tenant_id(current_user, company_id)
+    return await integration_service.list_deliveries(
+        db,
+        cid,
+        endpoint_id=integration_id,
+        status=status,
+        limit=limit,
+    )
+
+
+@router.post(
+    "/integrations/{integration_id}/preview",
+    response_model=IntegrationPreviewResponse,
+)
+async def preview_integration_payload(
+    integration_id: UUID,
+    data: IntegrationPreviewRequest,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:read")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    endpoint = await integration_service.get_endpoint(db, cid, integration_id)
+    event = await integration_service.resolve_preview_event(db, cid, data.event_id)
+    canonical_payload, outbound_payload = integration_service.build_outbound_payload(
+        event, endpoint
+    )
+    return IntegrationPreviewResponse(
+        event_id=event.id,
+        canonical_payload=canonical_payload,
+        outbound_payload=outbound_payload,
+    )
+
+
+@router.post(
+    "/integrations/{integration_id}/test-send",
+    response_model=IntegrationSendTestResponse,
+)
+async def send_test_integration_payload(
+    integration_id: UUID,
+    data: IntegrationPreviewRequest,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    endpoint = await integration_service.get_endpoint(db, cid, integration_id)
+    event = await integration_service.resolve_preview_event(db, cid, data.event_id)
+    _, outbound_payload = integration_service.build_outbound_payload(event, endpoint)
+    body = __import__("json").dumps(
+        outbound_payload, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "X-IVAP-Idempotency-Key": str(event.dedup_key or event.id),
+    }
+    if isinstance(endpoint.custom_headers, dict):
+        for key, value in endpoint.custom_headers.items():
+            headers[str(key)] = str(value)
+    headers.update(integration_service.build_auth_headers(endpoint, body))
+    t0 = time.perf_counter()
+    try:
+        async with httpx.AsyncClient(timeout=max(1, int(endpoint.timeout_seconds or 10))) as client:
+            response = await client.post(endpoint.endpoint_url, content=body, headers=headers)
+        latency = (time.perf_counter() - t0) * 1000.0
+        ok = response.status_code < 300
+        return IntegrationSendTestResponse(
+            success=ok,
+            status_code=response.status_code,
+            latency_ms=round(latency, 2),
+            detail=None if ok else (response.text or "")[:2000],
+            event_id=event.id,
+        )
+    except Exception as exc:
+        latency = (time.perf_counter() - t0) * 1000.0
+        return IntegrationSendTestResponse(
+            success=False,
+            status_code=None,
+            latency_ms=round(latency, 2),
+            detail=str(exc)[:2000],
+            event_id=event.id,
+        )

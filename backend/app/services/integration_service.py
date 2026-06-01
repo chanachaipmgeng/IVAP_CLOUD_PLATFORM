@@ -1,0 +1,476 @@
+"""Tenant data integration endpoint CRUD + outbound payload helpers."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import base64
+import hashlib
+import hmac
+import time
+from uuid import UUID, uuid4
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import NotFoundException
+from app.models.event import Event
+from app.models.integration import IntegrationDelivery, IntegrationEndpoint
+from app.utils.credential_crypto import decrypt_credentials, encrypt_credentials
+
+
+ALLOWED_AUTH_TYPES = {"none", "bearer", "basic", "hmac"}
+
+
+def _normalize_auth_type(value: str) -> str:
+    auth_type = (value or "none").strip().lower()
+    if auth_type not in ALLOWED_AUTH_TYPES:
+        raise ValueError(f"Unsupported auth_type: {value!r}")
+    return auth_type
+
+
+def _public_auth_config(auth_type: str, cfg: dict | None) -> dict | None:
+    config = cfg if isinstance(cfg, dict) else {}
+    kind = _normalize_auth_type(auth_type)
+    if kind == "none":
+        return None
+    if kind == "bearer":
+        return {"token_configured": bool(str(config.get("token") or "").strip())}
+    if kind == "basic":
+        return {
+            "username": str(config.get("username") or "").strip() or None,
+            "password_configured": bool(str(config.get("password") or "")),
+        }
+    if kind == "hmac":
+        return {"secret_configured": bool(str(config.get("secret") or "").strip())}
+    return None
+
+
+def _encrypted_auth_blob(auth_type: str, cfg: dict | None) -> str | None:
+    config = cfg if isinstance(cfg, dict) else {}
+    if _normalize_auth_type(auth_type) == "none":
+        return None
+    return encrypt_credentials(config)
+
+
+def _get_path(obj: dict, path: str):
+    cur = obj
+    for part in path.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            return None
+        cur = cur[part]
+    return cur
+
+
+def _set_path(obj: dict, path: str, value) -> None:
+    parts = [p for p in path.split(".") if p]
+    if not parts:
+        return
+    cur = obj
+    for part in parts[:-1]:
+        nxt = cur.get(part)
+        if not isinstance(nxt, dict):
+            nxt = {}
+            cur[part] = nxt
+        cur = nxt
+    cur[parts[-1]] = value
+
+
+async def list_endpoints(
+    db: AsyncSession, company_id: UUID, *, include_disabled: bool = False
+) -> list[IntegrationEndpoint]:
+    stmt = (
+        select(IntegrationEndpoint)
+        .where(IntegrationEndpoint.company_id == company_id)
+        .order_by(IntegrationEndpoint.created_at.desc())
+    )
+    if not include_disabled:
+        stmt = stmt.where(IntegrationEndpoint.enabled.is_(True))
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def get_endpoint(
+    db: AsyncSession, company_id: UUID, endpoint_id: UUID
+) -> IntegrationEndpoint:
+    result = await db.execute(
+        select(IntegrationEndpoint).where(
+            IntegrationEndpoint.id == endpoint_id,
+            IntegrationEndpoint.company_id == company_id,
+        )
+    )
+    endpoint = result.scalar_one_or_none()
+    if endpoint is None:
+        raise NotFoundException(detail="Integration endpoint not found")
+    return endpoint
+
+
+async def create_endpoint(
+    db: AsyncSession,
+    *,
+    company_id: UUID,
+    name: str,
+    endpoint_url: str,
+    enabled: bool = True,
+    auth_type: str = "none",
+    auth_config: dict | None = None,
+    custom_headers: dict | None = None,
+    event_filter: dict | None = None,
+    mapping_profile: dict | None = None,
+    payload_mode: str = "canonical_v1",
+    timeout_seconds: int = 10,
+    max_attempts: int = 5,
+    backoff_seconds: int = 2,
+) -> IntegrationEndpoint:
+    normalized_auth_type = _normalize_auth_type(auth_type)
+    auth_blob = _encrypted_auth_blob(normalized_auth_type, auth_config)
+    public_cfg = _public_auth_config(normalized_auth_type, auth_config)
+    endpoint = IntegrationEndpoint(
+        id=uuid4(),
+        company_id=company_id,
+        name=name.strip(),
+        endpoint_url=endpoint_url.strip(),
+        enabled=enabled,
+        auth_type=normalized_auth_type,
+        auth_blob=auth_blob,
+        auth_config=public_cfg,
+        custom_headers=custom_headers if isinstance(custom_headers, dict) else None,
+        event_filter=event_filter if isinstance(event_filter, dict) else None,
+        mapping_profile=mapping_profile if isinstance(mapping_profile, dict) else None,
+        payload_mode=(payload_mode or "canonical_v1").strip().lower(),
+        timeout_seconds=max(1, int(timeout_seconds)),
+        max_attempts=max(1, min(20, int(max_attempts))),
+        backoff_seconds=max(1, min(300, int(backoff_seconds))),
+    )
+    db.add(endpoint)
+    await db.flush()
+    return endpoint
+
+
+async def update_endpoint(
+    db: AsyncSession,
+    endpoint: IntegrationEndpoint,
+    *,
+    name: str | None = None,
+    endpoint_url: str | None = None,
+    enabled: bool | None = None,
+    auth_type: str | None = None,
+    auth_config: dict | None = None,
+    custom_headers: dict | None = None,
+    event_filter: dict | None = None,
+    mapping_profile: dict | None = None,
+    payload_mode: str | None = None,
+    timeout_seconds: int | None = None,
+    max_attempts: int | None = None,
+    backoff_seconds: int | None = None,
+) -> IntegrationEndpoint:
+    if name is not None:
+        endpoint.name = name.strip()
+    if endpoint_url is not None:
+        endpoint.endpoint_url = endpoint_url.strip()
+    if enabled is not None:
+        endpoint.enabled = enabled
+    if auth_type is not None:
+        endpoint.auth_type = _normalize_auth_type(auth_type)
+    if auth_config is not None:
+        endpoint.auth_blob = _encrypted_auth_blob(endpoint.auth_type, auth_config)
+        endpoint.auth_config = _public_auth_config(endpoint.auth_type, auth_config)
+    elif auth_type is not None:
+        # Preserve existing encrypted config when only auth_type is changed to same secure mode.
+        if endpoint.auth_type == "none":
+            endpoint.auth_blob = None
+            endpoint.auth_config = None
+    if custom_headers is not None:
+        endpoint.custom_headers = (
+            custom_headers if isinstance(custom_headers, dict) else None
+        )
+    if event_filter is not None:
+        endpoint.event_filter = event_filter if isinstance(event_filter, dict) else None
+    if mapping_profile is not None:
+        endpoint.mapping_profile = (
+            mapping_profile if isinstance(mapping_profile, dict) else None
+        )
+    if payload_mode is not None:
+        endpoint.payload_mode = payload_mode.strip().lower()
+    if timeout_seconds is not None:
+        endpoint.timeout_seconds = max(1, int(timeout_seconds))
+    if max_attempts is not None:
+        endpoint.max_attempts = max(1, min(20, int(max_attempts)))
+    if backoff_seconds is not None:
+        endpoint.backoff_seconds = max(1, min(300, int(backoff_seconds)))
+    await db.flush()
+    return endpoint
+
+
+async def delete_endpoint(db: AsyncSession, endpoint: IntegrationEndpoint) -> None:
+    await db.delete(endpoint)
+    await db.flush()
+
+
+def endpoint_matches_event(
+    endpoint: IntegrationEndpoint, *, event_type: str, severity: str | None
+) -> bool:
+    filter_cfg = endpoint.event_filter if isinstance(endpoint.event_filter, dict) else {}
+    types_raw = filter_cfg.get("event_types")
+    if isinstance(types_raw, list) and types_raw:
+        allowed = {str(v).strip().casefold() for v in types_raw if str(v).strip()}
+        if allowed and str(event_type).strip().casefold() not in allowed:
+            return False
+    sev_raw = filter_cfg.get("severities")
+    if isinstance(sev_raw, list) and sev_raw:
+        allowed_sev = {str(v).strip().casefold() for v in sev_raw if str(v).strip()}
+        if allowed_sev and str(severity or "info").strip().casefold() not in allowed_sev:
+            return False
+    return True
+
+
+async def schedule_deliveries_for_event(
+    db: AsyncSession,
+    *,
+    event: Event,
+) -> list[IntegrationDelivery]:
+    result = await db.execute(
+        select(IntegrationEndpoint).where(
+            IntegrationEndpoint.company_id == event.company_id,
+            IntegrationEndpoint.enabled.is_(True),
+        )
+    )
+    endpoints = list(result.scalars().all())
+    deliveries: list[IntegrationDelivery] = []
+    for endpoint in endpoints:
+        if not endpoint_matches_event(
+            endpoint, event_type=event.event_type, severity=getattr(event, "severity", None)
+        ):
+            continue
+        delivery = IntegrationDelivery(
+            id=uuid4(),
+            company_id=event.company_id,
+            integration_endpoint_id=endpoint.id,
+            event_id=event.id,
+            status="pending",
+            attempt_count=0,
+            idempotency_key=str(event.dedup_key or event.id),
+        )
+        db.add(delivery)
+        deliveries.append(delivery)
+    await db.flush()
+    return deliveries
+
+
+async def get_delivery(
+    db: AsyncSession, company_id: UUID, delivery_id: UUID
+) -> IntegrationDelivery:
+    result = await db.execute(
+        select(IntegrationDelivery).where(
+            IntegrationDelivery.id == delivery_id,
+            IntegrationDelivery.company_id == company_id,
+        )
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        raise NotFoundException(detail="Integration delivery not found")
+    return row
+
+
+async def list_deliveries(
+    db: AsyncSession,
+    company_id: UUID,
+    *,
+    endpoint_id: UUID | None = None,
+    status: str | None = None,
+    limit: int = 100,
+) -> list[IntegrationDelivery]:
+    stmt = (
+        select(IntegrationDelivery)
+        .where(IntegrationDelivery.company_id == company_id)
+        .order_by(IntegrationDelivery.created_at.desc())
+        .limit(limit)
+    )
+    if endpoint_id is not None:
+        stmt = stmt.where(IntegrationDelivery.integration_endpoint_id == endpoint_id)
+    if status:
+        stmt = stmt.where(IntegrationDelivery.status == status.strip().lower())
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+def build_canonical_payload(event: Event) -> dict:
+    return {
+        "schema_version": "canonical_v1",
+        "event": {
+            "id": str(event.id),
+            "type": event.event_type,
+            "status": event.status,
+            "severity": getattr(event, "severity", "info"),
+            "confidence": event.confidence,
+            "occurred_at": event.created_at.isoformat() if event.created_at else None,
+            "dedup_key": event.dedup_key,
+        },
+        "context": {
+            "company_id": str(event.company_id),
+            "pipeline_id": str(event.pipeline_id),
+            "camera_id": str(event.camera_id) if event.camera_id else None,
+        },
+        "media": {
+            "snapshot_url": event.snapshot_url,
+            "clip_url": event.clip_url,
+        },
+        "payload": event.payload or {},
+    }
+
+
+def apply_mapping_profile(canonical_payload: dict, mapping_profile: dict | None) -> dict:
+    """Map canonical payload to outbound payload using ``field_map``.
+
+    mapping_profile format:
+    {
+      "field_map": {
+        "target.eventId": "event.id",
+        "target.static": {"const": "hello"}
+      }
+    }
+    """
+    if not isinstance(mapping_profile, dict):
+        return canonical_payload
+    field_map = mapping_profile.get("field_map")
+    if not isinstance(field_map, dict) or not field_map:
+        return canonical_payload
+    out: dict = {}
+    for target_path, source_spec in field_map.items():
+        value = resolve_mapping_value(canonical_payload, source_spec)
+        _set_path(out, str(target_path), value)
+    return out
+
+
+def resolve_mapping_value(canonical_payload: dict, source_spec):
+    if isinstance(source_spec, str):
+        return _get_path(canonical_payload, source_spec)
+    if not isinstance(source_spec, dict):
+        return None
+    if "const" in source_spec:
+        return source_spec.get("const")
+    if "from" in source_spec:
+        value = _get_path(canonical_payload, str(source_spec.get("from")))
+        if value is None and "default" in source_spec:
+            return source_spec.get("default")
+        return value
+    if "first_of" in source_spec and isinstance(source_spec.get("first_of"), list):
+        for path in source_spec.get("first_of"):
+            value = _get_path(canonical_payload, str(path))
+            if value is not None:
+                return value
+        return source_spec.get("default")
+    if "concat" in source_spec and isinstance(source_spec.get("concat"), list):
+        parts = []
+        for part in source_spec.get("concat"):
+            resolved = resolve_mapping_value(canonical_payload, part)
+            if resolved is None:
+                continue
+            parts.append(str(resolved))
+        return "".join(parts)
+    if source_spec.get("op") == "now_iso":
+        return datetime.now(timezone.utc).isoformat()
+    return source_spec.get("default")
+
+
+def build_outbound_payload(event: Event, endpoint: IntegrationEndpoint) -> tuple[dict, dict]:
+    canonical = build_canonical_payload(event)
+    mode = (endpoint.payload_mode or "canonical_v1").strip().lower()
+    if mode == "mapped_v1":
+        mapped = apply_mapping_profile(canonical, endpoint.mapping_profile)
+        return canonical, mapped
+    return canonical, canonical
+
+
+async def resolve_preview_event(
+    db: AsyncSession, company_id: UUID, event_id: UUID | None = None
+) -> Event:
+    if event_id is not None:
+        result = await db.execute(
+            select(Event).where(Event.id == event_id, Event.company_id == company_id)
+        )
+        row = result.scalar_one_or_none()
+        if row is None:
+            raise NotFoundException(detail="Event not found")
+        return row
+    result = await db.execute(
+        select(Event)
+        .where(Event.company_id == company_id)
+        .order_by(Event.created_at.desc())
+        .limit(1)
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        raise NotFoundException(detail="No events available for preview")
+    return row
+
+
+def build_auth_headers(endpoint: IntegrationEndpoint, body: bytes) -> dict[str, str]:
+    headers: dict[str, str] = {}
+    cfg = _effective_auth_config(endpoint)
+    auth_type = (endpoint.auth_type or "none").strip().lower()
+    if auth_type == "bearer":
+        token = str(cfg.get("token") or "").strip()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+    elif auth_type == "basic":
+        user = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        if user:
+            encoded = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
+            headers["Authorization"] = f"Basic {encoded}"
+    elif auth_type == "hmac":
+        secret = str(cfg.get("secret") or "").strip()
+        if secret:
+            ts = str(int(time.time()))
+            digest = hashlib.sha256(body).hexdigest()
+            signature = hmac.new(
+                secret.encode("utf-8"),
+                f"{ts}\n{digest}".encode("utf-8"),
+                hashlib.sha256,
+            ).hexdigest()
+            headers["X-IVAP-Timestamp"] = ts
+            headers["X-IVAP-Signature"] = signature
+    return headers
+
+
+def _effective_auth_config(endpoint: IntegrationEndpoint) -> dict:
+    if endpoint.auth_blob:
+        try:
+            data = decrypt_credentials(endpoint.auth_blob)
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            return {}
+    cfg = endpoint.auth_config if isinstance(endpoint.auth_config, dict) else {}
+    return cfg
+
+
+def mark_delivery_success(
+    delivery: IntegrationDelivery,
+    *,
+    latency_ms: float | None,
+    response_status: int | None,
+    payload_preview: dict | None,
+) -> None:
+    delivery.status = "success"
+    delivery.latency_ms = latency_ms
+    delivery.response_status = response_status
+    delivery.payload_preview = payload_preview
+    delivery.error_detail = None
+    delivery.response_body_snippet = None
+    delivery.sent_at = datetime.now(timezone.utc)
+
+
+def mark_delivery_failure(
+    delivery: IntegrationDelivery,
+    *,
+    response_status: int | None,
+    response_body_snippet: str | None,
+    error_detail: str | None,
+    latency_ms: float | None,
+) -> None:
+    delivery.response_status = response_status
+    delivery.response_body_snippet = response_body_snippet
+    delivery.error_detail = error_detail
+    delivery.latency_ms = latency_ms
+    delivery.status = "failed"
