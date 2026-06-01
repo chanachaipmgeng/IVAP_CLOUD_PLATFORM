@@ -14,6 +14,20 @@ Tenant/superadmin app shell uses **frosted glass** surfaces, **semantic CSS vari
 
 Definition: `frontend/src/styles.scss` (`.ivap-panel` extends glass + cyber-border-hover + page-panel). Details: `frontend/src/app/shared/styles/page-glass.scss`.
 
+## Page width & margins (tenant / superadmin)
+
+All routes render inside **`.ivap-page-shell`** in `tenant-layout` / `superadmin-layout` (wraps `<router-outlet>`).
+
+| Rule | Value |
+|------|--------|
+| Max width | **1600px** (same as dashboard) |
+| Alignment | `margin-inline: auto` (centered on wide monitors) |
+| Horizontal padding | `0.75rem` → `1.25rem` (sm) → `1.5rem` (md+) |
+
+**Hub layouts** (`ivap-section-page` + section rail): no extra `max-w-*` / `mx-auto` on the layout root — the shell already constrains width. **Live stream** (`ivap-section-page--stream`) breaks out to full content width.
+
+Flat list pages (Pipelines, Events, …): use `space-y-*` only on the root `div` — do not add per-page `max-w-[1600px] mx-auto px-*`.
+
 **Nested panels:** `.app-page-content .ivap-panel .ivap-panel` is de-emphasized (lighter glass, no double accent line).
 
 ## KPI row (standard)
