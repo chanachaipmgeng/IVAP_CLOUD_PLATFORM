@@ -92,3 +92,49 @@ def test_build_auth_headers_reads_encrypted_auth_blob():
     )
     headers = integration_service.build_auth_headers(endpoint, b'{"x":1}')
     assert headers["Authorization"] == "Bearer secret-token"
+
+
+def test_endpoint_matches_event_respects_pipeline_ids_filter():
+    pipeline_id = uuid4()
+    endpoint = SimpleNamespace(
+        event_filter={"pipeline_ids": [str(pipeline_id)]},
+    )
+    assert integration_service.endpoint_matches_event(
+        endpoint,
+        event_type="face_recognition",
+        severity="high",
+        pipeline_id=pipeline_id,
+    )
+    assert not integration_service.endpoint_matches_event(
+        endpoint,
+        event_type="face_recognition",
+        severity="high",
+        pipeline_id=uuid4(),
+    )
+
+
+async def test_retry_delivery_resets_state():
+    delivery = SimpleNamespace(
+        status="dead_letter",
+        next_retry_at=datetime.now(timezone.utc),
+        error_detail="timeout",
+        response_body_snippet="failed",
+        response_status=500,
+        latency_ms=123.0,
+        sent_at=datetime.now(timezone.utc),
+        attempt_count=8,
+    )
+
+    class _DB:
+        async def flush(self):
+            return None
+
+    row = await integration_service.retry_delivery(_DB(), delivery)
+    assert row.status == "pending"
+    assert row.next_retry_at is None
+    assert row.error_detail is None
+    assert row.response_body_snippet is None
+    assert row.response_status is None
+    assert row.latency_ms is None
+    assert row.sent_at is None
+    assert row.attempt_count == 0

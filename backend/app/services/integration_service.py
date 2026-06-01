@@ -207,9 +207,21 @@ async def delete_endpoint(db: AsyncSession, endpoint: IntegrationEndpoint) -> No
 
 
 def endpoint_matches_event(
-    endpoint: IntegrationEndpoint, *, event_type: str, severity: str | None
+    endpoint: IntegrationEndpoint,
+    *,
+    event_type: str,
+    severity: str | None,
+    pipeline_id: UUID | None = None,
 ) -> bool:
     filter_cfg = endpoint.event_filter if isinstance(endpoint.event_filter, dict) else {}
+    pipelines_raw = filter_cfg.get("pipeline_ids")
+    if isinstance(pipelines_raw, list) and pipelines_raw:
+        allowed_pipeline_ids = {
+            str(v).strip().casefold() for v in pipelines_raw if str(v).strip()
+        }
+        current_pipeline = str(pipeline_id or "").strip().casefold()
+        if allowed_pipeline_ids and current_pipeline not in allowed_pipeline_ids:
+            return False
     types_raw = filter_cfg.get("event_types")
     if isinstance(types_raw, list) and types_raw:
         allowed = {str(v).strip().casefold() for v in types_raw if str(v).strip()}
@@ -238,7 +250,10 @@ async def schedule_deliveries_for_event(
     deliveries: list[IntegrationDelivery] = []
     for endpoint in endpoints:
         if not endpoint_matches_event(
-            endpoint, event_type=event.event_type, severity=getattr(event, "severity", None)
+            endpoint,
+            event_type=event.event_type,
+            severity=getattr(event, "severity", None),
+            pipeline_id=getattr(event, "pipeline_id", None),
         ):
             continue
         delivery = IntegrationDelivery(
@@ -291,6 +306,23 @@ async def list_deliveries(
         stmt = stmt.where(IntegrationDelivery.status == status.strip().lower())
     result = await db.execute(stmt)
     return list(result.scalars().all())
+
+
+async def retry_delivery(
+    db: AsyncSession,
+    delivery: IntegrationDelivery,
+) -> IntegrationDelivery:
+    delivery.status = "pending"
+    delivery.next_retry_at = None
+    delivery.error_detail = None
+    delivery.response_body_snippet = None
+    delivery.response_status = None
+    delivery.latency_ms = None
+    delivery.sent_at = None
+    # Manual retry starts a fresh retry window.
+    delivery.attempt_count = 0
+    await db.flush()
+    return delivery
 
 
 def build_canonical_payload(event: Event) -> dict:

@@ -131,3 +131,75 @@ export interface NotificationDeliveryResponse {
   detail: Record<string, unknown> | null;
   created_at: string;
 }
+
+export interface IntegrationEndpointResponse {
+  id: string;
+  company_id: string;
+  name: string;
+  enabled: boolean;
+  endpoint_url: string;
+  auth_type: 'none' | 'bearer' | 'basic' | 'hmac' | string;
+  auth_config: Record<string, unknown> | null;
+  custom_headers: Record<string, unknown> | null;
+  event_filter: Record<string, unknown> | null;
+  mapping_profile: Record<string, unknown> | null;
+  payload_mode: string;
+  timeout_seconds: number;
+  max_attempts: number;
+  backoff_seconds: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IntegrationEndpointUpsert {
+  name: string;
+  endpoint_url: string;
+  enabled?: boolean;
+  auth_type?: 'none' | 'bearer' | 'basic' | 'hmac' | string;
+  auth_config?: Record<string, unknown> | null;
+  custom_headers?: Record<string, unknown> | null;
+  event_filter?: Record<string, unknown> | null;
+  mapping_profile?: Record<string, unknown> | null;
+  payload_mode?: string;
+  timeout_seconds?: number;
+  max_attempts?: number;
+  backoff_seconds?: number;
+}
+
+export interface IntegrationPreviewResponse {
+  event_id: string;
+  canonical_payload: Record<string, unknown>;
+  outbound_payload: Record<string, unknown>;
+}
+
+export interface IntegrationSendTestResponse {
+  success: boolean;
+  status_code: number | null;
+  latency_ms: number;
+  detail: string | null;
+  event_id: string;
+}
+
+export interface IntegrationDeliveryResponse {
+  id: string;
+  company_id: string;
+  integration_endpoint_id: string;
+  event_id: string;
+  status: string;
+  attempt_count: number;
+  next_retry_at: string | null;
+  latency_ms: number | null;
+  response_status: number | null;
+  response_body_snippet: string | null;
+  error_detail: string | null;
+  payload_preview: Record<string, unknown> | null;
+  idempotency_key: string | null;
+  sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IntegrationBulkRetryResponse {
+  retried_count: number;
+  considered_count: number;
+}

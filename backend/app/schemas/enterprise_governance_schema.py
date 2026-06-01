@@ -181,6 +181,11 @@ class IntegrationSendTestResponse(BaseModel):
     event_id: UUID
 
 
+class IntegrationBulkRetryResponse(BaseModel):
+    retried_count: int
+    considered_count: int
+
+
 class SsoProviderCreate(BaseModel):
     provider_type: str = Field(pattern=r"^(oidc|saml)$")
     name: str = Field(min_length=1, max_length=100)

@@ -367,6 +367,19 @@
           </div>
         </mat-tab>
       }
+      @if (canManageEnterprise()) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <div class="flex items-center gap-2">
+              <mat-icon class="!text-lg">alt_route</mat-icon>
+              <span>{{ 'SETTINGS.INTEGRATION_TAB' | translate }}</span>
+            </div>
+          </ng-template>
+          <div class="p-6 sm:p-8">
+            <app-integration-routing-panel></app-integration-routing-panel>
+          </div>
+        </mat-tab>
+      }
     </mat-tab-group>
   </div>
 </div>

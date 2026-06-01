@@ -34,6 +34,7 @@ Copy and track:
 - [ ] No window.confirm — ConfirmDialogComponent
 - [ ] Feature flag? → system_features + compose api+worker + SystemFeaturesService
 - [ ] Fixed-box `mat-icon`? → wrap with `icon-tile` / `brand-mark` from `tailwind.css` (see `angular-frontend-core.mdc`)
+- [ ] Data Integration touched? → keep `ENABLE_DATA_INTEGRATION` default ON and configurable via `.env`
 ```
 
 ## Standard implementation order
@@ -192,6 +193,28 @@ When touching Settings → Data Exports / Delivery Logs / Enterprise RBAC:
 - [ ] Delivery logs: NOTIFICATION_LOGS.* i18n; GET /enterprise/notification-deliveries (settings:read)
 - [ ] Channel/status labels match backend (line/webhook/email/telegram/discord; success/failed/skipped)
 - [ ] Enterprise RBAC panel: custom roles + permission catalog (settings:write)
+```
+
+## Data integration checklist
+
+When touching Settings → Data Integration, integration routing, or delivery retries:
+
+```
+- [ ] Feature flag: ENABLE_DATA_INTEGRATION exposed as system_features.data_integration
+- [ ] Default behavior: compose/.env.example keeps ENABLE_DATA_INTEGRATION default = 1
+- [ ] Settings tab key exists: SETTINGS.INTEGRATION_TAB (en.json + th.json)
+- [ ] Panel component wired: app-integration-routing-panel under settings enterprise tabs
+- [ ] Tenant + RBAC: settings:read for listing/logs, settings:write for create/update/delete/retry
+- [ ] Integration endpoint API: GET/POST/PATCH/DELETE /enterprise/integrations
+- [ ] Preview/test API: POST /enterprise/integrations/{id}/preview and /test-send
+- [ ] Event filter supports pipeline_ids (plus event_types/severities)
+- [ ] Delivery logs API: GET /enterprise/integrations/deliveries with destination/status filters
+- [ ] Per-row retry API: POST /enterprise/integrations/deliveries/{delivery_id}/retry
+- [ ] Bulk retry API: POST /enterprise/integrations/deliveries/retry-bulk (filtered scope + limit)
+- [ ] Bulk retry UX: ConfirmDialogComponent + disabled state + tooltip when no retryable rows
+- [ ] Retry summary UX: show retryable/total counter with warning tone when retryable > 0
+- [ ] i18n: INTEGRATION.* keys in both en.json and th.json
+- [ ] Tests: integration_service retry/filter tests + enterprise phases feature-flag assertion
 ```
 
 ## Additional resources

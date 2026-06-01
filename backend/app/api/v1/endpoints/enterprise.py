@@ -41,6 +41,7 @@ from app.schemas.enterprise_governance_schema import (
     IntegrationPreviewRequest,
     IntegrationPreviewResponse,
     IntegrationSendTestResponse,
+    IntegrationBulkRetryResponse,
 )
 from app.services import (
     data_export_service,
@@ -602,3 +603,62 @@ async def send_test_integration_payload(
             detail=str(exc)[:2000],
             event_id=event.id,
         )
+
+
+@router.post(
+    "/integrations/deliveries/{delivery_id}/retry",
+    response_model=IntegrationDeliveryResponse,
+)
+async def retry_integration_delivery(
+    delivery_id: UUID,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    delivery = await integration_service.get_delivery(db, cid, delivery_id)
+    row = await integration_service.retry_delivery(db, delivery)
+    await db.commit()
+    await RedisService(redis).enqueue_integration_delivery(str(row.id))
+    return row
+
+
+@router.post(
+    "/integrations/deliveries/retry-bulk",
+    response_model=IntegrationBulkRetryResponse,
+)
+async def retry_integration_deliveries_bulk(
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+    integration_id: UUID | None = Query(default=None),
+    status: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+):
+    cid = _tenant_id(current_user, company_id)
+    rows = await integration_service.list_deliveries(
+        db,
+        cid,
+        endpoint_id=integration_id,
+        status=status,
+        limit=limit,
+    )
+    retried = 0
+    retried_ids: list[UUID] = []
+    for row in rows:
+        if str(row.status or "").strip().lower() not in {"failed", "dead_letter"}:
+            continue
+        await integration_service.retry_delivery(db, row)
+        retried += 1
+        retried_ids.append(row.id)
+    await db.commit()
+    if retried:
+        redis_service = RedisService(redis)
+        for rid in retried_ids:
+            await redis_service.enqueue_integration_delivery(str(rid))
+    return IntegrationBulkRetryResponse(
+        retried_count=retried,
+        considered_count=len(rows),
+    )

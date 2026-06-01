@@ -146,6 +146,36 @@ Settings → Enterprise (RBAC)
   app-enterprise-admin-panel → /enterprise/rbac/*
 ```
 
+## Data integration (current implementation)
+
+```
+Feature flag
+  ENABLE_DATA_INTEGRATION default ON (1), configurable in .env
+  Runtime check: GET /system/features -> data_integration
+
+Settings tab
+  SETTINGS.INTEGRATION_TAB
+  Component: app-integration-routing-panel (Settings enterprise section)
+
+Endpoints
+  GET/POST/PATCH/DELETE /enterprise/integrations
+  POST /enterprise/integrations/{id}/preview
+  POST /enterprise/integrations/{id}/test-send
+  GET  /enterprise/integrations/deliveries?integration_id=&status=&limit=
+  POST /enterprise/integrations/deliveries/{delivery_id}/retry
+  POST /enterprise/integrations/deliveries/retry-bulk
+
+Routing/filtering
+  endpoint.event_filter supports pipeline_ids + event_types + severities
+  event_consumer schedules deliveries after event persistence
+
+Delivery logs UX
+  destination/status filters, per-row retry, filtered bulk retry
+  bulk retry uses ConfirmDialogComponent
+  disabled bulk retry with tooltip when no failed/dead_letter rows
+  retryable summary counter (retryable / total) with warning tone
+```
+
 ## Media retention (worker)
 
 ```
