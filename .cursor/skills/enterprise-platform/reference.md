@@ -101,7 +101,7 @@ chars** (`alembic_version.version_num`). `alembic heads` should report a single 
 | Media retention worker (P1 policy keys) | `worker/retention_policy.py`, `test_retention_policy.py` |
 | Settings Data Exports / Delivery Logs UI | `/app/settings/data-exports`, `/app/settings/delivery-logs`; `data-exports-panel`, `notification-logs-panel`, i18n `DATA_EXPORTS` / `NOTIFICATION_LOGS` |
 | Settings Data Integration UI | `/app/settings/integration`; `integration-routing-panel`, i18n `INTEGRATION.*`, blueprint `docs/data-integration-blueprint.md` |
-| NOC UI | `/app/camera-health` (`camera-health.component`), `/app/ai-studio/drift-alerts` |
+| NOC UI | `/app/cameras/health` (`camera-health.component`), `/app/ai-studio/drift-alerts` |
 
 ## Data integration migrations (031–036)
 

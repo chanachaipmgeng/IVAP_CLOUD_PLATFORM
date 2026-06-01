@@ -36,6 +36,8 @@ Copy and track:
 - [ ] Fixed-box `mat-icon`? → wrap with `icon-tile` / `brand-mark` from `tailwind.css` (see `angular-frontend-core.mdc`)
 - [ ] List/table page chrome? → `.ivap-panel` + toolbars; view mode → `app-view-toggle` (see `docs/frontend-ui-chrome.md`)
 - [ ] Settings section? → child route in `settings.routes.ts` + `settings-nav` item + `SettingsPageService` (no `mat-tab-group`)
+- [ ] Hub page (Live / Cameras / AI Studio / Settings / Superadmin ops)? → `loadChildren` + layout + `ivap-section-rail` (no duplicate rail SCSS in feature folder)
+- [ ] Pipeline live stream `/app/live/:id`? → sidebar highlights Pipelines (`live-route-url.ts`); hub rail hidden on stream route
 - [ ] Data Integration touched? → keep `ENABLE_DATA_INTEGRATION` default ON and configurable via `.env`
 ```
 
@@ -214,8 +216,22 @@ When adding or changing tenant **Settings** UI:
 - [ ] State: forms/save in SettingsPageService; section component injects page service only
 - [ ] Layout: SettingsLayoutComponent left rail + router-outlet; UnsavedChangesGuard on layout
 - [ ] i18n: SETTINGS.* keys (en.json + th.json); breadcrumb settingsSubSeg in app-breadcrumb.component.ts
-- [ ] Chrome: app-settings-nav (ivap-panel, nav-active); section body ivap-panel + settings-section-header
+- [ ] Chrome: app-settings-nav (`ivap-section-rail`); layout `ivap-section-shell`; section body `ivap-panel` + settings-section-header
 - [ ] Docs: docs/frontend-ui-chrome.md § Settings navigation
+```
+
+## Navigation hubs checklist (Live / Cameras / AI Studio)
+
+When adding or changing a **section hub** (left rail + child routes):
+
+```
+- [ ] app.routes.ts → loadChildren → {feature}.routes.ts; static path segments before :param (e.g. live overview|wall|playback before :pipelineId)
+- [ ] Layout: ivap-section-page + ivap-section-shell; nav component uses ivap-section-rail (no feature-specific rail SCSS)
+- [ ] Tenant sidebar: single top-level link per hub (no nested section links in primary nav)
+- [ ] Legacy redirects if URL moved (e.g. /app/video-wall → /app/live/wall)
+- [ ] Breadcrumb: AppBreadcrumbComponent {feature}SubSeg map
+- [ ] Pipeline stream /app/live/{uuid}: route data liveStreamLayout; TenantLayout highlights Pipelines not Live monitor
+- [ ] Docs: docs/frontend-ui-chrome.md
 ```
 
 ## Settings enterprise panels checklist

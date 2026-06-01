@@ -20,6 +20,8 @@ For **tenant UI chrome** (glass `.ivap-panel`, toolbars, `app-view-toggle`, dark
 
 For **Settings** (child routes `/app/settings/*`, left section rail, `SettingsPageService`), see **`docs/frontend-ui-chrome.md`** § Settings navigation and **Settings shell checklist** in **`ivap-full-stack/SKILL.md`**.
 
+For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops, shared `ivap-section-rail`, pipeline stream sidebar → Pipelines), see **`docs/frontend-ui-chrome.md`** and **Navigation hubs checklist** in **`ivap-full-stack/SKILL.md`**.
+
 ## Cursor Cloud specific instructions
 
 ### Services overview

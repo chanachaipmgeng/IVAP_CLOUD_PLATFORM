@@ -163,21 +163,38 @@ Global classes in **`frontend/src/app/shared/styles/section-rail.scss`** + **`se
 
 Settings, AI Studio, Live, Cameras, and Superadmin ops all use **`ivap-section-rail`** + **`ivap-section-shell`**; avoid duplicating rail/shell SCSS in feature folders.
 
+## Tenant sidebar (primary nav)
+
+Group **`TENANT_NAV.GROUP_LIVE_PLAYBACK`** (ไปป์ไลน์ & ดูสด): **Pipelines** → **Live monitor** → **Events** (badge). ไม่มีลิงก์แยก playback / video-wall ใน sidebar — ใช้ Live hub section rail แทน.
+
+**Active state** (`TenantLayoutComponent.isNavItemActive`) — ไม่ใช้ `routerLinkActive` ธรรมดาสำหรับ Live/Pipelines:
+
+| URL | Sidebar highlight |
+|-----|-------------------|
+| `/app/pipelines` (+ child paths) | **Pipelines** |
+| `/app/live/{uuid}` (pipeline stream) | **Pipelines** (ไม่ใช่ Live monitor) |
+| `/app/live`, `/app/live/overview`, `wall`, `playback` | **Live monitor** |
+| `/app/events` | **Events** |
+
+Helpers: **`core/utils/live-route-url.ts`** (`isLivePipelineStreamUrl`, `isLiveHubSectionUrl`). ลงทะเบียน static segments (`overview`, `wall`, `playback`) ก่อน `:pipelineId` ใน **`live.routes.ts`**.
+
 ## Live & playback hub
 
-`/app/live` — **`LiveLayoutComponent`** + **`app-live-nav`**. Default → **`overview`**. **`/app/events`** stays a top-level sidebar item (badge). Legacy URLs redirect: `/app/video-wall` → `live/wall`, `/app/playback` → `live/playback`. Pipeline stream: **`/app/live/:pipelineId`** (UUID; static segments registered first).
+`/app/live` — **`LiveLayoutComponent`** + **`app-live-nav`** (`ivap-section-rail`). Default → **`overview`**. **`/app/events`** stays a top-level sidebar item (badge). Legacy URLs redirect: `/app/video-wall` → `live/wall`, `/app/playback` → `live/playback`. Pipeline stream: **`/app/live/:pipelineId`** (UUID).
 
 | Route | Notes |
 |-------|--------|
 | `/app/live` | Redirects to `overview` |
 | `/app/live/overview` | Live hub (pipelines, events, quick wall) |
-| `/app/live/wall` | Full video wall |
+| `/app/live/wall` | Full video wall (`VideoWallComponent`) — toast/sound ในเพจ (layout ไม่ซ้ำ) |
 | `/app/live/playback` | Enterprise playback |
-| `/app/live/:pipelineId` | Single-pipeline live stream — **hub header + section rail hidden**; full-width player (tenant sidebar only) |
+| `/app/live/:pipelineId` | **`LiveStreamComponent`** — **hub page-header + section rail hidden** (`liveStreamLayout` route data); full-width player |
 
-Tenant sidebar group **Pipelines & live**: Pipelines → Live monitor → Events (playback/wall via Live hub rail on overview/wall/playback only).
+**Live stream UX:** `app-media-player` — kind badge อยู่บนพื้นที่วิดีโอเท่านั้น (ไม่ทับแถบ `media-player-browser-ingest`); กล้อง browser ใช้ **`app-inline-browser-webcam-push`** `[compact]="true"` + canvas ซ่อน `drawTarget`. i18n **`LIVE_VIEW.FULLSCREEN`**, **`EXIT_FULLSCREEN`**, **`AUTO_FRAME`** (en + th).
 
-**Files:** `features/live/live.routes.ts`, `live-layout.component.*`, `live-nav.component.ts`. Breadcrumb: `liveSubSeg`.
+**Route animation:** `injectRouteAnimationState()` ใน tenant/superadmin layout (หลีกเลี่ยง NG0100 จาก `ChildrenOutletContexts` ตอน nested routes).
+
+**Files:** `features/live/live.routes.ts`, `live-layout.component.*`, `live-nav.component.ts`, `features/live-stream/`. Breadcrumb: `liveSubSeg`.
 
 ## Cameras hub
 
