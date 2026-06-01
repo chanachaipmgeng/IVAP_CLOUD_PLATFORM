@@ -7,7 +7,6 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -36,6 +35,12 @@ import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.comp
 import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
 import { IVAP_VIEW_CARDS_TABLE } from '../../shared/components/view-toggle/view-toggle.presets';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import {
+  IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX,
+  IVAP_FIELD_WIDTH_FILTER_SM_FIXED,
+} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 
 export type ModelStatusFilter = 'all' | 'active' | 'inactive';
 export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
@@ -50,9 +55,10 @@ export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
     MatTableModule,
     MatButtonModule,
     MatIconModule,
-    MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     MatTooltipModule,
     ViewToggleComponent,
     TranslateModule,
@@ -67,6 +73,8 @@ export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
 })
 export class CompanyAiModelsComponent {
   readonly viewToggleOptions = IVAP_VIEW_CARDS_TABLE;
+  readonly fieldWidthSearchFlex = IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX;
+  readonly fieldWidthSmFixed = IVAP_FIELD_WIDTH_FILTER_SM_FIXED;
 
   private aiModelService = inject(AIModelService);
   private dialog = inject(MatDialog);

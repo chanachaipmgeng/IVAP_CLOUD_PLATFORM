@@ -43,6 +43,13 @@ import {
 import { PLAYBACK_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
 import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
 import { IVAP_PLAYBACK_PAGE_SIZE_OPTIONS } from '../../shared/components/ivap-paginator/ivap-paginator.constants';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import {
+  IVAP_FIELD_WIDTH_FILTER_LG_ROW,
+  IVAP_FIELD_WIDTH_FILTER_MD_ROW,
+  IVAP_FIELD_WIDTH_FILTER_SEARCH_LG_FLEX,
+} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import {
   DateRangePreset,
   addDays,
@@ -90,6 +97,8 @@ function dayKeyFromChunk(chunk: RecordingChunk): string {
     TranslateModule,
     MediaPlayerComponent,
     IvapPaginatorComponent,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
   ],
   providers: [DatePipe],
   templateUrl: './playback.component.html',
@@ -132,6 +141,9 @@ export class PlaybackComponent implements OnInit {
   readonly playbackStreamKinds = [MediaStreamKind.Html5Recording];
   readonly defaultListPageSize = 20;
   readonly listPageSizeOptions = [...IVAP_PLAYBACK_PAGE_SIZE_OPTIONS];
+  readonly fieldWidthLgRow = IVAP_FIELD_WIDTH_FILTER_LG_ROW;
+  readonly fieldWidthMdRow = IVAP_FIELD_WIDTH_FILTER_MD_ROW;
+  readonly fieldWidthSearchLgFlex = IVAP_FIELD_WIDTH_FILTER_SEARCH_LG_FLEX;
   readonly maxRangeDays = PLAYBACK_MAX_RANGE_DAYS;
 
   private fb = inject(FormBuilder);

@@ -17,7 +17,7 @@
     </div>
 
     <div class="flex-1 w-full sm:w-auto sm:max-w-xs">
-      <mat-form-field appearance="outline" class="w-full dense-field !text-sm">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFull">
         <mat-label>{{ 'COMMON.SEARCH' | translate }}</mat-label>
         <mat-icon matPrefix style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
         <input

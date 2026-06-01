@@ -67,6 +67,13 @@ import { SavedViewResponse } from '../../core/models';
 import { EVENTS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
 import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
 import { IVAP_CARD_PAGE_SIZE_OPTIONS } from '../../shared/components/ivap-paginator/ivap-paginator.constants';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import {
+  IVAP_FIELD_WIDTH_FILTER_LG,
+  IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX,
+  IVAP_FIELD_WIDTH_FILTER_XS,
+  IVAP_FIELD_WIDTH_SAVED_VIEW,
+} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { DateRangePreset, parseIsoDateRange } from '../../core/utils/date-range';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
@@ -106,12 +113,18 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     AppBadgeComponent,
     DateRangeFilterComponent,
     IvapPaginatorComponent,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
   ],
   templateUrl: './event-list.component.html',
   styleUrl: './event-list.component.scss',
 })
 export class EventListComponent implements OnInit {
   readonly cardPageSizeOptions = [...IVAP_CARD_PAGE_SIZE_OPTIONS];
+  readonly fieldWidthLg = IVAP_FIELD_WIDTH_FILTER_LG;
+  readonly fieldWidthXs = IVAP_FIELD_WIDTH_FILTER_XS;
+  readonly fieldWidthSearchFlex = IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX;
+  readonly fieldWidthSavedView = IVAP_FIELD_WIDTH_SAVED_VIEW;
 
   private eventService = inject(EventService);
   private exportService = inject(ExportService);

@@ -44,6 +44,11 @@ import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/
 import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
 import { IVAP_VIEW_TABLE_GRID } from '../../shared/components/view-toggle/view-toggle.presets';
 import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import {
+  IVAP_FIELD_WIDTH_FILTER_SEARCH_SM_MAX,
+  IVAP_FIELD_WIDTH_SORT,
+} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import {
   pipelineFpsLabel,
   pipelineHasSchedule,
@@ -80,10 +85,14 @@ import {
     SavedViewsBarComponent,
     ViewToggleComponent,
     IvapPaginatorComponent,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
   ],
   templateUrl: './pipeline-list.component.html',
 })
 export class PipelineListComponent implements OnInit {
+  readonly fieldWidthSearchSmMax = IVAP_FIELD_WIDTH_FILTER_SEARCH_SM_MAX;
+  readonly fieldWidthSort = IVAP_FIELD_WIDTH_SORT;
   readonly viewToggleOptions = IVAP_VIEW_TABLE_GRID;
 
   private pipelineService = inject(PipelineService);

@@ -2,7 +2,7 @@
 
 เทคโนโลยี: **Angular 21** (standalone, zoneless, Signals), **Angular Material**, **TailwindCSS v4**, **ngx-translate** (TH/EN)
 
-**UI ร่วม (list/table):** แถบเปลี่ยนหน้าใช้ **`app-ivap-paginator`** (`shared/components/ivap-paginator/`) — ป้าย **`PAGINATOR.*`**, สไตล์ glass (`panel` / `bar`). ดู **`docs/frontend-ui-chrome.md`** § Pagination
+**UI ร่วม (list/table):** แถบเปลี่ยนหน้า **`app-ivap-paginator`**; ช่องค้นหา/ตัวกรอง **`mat-form-field ivapField="toolbar"`** ใน `.ivap-filter-toolbar` — ดู **`docs/frontend-ui-chrome.md`** § Pagination / Form fields
 
 ---
 

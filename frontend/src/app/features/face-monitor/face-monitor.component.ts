@@ -3,7 +3,6 @@ import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, comput
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -20,6 +19,9 @@ import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
 import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_FACE_MONITOR } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 import { ToastrService } from 'ngx-toastr';
 
@@ -54,8 +56,9 @@ interface FaceEvent {
     MatIconModule,
     MatSelectModule,
     MatButtonToggleModule,
-    MatFormFieldModule,
     MatButtonModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     FormsModule,
     DatePipe,
     TranslateModule,
@@ -67,6 +70,8 @@ interface FaceEvent {
   templateUrl: './face-monitor.component.html',
 })
 export class FaceMonitorComponent implements OnInit, OnDestroy {
+  readonly fieldWidthFaceMonitor = IVAP_FIELD_WIDTH_FACE_MONITOR;
+
   private pipelineService = inject(PipelineService);
   private wsService = inject(WebSocketService);
   private systemFeatures = inject(SystemFeaturesService);

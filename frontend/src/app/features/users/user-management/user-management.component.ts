@@ -29,6 +29,8 @@ import {
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
 
 @Component({
   selector: 'app-user-management',
@@ -47,10 +49,13 @@ import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginato
     SkeletonLoaderComponent,
     EmptyStateComponent,
     IvapPaginatorComponent,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
   ],
   templateUrl: './user-management.component.html',
 })
 export class UserManagementComponent implements OnInit {
+  readonly fieldWidthFull = IVAP_FIELD_WIDTH_FULL;
   private userService = inject(UserService);
   private tokenService = inject(TokenService);
   private exportService = inject(ExportService);

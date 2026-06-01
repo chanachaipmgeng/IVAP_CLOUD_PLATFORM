@@ -21,7 +21,7 @@
   </div>
 
   <form [formGroup]="filterForm" class="rounded-xl p-3 sm:p-4 ivap-panel flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 items-stretch sm:items-end">
-    <mat-form-field appearance="outline" class="dense-field w-full sm:!min-w-[200px] sm:w-auto">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthCompany">
       <mat-label>{{ 'PLATFORM_USERS.FILTER_COMPANY' | translate }}</mat-label>
       <mat-select formControlName="company_id">
         <mat-option value="">{{ 'PLATFORM_USERS.FILTER_ALL_COMPANIES' | translate }}</mat-option>
@@ -30,11 +30,11 @@
         }
       </mat-select>
     </mat-form-field>
-    <mat-form-field appearance="outline" class="dense-field w-full sm:!min-w-[160px] sm:w-auto">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthRole">
       <mat-label>{{ 'PLATFORM_USERS.FILTER_ROLE' | translate }}</mat-label>
       <input matInput formControlName="role" [placeholder]="'PLATFORM_USERS.FILTER_ROLE_HINT' | translate" />
     </mat-form-field>
-    <mat-form-field appearance="outline" class="dense-field w-full sm:!min-w-[220px] sm:flex-1">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearch">
       <mat-label>{{ 'PLATFORM_USERS.FILTER_SEARCH' | translate }}</mat-label>
       <input matInput formControlName="q" (keyup.enter)="applyFilters()" />
     </mat-form-field>

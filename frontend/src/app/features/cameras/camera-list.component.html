@@ -42,7 +42,7 @@
   </div>
 
   <div class="flex flex-col md:flex-row flex-wrap gap-3 ivap-filter-toolbar">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-[200px] dense-field !mb-0">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearch">
       <mat-label>{{ 'CAMERAS.FILTER_SEARCH' | translate }}</mat-label>
       <input
         matInput
@@ -54,7 +54,7 @@
       />
       <mat-icon matSuffix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
     </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full md:w-40 dense-field !mb-0">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm">
       <mat-label>{{ 'CAMERAS.FILTER_PROTOCOL' | translate }}</mat-label>
       <mat-select [value]="cameraProtocolFilter()" (valueChange)="cameraProtocolFilter.set($event); onFilterChange()">
         <mat-option value="">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
@@ -63,7 +63,7 @@
         }
       </mat-select>
     </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full md:w-44 dense-field !mb-0">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd">
       <mat-label>{{ 'CAMERAS.FILTER_ENABLED' | translate }}</mat-label>
       <mat-select [value]="cameraStatusFilter()" (valueChange)="cameraStatusFilter.set($event); onFilterChange()">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
@@ -71,7 +71,7 @@
         <mat-option value="inactive">{{ 'CAMERAS.DISABLED' | translate }}</mat-option>
       </mat-select>
     </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full md:w-44 dense-field !mb-0">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd">
       <mat-label>{{ 'CAMERAS.FILTER_CONNECTIVITY' | translate }}</mat-label>
       <mat-select [value]="cameraConnectivityFilter()" (valueChange)="cameraConnectivityFilter.set($event)">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>

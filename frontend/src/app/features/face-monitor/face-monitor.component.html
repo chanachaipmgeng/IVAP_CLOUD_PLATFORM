@@ -9,7 +9,7 @@
       </p>
     </div>
     <div class="flex flex-wrap items-end gap-2 shrink-0">
-      <mat-form-field appearance="outline" class="!w-72 min-w-0 flex-1 sm:flex-none">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFaceMonitor">
         <mat-label>{{ 'FACE_MONITOR.SELECT_PIPELINE' | translate }}</mat-label>
         <mat-select [value]="selectedPipeline()" (selectionChange)="onFacePipelineSelection($event.value)">
           @for (p of facePipelines(); track p.id) {

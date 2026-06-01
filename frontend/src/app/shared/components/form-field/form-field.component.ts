@@ -1,8 +1,10 @@
 import { Component, Input } from '@angular/core';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { IvapFormFieldDirective } from '../ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IVAP_FIELD_WIDTH_FULL } from '../ivap-form-field/ivap-form-field.constants';
 
 export interface SelectOption {
   value: string;
@@ -12,9 +14,9 @@ export interface SelectOption {
 @Component({
   selector: 'app-form-field',
   standalone: true,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, MatFormFieldModule, IvapFormFieldDirective, MatInputModule, MatSelectModule],
   template: `
-    <mat-form-field appearance="outline" class="w-full">
+    <mat-form-field ivapField="form" [ivapFieldWidth]="widthFull">
       <mat-label>{{ label }}</mat-label>
 
       @switch (type) {
@@ -43,6 +45,8 @@ export interface SelectOption {
   `,
 })
 export class FormFieldComponent {
+  protected readonly widthFull = IVAP_FIELD_WIDTH_FULL;
+
   @Input() label = '';
   @Input() type: 'text' | 'number' | 'email' | 'password' | 'select' | 'textarea' = 'text';
   @Input() control!: FormControl;

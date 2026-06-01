@@ -37,7 +37,7 @@
     />
 
     <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-4">
-      <mat-form-field appearance="outline" class="dense-field w-full lg:w-56 min-w-0 !mb-0">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthLgRow">
         <mat-label>{{ 'ANALYTICS.FILTER_CAMERA' | translate }}</mat-label>
         <mat-select formControlName="cameraId">
           <mat-option value="">{{ 'ANALYTICS.FILTER_ALL_CAMERAS' | translate }}</mat-option>
@@ -47,7 +47,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="dense-field w-full lg:w-56 min-w-0 !mb-0">
+      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthLgRow">
         <mat-label>{{ 'ANALYTICS.FILTER_PIPELINE' | translate }}</mat-label>
         <mat-select formControlName="pipelineId">
           <mat-option value="">{{ 'ANALYTICS.FILTER_ALL_PIPELINES' | translate }}</mat-option>

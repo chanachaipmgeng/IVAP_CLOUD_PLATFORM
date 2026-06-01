@@ -103,6 +103,31 @@ private wireClientPaginator(): void {
 
 Component: `shared/components/ivap-paginator/`; global styles in `ivap-paginator.component.scss`.
 
+## Form fields (`IvapFormFieldDirective`)
+
+Apply **`ivapField`** on **`mat-form-field`** directly (do **not** wrap fields in a component — that breaks `MatFormFieldControl` detection). The directive sets **`appearance="outline"`**, **`subscriptSizing="dynamic"`**, and toolbar classes.
+
+```html
+<div class="ivap-filter-toolbar">
+  <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm">
+    <mat-label>{{ 'CAMERAS.FILTER_PROTOCOL' | translate }}</mat-label>
+    <mat-select [value]="filter()" (valueChange)="filter.set($event)">…</mat-select>
+  </mat-form-field>
+</div>
+```
+
+| Variant | Use |
+|---------|-----|
+| `toolbar` | Inside **`.ivap-filter-toolbar`** — 40px row, hides subscript |
+| `form` (default) | Standalone filters / sections |
+| `dialog` | Full-width fields in `mat-dialog` (use with `[ivapFieldWidth]="fieldWidthFull"`) |
+
+**Width presets** (`ivap-form-field.constants.ts`): `IVAP_FIELD_WIDTH_FILTER_SEARCH`, `IVAP_FIELD_WIDTH_FILTER_SM`, `IVAP_FIELD_WIDTH_FILTER_MD`, `IVAP_FIELD_WIDTH_FILTER_LG_ROW`, `IVAP_FIELD_WIDTH_FULL`, etc. — do not duplicate Tailwind width strings in templates.
+
+**Reactive forms helper:** **`app-form-field`** (label + `FormControl`) uses `mat-form-field ivapField="form"` internally.
+
+Directive: `shared/components/ivap-form-field/ivap-form-field.directive.ts`; toolbar alignment in `material-alignment.scss` (`.ivap-filter-toolbar .dense-field`).
+
 ## Detection toasts (live events)
 
 - **Position:** top-right under the app header (`toast-top-right` + `#toast-container` in `styles.scss`; requires `@import 'ngx-toastr/toastr'`).

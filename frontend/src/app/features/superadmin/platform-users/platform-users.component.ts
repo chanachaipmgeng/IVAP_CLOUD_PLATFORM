@@ -31,6 +31,12 @@ import {
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
 import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import {
+  IVAP_FIELD_WIDTH_PLATFORM_COMPANY,
+  IVAP_FIELD_WIDTH_PLATFORM_ROLE,
+  IVAP_FIELD_WIDTH_PLATFORM_SEARCH,
+} from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
 
 @Component({
   selector: 'app-platform-users',
@@ -49,11 +55,15 @@ import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-pa
     TranslateModule,
     DataTableToolbarComponent,
     IvapPaginatorComponent,
+    IvapFormFieldDirective,
   ],
   templateUrl: './platform-users.component.html',
 })
 export class PlatformUsersComponent implements OnInit {
   readonly adminPageSizeOptions = [...IVAP_ADMIN_PAGE_SIZE_OPTIONS];
+  readonly fieldWidthCompany = IVAP_FIELD_WIDTH_PLATFORM_COMPANY;
+  readonly fieldWidthRole = IVAP_FIELD_WIDTH_PLATFORM_ROLE;
+  readonly fieldWidthSearch = IVAP_FIELD_WIDTH_PLATFORM_SEARCH;
   private fb = inject(FormBuilder);
   private platform = inject(SuperadminPlatformService);
   private companyService = inject(CompanyService);

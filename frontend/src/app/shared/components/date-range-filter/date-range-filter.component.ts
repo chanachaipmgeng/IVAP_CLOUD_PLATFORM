@@ -14,6 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { IvapFormFieldDirective } from '../ivap-form-field/ivap-form-field.directive';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -43,6 +44,7 @@ export interface DateRangeFilterChange {
     ReactiveFormsModule,
     MatButtonToggleModule,
     MatFormFieldModule,
+    IvapFormFieldDirective,
     MatDatepickerModule,
     MatButtonModule,
     MatIconModule,
