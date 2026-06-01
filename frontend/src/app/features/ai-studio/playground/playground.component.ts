@@ -46,6 +46,7 @@ import {
   SaveToDatasetDialogData,
 } from '../../../shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '../../../shared/components/kpi-grid/kpi-grid.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
 import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
@@ -71,6 +72,7 @@ type PlaygroundInputTab = 'image' | 'video' | 'webcam';
     WebcamModule,
     TranslateModule,
     StatisticsCardComponent,
+    KpiGridComponent,
     MatInputModule,
     EmptyStateComponent,
     FileDropZoneDirective,

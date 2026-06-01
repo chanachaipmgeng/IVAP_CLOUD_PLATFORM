@@ -40,6 +40,7 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
 import { ChartThemeService } from '../../../core/services/chart-theme.service';
 import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
 import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '../../../shared/components/kpi-grid/kpi-grid.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DatasetUploadDialogComponent } from './dataset-upload-dialog.component';
@@ -77,6 +78,7 @@ export type GalleryFilter = 'all' | 'labeled' | 'unlabeled';
     MatButtonToggleModule,
     AppBadgeComponent,
     StatisticsCardComponent,
+    KpiGridComponent,
     SkeletonLoaderComponent,
     FileDropZoneDirective,
   ],

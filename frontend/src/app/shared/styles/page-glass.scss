@@ -91,6 +91,11 @@
   --kpi-glow: var(--glow-magenta);
 }
 
+.kpi-accent-card--red {
+  --kpi-accent: var(--accent-red);
+  --kpi-glow: 0 0 18px rgba(239, 68, 68, 0.28);
+}
+
 .glass-inset-row {
   background: color-mix(in srgb, var(--glass-bg) 70%, transparent);
   border: 1px solid var(--glass-border);

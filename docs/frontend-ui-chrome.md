@@ -7,7 +7,7 @@ Tenant/superadmin app shell uses **frosted glass** surfaces, **semantic CSS vari
 | Class | Use for | Avoid |
 |-------|---------|--------|
 | **`.ivap-panel`** | One outer shell per section, card grid wrapper, table container, filter panel | Stacking `glass-panel-strong` + `page-panel` + inline `--bg-card` on the same element |
-| **`.kpi-accent-card`** + **`.glass-panel`** | Dashboard/analytics KPI tiles (accent bottom line) | Using `.ivap-panel` for small stat cards |
+| **`.kpi-accent-card`** + **`.glass-panel`** | KPI tiles via **`app-statistics-card`** (accent bottom line) | Using `.ivap-panel` for small stat cards; duplicating horizontal `mat-card` KPI markup |
 | **`.glass-inset-row`** | Nested rows inside a panel (sidebar blocks, sub-lists) | Top-level page sections |
 | **`.ivap-media-stage`** | Map/stream viewport inside a panel (opaque; hides panel top accent) | Full-page chrome |
 | **`.glass-panel-strong` only** | Drawers, command palette (no `.page-panel`) | New list/table pages — prefer `.ivap-panel` |
@@ -15,6 +15,34 @@ Tenant/superadmin app shell uses **frosted glass** surfaces, **semantic CSS vari
 Definition: `frontend/src/styles.scss` (`.ivap-panel` extends glass + cyber-border-hover + page-panel). Details: `frontend/src/app/shared/styles/page-glass.scss`.
 
 **Nested panels:** `.app-page-content .ivap-panel .ivap-panel` is de-emphasized (lighter glass, no double accent line).
+
+## KPI row (standard)
+
+Use **`app-kpi-grid`** + **`app-statistics-card`** on every page that shows summary metrics (Dashboard, Events, Analytics, Face Monitor, AI Studio lists, Playground, AI Models, Camera Health). Do not hand-roll `mat-card` KPI rows or legacy `.stat-card` (tailwind).
+
+```html
+<app-kpi-grid [cols]="4">
+  <app-statistics-card
+    tone="cyan"
+    icon="videocam"
+    [label]="'DASHBOARD.STAT_CAMERAS_LABEL' | translate"
+    [value]="cameraCount()"
+    [hint]="'DASHBOARD.STAT_CAMERAS_HINT' | translate"
+    [progressPct]="cameraProgressPct()"
+    link="/app/cameras"
+  />
+</app-kpi-grid>
+```
+
+| Input | Notes |
+|-------|--------|
+| `tone` | `cyan` \| `green` \| `orange` \| `purple` \| `blue` \| `magenta` \| `red` — drives accent line + icon tile |
+| `hint` | Muted subline (replaces deprecated `subtitle`) |
+| `progressPct` | Optional bar (dashboard-style) |
+| `link` | Optional `routerLink` + chevron |
+| `[kpi-header]` | Projected badge row (e.g. pipeline LIVE) |
+
+Components: `shared/components/kpi-grid/` (`ivap-kpi-grid`: **1.25rem gap**, equal-height stretch), `shared/components/statistics-card/` (`h-full` flex column + reserved progress footer). Styles: `page-glass.scss` (`.kpi-accent-card--*`).
 
 ## Toolbar layout (40px row)
 

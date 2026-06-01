@@ -93,40 +93,36 @@
     <app-skeleton-loader type="card" [count]="2" containerClass="grid grid-cols-1 lg:grid-cols-2 gap-4" />
   } @else if (dataset(); as d) {
     <!-- Quick stats -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <app-kpi-grid [cols]="4">
       <app-statistics-card
+        tone="cyan"
         icon="photo_library"
         [label]="'AI_STUDIO.STAT_TOTAL' | translate"
         [value]="stats()?.total_images ?? d.image_count"
-        iconBg="rgba(6, 182, 212, 0.12)"
-        iconColor="var(--accent-cyan)"
       />
       <app-statistics-card
+        tone="green"
         icon="label"
         [label]="'AI_STUDIO.STAT_LABELED' | translate"
         [value]="stats()?.labeled_images ?? 0"
-        [subtitle]="('AI_STUDIO.LABEL_PROGRESS' | translate) + ': ' + labelPercent() + '%'"
-        iconBg="rgba(16, 185, 129, 0.12)"
-        iconColor="var(--accent-green)"
+        [hint]="('AI_STUDIO.LABEL_PROGRESS' | translate) + ': ' + labelPercent() + '%'"
         valueColor="var(--accent-green)"
       />
       <app-statistics-card
+        tone="orange"
         icon="help_outline"
         [label]="'AI_STUDIO.STAT_UNLABELED' | translate"
         [value]="stats()?.unlabeled_images ?? 0"
-        iconBg="rgba(245, 158, 11, 0.12)"
-        iconColor="var(--accent-orange)"
         valueColor="var(--accent-orange)"
       />
       <app-statistics-card
+        tone="purple"
         icon="model_training"
         [label]="'AI_STUDIO.DATASET_DETAIL_JOBS' | translate"
         [value]="d.training_jobs_count ?? 0"
-        [subtitle]="(d.completed_training_jobs_count ?? 0) + ' ' + ('AI_STUDIO.DATASET_DETAIL_JOBS_DONE' | translate)"
-        iconBg="rgba(139, 92, 246, 0.12)"
-        iconColor="var(--accent-purple)"
+        [hint]="(d.completed_training_jobs_count ?? 0) + ' ' + ('AI_STUDIO.DATASET_DETAIL_JOBS_DONE' | translate)"
       />
-    </div>
+    </app-kpi-grid>
 
     @if (stats(); as s) {
       <!-- Label progress -->

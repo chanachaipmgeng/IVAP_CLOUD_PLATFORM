@@ -68,40 +68,36 @@
 
   <!-- Summary stats -->
   @if (!loading() && total() > 0) {
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <app-kpi-grid [cols]="4">
       <app-statistics-card
+        tone="cyan"
         icon="notifications"
         [label]="'EVENTS.STAT_TOTAL' | translate"
         [value]="summary()?.total ?? total()"
-        [subtitle]="'EVENTS.STAT_TOTAL_HINT' | translate"
-        iconBg="rgba(6, 182, 212, 0.12)"
-        iconColor="var(--accent-cyan)"
+        [hint]="'EVENTS.STAT_TOTAL_HINT' | translate"
       />
       <app-statistics-card
+        tone="orange"
         icon="schedule"
         [label]="'EVENTS.STAT_PENDING' | translate"
         [value]="pageStats().pending"
-        iconBg="rgba(245, 158, 11, 0.12)"
-        iconColor="var(--accent-orange)"
         valueColor="var(--accent-orange)"
       />
       <app-statistics-card
+        tone="green"
         icon="check_circle"
         [label]="'EVENTS.STAT_HANDLED' | translate"
         [value]="pageStats().handled"
-        iconBg="rgba(16, 185, 129, 0.12)"
-        iconColor="var(--accent-green)"
         valueColor="var(--accent-green)"
       />
       <app-statistics-card
+        tone="purple"
         icon="perm_media"
         [label]="'EVENTS.STAT_MEDIA_PAGE' | translate"
         [value]="pageStats().withSnapshot"
-        [subtitle]="'EVENTS.STAT_CLIP_HINT' | translate: { count: pageStats().withClip }"
-        iconBg="rgba(139, 92, 246, 0.12)"
-        iconColor="var(--accent-purple)"
+        [hint]="'EVENTS.STAT_CLIP_HINT' | translate: { count: pageStats().withClip }"
       />
-    </div>
+    </app-kpi-grid>
   }
 
   @if (playbackQueryActive()) {

@@ -30,37 +30,33 @@
   </div>
 
   @if (!loading() && models().length > 0) {
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <app-kpi-grid [cols]="4">
       <app-statistics-card
+        tone="purple"
         icon="psychology"
         [label]="'COMPANY_AI_MODELS.STAT_TOTAL' | translate"
         [value]="stats().total"
-        iconBg="rgba(139, 92, 246, 0.12)"
-        iconColor="var(--accent-purple)"
       />
       <app-statistics-card
+        tone="green"
         icon="check_circle"
         [label]="'COMPANY_AI_MODELS.STAT_ACTIVE' | translate"
         [value]="stats().active"
-        iconBg="rgba(16, 185, 129, 0.12)"
-        iconColor="var(--accent-green)"
         valueColor="var(--accent-green)"
       />
       <app-statistics-card
+        tone="cyan"
         icon="insights"
         [label]="'COMPANY_AI_MODELS.STAT_METRICS' | translate"
         [value]="stats().withMetrics"
-        iconBg="rgba(6, 182, 212, 0.12)"
-        iconColor="var(--accent-cyan)"
       />
       <app-statistics-card
+        tone="orange"
         icon="account_tree"
         [label]="'COMPANY_AI_MODELS.STAT_PIPELINES' | translate"
         [value]="stats().inPipelines"
-        iconBg="rgba(245, 158, 11, 0.12)"
-        iconColor="var(--accent-orange)"
       />
-    </div>
+    </app-kpi-grid>
   }
 
   <div
