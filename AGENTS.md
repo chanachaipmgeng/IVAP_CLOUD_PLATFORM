@@ -18,6 +18,8 @@ For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery 
 
 For **tenant UI chrome** (glass `.ivap-panel`, toolbars, `app-view-toggle`, dark/light toggle tokens), see **`docs/frontend-ui-chrome.md`** and the UI chrome checklist in **`ivap-full-stack/SKILL.md`**.
 
+For **Settings** (child routes `/app/settings/*`, left section rail, `SettingsPageService`), see **`docs/frontend-ui-chrome.md`** § Settings navigation and **Settings shell checklist** in **`ivap-full-stack/SKILL.md`**.
+
 ## Cursor Cloud specific instructions
 
 ### Services overview

@@ -195,7 +195,7 @@ Add **`ivap-toggle-group`** (and **`ivap-toggle-group--icon`** only when not usi
 - `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** + optional **`model_path`** — backend queues to worker; same `PlaygroundResult` JSON), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
 - **`chart-theme.service`** -- Shared ECharts colors/tooltip/axes for **Dashboard** + **Analytics**
 - **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin; **รายการกรอง**คล้าย `GET /ai-models` ฝั่ง backend); **`listForCompany(companyId?)`** → **`GET /ai-models`** (pipeline dialog + Playground + หน้า **`/app/ai-models`**; superadmin ส่ง `company_id` query). **`create()`** — ไม่ส่ง `company_id` ใน body เมื่อเลือก *ทุกบริษัท*; **`update()`** / **`uploadWeight()`** / **`getVersions()`** / **`rollbackVersion()`** — แยก path tenant (`/ai-models/...`) vs superadmin; รองรับ **`POST` 201 + `AIModel[]`**. UI โมเดลบริษัท: **`CompanyAiModelsComponent`** — reactive **`company_id`** (เช่น **`toSignal(ActivatedRoute.queryParamMap)`**) + **History Panel** เพื่อ Rollback.
-- **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
+- **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by **`/app/settings/api-keys`** (`SettingsApiKeysComponent`, `settings:write`)
 - **`superadmin-platform.service`** -- **`listPlatformUsers()`** → **`GET /superadmin/users`**; `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
 - **`setting.service`** — **`get()`**, **`testNotification()`** → **`POST /settings/test-notification`**
 - Others: auth, token, user, company, ai-model, location, **`pipeline.service`** (`listPaged` + **`summary`**; `start`/`stop`; **`duplicate(id)`** → `POST .../duplicate`; **`bulkStart|bulkStop|bulkDelete`** → `POST .../bulk-*`; **`getHealthBatch`**), setting, **event** (`list` / `listFaces` with optional **`q`**; video wall); **`export.service`** — **`exportToCsv`** + Excel/PDF (analytics)
@@ -333,10 +333,32 @@ Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin
 - **`/superadmin/feature-flags`** -- `FeatureFlagsComponent`: `mat-slide-toggle` per flag; `PUT` with body `{ enabled }`
 - Sidebar nav in `SuperadminLayoutComponent.navItems` includes Companies, AI Models, System Logs, **Observability**, Audit Logs, Feature Flags
 
-## Settings — API Keys
+## Settings (tenant) — child routes + left rail
 
-- **`SettingsComponent`**: third **mat-tab** (inside `@if (canManageApiKeys())`) for API key list + create form; `ApiKeyCreatedDialogComponent` shows raw key once with copy button; revoke uses **`ConfirmDialogComponent`**
+**No `mat-tab-group`.** `app.routes.ts` → `loadChildren` → **`settings.routes.ts`**; shell **`SettingsLayoutComponent`** (left **`app-settings-nav`**, right `<router-outlet>`); shared state **`SettingsPageService`** (`ensureInitialized()` in layout `ngOnInit`); **`UnsavedChangesGuard`** on layout (`canDeactivate()` checks notification / AI / session forms).
 
-## Settings — Notifications (tenant)
+| Path | Component | Access |
+|------|-----------|--------|
+| `/app/settings` | redirect → `notifications` | — |
+| `/app/settings/notifications` | `SettingsNotificationsComponent` | all tenants |
+| `/app/settings/ai` | `SettingsAiComponent` | all tenants |
+| `/app/settings/security` | `SettingsSecurityComponent` | `settingsPermissionGuard('settings:write')` |
+| `/app/settings/worker` | `SettingsWorkerComponent` | `settingsPermissionGuard('models:write')` |
+| `/app/settings/enterprise` | `SettingsEnterpriseComponent` | `settings:write` |
+| `/app/settings/api-keys` | `SettingsApiKeysComponent` | `settings:write` |
+| `/app/settings/data-exports` | `SettingsDataExportsComponent` | `settings:write` |
+| `/app/settings/delivery-logs` | `SettingsDeliveryLogsComponent` | `settings:write` |
+| `/app/settings/integration` | `SettingsIntegrationComponent` | `settingsIntegrationGuard` (flag + permission) |
 
-- แท็บ **Notifications**: LINE token, Webhook, **สลับอีเมล** + ช่อง **Email recipients** (หลายที่อยู่คั่นด้วย comma) — บันทึกผ่าน **`PUT /settings/notifications`** โดยรวม **`notification_channels`** (merge ฝั่ง backend); การส่งอีเมลจริงต้องตั้ง **`SMTP_*`** บน API (ดู `backend/.env.example`)
+- **Nav rail:** `settings-nav.component` — items from `SettingsPageService` permission signals; **`ivap-panel`**, **`nav-sidebar-link`**, **`nav-active`** (see `docs/frontend-ui-chrome.md`).
+- **Section pages:** `app-settings-section-header` (`h2` + optional subtitle); form bodies in **`.ivap-panel`** + **`glass-inset-row`** where applicable.
+- **Tenant sidebar:** single **Settings** link (`/app/settings`); no nested section links.
+- **Breadcrumb:** `AppBreadcrumbComponent.settingsSubSeg` for child segments.
+
+### Settings — API Keys
+
+- **`SettingsApiKeysComponent`**: create form + `mat-table`; `ApiKeyCreatedDialogComponent` shows raw key once; revoke → **`ConfirmDialogComponent`**
+
+### Settings — Notifications
+
+- **`SettingsNotificationsComponent`**: LINE token, Webhook, **สลับอีเมล** + **Email recipients** (comma-separated) — **`PUT /settings/notifications`** with **`notification_channels`** merge on backend; email delivery needs **`SMTP_*`** on API (`backend/.env.example`); **`POST /settings/test-notification`** per channel

@@ -75,6 +75,18 @@ export class AppBreadcrumbComponent {
     training: 'NAV.AI_STUDIO_TRAINING',
   };
 
+  private readonly settingsSubSeg: Record<string, string> = {
+    notifications: 'SETTINGS.NOTIFICATIONS',
+    ai: 'SETTINGS.AI_THRESHOLDS',
+    security: 'SETTINGS.SECURITY_TAB',
+    worker: 'SETTINGS.WORKER_INFERENCE_TAB',
+    enterprise: 'ENTERPRISE.SETTINGS_TAB',
+    'api-keys': 'SETTINGS.API_KEYS_TAB',
+    'data-exports': 'SETTINGS.DATA_EXPORTS_TAB',
+    'delivery-logs': 'SETTINGS.DELIVERY_LOGS_TAB',
+    integration: 'SETTINGS.INTEGRATION_TAB',
+  };
+
   private readonly superSeg: Record<string, string> = {
     companies: 'SUPERADMIN_NAV.COMPANIES',
     models: 'SUPERADMIN_NAV.AI_MODELS',
@@ -117,6 +129,7 @@ export class AppBreadcrumbComponent {
     const parts = path.split('/').filter(Boolean);
     if (parts[0] !== 'app') return c;
     let buildPath = '/app';
+    let afterSettings = false;
     for (let i = 1; i < parts.length; i++) {
       const seg = parts[i];
       if (!seg) continue;
@@ -124,13 +137,19 @@ export class AppBreadcrumbComponent {
         buildPath += `/${seg}`;
         continue;
       }
-      const labelKey = this.tenantSeg[seg];
+      let labelKey = afterSettings ? this.settingsSubSeg[seg] : this.tenantSeg[seg];
       if (!labelKey) continue;
       buildPath += `/${seg}`;
       const isLast = i === parts.length - 1;
       let link: string | null = isLast ? null : buildPath;
-      if (seg === 'ai-studio' && !isLast) {
+      if (seg === 'settings' && !isLast) {
+        link = '/app/settings';
+        afterSettings = true;
+      } else if (seg === 'ai-studio' && !isLast) {
         link = '/app/ai-studio/playground';
+      }
+      if (seg === 'settings') {
+        afterSettings = true;
       }
       c.push({ labelKey, link });
     }
