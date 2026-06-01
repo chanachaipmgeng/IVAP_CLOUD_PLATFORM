@@ -66,7 +66,7 @@
   </div>
 
   @if (!companyContextId()) {
-    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
       <app-empty-state
         icon="business"
         [title]="'USERS.TITLE' | translate"
@@ -76,7 +76,7 @@
   } @else if (loading()) {
     <app-skeleton-loader type="card" [count]="5" />
   } @else if (users().length === 0) {
-    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
       <app-empty-state
         icon="group"
         [title]="'USERS.EMPTY_TITLE' | translate"
@@ -89,7 +89,7 @@
       </app-empty-state>
     </div>
   } @else {
-  <div class="rounded-xl overflow-x-auto cyber-border" style="background: var(--bg-card);">
+  <div class="rounded-xl overflow-x-auto glass-panel-strong cyber-border-hover page-panel">
     <table mat-table [dataSource]="users()" class="w-full min-w-[800px]">
       <ng-container matColumnDef="full_name">
         <th mat-header-cell *matHeaderCellDef>{{ 'USERS.FULL_NAME' | translate }}</th>

@@ -56,11 +56,11 @@ export interface CommandItem {
         aria-hidden="true"
       >
         <div
-          class="w-full max-w-2xl rounded-2xl border overflow-hidden flex flex-col"
+          class="w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col glass-panel-strong neon-border"
           role="dialog"
           aria-modal="true"
           [attr.aria-label]="'CMD.TITLE' | translate"
-          style="background: var(--bg-card); border-color: rgba(6, 182, 212, 0.35); box-shadow: var(--shadow-modal);"
+          style="box-shadow: var(--shadow-modal), var(--glass-highlight);"
           (click)="$event.stopPropagation()"
         >
           <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--border-color);">

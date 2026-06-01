@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
   standalone: true,
   imports: [MatIconModule],
   template: `
-    <div class="cyber-border rounded-xl p-5 bg-stat-card flex items-center gap-4">
+    <div class="glass-panel cyber-border-hover rounded-xl p-5 flex items-center gap-4">
       <div class="icon-tile icon-tile--lg w-12 h-12 rounded-lg"
            [style.background]="iconBg">
         <mat-icon [style.color]="iconColor">{{ icon }}</mat-icon>

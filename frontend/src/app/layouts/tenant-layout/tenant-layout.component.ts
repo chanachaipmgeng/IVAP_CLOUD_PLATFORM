@@ -32,6 +32,7 @@ import { CommandPaletteComponent } from '../../shared/components/command-palette
 import { NotificationDrawerComponent } from '../../shared/components/notification-drawer/notification-drawer.component';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
+import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
 
 export type TenantNavItem = {
   path: string;
@@ -67,6 +68,7 @@ export type TenantNavGroup = {
     NotificationDrawerComponent,
     LanguageSwitcherComponent,
     OfflineBannerComponent,
+    AuroraBackdropComponent,
   ],
   templateUrl: './tenant-layout.component.html',
   animations: [routeFadeAnimation],

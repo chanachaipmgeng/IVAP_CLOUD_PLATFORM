@@ -66,7 +66,7 @@
   <!-- Algorithm Grid -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
     @for (algo of filteredAlgorithms(); track algo.id) {
-      <div class="rounded-xl p-4 cyber-border cursor-pointer group" style="background: var(--bg-card);"
+      <div class="rounded-xl p-4 glass-panel-strong cyber-border-hover page-panel cursor-pointer group"
            (click)="openDetail(algo)">
         <div class="flex items-start gap-3 mb-3">
           <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg flex-shrink-0"
@@ -132,7 +132,7 @@
   </div>
 
   @if (filteredAlgorithms().length === 0) {
-    <div class="rounded-xl p-12 flex flex-col items-center gap-4 cyber-border" style="background: var(--bg-card);">
+    <div class="rounded-xl p-12 flex flex-col items-center gap-4 glass-panel-strong cyber-border-hover page-panel">
       <span class="icon-tile icon-tile--3xl block mx-auto" style="color: var(--text-muted);"><mat-icon>search_off</mat-icon></span>
       <p style="color: var(--text-muted);">No algorithms found</p>
     </div>

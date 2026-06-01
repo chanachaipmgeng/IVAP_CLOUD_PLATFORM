@@ -2,7 +2,7 @@
   <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">
-        <h1 class="text-2xl font-bold text-primary m-0">{{ 'PIPELINES.TITLE' | translate }}</h1>
+        <h1 class="page-title-gradient text-2xl font-bold m-0">{{ 'PIPELINES.TITLE' | translate }}</h1>
         <mat-icon
           class="!text-lg !w-5 !h-5 text-muted cursor-help"
           [matTooltip]="'PIPELINES.ROW_CLICK_HINT' | translate"
@@ -326,10 +326,10 @@
     @if (viewMode() === 'grid') {
       <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" />
     } @else {
-      <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 rounded-xl cyber-border p-4" style="background: var(--bg-card);" />
+      <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 rounded-xl glass-panel-strong cyber-border-hover page-panel p-4" />
     }
   } @else if (showNoMatchEmpty()) {
-    <div class="rounded-xl cyber-border px-6" style="background: var(--bg-card);">
+    <div class="rounded-xl glass-panel-strong cyber-border-hover page-panel px-6">
       <app-empty-state
         icon="search_off"
         [title]="'PIPELINES.NO_MATCH_TITLE' | translate"
@@ -377,7 +377,7 @@
     @if (viewMode() === 'grid') {
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (row of pipelines(); track row.id) {
-          <div class="rounded-xl p-5 cyber-border flex flex-col relative" style="background: var(--bg-card);">
+          <div class="rounded-xl p-5 glass-panel-strong cyber-border-hover page-panel flex flex-col relative">
             <mat-checkbox
               class="absolute top-3 right-3 z-10"
               [checked]="isRowSelected(row.id)"

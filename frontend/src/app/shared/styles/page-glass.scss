@@ -1,0 +1,102 @@
+// Shared glass / neon page chrome (Phase 4)
+
+.page-title-gradient {
+  background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-cyan) 45%, var(--accent-purple) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.page-panel {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 1.25rem;
+    right: 1.25rem;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--accent-cyan) 55%, transparent),
+      color-mix(in srgb, var(--accent-purple) 45%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
+}
+
+.kpi-accent-card {
+  --kpi-accent: var(--accent-cyan);
+  --kpi-glow: var(--glow-cyan);
+  position: relative;
+  overflow: hidden;
+  color: inherit;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--kpi-accent), transparent);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--kpi-accent) 48%, transparent) !important;
+    box-shadow: var(--kpi-glow), var(--shadow-card), var(--glass-highlight) !important;
+  }
+}
+
+.kpi-accent-card--cyan {
+  --kpi-accent: var(--accent-cyan);
+  --kpi-glow: var(--glow-cyan);
+}
+
+.kpi-accent-card--green {
+  --kpi-accent: var(--accent-green);
+  --kpi-glow: var(--glow-green);
+}
+
+.kpi-accent-card--orange {
+  --kpi-accent: var(--accent-orange);
+  --kpi-glow: 0 0 18px rgba(245, 158, 11, 0.28);
+}
+
+.kpi-accent-card--purple {
+  --kpi-accent: var(--accent-purple);
+  --kpi-glow: var(--glow-purple);
+}
+
+.kpi-accent-card--blue {
+  --kpi-accent: var(--accent-blue);
+  --kpi-glow: 0 0 18px rgba(59, 130, 246, 0.28);
+}
+
+.kpi-accent-card--magenta {
+  --kpi-accent: var(--accent-magenta);
+  --kpi-glow: var(--glow-magenta);
+}
+
+.glass-inset-row {
+  background: color-mix(in srgb, var(--glass-bg) 70%, transparent);
+  border: 1px solid var(--glass-border);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--accent-cyan) 35%, transparent);
+    box-shadow: 0 0 12px rgba(6, 182, 212, 0.12);
+  }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass-inset-row {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}

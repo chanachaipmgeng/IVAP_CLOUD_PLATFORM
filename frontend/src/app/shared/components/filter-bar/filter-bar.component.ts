@@ -36,8 +36,7 @@ export interface FilterChip {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="rounded-xl p-3 border flex flex-wrap items-center gap-3"
-      style="background: var(--bg-card); border-color: var(--border-color);"
+      class="rounded-xl p-3 glass-panel cyber-border-hover flex flex-wrap items-center gap-3"
     >
       <div class="flex items-center gap-2 flex-1 min-w-[180px]">
         <mat-icon class="!text-base text-muted">search</mat-icon>

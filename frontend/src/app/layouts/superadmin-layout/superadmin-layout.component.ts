@@ -20,6 +20,7 @@ import { routeFadeAnimation } from '../../core/animations/route.animation';
 import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/app-breadcrumb.component';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
+import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
 
 export type SuperadminNavItem = {
   path: string;
@@ -49,6 +50,7 @@ export type SuperadminNavGroup = {
     AppBreadcrumbComponent,
     LanguageSwitcherComponent,
     OfflineBannerComponent,
+    AuroraBackdropComponent,
   ],
   templateUrl: './superadmin-layout.component.html',
   animations: [routeFadeAnimation],

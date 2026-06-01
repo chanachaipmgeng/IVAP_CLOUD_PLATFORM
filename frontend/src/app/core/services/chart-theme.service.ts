@@ -20,7 +20,7 @@ export class ChartThemeService {
   }
 
   get tooltipBg(): string {
-    return this.css('--bg-card', '#141b2d');
+    return this.css('--glass-bg-strong', '#141b2d');
   }
   get tooltipBorder(): string {
     return this.css('--border-color', '#1e293b');
@@ -62,11 +62,16 @@ export class ChartThemeService {
       : 'rgba(6,182,212,0.5)';
   }
 
+  get seriesMagenta(): string {
+    return this.css('--accent-magenta', '#d946ef');
+  }
+
   get palette(): readonly string[] {
     this.themeEpoch();
     return [
       this.seriesCyan,
       this.seriesPurple,
+      this.seriesMagenta,
       this.css('--accent-orange', '#f59e0b'),
       this.css('--accent-green', '#10b981'),
       this.css('--accent-red', '#ef4444'),

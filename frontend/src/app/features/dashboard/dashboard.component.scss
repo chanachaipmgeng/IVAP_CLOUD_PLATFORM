@@ -1,0 +1,11 @@
+// Dashboard-specific glass tiles (shared KPI/panel chrome: page-glass.scss)
+
+.dashboard-alarm-tile {
+  background: color-mix(in srgb, var(--glass-bg-strong) 85%, var(--bg-input));
+  border-color: var(--glass-border);
+
+  &:hover {
+    border-color: var(--accent-cyan);
+    box-shadow: var(--glow-cyan);
+  }
+}
