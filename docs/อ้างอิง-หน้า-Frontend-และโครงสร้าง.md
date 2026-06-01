@@ -2,7 +2,7 @@
 
 เทคโนโลยี: **Angular 21** (standalone, zoneless, Signals), **Angular Material**, **TailwindCSS v4**, **ngx-translate** (TH/EN)
 
-**UI ร่วม (list/table):** แถบเปลี่ยนหน้า **`app-ivap-paginator`**; ช่องค้นหา/ตัวกรอง **`mat-form-field ivapField="toolbar"`** ใน `.ivap-filter-toolbar` — ดู **`docs/frontend-ui-chrome.md`** § Pagination / Form fields
+**UI ร่วม (list/table):** แถบเปลี่ยนหน้า **`app-ivap-paginator`**; ช่องค้นหา/ตัวกรอง — **`mat-form-field ivapField="toolbar"`** + **`IvapFormFieldDirective`** + `[ivapFieldWidth]` จาก `ivap-form-field.constants.ts` ใน `.ivap-filter-toolbar` (ห้ามใช้ `<app-ivap-form-field>` ห่อ control) — ดู **`docs/frontend-ui-chrome.md`** § Pagination / Form fields
 
 ---
 

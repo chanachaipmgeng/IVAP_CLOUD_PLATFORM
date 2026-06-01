@@ -60,6 +60,7 @@ export class AppBreadcrumbComponent {
     pipelines: 'NAV.PIPELINES',
     algorithms: 'NAV.ALGORITHMS',
     events: 'NAV.EVENTS',
+    company: 'NAV.COMPANY',
     users: 'NAV.USERS',
     face: 'BREADCRUMB.FACE_ENROLL',
     settings: 'NAV.SETTINGS',
@@ -93,6 +94,7 @@ export class AppBreadcrumbComponent {
   };
 
   private readonly settingsSubSeg: Record<string, string> = {
+    company: 'SETTINGS.COMPANY_TAB',
     notifications: 'SETTINGS.NOTIFICATIONS',
     ai: 'SETTINGS.AI_THRESHOLDS',
     security: 'SETTINGS.SECURITY_TAB',

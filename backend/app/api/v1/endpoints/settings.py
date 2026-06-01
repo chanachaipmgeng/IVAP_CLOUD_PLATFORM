@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
 
-from app.core.dependencies import DBSession, require_permission
+from app.core.dependencies import CurrentUser, DBSession, require_permission
 from app.models.user import User
 from app.schemas.setting_schema import (
     AIDefaultConfigUpdate,
@@ -10,10 +10,63 @@ from app.schemas.setting_schema import (
     TestNotificationRequest,
     TestNotificationResponse,
 )
-from app.services import setting_service
+from app.schemas.vision_schema import CompanyProfileResponse, CompanyProfileUpdate
+from app.services import company_profile_service, setting_service
 from app.services.notification_service import test_notification_channel
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
+
+
+@router.get("/company", response_model=CompanyProfileResponse)
+async def get_company_profile(
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    company_id = company_profile_service.require_tenant_company_id(
+        current_user.company_id
+    )
+    return await company_profile_service.get_company_profile(db, company_id)
+
+
+@router.put("/company", response_model=CompanyProfileResponse)
+async def update_company_profile(
+    data: CompanyProfileUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    company_id = company_profile_service.require_tenant_company_id(
+        current_user.company_id
+    )
+    return await company_profile_service.update_company_profile(db, company_id, data)
+
+
+@router.post("/company/logo", response_model=CompanyProfileResponse)
+async def upload_company_logo(
+    db: DBSession,
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    company_id = company_profile_service.require_tenant_company_id(
+        current_user.company_id
+    )
+    content = await file.read()
+    return await company_profile_service.upload_company_logo(
+        db,
+        company_id,
+        content,
+        file.filename or "logo.png",
+    )
+
+
+@router.delete("/company/logo", response_model=CompanyProfileResponse)
+async def delete_company_logo(
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    company_id = company_profile_service.require_tenant_company_id(
+        current_user.company_id
+    )
+    return await company_profile_service.delete_company_logo(db, company_id)
 
 
 @router.get("", response_model=CompanySettingResponse)

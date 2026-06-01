@@ -80,6 +80,7 @@ services:
       # Phase 1.5 — Training run + evaluation artifacts (results.csv, PR curves, confusion matrix PNGs)
       - model_artifacts:/app/model_artifacts
       - exports:/app/exports
+      - company_logos:/app/company_logos
     healthcheck:
       # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
@@ -492,3 +493,4 @@ volumes:
   # Phase 4.1 — MLflow artifact root (run-scoped models, metrics, params)
   mlflow_artifacts:
   exports:
+  company_logos:

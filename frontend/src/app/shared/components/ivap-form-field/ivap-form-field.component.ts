@@ -1,4 +1,5 @@
 /** @deprecated Use `IvapFormFieldDirective` on `mat-form-field` — wrapper component breaks MatFormFieldControl detection. */
+/** @deprecated Use `IvapFormFieldDirective` on `mat-form-field` — no template component. */
 export { IvapFormFieldDirective as IvapFormFieldComponent } from './ivap-form-field.directive';
 export type { IvapFormFieldVariant } from './ivap-form-field.directive';
 export {

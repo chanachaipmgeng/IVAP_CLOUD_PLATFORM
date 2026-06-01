@@ -19,6 +19,7 @@ _ENV_DEFAULTS: dict[str, str] = {
     "MODEL_ARTIFACTS_DIR": "/app/model_artifacts",
     "DATASETS_DIR": "/app/datasets",
     "EXPORTS_DIR": "/app/exports",
+    "COMPANY_LOGO_DIR": "/app/company_logos",
 }
 
 
@@ -62,4 +63,5 @@ def media_directories() -> dict[str, str]:
         "camera_streams": resolve_writable_dir("CAMERA_STREAMS_DIR"),
         "model_artifacts": resolve_writable_dir("MODEL_ARTIFACTS_DIR"),
         "exports": resolve_writable_dir("EXPORTS_DIR"),
+        "company_logos": resolve_writable_dir("COMPANY_LOGO_DIR"),
     }

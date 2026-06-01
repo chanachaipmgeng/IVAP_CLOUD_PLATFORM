@@ -18,6 +18,7 @@ import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
 export type SettingsSectionId =
+  | 'company'
   | 'notifications'
   | 'ai'
   | 'security'

@@ -105,7 +105,9 @@ Component: `shared/components/ivap-paginator/`; global styles in `ivap-paginator
 
 ## Form fields (`IvapFormFieldDirective`)
 
-Apply **`ivapField`** on **`mat-form-field`** directly (do **not** wrap fields in a component — that breaks `MatFormFieldControl` detection). The directive sets **`appearance="outline"`**, **`subscriptSizing="dynamic"`**, and toolbar classes.
+Apply **`ivapField`** on **`mat-form-field`** directly. **Do not** use `<app-ivap-form-field>` or any wrapper component around `mat-form-field` — Angular Material looks up `MatFormFieldControl` via `@ContentChild` on the field’s **direct** children; a wrapper breaks detection and causes runtime errors (`mat-form-field must contain a MatFormFieldControl`, broken labels on `/app/events` filters).
+
+The directive (`selector: mat-form-field[ivapField]`) sets **`appearance="outline"`**, **`subscriptSizing="dynamic"`**, host classes (`dense-field`, `!mb-0` for toolbar), and optional width Tailwind via **`[ivapFieldWidth]`**.
 
 ```html
 <div class="ivap-filter-toolbar">
@@ -116,17 +118,51 @@ Apply **`ivapField`** on **`mat-form-field`** directly (do **not** wrap fields i
 </div>
 ```
 
-| Variant | Use |
-|---------|-----|
-| `toolbar` | Inside **`.ivap-filter-toolbar`** — 40px row, hides subscript |
-| `form` (default) | Standalone filters / sections |
-| `dialog` | Full-width fields in `mat-dialog` (use with `[ivapFieldWidth]="fieldWidthFull"`) |
+```typescript
+// feature.component.ts — import directive + Material modules for projected controls
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { MatInputModule } from '@angular/material/input';
+import {
+  IVAP_FIELD_WIDTH_FILTER_SM,
+  IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX,
+} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 
-**Width presets** (`ivap-form-field.constants.ts`): `IVAP_FIELD_WIDTH_FILTER_SEARCH`, `IVAP_FIELD_WIDTH_FILTER_SM`, `IVAP_FIELD_WIDTH_FILTER_MD`, `IVAP_FIELD_WIDTH_FILTER_LG_ROW`, `IVAP_FIELD_WIDTH_FULL`, etc. — do not duplicate Tailwind width strings in templates.
+@Component({
+  imports: [IvapFormFieldDirective, MatFormFieldModule, MatSelectModule, MatInputModule, …],
+})
+export class ExampleListComponent {
+  readonly fieldWidthSm = IVAP_FIELD_WIDTH_FILTER_SM;
+  readonly fieldWidthSearchFlex = IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX;
+}
+```
+
+| Input | Use |
+|-------|-----|
+| `ivapField="toolbar"` | Inside **`.ivap-filter-toolbar`** — 40px row, `dense-field`, no extra bottom margin |
+| `ivapField="form"` (default) | Standalone filters / **`app-form-field`** helper |
+| `ivapField="dialog"` | Full-width fields in `mat-dialog` |
+| `[ivapFieldWidth]` | Tailwind width classes from constants (space-separated string) |
+| `[ivapFieldInline]="true"` | Inline block + auto width (e.g. sort select beside icon button) |
+
+| Variant | Typical width constant |
+|---------|-------------------------|
+| Search (flex) | `IVAP_FIELD_WIDTH_FILTER_SEARCH` / `IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX` |
+| Narrow select | `IVAP_FIELD_WIDTH_FILTER_SM`, `IVAP_FIELD_WIDTH_FILTER_XS` |
+| Medium / pipeline | `IVAP_FIELD_WIDTH_FILTER_MD`, `IVAP_FIELD_WIDTH_FILTER_LG` |
+| Saved views | `IVAP_FIELD_WIDTH_SAVED_VIEW` |
+| Dialog / settings | `IVAP_FIELD_WIDTH_FULL` |
+
+Full list: `shared/components/ivap-form-field/ivap-form-field.constants.ts` — **do not** duplicate width strings in templates.
 
 **Reactive forms helper:** **`app-form-field`** (label + `FormControl`) uses `mat-form-field ivapField="form"` internally.
 
-Directive: `shared/components/ivap-form-field/ivap-form-field.directive.ts`; toolbar alignment in `material-alignment.scss` (`.ivap-filter-toolbar .dense-field`).
+**Migrated list/toolbar pages (reference):** events, pipelines, cameras, users, analytics, playback, algorithms, AI Studio lists, company AI models, face-monitor, live-hub, video-wall, superadmin audit/platform users, `date-range-filter`, `saved-views-bar`.
+
+**Legacy alias:** `IvapFormFieldComponent` re-exports the directive only — no template tag; prefer `IvapFormFieldDirective` in imports.
+
+Toolbar alignment: `shared/styles/material-alignment.scss` (`.ivap-filter-toolbar .dense-field`).
 
 ## Detection toasts (live events)
 

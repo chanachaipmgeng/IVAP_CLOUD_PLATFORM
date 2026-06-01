@@ -185,6 +185,7 @@ def create_app() -> FastAPI:
     camera_previews_dir = media_dirs["camera_previews"]
     model_artifacts_dir = media_dirs["model_artifacts"]
     exports_dir = media_dirs["exports"]
+    company_logos_dir = media_dirs["company_logos"]
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
@@ -197,6 +198,11 @@ def create_app() -> FastAPI:
     app.mount("/training-runs", StaticFiles(directory=model_artifacts_dir), name="training_runs")
     app.mount("/model-artifacts", StaticFiles(directory=model_artifacts_dir), name="model_artifacts")
     app.mount("/exports", StaticFiles(directory=exports_dir), name="exports")
+    app.mount(
+        "/company-logos",
+        StaticFiles(directory=company_logos_dir),
+        name="company_logos",
+    )
 
     @app.get("/health", tags=["Health"])
     async def health_check():

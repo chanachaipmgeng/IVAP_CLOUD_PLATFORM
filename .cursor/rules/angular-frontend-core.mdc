@@ -85,7 +85,14 @@ Defined in **`frontend/src/tailwind.css`**. Material `mat-icon` defaults to **24
 - Empty data: `<app-empty-state>` with actions in projected content.
 - `mat-table` + `displayedColumns`; link rows with `routerLink` where appropriate.
 - **Pagination:** **`app-ivap-paginator`** only — never raw `mat-paginator` on feature pages. Server lists: `[length]` + `[pageSize]` + `[pageIndex]` + `(page)`. Table footer: `variant="bar"`. Presets: `ivap-paginator.constants.ts`; labels via global `IvapPaginatorIntlService` (`PAGINATOR.*`). Client `MatTableDataSource`: `#ref` + `wrap.matPaginator()`. See **`docs/frontend-ui-chrome.md`** § Pagination.
-- **Inputs / selects:** **`mat-form-field ivapField="toolbar"`** (`IvapFormFieldDirective`) inside **`.ivap-filter-toolbar`** — width presets from `ivap-form-field.constants.ts` via `[ivapFieldWidth]`. Do **not** wrap fields in a component (breaks `MatFormFieldControl`). See **`docs/frontend-ui-chrome.md`** § Form fields.
+- **Inputs / selects:** **`mat-form-field ivapField="toolbar"`** (`IvapFormFieldDirective`) inside **`.ivap-filter-toolbar`** — `[ivapFieldWidth]` from `ivap-form-field.constants.ts`; import `IvapFormFieldDirective` + `MatFormFieldModule` + `MatSelectModule` / `MatInputModule`. **Never** `<app-ivap-form-field>` wrapper (breaks `MatFormFieldControl` → `mat-form-field must contain a MatFormFieldControl`). See **`docs/frontend-ui-chrome.md`** § Form fields.
+
+```html
+<mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm">
+  <mat-label>{{ 'KEY' | translate }}</mat-label>
+  <mat-select>…</mat-select>
+</mat-form-field>
+```
 
 ## Related entities on lists (e.g. training jobs)
 
