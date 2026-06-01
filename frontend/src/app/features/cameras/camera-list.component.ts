@@ -11,7 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { PageEvent } from '@angular/material/paginator';
 import { MatMenuModule } from '@angular/material/menu';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -42,6 +42,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/saved-views-bar.component';
 import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
 import { IVAP_VIEW_LIST_GRID } from '../../shared/components/view-toggle/view-toggle.presets';
+import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
 
 export interface CameraPipelineStats {
   total: number;
@@ -62,7 +63,6 @@ export interface CameraPipelineStats {
     MatSelectModule,
     MatTooltipModule,
     MatProgressSpinnerModule,
-    MatPaginatorModule,
     MatMenuModule,
     AppBadgeComponent,
     PingIndicatorComponent,
@@ -72,6 +72,7 @@ export interface CameraPipelineStats {
     EmptyStateComponent,
     SavedViewsBarComponent,
     ViewToggleComponent,
+    IvapPaginatorComponent,
   ],
   templateUrl: './camera-list.component.html',
 })

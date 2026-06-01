@@ -11,7 +11,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -43,6 +43,7 @@ import { PipelineGridLiveThumbComponent } from './pipeline-grid-live-thumb.compo
 import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/saved-views-bar.component';
 import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
 import { IVAP_VIEW_TABLE_GRID } from '../../shared/components/view-toggle/view-toggle.presets';
+import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
 import {
   pipelineFpsLabel,
   pipelineHasSchedule,
@@ -61,7 +62,6 @@ import {
     MatIconModule,
     MatChipsModule,
     MatTooltipModule,
-    MatPaginatorModule,
     MatSortModule,
     MatFormFieldModule,
     MatInputModule,
@@ -79,6 +79,7 @@ import {
     PipelineGridLiveThumbComponent,
     SavedViewsBarComponent,
     ViewToggleComponent,
+    IvapPaginatorComponent,
   ],
   templateUrl: './pipeline-list.component.html',
 })

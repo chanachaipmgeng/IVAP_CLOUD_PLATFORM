@@ -199,15 +199,14 @@
       </div>
 
       @if (!loading() && !recordingsLoadError() && filteredTotal() > 0) {
-        <mat-paginator
-          class="!border-t shrink-0"
-          style="border-color: rgba(148, 163, 184, 0.12); background: transparent;"
+        <app-ivap-paginator
+          class="shrink-0"
+          variant="bar"
           [length]="filteredTotal()"
           [pageSize]="listPageSize()"
           [pageIndex]="listPageIndex()"
-          [pageSizeOptions]="[10, 20, 50]"
+          [pageSizeOptions]="listPageSizeOptions"
           (page)="onListPage($event)"
-          showFirstLastButtons
         />
       }
     </div>

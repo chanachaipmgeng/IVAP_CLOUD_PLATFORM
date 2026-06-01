@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { PageEvent } from '@angular/material/paginator';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -21,6 +21,8 @@ import {
 } from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
 
 @Component({
   selector: 'app-audit-logs',
@@ -30,7 +32,6 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
     MatTableModule,
     MatButtonModule,
     MatIconModule,
-    MatPaginatorModule,
     MatFormFieldModule,
     MatInputModule,
     MatTooltipModule,
@@ -40,10 +41,12 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
     DataTableToolbarComponent,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    IvapPaginatorComponent,
   ],
   templateUrl: './audit-logs.component.html',
 })
 export class AuditLogsComponent implements OnInit {
+  readonly adminPageSizeOptions = [...IVAP_ADMIN_PAGE_SIZE_OPTIONS];
   private platform = inject(SuperadminPlatformService);
   private fb = inject(FormBuilder);
   private toastr = inject(ToastrService);

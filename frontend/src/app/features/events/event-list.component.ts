@@ -7,7 +7,7 @@ import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { PageEvent } from '@angular/material/paginator';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -65,6 +65,8 @@ import {
 } from '../../shared/components/saved-view-name-dialog/saved-view-name-dialog.component';
 import { SavedViewResponse } from '../../core/models';
 import { EVENTS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_CARD_PAGE_SIZE_OPTIONS } from '../../shared/components/ivap-paginator/ivap-paginator.constants';
 import { DateRangePreset, parseIsoDateRange } from '../../core/utils/date-range';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
@@ -82,7 +84,6 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatTableModule,
     MatButtonModule,
     MatIconModule,
-    MatPaginatorModule,
     MatMenuModule,
     MatButtonToggleModule,
     MatFormFieldModule,
@@ -104,11 +105,14 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     KpiGridComponent,
     AppBadgeComponent,
     DateRangeFilterComponent,
+    IvapPaginatorComponent,
   ],
   templateUrl: './event-list.component.html',
   styleUrl: './event-list.component.scss',
 })
 export class EventListComponent implements OnInit {
+  readonly cardPageSizeOptions = [...IVAP_CARD_PAGE_SIZE_OPTIONS];
+
   private eventService = inject(EventService);
   private exportService = inject(ExportService);
   private pipelineService = inject(PipelineService);

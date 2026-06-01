@@ -412,6 +412,15 @@
     "FORGOT_SUCCESS": "If an account exists for this email, further instructions will follow.",
     "FORGOT_FAIL": "Could not process your request. Please try again later."
   },
+  "PAGINATOR": {
+    "ITEMS_PER_PAGE": "Items per page:",
+    "NEXT": "Next page",
+    "PREVIOUS": "Previous page",
+    "FIRST": "First page",
+    "LAST": "Last page",
+    "RANGE": "{{start}} – {{end}} of {{length}}",
+    "RANGE_EMPTY": "0 of 0"
+  },
   "COMMON": {
     "ADD": "Add",
     "EDIT": "Edit",
