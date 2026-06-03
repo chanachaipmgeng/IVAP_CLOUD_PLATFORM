@@ -1,0 +1,293 @@
+/**
+ * Capture Product Hub screenshots (Playwright).
+ *
+ * Prerequisites:
+ *   - Frontend at IVAP_BASE_URL (default http://localhost:4200)
+ *   - API at IVAP_API_URL (default http://localhost:8000/api/v1)
+ *   - Seed data (admin@acmemfg.com / password123)
+ *
+ * Usage:
+ *   npm run capture
+ *   IVAP_BASE_URL=http://localhost:4200 node capture.mjs
+ */
+
+import { chromium } from 'playwright';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '../..');
+const OUT_DIR = path.join(REPO_ROOT, 'docs/product-hub/screenshots');
+
+const BASE_URL = (process.env.IVAP_BASE_URL || 'http://localhost:4200').replace(/\/$/, '');
+const API_URL = (process.env.IVAP_API_URL || 'http://localhost:8000/api/v1').replace(/\/$/, '');
+const TENANT_EMAIL = process.env.IVAP_TENANT_EMAIL || 'admin@acmemfg.com';
+const TENANT_PASSWORD = process.env.IVAP_TENANT_PASSWORD || 'password123';
+const SUPER_EMAIL = process.env.IVAP_SUPER_EMAIL || 'admin@ivap.io';
+const SUPER_PASSWORD = process.env.IVAP_SUPER_PASSWORD || 'password123';
+const VIEWPORT = {
+  width: Number(process.env.IVAP_VIEWPORT_WIDTH || 1440),
+  height: Number(process.env.IVAP_VIEWPORT_HEIGHT || 900),
+};
+const WAIT_MS = Number(process.env.IVAP_WAIT_MS || 2800);
+const SKIP_SUPER = process.env.IVAP_SKIP_SUPER === '1';
+
+const TENANT_SCREENS = [
+  { id: 'dashboard', path: '/app/dashboard' },
+  { id: 'analytics', path: '/app/analytics' },
+  { id: 'events', path: '/app/events' },
+  { id: 'live-overview', path: '/app/live/overview' },
+  { id: 'live-wall', path: '/app/live/wall' },
+  { id: 'playback', path: '/app/live/playback' },
+  { id: 'live-stream', dynamic: 'pipeline' },
+  { id: 'face-monitor', path: '/app/face-monitor' },
+  { id: 'cameras-list', path: '/app/cameras/list' },
+  { id: 'cameras-health', path: '/app/cameras/health' },
+  { id: 'pipelines', path: '/app/pipelines' },
+  { id: 'locations', path: '/app/locations' },
+  { id: 'emap', dynamic: 'emap' },
+  { id: 'algorithms', path: '/app/algorithms' },
+  { id: 'ai-models', path: '/app/ai-models' },
+  { id: 'users', path: '/app/users' },
+  { id: 'face-enroll', dynamic: 'faceEnroll' },
+  { id: 'ai-studio-playground', path: '/app/ai-studio/playground' },
+  { id: 'ai-studio-datasets', path: '/app/ai-studio/datasets' },
+  { id: 'ai-studio-training', path: '/app/ai-studio/training' },
+  { id: 'settings-notifications', path: '/app/settings/notifications' },
+  { id: 'settings-integration', path: '/app/settings/integration' },
+  { id: 'settings-enterprise', path: '/app/settings/enterprise' },
+];
+
+const SUPER_SCREENS = [
+  { id: 'superadmin-companies', path: '/superadmin/companies' },
+  { id: 'superadmin-users', path: '/superadmin/users' },
+  { id: 'superadmin-models', path: '/superadmin/models' },
+  { id: 'superadmin-observability', path: '/superadmin/observability' },
+  { id: 'superadmin-audit', path: '/superadmin/audit-logs' },
+  { id: 'superadmin-flags', path: '/superadmin/feature-flags' },
+];
+
+async function apiLogin(email, password) {
+  const res = await fetch(`${API_URL}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Login failed (${res.status}) ${email}: ${text.slice(0, 200)}`);
+  }
+  const data = await res.json();
+  if (!data.access_token) throw new Error(`No access_token for ${email}`);
+  return data.access_token;
+}
+
+async function apiGet(path, token) {
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`GET ${path} → ${res.status}: ${text.slice(0, 150)}`);
+  }
+  return res.json();
+}
+
+async function resolveDynamicPath(kind, token) {
+  if (kind === 'pipeline') {
+    const data = await apiGet('/pipelines?limit=1', token);
+    const id = data.items?.[0]?.id;
+    return id ? `/app/live/${id}` : null;
+  }
+  if (kind === 'emap') {
+    const data = await apiGet('/locations', token);
+    const loc = Array.isArray(data) ? data[0] : data.items?.[0];
+    return loc?.id ? `/app/locations/${loc.id}/map` : null;
+  }
+  if (kind === 'faceEnroll') {
+    const data = await apiGet('/users?limit=5', token);
+    const items = data.items ?? data;
+    const user = items?.find((u) => u.id) ?? items?.[0];
+    return user?.id ? `/app/users/${user.id}/face` : null;
+  }
+  return null;
+}
+
+async function checkApiReachable() {
+  const healthUrl = API_URL.replace(/\/api\/v1$/, '') + '/health';
+  try {
+    const res = await fetch(healthUrl, { signal: AbortSignal.timeout(5000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function checkFrontendReachable() {
+  try {
+    const res = await fetch(BASE_URL, { signal: AbortSignal.timeout(5000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+function ensureOutDir() {
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+}
+
+async function createAuthenticatedContext(browser, token) {
+  const context = await browser.newContext({
+    viewport: VIEWPORT,
+    deviceScaleFactor: 1,
+    locale: 'th-TH',
+    colorScheme: 'dark',
+  });
+  await context.addInitScript((accessToken) => {
+    localStorage.setItem('access_token', accessToken);
+    localStorage.setItem('lang', 'th');
+  }, token);
+  return context;
+}
+
+async function settlePage(page) {
+  await page.waitForLoadState('domcontentloaded').catch(() => {});
+  await page.waitForTimeout(WAIT_MS);
+  const skeletons = page.locator('app-skeleton-loader');
+  const count = await skeletons.count().catch(() => 0);
+  if (count > 0) {
+    await skeletons.first().waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(800);
+  }
+  await page.locator('.toast-container, #toast-container').evaluateAll((els) => {
+    els.forEach((el) => { el.style.display = 'none'; });
+  }).catch(() => {});
+}
+
+async function captureScreen(page, id, urlPath) {
+  const url = `${BASE_URL}${urlPath}`;
+  console.log(`  → ${id}: ${urlPath}`);
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  if (!response) {
+    console.warn(`    ⚠ no response for ${id}`);
+  } else if (response.status() >= 400) {
+    console.warn(`    ⚠ HTTP ${response.status()} for ${id}`);
+  }
+  const finalUrl = page.url();
+  if (finalUrl.includes('/login')) {
+    console.warn(`    ⚠ redirected to login — skipped ${id}`);
+    return false;
+  }
+  await settlePage(page);
+  const outPath = path.join(OUT_DIR, `${id}.png`);
+  await page.screenshot({ path: outPath, type: 'png', fullPage: false });
+  console.log(`    ✓ ${path.relative(REPO_ROOT, outPath)}`);
+  return true;
+}
+
+async function runBatch(browser, label, token, screens, dynamicResolver) {
+  console.log(`\n=== ${label} ===`);
+  const context = await createAuthenticatedContext(browser, token);
+  const page = await context.newPage();
+  let ok = 0;
+  let skip = 0;
+
+  for (const screen of screens) {
+    let urlPath = screen.path;
+    if (screen.dynamic) {
+      try {
+        urlPath = await dynamicResolver(screen.dynamic, token);
+      } catch (err) {
+        console.warn(`    ⚠ ${screen.id}: resolve failed — ${err.message}`);
+        skip += 1;
+        continue;
+      }
+      if (!urlPath) {
+        console.warn(`    ⚠ ${screen.id}: no data (skip)`);
+        skip += 1;
+        continue;
+      }
+    }
+    try {
+      if (await captureScreen(page, screen.id, urlPath)) ok += 1;
+      else skip += 1;
+    } catch (err) {
+      console.warn(`    ✗ ${screen.id}: ${err.message}`);
+      skip += 1;
+    }
+  }
+
+  await context.close();
+  return { ok, skip };
+}
+
+async function main() {
+  console.log('IVAP Product Hub — screenshot capture');
+  console.log(`  Frontend: ${BASE_URL}`);
+  console.log(`  API:      ${API_URL}`);
+  console.log(`  Output:   ${OUT_DIR}`);
+  console.log(`  Viewport: ${VIEWPORT.width}×${VIEWPORT.height}`);
+
+  ensureOutDir();
+
+  const apiOk = await checkApiReachable();
+  const feOk = await checkFrontendReachable();
+  if (!apiOk) {
+    console.error('\nAPI not reachable. Start backend (e.g. uvicorn :8000) or set IVAP_API_URL.');
+    process.exit(1);
+  }
+  if (!feOk) {
+    console.error('\nFrontend not reachable. Start ng serve :4200 or docker frontend, set IVAP_BASE_URL.');
+    process.exit(1);
+  }
+
+  let tenantToken;
+  let superToken;
+  try {
+    tenantToken = await apiLogin(TENANT_EMAIL, TENANT_PASSWORD);
+    console.log(`\nTenant login OK: ${TENANT_EMAIL}`);
+  } catch (err) {
+    console.error(`\nTenant login failed: ${err.message}`);
+    console.error('Run seed: python -m scripts.seed_mockup');
+    process.exit(1);
+  }
+
+  if (!SKIP_SUPER) {
+    try {
+      superToken = await apiLogin(SUPER_EMAIL, SUPER_PASSWORD);
+      console.log(`Superadmin login OK: ${SUPER_EMAIL}`);
+    } catch (err) {
+      console.warn(`Superadmin login skipped: ${err.message}`);
+    }
+  }
+
+  const browser = await chromium.launch({ headless: true });
+
+  const tenantStats = await runBatch(
+    browser,
+    'Tenant screens',
+    tenantToken,
+    TENANT_SCREENS,
+    (kind, token) => resolveDynamicPath(kind, token),
+  );
+
+  let superStats = { ok: 0, skip: 0 };
+  if (superToken) {
+    superStats = await runBatch(browser, 'Superadmin screens', superToken, SUPER_SCREENS, async () => null);
+  }
+
+  await browser.close();
+
+  const totalOk = tenantStats.ok + superStats.ok;
+  const totalSkip = tenantStats.skip + superStats.skip;
+  console.log('\n--- Done ---');
+  console.log(`Captured: ${totalOk}  Skipped: ${totalSkip}`);
+  console.log(`Open: docs/product-hub/ivap-product-overview.html`);
+  if (totalOk === 0) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

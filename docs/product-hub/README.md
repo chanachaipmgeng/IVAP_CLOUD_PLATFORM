@@ -19,7 +19,40 @@ python -m http.server 8766 --directory docs/product-hub
 
 > แนะนำใช้ local server เพื่อโหลดภาพ `screenshots/` และ Mermaid diagram ได้สม่ำเสมอ
 
-## ใส่ Snapshot หน้าจอ
+## แคปหน้าจออัตโนมัติ (แนะนำ)
+
+ต้องรัน **Frontend** (`:4200`) และ **API** (`:8000`) พร้อม seed (`python -m scripts.seed_mockup`)
+
+```powershell
+# จาก repo root (Windows)
+.\scripts\capture-product-hub-screenshots.ps1
+```
+
+หรือ:
+
+```bash
+cd scripts/product-hub-screenshots
+npm install
+npx playwright install chromium
+IVAP_BASE_URL=http://localhost:4200 IVAP_API_URL=http://localhost:8000/api/v1 npm run capture
+```
+
+ตัวแปรสภาพแวดล้อม (ไม่บังคับ):
+
+| ตัวแปร | ค่าเริ่มต้น |
+|--------|-------------|
+| `IVAP_BASE_URL` | `http://localhost:4200` |
+| `IVAP_API_URL` | `http://localhost:8000/api/v1` |
+| `IVAP_TENANT_EMAIL` | `admin@acmemfg.com` |
+| `IVAP_TENANT_PASSWORD` | `password123` |
+| `IVAP_SUPER_EMAIL` | `admin@ivap.io` |
+| `IVAP_VIEWPORT_WIDTH` / `HEIGHT` | `1440` / `900` |
+| `IVAP_WAIT_MS` | `2800` |
+| `IVAP_SKIP_SUPER` | `1` = ข้าม superadmin |
+
+ผลลัพธ์: `docs/product-hub/screenshots/*.png` — รีเฟรช Product Hub
+
+## ใส่ Snapshot ด้วยมือ
 
 1. รันแอป (Docker หรือ `ng serve` + API)
 2. Login tenant / superadmin ตาม [AGENTS.md](../../AGENTS.md)

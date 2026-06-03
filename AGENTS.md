@@ -18,6 +18,7 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | **Product Hub — ภาพรวมระบบ + snapshots** | `docs/product-hub/ivap-product-overview.html` |
 | คู่มือ Plan Hub | `docs/plan-hub/README.md` |
 | คู่มือ Product Hub / ใส่ภาพ | `docs/product-hub/README.md` |
+| **แคป snapshot อัตโนมัติ** | `.\scripts\capture-product-hub-screenshots.ps1` (Playwright → `docs/product-hub/screenshots/`) |
 | แผนพัฒนาโค้ด (Phase 1–4) | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
 | Checklist go-live (infra, UI, smoke) | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
 | แผนเทรนโมเดล (ขั้น 0–5) | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
