@@ -217,3 +217,4 @@ Rules when extending:
 - `.cursor/rules/enterprise-platform.mdc` — the always-on rule version of
   the most critical conventions.
 - **SaaS PPE go-live:** `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`, Plan Hub `docs/plan-hub/ivap-plan-kanban.html`
+- **Product Hub (นำเสนอ UI):** `docs/product-hub/ivap-product-overview.html`, rule `product-hub.mdc`

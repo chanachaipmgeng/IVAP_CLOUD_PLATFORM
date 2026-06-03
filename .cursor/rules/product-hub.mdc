@@ -1,0 +1,55 @@
+---
+description: IVAP Product Hub HTML (overview, screen snapshots, SCREENS metadata). Use when updating ivap-product-overview.html, capturing UI screenshots, or syncing screen purpose/usage copy with new routes.
+alwaysApply: false
+---
+
+# Product Hub (HTML ภาพรวมระบบ)
+
+ศูนย์รวม **Overview · Architecture · Tech Stack · ฟีเจอร์หลัก · หน้าจอ (29 snapshots)** สำหรับเปิดในเบราว์เซอร์
+
+| สิ่งที่ | Path |
+|--------|------|
+| **หน้าหลัก** | `docs/product-hub/ivap-product-overview.html` |
+| คู่มือ | `docs/product-hub/README.md` |
+| ภาพ PNG | `docs/product-hub/screenshots/{id}.png` |
+| **แคปอัตโนมัติ** | `scripts/capture-product-hub-screenshots.ps1` → `scripts/product-hub-screenshots/capture.mjs` (Playwright) |
+
+เปิดแนะนำ: `python -m http.server 8766 --directory docs/product-hub` แล้ว `http://localhost:8766/ivap-product-overview.html`
+
+## แก้รายการหน้าจอ
+
+แก้ที่อาร์เรย์ **`SCREENS`** ใน `ivap-product-overview.html` เท่านั้น (single source of truth):
+
+| ฟิลด์ | ใช้เมื่อ |
+|--------|----------|
+| `id` | ชื่อไฟล์ `screenshots/{id}.png` + คีย์แคปสคริปต์ |
+| `title`, `route`, `role`, `group` | การ์ดกริด + ตัวกรอง |
+| `purpose` | วัตถุประสงค์ (การ์ด + **hover preview**) |
+| `usage` | `string[]` — bullet การใช้งานใน preview |
+| `desc` | ฟีเจอร์เด่น (preview + ค้นหา) |
+
+เมื่อเพิ่ม **route ใหม่** ใน Angular:
+
+1. เพิ่มแถวใน `SCREENS` (purpose/usage ภาษาไทย)
+2. เพิ่มแถวใน `capture.mjs` → `TENANT_SCREENS` / `SUPER_SCREENS` (หรือ sync จาก SCREENS ในอนาคต)
+3. อัปเดต `docs/product-hub/screenshots/README.md` ตาราง id/route
+4. รัน `.\scripts\capture-product-hub-screenshots.ps1`
+5. อ้างอิง route ฉบับเต็ม: `docs/อ้างอิง-หน้า-Frontend-และโครงสร้าง.md`
+
+## Hover preview
+
+- จอ ≥ 901px + `(hover: hover)` — panel ขวา: รูปใหญ่ + วัตถุประสงค์ + การใช้งาน + ฟีเจอร์เด่น
+- โหลดรูป: `shotUrl()` + ลำดับ ext `png` ก่อน — **อย่าใช้ `JSON.parse` บน attribute ที่มี single quotes**
+
+## คู่กับ Plan Hub
+
+| Hub | ใช้เมื่อ |
+|-----|----------|
+| **Plan Hub** `docs/plan-hub/ivap-plan-kanban.html` | ติดตามงาน / สถานะ go-live |
+| **Product Hub** | สถานะระบบปัจจุบัน + หน้าจอ + onboarding ลูกค้า |
+
+อย่าแยกคำอธิบายหน้าจอหลายที่ — แก้ `SCREENS` แล้วแคปภาพใหม่
+
+## Skill
+
+- `.cursor/skills/ivap-full-stack/SKILL.md` § Product Hub

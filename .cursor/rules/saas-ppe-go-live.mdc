@@ -12,8 +12,10 @@ alwaysApply: false
 | สิ่งที่ | Path |
 |--------|------|
 | **Plan Hub (Kanban)** | `docs/plan-hub/ivap-plan-kanban.html` — ลากสถานะ, localStorage, ส่งออก JSON |
-| **Product Hub (Overview + หน้าจอ)** | `docs/product-hub/ivap-product-overview.html` — Architecture, Tech Stack, snapshots |
+| **Product Hub (Overview + หน้าจอ)** | `docs/product-hub/ivap-product-overview.html` — นำเสนองานลูกค้า/ทีม; แต่ละหน้ามี purpose + usage ใน `SCREENS` |
+| แคป snapshot | `scripts/capture-product-hub-screenshots.ps1` |
 | คู่มือ Plan Hub | `docs/plan-hub/README.md` |
+| คู่มือ Product Hub | `docs/product-hub/README.md` |
 
 เมื่อเริ่มงาน go-live หรือแผนใหม่ — **อัปเดต `INITIAL_CARDS` ใน Kanban** หรือเพิ่มการ์ดในหน้าเว็บ; อย่าแยก todo กระจายหลายที่โดยไม่ sync
 
