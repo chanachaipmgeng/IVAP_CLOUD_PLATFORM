@@ -10,21 +10,32 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | Enterprise conventions (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
 | GPU training failures / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
+### HTML hubs (เปิดในเบราว์เซอร์)
+
+| Hub | Path | ใช้เมื่อ |
+|-----|------|----------|
+| **Product Hub** | `docs/product-hub/ivap-product-overview.html` | Overview, Architecture, Tech Stack, **29 หน้าจอ** + snapshot + hover (purpose/usage) |
+| **Plan Hub** | `docs/plan-hub/ivap-plan-kanban.html` | Kanban งาน go-live / แผนพัฒนา (localStorage) |
+
+| สิ่งที่ | Path |
+|--------|------|
+| คู่มือ Product Hub | `docs/product-hub/README.md` |
+| **แคป snapshot อัตโนมัติ** | `.\scripts\capture-product-hub-screenshots.ps1` → `docs/product-hub/screenshots/{id}.png` |
+| Cursor rule Product Hub | `.cursor/rules/product-hub.mdc` |
+| คู่มือ Plan Hub | `docs/plan-hub/README.md` |
+
 ### SaaS PPE Go-live (ลูกค้าแรก — ประเทศไทย)
 
 | สิ่งที่ | Path |
 |--------|------|
-| **Plan Hub — Kanban รวมแผน** (เปิดในเบราว์เซอร์) | `docs/plan-hub/ivap-plan-kanban.html` |
-| **Product Hub — ภาพรวมระบบ + snapshots** | `docs/product-hub/ivap-product-overview.html` |
-| คู่มือ Plan Hub | `docs/plan-hub/README.md` |
-| คู่มือ Product Hub / ใส่ภาพ | `docs/product-hub/README.md` |
-| **แคป snapshot อัตโนมัติ** | `.\scripts\capture-product-hub-screenshots.ps1` (Playwright → `docs/product-hub/screenshots/`) |
 | แผนพัฒนาโค้ด (Phase 1–4) | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
 | Checklist go-live (infra, UI, smoke) | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
 | แผนเทรนโมเดล (ขั้น 0–5) | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
 | Cursor rule (go-live context) | `.cursor/rules/saas-ppe-go-live.mdc` |
 
-เมื่อมีแผน/งานใหม่ — อัปเดต **`INITIAL_CARDS`** ใน `ivap-plan-kanban.html` หรือเพิ่มการ์ดในหน้า Kanban; อย่าแยก todo หลายที่โดยไม่ sync
+- **แผนงานใหม่** → อัปเดต `INITIAL_CARDS` ใน Plan Kanban  
+- **หน้าจอ/route ใหม่** → อัปเดต `SCREENS` ใน Product Hub + รันแคปสคริปต์  
+- อย่าแยกคำอธิบายหน้าจอหลายที่ — `SCREENS` เป็นแหล่งความจริง
 
 For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export), see Thai doc **`docs/ไปป์ไลน์-UX-และ-ROI.md`** and checklists in `ivap-full-stack/SKILL.md`.
 

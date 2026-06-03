@@ -1,6 +1,6 @@
 ---
 name: ivap-full-stack
-description: Runs end-to-end IVAP feature work across FastAPI, GPU workers, and Angular 21. Use when adding or fixing a user-facing capability that touches API + UI, when wiring Redis/Kafka events, training or AI Studio flows, pipeline/camera changes, RBAC/custom roles/Settings Enterprise, SaaS PPE go-live (tenant provision, pipeline presets, onboarding), Plan Hub Kanban, Angular pages, REST endpoints, WebSocket events, or when the user asks for a full-stack implementation or review on this repo (IVAP, AI_VISION).
+description: Runs end-to-end IVAP feature work across FastAPI, GPU workers, and Angular 21. Use when adding or fixing a user-facing capability that touches API + UI, when wiring Redis/Kafka events, training or AI Studio flows, pipeline/camera changes, RBAC/custom roles/Settings Enterprise, SaaS PPE go-live (tenant provision, pipeline presets, onboarding), Plan Hub Kanban, Product Hub HTML (screen snapshots, SCREENS purpose/usage), Angular pages, REST endpoints, WebSocket events, or when the user asks for a full-stack implementation or review on this repo (IVAP, AI_VISION).
 disable-model-invocation: false
 ---
 
@@ -21,6 +21,7 @@ For narrow scopes, use sibling skills instead:
 | Feature flags, adapters, migrations | `enterprise-platform` |
 | Training CUDA OOM / resume | `ai-studio-gpu-training` |
 | **SaaS PPE go-live / ลูกค้าแรก** | § SaaS PPE Go-live below + `saas-ppe-go-live.mdc` + `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
+| **Product Hub / นำเสนอหน้าจอ** | § Product Hub below + `product-hub.mdc` |
 | Angular-only patterns | `angular-frontend-core.mdc`, `angular-frontend.mdc` |
 | API route style | `api-endpoints.mdc` |
 
@@ -43,7 +44,26 @@ Copy and track:
 - [ ] Pipeline live stream `/app/live/:id`? → sidebar highlights Pipelines (`live-route-url.ts`); hub rail hidden on stream route
 - [ ] Data Integration touched? → keep `ENABLE_DATA_INTEGRATION` default ON and configurable via `.env`
 - [ ] SaaS PPE go-live? → read `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`; sync Plan Hub `docs/plan-hub/ivap-plan-kanban.html`
+- [ ] หน้า/route ใหม่ที่ลูกค้าเห็น? → อัปเดต `SCREENS` ใน Product Hub + `capture.mjs` + รัน `capture-product-hub-screenshots.ps1`
 ```
+
+## Product Hub checklist
+
+HTML รวมภาพรวมระบบและ snapshot — rule **`product-hub.mdc`**
+
+```
+- [ ] แก้รายการหน้าจอที่ `SCREENS` ใน docs/product-hub/ivap-product-overview.html เท่านั้น (id, title, route, purpose, usage[], desc)
+- [ ] route ตรง docs/อ้างอิง-หน้า-Frontend-และโครงสร้าง.md
+- [ ] เพิ่มหน้าใหม่ → เพิ่มแถวใน scripts/product-hub-screenshots/capture.mjs (TENANT_SCREENS / SUPER_SCREENS)
+- [ ] รัน .\scripts\capture-product-hub-screenshots.ps1 (ต้องมี FE :4200 + API :8000 + seed)
+- [ ] รีเฟรช ivap-product-overview.html — ตรวจ hover preview (วัตถุประสงค์ + การใช้งาน)
+- [ ] อย่า duplicate คำอธิบายหน้าจอใน markdown อื่น — อ้างอิง Product Hub แทน
+```
+
+| ไฟล์ | คำอธิบาย |
+|------|----------|
+| `docs/product-hub/ivap-product-overview.html` | หน้าหลัก |
+| `docs/plan-hub/ivap-plan-kanban.html` | Kanban งาน (คนละจุดประสงค์กับ Product Hub) |
 
 ## SaaS PPE Go-live checklist
 
@@ -342,3 +362,4 @@ When touching Settings → Data Integration, integration routing, or delivery re
 - File map and compose services: [reference.md](reference.md)
 - Enterprise conventions: [../enterprise-platform/SKILL.md](../enterprise-platform/SKILL.md)
 - **SaaS PPE go-live:** `docs/plan-hub/ivap-plan-kanban.html`, `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`, `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md`, `docs/แนวทางเทรนโมเดล-SaaS-PPE.md`
+- **Product Hub:** `docs/product-hub/ivap-product-overview.html`, `docs/product-hub/README.md`, `scripts/capture-product-hub-screenshots.ps1`

@@ -67,6 +67,12 @@ IVAP_BASE_URL=http://localhost:4200 IVAP_API_URL=http://localhost:8000/api/v1 np
 | `ivap-product-overview.html` | หน้าหลัก |
 | `screenshots/` | ภาพหน้าจอ (ไม่บังคับ commit) |
 
+## แก้คำอธิบายหน้าจอ
+
+แก้ที่อาร์เรย์ **`SCREENS`** ใน `ivap-product-overview.html` — ฟิลด์ `purpose`, `usage[]`, `desc` แสดงในการ์ดและ hover preview
+
+Cursor rule: `.cursor/rules/product-hub.mdc` · Skill: `.cursor/skills/ivap-full-stack/SKILL.md` § Product Hub
+
 ## ลิงก์อื่น
 
 - [Plan Kanban](../plan-hub/ivap-plan-kanban.html) — ติดตามงาน go-live

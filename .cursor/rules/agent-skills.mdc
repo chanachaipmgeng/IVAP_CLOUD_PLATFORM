@@ -14,6 +14,7 @@ Do **not** wait for the user to type `/ivap-full-stack` or another skill slash-c
 | `ENABLE_*` flags, inference adapters, `custom_logic`, Alembic migrations, dataset/model versioning, shadow A/B, promotion gates, **RBAC / retention worker / saved views / integration transports & media** | `.cursor/skills/enterprise-platform/SKILL.md` |
 | Training job failed, CUDA OOM, `resume`/`last.pt`, `training-worker`, GPU shared with inference worker | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 | **เทรนโมเดล PPE ขาย**, promote TH PPE Core, dataset `th-ppe-core-v1`, แพ็ก Plus/Site | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` + `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
+| **Product Hub**, snapshot หน้าจอ, onboarding/นำเสนอ HTML, อัปเดต `SCREENS` (purpose/usage), แคป Playwright | `docs/product-hub/ivap-product-overview.html` + rule `product-hub.mdc` + `.\scripts\capture-product-hub-screenshots.ps1` |
 
 - Multiple rows can match — read all that apply.
 - Pure Q&A or one-line fixes with no repo change: skills optional.

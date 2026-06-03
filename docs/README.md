@@ -13,7 +13,7 @@
 | 0 | [**เอกสารนำเสนอ-หลักการทำงาน.md**](./เอกสารนำเสนอ-หลักการทำงาน.md) | **สำหรับนำเสนอ** — ภาพรวม เรื่องราวการทำงาน แผน 10 สไลด์ demo |
 | 0b | [**one-pager/**](./one-pager/README.md) | **PDF one-pager (A4)** — เปิด HTML → พิมพ์เป็น PDF |
 | 0c | [**plan-hub/ivap-plan-kanban.html**](./plan-hub/ivap-plan-kanban.html) | **Kanban รวมแผน** — ลากสถานะ, กรองแทร็ก, ส่งออก JSON ([คู่มือ](./plan-hub/README.md)) |
-| 0d | [**product-hub/ivap-product-overview.html**](./product-hub/ivap-product-overview.html) | **Product Hub** — Overview, Architecture, Tech Stack, ฟีเจอร์หลัก, snapshot หน้าจอ ([คู่มือ](./product-hub/README.md)) |
+| 0d | [**product-hub/ivap-product-overview.html**](./product-hub/ivap-product-overview.html) | **Product Hub** — Overview, Architecture, Tech Stack, ฟีเจอร์หลัก, **29 snapshot** + hover (วัตถุประสงค์/การใช้งาน); แคป [`capture-product-hub-screenshots.ps1`](../scripts/capture-product-hub-screenshots.ps1) ([คู่มือ](./product-hub/README.md)) |
 | 1 | [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) | ชั้นบริการ การไหลของข้อมูล (อีเวนต์ / ใบหน้า) WebSocket RBAC |
 | 2 | [การติดตั้งและดีพลอย.md](./การติดตั้งและดีพลอย.md) | Docker GPU/CPU db-init dev แยกส่วน checklist production |
 | 3 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | Superadmin / Company Admin — **custom roles (§1b)**, กล้อง → ไปป์ไลน์, ROI, แจ้งเตือน, Analytics export |
@@ -56,7 +56,8 @@
 - [README.md](../README.md) — Quick start (EN)
 - [AGENTS.md](../AGENTS.md) — คำสั่ง dev, pytest, ruff
 - `.cursor/rules/` — มาตรฐานโค้ด (อัปเดต sync กับโค้ด):
-  - **`project-overview.mdc`** — สถาปัตยกรรม + **389 pytest** + Data Integration
+  - **`project-overview.mdc`** — สถาปัตยกรรม + **389 pytest** + Data Integration + Product/Plan Hub
+  - **`product-hub.mdc`** — `SCREENS`, snapshot script, แก้ `ivap-product-overview.html`
   - **`angular-frontend.mdc`** — กล้อง / pipelines / live (overlay บังคับ ON)
   - **`testing.mdc`** — SQLite fixtures, `uuid_generate_v4` stub, `audit_logs` ใน metadata
   - **`python-backend.mdc`**, **`api-endpoints.mdc`**, **`ai-worker.mdc`**, **`enterprise-platform.mdc`**

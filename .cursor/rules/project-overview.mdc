@@ -104,7 +104,7 @@ Every table uses `company_id` as tenant discriminator. All queries filter by `co
 
 ## SaaS PPE Go-live & Plan Hub (ลูกค้าแรก — ประเทศไทย)
 
-- **Product Hub (ภาพรวม + snapshots):** `docs/product-hub/ivap-product-overview.html` — Overview, Architecture, Tech Stack, หน้าจอ
+- **Product Hub (ภาพรวม + snapshots):** `docs/product-hub/ivap-product-overview.html` — Overview, Architecture, Tech Stack, ฟีเจอร์หลัก, **29 หน้าจอ** (`SCREENS`: `purpose`, `usage`, `desc`); hover preview; ภาพ `screenshots/{id}.png`; แคป `scripts/capture-product-hub-screenshots.ps1` (Playwright). Rule: `product-hub.mdc`
 - **Plan Hub (Kanban รวมแผน):** `docs/plan-hub/ivap-plan-kanban.html` — งานโค้ด / โมเดล / go-live / เอกสาร; บันทึกสถานะใน browser (`localStorage`); อัปเดตการ์ดใน `INITIAL_CARDS` เมื่อมีแผนใหม่
 - **แผนโค้ด:** `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` — provision tenant, preset API, onboarding UX (Phase 1–4)
 - **Checklist go-live:** `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` — prod, GPU, smoke, หน้าจอ P0
