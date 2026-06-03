@@ -222,12 +222,101 @@
       position: relative;
       overflow: hidden;
     }
+    .screen-card .shot--ready {
+      cursor: zoom-in;
+    }
+    .screen-card .shot--ready img {
+      transition: transform 0.22s ease, filter 0.22s ease;
+    }
+    @media (hover: hover) {
+      .screen-card .shot--ready:hover img {
+        transform: scale(1.04);
+        filter: brightness(1.06);
+      }
+      .screen-card .shot--ready:hover .shot-zoom-hint {
+        opacity: 1;
+      }
+    }
+    .shot-zoom-hint {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 2;
+      font-size: 0.65rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(10, 14, 23, 0.82);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
     .screen-card .shot img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: top center;
       display: block;
+    }
+    /* Hover preview (large) — docked right on wide screens */
+    .shot-preview {
+      position: fixed;
+      z-index: 2000;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%) translateX(12px);
+      width: min(52vw, 720px);
+      max-height: 88vh;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(17, 24, 39, 0.97);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+    }
+    .shot-preview.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(-50%) translateX(0);
+    }
+    .shot-preview img {
+      display: block;
+      width: 100%;
+      max-height: calc(88vh - 56px);
+      object-fit: contain;
+      object-position: top center;
+      border-radius: 6px;
+      background: var(--bg-inset);
+    }
+    .shot-preview__cap {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .shot-preview__cap .route {
+      font-family: Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--purple);
+      margin-top: 2px;
+    }
+    @media (max-width: 1200px) {
+      .shot-preview {
+        right: 12px;
+        width: min(58vw, 520px);
+      }
+    }
+    @media (max-width: 900px), (hover: none) {
+      .shot-preview { display: none !important; }
+      .screen-card .shot--ready:active img,
+      .screen-card .shot--ready:focus-within img {
+        transform: scale(1.06);
+      }
     }
     .screen-card .placeholder {
       width: 100%;
@@ -480,10 +569,13 @@ flowchart TB
       <section id="screens">
         <h2>หน้าจอระบบ (Snapshots)</h2>
         <p class="lead">
-          วางไฟล์ภาพใน <code>screenshots/{id}.png</code> — ดู
-          <a href="screenshots/README.md" target="_blank" rel="noopener">คู่มือถ่ายภาพ</a>.
-          ถ้ายังไม่มีไฟล์ จะแสดง placeholder
+          ภาพจาก <code>screenshots/{id}.png</code> (รัน
+          <code>.\scripts\capture-product-hub-screenshots.ps1</code>).
+          เปิดไฟล์นี้จากโฟลเดอร์ <code>docs/product-hub/</code> หรือใช้ local server — ดู
+          <a href="README.md" target="_blank" rel="noopener">คู่มือ</a>.
+          <strong>ชี้เมาส์ที่รูป</strong> เพื่อ preview ขนาดใหญ่ (จอกว้าง ≥ 901px)
         </p>
+        <p id="shotLoadHint" class="lead" style="display:none;color:var(--amber);"></p>
         <div class="screens-toolbar">
           <input type="search" id="screenSearch" placeholder="ค้นหาชื่อหรือ route…" />
           <select id="screenRole">
@@ -503,6 +595,14 @@ flowchart TB
         </div>
         <div class="screen-grid" id="screenGrid"></div>
       </section>
+
+      <div id="shotPreview" class="shot-preview" aria-hidden="true">
+        <img alt="" />
+        <div class="shot-preview__cap">
+          <strong class="shot-preview__title"></strong>
+          <div class="route shot-preview__route"></div>
+        </div>
+      </div>
 
       <footer class="page-foot">
         IVAP Product Hub · สร้างจากเอกสาร repo — แก้รายการหน้าจอใน <code>SCREENS</code> ภายในไฟล์ HTML นี้
@@ -545,13 +645,51 @@ flowchart TB
       { id: "superadmin-flags", title: "Superadmin — Feature Flags", route: "/superadmin/feature-flags", role: "superadmin", group: "platform", desc: "สลับ ENABLE_* runtime" },
     ];
 
-    const EXTS = ["webp", "png", "jpg", "jpeg"];
+    const EXTS = ["png", "webp", "jpg", "jpeg"];
 
     function shotSrc(id) {
       return EXTS.map((e) => `screenshots/${id}.${e}`);
     }
 
+    /** Resolve image URL relative to this HTML file (works file:// and http server). */
+    function shotUrl(relativePath) {
+      try {
+        return new URL(relativePath, document.baseURI || window.location.href).href;
+      } catch {
+        return relativePath;
+      }
+    }
+
+    let previewHideTimer = null;
+    const shotPreview = document.getElementById("shotPreview");
+    const shotPreviewImg = shotPreview?.querySelector("img");
+    const shotPreviewTitle = shotPreview?.querySelector(".shot-preview__title");
+    const shotPreviewRoute = shotPreview?.querySelector(".shot-preview__route");
+    const canHoverPreview = window.matchMedia("(hover: hover) and (min-width: 901px)").matches;
+
+    function hideShotPreview(delayMs = 80) {
+      clearTimeout(previewHideTimer);
+      previewHideTimer = setTimeout(() => {
+        shotPreview?.classList.remove("is-visible");
+        shotPreview?.setAttribute("aria-hidden", "true");
+      }, delayMs);
+    }
+
+    function showShotPreview(shotEl) {
+      if (!canHoverPreview || !shotPreview || !shotPreviewImg) return;
+      const thumb = shotEl.querySelector("img");
+      if (!thumb?.src || thumb.style.display === "none") return;
+      clearTimeout(previewHideTimer);
+      shotPreviewImg.src = thumb.src;
+      shotPreviewImg.alt = shotEl.dataset.title || "";
+      if (shotPreviewTitle) shotPreviewTitle.textContent = shotEl.dataset.title || "";
+      if (shotPreviewRoute) shotPreviewRoute.textContent = shotEl.dataset.route || "";
+      shotPreview.classList.add("is-visible");
+      shotPreview.setAttribute("aria-hidden", "false");
+    }
+
     function renderScreens() {
+      hideShotPreview(0);
       const q = (document.getElementById("screenSearch").value || "").toLowerCase();
       const role = document.getElementById("screenRole").value;
       const group = document.getElementById("screenGroup").value;
@@ -565,16 +703,17 @@ flowchart TB
         }
         return true;
       });
-      document.getElementById("screenCount").textContent = `แสดง ${filtered.length} / ${SCREENS.length} หน้า`;
+      loadedShotCount = 0;
+      document.getElementById("screenCount").textContent = `แสดง ${filtered.length} / ${SCREENS.length} หน้า · โหลดภาพ …`;
       grid.innerHTML = filtered.map((s) => {
         const badge = s.role === "superadmin"
           ? '<span class="badge badge-super">superadmin</span>'
           : '<span class="badge badge-tenant">tenant</span>';
-        const srcs = shotSrc(s.id).map((p) => `'${p}'`).join(",");
         return `
           <article class="screen-card" data-id="${s.id}">
-            <div class="shot" id="shot-${s.id}">
-              <img alt="${s.title}" data-srcs="[${srcs}]" style="display:none" />
+            <div class="shot" id="shot-${s.id}" data-title="${s.title.replace(/"/g, "&quot;")}" data-route="${s.route}">
+              <img alt="${s.title}" data-screen-id="${s.id}" style="display:none" />
+              <span class="shot-zoom-hint" aria-hidden="true">ขยายเมื่อชี้</span>
               <div class="placeholder" id="ph-${s.id}">
                 <div class="mock-ui">${s.title}</div>
                 <small>วาง screenshots/${s.id}.png</small>
@@ -591,17 +730,22 @@ flowchart TB
       filtered.forEach((s) => tryLoadShot(s.id));
     }
 
+    let loadedShotCount = 0;
+
     function tryLoadShot(id) {
       const img = document.querySelector(`#shot-${id} img`);
       const ph = document.getElementById(`ph-${id}`);
       if (!img || !ph) return;
-      const paths = JSON.parse(img.getAttribute("data-srcs") || "[]");
+      const paths = shotSrc(id).map(shotUrl);
       let i = 0;
       function next() {
         if (i >= paths.length) return;
         img.onload = () => {
           img.style.display = "block";
           ph.style.display = "none";
+          img.closest(".shot")?.classList.add("shot--ready");
+          loadedShotCount += 1;
+          updateShotStats();
         };
         img.onerror = () => { i++; next(); };
         img.src = paths[i++];
@@ -609,10 +753,32 @@ flowchart TB
       next();
     }
 
+    function updateShotStats() {
+      const el = document.getElementById("screenCount");
+      if (!el) return;
+      const base = el.textContent.replace(/ · โหลดภาพ \d+.*/, "");
+      el.textContent = `${base} · โหลดภาพ ${loadedShotCount}`;
+    }
+
     ["screenSearch", "screenRole", "screenGroup"].forEach((id) => {
       document.getElementById(id).addEventListener("input", renderScreens);
       document.getElementById(id).addEventListener("change", renderScreens);
     });
+
+    const screenGrid = document.getElementById("screenGrid");
+    if (screenGrid && canHoverPreview) {
+      screenGrid.addEventListener("mouseover", (e) => {
+        const shot = e.target.closest(".shot--ready");
+        if (shot && screenGrid.contains(shot)) showShotPreview(shot);
+      });
+      screenGrid.addEventListener("mouseout", (e) => {
+        const from = e.target.closest(".shot--ready");
+        const to = e.relatedTarget?.closest?.(".shot--ready");
+        if (from && from !== to) hideShotPreview(60);
+      });
+      shotPreview?.addEventListener("mouseenter", () => clearTimeout(previewHideTimer));
+      shotPreview?.addEventListener("mouseleave", () => hideShotPreview(0));
+    }
 
     const sections = document.querySelectorAll("section[id]");
     const navLinks = document.querySelectorAll("nav.side a[href^='#']");
@@ -631,6 +797,15 @@ flowchart TB
     sections.forEach((s) => obs.observe(s));
 
     renderScreens();
+
+    setTimeout(() => {
+      const hint = document.getElementById("shotLoadHint");
+      if (!hint || loadedShotCount > 0) return;
+      hint.style.display = "block";
+      hint.textContent =
+        "ยังโหลดภาพไม่ได้ — ตรวจว่ามีไฟล์ใน docs/product-hub/screenshots/ แล้วรีเฟรช (Ctrl+F5). " +
+        "หรือเปิดผ่าน: python -m http.server 8766 --directory docs/product-hub";
+    }, 4000);
   </script>
 </body>
 </html>

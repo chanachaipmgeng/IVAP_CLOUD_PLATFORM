@@ -8,7 +8,17 @@
 
 ดูรายการ `id` ทั้งหมดได้ที่ส่วน **หน้าจอระบบ** ใน Product Hub หรือค้นหา `id:` ใน `ivap-product-overview.html`
 
-## วิธีถ่ายภาพ (แนะนำ)
+## วิธีถ่ายภาพ
+
+### อัตโนมัติ (Playwright)
+
+```powershell
+.\scripts\capture-product-hub-screenshots.ps1
+```
+
+ดูรายละเอียดใน [../README.md](../README.md)
+
+### ด้วยมือ
 
 1. รัน stack: `docker compose up -d` หรือ `ng serve` + API ที่ :8000
 2. Login ตาม [AGENTS.md](../../../AGENTS.md) (เช่น `admin@acmemfg.com` / `password123`)
