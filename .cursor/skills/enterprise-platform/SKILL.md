@@ -203,8 +203,17 @@ Rules when extending:
 - ❌ Tracking long-lived state in `pipeline_runner` module globals without
   keying by `pipeline_id` (use `_CUSTOM_LOGIC_STATE`-style dicts).
 
+## SaaS tenant models (go-live)
+
+เมื่อเพิ่ม/แก้ **`create_company`** หรือ seed โมเดลให้ tenant:
+
+- ใช้ **`tenant_provision_service`** (แผน go-live) — ไม่พึ่ง `create_global_ai_model` อย่างเดียว (ไม่มี `company_id` → บริษัทใหม่ไม่ได้แถวอัตโนมัติ)
+- ทุก `AIModel` ต้องมี `company_id` + `record_version_row` เมื่อเปลี่ยน `file_path`
+- แผน: `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` · rule `saas-ppe-go-live.mdc`
+
 ## Additional resources
 
 - `reference.md` — phase-by-phase summary, table inventory, and file map.
 - `.cursor/rules/enterprise-platform.mdc` — the always-on rule version of
   the most critical conventions.
+- **SaaS PPE go-live:** `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`, Plan Hub `docs/plan-hub/ivap-plan-kanban.html`

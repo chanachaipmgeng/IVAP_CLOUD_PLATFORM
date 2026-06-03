@@ -1,6 +1,6 @@
 ---
 name: ivap-full-stack
-description: Runs end-to-end IVAP feature work across FastAPI, GPU workers, and Angular 21. Use when adding or fixing a user-facing capability that touches API + UI, when wiring Redis/Kafka events, training or AI Studio flows, pipeline/camera changes, RBAC/custom roles/Settings Enterprise, Angular pages, REST endpoints, WebSocket events, or when the user asks for a full-stack implementation or review on this repo (IVAP, AI_VISION).
+description: Runs end-to-end IVAP feature work across FastAPI, GPU workers, and Angular 21. Use when adding or fixing a user-facing capability that touches API + UI, when wiring Redis/Kafka events, training or AI Studio flows, pipeline/camera changes, RBAC/custom roles/Settings Enterprise, SaaS PPE go-live (tenant provision, pipeline presets, onboarding), Plan Hub Kanban, Angular pages, REST endpoints, WebSocket events, or when the user asks for a full-stack implementation or review on this repo (IVAP, AI_VISION).
 disable-model-invocation: false
 ---
 
@@ -20,6 +20,7 @@ For narrow scopes, use sibling skills instead:
 |-------|----------------|
 | Feature flags, adapters, migrations | `enterprise-platform` |
 | Training CUDA OOM / resume | `ai-studio-gpu-training` |
+| **SaaS PPE go-live / ลูกค้าแรก** | § SaaS PPE Go-live below + `saas-ppe-go-live.mdc` + `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
 | Angular-only patterns | `angular-frontend-core.mdc`, `angular-frontend.mdc` |
 | API route style | `api-endpoints.mdc` |
 
@@ -41,7 +42,30 @@ Copy and track:
 - [ ] Hub page (Live / Cameras / AI Studio / Settings / Superadmin ops)? → `loadChildren` + layout + `ivap-section-rail` (no duplicate rail SCSS in feature folder)
 - [ ] Pipeline live stream `/app/live/:id`? → sidebar highlights Pipelines (`live-route-url.ts`); hub rail hidden on stream route
 - [ ] Data Integration touched? → keep `ENABLE_DATA_INTEGRATION` default ON and configurable via `.env`
+- [ ] SaaS PPE go-live? → read `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`; sync Plan Hub `docs/plan-hub/ivap-plan-kanban.html`
 ```
+
+## SaaS PPE Go-live checklist
+
+เมื่อเตรียม **ลูกค้าเจ้าแรก** (ขาย SaaS PPE ประเทศไทย) หรือ implement แผน go-live — อ่าน **`docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`** และ rule **`saas-ppe-go-live.mdc`**. ติดตามงานใน **Plan Hub**: `docs/plan-hub/ivap-plan-kanban.html`.
+
+```
+- [ ] Plan Hub: การ์ดงานตรงกับ Phase ที่ทำ; ย้ายคอลัมน์เมื่อเสร็จ
+- [ ] platform_models catalog — yolov8n + ivap_th_ppe_core_v1 (paths บน models_store)
+- [ ] tenant_provision_service — เรียกจาก create_company + script provision_tenant_ppe.py
+- [ ] Pipeline preset — th_ppe_core.json + GET /pipelines/presets + POST /pipelines/from-preset
+- [ ] Cascade template: person_detection + yolov8n → safety_helmet + PPE model; event_labels no_helmet/no_vest
+- [ ] Platform model health — ตรวจ .pt บน disk ก่อน start pipeline
+- [ ] Onboarding UX — สร้างจากแม่แบบ, setup checklist (optional nav ppe_starter)
+- [ ] ไม่เปิด Kafka/ClickHouse/Triton เพื่อ marketing ลูกค้าแรก (ดู checklist §A4)
+- [ ] Tests: test_tenant_provision, test_pipeline_presets (เมื่อเพิ่ม API)
+- [ ] Go-live smoke: docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md
+- [ ] เทรนโมเดล: docs/แนวทางเทรนโมเดล-SaaS-PPE.md + promote จาก AI Studio
+```
+
+**อย่าพึ่ง duplicate_pipeline แทน preset** — duplicate คัดลอก config เดิม; preset resolve model paths + ค่าเริ่มต้น alerts ให้ tenant ใหม่
+
+**ช่องว่างที่รู้แล้ว:** `create_global_ai_model` ไม่ส่ง `company_id` → ไม่ครอบบริษัทใหม่อัตโนมัติ — ต้อง provision ต่อ tenant
 
 ## Standard implementation order
 
@@ -317,3 +341,4 @@ When touching Settings → Data Integration, integration routing, or delivery re
 
 - File map and compose services: [reference.md](reference.md)
 - Enterprise conventions: [../enterprise-platform/SKILL.md](../enterprise-platform/SKILL.md)
+- **SaaS PPE go-live:** `docs/plan-hub/ivap-plan-kanban.html`, `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`, `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md`, `docs/แนวทางเทรนโมเดล-SaaS-PPE.md`

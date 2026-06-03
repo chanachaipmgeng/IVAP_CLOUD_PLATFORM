@@ -8,6 +8,8 @@
 
 **เอกสารภาษาไทย (ชุดครบ):** [docs/README.md](docs/README.md) — สถาปัตยกรรม ติดตั้ง/ดีพลอย คู่มือผู้ดูแล แก้ปัญหา **+ อ้างอิง API/WebSocket ฉบับเต็ม หน้า Frontend ฐานข้อมูล Env/Redis Worker ความปลอดภัย/Ops และแผนที่ repo**
 
+**Product Hub (HTML):** [docs/product-hub/ivap-product-overview.html](docs/product-hub/ivap-product-overview.html) — Overview, Architecture, Tech Stack, ฟีเจอร์หลัก, snapshot หน้าจอ · [Plan Kanban](docs/plan-hub/ivap-plan-kanban.html)
+
 **Sync กับโค้ดล่าสุด (EN/สรุป roadmap):** [gap_analysis.md](gap_analysis.md) — สถานะฟีเจอร์ที่ทำแล้ว / ช่องว่าง / priority matrix (อัปเดตเดียวกับ `.cursor/rules/project-overview.mdc` + `angular-frontend.mdc`)
 
 ## Architecture
