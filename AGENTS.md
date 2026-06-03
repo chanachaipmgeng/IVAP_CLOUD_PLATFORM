@@ -10,6 +10,21 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | Enterprise conventions (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
 | GPU training failures / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
+### SaaS PPE Go-live (ลูกค้าแรก — ประเทศไทย)
+
+| สิ่งที่ | Path |
+|--------|------|
+| **Plan Hub — Kanban รวมแผน** (เปิดในเบราว์เซอร์) | `docs/plan-hub/ivap-plan-kanban.html` |
+| **Product Hub — ภาพรวมระบบ + snapshots** | `docs/product-hub/ivap-product-overview.html` |
+| คู่มือ Plan Hub | `docs/plan-hub/README.md` |
+| คู่มือ Product Hub / ใส่ภาพ | `docs/product-hub/README.md` |
+| แผนพัฒนาโค้ด (Phase 1–4) | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
+| Checklist go-live (infra, UI, smoke) | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
+| แผนเทรนโมเดล (ขั้น 0–5) | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
+| Cursor rule (go-live context) | `.cursor/rules/saas-ppe-go-live.mdc` |
+
+เมื่อมีแผน/งานใหม่ — อัปเดต **`INITIAL_CARDS`** ใน `ivap-plan-kanban.html` หรือเพิ่มการ์ดในหน้า Kanban; อย่าแยก todo หลายที่โดยไม่ sync
+
 For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export), see Thai doc **`docs/ไปป์ไลน์-UX-และ-ROI.md`** and checklists in `ivap-full-stack/SKILL.md`.
 
 For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, saved views, retention), see **`docs/enterprise-schema-migration.md`** and **`gap_analysis.md`**.
@@ -17,8 +32,6 @@ For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, s
 For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery logs), see **`docs/data-integration-blueprint.md`** and the Data integration checklist in **`ivap-full-stack/SKILL.md`**.
 
 For **tenant UI chrome** (glass `.ivap-panel`, toolbars, `app-view-toggle`, **`app-ivap-paginator`**, filter fields via **`IvapFormFieldDirective`** / `ivapField="toolbar"` on `mat-form-field` — not `<app-ivap-form-field>`, dark/light toggle tokens), see **`docs/frontend-ui-chrome.md`** and the UI chrome + form-field sections in **`ivap-full-stack/SKILL.md`**.
-
-For **SaaS PPE model training roadmap** (Thailand market, phased TH PPE Core/Plus/Site, pipeline templates), see **`docs/แนวทางเทรนโมเดล-SaaS-PPE.md`**.
 
 For **Settings** (child routes `/app/settings/*`, left section rail, `SettingsPageService`), see **`docs/frontend-ui-chrome.md`** § Settings navigation and **Settings shell checklist** in **`ivap-full-stack/SKILL.md`**.
 

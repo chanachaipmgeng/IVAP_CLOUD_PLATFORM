@@ -1,6 +1,6 @@
 ---
 name: ai-studio-gpu-training
-description: Diagnoses and fixes IVAP AI Studio YOLO training failures (CUDA OOM, shared GPU with inference worker, resume from last.pt). Use when training jobs fail with AcceleratorError or cudaErrorUnknown, when debugging training-worker, resume/cancel flows, YOLO metrics, training queue, or running Docker smoke tests for training on this repo (IVAP, AI_VISION).
+description: Diagnoses and fixes IVAP AI Studio YOLO training failures (CUDA OOM, shared GPU with inference worker, resume from last.pt). Use when training jobs fail with AcceleratorError or cudaErrorUnknown, when debugging training-worker, resume/cancel flows, YOLO metrics, training queue, SaaS PPE model training (TH PPE Core promote), or running Docker smoke tests for training on this repo (IVAP, AI_VISION).
 disable-model-invocation: false
 ---
 
@@ -77,3 +77,5 @@ Script stops `training-worker` mid-run (simulated crash), cancels job, restarts 
 
 - Rule: `.cursor/rules/ai-studio-gpu-training.mdc`
 - Worker overview: `.cursor/rules/ai-worker.mdc` (Training Worker section)
+- **SaaS PPE training roadmap (TH market, promote, pipeline template):** `docs/แนวทางเทรนโมเดล-SaaS-PPE.md`
+- **Go-live code plan (provision, presets — not training OOM):** `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` + `.cursor/rules/saas-ppe-go-live.mdc`

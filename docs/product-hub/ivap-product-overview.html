@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IVAP Product Hub — ภาพรวมระบบปัจจุบัน</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --bg-card: #111827;
+      --bg-inset: #0f1628;
+      --border: rgba(6, 182, 212, 0.22);
+      --cyan: #22d3ee;
+      --purple: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --radius: 10px;
+      --nav-w: 220px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Sarabun", "Tahoma", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: var(--nav-w) 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      nav.side { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    nav.side {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: rgba(10, 14, 23, 0.96);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px 24px;
+    }
+    nav.side .brand {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    nav.side .brand-sub { font-size: 0.7rem; color: var(--muted); margin-bottom: 14px; }
+    nav.side a {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+    }
+    nav.side a:hover, nav.side a.active { color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    nav.side .nav-group {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--purple);
+      margin: 12px 10px 4px;
+    }
+    .content { min-width: 0; }
+    header.hero {
+      padding: 24px 28px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(99, 102, 241, 0.06));
+    }
+    header.hero h1 { margin: 0; font-size: 1.6rem; color: var(--cyan); }
+    header.hero p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 720px; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .meta-row a, .meta-row span {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--purple);
+      text-decoration: none;
+    }
+    .meta-row a:hover { background: rgba(167, 139, 250, 0.12); }
+    .meta-row span { color: var(--muted); border-color: rgba(148, 163, 184, 0.3); }
+    section {
+      padding: 28px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    section h2 {
+      margin: 0 0 16px;
+      font-size: 1.25rem;
+      color: var(--cyan);
+    }
+    section h3 { margin: 20px 0 10px; font-size: 1rem; color: var(--text); }
+    .lead { color: var(--muted); font-size: 0.9rem; max-width: 800px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .card h4 { margin: 0 0 8px; font-size: 0.9rem; color: var(--cyan); }
+    .card p, .card li { margin: 0; font-size: 0.82rem; color: var(--muted); }
+    .card ul { margin: 8px 0 0; padding-left: 18px; }
+    .kpi-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      flex: 1;
+      min-width: 140px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .kpi strong { display: block; font-size: 1.4rem; color: var(--green); }
+    .kpi span { font-size: 0.75rem; color: var(--muted); }
+    pre.diagram {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      color: #cbd5e1;
+      margin: 0;
+    }
+    .mermaid-wrap {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 14px;
+      overflow-x: auto;
+    }
+    table.stack {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    table.stack th, table.stack td {
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    table.stack th { background: var(--bg-inset); color: var(--cyan); font-weight: 600; }
+    table.stack td { color: var(--muted); }
+    .feature-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-right: 4px;
+      margin-top: 4px;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .feature-tag.optional {
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    .screens-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .screens-toolbar input, .screens-toolbar select {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+    .screens-toolbar input { flex: 1; min-width: 160px; }
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .screen-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .screen-card .shot {
+      aspect-ratio: 16/10;
+      background: var(--bg-inset);
+      position: relative;
+      overflow: hidden;
+    }
+    .screen-card .shot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .screen-card .placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      background: linear-gradient(145deg, #0f1628 0%, #1a2235 50%, #0f1628 100%);
+    }
+    .screen-card .placeholder .mock-ui {
+      width: 88%;
+      height: 70%;
+      border: 1px dashed rgba(34, 211, 238, 0.35);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .screen-card .placeholder small {
+      margin-top: 8px;
+      font-size: 0.68rem;
+      color: var(--amber);
+    }
+    .screen-card .body { padding: 12px 14px; }
+    .screen-card .body h4 { margin: 0 0 4px; font-size: 0.88rem; }
+    .screen-card .route {
+      font-family: Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--purple);
+    }
+    .screen-card .desc { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+    .badge {
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-right: 4px;
+    }
+    .badge-tenant { background: rgba(34, 211, 238, 0.15); color: var(--cyan); }
+    .badge-super { background: rgba(167, 139, 250, 0.15); color: var(--purple); }
+    .flow-list { font-size: 0.85rem; color: var(--muted); }
+    .flow-list li { margin-bottom: 6px; }
+    footer.page-foot {
+      padding: 20px 28px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="side" id="sideNav">
+      <div class="brand">IVAP Product Hub</div>
+      <div class="brand-sub">สถานะระบบปัจจุบัน · มิ.ย. 2569</div>
+      <div class="nav-group">เนื้อหา</div>
+      <a href="#overview">ภาพรวม</a>
+      <a href="#architecture">สถาปัตยกรรม</a>
+      <a href="#tech-stack">Tech Stack</a>
+      <a href="#core-features">ฟีเจอร์หลัก</a>
+      <a href="#data-flow">การไหลข้อมูล</a>
+      <a href="#screens">หน้าจอ (Snapshots)</a>
+      <div class="nav-group">ลิงก์</div>
+      <a href="../README.md" target="_blank" rel="noopener">ดัชนี docs</a>
+      <a href="../plan-hub/ivap-plan-kanban.html">Plan Kanban</a>
+      <a href="screenshots/README.md" target="_blank" rel="noopener">วิธีใส่ภาพ</a>
+    </nav>
+
+    <div class="content">
+      <header class="hero">
+        <h1>IVAP Cloud Platform</h1>
+        <p>
+          Intelligent Video Analytics Platform — แพลตฟอร์ม SaaS หลายผู้เช่าสำหรับวิเคราะห์กล้อง CCTV ด้วย AI แบบ 24/7
+          เอกสาร HTML นี้รวมศูนย์ <strong>Overview · Architecture · Tech Stack · ฟีเจอร์หลัก · หน้าจอที่มีในระบบ</strong>
+          พร้อมช่องแสดง snapshot จากการใช้งานจริง
+        </p>
+        <div class="meta-row">
+          <span>อัปเดต: มิ.ย. 2569</span>
+          <a href="../../README.md" target="_blank" rel="noopener">README (EN)</a>
+          <a href="../สถาปัตยกรรมระบบ.md" target="_blank" rel="noopener">สถาปัตยกรรม.md</a>
+          <a href="../อ้างอิง-หน้า-Frontend-และโครงสร้าง.md" target="_blank" rel="noopener">Routes ฉบับเต็ม</a>
+          <a href="../../gap_analysis.md" target="_blank" rel="noopener">gap_analysis</a>
+        </div>
+      </header>
+
+      <section id="overview">
+        <h2>ภาพรวม (Overview)</h2>
+        <p class="lead">
+          ระบบรวมเว็บ Angular สำหรับผู้ดูแล, FastAPI เป็น API Gateway + WebSocket, Worker แยกสำหรับ inference และ training,
+          PostgreSQL + pgvector, Redis สำหรับคิวและ Pub/Sub — แยกข้อมูลทุกตารางด้วย <code>company_id</code>
+        </p>
+        <div class="kpi-row">
+          <div class="kpi"><strong>Multi-Tenant</strong><span>SaaS หลายบริษัท</span></div>
+          <div class="kpi"><strong>119</strong><span>Algorithm definitions</span></div>
+          <div class="kpi"><strong>24/7</strong><span>Pipeline + แจ้งเตือน</span></div>
+          <div class="kpi"><strong>389</strong><span>pytest (backend)</span></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h4>คุณค่าหลัก</h4>
+            <ul>
+              <li>ตั้งกล้อง → Pipeline → รับแจ้งเตือน (LINE, Email, Webhook, Telegram, Discord)</li>
+              <li>จดจำใบหน้า (InsightFace + pgvector) และ Face Monitor</li>
+              <li>Live / Video Wall / Playback + Analytics export</li>
+              <li>AI Studio — Dataset, Training YOLO, Promote โมเดล</li>
+              <li>Enterprise — RBAC, Data Integration, Recording, E-Map</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>บทบาทผู้ใช้</h4>
+            <ul>
+              <li><strong>superadmin</strong> — บริษัททั้งแพลตฟอร์ม, global models, observability</li>
+              <li><strong>company_admin</strong> — จัดการใน tenant ของตน</li>
+              <li><strong>user</strong> — อ่านอย่างเดียวใน tenant (ตาม RBAC เมื่อเปิด)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="architecture">
+        <h2>สถาปัตยกรรม (Architecture)</h2>
+        <p class="lead">ชั้นบริการหลักและบริการเสริม (เปิดด้วย feature flag)</p>
+        <pre class="diagram">┌─────────────────┐     ┌──────────────────────────────┐
+│  Angular 21      │────▶│  FastAPI Backend              │
+│  Zoneless+Signals│◀────│  REST + WebSocket             │
+│  Nginx :4200     │     └──────┬──────────┬────────────┘
+└─────────────────┘            │          │
+                    ┌──────────▼──┐  ┌────▼────────────┐
+                    │ PgBouncer    │  │ Redis 7          │
+                    │ PostgreSQL   │  │ Queue + Pub/Sub  │
+                    │ + pgvector   │  └────┬────────────┘
+                    └──────────────┘       │
+                              ┌────────────▼────────────┐
+                              │ Inference Worker (GPU)   │
+                              │ Training Worker (GPU)    │
+                              └─────────────────────────┘
+        Optional: Kafka · ClickHouse · Triton · MediaMTX</pre>
+        <div class="mermaid-wrap">
+          <pre class="mermaid">
+flowchart TB
+  Browser[เบราว์เซอร์ Angular]
+  Nginx[Nginx Frontend]
+  API[FastAPI API]
+  PG[(PostgreSQL pgvector)]
+  RD[(Redis)]
+  IW[Inference Worker]
+  TW[Training Worker]
+  Browser --> Nginx --> API
+  API --> PG
+  API --> RD
+  RD --> IW
+  RD --> TW
+  IW --> RD
+  API -->|WS events stream| Browser
+          </pre>
+        </div>
+        <h3>โปรเซสแยก — ทำไมไม่รวมใน API</h3>
+        <div class="grid-3">
+          <div class="card"><h4>Frontend</h4><p>UI, Live canvas, ไม่รัน AI บนเบราว์เซอร์ (ยกเว้น ingest browser camera)</p></div>
+          <div class="card"><h4>API</h4><p>Auth, CRUD, event_consumer, integration worker, scale แนวนอน</p></div>
+          <div class="card"><h4>Workers</h4><p>GPU inference + training คิวแยก — ไม่บล็อก HTTP</p></div>
+        </div>
+      </section>
+
+      <section id="tech-stack">
+        <h2>Tech Stack</h2>
+        <table class="stack">
+          <thead>
+            <tr><th>ชั้น</th><th>เทคโนโลยี</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Frontend</td><td>Angular 21, Material, TailwindCSS v4, ngx-translate (TH/EN), ECharts, HLS.js, ngx-webcam</td></tr>
+            <tr><td>State</td><td>Signals + Zoneless; NgRx SignalStore (Alarm / Company / Pipeline)</td></tr>
+            <tr><td>Backend</td><td>FastAPI Python 3.12 async, SQLAlchemy 2 + asyncpg, Pydantic v2, Alembic head 036</td></tr>
+            <tr><td>Database</td><td>PostgreSQL 16 + pgvector, PgBouncer, events partition รายเดือน, MV heatmap</td></tr>
+            <tr><td>Cache / Queue</td><td>Redis 7 — task queue, Pub/Sub, cache (current_user, dashboard aggregates)</td></tr>
+            <tr><td>AI Runtime</td><td>PyTorch CUDA 12.8, Ultralytics YOLO, InsightFace; optional Triton gRPC</td></tr>
+            <tr><td>Video</td><td>RTSP/RTMP/HTTP/HLS/file/browser; PyAV+NVDEC; MediaMTX optional</td></tr>
+            <tr><td>Broker / OLAP</td><td>Kafka KRaft, ClickHouse — optional flags</td></tr>
+            <tr><td>Deploy</td><td>Docker Compose, NVIDIA GPU worker, Prometheus + Grafana</td></tr>
+            <tr><td>Security</td><td>JWT, bcrypt, RBAC (ENABLE_RBAC_AUTH), rate limiting, integration URL guard</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="core-features">
+        <h2>ฟีเจอร์หลัก (Core Features)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h4>กล้อง &amp; สตรีม</h4>
+            <p>RTSP, RTMP, HTTP, HLS, file VOD, browser webcam ingest</p>
+            <span class="feature-tag">Preview grid</span>
+            <span class="feature-tag">Ping reachability</span>
+            <span class="feature-tag">Camera health NOC</span>
+            <span class="feature-tag">E-Map floor plan</span>
+          </div>
+          <div class="card">
+            <h4>Pipeline &amp; AI</h4>
+            <p>Cascade models, ROI polygon, schedule, event_label filter (PPE)</p>
+            <span class="feature-tag">bbox overlay WS</span>
+            <span class="feature-tag">Bulk start/stop</span>
+            <span class="feature-tag">Duplicate / export</span>
+            <span class="feature-tag">119 algorithms</span>
+          </div>
+          <div class="card">
+            <h4>เหตุการณ์ &amp; แจ้งเตือน</h4>
+            <p>Real-time WS, snapshot + clip, spatial heatmap, dwell time</p>
+            <span class="feature-tag">Face recognition</span>
+            <span class="feature-tag">LINE / Email / Webhook</span>
+            <span class="feature-tag">Data Integration</span>
+            <span class="feature-tag optional">Kafka mirror</span>
+          </div>
+          <div class="card">
+            <h4>Live &amp; Playback</h4>
+            <p>Hub /app/live — overview, wall, playback, single pipeline stream</p>
+            <span class="feature-tag">Video wall</span>
+            <span class="feature-tag">Enterprise recordings</span>
+            <span class="feature-tag">Face monitor</span>
+          </div>
+          <div class="card">
+            <h4>AI Studio</h4>
+            <p>Playground (worker queue), datasets, YOLO training + resume</p>
+            <span class="feature-tag">Model versioning</span>
+            <span class="feature-tag">Rollback API</span>
+          </div>
+          <div class="card">
+            <h4>Enterprise &amp; Platform</h4>
+            <p>Custom roles, API keys, audit logs, superadmin ops</p>
+            <span class="feature-tag">RBAC permissions</span>
+            <span class="feature-tag">Retention policy</span>
+            <span class="feature-tag">Feature flags UI</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="data-flow">
+        <h2>การไหลข้อมูล (สรุป)</h2>
+        <ol class="flow-list">
+          <li>สร้าง <strong>Pipeline</strong> (กล้อง + ai_config + โมเดล) → Start → enqueue Redis <code>ai_vision:task_queue</code></li>
+          <li><strong>Inference Worker</strong> อ่านสตรีม → AI → publish <code>ai_vision:events</code> (+ optional Kafka)</li>
+          <li><strong>event_consumer</strong> ใน API บันทึก DB + แจ้งเตือน + Data Integration queue</li>
+          <li><strong>Frontend</strong> — WebSocket เดียวสำหรับ events; Live ใช้ WS binary JPEG + metadata overlay</li>
+          <li><strong>Face</strong> — enroll embedding ที่ User; worker จับคู่ pgvector ต่อ company</li>
+        </ol>
+      </section>
+
+      <section id="screens">
+        <h2>หน้าจอระบบ (Snapshots)</h2>
+        <p class="lead">
+          วางไฟล์ภาพใน <code>screenshots/{id}.png</code> — ดู
+          <a href="screenshots/README.md" target="_blank" rel="noopener">คู่มือถ่ายภาพ</a>.
+          ถ้ายังไม่มีไฟล์ จะแสดง placeholder
+        </p>
+        <div class="screens-toolbar">
+          <input type="search" id="screenSearch" placeholder="ค้นหาชื่อหรือ route…" />
+          <select id="screenRole">
+            <option value="">ทุกบทบาท</option>
+            <option value="tenant">Tenant</option>
+            <option value="superadmin">Superadmin</option>
+          </select>
+          <select id="screenGroup">
+            <option value="">ทุกกลุ่ม</option>
+            <option value="ops">ปฏิบัติการ</option>
+            <option value="config">ตั้งค่า</option>
+            <option value="ai">AI Studio</option>
+            <option value="settings">Settings</option>
+            <option value="platform">แพลตฟอร์ม</option>
+          </select>
+          <span id="screenCount" style="font-size:0.8rem;color:var(--muted)"></span>
+        </div>
+        <div class="screen-grid" id="screenGrid"></div>
+      </section>
+
+      <footer class="page-foot">
+        IVAP Product Hub · สร้างจากเอกสาร repo — แก้รายการหน้าจอใน <code>SCREENS</code> ภายในไฟล์ HTML นี้
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });
+
+    const SCREENS = [
+      { id: "dashboard", title: "แดชบอร์ด", route: "/app/dashboard", role: "tenant", group: "ops", desc: "KPI, กราฟ, alarm wall, face events 24h" },
+      { id: "analytics", title: "Analytics", route: "/app/analytics", role: "tenant", group: "ops", desc: "Aggregates, spatial heatmap, dwell time, export PDF/Excel" },
+      { id: "events", title: "บันทึกเหตุการณ์", route: "/app/events", role: "tenant", group: "ops", desc: "การ์ด/ตาราง, bulk handle, face mode, thumbnail" },
+      { id: "live-overview", title: "Live — ศูนย์ดูสด", route: "/app/live/overview", role: "tenant", group: "ops", desc: "Hub overview, pipelines สรุป" },
+      { id: "live-wall", title: "Video Wall", route: "/app/live/wall", role: "tenant", group: "ops", desc: "Layout 1×1 / 2×2 / 3×3, WS ต่อช่อง" },
+      { id: "playback", title: "Playback", route: "/app/live/playback", role: "tenant", group: "ops", desc: "Enterprise recordings, scrubber, ลิงก์ events" },
+      { id: "live-stream", title: "Live Stream (Pipeline)", route: "/app/live/:pipelineId", role: "tenant", group: "ops", desc: "WS canvas + bbox overlay + browser ingest" },
+      { id: "face-monitor", title: "Face Monitor", route: "/app/face-monitor", role: "tenant", group: "ops", desc: "สตรีม + log face_recognition" },
+      { id: "cameras-list", title: "กล้อง — รายการ", route: "/app/cameras/list", role: "tenant", group: "config", desc: "Grid/table, preview snapshot, ping, HLS" },
+      { id: "cameras-health", title: "กล้อง — Health", route: "/app/cameras/health", role: "tenant", group: "config", desc: "NOC heatmap สถานะกล้อง" },
+      { id: "pipelines", title: "Pipelines", route: "/app/pipelines", role: "tenant", group: "config", desc: "ROI, cascade, bulk, duplicate, export" },
+      { id: "locations", title: "สถานที่", route: "/app/locations", role: "tenant", group: "config", desc: "จัดการ location" },
+      { id: "emap", title: "E-Map", route: "/app/locations/:id/map", role: "tenant", group: "config", desc: "แผนชั้น + ตำแหน่งกล้อง" },
+      { id: "algorithms", title: "Algorithm Store", route: "/app/algorithms", role: "tenant", group: "config", desc: "119 algorithms marketplace" },
+      { id: "ai-models", title: "โมเดล AI", route: "/app/ai-models", role: "tenant", group: "config", desc: "อัปโหลด, version history, rollback" },
+      { id: "users", title: "ผู้ใช้", route: "/app/users", role: "tenant", group: "config", desc: "RBAC assignment, has_face_enrolled" },
+      { id: "face-enroll", title: "ลงทะเบียนใบหน้า", route: "/app/users/:id/face", role: "tenant", group: "config", desc: "ngx-webcam enroll" },
+      { id: "ai-studio-playground", title: "AI Studio — Playground", route: "/app/ai-studio/playground", role: "tenant", group: "ai", desc: "ทดสอบภาพ/วิดีโอ ผ่าน worker queue" },
+      { id: "ai-studio-datasets", title: "AI Studio — Datasets", route: "/app/ai-studio/datasets", role: "tenant", group: "ai", desc: "ชุดข้อมูล + annotate" },
+      { id: "ai-studio-training", title: "AI Studio — Training", route: "/app/ai-studio/training", role: "tenant", group: "ai", desc: "YOLO jobs, resume, metrics" },
+      { id: "settings-notifications", title: "Settings — แจ้งเตือน", route: "/app/settings/notifications", role: "tenant", group: "settings", desc: "LINE, webhook, email, test send" },
+      { id: "settings-integration", title: "Settings — Data Integration", route: "/app/settings/integration", role: "tenant", group: "settings", desc: "Outbound webhooks, delivery logs" },
+      { id: "settings-enterprise", title: "Settings — Enterprise", route: "/app/settings/enterprise", role: "tenant", group: "settings", desc: "RBAC roles, quotas, SSO" },
+      { id: "superadmin-companies", title: "Superadmin — บริษัท", route: "/superadmin/companies", role: "superadmin", group: "platform", desc: "จัดการ tenant" },
+      { id: "superadmin-users", title: "Superadmin — ผู้ใช้ทั้งระบบ", route: "/superadmin/users", role: "superadmin", group: "platform", desc: "Platform user directory" },
+      { id: "superadmin-models", title: "Superadmin — Global Models", route: "/superadmin/models", role: "superadmin", group: "platform", desc: "โมเดลข้ามบริษัท" },
+      { id: "superadmin-observability", title: "Superadmin — Observability", route: "/superadmin/observability", role: "superadmin", group: "platform", desc: "คิว Redis, สุขภาพระบบ" },
+      { id: "superadmin-audit", title: "Superadmin — Audit Logs", route: "/superadmin/audit-logs", role: "superadmin", group: "platform", desc: "audit trail" },
+      { id: "superadmin-flags", title: "Superadmin — Feature Flags", route: "/superadmin/feature-flags", role: "superadmin", group: "platform", desc: "สลับ ENABLE_* runtime" },
+    ];
+
+    const EXTS = ["webp", "png", "jpg", "jpeg"];
+
+    function shotSrc(id) {
+      return EXTS.map((e) => `screenshots/${id}.${e}`);
+    }
+
+    function renderScreens() {
+      const q = (document.getElementById("screenSearch").value || "").toLowerCase();
+      const role = document.getElementById("screenRole").value;
+      const group = document.getElementById("screenGroup").value;
+      const grid = document.getElementById("screenGrid");
+      const filtered = SCREENS.filter((s) => {
+        if (role && s.role !== role) return false;
+        if (group && s.group !== group) return false;
+        if (q) {
+          const hay = (s.title + s.route + s.desc + s.id).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      document.getElementById("screenCount").textContent = `แสดง ${filtered.length} / ${SCREENS.length} หน้า`;
+      grid.innerHTML = filtered.map((s) => {
+        const badge = s.role === "superadmin"
+          ? '<span class="badge badge-super">superadmin</span>'
+          : '<span class="badge badge-tenant">tenant</span>';
+        const srcs = shotSrc(s.id).map((p) => `'${p}'`).join(",");
+        return `
+          <article class="screen-card" data-id="${s.id}">
+            <div class="shot" id="shot-${s.id}">
+              <img alt="${s.title}" data-srcs="[${srcs}]" style="display:none" />
+              <div class="placeholder" id="ph-${s.id}">
+                <div class="mock-ui">${s.title}</div>
+                <small>วาง screenshots/${s.id}.png</small>
+              </div>
+            </div>
+            <div class="body">
+              ${badge}
+              <h4>${s.title}</h4>
+              <div class="route">${s.route}</div>
+              <div class="desc">${s.desc}</div>
+            </div>
+          </article>`;
+      }).join("");
+      filtered.forEach((s) => tryLoadShot(s.id));
+    }
+
+    function tryLoadShot(id) {
+      const img = document.querySelector(`#shot-${id} img`);
+      const ph = document.getElementById(`ph-${id}`);
+      if (!img || !ph) return;
+      const paths = JSON.parse(img.getAttribute("data-srcs") || "[]");
+      let i = 0;
+      function next() {
+        if (i >= paths.length) return;
+        img.onload = () => {
+          img.style.display = "block";
+          ph.style.display = "none";
+        };
+        img.onerror = () => { i++; next(); };
+        img.src = paths[i++];
+      }
+      next();
+    }
+
+    ["screenSearch", "screenRole", "screenGroup"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderScreens);
+      document.getElementById(id).addEventListener("change", renderScreens);
+    });
+
+    const sections = document.querySelectorAll("section[id]");
+    const navLinks = document.querySelectorAll("nav.side a[href^='#']");
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            navLinks.forEach((a) => {
+              a.classList.toggle("active", a.getAttribute("href") === `#${e.target.id}`);
+            });
+          }
+        });
+      },
+      { rootMargin: "-20% 0px -70% 0px" }
+    );
+    sections.forEach((s) => obs.observe(s));
+
+    renderScreens();
+  </script>
+</body>
+</html>

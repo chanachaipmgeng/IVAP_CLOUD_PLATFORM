@@ -1,0 +1,63 @@
+---
+description: SaaS PPE Thailand go-live, first customer, tenant provision, pipeline presets, Plan Hub Kanban. Use when preparing first tenant, TH PPE Core model, onboarding UX, or implementing items from the go-live code plan.
+alwaysApply: false
+---
+
+# SaaS PPE Go-live (ประเทศไทย)
+
+ขาย **SaaS** — ลูกค้าเป็น tenant (`company_id`); น้ำหนักโมเดลอยู่ที่ผู้ให้บริการ (`models_store`) ไม่ส่ง `.pt` ให้ลูกค้า
+
+## ศูนย์รวมแผน (Kanban)
+
+| สิ่งที่ | Path |
+|--------|------|
+| **Plan Hub (Kanban)** | `docs/plan-hub/ivap-plan-kanban.html` — ลากสถานะ, localStorage, ส่งออก JSON |
+| **Product Hub (Overview + หน้าจอ)** | `docs/product-hub/ivap-product-overview.html` — Architecture, Tech Stack, snapshots |
+| คู่มือ Plan Hub | `docs/plan-hub/README.md` |
+
+เมื่อเริ่มงาน go-live หรือแผนใหม่ — **อัปเดต `INITIAL_CARDS` ใน Kanban** หรือเพิ่มการ์ดในหน้าเว็บ; อย่าแยก todo กระจายหลายที่โดยไม่ sync
+
+## เอกสารแผน (อ่านตามงาน)
+
+| งาน | เอกสาร |
+|-----|--------|
+| **แผนพัฒนาโค้ด** (Phase 1–4, ไฟล์ที่แตะ) | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
+| **Checklist infra + หน้าจอ + smoke** | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
+| **เทรนโมเดล + แพ็ก Starter/Pro** | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
+| ดัชนี docs | `docs/README.md` |
+
+## ลำดับความสำคัญโค้ด (ก่อนลูกค้าแรก)
+
+1. **`platform_models` catalog** — แหล่งความจริงเดียวสำหรับ `yolov8n` + `ivap_th_ppe_core_v1`
+2. **`tenant_provision_service`** — เรียกจาก `create_company` + script `provision_tenant_ppe.py`
+3. **Pipeline preset** — `th_ppe_core.json` + `GET /pipelines/presets` + `POST /pipelines/from-preset`
+4. **Platform model health** — ตรวจไฟล์ `.pt` บน disk ก่อน start
+5. **Onboarding UX** — ปุ่มสร้างจากแม่แบบ, `app-setup-checklist`, nav `ppe_starter`
+
+อย่าเปิด Kafka / ClickHouse / Triton / Data Integration เพื่อ marketing ลูกค้าแรก — ดู checklist §A4
+
+## Pipeline template (TH PPE Core)
+
+- Cascade: `person_detection` + `yolov8n.pt` → `safety_helmet` + โมเดล PPE
+- `condition`: `run_only_if_person_detected`
+- Alerts: `event_label_mode: include`, `event_labels: ["no_helmet", "no_vest"]`
+- `bbox_overlay: true` (บังคับใน IVAP)
+
+รายละเอียด JSON: `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` §5.5
+
+## ช่องว่างโค้ดที่รู้แล้ว (อย่าทำซ้ำ)
+
+- `create_global_ai_model` ไม่ส่ง `company_id` → **ไม่ครอบคลุมบริษัทใหม่** — ใช้ provision ต่อ tenant
+- `duplicate_pipeline` มีแล้ว — **preset API** ต่างจาก duplicate (resolve paths + ค่าเริ่มต้น alerts)
+- เส้นทางกล้อง → pipeline → live → events → แจ้งเตือน **มีใน repo** — ตรวจ production ไม่ใช่เขียนใหม่ทั้งก้อน
+
+## Skills
+
+- Full-stack checklist: `.cursor/skills/ivap-full-stack/SKILL.md` § SaaS PPE Go-live
+- GPU training: `.cursor/skills/ai-studio-gpu-training/SKILL.md` + `docs/แนวทางเทรนโมเดล-SaaS-PPE.md`
+
+## หลัง implement
+
+- เพิ่ม/อัปเดต tests: `test_tenant_provision`, `test_pipeline_presets`
+- ย้ายการ์ดใน Plan Hub คอลัมน์ **เสร็จแล้ว**
+- อัปเดต `docs/checklist-ก่อนลูกค้าเจ้าแรก` ถ้าเปลี่ยนเกณฑ์ go-live

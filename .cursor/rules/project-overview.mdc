@@ -102,6 +102,16 @@ CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector
 
 Every table uses `company_id` as tenant discriminator. All queries filter by `company_id`.
 
+## SaaS PPE Go-live & Plan Hub (ลูกค้าแรก — ประเทศไทย)
+
+- **Product Hub (ภาพรวม + snapshots):** `docs/product-hub/ivap-product-overview.html` — Overview, Architecture, Tech Stack, หน้าจอ
+- **Plan Hub (Kanban รวมแผน):** `docs/plan-hub/ivap-plan-kanban.html` — งานโค้ด / โมเดล / go-live / เอกสาร; บันทึกสถานะใน browser (`localStorage`); อัปเดตการ์ดใน `INITIAL_CARDS` เมื่อมีแผนใหม่
+- **แผนโค้ด:** `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` — provision tenant, preset API, onboarding UX (Phase 1–4)
+- **Checklist go-live:** `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` — prod, GPU, smoke, หน้าจอ P0
+- **เทรนโมเดล:** `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` — TH PPE Core (Starter) → Plus → Site
+- **แพ็กขาย:** ลูกค้าใช้ pipeline + แจ้งเตือน — ไม่ได้รับไฟล์ `.pt`; โมเดลบน `models_store` + **promote** จาก AI Studio
+- **Pipeline PPE มาตรฐาน:** cascade `person_detection` + โมเดล tenant; `event_label_mode: include` + `no_helmet` / `no_vest`; ดู rule `saas-ppe-go-live.mdc` + skill `ivap-full-stack` § SaaS PPE
+
 ## Role Hierarchy
 
 1. `superadmin` -- Platform-wide access
