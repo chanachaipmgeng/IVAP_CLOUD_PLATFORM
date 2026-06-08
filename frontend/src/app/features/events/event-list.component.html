@@ -475,118 +475,124 @@
       (page)="onPage($event)"
     />
   } @else {
-    <div class="rounded-xl overflow-x-auto ivap-panel">
-      <table mat-table [dataSource]="events()" class="w-full min-w-[960px]">
-        <ng-container matColumnDef="select">
-          <th mat-header-cell *matHeaderCellDef class="!w-12">
-            <mat-checkbox
-              [checked]="isAllSelected()"
-              [indeterminate]="isIndeterminate()"
-              (change)="toggleSelectAll()"
-              color="primary"
-            />
-          </th>
-          <td mat-cell *matCellDef="let row" class="!w-12">
-            <mat-checkbox
-              [checked]="isRowSelected(row.id)"
-              (change)="toggleSelectRow(row.id)"
-              color="primary"
-              [disabled]="bulkLoading()"
-            />
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="snapshot">
-          <th mat-header-cell *matHeaderCellDef class="!w-[72px]">{{ 'EVENTS.COL_SNAPSHOT' | translate }}</th>
-          <td mat-cell *matCellDef="let row" class="!w-[72px] !py-2">
-            @if (listImageUrl(row); as src) {
-              <button type="button" class="block rounded-lg overflow-hidden border border-white/10" (click)="viewDetail(row)">
-                <img [src]="src" alt="" class="w-14 h-14 object-cover" loading="lazy" width="56" height="56" />
-              </button>
-            } @else {
-              <div class="icon-tile icon-tile--xl w-14 h-14 rounded-lg" style="background: var(--bg-input);">
-                <mat-icon style="color: var(--text-muted);">hide_image</mat-icon>
-              </div>
+    <div class="rounded-xl ivap-panel overflow-hidden">
+      <!--
+        Virtualized table: header + rows share `tableGridTemplate()` so columns
+        line up without a <table>. CDK virtual scroll only renders the visible
+        window, so a 200-row page stays light. Cards mode is unchanged.
+      -->
+      <div class="overflow-x-auto">
+        <div class="min-w-[960px]">
+          <div
+            class="grid items-center gap-2 px-3 py-2 border-b text-xs font-semibold uppercase tracking-wide"
+            style="border-color: var(--glass-border); color: var(--text-secondary);"
+            [style.grid-template-columns]="tableGridTemplate()"
+          >
+            @for (col of displayedColumns(); track col) {
+              @if (col === 'select') {
+                <mat-checkbox
+                  [checked]="isAllSelected()"
+                  [indeterminate]="isIndeterminate()"
+                  (change)="toggleSelectAll()"
+                  color="primary"
+                />
+              } @else {
+                <span class="truncate">{{ columnHeaderKey(col) | translate }}</span>
+              }
             }
-          </td>
-        </ng-container>
+          </div>
 
-        <ng-container matColumnDef="summary">
-          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_SUMMARY' | translate }}</th>
-          <td mat-cell *matCellDef="let row" class="!py-2 max-w-[260px]">
-            <span class="text-sm font-medium block truncate" style="color: var(--text-primary);">{{ primaryLabel(row) }}</span>
-            <span class="text-xs block truncate" style="color: var(--text-muted);">{{ pipelineLabel(row) }}</span>
-            @if (cameraLabel(row); as cam) {
-              <span class="text-[10px] block truncate">{{ cam }}</span>
-            }
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="confidence">
-          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_CONFIDENCE' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            @if (confidencePercent(row.confidence); as pct) {
-              <span class="text-xs font-mono" [style.color]="confidenceColor(row.confidence)">{{ pct | number: '1.0-0' }}%</span>
-            } @else {
-              <span class="text-xs text-muted">—</span>
-            }
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_STATUS' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'pending'">
-              {{ statusLabel(row.status) }}
-            </app-badge>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="pipeline">
-          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_PIPELINE' | translate }}</th>
-          <td mat-cell *matCellDef="let row" class="max-w-[180px]">
-            <span class="text-xs truncate block" style="color: var(--accent-cyan);">{{ pipelineLabel(row) }}</span>
-            @if (hasClip(row)) {
-              <mat-icon class="!text-sm" style="color: var(--accent-purple);" [matTooltip]="'EVENTS.HAS_CLIP' | translate">videocam</mat-icon>
-            }
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="created_at">
-          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_TIME' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <span class="text-xs block" style="color: var(--text-secondary);">{{ relativeTime(row.created_at) }}</span>
-            <span class="text-[10px] font-mono block" style="color: var(--text-muted);">{{ row.created_at | date: 'short' }}</span>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.COL_ACTIONS' | translate }}</th>
-          <td mat-cell *matCellDef="let row">
-            <div class="flex items-center gap-1">
-              <button mat-icon-button (click)="viewDetail(row)" [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate">
-                <mat-icon style="color: var(--accent-cyan);">open_in_new</mat-icon>
-              </button>
-              @if (row.status === 'pending') {
-                <button mat-icon-button class="hover:!bg-green-500/10" (click)="handleEvent(row.id, 'handled')">
-                  <mat-icon style="color: var(--accent-green);">check_circle</mat-icon>
-                </button>
-                <button mat-icon-button class="hover:!bg-red-500/10" (click)="handleEvent(row.id, 'dismissed')">
-                  <mat-icon style="color: var(--text-muted);">cancel</mat-icon>
-                </button>
+          <cdk-virtual-scroll-viewport
+            [itemSize]="tableRowSize"
+            minBufferPx="600"
+            maxBufferPx="1200"
+            class="block"
+            style="height: min(70vh, 720px);"
+          >
+            <div
+              *cdkVirtualFor="let row of events(); trackBy: trackEventById"
+              class="grid items-center gap-2 px-3 border-b hover:bg-white/[0.02]"
+              [style.height.px]="tableRowSize"
+              [style.grid-template-columns]="tableGridTemplate()"
+              [class.bg-cyan-500/5]="isRowSelected(row.id)"
+            >
+              @for (col of displayedColumns(); track col) {
+                @switch (col) {
+                  @case ('select') {
+                    <mat-checkbox
+                      [checked]="isRowSelected(row.id)"
+                      (change)="toggleSelectRow(row.id)"
+                      color="primary"
+                      [disabled]="bulkLoading()"
+                    />
+                  }
+                  @case ('snapshot') {
+                    @if (listImageUrl(row); as src) {
+                      <button type="button" class="block rounded-lg overflow-hidden border border-white/10" (click)="viewDetail(row)">
+                        <img [src]="src" alt="" class="w-14 h-14 object-cover" loading="lazy" decoding="async" width="56" height="56" />
+                      </button>
+                    } @else {
+                      <div class="icon-tile icon-tile--xl w-14 h-14 rounded-lg" style="background: var(--bg-input);">
+                        <mat-icon style="color: var(--text-muted);">hide_image</mat-icon>
+                      </div>
+                    }
+                  }
+                  @case ('summary') {
+                    <div class="min-w-0">
+                      <span class="text-sm font-medium block truncate" style="color: var(--text-primary);">{{ primaryLabel(row) }}</span>
+                      <span class="text-xs block truncate" style="color: var(--text-muted);">{{ pipelineLabel(row) }}</span>
+                      @if (cameraLabel(row); as cam) {
+                        <span class="text-[10px] block truncate">{{ cam }}</span>
+                      }
+                    </div>
+                  }
+                  @case ('confidence') {
+                    @if (confidencePercent(row.confidence); as pct) {
+                      <span class="text-xs font-mono" [style.color]="confidenceColor(row.confidence)">{{ pct | number: '1.0-0' }}%</span>
+                    } @else {
+                      <span class="text-xs text-muted">—</span>
+                    }
+                  }
+                  @case ('status') {
+                    <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'pending'">
+                      {{ statusLabel(row.status) }}
+                    </app-badge>
+                  }
+                  @case ('pipeline') {
+                    <div class="min-w-0 flex items-center gap-1">
+                      <span class="text-xs truncate block" style="color: var(--accent-cyan);">{{ pipelineLabel(row) }}</span>
+                      @if (hasClip(row)) {
+                        <mat-icon class="!text-sm shrink-0" style="color: var(--accent-purple);" [matTooltip]="'EVENTS.HAS_CLIP' | translate">videocam</mat-icon>
+                      }
+                    </div>
+                  }
+                  @case ('created_at') {
+                    <div class="min-w-0">
+                      <span class="text-xs block" style="color: var(--text-secondary);">{{ relativeTime(row.created_at) }}</span>
+                      <span class="text-[10px] font-mono block" style="color: var(--text-muted);">{{ row.created_at | date: 'short' }}</span>
+                    </div>
+                  }
+                  @case ('actions') {
+                    <div class="flex items-center gap-1">
+                      <button mat-icon-button (click)="viewDetail(row)" [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate">
+                        <mat-icon style="color: var(--accent-cyan);">open_in_new</mat-icon>
+                      </button>
+                      @if (row.status === 'pending') {
+                        <button mat-icon-button class="hover:!bg-green-500/10" (click)="handleEvent(row.id, 'handled')">
+                          <mat-icon style="color: var(--accent-green);">check_circle</mat-icon>
+                        </button>
+                        <button mat-icon-button class="hover:!bg-red-500/10" (click)="handleEvent(row.id, 'dismissed')">
+                          <mat-icon style="color: var(--text-muted);">cancel</mat-icon>
+                        </button>
+                      }
+                    </div>
+                  }
+                }
               }
             </div>
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
-        <tr
-          mat-row
-          *matRowDef="let row; columns: displayedColumns();"
-          class="hover:!bg-white/[0.02]"
-          [class.!bg-cyan-500/5]="isRowSelected(row.id)"
-        ></tr>
-      </table>
+          </cdk-virtual-scroll-viewport>
+        </div>
+      </div>
 
       <app-ivap-paginator
         variant="bar"

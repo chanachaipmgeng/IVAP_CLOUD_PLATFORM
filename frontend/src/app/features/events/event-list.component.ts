@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
-import { MatTableModule } from '@angular/material/table';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { PageEvent } from '@angular/material/paginator';
@@ -88,7 +88,7 @@ function pipelineSelectLabel(p: PipelineResponse): string {
   selector: 'app-event-list',
   standalone: true,
   imports: [
-    MatTableModule,
+    ScrollingModule,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -247,6 +247,46 @@ export class EventListComponent implements OnInit {
     if (!visible.length) return base;
     return base.filter((id) => visible.includes(id) || id === 'select' || id === 'actions');
   });
+
+  // ── Virtualized table mode (CDK virtual scroll) ──
+  /** Fixed row height (px) the viewport uses to compute the rendered window. */
+  readonly tableRowSize = 76;
+
+  private static readonly TABLE_COL_WIDTHS: Record<string, string> = {
+    select: '48px',
+    snapshot: '72px',
+    summary: 'minmax(200px, 1.6fr)',
+    confidence: '90px',
+    status: '116px',
+    pipeline: 'minmax(150px, 1fr)',
+    created_at: '140px',
+    actions: '120px',
+  };
+
+  private static readonly TABLE_COL_HEADER_KEYS: Record<string, string> = {
+    snapshot: 'EVENTS.COL_SNAPSHOT',
+    summary: 'EVENTS.COL_SUMMARY',
+    confidence: 'EVENTS.COL_CONFIDENCE',
+    status: 'EVENTS.COL_STATUS',
+    pipeline: 'EVENTS.COL_PIPELINE',
+    created_at: 'EVENTS.COL_TIME',
+    actions: 'EVENTS.COL_ACTIONS',
+  };
+
+  /** CSS `grid-template-columns` shared by header + every virtualized row so
+   *  columns stay aligned without a real <table>. Tracks the visible columns. */
+  tableGridTemplate = computed(() =>
+    this.displayedColumns()
+      .map((c) => EventListComponent.TABLE_COL_WIDTHS[c] ?? 'minmax(120px, 1fr)')
+      .join(' '),
+  );
+
+  /** i18n key for a column header (empty for the checkbox column). */
+  columnHeaderKey(col: string): string {
+    return EventListComponent.TABLE_COL_HEADER_KEYS[col] ?? '';
+  }
+
+  trackEventById = (_: number, row: EventResponse): string => row.id;
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((qm) => {
