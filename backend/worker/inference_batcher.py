@@ -1,4 +1,5 @@
 import asyncio
+import os
 import time
 import logging
 from typing import Any
@@ -10,8 +11,13 @@ from worker import metrics as worker_metrics
 
 logger = logging.getLogger(__name__)
 
-MAX_BATCH_SIZE = 8
-MAX_WAIT_SECONDS = 0.05
+# Tunable without a code change. MAX_WAIT_SECONDS is the *accumulation window*:
+# how long the loop lets near-simultaneous frames pile up before dispatching, to
+# keep GPU batches full. Lower = lower latency, slightly smaller batches.
+MAX_BATCH_SIZE = int(os.getenv("INFERENCE_MAX_BATCH_SIZE", "8"))
+MAX_WAIT_SECONDS = float(os.getenv("INFERENCE_BATCH_WAIT_SECONDS", "0.02"))
+# Granularity of the accumulation wait while frames are actively arriving.
+_ACCUMULATE_STEP = 0.005
 
 class InferenceBatcher:
     def __init__(self):
@@ -19,55 +25,85 @@ class InferenceBatcher:
         self._locks = {}
         self._task = None
         self._running = False
-        
+        # Event-driven wakeup: set on every enqueue so the loop never has to
+        # poll on a fixed interval when the worker is idle.
+        self._wakeup = asyncio.Event()
+
     def start(self):
         if not self._running:
             self._running = True
             self._task = asyncio.create_task(self._batching_loop())
-            
+
     def stop(self):
         self._running = False
         if self._task:
             self._task.cancel()
-            
+        self._wakeup.set()  # unblock the loop so it can observe _running=False
+
     async def enqueue_frame(self, model_code: str, frame: np.ndarray, model: Any, config: dict, task: dict, frame_count: int) -> list[dict[str, Any]]:
         if not self._running:
             self.start()
-            
+
         loop = asyncio.get_running_loop()
         future = loop.create_future()
-        
+
         if model_code not in self._queues:
             self._queues[model_code] = []
             self._locks[model_code] = asyncio.Lock()
-            
+
         async with self._locks[model_code]:
             self._queues[model_code].append((frame, future, model, config, task, frame_count))
-            
+
+        self._wakeup.set()
         return await future
-        
+
+    def _any_batch_full(self) -> bool:
+        return any(len(q) >= MAX_BATCH_SIZE for q in self._queues.values())
+
     async def _batching_loop(self):
         while self._running:
             try:
+                # Block (no busy polling) until a frame is enqueued. The timeout
+                # just lets the loop notice _running going False for shutdown.
+                try:
+                    await asyncio.wait_for(self._wakeup.wait(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    continue
+                self._wakeup.clear()
+                if not self._running:
+                    break
+
+                # Brief accumulation so frames from multiple pipelines that land
+                # close together still share a GPU batch — but bail out early the
+                # moment any queue can already fill a full batch (caps latency).
+                waited = 0.0
+                while waited < MAX_WAIT_SECONDS and self._running and not self._any_batch_full():
+                    await asyncio.sleep(_ACCUMULATE_STEP)
+                    waited += _ACCUMULATE_STEP
+
+                any_remaining = False
                 for model_code in list(self._queues.keys()):
                     async with self._locks[model_code]:
                         queue = self._queues[model_code]
                         if not queue:
                             continue
-                        
                         batch = queue[:MAX_BATCH_SIZE]
                         del self._queues[model_code][:MAX_BATCH_SIZE]
-                        
+                        if self._queues[model_code]:
+                            any_remaining = True
                     if batch:
                         asyncio.create_task(self._process_batch(model_code, batch))
-                        
-                await asyncio.sleep(MAX_WAIT_SECONDS)
+
+                # Leftovers beyond one batch — re-arm immediately, don't wait for
+                # the next enqueue.
+                if any_remaining:
+                    self._wakeup.set()
             except asyncio.CancelledError:
                 break
             except Exception:
                 logger.exception("Error in batching loop")
                 await asyncio.sleep(1)
-                
+
     async def _process_batch(self, model_code: str, batch: list):
         try:
             model = batch[0][2]

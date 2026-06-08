@@ -562,17 +562,23 @@ async def run_pipeline(
 
         if record_snapshot:
             snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
-            os.makedirs(snapshots_dir, exist_ok=True)
             snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
             snap_path = os.path.join(snapshots_dir, snap_filename)
-            cv2.imwrite(snap_path, annotated)
-            snapshot_url = f"/snapshots/{snap_filename}"
-            try:
-                from app.utils.snapshot_thumbnails import write_snapshot_thumbnail
 
-                write_snapshot_thumbnail(snap_path)
-            except Exception:
-                pass
+            def _persist_snapshot(path: str, img: np.ndarray) -> None:
+                # imencode + disk write + thumbnail are blocking I/O+CPU; keep them
+                # off the event loop so a detection doesn't stall other pipelines.
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                cv2.imwrite(path, img)
+                try:
+                    from app.utils.snapshot_thumbnails import write_snapshot_thumbnail
+
+                    write_snapshot_thumbnail(path)
+                except Exception:
+                    pass
+
+            await asyncio.to_thread(_persist_snapshot, snap_path, annotated)
+            snapshot_url = f"/snapshots/{snap_filename}"
 
         if record_clip:
             clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
