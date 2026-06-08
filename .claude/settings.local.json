@@ -54,7 +54,9 @@
       "Bash(DATABASE_URL=\"x\" SECRET_KEY=\"t\" python -c \"import worker.pipeline_runner, worker.main; print\\('imports OK'\\)\")",
       "Bash(python -m ruff check worker/pipeline_runner.py worker/main.py worker/config.py)",
       "Bash(DATABASE_URL=postgresql+asyncpg://u:p@db:5432/x SECRET_KEY=t python -c ' *)",
-      "Bash(python -m ruff check worker/inference_batcher.py)"
+      "Bash(python -m ruff check worker/inference_batcher.py)",
+      "Bash(python -c \"import json;p=json.load\\(open\\('package.json',encoding='utf-8'\\)\\);print\\(p['scripts']\\)\")",
+      "mcp__Claude_Preview__preview_start"
     ]
   }
 }
