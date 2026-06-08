@@ -8,6 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { UserResponse } from '../../core/models';
 import { AuthFieldComponent } from '../auth/auth-field.component';
 import { PasswordStrengthMeterComponent } from '../../shared/components/password-strength-meter/password-strength-meter.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { UnsavedChangesGuard, CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 
 @Component({
@@ -19,7 +20,8 @@ import { UnsavedChangesGuard, CanComponentDeactivate } from '../../core/guards/u
     MatButtonModule,
     MatIconModule,
     AuthFieldComponent,
-    PasswordStrengthMeterComponent
+    PasswordStrengthMeterComponent,
+    SkeletonLoaderComponent
   ],
   templateUrl: './profile.component.html',
 })
@@ -41,7 +43,7 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
   ngOnInit(): void {
     this.authService.getMe().subscribe({
       next: (user) => this.currentUser.set(user),
-      error: (err) => console.error('Failed to load profile', err)
+      error: () => this.toastr.error(this.translate.instant('PROFILE.LOAD_FAIL'))
     });
   }
 
@@ -58,7 +60,7 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
     const { oldPassword, newPassword, confirmPassword } = this.passwordForm.getRawValue();
 
     if (newPassword !== confirmPassword) {
-      this.toastr.error('Passwords do not match', 'Error');
+      this.toastr.error(this.translate.instant('PROFILE.PASSWORD_MISMATCH'), this.translate.instant('COMMON.ERROR'));
       return;
     }
 
@@ -66,13 +68,13 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
     this.authService.changePassword({ old_password: oldPassword, new_password: newPassword }).subscribe({
       next: () => {
         this.loading.set(false);
-        this.toastr.success('Password changed successfully');
+        this.toastr.success(this.translate.instant('PROFILE.PASSWORD_CHANGED'));
         this.passwordForm.reset();
       },
       error: (err) => {
         this.loading.set(false);
-        const msg = err.error?.detail || err.error?.message || 'Failed to change password';
-        this.toastr.error(msg, 'Error');
+        const msg = err.error?.detail || err.error?.message || this.translate.instant('PROFILE.PASSWORD_CHANGE_FAIL');
+        this.toastr.error(msg, this.translate.instant('COMMON.ERROR'));
       }
     });
   }

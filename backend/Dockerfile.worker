@@ -30,10 +30,11 @@ COPY requirements.txt .
 RUN sed '/^torch==/d;/^torchvision==/d;/^ultralytics==/d' requirements.txt > /tmp/requirements.worker.txt && \
     pip install --no-cache-dir --break-system-packages -r /tmp/requirements.worker.txt
 
-# ── PyTorch nightly CUDA 12.8 (torch + torchvision + torchaudio) ──
-RUN pip install --no-cache-dir --break-system-packages --pre \
+# ── PyTorch stable CUDA 12.4 (torch + torchvision + torchaudio) ──
+# (Runs perfectly on CUDA 12.8 base image as PyTorch bundles its own CUDA 12.4 runtime)
+RUN pip install --no-cache-dir --break-system-packages \
     torch torchvision torchaudio \
-    --index-url https://download.pytorch.org/whl/nightly/cu128
+    --index-url https://download.pytorch.org/whl/cu124
 
 # ── Worker ML deps (ultralytics, insightface, onnxruntime-gpu, opencv …) ──
 COPY requirements.worker.gpu.txt .

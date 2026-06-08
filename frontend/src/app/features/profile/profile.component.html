@@ -1,8 +1,8 @@
 <div class="flex flex-col h-full">
   <div class="page-header shrink-0">
     <div class="page-header-title">
-      <h1 class="page-title">My Profile</h1>
-      <p class="page-subtitle">Manage your account settings and change password</p>
+      <h1 class="page-title">{{ 'PROFILE.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'PROFILE.SUBTITLE' | translate }}</p>
     </div>
   </div>
 
@@ -10,26 +10,26 @@
     <div class="max-w-2xl mx-auto space-y-6">
       <!-- Profile Info Card -->
       <div class="card p-6 rounded-xl ivap-panel">
-        <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">User Information</h2>
+        <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.USER_INFO' | translate }}</h2>
         
         @if (currentUser()) {
           <div class="space-y-4">
             <div>
-              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Full Name</label>
+              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.FULL_NAME' | translate }}</label>
               <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
                 {{ currentUser()?.full_name }}
               </div>
             </div>
             
             <div>
-              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email</label>
+              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</label>
               <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
                 {{ currentUser()?.email }}
               </div>
             </div>
 
             <div>
-              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Role</label>
+              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.ROLE' | translate }}</label>
               <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
                 <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-purple); color: white;">
                   {{ currentUser()?.role }}
@@ -38,21 +38,32 @@
             </div>
           </div>
         } @else {
-          <div class="flex justify-center p-6">
-            <span class="spinner"></span>
+          <div class="space-y-4">
+            <div>
+              <app-skeleton-loader type="text" width="100px" height="14px" class="mb-2 block" />
+              <app-skeleton-loader type="text" width="100%" height="48px" />
+            </div>
+            <div>
+              <app-skeleton-loader type="text" width="100px" height="14px" class="mb-2 block" />
+              <app-skeleton-loader type="text" width="100%" height="48px" />
+            </div>
+            <div>
+              <app-skeleton-loader type="text" width="100px" height="14px" class="mb-2 block" />
+              <app-skeleton-loader type="text" width="100%" height="48px" />
+            </div>
           </div>
         }
       </div>
 
       <!-- Change Password Card -->
       <div class="card p-6 rounded-xl ivap-panel">
-        <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">Change Password</h2>
+        <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.CHANGE_PASSWORD' | translate }}</h2>
         
         <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" class="space-y-4">
           <app-auth-field
             name="oldPassword"
             inputId="profile-old-pwd"
-            label="Current Password"
+            [label]="'PROFILE.CURRENT_PASSWORD' | translate"
             type="password"
             prefixIcon="lock_outline"
             [errors]="{ required: 'COMMON.ERROR' | translate }"
@@ -61,7 +72,7 @@
           <app-auth-field
             name="newPassword"
             inputId="profile-new-pwd"
-            label="New Password"
+            [label]="'PROFILE.NEW_PASSWORD' | translate"
             type="password"
             prefixIcon="vpn_key"
             [errors]="{ required: 'COMMON.ERROR' | translate, minlength: 'AUTH.PASSWORD_MIN' | translate }"
@@ -72,7 +83,7 @@
           <app-auth-field
             name="confirmPassword"
             inputId="profile-confirm-pwd"
-            label="Confirm New Password"
+            [label]="'PROFILE.CONFIRM_PASSWORD' | translate"
             type="password"
             prefixIcon="vpn_key"
             [errors]="{ required: 'COMMON.ERROR' | translate }"
@@ -88,10 +99,10 @@
               @if (loading()) {
                 <span class="inline-flex items-center gap-2">
                   <span class="spinner" aria-hidden="true"></span>
-                  Saving...
+                  {{ 'PROFILE.SAVING' | translate }}
                 </span>
               } @else {
-                Update Password
+                {{ 'PROFILE.UPDATE_PASSWORD' | translate }}
               }
             </button>
           </div>

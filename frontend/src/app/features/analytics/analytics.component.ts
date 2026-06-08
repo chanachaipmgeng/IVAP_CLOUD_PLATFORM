@@ -301,7 +301,7 @@ export class AnalyticsComponent implements OnInit {
           err.error?.detail || this.translate.instant('ANALYTICS_PAGE.LOAD_ERR'),
           this.translate.instant('COMMON.ERROR'),
         );
-        console.error(err);
+        // console.error(err); // Removed to prevent console leak in production
       }
     });
   }
@@ -313,12 +313,12 @@ export class AnalyticsComponent implements OnInit {
     const { echarts } = await import('../../core/echarts/register-echarts');
 
     const dataRows = [
-      ['Total Events', sum.total_events.toString()],
-      ['Pending Alarms', sum.pending_events.toString()],
-      ['Active Cameras', sum.active_cameras.toString()],
-      ['Running Pipelines', sum.running_pipelines.toString()],
+      [this.translate.instant('ANALYTICS_EXPORT.TOTAL_EVENTS'), sum.total_events.toString()],
+      [this.translate.instant('ANALYTICS_EXPORT.PENDING_ALARMS'), sum.pending_events.toString()],
+      [this.translate.instant('ANALYTICS_EXPORT.ACTIVE_CAMERAS'), sum.active_cameras.toString()],
+      [this.translate.instant('ANALYTICS_EXPORT.RUNNING_PIPELINES'), sum.running_pipelines.toString()],
       ['', ''],
-      ['Event Type', 'Count']
+      [this.translate.instant('ANALYTICS_EXPORT.EVENT_TYPE'), this.translate.instant('ANALYTICS_EXPORT.COUNT')]
     ];
 
     this.typeData().forEach(d => {
@@ -326,7 +326,7 @@ export class AnalyticsComponent implements OnInit {
     });
 
     dataRows.push(['', '']);
-    dataRows.push(['Status', 'Count']);
+    dataRows.push([this.translate.instant('ANALYTICS_EXPORT.STATUS'), this.translate.instant('ANALYTICS_EXPORT.COUNT')]);
     this.statusData().forEach(d => {
       dataRows.push([d.status, d.count.toString()]);
     });
@@ -341,7 +341,7 @@ export class AnalyticsComponent implements OnInit {
     ].filter((x): x is { label: string; dataUrl: string } => x != null);
 
     this.exportService.exportAnalyticsReportPdf({
-      columns: ['Metric', 'Value'],
+      columns: [this.translate.instant('ANALYTICS_EXPORT.METRIC'), this.translate.instant('ANALYTICS_EXPORT.VALUE')],
       rows: dataRows,
       filename: 'analytics_report',
       title: reportTitle,
@@ -399,24 +399,24 @@ export class AnalyticsComponent implements OnInit {
     const camId = this.filterForm.get('cameraId')?.value;
     const pipeId = this.filterForm.get('pipelineId')?.value;
     const camRow = camId ? this.cameras().find((c) => c.id === camId) : undefined;
-    const camName = camRow?.name ?? (camId || 'All cameras');
+    const camName = camRow?.name ?? (camId || this.translate.instant('ANALYTICS_EXPORT.ALL_CAMERAS'));
     const pipeLabel = (() => {
-      if (!pipeId) return 'All pipelines';
+      if (!pipeId) return this.translate.instant('ANALYTICS_EXPORT.ALL_PIPELINES');
       const p = this.pipelines().find((x) => x.id === pipeId);
       return p ? `${p.camera_name ?? ''} → ${p.model_name ?? ''}`.trim() : pipeId;
     })();
 
     const summaryRows = [
-      { metric: 'Total events', value: sum.total_events },
-      { metric: 'Pending alarms', value: sum.pending_events },
-      { metric: 'Active cameras', value: sum.active_cameras },
-      { metric: 'Running pipelines', value: sum.running_pipelines },
+      { metric: this.translate.instant('ANALYTICS_EXPORT.TOTAL_EVENTS'), value: sum.total_events },
+      { metric: this.translate.instant('ANALYTICS_EXPORT.PENDING_ALARMS'), value: sum.pending_events },
+      { metric: this.translate.instant('ANALYTICS_EXPORT.ACTIVE_CAMERAS'), value: sum.active_cameras },
+      { metric: this.translate.instant('ANALYTICS_EXPORT.RUNNING_PIPELINES'), value: sum.running_pipelines },
     ];
     const metaRows = [
-      { key: 'Period', value: this._exportFilterPeriodLine() },
-      { key: 'Camera', value: camName },
-      { key: 'Pipeline', value: pipeLabel },
-      { key: 'Exported at', value: new Date().toISOString() },
+      { key: this.translate.instant('ANALYTICS_EXPORT.PERIOD'), value: this._exportFilterPeriodLine() },
+      { key: this.translate.instant('ANALYTICS_EXPORT.CAMERA'), value: camName },
+      { key: this.translate.instant('ANALYTICS_EXPORT.PIPELINE'), value: pipeLabel },
+      { key: this.translate.instant('ANALYTICS_EXPORT.EXPORTED_AT'), value: new Date().toISOString() },
     ];
     const byDay = this.dailyData().map((d) => ({ date: d.date, count: d.count }));
     const byType = this.typeData().map((d) => ({ event_type: d.event_type, count: d.count }));
@@ -474,8 +474,8 @@ export class AnalyticsComponent implements OnInit {
     const camId = vals.cameraId;
     const pipeId = vals.pipelineId;
     const camPick = camId ? this.cameras().find((c) => c.id === camId) : undefined;
-    const cam = camPick?.name ?? (camId || 'All cameras');
-    let pipe = 'All pipelines';
+    const cam = camPick?.name ?? (camId || this.translate.instant('ANALYTICS_EXPORT.ALL_CAMERAS'));
+    let pipe = this.translate.instant('ANALYTICS_EXPORT.ALL_PIPELINES');
     if (pipeId) {
       const p = this.pipelines().find((x) => x.id === pipeId);
       pipe = p ? `${p.camera_name ?? ''} → ${p.model_name ?? ''}`.trim() : pipeId;
