@@ -170,9 +170,23 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization", "X-Request-ID", "Accept"],
+        expose_headers=[
+            "X-Request-ID",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+            "Retry-After",
+        ],
     )
 
     register_exception_handlers(app)
+
+    # Distributed tracing — no-op unless OTEL_ENABLED (see app/core/tracing.py).
+    from app.core.tracing import setup_tracing
+    from app.db.session import engine as db_engine
+
+    setup_tracing(app, engine=db_engine)
+
     app.include_router(api_router)
 
     from app.utils.runtime_paths import media_directories

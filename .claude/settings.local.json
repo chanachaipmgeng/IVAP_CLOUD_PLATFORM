@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd backend *)",
+      "Bash(grep -E \"^  [a-z].*:$\" docker-compose.yml)",
+      "Bash(python -c \"import inspect,slowapi; print\\(slowapi.__version__\\); print\\([p for p in inspect.signature\\(slowapi.Limiter.__init__\\).parameters]\\)\")",
+      "Bash(python -c \"import inspect; from slowapi import Limiter; print\\(list\\(inspect.signature\\(Limiter.__init__\\).parameters\\)\\)\")",
+      "Bash(RATELIMIT_STORAGE_URI=\"memory://\" DATABASE_URL=\"sqlite+aiosqlite:///:memory:\" SECRET_KEY=\"test\" python -c \"from app.core.limiter import limiter, rate_limit_key; print\\('import OK'\\); print\\('storage:', type\\(limiter._storage\\).__name__\\)\")",
+      "Bash(python -m pytest tests/ -q)",
+      "Bash(python -m ruff check app/core/limiter.py app/core/config.py app/main.py)",
+      "Bash(DATABASE_URL=sqlite+aiosqlite:///:memory: SECRET_KEY=t RATELIMIT_STORAGE_URI=memory:// python -c ' *)",
+      "Bash(DATABASE_URL=sqlite+aiosqlite:///:memory: SECRET_KEY=t RATELIMIT_STORAGE_URI=memory:// OTEL_ENABLED=true python -c ' *)",
+      "Bash(python -m ruff check app/core/tracing.py app/middlewares/structured_logging.py app/main.py)",
+      "Bash(python -c \"import yaml,sys; yaml.safe_load\\(open\\('.github/workflows/ci.yml'\\)\\); print\\('CI YAML valid'\\)\")",
+      "Bash(python -c \"import yaml; yaml.safe_load\\(open\\('.github/workflows/ci.yml',encoding='utf-8'\\)\\); print\\('CI YAML valid'\\)\")",
+      "Bash(python -c \"import json; p=json.load\\(open\\('frontend/package.json',encoding='utf-8'\\)\\); print\\('scripts:',p.get\\('scripts'\\)\\); print\\('has @angular/build:', '@angular/build' in \\(list\\(p.get\\('devDependencies',{}\\)\\)+list\\(p.get\\('dependencies',{}\\)\\)\\)\\);\")",
+      "Bash(python -c \"import json; p=json.load\\(open\\('frontend/package.json',encoding='utf-8'\\)\\); deps={**p.get\\('dependencies',{}\\),**p.get\\('devDependencies',{}\\)}; print\\('angular core:',deps.get\\('@angular/core'\\)\\); print\\('karma:',[k for k in deps if 'karma' in k or 'jasmine' in k or 'playwright' in k]\\)\")",
+      "Bash(python -c ' *)",
+      "Bash(python -c \"import json;d={**json.load\\(open\\('package.json',encoding='utf-8'\\)\\).get\\('devDependencies',{}\\),**json.load\\(open\\('package.json',encoding='utf-8'\\)\\).get\\('dependencies',{}\\)};print\\([k for k in d if any\\(t in k for t in \\('vitest','jasmine','karma','jsdom','test'\\)\\)]\\)\")",
+      "Bash(python -c \"import json;d={**json.load\\(open\\('package.json',encoding='utf-8'\\)\\).get\\('devDependencies',{}\\),**json.load\\(open\\('package.json',encoding='utf-8'\\)\\).get\\('dependencies',{}\\)};print\\('@angular/build:',d.get\\('@angular/build'\\)\\);print\\('@angular/cli:',d.get\\('@angular/cli'\\)\\)\")",
+      "Bash(python -c \"import json;s=json.load\\(open\\('node_modules/@angular/build/src/builders/unit-test/schema.json',encoding='utf-8'\\)\\);print\\('required:',s.get\\('required'\\)\\);print\\('props:',list\\(s.get\\('properties',{}\\).keys\\(\\)\\)\\)\")",
+      "Bash(python -c \"import json;s=json.load\\(open\\('node_modules/@angular/build/src/builders/unit-test/schema.json',encoding='utf-8'\\)\\);r=s['properties'].get\\('runner',{}\\);print\\(r\\)\")",
+      "Bash(npm install *)",
+      "Bash(grep -iE \"peer|vitest|Could not resolve|While resolving|Found:|conflicting\" \"C:\\\\Users\\\\Ooh-Ao\\\\AppData\\\\Local\\\\npm-cache\\\\_logs\\\\2026-06-08T15_46_52_477Z-eresolve-report.txt\" 2>/dev/null | head -25)",
+      "Bash(npx ng *)",
+      "PowerShell(Get-Process node -ErrorAction SilentlyContinue | Select-Object Id,CPU,StartTime,@{n='RSS_MB';e={[math]::Round\\($_.WorkingSet64/1MB\\)}} | Format-Table -AutoSize)",
+      "Bash(python -c \"import json;s=json.load\\(open\\('node_modules/@angular/build/src/builders/unit-test/schema.json',encoding='utf-8'\\)\\);print\\('runnerConfig:',s['properties'].get\\('runnerConfig'\\)\\)\")",
+      "Bash(node_modules/.bin/vitest --version)",
+      "Bash(npx vitest *)",
+      "Bash(echo \"[exit:$?]\")",
+      "Bash(python -c \"import json;d={**json.load\\(open\\('package.json',encoding='utf-8'\\)\\).get\\('devDependencies',{}\\)};print\\('vitest:',d.get\\('vitest'\\),'jsdom:',d.get\\('jsdom'\\)\\)\")"
+    ]
+  }
+}

@@ -57,6 +57,7 @@ jobs:
         env:
           DATABASE_URL: postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379/0
+          RATELIMIT_STORAGE_URI: redis://localhost:6379/0
           SECRET_KEY: test-secret-key
           APP_NAME: AI Vision Test
           SNAPSHOTS_DIR: /tmp/ai_vision_test/snapshots
@@ -67,7 +68,20 @@ jobs:
           MODEL_ARTIFACTS_DIR: /tmp/ai_vision_test/model_artifacts
           MODELS_DIR: /tmp/ai_vision_test/models_store
           DATASETS_DIR: /tmp/ai_vision_test/datasets
-        run: pytest tests/ -v --tb=short
+        run: |
+          pip install pytest-cov
+          pytest tests/ --tb=short \
+            --cov=app --cov-report=xml --cov-report=term-missing
+          # NOTE: no hard --cov-fail-under yet. Establish a baseline from the
+          # report, then ratchet a threshold up here to lock in coverage.
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+          if-no-files-found: ignore
 
   # ── Frontend Lint & Build ──
   frontend:
@@ -88,11 +102,56 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Non-blocking for now (shows as a yellow ⚠ in the checks UI instead of
+      # being silently swallowed by `|| true`). Flip to a hard failure once the
+      # existing lint debt is burned down.
       - name: Lint
-        run: npx ng lint --force || true
+        run: npx ng lint
+        continue-on-error: true
+
+      - name: Unit tests
+        run: npx ng test --watch=false
 
       - name: Build production
         run: npx ng build --configuration production
+
+  # ── Security scanning (dependencies, secrets, filesystem) ──
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit Python dependencies (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt --strict || true
+        # `|| true`: advisory DB is updated continuously; surface findings in the
+        # log without blocking merges on a brand-new upstream CVE. Triage via the
+        # job log. Drop `|| true` to enforce a clean dependency tree.
+
+      - name: Audit npm dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=high || true
+
+      - name: Scan for committed secrets (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Filesystem vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"   # report-only; set to "1" to fail on findings
 
   # ── Docker Build Verification ──
   docker:

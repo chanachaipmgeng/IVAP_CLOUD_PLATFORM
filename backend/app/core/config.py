@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,8 +8,21 @@ class Settings(BaseSettings):
     APP_NAME: str = "AI Camera Vision Platform"
     DEBUG: bool = False
 
+    # Deployment environment. Strict secret/config checks below are enforced
+    # only when this is "production", so dev and tests keep their convenient
+    # defaults. Set ENVIRONMENT=production in real deployments.
+    ENVIRONMENT: str = "development"
+
     DATABASE_URL: str
     REDIS_URL: str = "redis://localhost:6379/0"
+
+    # ── Rate limiting ──
+    # Shared storage so per-IP/per-user limits hold across multiple API replicas.
+    # Empty → fall back to REDIS_URL. Set to "memory://" to force in-memory
+    # (single-process only, e.g. unit tests).
+    RATELIMIT_STORAGE_URI: str = ""
+    # If the limiter backend (Redis) is unreachable, fail open instead of 500.
+    RATELIMIT_IN_MEMORY_FALLBACK: bool = True
     """Max seconds API waits for worker playground result (shared Redis + playground volume)."""
     PLAYGROUND_JOB_TIMEOUT_SEC: float = 120.0
 
@@ -49,6 +63,38 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
     )
+
+    @model_validator(mode="after")
+    def _enforce_production_hardening(self) -> "Settings":
+        """Fail fast on insecure config when ENVIRONMENT=production.
+
+        Catches the classic deploy footgun — shipping with the placeholder
+        SECRET_KEY, DEBUG left on, or localhost CORS — at startup instead of
+        leaving it to be discovered as a security incident. No-op for dev/test.
+        """
+        if self.ENVIRONMENT.strip().lower() != "production":
+            return self
+
+        problems: list[str] = []
+
+        weak_secrets = {
+            "", "change-me", "changeme", "secret", "test",
+            "test-secret-key", "generate-a-strong-random-key",
+        }
+        if self.SECRET_KEY.strip().lower() in weak_secrets or len(self.SECRET_KEY) < 32:
+            problems.append(
+                "SECRET_KEY must be a strong, non-default value (>= 32 chars) in production"
+            )
+        if self.DEBUG:
+            problems.append("DEBUG must be false in production")
+        if any("localhost" in o or "127.0.0.1" in o for o in self.CORS_ORIGINS):
+            problems.append("CORS_ORIGINS must not include localhost in production")
+
+        if problems:
+            raise ValueError(
+                "Insecure production configuration:\n  - " + "\n  - ".join(problems)
+            )
+        return self
 
 
 @lru_cache
