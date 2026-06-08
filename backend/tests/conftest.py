@@ -32,6 +32,8 @@ os.environ.setdefault("MODEL_ARTIFACTS_DIR", str(_pytest_media_root / "model_art
 os.environ.setdefault("MODELS_DIR", str(_pytest_media_root / "models_store"))
 os.environ.setdefault("DATASETS_DIR", str(_pytest_media_root / "datasets"))
 os.environ.setdefault("COMPANY_LOGO_DIR", str(_pytest_media_root / "company_logos"))
+# Keep the rate limiter in-process during tests (no live Redis to share counters).
+os.environ.setdefault("RATELIMIT_STORAGE_URI", "memory://")
 
 import pytest
 import pytest_asyncio
