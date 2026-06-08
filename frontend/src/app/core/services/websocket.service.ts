@@ -4,6 +4,7 @@ import { filter, retry, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { TokenService } from './token.service';
 import { BboxOverlayFrame } from '../models/bbox-overlay.model';
+import { wsBackoffDelayMs } from '../utils/ws-backoff';
 
 /** Multiplexed pipeline WebSocket: binary JPEG + optional JSON detection metadata. */
 export type PipelineStreamMessage =
@@ -70,9 +71,8 @@ export class WebSocketService {
         delay: (error: any, retryCount: number) => {
           const cap = environment.wsMaxRetries ?? 10;
           console.warn(`WebSocket retry ${retryCount}/${cap} after error:`, error?.message ?? error);
-          // Exponential backoff: 1s, 2s, 4s, 8s, 16s, max 30s
-          const delayMs = Math.min(Math.pow(2, retryCount - 1) * 1000, 30000);
-          return timer(delayMs);
+          // Exponential backoff with jitter (avoids reconnect stampede on restart).
+          return timer(wsBackoffDelayMs(retryCount));
         },
       })
     );
@@ -144,8 +144,8 @@ export class WebSocketService {
         delay: (error: unknown, retryCount: number) => {
           const cap = environment.wsMaxRetries ?? 10;
           console.warn(`WebSocket retry ${retryCount}/${cap} after error:`, (error as Error)?.message ?? error);
-          const delayMs = Math.min(Math.pow(2, retryCount - 1) * 1000, 30000);
-          return timer(delayMs);
+          // Exponential backoff with jitter (avoids reconnect stampede on restart).
+          return timer(wsBackoffDelayMs(retryCount));
         },
       }),
     );
