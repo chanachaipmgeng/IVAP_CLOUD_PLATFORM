@@ -76,11 +76,13 @@ async def get_summary_payload(
     pipeline_id: UUID | None,
     camera_id: UUID | None,
 ) -> dict[str, int]:
-    event_q = select(func.count()).select_from(Event)
+    # Total and pending share the same filtered Event scan — fold them into one
+    # query via a conditional aggregate instead of scanning events twice.
+    event_q = select(
+        func.count().label("total"),
+        func.count().filter(Event.status == "pending").label("pending"),
+    ).select_from(Event)
     event_q = apply_event_filters(event_q, cid, start_date, end_date, pipeline_id, camera_id)
-
-    pending_q = select(func.count()).select_from(Event).where(Event.status == "pending")
-    pending_q = apply_event_filters(pending_q, cid, start_date, end_date, pipeline_id, camera_id)
 
     camera_q = select(func.count()).select_from(Camera).where(Camera.is_active == True)  # noqa: E712
     pipeline_q = select(func.count()).select_from(Pipeline).where(Pipeline.status == "running")
@@ -89,8 +91,9 @@ async def get_summary_payload(
         camera_q = camera_q.where(Camera.company_id == cid)
         pipeline_q = pipeline_q.filter(Pipeline.camera.has(Camera.company_id == cid))
 
-    total_events = (await db.execute(event_q)).scalar_one()
-    pending_events = (await db.execute(pending_q)).scalar_one()
+    event_counts = (await db.execute(event_q)).one()
+    total_events = event_counts.total
+    pending_events = event_counts.pending
     active_cameras = (await db.execute(camera_q)).scalar_one()
     running_pipelines = (await db.execute(pipeline_q)).scalar_one()
 
