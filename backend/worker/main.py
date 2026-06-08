@@ -329,6 +329,22 @@ async def shutdown(redis_client: aioredis.Redis) -> None:
 async def main() -> None:
     settings = get_worker_settings()
 
+    # Enlarge the asyncio default thread pool when configured — frame capture,
+    # JPEG encode and blocking inference all run via asyncio.to_thread, so the
+    # default min(32, cpu+4) can throttle high camera counts.
+    if settings.WORKER_THREAD_POOL_SIZE > 0:
+        from concurrent.futures import ThreadPoolExecutor
+
+        asyncio.get_running_loop().set_default_executor(
+            ThreadPoolExecutor(
+                max_workers=settings.WORKER_THREAD_POOL_SIZE,
+                thread_name_prefix="ivap-worker",
+            )
+        )
+        logger.info(
+            "Default thread pool sized to %d workers", settings.WORKER_THREAD_POOL_SIZE
+        )
+
     if settings.ENABLE_METRICS_EXPORTER:
         worker_metrics.start_metrics_server(settings.METRICS_PORT)
 
