@@ -797,11 +797,22 @@ async def run_pipeline(
                     dets_draw = apply_annotation_overrides(
                         detection_state["last"], ai_config,
                     )
-                    annotated = draw_bounding_boxes(frame, dets_draw)
-                    stream_frame = frame.copy() if overlay_mode else annotated
+                    # draw_bounding_boxes is heavy (PIL text + full-frame color
+                    # convert). In overlay mode the stream uses a clean frame and
+                    # the annotated copy only feeds the lower-fps clip buffer, so
+                    # skip the draw on frames that record no clip this tick.
+                    do_clip_push = clip_fps_limiter.should_process()
+                    if overlay_mode:
+                        stream_frame = frame.copy()
+                        annotated = (
+                            draw_bounding_boxes(frame, dets_draw) if do_clip_push else None
+                        )
+                    else:
+                        annotated = draw_bounding_boxes(frame, dets_draw)
+                        stream_frame = annotated
                     frame_bytes = frame_to_bytes(stream_frame, quality=stream_jpeg_q)
 
-                    if clip_fps_limiter.should_process():
+                    if do_clip_push and annotated is not None:
                         clip_buffer.push(annotated.copy())
 
                     await redis_client.publish(stream_channel, frame_bytes)
@@ -927,11 +938,22 @@ async def run_pipeline(
                     dets_draw = apply_annotation_overrides(
                         detection_state["last"], ai_config,
                     )
-                    annotated = draw_bounding_boxes(frame, dets_draw)
-                    stream_frame = frame.copy() if overlay_mode else annotated
+                    # draw_bounding_boxes is heavy (PIL text + full-frame color
+                    # convert). In overlay mode the stream uses a clean frame and
+                    # the annotated copy only feeds the lower-fps clip buffer, so
+                    # skip the draw on frames that record no clip this tick.
+                    do_clip_push = clip_fps_limiter.should_process()
+                    if overlay_mode:
+                        stream_frame = frame.copy()
+                        annotated = (
+                            draw_bounding_boxes(frame, dets_draw) if do_clip_push else None
+                        )
+                    else:
+                        annotated = draw_bounding_boxes(frame, dets_draw)
+                        stream_frame = annotated
                     frame_bytes = frame_to_bytes(stream_frame, quality=stream_jpeg_q)
 
-                    if clip_fps_limiter.should_process():
+                    if do_clip_push and annotated is not None:
                         clip_buffer.push(annotated.copy())
 
                     await redis_client.publish(stream_channel, frame_bytes)
