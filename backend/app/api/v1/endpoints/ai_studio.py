@@ -102,6 +102,7 @@ async def playground_model_preview(
 @limiter.limit("30/minute")
 async def playground_image(
     request: Request,
+    response: Response,
     current_user: CurrentUser,
     db: DBSession,
     redis: RedisClient,
@@ -132,6 +133,7 @@ async def playground_image(
 @limiter.limit("10/minute")
 async def playground_video(
     request: Request,
+    response: Response,
     current_user: CurrentUser,
     db: DBSession,
     redis: RedisClient,
@@ -210,6 +212,7 @@ async def upload_dataset_images(
 @limiter.limit("5/minute")
 async def upload_dataset_yolo_zip(
     request: Request,
+    response: Response,
     dataset_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("ai_studio:write")),

@@ -1,5 +1,5 @@
 import { DatePipe, DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal, viewChild, isDevMode } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -176,7 +176,7 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
   }
 
   onWebrtcError(err: string): void {
-    console.error('WebRTC failed, falling back to WebSocket:', err);
+    if (isDevMode()) console.error('WebRTC failed, falling back to WebSocket:', err);
     if (this.streamMode() === 'webrtc') {
       this.streamMode.set('websocket');
       this.toastr.warning(this.translate.instant('LIVE_VIEW.WEBRTC_FALLBACK'), 'Live Stream');

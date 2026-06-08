@@ -98,8 +98,55 @@
 
 .landing-header__login {
   font-size: 0.75rem !important;
+  white-space: nowrap;
 }
 
 .landing-header__cta {
   font-size: 0.75rem !important;
+  white-space: nowrap;
+}
+
+// Hamburger — mobile only (inline nav takes over at ≥768px).
+.landing-header__menu-btn {
+  @media (min-width: 768px) {
+    display: none;
+  }
+}
+
+// Dropdown nav revealed by the hamburger; hidden once the inline nav appears.
+.landing-header__mobile-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  background: color-mix(in srgb, var(--glass-chrome-bg) 96%, var(--glass-bg-strong));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+
+  @media (min-width: 768px) {
+    display: none;
+  }
+}
+
+.landing-header__mobile-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+
+  &:hover {
+    color: var(--accent-cyan);
+    background: rgba(6, 182, 212, 0.08);
+  }
 }

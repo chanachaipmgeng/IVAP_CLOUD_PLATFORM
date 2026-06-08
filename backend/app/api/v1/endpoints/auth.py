@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_role
@@ -24,13 +24,13 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/login", response_model=Token)
 @limiter.limit("5/minute")
-async def login(request: Request, data: UserLogin, db: DBSession):
+async def login(request: Request, response: Response, data: UserLogin, db: DBSession):
     return await user_service.authenticate_user(db, data.email, data.password)
 
 
 @router.post("/refresh", response_model=Token)
 @limiter.limit("30/minute")
-async def refresh_token(request: Request, data: RefreshTokenRequest, db: DBSession):
+async def refresh_token(request: Request, response: Response, data: RefreshTokenRequest, db: DBSession):
     """Issue a new access token (and rotated refresh token) from a valid refresh JWT."""
     return await user_service.refresh_access_token(db, data.refresh_token)
 
@@ -52,6 +52,7 @@ async def get_session_policy(db: DBSession, current_user: CurrentUser):
 @limiter.limit("10/minute")
 async def register(
     request: Request,
+    response: Response,
     data: UserCreate,
     db: DBSession,
     current_user: User = Depends(require_role("superadmin")),
@@ -67,6 +68,7 @@ async def register(
 @limiter.limit("5/minute")
 async def request_platform_access(
     request: Request,
+    response: Response,
     data: AccessRequestBody,
     db: DBSession,
 ):
@@ -83,6 +85,7 @@ async def request_platform_access(
 @limiter.limit("5/minute")
 async def forgot_password(
     request: Request,
+    response: Response,
     data: ForgotPasswordBody,
     db: DBSession,
 ):
@@ -95,6 +98,7 @@ async def forgot_password(
 @limiter.limit("30/minute")
 async def sso_discover(
     request: Request,
+    response: Response,
     db: DBSession,
     email: str = Query(min_length=3, max_length=255),
 ):
@@ -112,6 +116,7 @@ async def sso_discover(
 @limiter.limit("20/minute")
 async def sso_start(
     request: Request,
+    response: Response,
     provider_id: UUID,
     db: DBSession,
     redis: RedisClient,
@@ -130,6 +135,7 @@ async def sso_start(
 @limiter.limit("30/minute")
 async def sso_callback(
     request: Request,
+    response: Response,
     db: DBSession,
     redis: RedisClient,
     code: str | None = None,

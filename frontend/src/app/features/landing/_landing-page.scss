@@ -82,6 +82,25 @@
     color: var(--text-secondary);
   }
 
+  // Base section layout — kept here (global) rather than in landing.component.scss
+  // because the sections are *child components* (features/how-it-works/about);
+  // Angular view-encapsulated rules in the parent never reach them, which left
+  // the inner container uncapped (full-bleed on wide screens) and the
+  // scroll-margin anchor offset inert (titles hid under the fixed header).
+  .landing-section {
+    padding: clamp(var(--space-8), 8vw, var(--space-10)) clamp(var(--space-4), 4vw, var(--space-6));
+    scroll-margin-top: 5.5rem;
+  }
+
+  .landing-section--placeholder {
+    min-height: 12rem;
+  }
+
+  .landing-section__inner {
+    max-width: 76rem;
+    margin: 0 auto;
+  }
+
   .landing-section + .landing-section {
     padding-top: clamp(var(--space-7), 5vw, var(--space-9));
   }

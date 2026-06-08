@@ -7,7 +7,7 @@ from datetime import date as date_cls
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, Response
 from sqlalchemy import select, func as sa_func
 
 from app.core.dependencies import (
@@ -117,6 +117,7 @@ async def list_cameras(
 @limiter.limit("15/minute")
 async def start_camera_preview_endpoint(
     request: Request,
+    response: Response,
     body: CameraPreviewStartRequest,
     redis: RedisClient,
     db: DBSession,
@@ -268,6 +269,7 @@ async def delete_stream_credentials(
 @limiter.limit("10/minute")
 async def upload_camera_stream_file(
     request: Request,
+    response: Response,
     camera_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("cameras:write")),
@@ -284,6 +286,7 @@ async def upload_camera_stream_file(
 @limiter.limit("30/minute")
 async def upload_camera_preview_image(
     request: Request,
+    response: Response,
     camera_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("cameras:write")),

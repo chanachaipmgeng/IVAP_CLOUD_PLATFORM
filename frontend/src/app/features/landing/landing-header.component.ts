@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,7 +17,15 @@ export class LandingHeaderComponent {
   readonly theme = inject(ThemeService);
   scrolled = input(false);
 
+  /** Mobile dropdown nav (the inline links are hidden below 768px). */
+  readonly menuOpen = signal(false);
+
+  toggleMenu(): void {
+    this.menuOpen.update((open) => !open);
+  }
+
   scrollTo(id: string): void {
+    this.menuOpen.set(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

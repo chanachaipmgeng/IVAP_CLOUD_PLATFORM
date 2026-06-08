@@ -58,19 +58,9 @@
   z-index: 2;
 }
 
-.landing-section {
-  padding: clamp(var(--space-8), 8vw, var(--space-10)) clamp(var(--space-4), 4vw, var(--space-6));
-  scroll-margin-top: 5.5rem;
-}
-
-.landing-section--placeholder {
-  min-height: 12rem;
-}
-
-.landing-section__inner {
-  max-width: 76rem;
-  margin: 0 auto;
-}
+// NOTE: .landing-section / --placeholder / __inner now live in the global
+// _landing-page.scss — they style child section components that this
+// component's encapsulated styles cannot reach.
 
 :host ::ng-deep .landing-reveal {
   animation: landing-fade-in 0.7s ease both;

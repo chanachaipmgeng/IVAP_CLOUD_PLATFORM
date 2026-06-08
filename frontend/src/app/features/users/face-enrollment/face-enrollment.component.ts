@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { WebcamImage, WebcamModule } from 'ngx-webcam';
 import { Subject, Observable } from 'rxjs';
 import { UserService } from '../../../core/services/user.service';
@@ -13,13 +14,14 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
 @Component({
   selector: 'app-face-enrollment',
   standalone: true,
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule, RouterLink, FileDropZoneDirective],
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule, RouterLink, FileDropZoneDirective, TranslateModule],
   templateUrl: './face-enrollment.component.html',
 })
 export class FaceEnrollmentComponent {
   private route = inject(ActivatedRoute);
   private userService = inject(UserService);
   private toastr = inject(ToastrService);
+  private translate = inject(TranslateService);
 
   userId = this.route.snapshot.paramMap.get('id')!;
   selectedFile = signal<File | null>(null);
@@ -68,18 +70,17 @@ export class FaceEnrollmentComponent {
         this.uploading.set(false);
         if (resp.status === 202) {
           this.toastr.info(
-            resp.body?.message ??
-              'Queued for AI worker; refresh the user list in a few seconds to see face status.',
-            'Face Enrollment',
+            resp.body?.message ?? this.translate.instant('FACE_ENROLL.UPLOAD_QUEUED'),
+            this.translate.instant('FACE_ENROLL.TITLE'),
           );
         } else {
-          this.toastr.success('Face image uploaded successfully', 'Face Enrollment');
+          this.toastr.success(this.translate.instant('FACE_ENROLL.UPLOAD_SUCCESS'), this.translate.instant('FACE_ENROLL.TITLE'));
         }
         this.selectedFile.set(null);
         this.webcamImage.set(null);
       },
       error: (err) => {
-        this.toastr.error(err.error?.detail || 'Upload failed', 'Error');
+        this.toastr.error(err.error?.detail || this.translate.instant('FACE_ENROLL.UPLOAD_FAIL'), this.translate.instant('COMMON.ERROR'));
         this.uploading.set(false);
       },
     });

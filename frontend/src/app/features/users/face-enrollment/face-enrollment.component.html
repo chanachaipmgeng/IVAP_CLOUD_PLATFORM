@@ -3,10 +3,10 @@
     <div>
       <a routerLink="/app/users" class="inline-flex items-center gap-1 text-xs font-medium mb-2 hover:underline" style="color: var(--accent-cyan);">
         <mat-icon class="!text-base !w-4 !h-4">arrow_back</mat-icon>
-        Back to Users
+        {{ 'FACE_ENROLL.BACK_USERS' | translate }}
       </a>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">Face Enrollment</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">Register employee face for InsightFace recognition (full page — same API as the quick dialog).</p>
+      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'FACE_ENROLL.TITLE' | translate }}</h1>
+      <p class="text-sm mt-1" style="color: var(--text-muted);">{{ 'FACE_ENROLL.SUBTITLE' | translate }}</p>
     </div>
   </div>
 
@@ -17,7 +17,7 @@
         <ng-template mat-tab-label>
           <div class="flex items-center gap-2">
             <mat-icon style="font-size: 18px; width: 18px; height: 18px;">upload_file</mat-icon>
-            <span>Upload Photo</span>
+            <span>{{ 'FACE_ENROLL.TAB_UPLOAD' | translate }}</span>
           </div>
         </ng-template>
         <div class="flex flex-col items-center gap-6 p-10">
@@ -35,8 +35,8 @@
           >
             <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
             <span class="icon-tile icon-tile--4xl block mx-auto mb-2 opacity-50" style="color: var(--text-muted);"><mat-icon>cloud_upload</mat-icon></span>
-            <p class="text-sm m-0" style="color: var(--text-muted);">Drag a photo here or click to browse</p>
-            <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">JPEG, PNG, WebP (max 10MB)</p>
+            <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'FACE_ENROLL.DROP_HINT' | translate }}</p>
+            <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'FACE_ENROLL.FILE_TYPES' | translate }}</p>
             @if (selectedFile() && !webcamImage()) {
               <span class="inline-block text-xs px-3 py-1 rounded-lg mt-3" style="background: var(--bg-input); color: var(--accent-cyan); border: 1px solid var(--border-color);">
                 {{ selectedFile()!.name }}
@@ -51,7 +51,7 @@
         <ng-template mat-tab-label>
           <div class="flex items-center gap-2">
             <mat-icon style="font-size: 18px; width: 18px; height: 18px;">camera_alt</mat-icon>
-            <span>Camera Capture</span>
+            <span>{{ 'FACE_ENROLL.TAB_CAMERA' | translate }}</span>
           </div>
         </ng-template>
         <div class="flex flex-col items-center gap-4 p-10">
@@ -60,11 +60,11 @@
           </div>
           <button mat-flat-button (click)="captureImage()" class="!rounded-xl"
                   style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;">
-            <mat-icon class="mr-1">camera</mat-icon> Capture
+            <mat-icon class="mr-1">camera</mat-icon> {{ 'FACE_ENROLL.CAPTURE' | translate }}
           </button>
           @if (webcamImage()) {
             <div class="flex flex-col items-center gap-2">
-              <span class="text-xs" style="color: var(--accent-green);">Photo captured successfully</span>
+              <span class="text-xs" style="color: var(--accent-green);">{{ 'FACE_ENROLL.CAPTURED' | translate }}</span>
               <img [src]="webcamImage()!.imageAsDataUrl" alt="Captured" class="w-32 h-32 object-cover rounded-xl cyber-border" />
             </div>
           }
@@ -79,12 +79,12 @@
         @if (uploading()) {
           <div class="flex items-center gap-2">
             <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-            Uploading...
+            {{ 'FACE_ENROLL.UPLOADING' | translate }}
           </div>
         } @else {
           <div class="flex items-center gap-2">
             <mat-icon>cloud_upload</mat-icon>
-            Upload Face Image
+            {{ 'FACE_ENROLL.UPLOAD_BTN' | translate }}
           </div>
         }
       </button>

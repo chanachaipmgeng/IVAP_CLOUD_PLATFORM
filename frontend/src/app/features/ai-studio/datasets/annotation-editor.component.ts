@@ -196,7 +196,7 @@ export class AnnotationEditorComponent {
       this.selectedBoxId.set(null);
       this.renderAll(el);
     };
-    el.onerror = () => this.toastr.error('Failed to load image');
+    el.onerror = () => this.toastr.error(this.translate.instant('AI_STUDIO.ANNOTATE_LOAD_FAIL'));
     el.src = url;
   }
 

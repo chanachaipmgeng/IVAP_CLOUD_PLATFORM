@@ -23,9 +23,13 @@ export class LandingFeaturesComponent implements OnInit, OnDestroy {
   private rotateTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
+    // Optimistically attempt the real screenshot for features that declare one;
+    // `onImageError` flips to the mock placeholder if the asset is missing.
+    // (Previously every feature was forced to `true`, so the <img> was never
+    // rendered and a present screenshot could never load.)
     const mock: Record<string, boolean> = {};
     for (const f of this.features) {
-      mock[f.id] = true;
+      mock[f.id] = !f.imageUrl;
     }
     this.showMock.set(mock);
 

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, Query, Request, UploadFile, Response
 from fastapi.responses import JSONResponse
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission
@@ -20,6 +20,7 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 @limiter.limit("10/minute")
 async def create_user(
     request: Request,
+    response: Response,
     data: UserCreate,
     db: DBSession,
     current_user: User = Depends(require_permission("users:write")),
@@ -102,6 +103,7 @@ async def deactivate_user(
 @limiter.limit("20/minute")
 async def upload_face(
     request: Request,
+    response: Response,
     user_id: UUID,
     file: UploadFile,
     db: DBSession,

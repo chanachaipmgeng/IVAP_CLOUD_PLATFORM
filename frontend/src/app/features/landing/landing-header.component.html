@@ -34,5 +34,33 @@
     <a routerLink="/register" mat-flat-button color="primary" class="!rounded-lg landing-header__cta">
       {{ 'LANDING.CTA_REQUEST' | translate }}
     </a>
+
+    <button
+      type="button"
+      class="landing-header__icon-btn landing-header__menu-btn"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="landing-mobile-menu"
+      [attr.aria-label]="'LANDING.NAV_FEATURES' | translate"
+    >
+      <mat-icon class="!text-[16px] !w-4 !h-4">{{ menuOpen() ? 'close' : 'menu' }}</mat-icon>
+    </button>
   </div>
+
+  @if (menuOpen()) {
+    <nav id="landing-mobile-menu" class="landing-header__mobile-menu" aria-label="Landing mobile">
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('features')">
+        {{ 'LANDING.NAV_FEATURES' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('how-it-works')">
+        {{ 'LANDING.NAV_HOW' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('about')">
+        {{ 'LANDING.NAV_ABOUT' | translate }}
+      </button>
+      <a routerLink="/login" class="landing-header__mobile-link" (click)="menuOpen.set(false)">
+        {{ 'LANDING.CTA_LOGIN' | translate }}
+      </a>
+    </nav>
+  }
 </header>

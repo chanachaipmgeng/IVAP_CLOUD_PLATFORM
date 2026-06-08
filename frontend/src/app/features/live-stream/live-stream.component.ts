@@ -9,6 +9,7 @@ import {
   inject,
   signal,
   viewChild,
+  isDevMode,
 } from '@angular/core';
 import { DOCUMENT, UpperCasePipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -217,7 +218,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   }
 
   onWebrtcError(err: string): void {
-    console.error('WebRTC failed, falling back to WebSocket:', err);
+    if (isDevMode()) console.error('WebRTC failed, falling back to WebSocket:', err);
     if (this.streamMode() === 'webrtc') {
       this.streamMode.set('websocket');
       this.snackBar.open(this.translate.instant('LIVE_VIEW.WEBRTC_FALLBACK'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 });
