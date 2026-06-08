@@ -47,7 +47,9 @@
       "Bash(echo \"[build exit:$?]\")",
       "Bash(docker run *)",
       "Bash(echo \"[run exit:$?]\")",
-      "Bash(docker rmi *)"
+      "Bash(docker rmi *)",
+      "Bash(python -m ruff check worker/utils.py worker/pipeline_runner.py)",
+      "Bash(DATABASE_URL=x SECRET_KEY=t python -c ' *)"
     ]
   }
 }

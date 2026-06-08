@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import time
 from datetime import datetime
+from functools import lru_cache
 from typing import Any
 
 import cv2
@@ -14,6 +15,21 @@ import cv2
 logger = logging.getLogger(__name__)
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+
+@lru_cache(maxsize=16)
+def _load_annotation_font(font_path: str, font_size: int) -> ImageFont.FreeTypeFont:
+    """Cache the overlay font per (path, size).
+
+    ``draw_bounding_boxes`` runs in the realtime loop; loading the TTF from disk
+    on every frame (across every pipeline) is needless I/O + parse. The set of
+    sizes is tiny (a handful of frame resolutions), so an LRU cache collapses it
+    to one load per size.
+    """
+    try:
+        return ImageFont.truetype(font_path, font_size)
+    except Exception:
+        return ImageFont.load_default()
 
 
 def frame_to_bytes(frame: np.ndarray, quality: int = 80) -> bytes:
@@ -153,11 +169,7 @@ def draw_bounding_boxes(
     # โหลดฟอนต์ (ขนาดประมาณ 14-24 ตามขนาด frame)
     font_size = max(14, int(22 * font_scale))
     font_path = os.path.join(os.path.dirname(__file__), "NotoSansThai-Regular.ttf")
-    try:
-        font = ImageFont.truetype(font_path, font_size)
-    except Exception:
-        # Fallback to default
-        font = ImageFont.load_default()
+    font = _load_annotation_font(font_path, font_size)
 
     for det in detections:
         label = det.get("label", "")
