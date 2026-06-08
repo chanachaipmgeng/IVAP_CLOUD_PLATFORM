@@ -344,12 +344,11 @@ async def list_events(
         .outerjoin(User, Event.handled_by == User.id),
         **filter_kwargs,
     )
-    count_query = _apply_event_list_filters(
-        select(func.count()).select_from(Event),
-        **filter_kwargs,
-    )
 
-    total = (await db.execute(count_query)).scalar_one()
+    # `summary` already counts the whole filtered set grouped by status, so its
+    # total equals a separate COUNT(*) over the identical filters — reuse it and
+    # skip a redundant full-table count on this hot NOC endpoint.
+    total = summary.total
 
     result = await db.execute(
         query.order_by(Event.created_at.desc()).offset(skip).limit(limit)

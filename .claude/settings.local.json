@@ -28,7 +28,13 @@
       "Bash(node_modules/.bin/vitest --version)",
       "Bash(npx vitest *)",
       "Bash(echo \"[exit:$?]\")",
-      "Bash(python -c \"import json;d={**json.load\\(open\\('package.json',encoding='utf-8'\\)\\).get\\('devDependencies',{}\\)};print\\('vitest:',d.get\\('vitest'\\),'jsdom:',d.get\\('jsdom'\\)\\)\")"
+      "Bash(python -c \"import json;d={**json.load\\(open\\('package.json',encoding='utf-8'\\)\\).get\\('devDependencies',{}\\)};print\\('vitest:',d.get\\('vitest'\\),'jsdom:',d.get\\('jsdom'\\)\\)\")",
+      "Bash(python -m ruff check app/services/event_service.py)",
+      "Bash(python -m pytest tests/test_events.py -q)",
+      "Bash(python -c \"import sqlite3; print\\('sqlite', sqlite3.sqlite_version\\); con=sqlite3.connect\\(':memory:'\\); con.execute\\('create table t\\(s text\\)'\\); con.executemany\\('insert into t values\\(?\\)',[\\('a',\\),\\('b',\\),\\('a',\\)]\\); print\\('FILTER:', con.execute\\(\\\\\"select count\\(*\\), count\\(*\\) filter\\(where s='a'\\) from t\\\\\"\\).fetchone\\(\\)\\)\")",
+      "Bash(python -m ruff check app/services/dashboard_service.py tests/test_dashboard_summary.py)",
+      "Bash(python -m pytest tests/test_dashboard_summary.py tests/test_events.py -q)",
+      "Bash(git status *)"
     ]
   }
 }
