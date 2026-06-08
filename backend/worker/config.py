@@ -7,6 +7,11 @@ class WorkerSettings(BaseSettings):
 
     WORKER_CONCURRENCY: int = 4
     FRAME_INTERVAL_MS: int = 33
+    # Size of the shared thread pool backing asyncio.to_thread (frame capture +
+    # JPEG encode + blocking inference). 0 = Python default (min(32, cpu+4)).
+    # Raise it when running many camera pipelines per worker so encode/capture
+    # offload doesn't starve.
+    WORKER_THREAD_POOL_SIZE: int = 0
     MAX_RETRY_ATTEMPTS: int = 5
     RETRY_DELAY_SECONDS: int = 3
 

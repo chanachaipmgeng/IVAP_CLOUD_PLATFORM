@@ -489,6 +489,35 @@ async def run_pipeline(
         ai_config.get("bbox_overlay"),
     )
 
+    # ── Idle-stream gating ──
+    # The live WebSocket view is the only consumer of ``stream_channel``; when no
+    # one is watching there are zero pub/sub subscribers. Encoding + publishing a
+    # JPEG every frame for nobody wastes CPU across every idle pipeline, so gate
+    # the stream on a *cached* subscriber count (a per-frame PUBSUB round-trip
+    # would defeat the purpose). AI, events and clip recording are unaffected.
+    stream_idle_skip = ai_config.get("stream_idle_skip", True) is not False
+    try:
+        viewer_check_interval = float(
+            ai_config.get("stream_viewer_check_interval_sec", 1.0)
+        )
+    except (TypeError, ValueError):
+        viewer_check_interval = 1.0
+    _viewer_state = {"ts": 0.0, "on": True}
+
+    async def _stream_has_viewers() -> bool:
+        if not stream_idle_skip:
+            return True
+        now = time.monotonic()
+        if now - _viewer_state["ts"] >= viewer_check_interval:
+            _viewer_state["ts"] = now
+            try:
+                subs = await redis_client.pubsub_numsub(stream_channel)
+                _viewer_state["on"] = bool(subs) and int(subs[0][1]) > 0
+            except Exception:
+                # Fail open — never let a Redis hiccup blank a live stream.
+                _viewer_state["on"] = True
+        return bool(_viewer_state["on"])
+
     detection_state: dict[str, list[dict[str, Any]]] = {"last": []}
 
     async def _cancel_ai_task(ai_task: asyncio.Task[None] | None) -> None:
@@ -570,11 +599,12 @@ async def run_pipeline(
                     break
                 ann_p = draw_bounding_boxes(frame_p, dets_draw)
                 post_frames.append(ann_p)
-                stream_p = frame_p.copy() if overlay_mode else ann_p
-                await redis_client.publish(
-                    stream_channel,
-                    frame_to_bytes(stream_p, quality=stream_jpeg_q),
-                )
+                if await _stream_has_viewers():
+                    stream_p = frame_p.copy() if overlay_mode else ann_p
+                    await redis_client.publish(
+                        stream_channel,
+                        await asyncio.to_thread(frame_to_bytes, stream_p, stream_jpeg_q),
+                    )
                 await asyncio.sleep(1.0 / clip_fps)
 
             all_clip_frames = pre_frames + post_frames
@@ -664,6 +694,9 @@ async def run_pipeline(
         frame_shape: tuple[int, ...],
     ) -> None:
         if not overlay_mode or bbox_tracker is None:
+            return
+        # Overlay metadata is only consumed by a live viewer — skip when idle.
+        if not await _stream_has_viewers():
             return
         try:
             h, w = int(frame_shape[0]), int(frame_shape[1])
@@ -797,25 +830,28 @@ async def run_pipeline(
                     dets_draw = apply_annotation_overrides(
                         detection_state["last"], ai_config,
                     )
-                    # draw_bounding_boxes is heavy (PIL text + full-frame color
-                    # convert). In overlay mode the stream uses a clean frame and
-                    # the annotated copy only feeds the lower-fps clip buffer, so
-                    # skip the draw on frames that record no clip this tick.
                     do_clip_push = clip_fps_limiter.should_process()
-                    if overlay_mode:
-                        stream_frame = frame.copy()
-                        annotated = (
-                            draw_bounding_boxes(frame, dets_draw) if do_clip_push else None
-                        )
-                    else:
-                        annotated = draw_bounding_boxes(frame, dets_draw)
-                        stream_frame = annotated
-                    frame_bytes = frame_to_bytes(stream_frame, quality=stream_jpeg_q)
+                    stream_on = await _stream_has_viewers()
+                    # draw_bounding_boxes is heavy (PIL text + full-frame color
+                    # convert). Only draw when a frame actually needs it: the clip
+                    # buffer this tick, or a *watched* non-overlay live stream.
+                    need_draw = do_clip_push or (stream_on and not overlay_mode)
+                    annotated = (
+                        draw_bounding_boxes(frame, dets_draw) if need_draw else None
+                    )
 
                     if do_clip_push and annotated is not None:
                         clip_buffer.push(annotated.copy())
 
-                    await redis_client.publish(stream_channel, frame_bytes)
+                    if stream_on:
+                        stream_frame = frame.copy() if overlay_mode else annotated
+                        # imencode is CPU-bound but releases the GIL — run it off
+                        # the event loop so concurrent pipelines encode in parallel
+                        # instead of serializing on the single loop thread.
+                        frame_bytes = await asyncio.to_thread(
+                            frame_to_bytes, stream_frame, stream_jpeg_q
+                        )
+                        await redis_client.publish(stream_channel, frame_bytes)
 
                     if (
                         ai_fps_limiter.should_process()
@@ -938,25 +974,28 @@ async def run_pipeline(
                     dets_draw = apply_annotation_overrides(
                         detection_state["last"], ai_config,
                     )
-                    # draw_bounding_boxes is heavy (PIL text + full-frame color
-                    # convert). In overlay mode the stream uses a clean frame and
-                    # the annotated copy only feeds the lower-fps clip buffer, so
-                    # skip the draw on frames that record no clip this tick.
                     do_clip_push = clip_fps_limiter.should_process()
-                    if overlay_mode:
-                        stream_frame = frame.copy()
-                        annotated = (
-                            draw_bounding_boxes(frame, dets_draw) if do_clip_push else None
-                        )
-                    else:
-                        annotated = draw_bounding_boxes(frame, dets_draw)
-                        stream_frame = annotated
-                    frame_bytes = frame_to_bytes(stream_frame, quality=stream_jpeg_q)
+                    stream_on = await _stream_has_viewers()
+                    # draw_bounding_boxes is heavy (PIL text + full-frame color
+                    # convert). Only draw when a frame actually needs it: the clip
+                    # buffer this tick, or a *watched* non-overlay live stream.
+                    need_draw = do_clip_push or (stream_on and not overlay_mode)
+                    annotated = (
+                        draw_bounding_boxes(frame, dets_draw) if need_draw else None
+                    )
 
                     if do_clip_push and annotated is not None:
                         clip_buffer.push(annotated.copy())
 
-                    await redis_client.publish(stream_channel, frame_bytes)
+                    if stream_on:
+                        stream_frame = frame.copy() if overlay_mode else annotated
+                        # imencode is CPU-bound but releases the GIL — run it off
+                        # the event loop so concurrent pipelines encode in parallel
+                        # instead of serializing on the single loop thread.
+                        frame_bytes = await asyncio.to_thread(
+                            frame_to_bytes, stream_frame, stream_jpeg_q
+                        )
+                        await redis_client.publish(stream_channel, frame_bytes)
 
                     if (
                         ai_fps_limiter.should_process()
