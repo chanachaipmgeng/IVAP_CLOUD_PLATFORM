@@ -34,7 +34,11 @@
       "Bash(python -c \"import sqlite3; print\\('sqlite', sqlite3.sqlite_version\\); con=sqlite3.connect\\(':memory:'\\); con.execute\\('create table t\\(s text\\)'\\); con.executemany\\('insert into t values\\(?\\)',[\\('a',\\),\\('b',\\),\\('a',\\)]\\); print\\('FILTER:', con.execute\\(\\\\\"select count\\(*\\), count\\(*\\) filter\\(where s='a'\\) from t\\\\\"\\).fetchone\\(\\)\\)\")",
       "Bash(python -m ruff check app/services/dashboard_service.py tests/test_dashboard_summary.py)",
       "Bash(python -m pytest tests/test_dashboard_summary.py tests/test_events.py -q)",
-      "Bash(git status *)"
+      "Bash(git status *)",
+      "Bash(grep -n \"^  [a-z].*:$\\\\|image:\\\\|OTEL\\\\|prometheus\\\\|grafana\\\\|networks:\\\\|depends_on:\" docker-compose.yml)",
+      "Bash(python -c \"import yaml; d=yaml.safe_load\\(open\\('docker-compose.yml',encoding='utf-8'\\)\\); print\\('compose valid; services:', len\\(d['services']\\)\\); print\\('jaeger:', 'jaeger' in d['services']\\); print\\('api OTEL_ENABLED:', d['services']['api']['environment'].get\\('OTEL_ENABLED'\\)\\)\")",
+      "Bash(pip install *)",
+      "Bash(echo \"[install exit:$?]\")"
     ]
   }
 }

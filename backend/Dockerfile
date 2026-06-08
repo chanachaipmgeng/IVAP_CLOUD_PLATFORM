@@ -7,8 +7,13 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends gcc libpq-dev libgomp1 && \
     rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# INSTALL_OTEL=1 (default) bakes the OpenTelemetry tracing deps into the image so
+# OTEL_ENABLED=true works out of the box. Build with --build-arg INSTALL_OTEL=0
+# for a leaner image when tracing is never used.
+ARG INSTALL_OTEL=1
+COPY requirements.txt requirements.otel.txt ./
+RUN pip install --no-cache-dir -r requirements.txt && \
+    if [ "$INSTALL_OTEL" = "1" ]; then pip install --no-cache-dir -r requirements.otel.txt; fi
 
 FROM python:3.12-slim AS production
 

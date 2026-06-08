@@ -62,6 +62,11 @@ services:
       AWS_REGION: ${AWS_REGION:-us-east-1}
       ENABLE_SSO_LOGIN: ${ENABLE_SSO_LOGIN:-0}
       ENABLE_RBAC_AUTH: ${ENABLE_RBAC_AUTH:-1}
+      # Distributed tracing — opt-in. Set OTEL_ENABLED=1 to ship spans to Jaeger
+      # (UI at http://localhost:16686). No-op when 0 (see app/core/tracing.py).
+      OTEL_ENABLED: ${OTEL_ENABLED:-0}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4318}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-ivap-api}
       EXPORTS_DIR: /app/exports
       SSO_FRONTEND_REDIRECT_URL: ${SSO_FRONTEND_REDIRECT_URL:-http://localhost:4200}
       SSO_OIDC_REDIRECT_URI: ${SSO_OIDC_REDIRECT_URI:-http://localhost:8000/api/v1/auth/sso/callback}
@@ -470,6 +475,19 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
+    restart: unless-stopped
+
+  # ── Tracing (Jaeger all-in-one) ──
+  # Receives OTLP spans from the API on 4317/4318; UI at http://localhost:16686.
+  # The API only emits spans when OTEL_ENABLED=1; with tracing off this just
+  # idles. Spans are kept in memory (no volume) — fine for dev/staging.
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    ports:
+      - "16686:16686"   # web UI
+      - "4318:4318"     # OTLP HTTP (matches OTEL_EXPORTER_OTLP_ENDPOINT)
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
     restart: unless-stopped
 
 volumes:
