@@ -29,7 +29,10 @@ import { ExportService } from '../../core/services/export.service';
 import { CameraResponse, PipelineListSummary, PipelineResponse } from '../../core/models';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { TokenService } from '../../core/services/token.service';
-import { PipelineDialogComponent, PipelineDialogData } from './pipeline-dialog.component';
+// Type-only import — the heavy PipelineDialogComponent (1700+ lines, pulls in
+// DecisionFlow etc.) is dynamically imported in openDialog() so it lands in its
+// own lazy chunk instead of bloating the initial pipelines-page bundle.
+import type { PipelineDialogData } from './pipeline-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
@@ -180,6 +183,9 @@ export class PipelineListComponent implements OnInit {
   pageIndex = signal(0);
   pageSize = signal(20);
   loading = signal(false);
+  /** True when the last list fetch failed — drives an inline error+retry state
+   *  (distinct from the various "empty" states). */
+  loadError = signal(false);
   wsConnected = signal(false);
 
   searchQuery = signal('');
@@ -770,6 +776,7 @@ export class PipelineListComponent implements OnInit {
     const sortBy = this.sortActive() && this.sortDirection() ? this.sortActive() : undefined;
     const sortDir = this.sortDirection() || undefined;
     this.loading.set(true);
+    this.loadError.set(false);
     const cameraId = this.cameraFilterId() ?? undefined;
     this.pipelineService.listPaged({
       skip: this.pageIndex() * this.pageSize(),
@@ -813,6 +820,7 @@ export class PipelineListComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
+        this.loadError.set(true);
         this.toastr.error(
           err.error?.detail || this.translate.instant('TOAST.PIPELINE_LOAD_FAIL'),
           this.translate.instant('TOAST.ERROR'),
@@ -989,10 +997,10 @@ export class PipelineListComponent implements OnInit {
     void this.router.navigate(['/app', 'live', row.id], { queryParamsHandling: 'merge' });
   }
 
-  openDialog(
+  async openDialog(
     pipeline?: PipelineResponse,
     opts?: { focusRoi?: boolean; defaultCameraId?: string | null; prefillAlgorithmCode?: string | null },
-  ): void {
+  ): Promise<void> {
     let data: PipelineDialogData = pipeline ?? null;
     if (pipeline && opts?.focusRoi) {
       data = { pipeline, focusRoi: true };
@@ -1003,6 +1011,8 @@ export class PipelineListComponent implements OnInit {
         prefillAlgorithmCode: opts.prefillAlgorithmCode ?? null,
       };
     }
+    // Lazy-load the dialog bundle on first open (kept out of the page chunk).
+    const { PipelineDialogComponent } = await import('./pipeline-dialog.component');
     this.dialog
       .open(PipelineDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
       .afterClosed()
