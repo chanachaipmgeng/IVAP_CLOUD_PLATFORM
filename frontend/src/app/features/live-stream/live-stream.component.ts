@@ -160,6 +160,22 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   detectionEvents = signal<{ event_type: string; confidence: number | null; timestamp: Date }[]>([]);
   totalDetections = signal(0);
 
+  /** Ticks every second so `streamStale` can compare against wall-clock time. */
+  private readonly nowTick = signal(Date.now());
+  private staleTimer: ReturnType<typeof setInterval> | null = null;
+  /** No frame for this long while "running" ⇒ treat the stream as stalled. */
+  private static readonly STREAM_STALE_MS = 5000;
+
+  /** True when the pipeline is running but frames stopped arriving — the player
+   *  is showing a frozen frame while the socket silently reconnects. Drives a
+   *  "reconnecting…" overlay instead of a misleading live/REC indicator. */
+  readonly streamStale = computed(() => {
+    if (this.pipeline()?.status !== 'running') return false;
+    const last = this.lastFrameAt();
+    if (!last) return false; // first frame not received yet → handled by streamPending
+    return this.nowTick() - last.getTime() > LiveStreamComponent.STREAM_STALE_MS;
+  });
+
   ngOnInit(): void {
     this.document.addEventListener('fullscreenchange', () => {
       this.isFullscreen.set(!!this.document.fullscreenElement);
@@ -207,6 +223,10 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         this.connectEventsStream();
       }, 50);
     });
+
+    // Drive the stream-staleness clock (cheap 1 Hz tick; the computed only reacts
+    // while a running pipeline has gone quiet).
+    this.staleTimer = setInterval(() => this.nowTick.set(Date.now()), 1000);
   }
 
   onStreamFrames(n: number): void {
@@ -397,5 +417,6 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.eventsSub?.unsubscribe();
+    if (this.staleTimer) clearInterval(this.staleTimer);
   }
 }

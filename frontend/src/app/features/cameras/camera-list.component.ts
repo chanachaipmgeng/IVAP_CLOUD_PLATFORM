@@ -114,6 +114,9 @@ export class CameraListComponent implements OnInit {
   pipelineStatsByCamera = signal<Record<string, CameraPipelineStats>>({});
   pingLoading = signal(false);
   loading = signal(false);
+  /** True when the last list fetch failed — drives an inline error+retry state
+   *  (distinct from the "no cameras yet" empty state). */
+  loadError = signal(false);
 
   protocolOptions = ['rtsp', 'rtmp', 'http', 'gb28181', 'browser', 'file'];
 
@@ -194,6 +197,7 @@ export class CameraListComponent implements OnInit {
     const isActive = st === 'active' ? true : st === 'inactive' ? false : undefined;
 
     this.loading.set(true);
+    this.loadError.set(false);
     this.cameraService.listPaged({
       skip: this.pageIndex() * this.pageSize(),
       limit: this.pageSize(),
@@ -212,6 +216,7 @@ export class CameraListComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
+        this.loadError.set(true);
         this.toastr.error(
           err.error?.detail || this.translate.instant('TOAST.CAMERA_LOAD_FAIL'),
           this.translate.instant('TOAST.ERROR'),

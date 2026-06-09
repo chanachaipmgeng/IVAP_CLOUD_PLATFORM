@@ -11,9 +11,13 @@
         </h1>
         <span
           class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase shrink-0"
-          [class]="hasLiveSignal() ? 'status-live animate-pulse-glow' : 'status-offline'"
+          [class]="streamStale() ? 'status-offline' : (hasLiveSignal() ? 'status-live animate-pulse-glow' : 'status-offline')"
         >
-          {{ hasLiveSignal() ? ('LIVE_VIEW.BADGE_LIVE' | translate) : ('LIVE_VIEW.BADGE_WAIT' | translate) }}
+          @if (streamStale()) {
+            {{ 'LIVE_VIEW.RECONNECTING' | translate }}
+          } @else {
+            {{ hasLiveSignal() ? ('LIVE_VIEW.BADGE_LIVE' | translate) : ('LIVE_VIEW.BADGE_WAIT' | translate) }}
+          }
         </span>
       </div>
       @if (pipeline(); as p) {
@@ -186,7 +190,12 @@
       <div class="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2 rounded-bl" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
       <div class="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 rounded-br" style="border-color: var(--accent-cyan); opacity: 0.5;"></div>
 
-      @if (hasLiveSignal()) {
+      @if (streamStale()) {
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(245, 158, 11, 0.9);">
+          <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+          <span class="text-[10px] text-white font-bold tracking-wider">{{ 'LIVE_VIEW.RECONNECTING' | translate }}</span>
+        </div>
+      } @else if (hasLiveSignal()) {
         <div class="absolute top-3 right-3 z-20 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239, 68, 68, 0.85);">
           <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
           <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
