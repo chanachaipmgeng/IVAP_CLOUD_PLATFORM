@@ -19,8 +19,7 @@ import { CompanyService } from '../../../core/services/company.service';
 import { SuperadminPlatformService } from '../../../core/services/superadmin-platform.service';
 import { UserService } from '../../../core/services/user.service';
 import { CompanyResponse, PlatformUserResponse, UserDialogData } from '../../../core/models';
-import { UserDialogComponent } from '../../users/user-dialog.component';
-import { FaceEnrollDialogComponent } from '../../users/face-enroll-dialog.component';
+// UserDialog + FaceEnrollDialog dynamically imported at their open sites.
 import {
   DataTableToolbarComponent,
   DataTableColumn,
@@ -30,6 +29,8 @@ import {
   ConfirmDialogData,
 } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
 import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 import {
@@ -56,6 +57,8 @@ import {
     DataTableToolbarComponent,
     IvapPaginatorComponent,
     IvapFormFieldDirective,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './platform-users.component.html',
 })
@@ -79,6 +82,8 @@ export class PlatformUsersComponent implements OnInit {
   pageSize = 25;
   pageIndex = signal(0);
   loading = signal(false);
+  /** True when the last fetch failed — inline error+retry vs empty state. */
+  loadError = signal(false);
 
   filterForm = this.fb.nonNullable.group({
     company_id: [''],
@@ -123,6 +128,7 @@ export class PlatformUsersComponent implements OnInit {
 
   fetch(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     const f = this.filterForm.getRawValue();
     this.platform
       .listPlatformUsers({
@@ -140,6 +146,7 @@ export class PlatformUsersComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
+          this.loadError.set(true);
           this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
         },
       });
@@ -161,7 +168,7 @@ export class PlatformUsersComponent implements OnInit {
     void this.router.navigate(['/app', 'users'], { queryParams: { company_id: companyId } });
   }
 
-  openDialog(user?: PlatformUserResponse): void {
+  async openDialog(user?: PlatformUserResponse): Promise<void> {
     const companyId =
       user?.company_id?.trim() ||
       this.filterForm.getRawValue().company_id?.trim() ||
@@ -171,6 +178,7 @@ export class PlatformUsersComponent implements OnInit {
       return;
     }
     const data: UserDialogData = { user: user ?? null, companyId };
+    const { UserDialogComponent } = await import('../../users/user-dialog.component');
     this.dialog
       .open(UserDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
       .afterClosed()
@@ -179,7 +187,8 @@ export class PlatformUsersComponent implements OnInit {
       });
   }
 
-  openFaceEnroll(user: PlatformUserResponse): void {
+  async openFaceEnroll(user: PlatformUserResponse): Promise<void> {
+    const { FaceEnrollDialogComponent } = await import('../../users/face-enroll-dialog.component');
     this.dialog
       .open(FaceEnrollDialogComponent, { ...APP_DIALOG_DEFAULTS, data: user })
       .afterClosed()

@@ -20,8 +20,8 @@ import { UserService } from '../../../core/services/user.service';
 import { ExportService } from '../../../core/services/export.service';
 import { UserResponse } from '../../../core/models';
 import { TokenService } from '../../../core/services/token.service';
-import { UserDialogComponent } from '../user-dialog.component';
-import { FaceEnrollDialogComponent } from '../face-enroll-dialog.component';
+// UserDialog + FaceEnrollDialog (webcam) are dynamically imported at their open
+// sites so they don't weigh down the user-management page chunk.
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -73,6 +73,8 @@ export class UserManagementComponent implements OnInit {
 
   users = signal<UserResponse[]>([]);
   loading = signal(false);
+  /** True when the last user fetch failed — inline error+retry vs empty state. */
+  loadError = signal(false);
   total = signal(0);
   pageSize = 20;
   currentSkip = 0;
@@ -117,6 +119,7 @@ export class UserManagementComponent implements OnInit {
 
     const term = this.searchControl.value.trim() || undefined;
     this.loading.set(true);
+    this.loadError.set(false);
 
     this.userService.list({
       company_id: companyId,
@@ -131,6 +134,7 @@ export class UserManagementComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
+        this.loadError.set(true);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
@@ -172,7 +176,8 @@ export class UserManagementComponent implements OnInit {
       });
   }
 
-  openDialog(user?: UserResponse): void {
+  async openDialog(user?: UserResponse): Promise<void> {
+    const { UserDialogComponent } = await import('../user-dialog.component');
     this.dialog
       .open(UserDialogComponent, {
         ...APP_DIALOG_DEFAULTS,
@@ -184,7 +189,8 @@ export class UserManagementComponent implements OnInit {
       });
   }
 
-  openFaceEnroll(user: UserResponse): void {
+  async openFaceEnroll(user: UserResponse): Promise<void> {
+    const { FaceEnrollDialogComponent } = await import('../face-enroll-dialog.component');
     this.dialog.open(FaceEnrollDialogComponent, { ...APP_DIALOG_DEFAULTS, data: user })
       .afterClosed().subscribe((result) => { if (result) this.loadUsers(); });
   }

@@ -62,6 +62,19 @@
   @if (loading()) {
     <app-skeleton-loader [type]="'card'" [count]="4" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" />
     <app-skeleton-loader [type]="'card'" [count]="1" class="w-full h-80 block" />
+  } @else if (loadError()) {
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="cloud_off"
+        [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
+        [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
+      >
+        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="loadAnalyticsData()">
+          <mat-icon class="!text-lg mr-1">refresh</mat-icon>
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
   } @else {
     @if (summary(); as s) {
       <app-kpi-grid [cols]="4">
