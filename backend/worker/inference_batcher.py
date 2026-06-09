@@ -110,10 +110,12 @@ class InferenceBatcher:
             frames = [item[0] for item in batch]
             config = batch[0][3]
 
-            # Determine model_type label for Prometheus
+            # Determine model_type label for Prometheus. The shared face model is
+            # a ThreadSafeFaceWrapper (not a FaceRecognizer), so detect it by its
+            # face-only `get_embedding` method.
             if isinstance(model, YOLODetector):
                 m_type = "yolo"
-            elif isinstance(model, FaceRecognizer):
+            elif isinstance(model, FaceRecognizer) or hasattr(model, "get_embedding"):
                 m_type = "insightface"
             else:
                 m_type = type(model).__name__.lower() if model is not None else "unknown"
