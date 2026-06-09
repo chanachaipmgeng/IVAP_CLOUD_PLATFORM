@@ -18,7 +18,7 @@ import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { TrainingJobResponse } from '../../../core/models';
-import { TrainingCreateDialogComponent } from './training-create-dialog.component';
+// Dynamically imported in openCreateDialog() — keeps it out of the training-list chunk.
 import {
   TrainingDeleteDialogComponent,
   TrainingDeleteDialogData,
@@ -259,7 +259,8 @@ export class TrainingListComponent implements OnInit, OnDestroy {
     return translated !== key ? translated : status;
   }
 
-  openCreateDialog(): void {
+  async openCreateDialog(): Promise<void> {
+    const { TrainingCreateDialogComponent } = await import('./training-create-dialog.component');
     this.dialog
       .open(TrainingCreateDialogComponent, { ...APP_DIALOG_DEFAULTS })
       .afterClosed()
