@@ -502,21 +502,26 @@ async def run_pipeline(
         )
     except (TypeError, ValueError):
         viewer_check_interval = 1.0
-    _viewer_state = {"ts": 0.0, "on": True}
+    _viewer_cache: dict[str, dict[str, Any]] = {}
 
-    async def _stream_has_viewers() -> bool:
+    async def _channel_has_subscribers(channel: str) -> bool:
+        """Cached ``PUBSUB NUMSUB`` per channel — skip producing for a channel
+        nobody listens to, without a per-frame Redis round-trip. Fails open."""
         if not stream_idle_skip:
             return True
         now = time.monotonic()
-        if now - _viewer_state["ts"] >= viewer_check_interval:
-            _viewer_state["ts"] = now
+        st = _viewer_cache.setdefault(channel, {"ts": 0.0, "on": True})
+        if now - st["ts"] >= viewer_check_interval:
+            st["ts"] = now
             try:
-                subs = await redis_client.pubsub_numsub(stream_channel)
-                _viewer_state["on"] = bool(subs) and int(subs[0][1]) > 0
+                subs = await redis_client.pubsub_numsub(channel)
+                st["on"] = bool(subs) and int(subs[0][1]) > 0
             except Exception:
-                # Fail open — never let a Redis hiccup blank a live stream.
-                _viewer_state["on"] = True
-        return bool(_viewer_state["on"])
+                st["on"] = True  # never let a Redis hiccup blank a live view
+        return bool(st["on"])
+
+    async def _stream_has_viewers() -> bool:
+        return await _channel_has_subscribers(stream_channel)
 
     detection_state: dict[str, list[dict[str, Any]]] = {"last": []}
 
@@ -701,8 +706,11 @@ async def run_pipeline(
     ) -> None:
         if not overlay_mode or bbox_tracker is None:
             return
-        # Overlay metadata is only consumed by a live viewer — skip when idle.
-        if not await _stream_has_viewers():
+        # Overlay metadata reaches the browser via /ws/detections AND /ws/stream,
+        # both of which subscribe to the meta channel. Gate on THAT channel — not
+        # the video stream channel — so the overlay still works in WebRTC mode
+        # (those viewers watch via MediaMTX and never sub to the stream channel).
+        if not await _channel_has_subscribers(meta_channel):
             return
         try:
             h, w = int(frame_shape[0]), int(frame_shape[1])
@@ -838,10 +846,14 @@ async def run_pipeline(
                     )
                     do_clip_push = clip_fps_limiter.should_process()
                     stream_on = await _stream_has_viewers()
+                    # A display frame is needed for the WS stream (only when watched)
+                    # OR the MediaMTX/WebRTC publisher (whenever enabled — its viewers
+                    # watch via WHEP and don't subscribe to the stream channel).
+                    need_stream_frame = stream_on or mediamtx_enabled
                     # draw_bounding_boxes is heavy (PIL text + full-frame color
-                    # convert). Only draw when a frame actually needs it: the clip
-                    # buffer this tick, or a *watched* non-overlay live stream.
-                    need_draw = do_clip_push or (stream_on and not overlay_mode)
+                    # convert). Only draw when a frame needs it: the clip buffer this
+                    # tick, or a baked (non-overlay) display frame.
+                    need_draw = do_clip_push or (need_stream_frame and not overlay_mode)
                     annotated = (
                         draw_bounding_boxes(frame, dets_draw) if need_draw else None
                     )
@@ -849,8 +861,11 @@ async def run_pipeline(
                     if do_clip_push and annotated is not None:
                         clip_buffer.push(annotated.copy())
 
-                    if stream_on:
+                    stream_frame = None
+                    if need_stream_frame:
                         stream_frame = frame.copy() if overlay_mode else annotated
+
+                    if stream_on and stream_frame is not None:
                         # imencode is CPU-bound but releases the GIL — run it off
                         # the event loop so concurrent pipelines encode in parallel
                         # instead of serializing on the single loop thread.
@@ -875,7 +890,7 @@ async def run_pipeline(
                                     browser_qkey=qkey,
                                 )
                             )
-                    if mediamtx_enabled:
+                    if mediamtx_enabled and stream_frame is not None:
                         _ensure_mediamtx_publisher(stream_frame)
                         if mediamtx_publisher is not None:
                             mediamtx_publisher.write_frame(stream_frame)
@@ -982,10 +997,14 @@ async def run_pipeline(
                     )
                     do_clip_push = clip_fps_limiter.should_process()
                     stream_on = await _stream_has_viewers()
+                    # A display frame is needed for the WS stream (only when watched)
+                    # OR the MediaMTX/WebRTC publisher (whenever enabled — its viewers
+                    # watch via WHEP and don't subscribe to the stream channel).
+                    need_stream_frame = stream_on or mediamtx_enabled
                     # draw_bounding_boxes is heavy (PIL text + full-frame color
-                    # convert). Only draw when a frame actually needs it: the clip
-                    # buffer this tick, or a *watched* non-overlay live stream.
-                    need_draw = do_clip_push or (stream_on and not overlay_mode)
+                    # convert). Only draw when a frame needs it: the clip buffer this
+                    # tick, or a baked (non-overlay) display frame.
+                    need_draw = do_clip_push or (need_stream_frame and not overlay_mode)
                     annotated = (
                         draw_bounding_boxes(frame, dets_draw) if need_draw else None
                     )
@@ -993,8 +1012,11 @@ async def run_pipeline(
                     if do_clip_push and annotated is not None:
                         clip_buffer.push(annotated.copy())
 
-                    if stream_on:
+                    stream_frame = None
+                    if need_stream_frame:
                         stream_frame = frame.copy() if overlay_mode else annotated
+
+                    if stream_on and stream_frame is not None:
                         # imencode is CPU-bound but releases the GIL — run it off
                         # the event loop so concurrent pipelines encode in parallel
                         # instead of serializing on the single loop thread.
@@ -1019,7 +1041,7 @@ async def run_pipeline(
                                     rtsp_cap=cap,
                                 )
                             )
-                    if mediamtx_enabled:
+                    if mediamtx_enabled and stream_frame is not None:
                         _ensure_mediamtx_publisher(stream_frame)
                         if mediamtx_publisher is not None:
                             mediamtx_publisher.write_frame(stream_frame)
