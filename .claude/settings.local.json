@@ -56,7 +56,21 @@
       "Bash(DATABASE_URL=postgresql+asyncpg://u:p@db:5432/x SECRET_KEY=t python -c ' *)",
       "Bash(python -m ruff check worker/inference_batcher.py)",
       "Bash(python -c \"import json;p=json.load\\(open\\('package.json',encoding='utf-8'\\)\\);print\\(p['scripts']\\)\")",
-      "mcp__Claude_Preview__preview_start"
+      "mcp__Claude_Preview__preview_start",
+      "Bash(sed -n '963,975p' src/app/features/events/event-list.component.ts)",
+      "Bash(sed -n '334,348p' src/app/features/events/event-list.component.ts)",
+      "Bash(sed -n '198,210p' src/app/features/ai-studio/datasets/dataset-list.component.ts)",
+      "Bash(sed -n '266,292p' src/app/features/ai-studio/datasets/dataset-list.component.ts)",
+      "Bash(sed -n '258,272p' src/app/features/ai-studio/training/training-list.component.ts)",
+      "Bash(ls -la .cursor/rules/)",
+      "Bash(find .cursor/skills -name \"SKILL.md\")",
+      "Bash(wc -l .cursor/skills/*/SKILL.md)",
+      "Bash(wc -l .cursor/rules/*.mdc)",
+      "Bash(git add *)",
+      "Bash(git commit -m '@ *)",
+      "Bash(git commit *)",
+      "Bash(cd \"C:\\\\Users\\\\Ooh-Ao\\\\.claude\\\\projects\\\\D--Project-myProject-AI-VISION\\\\memory\")",
+      "Bash(wc -l MEMORY.md *.md)"
     ]
   }
 }
