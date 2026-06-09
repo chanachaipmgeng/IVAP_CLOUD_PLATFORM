@@ -44,6 +44,22 @@
     </button>
   </form>
 
+  @if (loading()) {
+    <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 rounded-xl ivap-panel p-4" />
+  } @else if (loadError() && users().length === 0) {
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="cloud_off"
+        [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
+        [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
+      >
+        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="fetch()">
+          <mat-icon class="!text-lg mr-1">refresh</mat-icon>
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else {
   <div class="rounded-xl overflow-x-auto ivap-panel">
     <table mat-table [dataSource]="users()" class="w-full min-w-[800px]">
       <ng-container matColumnDef="full_name">
@@ -157,4 +173,5 @@
       (page)="onPage($event)"
     />
   </div>
+  }
 </div>

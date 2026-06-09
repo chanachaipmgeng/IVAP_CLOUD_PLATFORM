@@ -12,8 +12,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService } from '../../../core/services/company.service';
 import { CompanyResponse } from '../../../core/models';
-import { CompanyDialogComponent } from './company-dialog.component';
-import { CompanyUsageDialogComponent } from './company-usage-dialog.component';
+// Dialogs dynamically imported at their open sites (kept out of the page chunk).
 import { DatePipe } from '@angular/common';
 import {
   DataTableToolbarComponent,
@@ -55,6 +54,8 @@ export class CompanyManagementComponent implements OnInit, AfterViewInit {
   dataSource = new MatTableDataSource<CompanyResponse>([]);
   @ViewChild('companyPaginator') private companyPaginatorWrap?: IvapPaginatorComponent;
   loading = signal(false);
+  /** True when the last company fetch failed — inline error+retry vs empty. */
+  loadError = signal(false);
   readonly tableId = 'companies';
   readonly tableColumns: DataTableColumn[] = [
     { id: 'name', labelKey: 'COMPANY_MGMT.COL_COMPANY', required: true },
@@ -90,6 +91,7 @@ export class CompanyManagementComponent implements OnInit, AfterViewInit {
 
   loadCompanies(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     this.companyService.list({ skip: 0, limit: 1000 }).subscribe({
       next: (data) => {
         this.companies.set(data);
@@ -99,12 +101,14 @@ export class CompanyManagementComponent implements OnInit, AfterViewInit {
       },
       error: (err) => {
         this.loading.set(false);
+        this.loadError.set(true);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
   }
 
-  openDialog(company?: CompanyResponse): void {
+  async openDialog(company?: CompanyResponse): Promise<void> {
+    const { CompanyDialogComponent } = await import('./company-dialog.component');
     this.dialog.open(CompanyDialogComponent, { ...APP_DIALOG_DEFAULTS, data: company ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadCompanies(); });
   }
@@ -121,7 +125,8 @@ export class CompanyManagementComponent implements OnInit, AfterViewInit {
     void this.router.navigate(['/app', 'ai-models'], { queryParams: { company_id: companyId } });
   }
 
-  openUsageDialog(company: CompanyResponse): void {
+  async openUsageDialog(company: CompanyResponse): Promise<void> {
+    const { CompanyUsageDialogComponent } = await import('./company-usage-dialog.component');
     this.dialog.open(CompanyUsageDialogComponent, {
       ...APP_DIALOG_DEFAULTS,
       data: { companyId: company.id, companyName: company.name },

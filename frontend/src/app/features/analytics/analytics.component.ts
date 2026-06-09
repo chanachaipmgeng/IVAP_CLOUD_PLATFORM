@@ -46,6 +46,7 @@ import { ExportService } from '../../core/services/export.service';
 import { TokenService } from '../../core/services/token.service';
 import { CameraResponse, PipelineResponse } from '../../core/models';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
 import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
@@ -72,6 +73,7 @@ import {
     MatSelectModule,
     NgxEchartsDirective,
     SkeletonLoaderComponent,
+    EmptyStateComponent,
     StatisticsCardComponent,
     KpiGridComponent,
     TranslateModule,
@@ -117,7 +119,9 @@ export class AnalyticsComponent implements OnInit {
   });
 
   loading = signal(true);
-  
+  /** True when the aggregates fetch failed — inline error+retry over empty charts. */
+  loadError = signal(false);
+
   // Data State
   summary = signal<DashboardSummary | null>(null);
   dailyData = signal<EventsByDay[]>([]);
@@ -259,6 +263,7 @@ export class AnalyticsComponent implements OnInit {
 
   loadAnalyticsData(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     const companyId = this.tokenService.getCompanyId() ?? undefined;
     const filters = this.buildFilters();
 
@@ -297,6 +302,7 @@ export class AnalyticsComponent implements OnInit {
         });
       },
       error: (err) => {
+        this.loadError.set(true);
         this.toastr.error(
           err.error?.detail || this.translate.instant('ANALYTICS_PAGE.LOAD_ERR'),
           this.translate.instant('COMMON.ERROR'),

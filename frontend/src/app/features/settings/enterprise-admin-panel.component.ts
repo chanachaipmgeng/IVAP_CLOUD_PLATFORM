@@ -20,7 +20,7 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { RbacRoleDialogComponent } from './rbac-role-dialog.component';
+// RbacRoleDialogComponent dynamically imported in openRoleDialog().
 
 @Component({
   selector: 'app-enterprise-admin-panel',
@@ -290,7 +290,8 @@ export class EnterpriseAdminPanelComponent implements OnInit {
     });
   }
 
-  openRoleDialog(role: TenantRoleResponse | null = null): void {
+  async openRoleDialog(role: TenantRoleResponse | null = null): Promise<void> {
+    const { RbacRoleDialogComponent } = await import('./rbac-role-dialog.component');
     const ref = this.dialog.open(RbacRoleDialogComponent, {
       ...APP_DIALOG_DEFAULTS,
       width: '520px',

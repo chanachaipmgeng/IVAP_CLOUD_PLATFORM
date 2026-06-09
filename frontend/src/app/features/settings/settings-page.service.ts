@@ -14,7 +14,7 @@ import {
   CompanySettingResponse,
   NotificationTestChannel,
 } from '../../core/models';
-import { ApiKeyCreatedDialogComponent } from './api-key-created-dialog.component';
+// ApiKeyCreatedDialogComponent dynamically imported where the key is created.
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
 export type SettingsSectionId =
@@ -185,9 +185,10 @@ export class SettingsPageService {
       ? scopesRaw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
       : undefined;
     this.apiKeyService.create(name, scopes).subscribe({
-      next: (created) => {
+      next: async (created) => {
         this.newKeyForm.patchValue({ name: '', scopesText: '' });
         this.loadApiKeys();
+        const { ApiKeyCreatedDialogComponent } = await import('./api-key-created-dialog.component');
         this.dialog.open(ApiKeyCreatedDialogComponent, {
           ...APP_DIALOG_DEFAULTS,
           disableClose: true,

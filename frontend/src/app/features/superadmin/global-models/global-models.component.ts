@@ -9,12 +9,23 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import { AIModelResponse } from '../../../core/models';
-import { AIModelDialogComponent, AIModelDialogPayload } from './ai-model-dialog.component';
+// Dialog dynamically imported in openDialog(); keep only the payload type.
+import type { AIModelDialogPayload } from './ai-model-dialog.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-global-models',
   standalone: true,
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, TranslateModule],
+  imports: [
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    TranslateModule,
+    SkeletonLoaderComponent,
+    EmptyStateComponent,
+  ],
   templateUrl: './global-models.component.html',
 })
 export class GlobalModelsComponent implements OnInit {
@@ -23,21 +34,34 @@ export class GlobalModelsComponent implements OnInit {
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
   models = signal<AIModelResponse[]>([]);
+  loading = signal(false);
+  /** True when the last fetch failed — inline error+retry vs empty state. */
+  loadError = signal(false);
   displayedColumns = ['name', 'model_type', 'version', 'is_active', 'actions'];
 
   ngOnInit(): void { this.loadModels(); }
 
   loadModels(): void {
+    this.loading.set(true);
+    this.loadError.set(false);
     this.aiModelService.list().subscribe({
-      next: (data) => this.models.set(data),
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
+      next: (data) => {
+        this.models.set(data);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.loadError.set(true);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 
-  openDialog(model?: AIModelResponse): void {
+  async openDialog(model?: AIModelResponse): Promise<void> {
     const data: AIModelDialogPayload | null = model
       ? { model, mode: 'superadmin' }
       : null;
+    const { AIModelDialogComponent } = await import('./ai-model-dialog.component');
     this.dialog
       .open(AIModelDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
       .afterClosed()

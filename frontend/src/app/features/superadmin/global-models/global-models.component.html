@@ -10,6 +10,35 @@
     </button>
   </div>
 
+  @if (loading()) {
+    <app-skeleton-loader type="line" [count]="6" containerClass="space-y-2 rounded-xl ivap-panel p-4" />
+  } @else if (loadError() && models().length === 0) {
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="cloud_off"
+        [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
+        [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
+      >
+        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="loadModels()">
+          <mat-icon class="!text-lg mr-1">refresh</mat-icon>
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else if (models().length === 0) {
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="psychology"
+        [title]="'GLOBAL_MODELS.TITLE' | translate"
+        [subtitle]="'GLOBAL_MODELS.SUBTITLE' | translate"
+      >
+        <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openDialog()">
+          <mat-icon class="!text-lg mr-1">upload</mat-icon>
+          {{ 'GLOBAL_MODELS.UPLOAD' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else {
   <div class="rounded-xl overflow-x-auto ivap-panel">
     <table mat-table [dataSource]="models()" class="w-full min-w-[600px]">
       <ng-container matColumnDef="name">
@@ -75,4 +104,5 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns" class="hover:!bg-white/[0.02] transition-colors"></tr>
     </table>
   </div>
+  }
 </div>
