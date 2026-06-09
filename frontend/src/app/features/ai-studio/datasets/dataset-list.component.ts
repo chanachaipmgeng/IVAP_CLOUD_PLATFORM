@@ -13,13 +13,9 @@ import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { DatasetResponse } from '../../../core/models';
-import { DatasetCreateDialogComponent } from './dataset-create-dialog.component';
-import { DatasetUploadDialogComponent } from './dataset-upload-dialog.component';
-import { DatasetZipUploadDialogComponent } from './dataset-zip-upload-dialog.component';
-import {
-  TrainingCreateDialogComponent,
-  TrainingCreateDialogData,
-} from '../training/training-create-dialog.component';
+// Dataset/training dialogs are dynamically imported at their open sites so they
+// don't weigh down the dataset-list page chunk (only types stay at compile time).
+import type { TrainingCreateDialogData } from '../training/training-create-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -197,7 +193,8 @@ export class DatasetListComponent implements OnInit {
     return this.translate.instant('AI_STUDIO.DATASET_TRAINING_DONE', { done, total });
   }
 
-  openCreateDialog(): void {
+  async openCreateDialog(): Promise<void> {
+    const { DatasetCreateDialogComponent } = await import('./dataset-create-dialog.component');
     this.dialog
       .open(DatasetCreateDialogComponent, { ...APP_DIALOG_DEFAULTS })
       .afterClosed()
@@ -266,7 +263,8 @@ export class DatasetListComponent implements OnInit {
     });
   }
 
-  openUploadDialog(dataset: DatasetResponse): void {
+  async openUploadDialog(dataset: DatasetResponse): Promise<void> {
+    const { DatasetUploadDialogComponent } = await import('./dataset-upload-dialog.component');
     this.dialog
       .open(DatasetUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dataset })
       .afterClosed()
@@ -275,7 +273,8 @@ export class DatasetListComponent implements OnInit {
       });
   }
 
-  openZipUploadDialog(dataset: DatasetResponse): void {
+  async openZipUploadDialog(dataset: DatasetResponse): Promise<void> {
+    const { DatasetZipUploadDialogComponent } = await import('./dataset-zip-upload-dialog.component');
     this.dialog
       .open(DatasetZipUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dataset })
       .afterClosed()
@@ -284,8 +283,9 @@ export class DatasetListComponent implements OnInit {
       });
   }
 
-  openTrainingDialog(dataset: DatasetResponse): void {
+  async openTrainingDialog(dataset: DatasetResponse): Promise<void> {
     const data: TrainingCreateDialogData = { datasetId: dataset.id };
+    const { TrainingCreateDialogComponent } = await import('../training/training-create-dialog.component');
     this.dialog
       .open(TrainingCreateDialogComponent, {
         ...APP_DIALOG_DEFAULTS,
