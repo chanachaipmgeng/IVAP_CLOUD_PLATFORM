@@ -105,6 +105,17 @@ Worker reads `camera_stream_url` + `camera_protocol` from task. **`hw_video_capt
 - **Frame Skipping (Optimization)**: แยก **`target_fps`** (สตรีม WS, default **12**) กับ **`ai_fps`** (inference, default **6**). Loop หลัก publish วิดีโอก่อน; **`_run_ai_pass`** รันใน background task (inference + metadata + event/clip) — ถ้า task ก่อนหน้ายังไม่จบ จะข้าม AI frame รอบนั้น. Intermediate frames ใช้ detection ล่าสุดจาก `detection_state["last"]` (baked mode) หรือ client overlay (bbox_overlay mode).
 - **Bbox overlay mode (`bbox_overlay` บังคับ ON)**: Worker ส่ง JPEG **ไม่มี** OpenCV boxes; metadata JSON บน **`ai_vision:stream_meta:{pipeline_id}`** เฉพาะ AI frames (`ai_snapshot: true`, มี `pipeline_id` / `model_type`). Frontend **`app-bbox-overlay`** วาด cyan pill + rAF interpolation (deadzone). Pipeline เก่าที่ worker ยัง bake boxes → **Stop → Start** (banner `LIVE_VIEW.OVERLAY_RESTART_*`).
 
+### Realtime hot-loop optimizations (มิ.ย. 2569 — keep these)
+
+แก้คอขวดของ event loop เดียวที่หลาย pipeline แชร์กัน:
+
+- **Font cached**: `draw_bounding_boxes` โหลด TTF ผ่าน **`_load_annotation_font` (`@lru_cache`)** — เดิมโหลดจากดิสก์ทุกเฟรมทุก pipeline.
+- **Lazy draw**: ใน overlay mode (default) วาด `draw_bounding_boxes` **เฉพาะตอนต้องอัด clip** (`do_clip_push`) หรือสตรีม non-overlay ที่มีคนดู — ไม่วาดทุกเฟรมแล้วทิ้ง.
+- **JPEG encode offloaded**: `frame_to_bytes` (= `cv2.imencode`, ปล่อย GIL) ย้ายเข้า **`asyncio.to_thread`** → encode ขนานข้าม core. ขนาด pool ตั้งผ่าน **`WORKER_THREAD_POOL_SIZE`** (0 = default `min(32, cpu+4)`; ตั้งใน `main.py` `set_default_executor`).
+- **Idle-stream gating**: `_stream_has_viewers()` cache **`PUBSUB NUMSUB ai_vision:stream:{id}`** (refresh ~1s, **fail-open**) — ไม่มี subscriber → ข้าม draw+encode+publish+meta ทั้งหมด (AI/events/clip ยังทำงาน). ปรับผ่าน `ai_config.stream_idle_skip` (default true), `stream_viewer_check_interval_sec`.
+- **Snapshot I/O offloaded**: `cv2.imwrite` + thumbnail ใน event path → `asyncio.to_thread`.
+- **InferenceBatcher event-driven**: รอบน `asyncio.Event` (ไม่ poll 50ms ตอน idle), accumulate สั้น ๆ แล้ว dispatch, **early-dispatch เมื่อ queue เต็ม** `INFERENCE_MAX_BATCH_SIZE`. Env: **`INFERENCE_MAX_BATCH_SIZE`** (8), **`INFERENCE_BATCH_WAIT_SECONDS`** (0.02, เดิม 0.05).
+
 ## Training Worker
 
 **GPU VRAM:** Inference + training share `cuda:0` by default — see **`.cursor/rules/ai-studio-gpu-training.mdc`** (`training_cuda_guard`, stop `worker` before train on small GPUs).

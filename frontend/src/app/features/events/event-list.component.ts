@@ -31,7 +31,8 @@ import {
 } from '../../core/utils/event-display';
 import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
 import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { EventDetailDialogComponent } from './event-detail-dialog.component';
+// EventDetailDialogComponent is dynamically imported in viewDetail() so the
+// event-detail bundle isn't part of the events-page chunk.
 import {
   EventDeleteRangeDialogComponent,
   EventDeleteRangeDialogData,
@@ -59,10 +60,9 @@ import {
   DateRangeFilterChange,
 } from '../../shared/components/date-range-filter/date-range-filter.component';
 import { EnterpriseService } from '../../core/services/enterprise.service';
-import {
-  SavedViewNameDialogComponent,
-  SavedViewNameDialogResult,
-} from '../../shared/components/saved-view-name-dialog/saved-view-name-dialog.component';
+// Component dynamically imported in saveCurrentView(); only the result type is
+// needed at compile time.
+import type { SavedViewNameDialogResult } from '../../shared/components/saved-view-name-dialog/saved-view-name-dialog.component';
 import { SavedViewResponse } from '../../core/models';
 import { EVENTS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
 import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
@@ -174,6 +174,9 @@ export class EventListComponent implements OnInit {
   currentSkip = 0;
   pageSize = 20;
   loading = signal(false);
+  /** True when the last event fetch failed — drives an inline error+retry state
+   *  (distinct from the "no events" empty state). */
+  loadError = signal(false);
 
   viewMode = signal<'all' | 'faces'>('all');
   layoutMode = signal<'cards' | 'table'>('cards');
@@ -333,7 +336,10 @@ export class EventListComponent implements OnInit {
     });
   }
 
-  saveCurrentView(): void {
+  async saveCurrentView(): Promise<void> {
+    const { SavedViewNameDialogComponent } = await import(
+      '../../shared/components/saved-view-name-dialog/saved-view-name-dialog.component'
+    );
     this.dialog
       .open(SavedViewNameDialogComponent, {
         ...APP_DIALOG_DEFAULTS,
@@ -713,6 +719,7 @@ export class EventListComponent implements OnInit {
           });
 
     this.loading.set(true);
+    this.loadError.set(false);
     req.subscribe({
       next: (data) => {
         this.events.set(data.items);
@@ -725,6 +732,7 @@ export class EventListComponent implements OnInit {
       },
       error: (err: any) => {
         this.loading.set(false);
+        this.loadError.set(true);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
       },
     });
@@ -965,7 +973,8 @@ export class EventListComponent implements OnInit {
     this.loadEvents(event.pageIndex * event.pageSize);
   }
 
-  viewDetail(event: EventResponse): void {
+  async viewDetail(event: EventResponse): Promise<void> {
+    const { EventDetailDialogComponent } = await import('./event-detail-dialog.component');
     this.dialog.open(EventDetailDialogComponent, {
       ...APP_DIALOG_DEFAULTS,
       data: event,

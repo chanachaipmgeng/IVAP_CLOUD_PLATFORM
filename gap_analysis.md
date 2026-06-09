@@ -17,7 +17,10 @@
 | **RBAC** | `ENABLE_RBAC_AUTH=1`, `require_permission` rollout, custom role CRUD, JWT **`assigned_role_code`** + **`permissions[]`**, platform role filter จาก RBAC — [docs/enterprise-schema-migration.md](docs/enterprise-schema-migration.md) Phases 6–10 |
 | **Enterprise ops** | export worker, SSO (flag), saved views (API `page_key`: events/pipelines/cameras; UI bar บน pipelines/cameras), worker nodes, **media retention** (snapshots/clips/playground/exports/camera_streams/floor_plans), **NOC** (`/app/camera-health`, `/app/ai-studio/drift-alerts`), Settings **Data Exports** + **Delivery Logs** + **Data Integration** (Phases 1–6: mapping/batch/Kafka transport, multipart/S3 media, delivery logs, retry; flag `ENABLE_DATA_INTEGRATION`, RBAC `integrations:*`) |
 | **DB** | Alembic head **`036_integration_media_delivery`** (001–036; integrations `031`–`036`) |
-| **Tests** | **389** pytest (SQLite in-memory); `cd backend && ruff check app/` |
+| **Hardening (มิ.ย. 69)** | **Redis-backed rate limiter** (per-user key), **OpenTelemetry tracing** (opt-in `OTEL_ENABLED` + Jaeger ใน compose; pin `setuptools<81`), **prod config fail-fast** (`ENVIRONMENT=production`), CI security job (pip-audit/npm audit/gitleaks/trivy + coverage) — ดู memory `enterprise-hardening-2026-06` |
+| **Worker realtime** | font cache + lazy draw, **JPEG encode → `asyncio.to_thread`** (`WORKER_THREAD_POOL_SIZE`), **idle-stream gating** (`PUBSUB NUMSUB`), snapshot I/O offload, **InferenceBatcher event-driven** (`INFERENCE_*` env) |
+| **Frontend perf/UX** | **lazy-load dialogs** (pipeline-list 464→71KB, event-list 152→53KB), **inline load-error + Retry** (cameras/pipelines/events), **live reconnecting indicator** (`streamStale`), WS backoff **jitter**, landing mobile nav + section-width fix |
+| **Tests** | **395** pytest (SQLite in-memory) + **16 frontend Vitest** (`ng test`); `cd backend && ruff check app/` |
 
 ---
 
