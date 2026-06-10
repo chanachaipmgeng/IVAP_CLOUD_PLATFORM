@@ -132,7 +132,7 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
               [url]="webrtcUrl()"
               [muted]="html5Muted()"
               [controls]="html5Controls()"
-              hostClass="relative w-full h-full flex items-center justify-center"
+              hostClass="absolute inset-0 flex items-center justify-center"
               [hostBg]="html5HostBg()"
               videoClass="w-full h-full object-contain"
               (connected)="webrtcConnected.emit()"
