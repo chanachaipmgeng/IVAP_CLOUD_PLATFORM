@@ -734,18 +734,38 @@ async def run_pipeline(
     # publisher จะถูก lazy-init ครั้งแรกที่ได้ขนาดเฟรมจริง (browser/RTSP ขนาดต่างกัน)
     mediamtx_publisher: MediaMTXPublisher | None = None
     mediamtx_enabled = is_mediamtx_publish_enabled()
+    _mediamtx_last_attempt = 0.0
 
     def _ensure_mediamtx_publisher(sample: np.ndarray) -> None:
-        nonlocal mediamtx_publisher
-        if not mediamtx_enabled or mediamtx_publisher is not None:
+        nonlocal mediamtx_publisher, _mediamtx_last_attempt
+        if not mediamtx_enabled:
             return
+        # Healthy — nothing to do.
+        if mediamtx_publisher is not None and mediamtx_publisher.is_running:
+            return
+        # Not yet created, OR died (MediaMTX times out an idle RTSP publish when the
+        # camera briefly starves → ffmpeg broken pipe → write_frame stops it). The
+        # WebRTC view then stays black forever. (Re)create it — throttled so a truly
+        # down MediaMTX doesn't respawn ffmpeg every frame; recovers ~3s after frames
+        # resume.
+        now = time.monotonic()
+        if now - _mediamtx_last_attempt < 3.0:
+            return
+        _mediamtx_last_attempt = now
+        if mediamtx_publisher is not None:
+            try:
+                mediamtx_publisher.stop()
+            except Exception:
+                pass
+            mediamtx_publisher = None
         try:
             h, w = sample.shape[:2]
-            mediamtx_publisher = MediaMTXPublisher(
+            pub = MediaMTXPublisher(
                 pipeline_id=pipeline_id, width=w, height=h, fps=float(target_fps),
             )
-            if not mediamtx_publisher.start():
-                mediamtx_publisher = None
+            if pub.start():
+                mediamtx_publisher = pub
+                logger.info("MediaMTX publisher (re)started pipeline=%s", pipeline_id)
         except Exception:
             logger.exception("Failed to start MediaMTX publisher (pipeline=%s)", pipeline_id)
             mediamtx_publisher = None
