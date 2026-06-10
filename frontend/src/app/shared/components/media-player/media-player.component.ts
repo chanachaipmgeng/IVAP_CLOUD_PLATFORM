@@ -123,14 +123,18 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
             />
           }
           @case ('webrtc') {
+            <!-- Fill the surface like the ws-canvas (NOT the html5 clip-player
+                 classes, whose max-h-72 shrinks the live video) so the native
+                 video lands object-contain in the same box the bbox-overlay
+                 canvas uses for its letterbox math — otherwise boxes misalign. -->
             <app-webrtc-video-surface
               #webrtc
               [url]="webrtcUrl()"
               [muted]="html5Muted()"
               [controls]="html5Controls()"
-              [hostClass]="html5HostClass()"
+              hostClass="relative w-full h-full flex items-center justify-center"
               [hostBg]="html5HostBg()"
-              [videoClass]="html5VideoClass()"
+              videoClass="w-full h-full object-contain"
               (connected)="webrtcConnected.emit()"
               (error)="webrtcError.emit($event)"
             />
