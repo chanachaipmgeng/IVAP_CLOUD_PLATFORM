@@ -97,7 +97,7 @@
           [hostBg]="'var(--media-viewport-bg)'"
           [wsConnectionId]="faceStreamConnectionId()"
           [wsOverlayEnabled]="showBboxOverlay()"
-          [wsSurfaceClass]="'relative w-full min-h-[min(72vh,820px)] flex-1 flex items-center justify-center'"
+          [wsSurfaceClass]="'relative w-full h-full flex-1 flex items-center justify-center'"
           [wsCanvasClass]="'w-full h-full object-contain'"
           (framesTick)="onStreamFrames($event)"
           (webrtcError)="onWebrtcError($event)"
