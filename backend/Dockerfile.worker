@@ -30,11 +30,11 @@ COPY requirements.txt .
 RUN sed '/^torch==/d;/^torchvision==/d;/^ultralytics==/d' requirements.txt > /tmp/requirements.worker.txt && \
     pip install --no-cache-dir --break-system-packages -r /tmp/requirements.worker.txt
 
-# ── PyTorch stable CUDA 12.4 (torch + torchvision + torchaudio) ──
-# (Runs perfectly on CUDA 12.8 base image as PyTorch bundles its own CUDA 12.4 runtime)
+# ── PyTorch stable CUDA 12.8 (torch + torchvision + torchaudio) ──
+# RTX 50-series (Blackwell sm_120) requires cu128+ wheels — cu124 only ships sm_90 kernels.
 RUN pip install --no-cache-dir --break-system-packages \
     torch torchvision torchaudio \
-    --index-url https://download.pytorch.org/whl/cu124
+    --index-url https://download.pytorch.org/whl/cu128
 
 # ── Worker ML deps (ultralytics, insightface, onnxruntime-gpu, opencv …) ──
 COPY requirements.worker.gpu.txt .

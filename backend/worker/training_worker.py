@@ -112,6 +112,28 @@ async def run_training(task: dict, redis_client: aioredis.Redis) -> None:
         wd = settings.WORKER_DEVICE or "cpu"
         device = wd
 
+    from worker.torch_device import effective_yolo_device
+
+    if isinstance(device, str) and device.strip().lower().startswith("cuda"):
+        requested = device.strip()
+        resolved = effective_yolo_device(requested)
+        if resolved != requested:
+            logger.warning(
+                "Training device adjusted: %s -> %s (PyTorch wheel lacks GPU SM arch; "
+                "rebuild worker image with cu128 or set device=cpu in job config)",
+                requested,
+                resolved,
+            )
+        device = resolved
+    elif isinstance(device, int) and not isinstance(device, bool) and device >= 0:
+        resolved = effective_yolo_device(f"cuda:{device}")
+        if resolved == "cpu":
+            logger.warning(
+                "Training device adjusted: cuda:%s -> cpu (PyTorch wheel lacks GPU SM arch)",
+                device,
+            )
+            device = "cpu"
+
     logger.info(
         "Starting training job %s: resume=%s base=%s epochs=%d DATASETS_DIR=%s MODELS_DIR=%s device=%s train_extras=%s",
         job_id,
