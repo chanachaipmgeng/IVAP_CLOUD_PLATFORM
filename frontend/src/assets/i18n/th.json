@@ -66,7 +66,10 @@
     "NAV_TITLE": "หมวด",
     "NAV_HINT": "มอนิเตอร์สตรีมและดูคลิปย้อนหลัง",
     "NAV_ARIA": "หมวดดูสดและ Playback",
-    "NAV_OVERVIEW": "ภาพรวม"
+    "NAV_OVERVIEW": "ภาพรวม",
+    "TITLE": "ดูภาพสด",
+    "CONNECTED": "ออนไลน์",
+    "DISCONNECTED": "ไม่เชื่อมต่อ"
   },
   "LIVE_HUB": {
     "TITLE": "ดูสด & มอนิเตอร์",
@@ -244,15 +247,8 @@
     "IMG_TOAST_OK": "อัปโหลด {{count}} รูปแล้ว",
     "CREATE_TITLE": "สร้างชุดข้อมูล",
     "CREATE_NAME": "ชื่อชุดข้อมูล",
-    "NO_ACCOUNT": "ต้องการสิทธิ์การเข้าถึง?",
-    "HAVE_ACCOUNT": "มีบัญชีแล้ว?",
-    "PASSWORD_STRENGTH": "ความปลอดภัยของรหัสผ่าน",
-    "STRENGTH_NONE": "ไม่มี",
-    "STRENGTH_WEAK": "อ่อนแอ",
-    "STRENGTH_FAIR": "ปานกลาง",
-    "STRENGTH_GOOD": "ดี",
-    "STRENGTH_STRONG": "ดีเยี่ยม",
-    "BACK_LOGIN": "กลับไปหน้าลงชื่อเข้าใช้",
+    "CREATE_CATEGORY": "หมวดหมู่",
+    "CREATE_DESCRIPTION": "คำอธิบาย",
     "CREATE_PLACEHOLDER_NAME": "เช่น ตรวจสวมหน้ากาก",
     "CREATE_PLACEHOLDER_CATEGORY": "เช่น object_detection",
     "CREATE_BTN": "สร้าง",
@@ -437,6 +433,7 @@
     "LINK_NOTIFICATIONS": "ตั้งค่าการแจ้งเตือน"
   },
   "COMMON": {
+    "DONE": "เสร็จสิ้น",
     "ADD": "เพิ่ม",
     "EDIT": "แก้ไข",
     "DELETE": "ลบ",
@@ -595,6 +592,8 @@
     "ANNOTATE": "ป้ายกำกับรูป"
   },
   "SUPERADMIN_MODEL": {
+    "DOCKER_MOUNT_NOTE_1": "พาธไฟล์ต้องเข้าถึงได้จากภายในคอนเทนเนอร์ worker",
+    "DOCKER_MOUNT_NOTE_2": "เมานต์โฟลเดอร์โมเดลเข้า worker (เช่น /app/models_store) ผ่าน Docker volume",
     "WEIGHT_VERSIONS": "เวอร์ชันไฟล์น้ำหนัก",
     "ROLLBACK": "ย้อนกลับไปเวอร์ชันนี้",
     "CURRENT_VERSION": "ใช้งานอยู่",
@@ -1455,10 +1454,6 @@
     "SOURCE_VIDEO": "วิดีโอ (เฟรมแรก)",
     "SOURCE_WEBCAM": "เว็บแคม"
   },
-  "FACE_ENROLL": {
-    "TITLE": "ลงทะเบียนใบหน้า",
-    "SUBTITLE": "ถ่ายหรืออัปโหลดรูปใบหน้าด้านหน้า worker จะสร้าง embedding เพื่อใช้จับคู่"
-  },
   "AUDIT": {
     "TITLE": "Audit logs",
     "SUBTITLE": "บันทึกการดำเนินการในแพลตฟอร์ม",
@@ -1596,6 +1591,7 @@
     "FACE_ASSIGN_NO_SNAPSHOT": "ไม่มี URL ของ snapshot สำหรับดาวน์โหลด"
   },
   "USERS": {
+    "CAMERA_ERROR": "ไม่สามารถเข้าถึงกล้องได้",
     "TITLE": "ผู้ใช้งาน",
     "SUBTITLE": "ผู้ใช้ของผู้เช่า — เชิญทีม จัดการบทบาท และลงทะเบียนใบหน้า",
     "ADD_USER": "เพิ่มผู้ใช้",
@@ -1993,6 +1989,9 @@
     }
   },
   "FACE_MONITOR": {
+    "TOTAL_FACES": "ใบหน้าทั้งหมด",
+    "KNOWN_PERSONS": "บุคคลที่รู้จัก",
+    "UNKNOWN_PERSONS": "บุคคลที่ไม่รู้จัก",
     "TITLE": "มอนิเตอร์ใบหน้าแบบเรียลไทม์",
     "SUBTITLE": "รับรู้ใบหน้าจากกล้องแบบสด",
     "SELECT_PIPELINE": "เลือกไปป์ไลน์ (ใบหน้า)",
@@ -2011,11 +2010,6 @@
     "CLEAR_HISTORY": "ล้างประวัติ",
     "KNOWN_FACES": "คนรู้จัก",
     "UNKNOWN_FACES": "คนแปลกหน้า"
-  },
-  "LIVE": {
-    "TITLE": "ดูภาพสด",
-    "CONNECTED": "ออนไลน์",
-    "DISCONNECTED": "ไม่เชื่อมต่อ"
   },
   "LIVE_VIEW": {
     "TITLE": "ดูสด",
@@ -2062,6 +2056,7 @@
     "webrtc": "WebRTC"
   },
   "SUPERADMIN": {
+    "COMPANY_FILTER_WARN": "กรุณาเลือกบริษัทก่อนเพิ่มผู้ใช้",
     "PANEL": "แผงควบคุมผู้ดูแลระบบ",
     "PLATFORM_ADMIN": "จัดการแพลตฟอร์ม",
     "COMPANY_MANAGEMENT": "จัดการบริษัท",
@@ -2103,6 +2098,7 @@
     "SUCCESS": "บันทึกภาพเข้า Dataset แล้ว"
   },
   "TOAST": {
+    "FACE_ENROLL_FAIL": "ลงทะเบียนใบหน้าไม่สำเร็จ",
     "SUCCESS": "สำเร็จ",
     "ERROR": "ข้อผิดพลาด",
     "PIPELINE_STARTED": "สตาร์ทไปป์ไลน์แล้ว",
@@ -2267,6 +2263,11 @@
     "TAP_FOR_DETAIL": "แตะเพื่อดูรายละเอียดเหตุการณ์"
   },
   "ERROR": {
+    "BOUNDARY_TITLE": "เกิดข้อผิดพลาด",
+    "BOUNDARY_MESSAGE": "เกิดข้อผิดพลาดที่ไม่คาดคิดขณะแสดงผลส่วนนี้ ทีมงานได้รับแจ้งแล้ว",
+    "GO_BACK": "ย้อนกลับ",
+    "REPORT": "รายงานปัญหา",
+    "RETRY": "ลองอีกครั้ง",
     "GENERIC_TITLE": "เกิดข้อผิดพลาด",
     "GENERIC_MESSAGE": "กรุณาลองใหม่อีกครั้ง",
     "NETWORK_TITLE": "เชื่อมต่อไม่สำเร็จ",
