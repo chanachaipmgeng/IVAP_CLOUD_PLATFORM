@@ -13,7 +13,10 @@ import { PipelineService } from '../../core/services/pipeline.service';
 import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
-import { pipelineBboxOverlayEnabled } from '../../core/utils/pipeline-bbox-overlay';
+import {
+  pipelineBboxOverlayEnabled,
+  webrtcOverlayDelayMs,
+} from '../../core/utils/pipeline-bbox-overlay';
 import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
 import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
@@ -154,6 +157,9 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
     }
     return buildPipelineWhepUrl(id);
   });
+
+  /** Overlay meta delay to compensate for WebRTC video latency (per-pipeline overridable). */
+  webrtcOverlayDelayMs = computed(() => webrtcOverlayDelayMs(this.selectedPipelineRow()));
 
   /** จำนวน known ที่ detect ได้รวมทั้งหมด */
   totalKnown = computed(() => this.faceEvents().filter((e) => e.known).length);

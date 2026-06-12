@@ -10,7 +10,10 @@ import {
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { PipelineResponse } from '../../core/models';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
-import { pipelineBboxOverlayEnabled } from '../../core/utils/pipeline-bbox-overlay';
+import {
+  pipelineBboxOverlayEnabled,
+  webrtcOverlayDelayMs,
+} from '../../core/utils/pipeline-bbox-overlay';
 import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
 import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { SystemFeaturesService } from '../../core/services/system-features.service';
@@ -29,6 +32,7 @@ import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webc
     <app-media-player
       [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
       [webrtcUrl]="webrtcUrl()"
+      [webrtcOverlayDelayMs]="webrtcOverlayDelayMs()"
       [kinds]="slotKinds()"
       [showKindBadge]="false"
       [shellClass]="'absolute inset-0 w-full h-full flex flex-col min-h-0'"
@@ -139,4 +143,7 @@ export class WallSlotPlayerComponent {
       this.streamMode()
     ),
   );
+
+  /** Overlay meta delay to compensate for WebRTC video latency (per-pipeline overridable). */
+  webrtcOverlayDelayMs = computed(() => webrtcOverlayDelayMs(this.pipeline()));
 }

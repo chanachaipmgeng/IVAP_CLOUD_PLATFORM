@@ -96,6 +96,12 @@ export class BboxOverlayComponent implements OnDestroy {
   videoFrameH = input(0);
   /** Master switch (feature flag + per-pipeline). When false nothing renders. */
   enabled = input(true);
+  /**
+   * Delay (ms) before applying legacy-WS detection metadata, to compensate for the
+   * extra video latency in WebRTC (worker→ffmpeg→MediaMTX→WHEP). 0 = apply
+   * immediately (multiplexed/ws_canvas keeps 0 since video + meta share one path).
+   */
+  metaDelayMs = input(0);
 
   /** Emits the viewport to center on (normalized 0..1) and the recommended zoom scale. */
   targetViewPort = output<{cx: number, cy: number, scale: number} | null>();
@@ -106,6 +112,8 @@ export class BboxOverlayComponent implements OnDestroy {
   private baked = false;
 
   private boxes = new Map<number, AnimatedBox>();
+  /** Legacy-WS meta frames buffered until ``dueAt`` (rAF clock) when metaDelayMs > 0. */
+  private pendingMeta: { frame: BboxOverlayFrame; dueAt: number }[] = [];
   private rafId: number | null = null;
   private lastTs = 0;
   private hasData = signal(false);
@@ -153,7 +161,7 @@ export class BboxOverlayComponent implements OnDestroy {
         }),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((frame) => this.onFrame(frame));
+      .subscribe((frame) => this.enqueueMeta(frame));
 
     // Start/stop the animation loop with enabled().
     effect(() => {
@@ -164,6 +172,20 @@ export class BboxOverlayComponent implements OnDestroy {
         this.clearCanvas();
       }
     });
+  }
+
+  /**
+   * Legacy-WS (WebRTC) path: optionally hold the frame for ``metaDelayMs`` so the
+   * box lands at the same wall-clock moment as the latency-delayed WebRTC video.
+   * The buffer is drained in ``step()`` (same rAF clock as ``dueAt``).
+   */
+  private enqueueMeta(frame: BboxOverlayFrame): void {
+    const delay = this.metaDelayMs();
+    if (delay <= 0) {
+      this.onFrame(frame);
+      return;
+    }
+    this.pendingMeta.push({ frame, dueAt: performance.now() + delay });
   }
 
   private onFrame(frame: BboxOverlayFrame): void {
@@ -291,6 +313,12 @@ export class BboxOverlayComponent implements OnDestroy {
   private step(ts: number): void {
     const dt = this.lastTs ? Math.min(0.1, (ts - this.lastTs) / 1000) : 0.016;
     this.lastTs = ts;
+
+    // Release any buffered (delayed) meta frames now due. rAF ``ts`` and the
+    // ``performance.now()`` used for ``dueAt`` share one clock.
+    while (this.pendingMeta.length && this.pendingMeta[0].dueAt <= ts) {
+      this.onFrame(this.pendingMeta.shift()!.frame);
+    }
 
     // Critically-damped lerp toward velocity-predicted aim point.
     const k = 1 - Math.exp(-dt / BboxOverlayComponent.POSITION_TAU);
@@ -566,6 +594,7 @@ export class BboxOverlayComponent implements OnDestroy {
 
   private reset(): void {
     this.boxes.clear();
+    this.pendingMeta = [];
     this.baked = false;
     this.hasData.set(false);
     this.clearCanvas();

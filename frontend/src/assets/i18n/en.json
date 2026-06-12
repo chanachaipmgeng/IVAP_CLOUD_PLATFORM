@@ -2050,7 +2050,8 @@
     "camera_worker_preview": "Camera preview (worker + WS)",
     "video_wall_slot": "Video wall slot",
     "browser_webcam_ingest": "Browser webcam → worker",
-    "webcam_ngx_capture": "ngx-webcam (capture)"
+    "webcam_ngx_capture": "ngx-webcam (capture)",
+    "webrtc": "WebRTC"
   },
   "SUPERADMIN": {
     "PANEL": "Superadmin Panel",

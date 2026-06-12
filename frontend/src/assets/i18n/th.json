@@ -2057,7 +2057,8 @@
     "camera_worker_preview": "พรีวิวกล้อง (Worker + WS)",
     "video_wall_slot": "ช่องวิดีโอวอลล์",
     "browser_webcam_ingest": "เว็บแคมฝังเบราว์เซอร์ → Worker",
-    "webcam_ngx_capture": "กล้อง ngx-webcam (จับภาพ)"
+    "webcam_ngx_capture": "กล้อง ngx-webcam (จับภาพ)",
+    "webrtc": "WebRTC"
   },
   "SUPERADMIN": {
     "PANEL": "แผงควบคุมผู้ดูแลระบบ",
