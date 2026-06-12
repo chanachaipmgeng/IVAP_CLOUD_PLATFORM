@@ -1493,6 +1493,7 @@
     "COL_STATUS": "สถานะ",
     "COL_CONFIDENCE": "ความมั่นใจ",
     "COL_PIPELINE": "Pipeline",
+    "COL_CAMERA": "กล้อง",
     "COL_TIME": "เวลา",
     "COL_ACTIONS": "การทำงาน",
     "BULK_MARK_HANDLED": "ทำเครื่องหมายดำเนินการแล้ว",

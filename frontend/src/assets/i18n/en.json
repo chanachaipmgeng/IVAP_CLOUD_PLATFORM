@@ -1486,6 +1486,7 @@
     "COL_STATUS": "Status",
     "COL_CONFIDENCE": "Confidence",
     "COL_PIPELINE": "Pipeline",
+    "COL_CAMERA": "Camera",
     "COL_TIME": "Time",
     "COL_ACTIONS": "Actions",
     "BULK_MARK_HANDLED": "Mark handled",
