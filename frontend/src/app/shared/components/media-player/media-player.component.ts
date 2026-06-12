@@ -169,6 +169,7 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
             [videoFrameH]="variant() === 'ws_canvas' ? (wsCanvas()?.videoFrameH() ?? 0) : (webrtcSurface()?.videoHeight() ?? 0)"
             [connectionId]="wsConnectionId()"
             [enabled]="variant() === 'ws_canvas' ? (wsCanvas()?.detectionOverlayActive() ?? false) : true"
+            [metaDelayMs]="variant() === 'webrtc' ? webrtcOverlayDelayMs() : 0"
             (targetViewPort)="onTargetViewPort($event)"
           />
         }
@@ -231,6 +232,8 @@ export class MediaPlayerComponent {
   streamError = output<void>();
 
   webrtcUrl = input<string>('');
+  /** Delay (ms) applied to bbox overlay metadata in WebRTC mode to match video latency. */
+  webrtcOverlayDelayMs = input(0);
   webrtcConnected = output<void>();
   webrtcError = output<string>();
 

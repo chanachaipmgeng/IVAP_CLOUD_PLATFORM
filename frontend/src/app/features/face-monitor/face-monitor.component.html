@@ -90,6 +90,7 @@
           [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
           [kinds]="faceStreamKinds()"
           [webrtcUrl]="webrtcUrl()"
+          [webrtcOverlayDelayMs]="webrtcOverlayDelayMs()"
           [html5Controls]="false"
           [minHeight]="'min(72vh, 820px)'"
           [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"

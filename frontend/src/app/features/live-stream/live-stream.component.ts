@@ -25,7 +25,10 @@ import { PipelineResponse } from '../../core/models';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MediaStreamKind } from '../../core/models/media-stream-kind';
 import { parseBrowserFeedId } from '../../core/utils/browser-feed';
-import { pipelineBboxOverlayEnabled } from '../../core/utils/pipeline-bbox-overlay';
+import {
+  pipelineBboxOverlayEnabled,
+  webrtcOverlayDelayMs,
+} from '../../core/utils/pipeline-bbox-overlay';
 import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
 import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
@@ -153,6 +156,9 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     }
     return buildPipelineWhepUrl(pid);
   });
+
+  /** Overlay meta delay to compensate for WebRTC video latency (per-pipeline overridable). */
+  webrtcOverlayDelayMs = computed(() => webrtcOverlayDelayMs(this.pipeline()));
 
   framesReceived = signal(0);
   lastFrameAt = signal<Date | null>(null);

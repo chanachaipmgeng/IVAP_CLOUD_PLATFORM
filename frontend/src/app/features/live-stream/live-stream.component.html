@@ -155,6 +155,7 @@
     #videoContainer
     [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
     [webrtcUrl]="webrtcUrl()"
+    [webrtcOverlayDelayMs]="webrtcOverlayDelayMs()"
     [kinds]="liveStreamKinds()"
     [html5Controls]="false"
     [minHeight]="'min(72vh, 820px)'"
