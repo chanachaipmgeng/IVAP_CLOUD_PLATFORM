@@ -99,7 +99,8 @@
       "Bash(xargs wc -l)",
       "Bash(sed -n '133,140p' src/app/features/face-monitor/face-monitor.component.ts)",
       "Bash(sed -n '134,142p' src/app/features/video-wall/wall-slot-player.component.ts)",
-      "Bash(MSYS_NO_PATHCONV=1 docker exec ai_vision-worker-1 grep -c \"mediamtx_publisher.is_running\" //app/worker/pipeline_runner.py)"
+      "Bash(MSYS_NO_PATHCONV=1 docker exec ai_vision-worker-1 grep -c \"mediamtx_publisher.is_running\" //app/worker/pipeline_runner.py)",
+      "Bash(find . -path \"*/\\\\.git\" -prune -o -type f -name \"*.yml\" -o -name \"*.yaml\")"
     ]
   }
 }

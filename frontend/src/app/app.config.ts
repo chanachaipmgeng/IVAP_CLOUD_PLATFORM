@@ -10,7 +10,10 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideToastr } from 'ngx-toastr';
 import { provideEchartsCore } from 'ngx-echarts';
-import { provideTranslateService } from '@ngx-translate/core';
+import {
+  provideTranslateService,
+  provideMissingTranslationHandler,
+} from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideLuxonDateAdapter } from '@angular/material-luxon-adapter';
 import { MAT_DATE_FORMATS } from '@angular/material/core';
@@ -22,6 +25,7 @@ import { IVAP_LUXON_DATE_FORMATS } from './core/config/luxon-date-formats';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { GlobalErrorHandler } from './core/errors/global-error-handler';
+import { IvapMissingTranslationHandler } from './core/i18n/missing-translation-handler';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -55,6 +59,9 @@ export const appConfig: ApplicationConfig = {
     provideTranslateService({
       fallbackLang: 'th',
       loader: provideTranslateHttpLoader({ prefix: '/assets/i18n/', suffix: '.json' }),
+      missingTranslationHandler: provideMissingTranslationHandler(
+        IvapMissingTranslationHandler,
+      ),
     }),
   ],
 };

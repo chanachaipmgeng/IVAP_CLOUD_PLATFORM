@@ -66,7 +66,10 @@
     "NAV_TITLE": "Sections",
     "NAV_HINT": "Monitor streams and review recordings",
     "NAV_ARIA": "Live and playback sections",
-    "NAV_OVERVIEW": "Overview"
+    "NAV_OVERVIEW": "Overview",
+    "TITLE": "Live Stream",
+    "CONNECTED": "LIVE",
+    "DISCONNECTED": "DISCONNECTED"
   },
   "LIVE_HUB": {
     "TITLE": "Live & monitor",
@@ -367,7 +370,7 @@
     "REMEMBER": "Remember session",
     "FORGOT_PASSWORD": "Forgot password?",
     "NO_ACCOUNT": "Need platform access?",
-    "DONT_HAVE_ACCOUNT": "Don't have an account?",
+    "REQUEST_ACCESS": "Request access",
     "HAVE_ACCOUNT": "Already have an account?",
     "PASSWORD_STRENGTH": "Password Strength",
     "STRENGTH_NONE": "None",
@@ -430,6 +433,7 @@
     "LINK_NOTIFICATIONS": "Notification settings"
   },
   "COMMON": {
+    "DONE": "Done",
     "ADD": "Add",
     "EDIT": "Edit",
     "DELETE": "Delete",
@@ -588,6 +592,8 @@
     "ANNOTATE": "Annotate images"
   },
   "SUPERADMIN_MODEL": {
+    "DOCKER_MOUNT_NOTE_1": "The file path must be reachable inside the worker container.",
+    "DOCKER_MOUNT_NOTE_2": "Mount your model directory into the worker (e.g. /app/models_store) via a Docker volume.",
     "WEIGHT_VERSIONS": "Weight file versions",
     "ROLLBACK": "Rollback to this version",
     "CURRENT_VERSION": "Current",
@@ -1448,10 +1454,6 @@
     "SOURCE_VIDEO": "Video (1st frame)",
     "SOURCE_WEBCAM": "Webcam"
   },
-  "FACE_ENROLL": {
-    "TITLE": "Face enrollment",
-    "SUBTITLE": "Capture or upload a frontal face photo. The worker generates an embedding for matching."
-  },
   "AUDIT": {
     "TITLE": "Audit logs",
     "SUBTITLE": "Recorded actions across the platform",
@@ -1589,6 +1591,7 @@
     "FACE_ASSIGN_NO_SNAPSHOT": "No snapshot URL to download."
   },
   "USERS": {
+    "CAMERA_ERROR": "Unable to access camera",
     "TITLE": "Users",
     "SUBTITLE": "Tenant users — invite teammates, manage roles and face enrollments.",
     "ADD_USER": "Add user",
@@ -1986,6 +1989,9 @@
     }
   },
   "FACE_MONITOR": {
+    "TOTAL_FACES": "Total faces",
+    "KNOWN_PERSONS": "Known persons",
+    "UNKNOWN_PERSONS": "Unknown persons",
     "TITLE": "Live Face Monitor",
     "SUBTITLE": "Real-time face recognition from the camera feed",
     "SELECT_PIPELINE": "Select face pipeline",
@@ -2004,11 +2010,6 @@
     "CLEAR_HISTORY": "Clear history",
     "KNOWN_FACES": "Known",
     "UNKNOWN_FACES": "Unknown"
-  },
-  "LIVE": {
-    "TITLE": "Live Stream",
-    "CONNECTED": "LIVE",
-    "DISCONNECTED": "DISCONNECTED"
   },
   "LIVE_VIEW": {
     "TITLE": "Live view",
@@ -2055,6 +2056,7 @@
     "webrtc": "WebRTC"
   },
   "SUPERADMIN": {
+    "COMPANY_FILTER_WARN": "Select a company before adding a user.",
     "PANEL": "Superadmin Panel",
     "PLATFORM_ADMIN": "Platform Administration",
     "COMPANY_MANAGEMENT": "Company Management",
@@ -2096,6 +2098,7 @@
     "SUCCESS": "Image saved to dataset."
   },
   "TOAST": {
+    "FACE_ENROLL_FAIL": "Face enrollment failed",
     "SUCCESS": "Success",
     "ERROR": "Error",
     "PIPELINE_STARTED": "Pipeline started",
@@ -2260,6 +2263,11 @@
     "TAP_FOR_DETAIL": "Tap to view event details"
   },
   "ERROR": {
+    "BOUNDARY_TITLE": "Something went wrong",
+    "BOUNDARY_MESSAGE": "An unexpected error occurred while rendering this component. Our team has been notified.",
+    "GO_BACK": "Go Back",
+    "REPORT": "Report Issue",
+    "RETRY": "Try Again",
     "GENERIC_TITLE": "Something went wrong",
     "GENERIC_MESSAGE": "Please try again.",
     "NETWORK_TITLE": "Connection error",
