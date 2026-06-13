@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
 import redis.asyncio as aioredis
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
+
+from app.core.dependencies import DBSession, RedisClient
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -221,6 +223,38 @@ def create_app() -> FastAPI:
     @app.get("/health", tags=["Health"])
     async def health_check():
         return {"status": "ok", "service": settings.APP_NAME}
+
+    @app.get("/livez", tags=["Health"], include_in_schema=False)
+    async def liveness_probe():
+        # Liveness: the process is up and the event loop is responsive. No I/O,
+        # so a transient DB/Redis blip never triggers a pod restart.
+        return {"status": "alive"}
+
+    @app.get("/readyz", tags=["Health"], include_in_schema=False)
+    async def readiness_probe(
+        response: Response, db: DBSession, redis: RedisClient
+    ):
+        # Readiness: serve traffic only once the core dependencies (DB + Redis)
+        # are reachable. Returns 503 until ready so the LB / K8s holds traffic.
+        from sqlalchemy import text
+
+        checks: dict[str, str] = {}
+        ready = True
+        try:
+            await db.execute(text("SELECT 1"))
+            checks["database"] = "ok"
+        except Exception:
+            checks["database"] = "error"
+            ready = False
+        try:
+            await redis.ping()
+            checks["redis"] = "ok"
+        except Exception:
+            checks["redis"] = "error"
+            ready = False
+        if not ready:
+            response.status_code = 503
+        return {"status": "ready" if ready else "not_ready", "checks": checks}
 
     @app.get("/health/detailed", tags=["Health"])
     async def detailed_health_check():

@@ -71,9 +71,10 @@ jobs:
         run: |
           pip install pytest-cov
           pytest tests/ --tb=short \
-            --cov=app --cov-report=xml --cov-report=term-missing
-          # NOTE: no hard --cov-fail-under yet. Establish a baseline from the
-          # report, then ratchet a threshold up here to lock in coverage.
+            --cov=app --cov-report=xml --cov-report=term-missing \
+            --cov-fail-under=50
+          # Baseline is ~55% (399 tests). Floor set just below to absorb minor
+          # fluctuation; ratchet it upward as coverage grows.
 
       - name: Upload coverage report
         if: always()

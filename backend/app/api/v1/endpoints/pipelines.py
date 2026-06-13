@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission, resolve_tenant_company_id_strict as _resolve
 from app.models.user import User
@@ -16,7 +16,7 @@ from app.schemas.vision_schema import (
     PipelineUpdate,
 )
 
-from app.services import shadow_model_service, vision_service
+from app.services import audit_service, shadow_model_service, vision_service
 from app.services.redis_service import RedisService
 
 router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
@@ -24,11 +24,22 @@ router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
 
 @router.post("", response_model=PipelineResponse, status_code=201)
 async def create_pipeline(
+    request: Request,
     data: PipelineCreate,
     db: DBSession,
     current_user: User = Depends(require_permission("pipelines:write")),
 ):
-    return await vision_service.create_pipeline(db, data, current_user)
+    pipeline = await vision_service.create_pipeline(db, data, current_user)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.create",
+        resource_type="pipeline",
+        resource_id=str(pipeline.id),
+        after_state={"name": pipeline.name},
+    )
+    return pipeline
 
 
 @router.get("", response_model=PipelineListResponse)
@@ -261,6 +272,7 @@ async def update_pipeline(
 
 @router.post("/{pipeline_id}/start", response_model=PipelineResponse)
 async def start_pipeline(
+    request: Request,
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
@@ -268,13 +280,23 @@ async def start_pipeline(
     company_id: UUID | None = None,
 ):
     redis_svc = RedisService(redis_client)
-    return await vision_service.start_pipeline(
+    result = await vision_service.start_pipeline(
         db, pipeline_id, _resolve(current_user, company_id), redis_svc, user=current_user,
     )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.start",
+        resource_type="pipeline",
+        resource_id=str(pipeline_id),
+    )
+    return result
 
 
 @router.post("/{pipeline_id}/stop", response_model=PipelineResponse)
 async def stop_pipeline(
+    request: Request,
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
@@ -282,9 +304,18 @@ async def stop_pipeline(
     company_id: UUID | None = None,
 ):
     redis_svc = RedisService(redis_client)
-    return await vision_service.stop_pipeline(
+    result = await vision_service.stop_pipeline(
         db, pipeline_id, _resolve(current_user, company_id), redis_svc, user=current_user,
     )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.stop",
+        resource_type="pipeline",
+        resource_id=str(pipeline_id),
+    )
+    return result
 
 
 @router.post("/{pipeline_id}/duplicate", response_model=PipelineResponse, status_code=201)
@@ -330,6 +361,7 @@ async def promote_shadow(
 
 @router.delete("/{pipeline_id}", status_code=204)
 async def delete_pipeline(
+    request: Request,
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
@@ -341,7 +373,15 @@ async def delete_pipeline(
     ผ่าน Redis ก่อน จากนั้นจึงลบ record ออกจาก DB (cascade ลบ events ด้วย).
     """
     redis_svc = RedisService(redis_client)
-    await vision_service.delete_pipeline(
-        db, pipeline_id, _resolve(current_user, company_id), redis_svc
+    cid = _resolve(current_user, company_id)
+    await vision_service.delete_pipeline(db, pipeline_id, cid, redis_svc)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.delete",
+        resource_type="pipeline",
+        resource_id=str(pipeline_id),
+        company_id=cid,
     )
 

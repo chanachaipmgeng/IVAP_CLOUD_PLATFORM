@@ -37,7 +37,7 @@ from app.schemas.enterprise_governance_schema import (
     StreamCredentialStatusResponse,
     StreamCredentialUpsert,
 )
-from app.services import camera_preview_service, camera_service
+from app.services import audit_service, camera_preview_service, camera_service
 from app.services import camera_connectivity_service, stream_credential_service
 
 router = APIRouter(prefix="/cameras", tags=["Cameras"])
@@ -45,12 +45,23 @@ router = APIRouter(prefix="/cameras", tags=["Cameras"])
 
 @router.post("", response_model=CameraResponse, status_code=201)
 async def create_camera(
+    request: Request,
     data: CameraCreate,
     db: DBSession,
     redis: RedisClient,
     current_user: User = Depends(require_permission("cameras:write")),
 ):
-    return await camera_service.create_camera(db, data, current_user, redis=redis)
+    camera = await camera_service.create_camera(db, data, current_user, redis=redis)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="camera.create",
+        resource_type="camera",
+        resource_id=str(camera.id),
+        after_state={"name": camera.name},
+    )
+    return camera
 
 
 @router.post("/batch", response_model=list[CameraResponse], status_code=201)
@@ -303,6 +314,7 @@ async def upload_camera_preview_image(
 
 @router.put("/{camera_id}", response_model=CameraResponse)
 async def update_camera(
+    request: Request,
     camera_id: UUID,
     data: CameraUpdate,
     db: DBSession,
@@ -314,6 +326,16 @@ async def update_camera(
     camera, stopped = await camera_service.update_camera(
         db, camera_id, data, cid, redis=redis
     )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="camera.update",
+        resource_type="camera",
+        resource_id=str(camera_id),
+        company_id=cid,
+        detail=data.model_dump(exclude_unset=True, exclude={"password"}, mode="json"),
+    )
     return CameraResponse.model_validate(camera).model_copy(
         update={"pipelines_stopped": stopped}
     )
@@ -321,14 +343,23 @@ async def update_camera(
 
 @router.delete("/{camera_id}", status_code=204)
 async def delete_camera(
+    request: Request,
     camera_id: UUID,
     db: DBSession,
     redis: RedisClient,
     current_user: User = Depends(require_permission("cameras:write")),
     company_id: UUID | None = None,
 ):
-    await camera_service.delete_camera(
-        db, camera_id, _resolve(current_user, company_id), redis=redis
+    cid = _resolve(current_user, company_id)
+    await camera_service.delete_camera(db, camera_id, cid, redis=redis)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="camera.delete",
+        resource_type="camera",
+        resource_id=str(camera_id),
+        company_id=cid,
     )
 
 

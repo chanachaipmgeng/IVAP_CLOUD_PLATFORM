@@ -8,7 +8,7 @@ from app.core.exceptions import BadRequestException, ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserUpdate
-from app.services import user_service
+from app.services import audit_service, user_service
 from app.services.user_service import FaceEnrollQueued
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -31,6 +31,20 @@ async def create_user(
             raise ForbiddenException(detail="Cannot create superadmin accounts")
 
     user = await user_service.create_user(db, data, current_user)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.create",
+        resource_type="user",
+        resource_id=str(user.id),
+        company_id=user.company_id,
+        after_state={
+            "email": user.email,
+            "role": str(user.role),
+            "full_name": user.full_name,
+        },
+    )
     return await user_service.enrich_user_response(db, user)
 
 
@@ -77,6 +91,7 @@ async def get_user(
 
 @router.put("/{user_id}", response_model=UserResponse)
 async def update_user(
+    request: Request,
     user_id: UUID,
     data: UserUpdate,
     db: DBSession,
@@ -84,17 +99,37 @@ async def update_user(
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.update_user(db, user_id, data, current_user, redis)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.update",
+        resource_type="user",
+        resource_id=str(user_id),
+        company_id=user.company_id,
+        detail=data.model_dump(exclude_unset=True, exclude={"password"}, mode="json"),
+    )
     return await user_service.enrich_user_response(db, user)
 
 
 @router.delete("/{user_id}", response_model=UserResponse)
 async def deactivate_user(
+    request: Request,
     user_id: UUID,
     db: DBSession,
     redis: RedisClient,
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.soft_delete_user(db, user_id, current_user, redis)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.deactivate",
+        resource_type="user",
+        resource_id=str(user_id),
+        company_id=user.company_id,
+    )
     return await user_service.enrich_user_response(db, user)
 
 

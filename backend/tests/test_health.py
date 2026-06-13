@@ -11,6 +11,25 @@ async def test_health_check(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_livez(client: AsyncClient):
+    # Liveness must be cheap and always-200 while the process is up (no I/O).
+    response = await client.get("/livez")
+    assert response.status_code == 200
+    assert response.json()["status"] == "alive"
+
+
+@pytest.mark.asyncio
+async def test_readyz(client: AsyncClient):
+    # With DB + (fake) Redis reachable in tests, readiness reports ready/200.
+    response = await client.get("/readyz")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "ready"
+    assert data["checks"]["database"] == "ok"
+    assert data["checks"]["redis"] == "ok"
+
+
+@pytest.mark.asyncio
 async def test_health_detailed(client: AsyncClient):
     response = await client.get("/health/detailed")
     assert response.status_code == 200

@@ -4,10 +4,57 @@ import logging
 from typing import Any
 from uuid import UUID
 
+from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
+
+
+def client_meta(request: Request | None) -> tuple[str | None, str | None, str | None]:
+    """Extract (ip, user_agent, request_id) from a request, honouring proxies."""
+    if request is None:
+        return None, None, None
+    forwarded = request.headers.get("x-forwarded-for")
+    ip = (forwarded.split(",")[0].strip() if forwarded else None) or (
+        request.client.host if request.client else None
+    )
+    request_id = getattr(getattr(request, "state", None), "request_id", None)
+    return ip, request.headers.get("user-agent"), request_id
+
+
+async def record(
+    db: AsyncSession,
+    *,
+    action: str,
+    resource_type: str,
+    request: Request | None = None,
+    actor: Any | None = None,
+    resource_id: str | None = None,
+    company_id: UUID | None = None,
+    detail: dict[str, Any] | None = None,
+    before_state: dict[str, Any] | None = None,
+    after_state: dict[str, Any] | None = None,
+) -> None:
+    """One-liner audit helper for endpoints: pulls actor id/company and request
+    metadata (ip / user-agent / request-id) so call sites stay terse. The row is
+    flushed onto the request session and committed by ``get_db`` on success.
+    """
+    ip, ua, request_id = client_meta(request)
+    await log_action(
+        db,
+        action=action,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        user_id=getattr(actor, "id", None),
+        company_id=company_id if company_id is not None else getattr(actor, "company_id", None),
+        detail=detail,
+        ip_address=ip,
+        user_agent=ua,
+        request_id=request_id,
+        before_state=before_state,
+        after_state=after_state,
+    )
 
 
 async def log_action(

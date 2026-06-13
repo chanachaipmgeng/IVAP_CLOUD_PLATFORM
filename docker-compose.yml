@@ -88,7 +88,9 @@ services:
       - company_logos:/app/company_logos
     healthcheck:
       # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"]
+      # /readyz = 200 เฉพาะเมื่อ DB + Redis พร้อม (503 ระหว่างยังไม่พร้อม) → ทำให้
+      # depends_on: condition: service_healthy รอจน api พร้อมเสิร์ฟจริง
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/readyz', timeout=3).status==200 else 1)"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -457,7 +459,22 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/alert.rules.yml:/etc/prometheus/alert.rules.yml
       - prometheusdata:/prometheus
+    restart: unless-stopped
+
+  # ── Alerting (Alertmanager) ──
+  # Receives alerts fired by Prometheus rules (prometheus/alert.rules.yml). The
+  # default receiver is inert (accepts + holds) so the pipeline is wired
+  # end-to-end out of the box; add a Slack/email/PagerDuty receiver in
+  # monitoring/alertmanager/config.yml to deliver somewhere real.
+  alertmanager:
+    image: prom/alertmanager:latest
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager/config.yml:/etc/alertmanager/alertmanager.yml
+      - alertmanagerdata:/alertmanager
     restart: unless-stopped
 
   # ── Monitoring (Grafana) ──
@@ -504,6 +521,7 @@ volumes:
   yolo_weights:
   prometheusdata:
   grafanadata:
+  alertmanagerdata:
   kafka_data:
   clickhouse_data:
   # Phase 1.5 — Ultralytics training-run + evaluation artifacts (results.csv, PR/F1 curves, confusion matrix)
