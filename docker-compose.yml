@@ -494,6 +494,31 @@ services:
       - prometheus
     restart: unless-stopped
 
+  # ── Log aggregation (Loki) ──
+  # Central log store; query in Grafana (Loki datasource provisioned). API/worker
+  # ship structured JSON with request_id + trace_id — filter via LogQL `| json`.
+  loki:
+    image: grafana/loki:3.1.1
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./monitoring/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - lokidata:/loki
+    restart: unless-stopped
+
+  # ── Log shipper (Promtail) ──
+  # Tails all container logs via the Docker socket and pushes them to Loki.
+  promtail:
+    image: grafana/promtail:3.1.1
+    command: ["-config.file=/etc/promtail/promtail-config.yml"]
+    volumes:
+      - ./monitoring/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    restart: unless-stopped
+
   # ── Tracing (Jaeger all-in-one) ──
   # Receives OTLP spans from the API on 4317/4318; UI at http://localhost:16686.
   # The API only emits spans when OTEL_ENABLED=1; with tracing off this just
@@ -522,6 +547,7 @@ volumes:
   prometheusdata:
   grafanadata:
   alertmanagerdata:
+  lokidata:
   kafka_data:
   clickhouse_data:
   # Phase 1.5 — Ultralytics training-run + evaluation artifacts (results.csv, PR/F1 curves, confusion matrix)
@@ -530,3 +556,18 @@ volumes:
   mlflow_artifacts:
   exports:
   company_logos:
+
+# ── Secrets (production) ──────────────────────────────────────────────────────
+# Dev uses backend/.env. For production, prefer Docker secrets so sensitive
+# values are mounted as files, never baked into image/env. The API reads any
+# `<NAME>_FILE` env var and loads the file's contents (see app/core/config.py).
+# Enable by uncommenting below + adding to the api/worker services:
+#
+#   environment:
+#     SECRET_KEY_FILE: /run/secrets/secret_key
+#   secrets:
+#     - secret_key
+#
+# secrets:
+#   secret_key:
+#     file: ./secrets/secret_key.txt   # or `external: true` for swarm/managed secrets

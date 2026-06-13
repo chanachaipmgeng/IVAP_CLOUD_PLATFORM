@@ -1,0 +1,8 @@
+apiVersion: v2
+name: ivap
+description: IVAP Cloud Platform — API, AI worker, and frontend (Helm chart)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+maintainers:
+  - name: IVAP Platform Team
