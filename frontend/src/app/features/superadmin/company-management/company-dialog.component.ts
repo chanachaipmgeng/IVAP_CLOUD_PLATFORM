@@ -10,6 +10,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService } from '../../../core/services/company.service';
 import { CompanyResponse } from '../../../core/models';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-company-dialog',
@@ -23,19 +24,20 @@ import { CompanyResponse } from '../../../core/models';
     MatIconModule,
     MatSlideToggleModule,
     TranslateModule,
+    IvapFormFieldDirective,
   ],
   template: `
-    <h2 mat-dialog-title class="text-primary">
+    <h2 mat-dialog-title>
       {{ (data ? 'COMPANY_MGMT.DIALOG_EDIT_TITLE' : 'COMPANY_MGMT.DIALOG_NEW_TITLE') | translate }}
     </h2>
     <mat-dialog-content>
-      <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
-        <mat-form-field appearance="outline" class="dense-field w-full">
+      <form [formGroup]="form" class="flex flex-col gap-1 mt-2">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'COMPANY_MGMT.FIELD_NAME' | translate }}</mat-label>
           <input matInput formControlName="name" [placeholder]="'COMPANY_MGMT.PLACEHOLDER_NAME' | translate" />
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="dense-field w-full">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'COMPANY_MGMT.FIELD_SLUG' | translate }}</mat-label>
           <input
             matInput
@@ -45,7 +47,7 @@ import { CompanyResponse } from '../../../core/models';
           />
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="dense-field w-full">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'COMPANY_MGMT.FIELD_DESCRIPTION' | translate }}</mat-label>
           <textarea matInput formControlName="description" rows="3"></textarea>
         </mat-form-field>
@@ -58,8 +60,8 @@ import { CompanyResponse } from '../../../core/models';
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close class="text-muted">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="btn-cyber-primary">
+      <button mat-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-flat-button color="primary" (click)="save()" [disabled]="form.invalid || saving()">
         {{ saving() ? ('COMPANY_MGMT.SAVING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>
     </mat-dialog-actions>

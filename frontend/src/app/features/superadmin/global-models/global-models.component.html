@@ -4,7 +4,7 @@
       <h1 class="text-2xl font-bold text-primary">{{ 'GLOBAL_MODELS.TITLE' | translate }}</h1>
       <p class="text-sm mt-1 text-muted">{{ 'GLOBAL_MODELS.SUBTITLE' | translate }}</p>
     </div>
-    <button mat-flat-button type="button" class="btn-cyber-primary shrink-0" (click)="openDialog()">
+    <button mat-flat-button color="primary" type="button" class="shrink-0" (click)="openDialog()">
       <mat-icon class="!text-lg mr-1">upload</mat-icon>
       {{ 'GLOBAL_MODELS.UPLOAD' | translate }}
     </button>
@@ -19,7 +19,7 @@
         [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
         [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
       >
-        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="loadModels()">
+        <button mat-stroked-button type="button" (click)="loadModels()">
           <mat-icon class="!text-lg mr-1">refresh</mat-icon>
           {{ 'COMMON.RETRY' | translate }}
         </button>
@@ -32,7 +32,7 @@
         [title]="'GLOBAL_MODELS.TITLE' | translate"
         [subtitle]="'GLOBAL_MODELS.SUBTITLE' | translate"
       >
-        <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openDialog()">
+        <button mat-flat-button color="primary" type="button" (click)="openDialog()">
           <mat-icon class="!text-lg mr-1">upload</mat-icon>
           {{ 'GLOBAL_MODELS.UPLOAD' | translate }}
         </button>
@@ -95,8 +95,10 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>{{ 'GLOBAL_MODELS.COL_ACTIONS' | translate }}</th>
         <td mat-cell *matCellDef="let row">
-          <button mat-icon-button type="button" class="hover:!bg-white/5" (click)="openDialog(row)">
-            <mat-icon style="color: var(--accent-cyan);">edit</mat-icon>
+          <button mat-icon-button type="button" (click)="openDialog(row)"
+                  [matTooltip]="'COMMON.EDIT' | translate"
+                  [attr.aria-label]="'COMMON.EDIT' | translate">
+            <mat-icon>edit</mat-icon>
           </button>
         </td>
       </ng-container>

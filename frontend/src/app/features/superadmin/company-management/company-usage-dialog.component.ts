@@ -51,7 +51,7 @@ import { CompanyUsageStats } from '../../../core/models';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close type="button" style="color: var(--text-muted);">
+      <button mat-button mat-dialog-close type="button">
         {{ 'COMMON.CLOSE' | translate }}
       </button>
     </mat-dialog-actions>

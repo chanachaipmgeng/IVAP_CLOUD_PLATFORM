@@ -13,7 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { AIModelService } from '../../core/services/ai-model.service';
 import { TokenService } from '../../core/services/token.service';
 import { AIModelListItem } from '../../core/models';
@@ -48,6 +48,9 @@ export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
 @Component({
   selector: 'app-company-ai-models',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     FormsModule,
     RouterLink,
@@ -204,7 +207,7 @@ export class CompanyAiModelsComponent {
       apiCompanyId: this.resolvedCompanyId() ?? null,
     };
     this.dialog
-      .open(AIModelDialogComponent, { ...APP_DIALOG_DEFAULTS, data: payload })
+      .open(AIModelDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: payload })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadModels();

@@ -14,7 +14,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { CompanyService } from '../../../core/services/company.service';
 import { SuperadminPlatformService } from '../../../core/services/superadmin-platform.service';
 import { UserService } from '../../../core/services/user.service';
@@ -42,6 +42,9 @@ import {
 @Component({
   selector: 'app-platform-users',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     ReactiveFormsModule,
     MatTableModule,
@@ -180,7 +183,7 @@ export class PlatformUsersComponent implements OnInit {
     const data: UserDialogData = { user: user ?? null, companyId };
     const { UserDialogComponent } = await import('../../users/user-dialog.component');
     this.dialog
-      .open(UserDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(UserDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.fetch();
@@ -190,7 +193,7 @@ export class PlatformUsersComponent implements OnInit {
   async openFaceEnroll(user: PlatformUserResponse): Promise<void> {
     const { FaceEnrollDialogComponent } = await import('../../users/face-enroll-dialog.component');
     this.dialog
-      .open(FaceEnrollDialogComponent, { ...APP_DIALOG_DEFAULTS, data: user })
+      .open(FaceEnrollDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: user })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.fetch();
@@ -217,7 +220,7 @@ export class PlatformUsersComponent implements OnInit {
       icon: 'face_retouching_off',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((confirmed) => {
         if (!confirmed) return;
@@ -248,7 +251,7 @@ export class PlatformUsersComponent implements OnInit {
       icon: 'person_off',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((confirmed) => {
         if (!confirmed) return;

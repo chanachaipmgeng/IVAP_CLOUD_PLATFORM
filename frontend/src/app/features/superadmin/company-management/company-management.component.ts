@@ -7,7 +7,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService } from '../../../core/services/company.service';
@@ -26,6 +26,9 @@ import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-pa
 @Component({
   selector: 'app-company-management',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     MatTableModule,
     MatButtonModule,
@@ -109,7 +112,7 @@ export class CompanyManagementComponent implements OnInit, AfterViewInit {
 
   async openDialog(company?: CompanyResponse): Promise<void> {
     const { CompanyDialogComponent } = await import('./company-dialog.component');
-    this.dialog.open(CompanyDialogComponent, { ...APP_DIALOG_DEFAULTS, data: company ?? null })
+    this.dialog.open(CompanyDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: company ?? null })
       .afterClosed().subscribe((result) => { if (result) this.loadCompanies(); });
   }
 
@@ -128,7 +131,7 @@ export class CompanyManagementComponent implements OnInit, AfterViewInit {
   async openUsageDialog(company: CompanyResponse): Promise<void> {
     const { CompanyUsageDialogComponent } = await import('./company-usage-dialog.component');
     this.dialog.open(CompanyUsageDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: { companyId: company.id, companyName: company.name },
     });
   }

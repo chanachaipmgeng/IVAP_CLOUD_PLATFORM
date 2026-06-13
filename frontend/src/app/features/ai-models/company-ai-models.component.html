@@ -13,7 +13,7 @@
         mat-stroked-button
         routerLink="/app/ai-studio/playground"
         [queryParams]="resolvedCompanyId() ? { company_id: resolvedCompanyId() } : {}"
-        class="btn-cyber-secondary !justify-center shrink-0"
+        class="!justify-center shrink-0"
       >
         <mat-icon class="!text-lg" aria-hidden="true">science</mat-icon>
         {{ 'COMPANY_AI_MODELS.OPEN_PLAYGROUND' | translate }}
@@ -21,7 +21,7 @@
       <a
         mat-stroked-button
         routerLink="/app/ai-studio/training"
-        class="btn-cyber-secondary !justify-center shrink-0"
+        class="!justify-center shrink-0"
       >
         <mat-icon class="!text-lg" aria-hidden="true">model_training</mat-icon>
         {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
@@ -69,7 +69,7 @@
 
   <div class="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between ivap-filter-toolbar">
     <div class="flex flex-col sm:flex-row gap-2 flex-1 min-w-0">
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchFlex">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchFlex">
         <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
         <input
           matInput
@@ -78,7 +78,7 @@
           (ngModelChange)="searchQuery.set($event)"
         />
       </mat-form-field>
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSmFixed">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSmFixed">
         <mat-label>{{ 'COMPANY_AI_MODELS.FILTER_STATUS' | translate }}</mat-label>
         <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
           <mat-option value="all">{{ 'COMPANY_AI_MODELS.FILTER_ALL' | translate }}</mat-option>
@@ -86,7 +86,7 @@
           <mat-option value="inactive">{{ 'COMPANY_AI_MODELS.STATUS_OFF' | translate }}</mat-option>
         </mat-select>
       </mat-form-field>
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSmFixed">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSmFixed">
         <mat-label>{{ 'COMPANY_AI_MODELS.FILTER_TYPE' | translate }}</mat-label>
         <mat-select [value]="typeFilter()" (selectionChange)="typeFilter.set($event.value)">
           <mat-option value="all">{{ 'COMPANY_AI_MODELS.FILTER_ALL' | translate }}</mat-option>
@@ -191,8 +191,9 @@
           <div class="flex gap-2 mt-auto pt-1 items-center">
             <button
               mat-flat-button
+              color="primary"
               type="button"
-              class="btn-cyber-primary btn-cyber-sm flex-1 min-w-0"
+              class="flex-1 min-w-0"
               [disabled]="!canTest(m)"
               (click)="testInPlayground(m)"
             >
@@ -202,7 +203,7 @@
             <button
               mat-icon-button
               type="button"
-              class="btn-cyber-icon-outline shrink-0"
+              class="shrink-0"
               (click)="openDialog(m)"
               [matTooltip]="'COMPANY_AI_MODELS.EDIT' | translate"
               [attr.aria-label]="'COMPANY_AI_MODELS.EDIT' | translate"
@@ -263,23 +264,21 @@
               <button
                 mat-icon-button
                 type="button"
-                class="hover:!bg-white/5"
                 [disabled]="!canTest(row)"
                 (click)="testInPlayground(row)"
                 [matTooltip]="'COMPANY_AI_MODELS.TEST_MODEL' | translate"
                 [attr.aria-label]="'COMPANY_AI_MODELS.TEST_MODEL' | translate"
               >
-                <mat-icon style="color: var(--accent-cyan);" aria-hidden="true">science</mat-icon>
+                <mat-icon aria-hidden="true">science</mat-icon>
               </button>
               <button
                 mat-icon-button
                 type="button"
-                class="hover:!bg-white/5"
                 (click)="openDialog(row)"
                 [matTooltip]="'COMPANY_AI_MODELS.EDIT' | translate"
                 [attr.aria-label]="'COMPANY_AI_MODELS.EDIT' | translate"
               >
-                <mat-icon style="color: var(--accent-purple);" aria-hidden="true">edit</mat-icon>
+                <mat-icon aria-hidden="true">edit</mat-icon>
               </button>
             </div>
           </td>

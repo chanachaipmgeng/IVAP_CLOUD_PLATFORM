@@ -3,8 +3,9 @@ import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIModelService } from '../../../core/services/ai-model.service';
@@ -17,11 +18,15 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 @Component({
   selector: 'app-global-models',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     MatTableModule,
     MatButtonModule,
     MatIconModule,
     MatChipsModule,
+    MatTooltipModule,
     TranslateModule,
     SkeletonLoaderComponent,
     EmptyStateComponent,
@@ -63,7 +68,7 @@ export class GlobalModelsComponent implements OnInit {
       : null;
     const { AIModelDialogComponent } = await import('./ai-model-dialog.component');
     this.dialog
-      .open(AIModelDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(AIModelDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadModels();
