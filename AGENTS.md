@@ -43,7 +43,7 @@ For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, s
 
 For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery logs), see **`docs/data-integration-blueprint.md`** and the Data integration checklist in **`ivap-full-stack/SKILL.md`**.
 
-For **tenant UI chrome** (glass `.ivap-panel`, toolbars, `app-view-toggle`, **`app-ivap-paginator`**, filter fields via **`IvapFormFieldDirective`** / `ivapField="toolbar"` on `mat-form-field` — not `<app-ivap-form-field>`, dark/light toggle tokens), see **`docs/frontend-ui-chrome.md`** and the UI chrome + form-field sections in **`ivap-full-stack/SKILL.md`**.
+For **tenant UI chrome** (M3 **`.ivap-app-shell`**, `.ivap-panel`, **`APP_M3_DIALOG_DEFAULTS`**, **`m3-snackbar`**, toolbars, `app-view-toggle`, **`app-ivap-paginator`**, **`app-statistics-card`**, filter fields via **`IvapFormFieldDirective`** / `ivapField="toolbar"` — not `<app-ivap-form-field>`), see **`docs/frontend-ui-chrome.md`** § M3 component standards and **`ivap-full-stack/SKILL.md`** UI chrome checklist.
 
 For **Settings** (child routes `/app/settings/*`, left section rail, `SettingsPageService`), see **`docs/frontend-ui-chrome.md`** § Settings navigation and **Settings shell checklist** in **`ivap-full-stack/SKILL.md`**.
 

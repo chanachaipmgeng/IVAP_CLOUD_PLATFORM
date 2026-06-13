@@ -131,7 +131,7 @@ streamMode = signal<'websocket' | 'webrtc'>('webrtc');
 
 - Standalone components with `signal()` / `computed()` only (no zone.js).
 - Use `@if` / `@for` / `@switch` instead of `*ngIf` / `*ngFor`.
-- Material dialogs go through `APP_DIALOG_DEFAULTS`.
+- Material dialogs go through **`APP_M3_DIALOG_DEFAULTS`** (`APP_DIALOG_DEFAULTS` alias).
 - Lists / dropdowns of model_type, dataset format, etc. come from API
   services (e.g. `ModelTypeService`), not from frontend constants.
 

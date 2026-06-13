@@ -56,7 +56,7 @@ export interface CommandItem {
         aria-hidden="true"
       >
         <div
-          class="w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col glass-panel-strong"
+          class="w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col ivap-panel"
           role="dialog"
           aria-modal="true"
           [attr.aria-label]="'CMD.TITLE' | translate"

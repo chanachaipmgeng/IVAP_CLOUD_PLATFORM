@@ -30,12 +30,15 @@ load(): void {
 
 ## Theme / styling
 
-- **Dark + light:** `ThemeService` → `document.documentElement.dataset.theme` (`light` = `:root[data-theme='light']`). Use semantic tokens only — `var(--text-primary)`, `--glass-bg`, `--accent-cyan`, `--border-color`; no hardcoded cyber hex in feature HTML/SCSS.
-- **Page sections / tables:** **`.ivap-panel`** (one shell per block) — not `glass-panel-strong` + `page-panel` + `style="background: var(--bg-card)"` on the same node. KPI tiles: **`kpi-accent-card`** + `glass-panel`. Nested blocks: **`glass-inset-row`**. Full reference: **`docs/frontend-ui-chrome.md`**.
+- **Dark + light:** `ThemeService` → `document.documentElement.dataset.theme`. Use **`var(--mat-sys-*)`** in app shell; legacy **`var(--glass-*)`** only on landing/auth hero.
+- **App shell (tenant/superadmin):** root **`ivap-app-shell`** — M3 **`mat-mdc-card` / `mat-mdc-table`**; overlays/dialogs opaque via token bridge (**`--ivap-mat-overlay-surface`**). Design tokens: **`--ivap-m3-shape-*`**, **`--ivap-m3-elevation-*`**, **`--ivap-m3-type-*`**, **`--ivap-m3-motion-*`**, **`--ivap-m3-icon-*`** in `tokens.scss` — see **`docs/frontend-ui-chrome.md`** § M3 design tokens.
+- **Page sections / tables:** **`.ivap-panel`** (one shell per block). KPI tiles: **`app-statistics-card`** (`kpi-accent-card` + `glass-panel cyber-border-hover`, opaque **`--bg-card`** in component SCSS). Nested: **`glass-inset-row`**. See **`docs/frontend-ui-chrome.md`** § M3 component standards.
+- **Buttons (app shell):** **`mat-flat-button color="primary"`**, **`mat-stroked-button`**, **`mat-icon-button`** — not **`btn-cyber-*`** (landing/auth only).
+- **Dialogs:** **`APP_M3_DIALOG_DEFAULTS`** (`APP_DIALOG_DEFAULTS` alias). **SnackBar:** `panelClass: 'm3-snackbar'`.
 - **Filter / header rows:** **`.ivap-filter-toolbar`** (filters, 40px) and **`.ivap-page-toolbar`** (actions). Table column menu: **`.ivap-table-toolbar`** on `app-data-table-toolbar`.
 - **View mode (grid/table/cards):** **`app-view-toggle`** + preset from `view-toggle.presets.ts` (`IVAP_VIEW_LIST_GRID`, `IVAP_VIEW_CARDS_TABLE`, …) — not raw `mat-button-toggle-group` for icons.
 - **Other toggles:** `mat-button-toggle-group` with class **`ivap-toggle-group`** (text filters, date presets, status chips). Styling + M3 checkbox padding reset: `shared/styles/material-alignment.scss`.
-- **Icon-only edit/actions:** `mat-icon-button` + **`btn-cyber-icon-outline`** — not `mat-stroked-button` with icon only.
+- **Icon-only actions (app shell):** **`mat-icon-button`** — **`btn-cyber-icon-outline`** only on landing/auth legacy pages.
 - Table rows: **`hover-row`** (`styles.scss`). ECharts: **`ChartThemeService`**; refresh on `themeEpoch`.
 
 ## mat-icon in fixed tiles (`icon-tile` / `brand-mark`)
@@ -76,7 +79,7 @@ Defined in **`frontend/src/tailwind.css`**. Material `mat-icon` defaults to **24
 
 ## Dialogs & confirms
 
-- Open dialogs with `APP_DIALOG_DEFAULTS` from `core/dialog/app-dialog-defaults`.
+- Open dialogs with **`APP_M3_DIALOG_DEFAULTS`** from `core/dialog/app-dialog-defaults` (`APP_DIALOG_DEFAULTS` is an alias).
 - Never `window.confirm` / `window.alert` — use `ConfirmDialogComponent`.
 
 ## List / table pages

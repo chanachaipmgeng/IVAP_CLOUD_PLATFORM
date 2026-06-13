@@ -7,6 +7,9 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsOption } from 'echarts';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -46,6 +49,9 @@ const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
     MatIconModule,
     MatButtonModule,
     MatTooltipModule,
+    MatSelectModule,
+    MatFormFieldModule,
+    IvapFormFieldDirective,
     NgxEchartsDirective,
     SkeletonLoaderComponent,
     StatisticsCardComponent,

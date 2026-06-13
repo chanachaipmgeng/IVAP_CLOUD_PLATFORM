@@ -34,6 +34,14 @@
   --radius-xl: var(--radius-xl);
   --radius-pill: var(--radius-pill);
 
+  /* M3 app shell bridge (prefer in `.ivap-app-shell`) */
+  --radius-m3-xs: var(--ivap-m3-shape-xs);
+  --radius-m3-sm: var(--ivap-m3-shape-sm);
+  --radius-m3-md: var(--ivap-m3-shape-md);
+  --radius-m3-lg: var(--ivap-m3-shape-lg);
+  --radius-m3-xl: var(--ivap-m3-shape-xl);
+  --radius-m3-full: var(--ivap-m3-shape-full);
+
   /* Shadow bridge */
   --shadow-card: var(--shadow-card);
   --shadow-popover: var(--shadow-popover);

@@ -7,22 +7,25 @@
     </div>
     <div class="page-header-actions">
       @if (lastRefreshedAt()) {
-        <span class="text-[11px] font-mono tabular-nums px-2 py-1 rounded-md glass-panel" style="color: var(--text-muted);">
+        <span
+          class="text-[11px] font-mono tabular-nums px-2 py-1 rounded-md border"
+          style="color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container); border-color: var(--mat-sys-outline-variant);"
+        >
           {{ 'DASHBOARD.LAST_UPDATE' | translate: { time: (lastRefreshedAt()! | date: 'mediumTime') } }}
         </span>
       }
 
-      <!-- Date Range Selector -->
-      <select
-        class="glass-panel text-sm font-medium outline-none cursor-pointer px-2 py-1.5 rounded-lg transition-colors border border-transparent hover:border-[var(--accent-cyan)] focus:border-[var(--accent-cyan)]"
-        style="color: var(--text-primary);"
-        [ngModel]="dashboardDays()"
-        (ngModelChange)="onDaysChange($event)"
-      >
-        <option [ngValue]="7">Last 7 Days</option>
-        <option [ngValue]="14">Last 14 Days</option>
-        <option [ngValue]="30">Last 30 Days</option>
-      </select>
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" class="!w-36 !min-w-0">
+        <mat-select
+          [ngModel]="dashboardDays()"
+          (ngModelChange)="onDaysChange($event)"
+          [attr.aria-label]="'DASHBOARD.RANGE_DAYS' | translate"
+        >
+          <mat-option [value]="7">Last 7 Days</mat-option>
+          <mat-option [value]="14">Last 14 Days</mat-option>
+          <mat-option [value]="30">Last 30 Days</mat-option>
+        </mat-select>
+      </mat-form-field>
 
       <button
         mat-icon-button

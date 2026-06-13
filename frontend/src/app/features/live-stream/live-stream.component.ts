@@ -80,6 +80,8 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
 
+  private readonly m3Snack = { panelClass: 'm3-snackbar' as const };
+
   private eventsSub: Subscription | null = null;
   private eventSubject = new Subject<Record<string, unknown>>();
 
@@ -250,7 +252,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     if (isDevMode()) console.error('WebRTC failed, falling back to WebSocket:', err);
     if (this.streamMode() === 'webrtc') {
       this.streamMode.set('websocket');
-      this.snackBar.open(this.translate.instant('LIVE_VIEW.WEBRTC_FALLBACK'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 });
+      this.snackBar.open(this.translate.instant('LIVE_VIEW.WEBRTC_FALLBACK'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack });
     }
   }
 
@@ -349,7 +351,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         this.snackBar.open(
           this.translate.instant('LIVE_VIEW.WEBRTC_BROWSER_UNSUPPORTED'),
           this.translate.instant('COMMON.CLOSE'),
-          { duration: 5000 },
+          { duration: 5000, ...this.m3Snack },
         );
         return;
       }
@@ -371,9 +373,9 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         next: (res) => {
            this.pipeline.set(res);
            this.refreshSiblingPipelines();
-           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_STOP_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 });
+           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_STOP_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack });
         },
-        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 })
+        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack })
       });
     } else {
       this.pipelineService.start(p.id).subscribe({
@@ -382,9 +384,9 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
            this.framesReceived.set(0);
            this.streamPending.set(true);
            this.refreshSiblingPipelines();
-           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_START_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 });
+           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_START_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack });
         },
-        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000 })
+        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack })
       });
     }
   }
@@ -404,14 +406,14 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
             this.snackBar.open(
               this.translate.instant('LIVE_VIEW.OVERLAY_RESTART_SENT'),
               this.translate.instant('COMMON.CLOSE'),
-              { duration: 4000 },
+              { duration: 4000, ...this.m3Snack },
             );
           },
           error: (err) =>
             this.snackBar.open(
               err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'),
               this.translate.instant('COMMON.CLOSE'),
-              { duration: 4000 },
+              { duration: 4000, ...this.m3Snack },
             ),
         });
       },
@@ -419,7 +421,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         this.snackBar.open(
           err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'),
           this.translate.instant('COMMON.CLOSE'),
-          { duration: 4000 },
+          { duration: 4000, ...this.m3Snack },
         ),
     });
   }

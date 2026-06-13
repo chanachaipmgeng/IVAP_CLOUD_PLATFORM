@@ -36,7 +36,7 @@ import {
 })
 export class WorkerModelReloadPanelComponent implements OnInit {
   /** `m3` = stock Material (Settings worker tab); default `cyber` for Observability shell. */
-  surface = input<'cyber' | 'm3'>('cyber');
+  surface = input<'cyber' | 'm3'>('m3');
   private workerControl = inject(WorkerControlService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);

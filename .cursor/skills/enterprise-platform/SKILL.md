@@ -118,7 +118,7 @@ project-wide algorithms) with `code="my_rule"` and a JSON Schema in
 ### Add a "Save to dataset" entry point
 
 Reuse the existing `SaveToDatasetDialogComponent`. Open with
-`MatDialog.open(SaveToDatasetDialogComponent, { ...APP_DIALOG_DEFAULTS,
+`MatDialog.open(SaveToDatasetDialogComponent, { ...APP_M3_DIALOG_DEFAULTS,
 data: { imageUrl, label, suggestedAnnotations } })`. The dialog calls
 `AIStudioService.saveImageToDataset` which posts to
 `POST /datasets/{id}/save-image`.

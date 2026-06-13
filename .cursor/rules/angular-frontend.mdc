@@ -115,24 +115,25 @@ Angular Material icons render in a **24×24px** box by default. IVAP uses many *
 
 Reusable building blocks already using this pattern: **`app-empty-state`**, **`app-statistics-card`**, **`app-kpi-grid`**, **`app-ivap-paginator`**, dashboard KPI tiles, pipeline list empty card.
 
-## Glass UI chrome & toolbars (Phase 4)
+## M3 UI chrome & toolbars
 
-Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `styles.scss` (tokens + `.ivap-panel`), `app/core/theme/material-theme.scss` (M3 dual theme + `--mat-sys-*` bridge), `shared/styles/page-glass.scss`, `shared/styles/material-alignment.scss`.
+Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `tokens.scss` (`--ivap-m3-*`), `styles.scss`, `material-theme.scss` (M3 dual theme + `--mat-sys-*` bridge), `shared/styles/material-alignment.scss`.
 
 ### Material 3 theming (do not override in features)
 
 - Dual M3 themes in **`material-theme.scss`** sync with **`ThemeService`** (`data-theme` + `ivap-theme-dark` / `ivap-theme-light`).
-- IVAP CSS variables bridge to **`--mat-sys-*`** — use these in shared/global SCSS instead of hex or `!important` on `.mat-mdc-*` in feature components.
-- Global glass rules for cards/tables/dialogs/toolbar live in **`styles.scss`** only.
-- Brand buttons: **`btn-cyber-*`** in `tailwind.css` on **non-migrated** pages; inside **`.ivap-m3-native`** use **`mat-flat-button color="primary"`** / **`mat-stroked-button`** + **`APP_M3_DIALOG_DEFAULTS`** for dialogs (see **`docs/frontend-ui-chrome.md`** § M3-native pilot zone).
+- **`ivap-app-shell`** on layout root + **`.ivap-m3-native`** zone mixin — opaque **`--mat-sys-surface-container*`**; floating overlays **`--ivap-mat-overlay-surface`**.
+- IVAP CSS variables bridge to **`--mat-sys-*`** — extend **`material-theme.scss`** / **`tokens.scss`** / **`styles.scss`** only, not feature SCSS.
+- **Design tokens:** **`--ivap-m3-shape-*`**, **`--ivap-m3-elevation-*`**, **`--ivap-m3-type-*`**, **`--ivap-m3-motion-*`**, **`--ivap-m3-icon-*`** — see **`docs/frontend-ui-chrome.md`** § M3 design tokens; SCSS mixin **`ivap-m3-transition`**.
+- **App shell buttons:** **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; dialogs **`APP_M3_DIALOG_DEFAULTS`**; snackbars **`m3-snackbar`**. **`btn-cyber-*`** — landing/auth only.
 
 ### Surfaces
 
-- **`.ivap-panel`** — default outer shell for list filters, card grids, `mat-table` wrappers (tenant pages migrated from `glass-panel-strong cyber-border-hover page-panel`).
-- **`.kpi-accent-card`** — analytics/dashboard KPI `mat-card` with accent underline (`--cyan|--green|…`).
-- **`.ivap-media-stage`** / **`bg-stream-stage`** — opaque stream/map inside a panel; do not glass the video canvas.
+- **`.ivap-panel`** — list filters, card grids, `mat-table` wrappers, drawers, command palette.
+- **`app-statistics-card`** — **`kpi-accent-card` + `glass-panel cyber-border-hover`**, opaque **`--bg-card`** (`statistics-card.component.scss`); accent line + glow hover — not plain `.ivap-panel`.
+- **`.ivap-media-stage`** / **`bg-stream-stage`** — opaque stream/map inside a panel.
 
-### Toolbars (2.5rem / 40px)
+### Toolbars (`--ivap-m3-toolbar-height` / 40px)
 
 - **`.ivap-filter-toolbar`** — wrap search + `mat-select` + toggles; use `subscriptSizing="dynamic"` on outline fields.
 - **`.ivap-page-toolbar`** — page header links/buttons; keeps stroked buttons and icon buttons aligned with view toggle height.
@@ -278,7 +279,7 @@ Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `savin
 ```ts
 async openDialog(...): Promise<void> {
   const { PipelineDialogComponent } = await import('./pipeline-dialog.component');
-  this.dialog.open(PipelineDialogComponent, { ...APP_DIALOG_DEFAULTS, data });
+  this.dialog.open(PipelineDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data });
 }
 ```
 Measured wins (production chunk, raw): **pipeline-list 464→71 kB (−85%)**, **event-list 152→53 kB (−65%)**. Applied to all list pages with action-dialogs: pipeline-list, event-list (EventDetail + SavedViewName), dataset-list (Create/Upload/Zip/Training), training-list, user-management + platform-users (UserDialog + FaceEnroll), company-management (Company + Usage), global-models (AIModel), settings (RbacRole + ApiKeyCreated). The dialog must **not** appear in the component `imports: []` array (only `dialog.open` + the dynamic import). Verify with `ng build` chunk sizes. **`EventDetailViewComponent`** — reusable event body (snapshot + **`<video>` clip** + metadata + payload via **`resolveApiMediaUrl()`**); opened via **`EventDetailDialogComponent`** from **event list**, **dashboard** (Alarm wall card click), and **video wall** (sidebar info button; uses **`eventResponseFromLivePayload()`** in **`event-detail-from-live.ts`** when the row came from WebSocket). CompanyDialog, **`CompanyUsageDialogComponent`** (superadmin tenant usage from **`CompanyService.getUsage()`**), LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`** except when protocol **`browser`**; **file/VOD** + **`browser`** hint + copy ingest link; **`core/utils/browser-feed`**), **`CameraPreviewDialogComponent`** (also opened from **`EmapLocationComponent`** marker click), **`PipelineDialogComponent`** (inference confidence **`MatSliderModule`** + optional company default from **`SettingService.get()`** `ai_default_config`; **Target FPS** + **AI FPS** (defaults 12/6); **`bbox_overlay` บังคับ ON** (ไม่มี toggle UI — normalize ใน validation); cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval + **smart crop**; **ROI** สี่เหลี่ยม + **polygon canvas**; **ขั้น 3 alerts:** `face_alert_mode`, **`event_label_mode`** / **`event_labels`** (PPE หลาย class ฝั่ง object), schedule, cooldown; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (**`USERS.FACE_ENROLL_SCOPE_HINT`**; webcam or file upload for face enrollment).
