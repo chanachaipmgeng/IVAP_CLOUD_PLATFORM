@@ -1,0 +1,59 @@
+{{- if .Values.backup.enabled }}
+# Scheduled logical backup of Postgres (pg_dump). The DB is assumed external /
+# managed; this is the in-cluster equivalent of scripts/backup.sh. Provide a
+# libpq-form BACKUP_DATABASE_URL in the existing secret (NOT the +asyncpg URL).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "ivap.fullname" . }}-backup
+  labels:
+    {{- include "ivap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: {{ .Values.backup.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.backup.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            {{- include "ivap.selectorLabels" (dict "ctx" . "component" "backup") | nindent 12 }}
+        spec:
+          restartPolicy: OnFailure
+          {{- with .Values.image.pullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          containers:
+            - name: backup
+              image: {{ .Values.backup.image }}
+              env:
+                - name: BACKUP_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.existingSecret }}
+                      key: BACKUP_DATABASE_URL
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  ts=$(date +%Y%m%d_%H%M%S)
+                  out="/backup/ivap_${ts}.dump"
+                  echo "pg_dump -> ${out}"
+                  pg_dump "$BACKUP_DATABASE_URL" --format=custom > "$out"
+                  ls -lh "$out"
+                  {{- if .Values.backup.uploadCommand }}
+                  {{ .Values.backup.uploadCommand }}
+                  {{- else }}
+                  echo "No uploadCommand set — dump stays in the pod's emptyDir (set backup.uploadCommand to ship off-box)."
+                  {{- end }}
+              volumeMounts:
+                - name: backup-scratch
+                  mountPath: /backup
+          volumes:
+            - name: backup-scratch
+              emptyDir: {}
+{{- end }}
