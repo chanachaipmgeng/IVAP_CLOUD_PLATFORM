@@ -1,11 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 /** Fixed aurora + grid layer for app shells (tenant / superadmin main). */
 @Component({
   selector: 'app-aurora-backdrop',
   standalone: true,
   template: `
-    <div class="aurora-backdrop" aria-hidden="true">
+    <div class="aurora-backdrop" [class.aurora-backdrop--m3]="tone() === 'm3'" aria-hidden="true">
       <div class="aurora-backdrop__bg"></div>
       <div class="aurora-backdrop__grid"></div>
       <div class="aurora-backdrop__orb aurora-backdrop__orb--1"></div>
@@ -15,4 +15,7 @@ import { Component } from '@angular/core';
   `,
   styleUrl: './aurora-backdrop.component.scss',
 })
-export class AuroraBackdropComponent {}
+export class AuroraBackdropComponent {
+  /** `cyber` for marketing/landing; `m3` for tenant/superadmin app shell. */
+  tone = input<'cyber' | 'm3'>('cyber');
+}

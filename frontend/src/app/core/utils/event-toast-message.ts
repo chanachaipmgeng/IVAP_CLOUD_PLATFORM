@@ -61,23 +61,23 @@ export function buildDetectionToastHtml(parts: DetectionToastMessageParts): stri
       thumb && full && thumb !== full
         ? ` onerror="this.onerror=null;this.src='${escapeHtmlAttr(full)}';"`
         : '';
-    mediaHtml = `<div class="cyber-toast-event-media"><img class="cyber-toast-event-thumb" src="${src}" alt="${alt}" loading="lazy" decoding="async"${fallback} /></div>`;
+    mediaHtml = `<div class="m3-toast-event-media"><img class="m3-toast-event-thumb" src="${src}" alt="${alt}" loading="lazy" decoding="async"${fallback} /></div>`;
   }
 
   const lines: string[] = [];
   lines.push(
-    `<p class="cyber-toast-event-line cyber-toast-event-line--camera">${escapeHtml(parts.cameraLine)}</p>`,
+    `<p class="m3-toast-event-line m3-toast-event-line--camera">${escapeHtml(parts.cameraLine)}</p>`,
   );
   if (parts.typeLine?.trim()) {
     lines.push(
-      `<p class="cyber-toast-event-line cyber-toast-event-line--type">${escapeHtml(parts.typeLine)}</p>`,
+      `<p class="m3-toast-event-line m3-toast-event-line--type">${escapeHtml(parts.typeLine)}</p>`,
     );
   }
   lines.push(
-    `<p class="cyber-toast-event-line cyber-toast-event-line--hint">${escapeHtml(parts.hintLine)}</p>`,
+    `<p class="m3-toast-event-line m3-toast-event-line--hint">${escapeHtml(parts.hintLine)}</p>`,
   );
 
-  return `<div class="cyber-toast-event">${mediaHtml}<div class="cyber-toast-event-copy">${lines.join('')}</div></div>`;
+  return `<div class="m3-toast-event">${mediaHtml}<div class="m3-toast-event-copy">${lines.join('')}</div></div>`;
 }
 
 export function detectionToastHasMedia(parts: Pick<DetectionToastMessageParts, 'snapshotUrl' | 'snapshotThumbnailUrl'>): boolean {

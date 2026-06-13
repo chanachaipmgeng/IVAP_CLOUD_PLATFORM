@@ -1,17 +1,16 @@
 <div class="space-y-6">
-  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-    <div class="min-w-0 flex-1">
+  <header class="page-header">
+    <div class="page-header-title">
       <div class="flex items-center gap-2">
-        <h1 class="page-title-gradient text-2xl font-bold m-0">{{ 'PIPELINES.TITLE' | translate }}</h1>
+        <h1 class="page-title m-0">{{ 'PIPELINES.TITLE' | translate }}</h1>
         <mat-icon
-          class="!text-lg !w-5 !h-5 text-muted cursor-help"
+          class="!text-lg !w-5 !h-5 cursor-help"
+          style="color: var(--mat-sys-on-surface-variant);"
           [matTooltip]="'PIPELINES.ROW_CLICK_HINT' | translate"
           aria-hidden="true"
         >info_outline</mat-icon>
       </div>
-      <p class="text-sm mt-1 max-w-2xl leading-relaxed text-muted">
-        {{ 'PIPELINES.SUBTITLE_LIST' | translate }}
-      </p>
+      <p class="page-subtitle max-w-2xl">{{ 'PIPELINES.SUBTITLE_LIST' | translate }}</p>
       @if (statusSummary().total > 0) {
         <div class="flex flex-wrap items-center gap-3 mt-3 text-xs">
           <button
@@ -72,8 +71,8 @@
           }
         </div>
       }
-
     </div>
+    <div class="page-header-actions">
     <button
       mat-flat-button
       color="primary"
@@ -83,7 +82,8 @@
     >
       <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
     </button>
-  </div>
+    </div>
+  </header>
 
   <!-- Camera filter (from /app/cameras) -->
   @if (cameraFilterId()) {
@@ -385,7 +385,7 @@
     @if (viewMode() === 'grid') {
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (row of pipelines(); track row.id) {
-          <div class="rounded-xl p-5 ivap-panel flex flex-col relative">
+          <div class="rounded-xl p-5 ivap-panel pipeline-card flex flex-col relative">
             <mat-checkbox
               class="absolute top-3 right-3 z-10"
               [checked]="isRowSelected(row.id)"

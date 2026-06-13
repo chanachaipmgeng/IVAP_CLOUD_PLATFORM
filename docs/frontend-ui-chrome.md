@@ -11,7 +11,7 @@ Angular Material **21 (MDC / M3)** is themed via [`frontend/src/app/core/theme/m
 | **`mat.define-theme()`** | Separate **dark** / **light** maps (cyan primary, violet tertiary, Inter typography, density `0`) applied on `html:not([data-theme='light'])` and `html[data-theme='light']` |
 | **IVAP semantic vars** | `--bg-*`, `--glass-*`, `--accent-*` in `styles.scss` — flip when `ThemeService` toggles |
 | **Token bridge** | `@mixin ivap-material-token-bridge` maps IVAP vars → **`--mat-sys-*`** and form-field tokens (`--mat-form-field-outlined-*`) so M3 components follow the same brand |
-| **Glass overrides** | Global rules in `styles.scss` use bridge aliases (`--ivap-mat-table-surface`, `--ivap-mat-dialog-surface`, …) for frosted tables/cards/dialogs |
+| **Glass overrides** | Global rules in `styles.scss` use bridge aliases (`--ivap-mat-table-surface`, …) for frosted tables/cards; **floating overlays** use opaque **`--ivap-mat-overlay-surface`** (`--bg-card`) |
 
 **Rules for new UI:**
 
@@ -28,8 +28,8 @@ Gradual migration path: wrap a **route section or component host** in `.ivap-m3-
 |-------|----------|
 | Mixin | `@mixin ivap-m3-native-zone` in `material-theme.scss` |
 | Global class | `.ivap-m3-native { @include ivap-m3-native-zone(); }` in `styles.scss` |
-| M3 dialog shell | `panelClass: 'app-m3-dialog-pane'` or **`APP_M3_DIALOG_DEFAULTS`** (no frosted glass; 16px radius) |
-| Glass dialog (legacy) | `app-standard-dialog-pane` / **`APP_DIALOG_DEFAULTS`** — unchanged |
+| M3 dialog shell | `panelClass: 'app-m3-dialog-pane'` or **`APP_M3_DIALOG_DEFAULTS`** — opaque **`--ivap-mat-overlay-surface`**, 16px radius |
+| Glass dialog (legacy) | `app-standard-dialog-pane` / **`APP_DIALOG_DEFAULTS`** — opaque surface (no frosted blur) |
 
 **Inside the zone:** `.ivap-panel` / `.glass-inset-row` / `.mat-mdc-card` / `.mat-mdc-table` use `--mat-sys-surface-container*` (no blur, no neon border); table headers revert to normal M3 typography; outlined fields use transparent fill.
 
@@ -60,7 +60,17 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 
 **Shell (M3):** `<aside class="ivap-m3-native app-sidebar …">` + `<main class="ivap-m3-native …">` on **`TenantLayoutComponent`** and **`SuperadminLayoutComponent`** — sidebar uses **`--mat-sys-surface-container*`** (no frosted blur / neon rail); nav links **`nav-sidebar-link`** + **`nav-active`** via `ivap-m3-native-zone`; footer actions **`mat-stroked-button`**. **Top bar** (`.app-shell-header` + `.glass-chrome` reset): title/breadcrumb **`--mat-sys-on-surface*`**, links **`--mat-sys-primary`**, command trigger **`.app-shell-cmd-trigger`**, kbd **`.app-shell-kbd`**, status chip via **`.glass-panel.cyber-border-hover`** reset; **`app-language-switcher`** pill uses M3 surface in zone. Brand **`brand-mark`** gradient kept for identity.
 
-**Shell overlays (M3):** **`CommandPaletteComponent`** + **`NotificationDrawerComponent`** — root **`ivap-m3-native`**, **`glass-panel-strong`** / filter chips / footer actions use stock M3 (no **`neon-border`** / cyan glow). Dashboard **alarm wall** tiles use **`--mat-sys-surface-container`** hover (no **`glow-cyan`**).
+**Shell overlays (M3):** **`CommandPaletteComponent`** + **`NotificationDrawerComponent`** — root **`ivap-m3-native`**, **`glass-panel-strong`** / filter chips / footer actions use stock M3 (no **`neon-border`** / cyan glow). **Mat select / menu / autocomplete / datepicker** panels inherit opaque **`--ivap-mat-overlay-surface`** via token bridge (CDK overlay on `body`). Dashboard **alarm wall** tiles use **`--mat-sys-surface-container`** hover (no **`glow-cyan`**).
+
+**Hub section rails (M3):** **`app-settings-nav`**, **`app-ai-studio-nav`**, **`app-live-nav`**, **`app-cameras-nav`**, **`app-superadmin-ops-nav`** — `<nav class="ivap-m3-native ivap-section-rail ivap-panel">`; link/active/hover via **`ivap-m3-native-zone`** (primary container active, no cyan border-left / mobile glow). Legacy cyber rules remain in **`section-rail.scss`** for non-M3 contexts only.
+
+**Hub page headers (M3):** Hub layout roots **`ivap-m3-native ivap-section-page`** (Settings, AI Studio, Live, Cameras, Superadmin ops) — **`page-title`** uses subtle **M3 title gradient** (`primary` → `tertiary` via **`--mat-sys-*`**, not legacy **`page-title-gradient`** cyber class); **`page-subtitle`** → **`--mat-sys-on-surface-variant`**. Sub-section titles: **`app-settings-section-header`**, **`app-ai-studio-section-header`** use flat **`--mat-sys-on-surface`**. **List pages** (Dashboard, Events, Pipelines, Analytics) use **`page-header`** / **`page-header-title`** / **`page-header-actions`**.
+
+**M3 accent polish (selective):** Inside **`.ivap-m3-native`**, **`ivap-m3-native-zone`** adds modern hover/gradient **without** full cyber glass — page **`h1.page-title`** gradient text; sidebar + section-rail nav hover; active nav gradient fill; top-bar chips / command trigger; **card tiles** (**`kpi-accent-card`**, **`*-card.ivap-panel`**, **`.pipeline-card`**, **`.mat-mdc-card`**, **`.dashboard-alarm-tile`**) → hover **border + outer ring** (`box-shadow: 0 0 0 1px`) + slight lift; **`.glass-inset-row`**, **`.hover-row`**, detection **`m3-toast--event:hover`**. Large table/filter **`.ivap-panel`** shells stay flat.
+
+**Shell ambience (M3):** **`app-aurora-backdrop tone="m3"`** on tenant/superadmin layouts — subtle **`--mat-sys-primary`** wash, no floating orbs; landing keeps default **`cyber`**.
+
+**Detection toasts (M3):** **`EVENT_DETECTION_TOAST_CONFIG`** → **`m3-toast`** / **`m3-toast--event`** classes + **`m3-toast-event-*`** HTML in **`event-toast-message.ts`** (stock surface, no cyber glow). Generic app toasts still use **`cyber-toast`** via **`provideToastr`**.
 
 **Global shared (M3):** `ConfirmDialogComponent`, `SavedViewsBarComponent`, `EmptyStateComponent`, `DateRangeFilterComponent`, error pages (404/403/500), `ErrorBoundaryComponent`, `WelcomeWizardComponent`, `JsonSchemaFormComponent`; core guards/services → **`APP_M3_DIALOG_DEFAULTS`** (`UnsavedChangesGuard`, `SessionTimeoutService`, `EventDetailLauncherService`).
 

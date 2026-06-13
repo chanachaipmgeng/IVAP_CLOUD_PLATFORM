@@ -102,11 +102,48 @@ $ivap-light-theme: mat.define-theme((
     --mat-form-field-outlined-input-text-placeholder-color: var(--text-muted);
     --mat-form-field-filled-container-color: var(--bg-input);
 
-    // Tables / dialogs (glass surfaces)
+    // Tables / cards (glass surfaces on in-page panels)
     --ivap-mat-table-surface: var(--glass-bg-strong);
     --ivap-mat-card-surface: var(--glass-bg);
-    --ivap-mat-dialog-surface: var(--dialog-surface);
     --ivap-mat-toolbar-surface: var(--bg-sidebar);
+
+    // Floating overlays (dialog shell, select/menu/autocomplete/date) — opaque, no glass bleed
+    --ivap-mat-overlay-surface: var(--bg-card);
+    --ivap-mat-dialog-surface: var(--ivap-mat-overlay-surface);
+    --mat-select-panel-background-color: var(--ivap-mat-overlay-surface);
+    --mat-menu-container-color: var(--ivap-mat-overlay-surface);
+    --mat-autocomplete-background-color: var(--ivap-mat-overlay-surface);
+    --mat-datepicker-calendar-container-background-color: var(--ivap-mat-overlay-surface);
+    --mat-bottom-sheet-container-background-color: var(--ivap-mat-overlay-surface);
+  }
+}
+
+/// Subtle page title gradient using M3 sys tokens (not legacy cyber neon).
+@mixin ivap-m3-title-gradient {
+  background: linear-gradient(
+    120deg,
+    var(--mat-sys-on-surface) 0%,
+    color-mix(in srgb, var(--mat-sys-primary) 78%, var(--mat-sys-on-surface)) 42%,
+    color-mix(in srgb, var(--mat-sys-tertiary) 72%, var(--mat-sys-on-surface)) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/// Card hover: stronger border + outer ring (modern, not cyber glow).
+@mixin ivap-m3-card-hover-border($accent: var(--mat-sys-primary)) {
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    transform 0.22s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, #{$accent} 50%, var(--mat-sys-outline-variant)) !important;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, #{$accent} 26%, transparent),
+      0 12px 36px color-mix(in srgb, #{$accent} 12%, transparent) !important;
+    transform: translateY(-2px);
   }
 }
 
@@ -121,6 +158,9 @@ $ivap-light-theme: mat.define-theme((
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    transition:
+      border-color 0.22s ease,
+      box-shadow 0.22s ease;
 
     &::before {
       display: none;
@@ -132,16 +172,53 @@ $ivap-light-theme: mat.define-theme((
     }
   }
 
+  /* Interactive section rails only — not every content panel */
+  &.ivap-section-rail.ivap-panel,
+  .ivap-section-rail.ivap-panel {
+    &:hover {
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 24%, var(--mat-sys-outline-variant));
+      box-shadow: 0 10px 36px color-mix(in srgb, var(--mat-sys-primary) 7%, transparent);
+    }
+  }
+
   .glass-inset-row {
     background: var(--mat-sys-surface-container-low);
     border: 1px solid var(--mat-sys-outline-variant);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: none;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
 
     &:hover {
-      border-color: var(--mat-sys-outline-variant);
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 20%, var(--mat-sys-outline-variant));
+      background: color-mix(in srgb, var(--mat-sys-primary) 4%, var(--mat-sys-surface-container-low));
       box-shadow: none;
+    }
+  }
+
+  // Card tiles — hover border ring + lift (skip table/filter shells)
+  .kpi-accent-card,
+  .kpi-card-shell,
+  .card.ivap-panel,
+  .mat-mdc-card,
+  .dashboard-alarm-tile,
+  .pipeline-card.ivap-panel,
+  [class*='-card'].ivap-panel {
+    @include ivap-m3-card-hover-border;
+  }
+
+  .kpi-accent-card {
+    &:hover {
+      border-color: color-mix(
+        in srgb,
+        var(--kpi-accent, var(--mat-sys-primary)) 50%,
+        var(--mat-sys-outline-variant)
+      ) !important;
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--kpi-accent, var(--mat-sys-primary)) 26%, transparent),
+        0 12px 36px color-mix(in srgb, var(--kpi-accent, var(--mat-sys-primary)) 12%, transparent) !important;
     }
   }
 
@@ -209,19 +286,38 @@ $ivap-light-theme: mat.define-theme((
   &.app-sidebar .nav-sidebar-link {
     color: var(--mat-sys-on-surface-variant);
     border-radius: 12px;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      transform 0.2s ease;
 
     mat-icon,
     .mat-icon {
       color: var(--mat-sys-on-surface-variant);
+      transition: color 0.2s ease;
     }
 
-    &:hover {
-      background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+    &:hover:not(.nav-active) {
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--mat-sys-primary) 10%, transparent),
+        color-mix(in srgb, var(--mat-sys-primary) 4%, transparent)
+      );
+      transform: translateX(2px);
+
+      mat-icon,
+      .mat-icon {
+        color: var(--mat-sys-primary);
+      }
     }
   }
 
   &.app-sidebar .nav-active {
-    background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent) !important;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--mat-sys-primary) 16%, transparent),
+      color-mix(in srgb, var(--mat-sys-tertiary) 8%, transparent)
+    ) !important;
     color: var(--mat-sys-primary) !important;
     border-left: none !important;
     box-shadow: none !important;
@@ -234,6 +330,151 @@ $ivap-light-theme: mat.define-theme((
     span {
       color: var(--mat-sys-on-surface) !important;
       font-weight: 500;
+    }
+  }
+
+  // Hub section rails (Settings, AI Studio, Live, Cameras, Superadmin ops)
+  .ivap-section-rail,
+  &.ivap-section-rail {
+    .ivap-section-rail__header {
+      border-color: var(--mat-sys-outline-variant);
+    }
+
+    .ivap-section-rail__header-tile--cyan {
+      background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+      border: 1px solid var(--mat-sys-outline-variant);
+
+      mat-icon,
+      .mat-icon {
+        color: var(--mat-sys-primary);
+      }
+    }
+
+    .ivap-section-rail__header-tile--purple {
+      background: color-mix(in srgb, var(--mat-sys-tertiary) 12%, transparent);
+      border: 1px solid var(--mat-sys-outline-variant);
+
+      mat-icon,
+      .mat-icon {
+        color: var(--mat-sys-tertiary);
+      }
+    }
+
+    .ivap-section-rail__title {
+      color: var(--mat-sys-on-surface-variant);
+      text-transform: none;
+      letter-spacing: 0.04em;
+      font-size: 0.75rem;
+    }
+
+    .ivap-section-rail__hint {
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .ivap-section-rail__link {
+      color: var(--mat-sys-on-surface-variant);
+      border-radius: 12px;
+      transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+
+      .ivap-section-rail__icon {
+        color: var(--mat-sys-on-surface-variant);
+        transition: color 0.2s ease;
+      }
+
+      &:hover:not(.nav-active) {
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--mat-sys-primary) 10%, transparent),
+          color-mix(in srgb, var(--mat-sys-primary) 4%, transparent)
+        );
+        transform: translateX(2px);
+
+        .ivap-section-rail__icon {
+          color: var(--mat-sys-primary);
+        }
+      }
+    }
+
+    .ivap-section-rail__link.nav-active,
+    .nav-active.ivap-section-rail__link {
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--mat-sys-primary) 16%, transparent),
+        color-mix(in srgb, var(--mat-sys-tertiary) 8%, transparent)
+      ) !important;
+      color: var(--mat-sys-primary) !important;
+      border: 1px solid transparent !important;
+      border-left: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      padding-left: 0.75rem !important;
+
+      .ivap-section-rail__icon {
+        color: var(--mat-sys-primary) !important;
+      }
+
+      .ivap-section-rail__label {
+        color: var(--mat-sys-on-surface);
+        font-weight: 500;
+      }
+    }
+  }
+
+  // Page titles — subtle brand gradient (M3 tokens, not neon cyber)
+  // Hub page headers (Settings, AI Studio, Live, Cameras, Superadmin ops layouts)
+  .ivap-section-page,
+  &.ivap-section-page {
+    .page-title-gradient {
+      @include ivap-m3-title-gradient;
+    }
+
+    .page-header .page-title,
+    .page-header-title .page-title,
+    .page-header > .page-title {
+      @include ivap-m3-title-gradient;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .page-header .page-subtitle,
+    .page-header-title .page-subtitle,
+    .page-header > .page-subtitle {
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+
+  .page-title-gradient {
+    @include ivap-m3-title-gradient;
+  }
+
+  .page-header .page-title,
+  .page-header-title .page-title,
+  .page-header > .page-title,
+  h1.page-title {
+    @include ivap-m3-title-gradient;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .page-header .page-subtitle,
+  .page-header-title .page-subtitle,
+  .page-header > .page-subtitle {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .hover-row {
+    transition: background-color 0.18s ease;
+
+    &:hover {
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--mat-sys-primary) 7%, transparent),
+        color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent)
+      ) !important;
     }
   }
 
@@ -250,10 +491,15 @@ $ivap-light-theme: mat.define-theme((
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: none;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease;
 
     &:hover {
-      border-color: var(--mat-sys-outline-variant);
-      box-shadow: none;
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 30%, var(--mat-sys-outline-variant));
+      background: color-mix(in srgb, var(--mat-sys-primary) 5%, var(--mat-sys-surface-container));
+      box-shadow: 0 6px 20px color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
     }
   }
 
@@ -278,10 +524,15 @@ $ivap-light-theme: mat.define-theme((
     color: var(--mat-sys-on-surface-variant);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    transition:
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease;
 
     &:hover {
       color: var(--mat-sys-on-surface);
-      border-color: var(--mat-sys-outline);
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 35%, var(--mat-sys-outline-variant));
+      box-shadow: 0 4px 16px color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
     }
   }
 
@@ -295,10 +546,21 @@ $ivap-light-theme: mat.define-theme((
     background: var(--mat-sys-surface-container);
     border: 1px solid var(--mat-sys-outline-variant);
     color: var(--mat-sys-on-surface-variant);
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease;
 
     &:hover {
-      background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--mat-sys-primary) 8%, var(--mat-sys-surface-container)),
+        var(--mat-sys-surface-container)
+      );
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 32%, var(--mat-sys-outline-variant));
       color: var(--mat-sys-on-surface);
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--mat-sys-primary) 9%, transparent);
     }
   }
 }

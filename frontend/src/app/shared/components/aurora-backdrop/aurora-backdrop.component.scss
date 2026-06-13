@@ -106,3 +106,37 @@
     animation: none !important;
   }
 }
+
+.aurora-backdrop--m3 {
+  .aurora-backdrop__bg {
+    background:
+      radial-gradient(
+        ellipse at 20% 0%,
+        color-mix(in srgb, var(--mat-sys-primary) 5%, transparent) 0%,
+        transparent 55%
+      ),
+      radial-gradient(
+        ellipse at 80% 100%,
+        color-mix(in srgb, var(--mat-sys-tertiary) 4%, transparent) 0%,
+        transparent 55%
+      );
+  }
+
+  .aurora-backdrop__grid {
+    opacity: 0.12;
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--mat-sys-outline-variant) 35%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--mat-sys-outline-variant) 35%, transparent) 1px,
+        transparent 1px
+      );
+  }
+
+  .aurora-backdrop__orb {
+    display: none;
+  }
+}
