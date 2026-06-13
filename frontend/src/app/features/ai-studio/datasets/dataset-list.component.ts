@@ -8,7 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -39,6 +39,7 @@ export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
 @Component({
   selector: 'app-dataset-list',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     RouterLink,
     TranslateModule,
@@ -196,7 +197,7 @@ export class DatasetListComponent implements OnInit {
   async openCreateDialog(): Promise<void> {
     const { DatasetCreateDialogComponent } = await import('./dataset-create-dialog.component');
     this.dialog
-      .open(DatasetCreateDialogComponent, { ...APP_DIALOG_DEFAULTS })
+      .open(DatasetCreateDialogComponent, { ...APP_M3_DIALOG_DEFAULTS })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadDatasets();
@@ -266,7 +267,7 @@ export class DatasetListComponent implements OnInit {
   async openUploadDialog(dataset: DatasetResponse): Promise<void> {
     const { DatasetUploadDialogComponent } = await import('./dataset-upload-dialog.component');
     this.dialog
-      .open(DatasetUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dataset })
+      .open(DatasetUploadDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: dataset })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadDatasets();
@@ -276,7 +277,7 @@ export class DatasetListComponent implements OnInit {
   async openZipUploadDialog(dataset: DatasetResponse): Promise<void> {
     const { DatasetZipUploadDialogComponent } = await import('./dataset-zip-upload-dialog.component');
     this.dialog
-      .open(DatasetZipUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dataset })
+      .open(DatasetZipUploadDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: dataset })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadDatasets();
@@ -288,7 +289,7 @@ export class DatasetListComponent implements OnInit {
     const { TrainingCreateDialogComponent } = await import('../training/training-create-dialog.component');
     this.dialog
       .open(TrainingCreateDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data,
         minWidth: 'min(480px, 96vw)',
       })
@@ -308,7 +309,7 @@ export class DatasetListComponent implements OnInit {
       cancelKey: 'COMMON.CANCEL',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dialogData })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: dialogData })
       .afterClosed()
       .subscribe((ok) => {
         if (!ok) return;

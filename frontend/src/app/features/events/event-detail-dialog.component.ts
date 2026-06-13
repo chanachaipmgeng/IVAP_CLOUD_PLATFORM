@@ -11,6 +11,9 @@ import { EventDetailViewComponent } from './event-detail-view.component';
 @Component({
   selector: 'app-event-detail-dialog',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslateModule, DatePipe, EventDetailViewComponent],
   template: `
     <div mat-dialog-title class="flex flex-wrap items-start gap-3 gap-y-2 !pb-3 !m-0">
@@ -40,7 +43,7 @@ import { EventDetailViewComponent } from './event-detail-view.component';
       <app-event-detail-view [event]="data" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-flat-button mat-dialog-close class="btn-cyber-secondary !rounded-xl !px-5">
+      <button mat-stroked-button mat-dialog-close type="button" class="!rounded-xl !px-5">
         {{ 'EVENTS.DETAIL_CLOSE' | translate }}
       </button>
     </mat-dialog-actions>

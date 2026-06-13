@@ -40,7 +40,7 @@ import {
   PlaygroundStatus,
 } from '../../../core/models';
 import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import {
   SaveToDatasetDialogComponent,
   SaveToDatasetDialogData,
@@ -50,12 +50,14 @@ import { KpiGridComponent } from '../../../shared/components/kpi-grid/kpi-grid.c
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
 import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';
 
 @Component({
   selector: 'app-playground',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     FormsModule,
     DecimalPipe,
@@ -77,6 +79,7 @@ type PlaygroundInputTab = 'image' | 'video' | 'webcam';
     EmptyStateComponent,
     FileDropZoneDirective,
     AiStudioSectionHeaderComponent,
+    IvapFormFieldDirective,
   ],
   templateUrl: './playground.component.html',
   styleUrl: './playground.component.scss',
@@ -489,7 +492,7 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
       suggestedAnnotations: suggested,
       sourceKind: 'playground',
     };
-    this.dialog.open(SaveToDatasetDialogComponent, { ...APP_DIALOG_DEFAULTS, data });
+    this.dialog.open(SaveToDatasetDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data });
   }
 
   detectionLabel(det: PlaygroundDetection): string {

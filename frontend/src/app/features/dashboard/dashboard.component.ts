@@ -23,7 +23,7 @@ import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader
 import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
 import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { WelcomeWizardComponent } from '../../shared/components/welcome-wizard/welcome-wizard.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -37,6 +37,7 @@ const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     DatePipe,
     SlicePipe,
@@ -289,7 +290,7 @@ export class DashboardComponent implements OnInit {
 
   openEventDetail(alarm: EventResponse): void {
     this.dialog.open(EventDetailDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: alarm,
     });
   }

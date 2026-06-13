@@ -14,6 +14,7 @@ import { UnsavedChangesGuard, CanComponentDeactivate } from '../../core/guards/u
 @Component({
   selector: 'app-profile',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     TranslateModule,

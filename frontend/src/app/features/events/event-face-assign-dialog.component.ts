@@ -17,6 +17,7 @@ import { TokenService } from '../../core/services/token.service';
 import { UserService } from '../../core/services/user.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { unknownFaceDetectionCount } from '../../core/utils/face-matches-summary';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 export interface EventFaceAssignDialogData {
   event: EventResponse;
@@ -25,6 +26,7 @@ export interface EventFaceAssignDialogData {
 @Component({
   selector: 'app-event-face-assign-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     MatDialogModule,
     MatButtonModule,
@@ -34,6 +36,7 @@ export interface EventFaceAssignDialogData {
     MatSelectModule,
     MatProgressSpinnerModule,
     TranslateModule,
+    IvapFormFieldDirective,
   ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'EVENTS.FACE_ASSIGN_TITLE' | translate }}</h2>
@@ -59,7 +62,7 @@ export interface EventFaceAssignDialogData {
             <mat-spinner diameter="32" />
           </div>
         } @else {
-          <mat-form-field appearance="outline" class="w-full">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
             <mat-label>{{ 'EVENTS.FACE_ASSIGN_SELECT_USER' | translate }}</mat-label>
             <mat-select [formControl]="existingUserControl">
               @for (u of users(); track u.id) {
@@ -88,19 +91,19 @@ export interface EventFaceAssignDialogData {
           {{ 'EVENTS.FACE_ASSIGN_NEW_TITLE' | translate }}
         </p>
         <form [formGroup]="createForm" class="flex flex-col gap-1">
-          <mat-form-field appearance="outline">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
             <mat-label>{{ 'EVENTS.FACE_ASSIGN_EMAIL' | translate }}</mat-label>
             <input matInput type="email" formControlName="email" autocomplete="off" />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
             <mat-label>{{ 'EVENTS.FACE_ASSIGN_PASSWORD' | translate }}</mat-label>
             <input matInput type="password" formControlName="password" autocomplete="new-password" />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
             <mat-label>{{ 'EVENTS.FACE_ASSIGN_FULL_NAME' | translate }}</mat-label>
             <input matInput formControlName="full_name" />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
             <mat-label>{{ 'EVENTS.FACE_ASSIGN_ROLE' | translate }}</mat-label>
             <mat-select formControlName="role">
               <mat-option value="company_admin">Company Admin</mat-option>

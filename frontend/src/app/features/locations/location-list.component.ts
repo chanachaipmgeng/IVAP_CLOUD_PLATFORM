@@ -9,7 +9,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { LocationService } from '../../core/services/location.service';
 import { LocationResponse } from '../../core/models';
 import {
@@ -23,6 +23,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 @Component({
   selector: 'app-location-list',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     RouterLink,
     MatTableModule,
@@ -69,7 +70,7 @@ export class LocationListComponent implements OnInit {
 
   openDialog(location?: LocationResponse): void {
     this.dialog
-      .open(LocationDialogComponent, { ...APP_DIALOG_DEFAULTS, data: location ?? null })
+      .open(LocationDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: location ?? null })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadLocations();
@@ -86,7 +87,7 @@ export class LocationListComponent implements OnInit {
       icon: 'delete_forever',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((confirmed) => {
         if (!confirmed) return;

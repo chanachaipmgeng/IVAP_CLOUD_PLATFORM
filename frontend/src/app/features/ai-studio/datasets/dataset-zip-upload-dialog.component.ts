@@ -17,6 +17,7 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
 @Component({
   selector: 'app-dataset-zip-upload-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule, FileDropZoneDirective],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.ZIP_TITLE' | translate: { name: data.name } }}</h2>
@@ -53,9 +54,9 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
       <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
+        color="primary"
         [disabled]="uploading() || !selectedFile()"
         (click)="upload()"
-        style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;"
       >
         {{ uploading() ? ('AI_STUDIO.ZIP_UPLOADING' | translate) : ('AI_STUDIO.ZIP_UPLOAD' | translate) }}
       </button>

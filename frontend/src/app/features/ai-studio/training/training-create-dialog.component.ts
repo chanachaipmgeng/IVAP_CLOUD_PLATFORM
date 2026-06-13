@@ -9,6 +9,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { DatasetResponse } from '../../../core/models';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 export interface TrainingCreateDialogData {
   datasetId?: string;
@@ -17,6 +18,7 @@ export interface TrainingCreateDialogData {
 @Component({
   selector: 'app-training-create-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -25,12 +27,13 @@ export interface TrainingCreateDialogData {
     MatSelectModule,
     MatButtonModule,
     TranslateModule,
+    IvapFormFieldDirective,
   ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.TRAIN_DIALOG_TITLE' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_DATASET' | translate }}</mat-label>
           <mat-select formControlName="dataset_id">
             @for (ds of datasets(); track ds.id) {
@@ -38,7 +41,7 @@ export interface TrainingCreateDialogData {
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_BASE' | translate }}</mat-label>
           <mat-select formControlName="base_model">
             <mat-option value="yolov8n.pt">{{ 'AI_STUDIO.TRAIN_YOLO_N' | translate }}</mat-option>
@@ -47,27 +50,27 @@ export interface TrainingCreateDialogData {
             <mat-option value="yolov8l.pt">{{ 'AI_STUDIO.TRAIN_YOLO_L' | translate }}</mat-option>
           </mat-select>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_EPOCHS' | translate }}</mat-label>
           <input matInput type="number" formControlName="epochs" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_BATCH' | translate }}</mat-label>
           <input matInput type="number" formControlName="batch_size" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_IMGSZ' | translate }}</mat-label>
           <input matInput type="number" formControlName="imgsz" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_WORKERS' | translate }}</mat-label>
           <input matInput type="number" formControlName="workers" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_PATIENCE' | translate }}</mat-label>
           <input matInput type="number" formControlName="patience" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_DEVICE' | translate }}</mat-label>
           <input matInput type="text" formControlName="device" [placeholder]="'AI_STUDIO.TRAIN_DEVICE_HINT' | translate" />
         </mat-form-field>
@@ -75,8 +78,7 @@ export interface TrainingCreateDialogData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button [disabled]="saving() || form.invalid" (click)="save()"
-              style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;">
+      <button mat-flat-button color="primary" [disabled]="saving() || form.invalid" (click)="save()">
         {{ saving() ? ('AI_STUDIO.TRAIN_STARTING' | translate) : ('AI_STUDIO.TRAIN_START' | translate) }}
       </button>
     </mat-dialog-actions>

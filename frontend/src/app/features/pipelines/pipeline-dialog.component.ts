@@ -53,7 +53,8 @@ import {
   PipelineResponse,
 } from '../../core/models';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 import { CameraDialogComponent } from '../cameras/camera-dialog.component';
 
 /** Dialog data: existing pipeline row, or wrapped payload for ROI shortcut / preselected camera. */
@@ -160,10 +161,14 @@ function roundNorm(n: number): number {
 @Component({
   selector: 'app-pipeline-dialog',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
+    IvapFormFieldDirective,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -845,7 +850,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       return;
     }
     this.dialog
-      .open(CameraDialogComponent, { ...APP_DIALOG_DEFAULTS, data: cam })
+      .open(CameraDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: cam })
       .afterClosed()
       .subscribe((saved) => {
         if (!saved) return;

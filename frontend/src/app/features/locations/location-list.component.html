@@ -4,7 +4,7 @@
       <h1 class="text-2xl font-bold text-primary">{{ 'LOCATIONS.TITLE' | translate }}</h1>
       <p class="text-sm mt-1 text-muted">{{ 'LOCATIONS.SUBTITLE' | translate }}</p>
     </div>
-    <button mat-flat-button type="button" class="btn-cyber-primary shrink-0" (click)="openDialog()">
+    <button mat-flat-button color="primary" type="button" class="shrink-0" (click)="openDialog()">
       <mat-icon class="!text-lg mr-1">add_location</mat-icon>
       {{ 'LOCATIONS.ADD' | translate }}
     </button>
@@ -19,7 +19,7 @@
         [title]="'LOCATIONS.EMPTY_TITLE' | translate"
         [subtitle]="'LOCATIONS.EMPTY_SUBTITLE' | translate"
       >
-        <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openDialog()">
+        <button mat-flat-button color="primary" type="button" (click)="openDialog()">
           <mat-icon class="!text-lg mr-1">add_location</mat-icon>
           {{ 'LOCATIONS.ADD' | translate }}
         </button>

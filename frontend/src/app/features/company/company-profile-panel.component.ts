@@ -10,7 +10,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { RbacService } from '../../core/services/rbac.service';
 import { TenantCompanyProfileService } from '../../core/services/tenant-company-profile.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
@@ -21,6 +21,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 @Component({
   selector: 'app-company-profile-panel',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -131,7 +132,7 @@ export class CompanyProfilePanelComponent implements OnInit {
     if (!this.canEdit() || !this.profileService.profile()?.logo_url) return;
     this.dialog
       .open(ConfirmDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: {
           title: this.translate.instant('SETTINGS.COMPANY_LOGO_REMOVE_TITLE'),
           message: this.translate.instant('SETTINGS.COMPANY_LOGO_REMOVE_MSG'),

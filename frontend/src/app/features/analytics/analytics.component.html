@@ -8,15 +8,15 @@
     </div>
     <div class="flex items-center gap-2 flex-wrap shrink-0">
       <button mat-stroked-button type="button" (click)="exportExcelReport()" [disabled]="loading()"
-              class="btn-cyber-secondary">
+      >
         <mat-icon class="mr-1 !text-lg">table_chart</mat-icon> {{ 'COMMON.EXPORT_EXCEL' | translate }}
       </button>
       <button mat-flat-button type="button" (click)="exportPdfReport()" [disabled]="loading()"
-              class="btn-cyber-primary">
+              color="primary">
         <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon> {{ 'COMMON.EXPORT_PDF' | translate }}
       </button>
       <button mat-stroked-button type="button" (click)="exportChartsPng()" [disabled]="loading()"
-              class="btn-cyber-secondary">
+      >
         <mat-icon class="mr-1 !text-lg">image</mat-icon>
         {{ 'ANALYTICS_PAGE.EXPORT_PNG' | translate }}
       </button>
@@ -37,7 +37,7 @@
     />
 
     <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-4">
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthLgRow">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthLgRow">
         <mat-label>{{ 'ANALYTICS.FILTER_CAMERA' | translate }}</mat-label>
         <mat-select formControlName="cameraId">
           <mat-option value="">{{ 'ANALYTICS.FILTER_ALL_CAMERAS' | translate }}</mat-option>
@@ -47,7 +47,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthLgRow">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthLgRow">
         <mat-label>{{ 'ANALYTICS.FILTER_PIPELINE' | translate }}</mat-label>
         <mat-select formControlName="pipelineId">
           <mat-option value="">{{ 'ANALYTICS.FILTER_ALL_PIPELINES' | translate }}</mat-option>
@@ -69,7 +69,7 @@
         [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
         [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
       >
-        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="loadAnalyticsData()">
+        <button mat-stroked-button type="button" (click)="loadAnalyticsData()">
           <mat-icon class="!text-lg mr-1">refresh</mat-icon>
           {{ 'COMMON.RETRY' | translate }}
         </button>

@@ -13,6 +13,9 @@ import { WorkerNodeResponse } from '../../../core/models';
 @Component({
   selector: 'app-observability',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     MatIconModule,
     MatTableModule,
@@ -32,7 +35,7 @@ import { WorkerNodeResponse } from '../../../core/models';
         <app-skeleton-loader type="card" [count]="2" containerClass="grid grid-cols-1 sm:grid-cols-2 gap-4" />
         <app-skeleton-loader type="card" [count]="1" height="120px" />
       } @else if (error()) {
-        <div class="rounded-xl p-4 cyber-border text-sm text-primary" role="alert" style="color: var(--accent-red);">
+        <div class="rounded-xl p-4 ivap-panel text-sm" role="alert" style="color: var(--accent-red); border-color: rgba(251, 113, 133, 0.35);">
           {{ error() }}
         </div>
       } @else {
@@ -52,17 +55,17 @@ import { WorkerNodeResponse } from '../../../core/models';
           </div>
         </div>
 
-        <app-worker-model-reload-panel />
+        <app-worker-model-reload-panel surface="m3" />
 
         @if ((data()?.worker_heartbeats?.length ?? 0) > 0) {
           <div class="rounded-xl overflow-x-auto ivap-panel">
             <table mat-table [dataSource]="data()!.worker_heartbeats" class="w-full min-w-[500px]">
               <ng-container matColumnDef="key">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'OBSERVABILITY.COL_KEY' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'OBSERVABILITY.COL_KEY' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="font-mono text-xs">{{ row.key }}</td>
               </ng-container>
               <ng-container matColumnDef="preview">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'OBSERVABILITY.COL_PREVIEW' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'OBSERVABILITY.COL_PREVIEW' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs truncate max-w-md">{{ row.payload_preview }}</td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="cols; sticky: true"></tr>
@@ -76,15 +79,15 @@ import { WorkerNodeResponse } from '../../../core/models';
             <p class="text-xs uppercase tracking-wider px-4 pt-4 m-0 text-muted">{{ 'ENTERPRISE.WORKER_NODES_TITLE' | translate }}</p>
             <table mat-table [dataSource]="workerNodes()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="worker_id">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.WORKER_ID' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.WORKER_ID' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="font-mono text-xs">{{ row.worker_id }}</td>
               </ng-container>
               <ng-container matColumnDef="hostname">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.WORKER_HOST' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.WORKER_HOST' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs">{{ row.hostname || '—' }}</td>
               </ng-container>
               <ng-container matColumnDef="last_seen_at">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.WORKER_LAST_SEEN' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.WORKER_LAST_SEEN' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs whitespace-nowrap">{{ row.last_seen_at ? (row.last_seen_at | date:'medium') : '—' }}</td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="nodeCols; sticky: true"></tr>

@@ -17,6 +17,7 @@ import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.comp
 @Component({
   selector: 'app-drift-alerts',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     DatePipe,
     DecimalPipe,

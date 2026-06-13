@@ -10,22 +10,24 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LocationService } from '../../core/services/location.service';
 import { TokenService } from '../../core/services/token.service';
 import { LocationResponse } from '../../core/models';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-location-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TranslateModule],
+  host: { class: 'ivap-m3-native block' },
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TranslateModule, IvapFormFieldDirective],
   template: `
     <h2 mat-dialog-title class="text-primary">
       {{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'LOCATIONS.TITLE' | translate }}
     </h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-2 mt-2">
-        <mat-form-field appearance="outline" class="w-full dense-field">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
           <mat-label>{{ 'LOCATIONS.FIELD_NAME' | translate }}</mat-label>
           <input matInput formControlName="name" [placeholder]="'LOCATIONS.NAME_PLACEHOLDER' | translate" />
         </mat-form-field>
-        <mat-form-field appearance="outline" class="w-full dense-field">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
           <mat-label>{{ 'LOCATIONS.FIELD_ADDRESS' | translate }}</mat-label>
           <textarea matInput formControlName="address" rows="2"></textarea>
         </mat-form-field>
@@ -35,8 +37,8 @@ import { LocationResponse } from '../../core/models';
       <button mat-button mat-dialog-close type="button" class="text-muted">{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
+        color="primary"
         type="button"
-        class="btn-cyber-primary"
         (click)="save()"
         [disabled]="form.invalid || saving()"
       >

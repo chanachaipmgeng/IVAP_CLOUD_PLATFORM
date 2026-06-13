@@ -138,7 +138,7 @@
                 [videoOptions]="{ facingMode: 'user' }"
               ></webcam>
             </div>
-            <button mat-stroked-button type="button" class="w-full btn-cyber-secondary" (click)="triggerWebcamCapture()">
+            <button mat-stroked-button type="button" class="w-full" (click)="triggerWebcamCapture()">
               <mat-icon>photo_camera</mat-icon>
               {{ 'PLAYGROUND.CAPTURE_FRAME' | translate }}
             </button>
@@ -163,7 +163,7 @@
         </div>
       }
 
-      <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full !mb-0">
         <mat-label>{{ 'PLAYGROUND.ALGORITHM' | translate }}</mat-label>
         <mat-select [value]="algorithm()" (selectionChange)="onAlgorithmChange($event.value)">
           <mat-option value="yolov8">{{ 'PLAYGROUND.ALGO_YOLO' | translate }}</mat-option>
@@ -185,7 +185,7 @@
         </mat-slider>
       </div>
 
-      <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full !mb-0">
         <mat-label>{{ 'PLAYGROUND.MODEL_WEIGHTS' | translate }}</mat-label>
         <mat-select [value]="modelPath()" (selectionChange)="onModelPathChange($event.value)">
           <mat-option value="">{{ 'PLAYGROUND.MODEL_DEFAULT' | translate: { algo: algorithm() } }}</mat-option>
@@ -226,7 +226,8 @@
       <div class="flex gap-2">
         <button
           mat-flat-button
-          class="btn-cyber-primary flex-1 !h-11"
+          color="primary"
+          class="flex-1 !h-11"
           [disabled]="!selectedFile() || loading()"
           (click)="runInference()"
         >
@@ -238,7 +239,7 @@
           <span>{{ (loading() ? 'PLAYGROUND.RUNNING' : 'PLAYGROUND.RUN') | translate }}</span>
         </button>
         @if (selectedFile()) {
-          <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="clearInput()" [disabled]="loading()">
+          <button mat-stroked-button type="button" (click)="clearInput()" [disabled]="loading()">
             {{ 'PLAYGROUND.CLEAR' | translate }}
           </button>
         }
@@ -346,11 +347,11 @@
           }
 
           <div class="flex flex-wrap gap-2 justify-end">
-            <button mat-stroked-button type="button" class="btn-cyber-secondary !text-xs" (click)="openAnnotatedInNewTab()">
+            <button mat-stroked-button type="button" class="!text-xs" (click)="openAnnotatedInNewTab()">
               <mat-icon class="!text-base">open_in_new</mat-icon>
               {{ 'PLAYGROUND.OPEN_IMAGE' | translate }}
             </button>
-            <button mat-stroked-button type="button" class="btn-cyber-secondary !text-xs" (click)="saveResultToDataset(r)">
+            <button mat-stroked-button type="button" class="!text-xs" (click)="saveResultToDataset(r)">
               <mat-icon class="!text-base">save_alt</mat-icon>
               {{ 'SAVE_TO_DATASET.CTA' | translate }}
             </button>
@@ -358,7 +359,7 @@
         }
 
         @if (r.detections.length > 0) {
-          <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full !mb-0">
             <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
             <input
               matInput

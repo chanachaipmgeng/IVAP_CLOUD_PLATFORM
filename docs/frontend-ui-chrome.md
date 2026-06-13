@@ -33,13 +33,30 @@ Gradual migration path: wrap a **route section or component host** in `.ivap-m3-
 
 **Inside the zone:** `.ivap-panel` / `.glass-inset-row` / `.mat-mdc-card` / `.mat-mdc-table` use `--mat-sys-surface-container*` (no blur, no neon border); table headers revert to normal M3 typography; outlined fields use transparent fill.
 
-**Pilot pages (Settings):** `SettingsSecurityComponent`, `SettingsNotificationsComponent`, `SettingsAiComponent`, `SettingsApiKeysComponent`, `SettingsEnterpriseComponent`, `SettingsDataExportsComponent`, `SettingsDeliveryLogsComponent`, `SettingsWorkerComponent`, `SettingsIntegrationComponent` — `host: { class: 'ivap-m3-native block' }`; primary actions **`mat-flat-button color="primary"`** (not `btn-cyber-primary`); secondary/test **`mat-stroked-button`**; forms **`ivapField="form"`** (toolbar row: **`ivapField="toolbar"`**); API Keys + Enterprise + Integration dialogs → **`APP_M3_DIALOG_DEFAULTS`**. Shared **`app-worker-model-reload-panel`** accepts **`surface="m3"`** on Settings Worker (default `cyber` on Observability).
+**Pilot pages (Settings):** `SettingsSecurityComponent`, `SettingsNotificationsComponent`, `SettingsAiComponent`, `SettingsApiKeysComponent`, `SettingsEnterpriseComponent`, `SettingsDataExportsComponent`, `SettingsDeliveryLogsComponent`, `SettingsWorkerComponent`, `SettingsIntegrationComponent` — `host: { class: 'ivap-m3-native block' }`; primary actions **`mat-flat-button color="primary"`** (not `btn-cyber-primary`); secondary/test **`mat-stroked-button`**; forms **`ivapField="form"`** (toolbar row: **`ivapField="toolbar"`**); API Keys + Enterprise + Integration dialogs → **`APP_M3_DIALOG_DEFAULTS`**. Shared **`app-worker-model-reload-panel`** accepts **`surface="m3"`** on Settings Worker and Superadmin Observability (default `cyber` elsewhere if embedded without the input).
 
-**Pilot pages (Superadmin Operations):** `AuditLogsComponent`, `SystemLogsComponent`, `CompanyManagementComponent`, `PlatformUsersComponent`, `GlobalModelsComponent` — same host/button/table patterns; filter rows use **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`**; dialogs → **`APP_M3_DIALOG_DEFAULTS`** (`CompanyDialogComponent`, `CompanyUsageDialogComponent`, shared `UserDialogComponent` / `FaceEnrollDialogComponent`, `AIModelDialogComponent`). Observability + Feature Flags remain Cyber Glass until migrated.
+**Pilot pages (Superadmin Operations):** `AuditLogsComponent`, `SystemLogsComponent`, `CompanyManagementComponent`, `PlatformUsersComponent`, `GlobalModelsComponent`, **`ObservabilityComponent`**, **`FeatureFlagsComponent`** — same host/button/table patterns; filter rows use **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`** where applicable; dialogs → **`APP_M3_DIALOG_DEFAULTS`** (`CompanyDialogComponent`, `CompanyUsageDialogComponent`, shared `UserDialogComponent` / `FaceEnrollDialogComponent`, `AIModelDialogComponent`). Observability uses **`app-worker-model-reload-panel surface="m3"`** (Settings Worker uses the same).
 
 **Pilot pages (Auth + Users):** `LoginComponent`, `RegisterComponent`, `ForgotPasswordComponent` — `host: { class: 'ivap-m3-native block' }` on form-side pages (left hero panel stays Cyber Glass); **`auth-form-card`** uses M3 surface via zone mixin; submit **`mat-flat-button color="primary"`**; **`app-auth-field`** → **`ivapField="form"`**. `UserManagementComponent` — same zone + **`APP_M3_DIALOG_DEFAULTS`** for `UserDialogComponent`, `FaceEnrollDialogComponent`, confirm dialogs.
 
 **Pilot pages (AI Models):** `CompanyAiModelsComponent` (`/app/ai-models`) — `ivap-m3-native` + filter toolbar + cards/table view; edit dialog → **`APP_M3_DIALOG_DEFAULTS`** + **`AIModelDialogComponent`** forms use **`ivapField="form"`**.
+
+**Pilot pages (Pipelines):** `PipelineListComponent` (`/app/pipelines`) — `ivap-m3-native` + **`.ivap-filter-toolbar`** + cards/table view; primary **`mat-flat-button color="primary"`**; create/edit/confirm dialogs → **`APP_M3_DIALOG_DEFAULTS`** + **`PipelineDialogComponent`** (`ivap-m3-native` host, stepper forms **`ivapField="form"`**, **`subscriptSizing="dynamic"`**); camera quick-edit from dialog opens **`CameraDialogComponent`** with M3 pane defaults.
+
+**Pilot pages (Tenant — remaining hubs):** Hub layouts + section rails stay Cyber Glass; **route section components** use `ivap-m3-native` + **`APP_M3_DIALOG_DEFAULTS`**:
+
+| Hub / area | Components |
+|------------|------------|
+| **Events** | `EventListComponent`, `EventDetailDialogComponent`, `EventDetailViewComponent`, delete/assign dialogs |
+| **Cameras** | `CameraListComponent`, `CameraDialogComponent`, `CameraPreviewDialogComponent`, `CameraHealthComponent` |
+| **Live** | `LiveHubComponent`, `LiveStreamComponent`, `VideoWallComponent`, `FaceMonitorComponent`, `PlaybackComponent` |
+| **Locations** | `LocationListComponent`, `LocationDialogComponent`, `EmapLocationComponent` |
+| **Dashboard / Analytics** | `DashboardComponent`, `AnalyticsComponent` |
+| **Algorithms** | `AlgorithmStoreComponent`, `AlgorithmDetailDialogComponent` |
+| **Profile / Company** | `ProfileComponent`, `CompanyProfilePanelComponent` |
+| **AI Studio** | `PlaygroundComponent`, dataset list/detail + upload/create dialogs, training list/detail + create/delete dialogs, `DriftAlertsComponent` |
+
+Inside migrated zones: no `btn-cyber-*`, no `dense-field`; table headers use stock M3 typography.
 
 ### Checklist — migrate another section
 

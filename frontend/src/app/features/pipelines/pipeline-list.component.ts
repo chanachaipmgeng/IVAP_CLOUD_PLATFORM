@@ -21,7 +21,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { forkJoin, interval, Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs/operators';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { CameraService, CameraPingResult } from '../../core/services/camera.service';
 import { WebSocketService } from '../../core/services/websocket.service';
@@ -62,6 +62,9 @@ import {
 @Component({
   selector: 'app-pipeline-list',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     SlicePipe,
     RouterLink,
@@ -609,7 +612,7 @@ export class PipelineListComponent implements OnInit {
           icon: 'delete_forever',
         };
         this.dialog
-          .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+          .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
           .afterClosed()
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe((confirmed) => {
@@ -1014,7 +1017,7 @@ export class PipelineListComponent implements OnInit {
     // Lazy-load the dialog bundle on first open (kept out of the page chunk).
     const { PipelineDialogComponent } = await import('./pipeline-dialog.component');
     this.dialog
-      .open(PipelineDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(PipelineDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadPipelines();
@@ -1084,7 +1087,7 @@ export class PipelineListComponent implements OnInit {
       icon: 'delete_forever',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed) => {

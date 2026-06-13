@@ -18,6 +18,7 @@ export interface TrainingDeleteDialogResult {
 @Component({
   selector: 'app-training-delete-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [FormsModule, MatDialogModule, MatButtonModule, MatCheckboxModule, TranslateModule],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">

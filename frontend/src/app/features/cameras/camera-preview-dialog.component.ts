@@ -9,6 +9,7 @@ import { TranslateModule } from '@ngx-translate/core';
 @Component({
   selector: 'app-camera-preview-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [MatDialogModule, MatButtonModule, CameraStreamPreviewComponent, TranslateModule],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'CAMERAS.PREVIEW_TITLE' | translate: { name: data.name } }}</h2>

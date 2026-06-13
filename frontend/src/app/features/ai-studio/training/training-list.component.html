@@ -13,7 +13,7 @@
         {{ 'AI_STUDIO.TRAINING_ACTIVE_NOW' | translate }}
       </span>
     }
-    <button actions="" mat-flat-button class="btn-cyber-primary !h-10 !justify-center" (click)="openCreateDialog()">
+    <button actions="" mat-flat-button color="primary" class="!h-10 !justify-center" (click)="openCreateDialog()">
       <mat-icon class="!text-lg mr-1">model_training</mat-icon>
       {{ 'AI_STUDIO.NEW_JOB' | translate }}
     </button>
@@ -71,10 +71,10 @@
         [subtitle]="'AI_STUDIO.TRAINING_EMPTY_SUBTITLE' | translate"
       >
         <div class="flex flex-wrap gap-2 justify-center">
-          <a mat-stroked-button routerLink="/app/ai-studio/datasets" class="btn-cyber-secondary">
+          <a mat-stroked-button routerLink="/app/ai-studio/datasets">
             {{ 'AI_STUDIO.LINK_DATASETS' | translate }}
           </a>
-          <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openCreateDialog()">
+          <button mat-flat-button color="primary" type="button" (click)="openCreateDialog()">
             <mat-icon class="!text-lg mr-1">model_training</mat-icon>
             {{ 'AI_STUDIO.NEW_JOB' | translate }}
           </button>
@@ -84,7 +84,7 @@
   } @else {
     <!-- Filters -->
     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchMaxMd">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchMaxMd">
         <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
         <input
           matInput
@@ -264,7 +264,7 @@
             <div class="flex flex-wrap items-center gap-2 pt-1 mt-auto border-t" style="border-color: rgba(148, 163, 184, 0.12);">
               <a
                 mat-stroked-button
-                class="btn-cyber-secondary !h-8 !text-xs flex-1 min-w-[120px]"
+                class="!h-8 !text-xs flex-1 min-w-[120px]"
                 [routerLink]="['/app/ai-studio/training', row.id]"
               >
                 <mat-icon class="!text-base mr-1">open_in_new</mat-icon>
@@ -273,7 +273,8 @@
               @if (row.resume_available) {
                 <button
                   mat-flat-button
-                  class="btn-cyber-primary !h-8 !text-xs"
+                  color="primary"
+                  class="!h-8 !text-xs"
                   [disabled]="resumeBusyId() === row.id"
                   [matTooltip]="'AI_STUDIO.RESUME_HINT' | translate"
                   (click)="resumeJob(row, $event)"

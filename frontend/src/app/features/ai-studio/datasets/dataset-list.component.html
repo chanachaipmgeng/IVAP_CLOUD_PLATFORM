@@ -13,7 +13,7 @@
         {{ 'AI_STUDIO.DATASET_TRAINING_NOW' | translate: { count: stats().trainingActive } }}
       </span>
     }
-    <button actions="" mat-flat-button class="btn-cyber-primary !h-10 !justify-center" (click)="openCreateDialog()">
+    <button actions="" mat-flat-button color="primary" class="!h-10 !justify-center" (click)="openCreateDialog()">
       <mat-icon class="!text-lg mr-1">create_new_folder</mat-icon>
       {{ 'AI_STUDIO.NEW_DATASET' | translate }}
     </button>
@@ -81,7 +81,7 @@
         [title]="'AI_STUDIO.EMPTY_TITLE' | translate"
         [subtitle]="'AI_STUDIO.EMPTY_SUBTITLE' | translate"
       >
-        <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openCreateDialog()">
+        <button mat-flat-button color="primary" type="button" (click)="openCreateDialog()">
           <mat-icon class="!text-lg mr-1">create_new_folder</mat-icon>
           {{ 'AI_STUDIO.NEW_DATASET' | translate }}
         </button>
@@ -91,7 +91,7 @@
     <!-- Filters -->
     <div class="flex flex-col gap-3">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchMaxMd">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchMaxMd">
           <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
           <input
             matInput
@@ -214,7 +214,7 @@
             <div class="flex flex-wrap gap-1.5 pt-1 mt-auto border-t" style="border-color: var(--border-color);">
               <a
                 mat-stroked-button
-                class="btn-cyber-secondary !min-h-8 !text-xs"
+                class="!min-h-8 !text-xs"
                 [routerLink]="['/app/ai-studio/datasets', row.id]"
               >
                 <mat-icon class="!text-base">open_in_new</mat-icon>
@@ -222,7 +222,7 @@
               </a>
               <button
                 mat-stroked-button
-                class="btn-cyber-secondary !min-h-8 !text-xs"
+                class="!min-h-8 !text-xs"
                 (click)="openTrainingDialog(row)"
                 [disabled]="!canTrain(row)"
                 [matTooltip]="!canTrain(row) ? ('AI_STUDIO.DATASET_TRAIN_DISABLED' | translate) : ''"
