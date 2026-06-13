@@ -1,5 +1,5 @@
 <div
-  class="flex h-screen"
+  class="ivap-app-shell flex h-screen"
   style="background: var(--bg-primary); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);"
 >
   <app-offline-banner />
@@ -154,7 +154,8 @@
             <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
           </button>
           <div
-            class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg glass-panel cyber-border-hover"
+            class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg border"
+            style="background: var(--mat-sys-surface-container); border-color: var(--mat-sys-outline-variant);"
           >
             <div class="w-1.5 h-1.5 rounded-full" style="background: var(--accent-green);"></div>
             <span class="text-xs" style="color: var(--mat-sys-on-surface-variant);">{{ 'SUPERADMIN_NAV.ONLINE' | translate }}</span>

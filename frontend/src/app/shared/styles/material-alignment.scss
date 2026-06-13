@@ -64,16 +64,13 @@ html body {
   }
 
   .ivap-toggle-group.mat-button-toggle-group {
-    border-radius: 0.75rem;
+    border-radius: var(--ivap-m3-shape-md);
     overflow: hidden;
     border: 1px solid var(--toggle-track-border);
     background: var(--toggle-track-bg);
-    box-shadow: var(--glass-highlight);
-
-    @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-      backdrop-filter: blur(calc(var(--glass-blur) * 0.75));
-      -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75));
-    }
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 
     .mat-button-toggle + .mat-button-toggle {
       border-left: 1px solid var(--toggle-divider);
@@ -233,7 +230,7 @@ html body {
   }
 
   // List filter rows (events, pipelines, cameras…) — equal control height
-  $ivap-toolbar-h: 2.5rem; // 40px
+  $ivap-toolbar-h: var(--ivap-m3-toolbar-height);
 
   .ivap-filter-toolbar {
     align-items: center;

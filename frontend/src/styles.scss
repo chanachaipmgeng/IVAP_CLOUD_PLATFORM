@@ -102,12 +102,12 @@ app-forgot-password {
   --video-scrim: rgba(15, 23, 42, 0.55);
   --video-controls-bar: var(--bg-secondary);
 
-  --toggle-track-bg: color-mix(in srgb, var(--glass-bg-strong) 94%, var(--bg-secondary));
-  --toggle-track-border: var(--glass-border);
-  --toggle-divider: color-mix(in srgb, var(--border-color) 65%, var(--glass-border));
+  --toggle-track-bg: var(--bg-secondary);
+  --toggle-track-border: var(--border-color);
+  --toggle-divider: color-mix(in srgb, var(--border-color) 65%, transparent);
   --toggle-segment-fg: var(--text-secondary);
   --toggle-segment-hover-bg: color-mix(in srgb, var(--accent-cyan) 10%, var(--bg-card));
-  --toggle-segment-checked-bg: color-mix(in srgb, var(--accent-cyan) 16%, var(--glass-bg-strong));
+  --toggle-segment-checked-bg: color-mix(in srgb, var(--accent-cyan) 16%, var(--bg-card));
   --toggle-segment-checked-fg: var(--accent-cyan);
   --toggle-segment-checked-glow: var(--glow-cyan);
 }
@@ -183,12 +183,12 @@ app-forgot-password {
   --video-scrim: rgba(0, 0, 0, 0.7);
   --video-controls-bar: rgba(0, 0, 0, 0.4);
 
-  --toggle-track-bg: color-mix(in srgb, var(--glass-bg) 72%, transparent);
-  --toggle-track-border: var(--glass-border);
-  --toggle-divider: color-mix(in srgb, var(--glass-border) 50%, var(--border-color));
+  --toggle-track-bg: var(--bg-secondary);
+  --toggle-track-border: var(--border-color);
+  --toggle-divider: color-mix(in srgb, var(--border-color) 55%, transparent);
   --toggle-segment-fg: var(--text-secondary);
-  --toggle-segment-hover-bg: color-mix(in srgb, var(--accent-cyan) 14%, transparent);
-  --toggle-segment-checked-bg: color-mix(in srgb, var(--accent-cyan) 24%, var(--glass-bg-strong));
+  --toggle-segment-hover-bg: color-mix(in srgb, var(--accent-cyan) 12%, var(--bg-card));
+  --toggle-segment-checked-bg: color-mix(in srgb, var(--accent-cyan) 20%, var(--bg-card));
   --toggle-segment-checked-fg: var(--accent-cyan);
   --toggle-segment-checked-glow: var(--glow-cyan);
 }
@@ -196,99 +196,80 @@ app-forgot-password {
 @include ivap-mat.ivap-material-themes();
 @include ivap-mat.ivap-material-token-bridge();
 
-// ── Material Overrides (glass brand on M3 surfaces — prefer --mat-sys-* / --ivap-mat-* tokens) ──
-html body {
+// ── Material overrides — M3 default inside tenant/superadmin app shell ──
+.ivap-app-shell {
+  font-size: var(--ivap-m3-type-body-size);
+  font-weight: var(--ivap-m3-type-body-weight);
+  line-height: var(--ivap-m3-type-body-line);
+
   .mat-mdc-card {
     background-color: var(--ivap-mat-card-surface);
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--mat-sys-outline-variant);
     color: var(--mat-sys-on-surface);
-    border-radius: 12px;
-    box-shadow: var(--shadow-card), var(--glass-highlight);
-  }
-
-  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .mat-mdc-card {
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-    }
+    border-radius: var(--ivap-m3-shape-md);
+    box-shadow: var(--ivap-m3-elevation-0);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .mat-mdc-table {
     background-color: var(--ivap-mat-table-surface);
     color: var(--mat-sys-on-surface);
-  }
-
-  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .mat-mdc-table {
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-    }
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .mat-mdc-header-cell {
     color: var(--mat-sys-on-surface-variant);
     border-bottom-color: var(--mat-sys-outline);
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: 11px;
-    letter-spacing: 0.05em;
+    font-weight: var(--ivap-m3-type-table-header-weight);
+    text-transform: none;
+    font-size: var(--ivap-m3-type-body-size);
+    letter-spacing: var(--ivap-m3-type-body-tracking);
+    line-height: var(--ivap-m3-type-body-line);
   }
 
   .mat-mdc-cell {
     color: var(--mat-sys-on-surface);
     border-bottom-color: var(--mat-sys-outline);
+    font-size: var(--ivap-m3-type-body-size);
+    line-height: var(--ivap-m3-type-body-line);
+  }
+
+  // Toolbar / filter inline icons (default mat-icon stays 24px elsewhere)
+  .ivap-filter-toolbar,
+  .ivap-page-toolbar,
+  .ivap-table-toolbar {
+    mat-icon:not(.mat-icon-button mat-icon),
+    .mat-icon:not(.mat-icon-button .mat-icon) {
+      font-size: var(--ivap-m3-icon-sm);
+      width: var(--ivap-m3-icon-sm);
+      height: var(--ivap-m3-icon-sm);
+    }
+  }
+
+  .mat-mdc-icon-button mat-icon,
+  .mat-mdc-icon-button .mat-icon {
+    font-size: var(--ivap-m3-icon-md);
+    width: var(--ivap-m3-icon-md);
+    height: var(--ivap-m3-icon-md);
   }
 }
 
-// ── M3-native pilot zone (Settings Security / Notifications, …) ──
+// ── M3-native zone (Settings, tenant hubs, …) ──
 .ivap-m3-native {
   @include ivap-mat.ivap-m3-native-zone();
 }
 
-// ── Standard app modal (MatDialog ``panelClass``) ──
+// ── App dialog (M3 — ``app-m3-dialog-pane``; ``app-standard-dialog-pane`` is legacy alias) ──
+.cdk-overlay-pane.app-m3-dialog-pane,
 .cdk-overlay-pane.app-standard-dialog-pane {
   .mat-mdc-dialog-container .mat-mdc-dialog-surface {
-    border-radius: 20px;
-    border: 1px solid var(--dialog-surface-border);
-    background: var(--ivap-mat-overlay-surface);
-    color: var(--mat-sys-on-surface);
-    box-shadow: var(--shadow-modal);
-    overflow: hidden;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .mat-mdc-dialog-title {
-    border-bottom: 1px solid var(--mat-sys-outline);
-    padding-bottom: 12px;
-    margin-bottom: 0;
-    color: var(--mat-sys-on-surface);
-  }
-
-  .mat-mdc-dialog-content {
-    padding-top: 16px;
-    max-height: min(78vh, 860px);
-    color: var(--mat-sys-on-surface);
-  }
-
-  .mat-mdc-dialog-actions {
-    border-top: 1px solid var(--mat-sys-outline);
-    padding: 14px 20px 18px;
-    margin: 0;
-    background: var(--dialog-actions-bg);
-  }
-}
-
-// ── M3-native dialog (no frosted glass — use for migrated modals) ──
-.cdk-overlay-pane.app-m3-dialog-pane {
-  .mat-mdc-dialog-container .mat-mdc-dialog-surface {
-    border-radius: 16px;
+    border-radius: var(--ivap-m3-shape-lg);
     border: 1px solid var(--mat-sys-outline-variant);
     background: var(--ivap-mat-overlay-surface);
     color: var(--mat-sys-on-surface);
-    box-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.18),
-      0 10px 24px -4px rgba(0, 0, 0, 0.22);
+    box-shadow: var(--ivap-m3-elevation-3);
     overflow: hidden;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -296,22 +277,29 @@ html body {
 
   .mat-mdc-dialog-title {
     border-bottom: 1px solid var(--mat-sys-outline-variant);
-    padding-bottom: 12px;
+    padding-bottom: var(--ivap-m3-space-toolbar-gap);
     margin-bottom: 0;
     color: var(--mat-sys-on-surface);
+    font-size: var(--ivap-m3-type-title-size);
+    font-weight: var(--ivap-m3-type-title-weight);
+    line-height: var(--ivap-m3-type-title-line);
+    letter-spacing: var(--ivap-m3-type-headline-tracking);
   }
 
   .mat-mdc-dialog-content {
-    padding-top: 16px;
+    padding-top: var(--ivap-m3-space-page-block);
     max-height: min(78vh, 860px);
     color: var(--mat-sys-on-surface);
+    font-size: var(--ivap-m3-type-body-size);
+    line-height: var(--ivap-m3-type-body-line);
   }
 
   .mat-mdc-dialog-actions {
     border-top: 1px solid var(--mat-sys-outline-variant);
-    padding: 14px 20px 18px;
+    padding: 14px var(--ivap-m3-space-panel) 18px;
     margin: 0;
     background: var(--ivap-mat-overlay-surface);
+    gap: var(--ivap-m3-space-toolbar-gap);
   }
 }
 
@@ -327,8 +315,27 @@ html body {
   }
 }
 
+// MatSnackBar — M3 opaque surface (tenant/superadmin)
+.mat-mdc-snack-bar-container.m3-snackbar,
+.mat-mdc-snack-bar-container.m3-snackbar .mdc-snackbar__surface {
+  background: var(--ivap-mat-overlay-surface) !important;
+  color: var(--mat-sys-on-surface) !important;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--ivap-m3-shape-md);
+  box-shadow: var(--ivap-m3-elevation-3);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-size: var(--ivap-m3-type-body-size);
+  line-height: var(--ivap-m3-type-body-line);
+}
+
+.mat-mdc-snack-bar-container.m3-snackbar .mat-mdc-button.mat-mdc-snack-bar-action {
+  color: var(--mat-sys-primary) !important;
+}
+
 @media (max-width: 599.98px) {
-  .cdk-overlay-pane.app-m3-dialog-pane {
+  .cdk-overlay-pane.app-m3-dialog-pane,
+  .cdk-overlay-pane.app-standard-dialog-pane {
     max-width: 100vw !important;
     width: 100vw !important;
 
@@ -345,7 +352,8 @@ html body {
 }
 
 @media (min-width: 600px) and (max-width: 959.98px) {
-  .cdk-overlay-pane.app-m3-dialog-pane {
+  .cdk-overlay-pane.app-m3-dialog-pane,
+  .cdk-overlay-pane.app-standard-dialog-pane {
     max-width: min(92vw, 600px) !important;
   }
 }
@@ -394,30 +402,6 @@ html body {
 }
 
 // ── Mobile-First Responsive Overrides ──
-
-// Fullscreen dialog on mobile for better UX
-@media (max-width: 599.98px) {
-  .cdk-overlay-pane.app-standard-dialog-pane {
-    max-width: 100vw !important;
-    width: 100vw !important;
-
-    .mat-mdc-dialog-container .mat-mdc-dialog-surface {
-      border-radius: 0 !important;
-      max-height: 100dvh !important;
-      height: 100dvh !important;
-    }
-
-    .mat-mdc-dialog-content {
-      max-height: calc(100dvh - 140px) !important;
-    }
-  }
-}
-
-@media (min-width: 600px) and (max-width: 959.98px) {
-  .cdk-overlay-pane.app-standard-dialog-pane {
-    max-width: min(92vw, 600px) !important;
-  }
-}
 
 // Mat-table: nicer row heights and touch-friendly on mobile
 @media (max-width: 767.98px) {

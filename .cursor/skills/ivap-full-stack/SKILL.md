@@ -118,7 +118,7 @@ async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJo
 4. **Lists** — skeleton → empty-state → table → **`app-ivap-paginator`** (`panel` below grid, `bar` under `mat-table`); poll or WS only when necessary.
 5. **Related labels** — `forkJoin` + id map when API might omit denormalized fields (legacy rows).
 6. **Theme** — `var(--*)` tokens (dark + light via `ThemeService`); charts via `ChartThemeService` + `themeEpoch`.
-7. **UI chrome** — section shells: **`.ivap-panel`**; filter row: **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`** on `mat-form-field`; header actions: **`.ivap-page-toolbar`**; grid/table switch: **`app-view-toggle`** + `view-toggle.presets.ts`; pagination: **`app-ivap-paginator`**; other toggles: **`ivap-toggle-group`**. See **`docs/frontend-ui-chrome.md`**.
+7. **UI chrome** — **`.ivap-app-shell`** + M3 Material defaults; section shells **`.ivap-panel`**; filters **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`**; **`app-view-toggle`**, **`app-ivap-paginator`**, **`ivap-toggle-group`** (opaque, no glass blur); KPI **`app-kpi-grid` + `app-statistics-card`**; dialogs **`APP_M3_DIALOG_DEFAULTS`**; snackbars **`m3-snackbar`**. See **`docs/frontend-ui-chrome.md`** § M3 component standards.
 8. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
 9. **Icons in tiles** — KPI / empty / overlay / card header: `<span class="icon-tile icon-tile--{size}">` (or `brand-mark--{sm|md|lg}` for gradient logos) **around** `<mat-icon>`, not on it; pick size from box (`w-8`→`--sm`, `w-10`→`--md`, `w-12`→`--lg`, `w-16`→`--2xl`). Skip for button-inline icons and `mat-icon-button`.
 
@@ -167,20 +167,20 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 
 ## UI chrome checklist
 
-When touching tenant list pages, filters, or Material toggles:
+When touching tenant list pages, filters, or Material components:
 
 ```
-- [ ] Outer section/table wrapper: .ivap-panel (not glass-panel-strong + page-panel + inline bg-card)
-- [ ] KPI/stat tiles: kpi-accent-card + glass-panel (analytics/dashboard) — not ivap-panel
-- [ ] Filter row: `.ivap-filter-toolbar` + `mat-form-field ivapField="toolbar"` + `IvapFormFieldDirective` imported
-- [ ] Header actions: ivap-page-toolbar; icon-only actions → mat-icon-button btn-cyber-icon-outline
-- [ ] View mode icons: app-view-toggle + preset from view-toggle.presets.ts + setViewMode(string)
-- [ ] Text/status/date toggles: mat-button-toggle-group.ivap-toggle-group
-- [ ] Colors: var(--*) / color-mix — no hardcoded dark-theme rgba in components
-- [ ] Light theme: spot-check with data-theme=light (toggle tokens --toggle-segment-*)
-- [ ] Server-paginated footer: app-ivap-paginator [length] [pageSize] [pageIndex] (page); table → variant="bar"
-- [ ] Page size options: IVAP_DEFAULT_PAGE_SIZE_OPTIONS | IVAP_CARD_PAGE_SIZE_OPTIONS | IVAP_ADMIN_PAGE_SIZE_OPTIONS | IVAP_PLAYBACK_PAGE_SIZE_OPTIONS — do not hard-code [10,20,50] in templates
-- [ ] Doc: docs/frontend-ui-chrome.md if adding new surface/toggle/pagination patterns
+- [ ] Renders under `.ivap-app-shell` — use M3 Material defaults (no feature `.mat-mdc-*` overrides)
+- [ ] Outer section/table wrapper: `.ivap-panel` (not glass-panel-strong + page-panel stacked)
+- [ ] KPI row: `app-kpi-grid` + `app-statistics-card` (opaque kpi-accent-card — not hand-rolled mat-card)
+- [ ] Filter row: `.ivap-filter-toolbar` + `mat-form-field ivapField="toolbar"` + `IvapFormFieldDirective`
+- [ ] Header actions: `.ivap-page-toolbar`; icon actions → `mat-icon-button` (not btn-cyber-*)
+- [ ] View mode: `app-view-toggle` + preset; text toggles → `ivap-toggle-group` (opaque track)
+- [ ] Dialogs: `{ ...APP_M3_DIALOG_DEFAULTS, data }`; MatSnackBar → `panelClass: 'm3-snackbar'`
+- [ ] Server paginator: `app-ivap-paginator` + presets from `ivap-paginator.constants.ts`
+- [ ] Colors: `var(--mat-sys-*)` / `var(--ivap-m3-*)` — no hardcoded dark rgba in components
+- [ ] Light theme spot-check (`data-theme=light`)
+- [ ] Doc: `docs/frontend-ui-chrome.md` if adding new surface patterns
 ```
 
 ## Form fields (`IvapFormFieldDirective`)

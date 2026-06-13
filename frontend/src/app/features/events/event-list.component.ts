@@ -930,7 +930,7 @@ export class EventListComponent implements OnInit {
         const snack = this.snack.open(
           this.translate.instant('TOAST.BULK_UPDATE_OK', { count: res.updated, status: res.status }),
           this.translate.instant('BULK.UNDO'),
-          { duration: 5000, panelClass: 'cyber-snackbar' },
+          { duration: 5000, panelClass: 'm3-snackbar' },
         );
         snack.onAction().subscribe(() => this.undoBulk(previous));
       },

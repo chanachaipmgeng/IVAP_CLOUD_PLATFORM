@@ -47,7 +47,7 @@ const TONE_VAR: Record<NonNullable<KpiItem['tone']>, string> = {
       @for (item of items; track item.labelKey || item.label) {
         <div
           [class]="
-            'rounded-2xl p-4 glass-panel cyber-border-hover kpi-accent-card kpi-accent-card--' +
+            'rounded-2xl p-4 kpi-accent-card kpi-accent-card--' +
             (item.tone || 'cyan') +
             ' transition-all'
           "

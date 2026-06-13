@@ -667,6 +667,7 @@
     "TITLE": "Dashboard",
     "SUBTITLE": "Overview of cameras, pipelines, events, and charts for your workspace.",
     "LAST_UPDATE": "Updated {{time}}",
+    "RANGE_DAYS": "Chart date range",
     "TOOLTIP_REFRESH": "Refresh data",
     "TOOLTIP_DETECTION_ALERTS_ON": "Detection toasts and sound: on",
     "TOOLTIP_DETECTION_ALERTS_OFF": "Detection toasts and sound: off",

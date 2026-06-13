@@ -17,7 +17,7 @@
 | `frontend/src/app/shared/styles/page-glass.scss` | Glass sidebar, KPI accents, nested `.ivap-panel`, light table readability |
 | `frontend/src/app/shared/styles/material-alignment.scss` | Toolbars 40px, **`.ivap-toggle-group`** theme + M3 checkbox padding reset |
 | `frontend/src/app/shared/components/view-toggle/` | **`app-view-toggle`** + **`view-toggle.presets.ts`** |
-| `docs/frontend-ui-chrome.md` | Glass surfaces, toolbars, toggles (dark/light) |
+| `docs/frontend-ui-chrome.md` | M3 app shell, `.ivap-panel`, toolbars, toggles, dialogs/snackbars (dark/light) |
 | `docker-compose.yml` | api, worker, training-worker, postgres, redis, … |
 
 ## Local services (AGENTS.md)
@@ -31,13 +31,17 @@
 
 Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground`, `/app/camera-previews` (or project-equivalent paths from `.env`).
 
-## UI chrome (glass + toggles)
+## UI chrome (M3 app shell + toggles)
 
-- **Theme:** `ThemeService` → `data-theme` on `<html>`; tokens in `frontend/src/styles.scss` (`:root` dark, `:root[data-theme='light']`).
-- **Panel:** `.ivap-panel` = `glass-panel-strong` + `cyber-border-hover` + `page-panel` (see `styles.scss`).
+- **Theme:** `ThemeService` → `data-theme` on `<html>`; tokens in `frontend/src/styles.scss` (`:root` dark, `:root[data-theme='light']`); M3 bridge in `app/core/theme/material-theme.scss`.
+- **App shell:** `.ivap-app-shell` on tenant/superadmin layout root — opaque **`--mat-sys-surface-container*`**; floating overlays **`--ivap-mat-overlay-surface`**.
+- **M3 tokens:** `--ivap-m3-shape-*`, `--ivap-m3-elevation-*`, `--ivap-m3-type-*`, `--ivap-m3-motion-*`, `--ivap-m3-icon-*` (`tokens.scss`); SCSS mixin **`ivap-m3-transition`** in `material-theme.scss`.
+- **Panel:** **`.ivap-panel`** — one opaque section shell per block (not stacked `glass-panel-strong` + `page-panel`).
+- **KPI:** **`app-statistics-card`** — `kpi-accent-card` + `glass-panel cyber-border-hover` with **opaque `--bg-card`** in component SCSS.
 - **Toolbars:** `.ivap-filter-toolbar`, `.ivap-page-toolbar`, `.ivap-table-toolbar` — `material-alignment.scss`.
+- **Buttons (app shell):** `mat-flat-button color="primary"` / `mat-stroked-button`; dialogs **`APP_M3_DIALOG_DEFAULTS`**; MatSnackBar **`panelClass: 'm3-snackbar'`**. **`btn-cyber-*`** — landing/auth only.
 - **View switch:** `app-view-toggle` — presets `IVAP_VIEW_LIST_GRID`, `IVAP_VIEW_TABLE_GRID`, `IVAP_VIEW_CARDS_TABLE`, `IVAP_VIEW_CARDS_TABLE_DATASET`, `IVAP_VIEW_CARDS_TABLE_TRAINING`, `IVAP_VIDEO_WALL_*`.
-- **Toggle colors:** `--toggle-track-bg`, `--toggle-segment-checked-fg`, … (both themes).
+- **Toggle colors:** `--toggle-track-bg`, `--toggle-segment-checked-fg`, … (opaque track; both themes).
 
 ## Event pipeline (detection → UI)
 

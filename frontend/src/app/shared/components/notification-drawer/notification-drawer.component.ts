@@ -45,7 +45,7 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="'A11Y.NOTIFICATIONS_DRAWER' | translate"
-        class="ivap-m3-native fixed top-0 right-0 bottom-0 z-[901] w-full sm:w-[440px] flex flex-col border-l glass-panel-strong"
+        class="ivap-m3-native fixed top-0 right-0 bottom-0 z-[901] w-full sm:w-[440px] flex flex-col border-l ivap-panel"
         style="border-color: var(--mat-sys-outline-variant);"
       >
         <header

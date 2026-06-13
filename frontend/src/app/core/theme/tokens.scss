@@ -48,13 +48,10 @@
   --shadow-focus: 0 0 0 2px rgba(6, 182, 212, 0.55);
   --shadow-elevated: 0 18px 40px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
 
-  // ── Motion ──
-  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  // ── Motion (legacy aliases → M3 scale below) ──
   --ease-snap: cubic-bezier(0.175, 0.885, 0.32, 1.275);
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --duration-instant: 80ms;
-  --duration-fast: 150ms;
-  --duration-normal: 250ms;
   --duration-slow: 400ms;
 
   // ── Focus ring (theme-aware via accent-cyan) ──
@@ -73,6 +70,76 @@
   // ── Density (overridable per layout) ──
   --density-row: 56px;
   --density-row-compact: 44px;
+
+  // ── M3 app shell — shape (corner radius) ──
+  --ivap-m3-shape-xs: 4px;
+  --ivap-m3-shape-sm: 8px;
+  --ivap-m3-shape-md: 12px;
+  --ivap-m3-shape-lg: 16px;
+  --ivap-m3-shape-xl: 28px;
+  --ivap-m3-shape-full: 999px;
+
+  // ── M3 app shell — elevation (flat surfaces default; raise overlays only) ──
+  --ivap-m3-elevation-0: none;
+  --ivap-m3-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.1);
+  --ivap-m3-elevation-2: var(--shadow-popover);
+  --ivap-m3-elevation-3: 0 4px 6px -1px rgba(0, 0, 0, 0.18), 0 10px 24px -4px rgba(0, 0, 0, 0.22);
+  --ivap-m3-elevation-4: var(--shadow-elevated);
+  --ivap-m3-elevation-hover-lift: 0 12px 36px color-mix(in srgb, var(--mat-sys-primary, var(--accent-cyan)) 12%, transparent);
+  --ivap-m3-elevation-hover-ring: 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary, var(--accent-cyan)) 26%, transparent);
+
+  // ── M3 app shell — motion (Material standard easing + duration scale) ──
+  --ivap-m3-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ivap-m3-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ivap-m3-motion-easing-decelerate: cubic-bezier(0, 0, 0, 1);
+  --ivap-m3-motion-easing-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --ivap-m3-motion-duration-short1: 50ms;
+  --ivap-m3-motion-duration-short2: 100ms;
+  --ivap-m3-motion-duration-short3: 150ms;
+  --ivap-m3-motion-duration-short4: 200ms;
+  --ivap-m3-motion-duration-medium1: 250ms;
+  --ivap-m3-motion-duration-medium2: 300ms;
+  --ivap-m3-motion-duration-long1: 400ms;
+  --ease-soft: var(--ivap-m3-motion-easing-standard);
+  --duration-fast: var(--ivap-m3-motion-duration-short3);
+  --duration-normal: var(--ivap-m3-motion-duration-medium1);
+
+  // ── M3 app shell — typography roles ──
+  --ivap-m3-type-display-size: 28px;
+  --ivap-m3-type-headline-size: 22px;
+  --ivap-m3-type-title-size: 18px;
+  --ivap-m3-type-body-size: 14px;
+  --ivap-m3-type-label-size: 12px;
+  --ivap-m3-type-overline-size: 11px;
+  --ivap-m3-type-display-weight: 600;
+  --ivap-m3-type-headline-weight: 600;
+  --ivap-m3-type-title-weight: 600;
+  --ivap-m3-type-body-weight: 400;
+  --ivap-m3-type-label-weight: 500;
+  --ivap-m3-type-table-header-weight: 500;
+  --ivap-m3-type-display-tracking: -0.01em;
+  --ivap-m3-type-headline-tracking: 0;
+  --ivap-m3-type-body-tracking: 0.1px;
+  --ivap-m3-type-label-tracking: 0.04em;
+  --ivap-m3-type-overline-tracking: 0.06em;
+  --ivap-m3-type-display-line: 1.2;
+  --ivap-m3-type-headline-line: 1.25;
+  --ivap-m3-type-title-line: 1.3;
+  --ivap-m3-type-body-line: 1.5;
+  --ivap-m3-type-label-line: 1.35;
+
+  // ── M3 app shell — icon sizes (mat-icon / Material Symbols) ──
+  --ivap-m3-icon-sm: 18px;
+  --ivap-m3-icon-md: 24px;
+  --ivap-m3-icon-inline: 20px;
+
+  // ── M3 app shell — layout spacing ──
+  --ivap-m3-space-page-inline: var(--space-6);
+  --ivap-m3-space-page-block: var(--space-4);
+  --ivap-m3-space-panel: var(--space-5);
+  --ivap-m3-space-section: var(--space-6);
+  --ivap-m3-space-toolbar-gap: var(--space-2);
+  --ivap-m3-toolbar-height: 40px;
 }
 
 // Light theme adjusts shadow strength for legibility on lighter surfaces.
@@ -83,6 +150,8 @@
   --shadow-elevated: 0 18px 40px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
   --ring-focus: 0 0 0 2px var(--accent-cyan);
   --ring-focus-soft: 0 0 0 3px rgba(8, 145, 178, 0.2);
+  --ivap-m3-elevation-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ivap-m3-elevation-3: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 10px 24px -4px rgba(15, 23, 42, 0.1);
 }
 
 // ── Compact density mode (toggled by user-preference on body or html) ──

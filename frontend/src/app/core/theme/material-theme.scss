@@ -1,5 +1,6 @@
 // IVAP Material 3 themes — dual light/dark synced with ThemeService (`data-theme` + `ivap-theme-*`).
 @use '@angular/material' as mat;
+@use 'sass:list';
 
 $_ivap-typography: (
   brand-family: 'Inter',
@@ -78,9 +79,9 @@ $ivap-light-theme: mat.define-theme((
     --mat-sys-on-surface: var(--text-primary);
     --mat-sys-surface-variant: var(--bg-secondary);
     --mat-sys-on-surface-variant: var(--text-secondary);
-    --mat-sys-surface-container: var(--glass-bg);
+    --mat-sys-surface-container: var(--bg-card);
     --mat-sys-surface-container-low: var(--bg-secondary);
-    --mat-sys-surface-container-high: var(--glass-bg-strong);
+    --mat-sys-surface-container-high: var(--bg-card-hover);
     --mat-sys-surface-container-highest: var(--bg-card);
     --mat-sys-surface-container-lowest: var(--bg-primary);
 
@@ -102,9 +103,9 @@ $ivap-light-theme: mat.define-theme((
     --mat-form-field-outlined-input-text-placeholder-color: var(--text-muted);
     --mat-form-field-filled-container-color: var(--bg-input);
 
-    // Tables / cards (glass surfaces on in-page panels)
-    --ivap-mat-table-surface: var(--glass-bg-strong);
-    --ivap-mat-card-surface: var(--glass-bg);
+    // Tables / cards (opaque M3 surfaces in app shell)
+    --ivap-mat-table-surface: var(--mat-sys-surface-container);
+    --ivap-mat-card-surface: var(--mat-sys-surface-container);
     --ivap-mat-toolbar-surface: var(--bg-sidebar);
 
     // Floating overlays (dialog shell, select/menu/autocomplete/date) — opaque, no glass bleed
@@ -115,6 +116,38 @@ $ivap-light-theme: mat.define-theme((
     --mat-autocomplete-background-color: var(--ivap-mat-overlay-surface);
     --mat-datepicker-calendar-container-background-color: var(--ivap-mat-overlay-surface);
     --mat-bottom-sheet-container-background-color: var(--ivap-mat-overlay-surface);
+
+    // M3 shape / elevation / motion bridge (see tokens.scss)
+    --mat-sys-corner-extra-small: var(--ivap-m3-shape-xs);
+    --mat-sys-corner-small: var(--ivap-m3-shape-sm);
+    --mat-sys-corner-medium: var(--ivap-m3-shape-md);
+    --mat-sys-corner-large: var(--ivap-m3-shape-lg);
+    --mat-sys-corner-extra-large: var(--ivap-m3-shape-xl);
+    --mat-sys-corner-full: var(--ivap-m3-shape-full);
+  }
+}
+
+/// Standard M3 transition (border, shadow, color, transform).
+@mixin ivap-m3-transition($properties...) {
+  $transitions: ();
+  @each $prop in $properties {
+    $transitions: list.append(
+      $transitions,
+      #{$prop} var(--ivap-m3-motion-duration-short4) var(--ivap-m3-motion-easing-standard),
+      comma
+    );
+  }
+  transition: $transitions;
+}
+
+/// Interactive card hover — ring + lift using M3 elevation tokens.
+@mixin ivap-m3-interactive-hover($accent: var(--mat-sys-primary)) {
+  @include ivap-m3-transition(border-color, box-shadow, transform, background-color);
+
+  &:hover {
+    border-color: color-mix(in srgb, #{$accent} 50%, var(--mat-sys-outline-variant)) !important;
+    box-shadow: var(--ivap-m3-elevation-hover-ring), var(--ivap-m3-elevation-hover-lift) !important;
+    transform: translateY(-2px);
   }
 }
 
@@ -133,18 +166,7 @@ $ivap-light-theme: mat.define-theme((
 
 /// Card hover: stronger border + outer ring (modern, not cyber glow).
 @mixin ivap-m3-card-hover-border($accent: var(--mat-sys-primary)) {
-  transition:
-    border-color 0.22s ease,
-    box-shadow 0.22s ease,
-    transform 0.22s ease;
-
-  &:hover {
-    border-color: color-mix(in srgb, #{$accent} 50%, var(--mat-sys-outline-variant)) !important;
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, #{$accent} 26%, transparent),
-      0 12px 36px color-mix(in srgb, #{$accent} 12%, transparent) !important;
-    transform: translateY(-2px);
-  }
+  @include ivap-m3-interactive-hover($accent);
 }
 
 /// Scoped zone: stock Material 3 surfaces (no IVAP glass chrome).
@@ -154,13 +176,11 @@ $ivap-light-theme: mat.define-theme((
   &.ivap-panel {
     background: var(--mat-sys-surface-container);
     border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: 12px;
-    box-shadow: none;
+    border-radius: var(--ivap-m3-shape-md);
+    box-shadow: var(--ivap-m3-elevation-0);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    transition:
-      border-color 0.22s ease,
-      box-shadow 0.22s ease;
+    @include ivap-m3-transition(border-color, box-shadow);
 
     &::before {
       display: none;
@@ -168,7 +188,7 @@ $ivap-light-theme: mat.define-theme((
 
     &:hover {
       border-color: var(--mat-sys-outline-variant);
-      box-shadow: none;
+      box-shadow: var(--ivap-m3-elevation-0);
     }
   }
 
@@ -177,24 +197,23 @@ $ivap-light-theme: mat.define-theme((
   .ivap-section-rail.ivap-panel {
     &:hover {
       border-color: color-mix(in srgb, var(--mat-sys-primary) 24%, var(--mat-sys-outline-variant));
-      box-shadow: 0 10px 36px color-mix(in srgb, var(--mat-sys-primary) 7%, transparent);
+      box-shadow: var(--ivap-m3-elevation-1);
     }
   }
 
   .glass-inset-row {
     background: var(--mat-sys-surface-container-low);
     border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--ivap-m3-shape-sm);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    box-shadow: none;
-    transition:
-      border-color 0.2s ease,
-      background-color 0.2s ease;
+    box-shadow: var(--ivap-m3-elevation-0);
+    @include ivap-m3-transition(border-color, background-color);
 
     &:hover {
       border-color: color-mix(in srgb, var(--mat-sys-primary) 20%, var(--mat-sys-outline-variant));
       background: color-mix(in srgb, var(--mat-sys-primary) 4%, var(--mat-sys-surface-container-low));
-      box-shadow: none;
+      box-shadow: var(--ivap-m3-elevation-0);
     }
   }
 
@@ -217,7 +236,7 @@ $ivap-light-theme: mat.define-theme((
         var(--mat-sys-outline-variant)
       ) !important;
       box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--kpi-accent, var(--mat-sys-primary)) 26%, transparent),
+        var(--ivap-m3-elevation-hover-ring),
         0 12px 36px color-mix(in srgb, var(--kpi-accent, var(--mat-sys-primary)) 12%, transparent) !important;
     }
   }
@@ -225,8 +244,8 @@ $ivap-light-theme: mat.define-theme((
   .mat-mdc-card {
     background-color: var(--mat-sys-surface-container);
     border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: 12px;
-    box-shadow: none;
+    border-radius: var(--ivap-m3-shape-md);
+    box-shadow: var(--ivap-m3-elevation-0);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -239,10 +258,11 @@ $ivap-light-theme: mat.define-theme((
 
   .mat-mdc-header-cell {
     color: var(--mat-sys-on-surface-variant);
-    font-weight: 500;
+    font-weight: var(--ivap-m3-type-table-header-weight);
     text-transform: none;
-    font-size: 14px;
-    letter-spacing: 0.1px;
+    font-size: var(--ivap-m3-type-body-size);
+    letter-spacing: var(--ivap-m3-type-body-tracking);
+    line-height: var(--ivap-m3-type-body-line);
   }
 
   .mat-mdc-form-field .mdc-text-field {
@@ -252,8 +272,8 @@ $ivap-light-theme: mat.define-theme((
   .auth-form-card {
     background: var(--mat-sys-surface-container);
     border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: 16px;
-    box-shadow: none;
+    border-radius: var(--ivap-m3-shape-lg);
+    box-shadow: var(--ivap-m3-elevation-0);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -285,16 +305,16 @@ $ivap-light-theme: mat.define-theme((
 
   &.app-sidebar .nav-sidebar-link {
     color: var(--mat-sys-on-surface-variant);
-    border-radius: 12px;
-    transition:
-      background-color 0.2s ease,
-      color 0.2s ease,
-      transform 0.2s ease;
+    border-radius: var(--ivap-m3-shape-md);
+    @include ivap-m3-transition(background-color, color, transform);
 
     mat-icon,
     .mat-icon {
       color: var(--mat-sys-on-surface-variant);
-      transition: color 0.2s ease;
+      font-size: var(--ivap-m3-icon-md);
+      width: var(--ivap-m3-icon-md);
+      height: var(--ivap-m3-icon-md);
+      @include ivap-m3-transition(color);
     }
 
     &:hover:not(.nav-active) {
@@ -363,8 +383,10 @@ $ivap-light-theme: mat.define-theme((
     .ivap-section-rail__title {
       color: var(--mat-sys-on-surface-variant);
       text-transform: none;
-      letter-spacing: 0.04em;
-      font-size: 0.75rem;
+      letter-spacing: var(--ivap-m3-type-label-tracking);
+      font-size: var(--ivap-m3-type-label-size);
+      font-weight: var(--ivap-m3-type-label-weight);
+      line-height: var(--ivap-m3-type-label-line);
     }
 
     .ivap-section-rail__hint {
@@ -373,16 +395,15 @@ $ivap-light-theme: mat.define-theme((
 
     .ivap-section-rail__link {
       color: var(--mat-sys-on-surface-variant);
-      border-radius: 12px;
-      transition:
-        background-color 0.2s ease,
-        color 0.2s ease,
-        transform 0.2s ease,
-        box-shadow 0.2s ease;
+      border-radius: var(--ivap-m3-shape-md);
+      @include ivap-m3-transition(background-color, color, transform, box-shadow);
 
       .ivap-section-rail__icon {
         color: var(--mat-sys-on-surface-variant);
-        transition: color 0.2s ease;
+        font-size: var(--ivap-m3-icon-md);
+        width: var(--ivap-m3-icon-md);
+        height: var(--ivap-m3-icon-md);
+        @include ivap-m3-transition(color);
       }
 
       &:hover:not(.nav-active) {
@@ -436,14 +457,18 @@ $ivap-light-theme: mat.define-theme((
     .page-header-title .page-title,
     .page-header > .page-title {
       @include ivap-m3-title-gradient;
-      font-weight: 600;
-      letter-spacing: -0.01em;
+      font-size: var(--ivap-m3-type-display-size);
+      font-weight: var(--ivap-m3-type-display-weight);
+      letter-spacing: var(--ivap-m3-type-display-tracking);
+      line-height: var(--ivap-m3-type-display-line);
     }
 
     .page-header .page-subtitle,
     .page-header-title .page-subtitle,
     .page-header > .page-subtitle {
       color: var(--mat-sys-on-surface-variant);
+      font-size: var(--ivap-m3-type-body-size);
+      line-height: var(--ivap-m3-type-body-line);
     }
   }
 
@@ -456,18 +481,22 @@ $ivap-light-theme: mat.define-theme((
   .page-header > .page-title,
   h1.page-title {
     @include ivap-m3-title-gradient;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: var(--ivap-m3-type-display-size);
+    font-weight: var(--ivap-m3-type-display-weight);
+    letter-spacing: var(--ivap-m3-type-display-tracking);
+    line-height: var(--ivap-m3-type-display-line);
   }
 
   .page-header .page-subtitle,
   .page-header-title .page-subtitle,
   .page-header > .page-subtitle {
     color: var(--mat-sys-on-surface-variant);
+    font-size: var(--ivap-m3-type-body-size);
+    line-height: var(--ivap-m3-type-body-line);
   }
 
   .hover-row {
-    transition: background-color 0.18s ease;
+    @include ivap-m3-transition(background-color);
 
     &:hover {
       background: linear-gradient(
@@ -488,27 +517,26 @@ $ivap-light-theme: mat.define-theme((
   .glass-panel.cyber-border-hover {
     background: var(--mat-sys-surface-container);
     border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--ivap-m3-shape-md);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    box-shadow: none;
-    transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease,
-      background-color 0.2s ease;
+    box-shadow: var(--ivap-m3-elevation-0);
+    @include ivap-m3-transition(border-color, box-shadow, background-color);
 
     &:hover {
       border-color: color-mix(in srgb, var(--mat-sys-primary) 30%, var(--mat-sys-outline-variant));
       background: color-mix(in srgb, var(--mat-sys-primary) 5%, var(--mat-sys-surface-container));
-      box-shadow: 0 6px 20px color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+      box-shadow: var(--ivap-m3-elevation-1);
     }
   }
 
   .glass-panel-strong {
     background: var(--mat-sys-surface-container-high);
     border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--ivap-m3-shape-md);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    box-shadow: none;
+    box-shadow: var(--ivap-m3-elevation-0);
   }
 
   .neon-border,
@@ -521,18 +549,16 @@ $ivap-light-theme: mat.define-theme((
   .lang-switcher-pill {
     background: var(--mat-sys-surface-container);
     border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--ivap-m3-shape-full);
     color: var(--mat-sys-on-surface-variant);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    transition:
-      border-color 0.2s ease,
-      color 0.2s ease,
-      box-shadow 0.2s ease;
+    @include ivap-m3-transition(border-color, color, box-shadow);
 
     &:hover {
       color: var(--mat-sys-on-surface);
       border-color: color-mix(in srgb, var(--mat-sys-primary) 35%, var(--mat-sys-outline-variant));
-      box-shadow: 0 4px 16px color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+      box-shadow: var(--ivap-m3-elevation-1);
     }
   }
 
@@ -540,17 +566,15 @@ $ivap-light-theme: mat.define-theme((
     background: var(--mat-sys-surface-container);
     color: var(--mat-sys-on-surface-variant);
     border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--ivap-m3-shape-sm);
   }
 
   .app-shell-cmd-trigger {
     background: var(--mat-sys-surface-container);
     border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--ivap-m3-shape-md);
     color: var(--mat-sys-on-surface-variant);
-    transition:
-      border-color 0.2s ease,
-      background-color 0.2s ease,
-      color 0.2s ease,
-      box-shadow 0.2s ease;
+    @include ivap-m3-transition(border-color, background-color, color, box-shadow);
 
     &:hover {
       background: linear-gradient(
@@ -560,7 +584,7 @@ $ivap-light-theme: mat.define-theme((
       );
       border-color: color-mix(in srgb, var(--mat-sys-primary) 32%, var(--mat-sys-outline-variant));
       color: var(--mat-sys-on-surface);
-      box-shadow: 0 6px 18px color-mix(in srgb, var(--mat-sys-primary) 9%, transparent);
+      box-shadow: var(--ivap-m3-elevation-1);
     }
   }
 }

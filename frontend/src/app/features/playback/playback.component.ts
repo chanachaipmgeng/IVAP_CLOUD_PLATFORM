@@ -20,6 +20,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -455,8 +456,9 @@ export class PlaybackComponent implements OnInit {
 
   openShortcutsDialog(): void {
     this.dialog.open(PlaybackShortcutsDialogComponent, {
-      panelClass: 'app-standard-dialog-pane',
+      ...APP_M3_DIALOG_DEFAULTS,
       width: 'min(380px, 92vw)',
+      maxWidth: '92vw',
       autoFocus: 'first-heading',
     });
   }
