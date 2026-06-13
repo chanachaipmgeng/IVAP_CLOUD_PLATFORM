@@ -59,6 +59,7 @@
     "@playwright/test": "^1.60.0",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/luxon": "^3.7.1",
+    "@vitest/coverage-v8": "^4.1.8",
     "autoprefixer": "^10.4.27",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.9",
