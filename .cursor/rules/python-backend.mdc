@@ -111,3 +111,17 @@ New endpoint group `/ai-studio` with 3 sub-sections:
 - ORM models in `app/models/ai_studio.py`: `Dataset`, `DatasetImage`, `TrainingJob`
 - Schemas in `app/schemas/ai_studio_schema.py`
 - Migration: `alembic/versions/002_ai_studio.py`
+
+---
+
+## Enterprise A–D + G patterns (มิ.ย. 2569)
+
+- **Audit** — เรียก `audit_service.record(db, request=request, actor=current_user, action="<resource>.<verb>", resource_type=..., resource_id=..., company_id=..., before_state/after_state=...)` ใน endpoint หลัง mutation สำคัญ (users/api_keys/cameras/pipelines/rbac_role). `get_db` commit row ให้ตอนจบ request. **`audit_logs` เป็น append-only** (migration `038` trigger บล็อก UPDATE/DELETE) — ห้ามแก้/ลบ. มี export `GET /superadmin/audit-logs/export?fmt=csv|json`.
+- **Health probes** — `/livez` (process-up, ไม่มี I/O) + `/readyz` (inject `DBSession`+`RedisClient`, 503 จน DB+Redis พร้อม). compose healthcheck ใช้ `/readyz`. K8s probes ใน Helm chart.
+- **Leader-lock** — singleton background tasks (cleanup/partition/heatmap-MV/health/feedback/drift/silent-failure) รันผ่าน `run_leader_gated(redis, "ivap:leader:maintenance", [...])` ([`app/core/leader_lock.py`](mdc:backend/app/core/leader_lock.py)) → multi-replica รันครั้งเดียว. queue consumers (pub/sub dedup, Kafka group, `BLPOP`) **ไม่ gate**.
+- **Idempotency** — `IdempotencyMiddleware` (innermost): mutating + header `Idempotency-Key` → cache response 24h ใน Redis, replay พร้อม `Idempotency-Replayed: true`.
+- **Secrets** — `config.py` รองรับ `FOO_FILE=/path` (Docker/K8s secrets) → อ่านไฟล์เป็น `FOO` (direct env ชนะ). prod fail-fast เดิมยังอยู่.
+- **CSP / docs** — `SecurityHeadersMiddleware` ตั้ง `script-src 'self'` (API). `/docs`+`/redoc`+`/openapi.json` ปิดเมื่อ `ENVIRONMENT=production` (`main.py`).
+- **OpenAPI** — ทุก `APIRouter` ต้องมี `tags=`; route ที่คืน resource มีโครง → ใส่ `response_model` (file/204/aggregate ยกเว้นได้). gate: `test_openapi_schema.py`. ดู `docs/api-versioning.md` (v2/header-negotiation).
+- **Event envelope / Schema Registry (G3)** — events ที่ publish (`ai_vision:events` / Kafka) ตรวจด้วย `validate_event_envelope()` ([`app/schemas/event_envelope.py`](mdc:backend/app/schemas/event_envelope.py)) เทียบ canonical `event-envelope.schema.json`; consumer skip envelope ที่ผิด. `schema_registry.register_event_schema()` ลงทะเบียน schema กับ Confluent SR ผ่าน REST ตอน startup (opt-in `SCHEMA_REGISTRY_URL`, fail-soft). **คง JSON wire format** (ไม่สลับ Avro). deps: `jsonschema`.
+- **Coverage gate** — CI `pytest --cov=app --cov-fail-under=50`.
