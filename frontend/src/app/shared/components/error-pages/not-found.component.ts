@@ -24,7 +24,7 @@ import { TranslateModule } from '@ngx-translate/core';
         {{ 'ERROR.NOT_FOUND_TITLE' | translate: { default: 'Page Not Found' } }}
       </h1>
       <p class="text-muted mb-8 max-w-md text-lg">
-        {{ 'ERROR.NOT_FOUND_MESSAGE' | translate: { default: 'The page you are looking for doesn\'t exist or has been moved.' } }}
+        {{ 'ERROR.NOT_FOUND_MESSAGE' | translate: { default: "The page you are looking for doesn't exist or has been moved." } }}
       </p>
       
       <div class="flex flex-col sm:flex-row gap-4 mb-12">

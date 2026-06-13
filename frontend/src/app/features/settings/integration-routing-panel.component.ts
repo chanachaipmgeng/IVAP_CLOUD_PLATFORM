@@ -769,7 +769,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     }
 
     const payloadMode = String(raw.payload_mode || 'canonical_v1');
-    let mappingProfile: Record<string, unknown> | null = null;
+    let mappingProfile: Record<string, unknown> | null;
     try {
       mappingProfile = this.buildMappingProfile(payloadMode, raw);
     } catch {

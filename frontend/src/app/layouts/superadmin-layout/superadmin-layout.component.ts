@@ -18,16 +18,16 @@ import { LanguageSwitcherComponent } from '../../shared/components/language-swit
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
 
-export type SuperadminNavItem = {
+export interface SuperadminNavItem {
   path: string;
   icon: string;
   labelKey: string;
-};
+}
 
-export type SuperadminNavGroup = {
+export interface SuperadminNavGroup {
   titleKey: string;
   items: SuperadminNavItem[];
-};
+}
 
 @Component({
   selector: 'app-superadmin-layout',

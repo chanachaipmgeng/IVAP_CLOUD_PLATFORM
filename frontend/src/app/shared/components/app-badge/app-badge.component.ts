@@ -25,8 +25,8 @@ export type BadgeStatus = 'live' | 'offline' | 'error' | 'warning' | 'info' | 's
 })
 export class AppBadgeComponent {
   @Input() status: BadgeStatus = 'info';
-  @Input() text: string = '';
-  @Input() showDot: boolean = true;
+  @Input() text = '';
+  @Input() showDot = true;
   @Input() pulse: boolean | null = null;
 
   get wrapperClass(): string {

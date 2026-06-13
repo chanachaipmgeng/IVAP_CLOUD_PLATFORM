@@ -39,7 +39,7 @@ export class IvapMissingTranslationHandler implements MissingTranslationHandler 
   private warnOnce(key: string): void {
     if (this.warned.has(key)) return;
     this.warned.add(key);
-    // eslint-disable-next-line no-console
+     
     console.warn(`[i18n] missing translation key: "${key}"`);
   }
 }

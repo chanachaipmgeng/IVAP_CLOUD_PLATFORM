@@ -10,7 +10,7 @@ import {
   Output,
   ViewChild,
   inject,
-  signal,
+  signal, OnChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -127,7 +127,7 @@ export interface CommandItem {
     }
   `,
 })
-export class CommandPaletteComponent implements OnInit {
+export class CommandPaletteComponent implements OnInit, OnChanges {
   private router = inject(Router);
   private cameraService = inject(CameraService);
   private pipelineService = inject(PipelineService);

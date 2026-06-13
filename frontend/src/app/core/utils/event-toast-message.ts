@@ -38,14 +38,14 @@ export function resolveEventSnapshotFullUrl(snapshotUrl: string | null | undefin
   return resolveApiMediaUrl(snapshotUrl);
 }
 
-export type DetectionToastMessageParts = {
+export interface DetectionToastMessageParts {
   cameraLine: string;
   typeLine?: string;
   hintLine: string;
   snapshotUrl?: string | null;
   snapshotThumbnailUrl?: string | null;
   snapshotAlt: string;
-};
+}
 
 /** HTML body for ngx-toastr detection alerts (`enableHtml: true`). */
 export function buildDetectionToastHtml(parts: DetectionToastMessageParts): string {

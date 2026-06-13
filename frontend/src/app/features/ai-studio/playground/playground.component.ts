@@ -180,7 +180,7 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
     const r = this.result();
     if (!r?.detections?.length) return [];
     const q = this.detectionFilter().trim().toLowerCase();
-    let list = [...r.detections];
+    const list = [...r.detections];
     list.sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0));
     if (!q) return list;
     return list.filter((d) => {

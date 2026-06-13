@@ -48,5 +48,5 @@ export type PingStatus = 'pinging' | 'online' | 'offline' | 'unknown';
 export class PingIndicatorComponent {
   @Input() status: PingStatus = 'unknown';
   @Input() latencyMs: number | null | undefined = null;
-  @Input() text: string = '';
+  @Input() text = '';
 }
