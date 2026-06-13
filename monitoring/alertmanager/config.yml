@@ -1,0 +1,52 @@
+# Alertmanager configuration for IVAP.
+#
+# Out of the box this groups alerts and routes them to an inert receiver so the
+# Prometheus → Alertmanager pipeline is fully wired and verifiable. To deliver
+# alerts, fill in one of the receivers below (Slack / email / PagerDuty / generic
+# webhook) and point the route at it.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  group_by: ['alertname', 'job']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Page on critical alerts; warnings just collect on the default receiver.
+    - matchers:
+        - severity = "critical"
+      receiver: default
+      continue: true
+
+receivers:
+  - name: default
+    # Inert by default. Uncomment and configure ONE integration below to deliver.
+    #
+    # slack_configs:
+    #   - api_url: 'https://hooks.slack.com/services/XXX/YYY/ZZZ'
+    #     channel: '#ivap-alerts'
+    #     send_resolved: true
+    #     title: '{{ .CommonAnnotations.summary }}'
+    #     text: '{{ .CommonAnnotations.description }}'
+    #
+    # email_configs:
+    #   - to: 'oncall@example.com'
+    #     from: 'alertmanager@ivap'
+    #     smarthost: 'smtp.example.com:587'
+    #     auth_username: 'alertmanager@ivap'
+    #     auth_password: 'CHANGE_ME'
+    #
+    # webhook_configs:
+    #   - url: 'http://your-receiver/alerts'
+    #     send_resolved: true
+
+inhibit_rules:
+  # A firing critical alert silences a warning with the same alertname/job.
+  - source_matchers:
+      - severity = "critical"
+    target_matchers:
+      - severity = "warning"
+    equal: ['alertname', 'job']

@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
 
 from app.core.dependencies import (
@@ -42,6 +42,7 @@ from app.schemas.enterprise_governance_schema import (
     IntegrationBulkRetryResponse,
 )
 from app.services import (
+    audit_service,
     data_export_service,
     integration_media,
     rbac_service,
@@ -141,6 +142,7 @@ async def list_rbac_permissions(
 
 @router.post("/rbac/roles", response_model=TenantRoleResponse, status_code=201)
 async def create_tenant_rbac_role(
+    request: Request,
     data: TenantRoleCreate,
     db: DBSession,
     current_user: User = Depends(require_permission("settings:write")),
@@ -158,11 +160,22 @@ async def create_tenant_rbac_role(
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="rbac_role.create",
+        resource_type="rbac_role",
+        resource_id=str(role.id),
+        company_id=cid,
+        after_state={"code": data.code, "name": data.name, "permissions": list(data.permissions or [])},
+    )
     return _role_response(role, perms)
 
 
 @router.put("/rbac/roles/{role_id}", response_model=TenantRoleResponse)
 async def update_tenant_rbac_role(
+    request: Request,
     role_id: UUID,
     data: TenantRoleUpdate,
     db: DBSession,
@@ -183,11 +196,22 @@ async def update_tenant_rbac_role(
         raise NotFoundException(detail=str(exc)) from exc
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="rbac_role.update",
+        resource_type="rbac_role",
+        resource_id=str(role_id),
+        company_id=cid,
+        detail=data.model_dump(exclude_unset=True, mode="json"),
+    )
     return _role_response(role, perms)
 
 
 @router.delete("/rbac/roles/{role_id}", status_code=204)
 async def delete_tenant_rbac_role(
+    request: Request,
     role_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("settings:write")),
@@ -200,6 +224,15 @@ async def delete_tenant_rbac_role(
         raise NotFoundException(detail=str(exc)) from exc
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="rbac_role.delete",
+        resource_type="rbac_role",
+        resource_id=str(role_id),
+        company_id=cid,
+    )
 
 
 @router.get("/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse)
@@ -233,6 +266,7 @@ async def get_user_tenant_role_assignment(
 
 @router.put("/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse)
 async def assign_user_tenant_role(
+    request: Request,
     user_id: UUID,
     data: UserRoleAssignmentUpdate,
     db: DBSession,
@@ -249,6 +283,16 @@ async def assign_user_tenant_role(
         )
     except LookupError as exc:
         raise NotFoundException(detail=str(exc)) from exc
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="rbac_role.assign",
+        resource_type="user",
+        resource_id=str(user_id),
+        company_id=cid,
+        after_state={"role_id": str(data.role_id)},
+    )
     from app.services import current_user_cache
 
     await current_user_cache.invalidate_cached_user(redis, user.id)

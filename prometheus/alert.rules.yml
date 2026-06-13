@@ -1,0 +1,96 @@
+groups:
+  - name: ivap-availability
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus target down ({{ $labels.job }})"
+          description: "{{ $labels.job }} on {{ $labels.instance }} has been unreachable for 2m."
+
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API 5xx error ratio > 5%"
+          description: "More than 5% of API responses have been 5xx over the last 5m."
+
+      - alert: ApiHighLatencyP99
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p99 latency > 2s"
+          description: "99th-percentile API request latency has exceeded 2s for 10m."
+
+  - name: ivap-worker
+    rules:
+      - alert: InferenceWorkerDown
+        expr: up{job="inference-worker"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Inference worker unreachable"
+          description: "The inference worker metrics endpoint has not been scraped for 2m (process down or exporter stopped)."
+
+      - alert: NoActivePipelines
+        expr: sum(ai_vision_pipelines_active) == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No active pipelines for 15m"
+          description: "ai_vision_pipelines_active has been 0 for 15m — expected at least one running pipeline."
+
+      - alert: PipelineInferenceErrorsHigh
+        expr: sum(rate(ai_vision_inference_errors_total[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated inference error rate"
+          description: "Inference errors have averaged > 0.2/s over 5m for the last 10m."
+
+      - alert: PipelineLowFps
+        expr: avg_over_time(ai_vision_pipeline_fps[10m]) < 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pipeline FPS below 1 ({{ $labels.pipeline_id }})"
+          description: "Pipeline {{ $labels.pipeline_id }} has averaged below 1 FPS for 10m — check the source stream or worker load."
+
+      - alert: PipelineReconnectStorm
+        expr: sum(rate(ai_vision_pipeline_reconnects_total[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Frequent pipeline reconnects"
+          description: "Camera/pipeline reconnect rate has been elevated for 10m — check the upstream RTSP/stream sources."
+
+  - name: ivap-gpu
+    rules:
+      # Only fires when the optional DCGM exporter (job: gpu-dcgm) is scraped.
+      - alert: GpuMemoryHigh
+        expr: |
+          DCGM_FI_DEV_FB_USED
+            / clamp_min(DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE, 1) > 0.95
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU memory > 95% ({{ $labels.gpu }})"
+          description: "GPU framebuffer usage has exceeded 95% for 10m — risk of CUDA OOM in the worker."
