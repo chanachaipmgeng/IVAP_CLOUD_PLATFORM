@@ -1,11 +1,9 @@
 <div class="space-y-6">
   <!-- Header -->
-  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-    <div class="min-w-0">
+  <header class="page-header">
+    <div class="page-header-title">
       <div class="flex items-center gap-2 flex-wrap">
-        <h1 class="page-title-gradient text-2xl font-bold m-0">
-          {{ 'EVENTS.TITLE' | translate }}
-        </h1>
+        <h1 class="page-title m-0">{{ 'EVENTS.TITLE' | translate }}</h1>
         @if (pendingNewCount() > 0) {
           <span
             class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
@@ -16,7 +14,7 @@
           </span>
         }
       </div>
-      <p class="text-sm mt-1 m-0 max-w-2xl" style="color: var(--text-muted);">
+      <p class="page-subtitle max-w-2xl">
         @if (viewMode() === 'faces') {
           {{ 'EVENTS.SUBTITLE_FACES' | translate }}
         } @else {
@@ -24,7 +22,7 @@
         }
       </p>
     </div>
-    <div class="flex flex-wrap items-center gap-2 shrink-0">
+    <div class="page-header-actions">
       @if (layoutMode() === 'table') {
         <app-data-table-toolbar
           [tableId]="tableId"
@@ -62,7 +60,7 @@
         </button>
       </mat-menu>
     </div>
-  </div>
+  </header>
 
   <!-- Summary stats -->
   @if (!loading() && total() > 0) {

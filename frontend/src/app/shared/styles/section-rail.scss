@@ -1,5 +1,7 @@
 // Shared left section rail (Settings, AI Studio, Live, Cameras, Superadmin ops)
 // Agent doc: docs/frontend-ui-chrome.md
+// M3 styling: `.ivap-m3-native` on `<nav>` + overrides in `material-theme.scss` `@mixin ivap-m3-native-zone`
+// Rules below are legacy Cyber Glass fallback when the rail is not in an M3 zone.
 
 .ivap-section-rail {
   display: flex;

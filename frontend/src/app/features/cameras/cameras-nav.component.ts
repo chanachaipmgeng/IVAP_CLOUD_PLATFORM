@@ -15,7 +15,7 @@ export interface CamerasNavItem {
   imports: [RouterLink, RouterLinkActive, MatIconModule, TranslateModule],
   template: `
     <nav
-      class="ivap-section-rail ivap-panel"
+      class="ivap-m3-native ivap-section-rail ivap-panel"
       [attr.aria-label]="'CAMERAS.NAV_ARIA' | translate"
     >
       <div class="ivap-section-rail__header">

@@ -3,11 +3,7 @@
 .dashboard-alarm-tile {
   background: var(--mat-sys-surface-container);
   border-color: var(--mat-sys-outline-variant);
-
-  &:hover {
-    border-color: var(--mat-sys-outline);
-    box-shadow: none;
-  }
+  position: relative;
 
   &:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);

@@ -9,6 +9,7 @@
 // - Drawers / command palette — .glass-panel-strong only (no .page-panel)
 
 .page-title-gradient {
+  // Legacy Cyber Glass gradient title — overridden to solid M3 title inside `.ivap-m3-native`
   background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-cyan) 45%, var(--accent-purple) 100%);
   -webkit-background-clip: text;
   background-clip: text;
