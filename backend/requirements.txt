@@ -47,6 +47,9 @@ opencv-python-headless==4.10.0.84
 # HTTP Client
 httpx==0.28.1
 
+# Event-envelope JSON Schema validation (Schema Registry integration)
+jsonschema==4.23.0
+
 # Integration S3 media delivery — opt-in via ENABLE_INTEGRATION_S3_MEDIA=1
 boto3==1.35.99
 

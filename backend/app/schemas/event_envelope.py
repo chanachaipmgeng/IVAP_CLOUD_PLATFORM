@@ -1,59 +1,44 @@
-"""Lightweight schema validation for the event envelope (Phase G3, light step).
+"""Event-envelope schema validation (Phase G3).
 
-The worker publishes events to the ``ai_vision:events`` channel / Kafka
-``ai_vision.events`` as a JSON object. This validates that envelope at ingest so
-malformed producers are caught + skipped (logged) instead of writing junk rows or
-crashing the consumer. Dependency-free (no jsonschema / Schema Registry yet) —
-a declarative field spec + a small fail-soft validator returning ``(ok, error)``.
+Single source of truth = ``event-envelope.schema.json`` (a JSON Schema, also the
+artifact registered with the Confluent Schema Registry — see
+``app/services/schema_registry.py``). The worker publishes events to the
+``ai_vision:events`` Redis channel / Kafka ``ai_vision.events`` as JSON; this
+validates that envelope at ingest so malformed producers are logged + skipped
+instead of writing junk rows or crashing the consumer.
 
-Required mirrors what ``event_consumer`` already hard-requires (pipeline_id +
-company_id). The rest are type-checked when present.
+Fail-soft: ``validate_event_envelope`` returns ``(ok, error)`` and never raises.
 """
 
 from __future__ import annotations
 
+import json
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
-# field -> accepted python types (after JSON decode). Required fields must be
-# present and non-empty.
-_REQUIRED: dict[str, tuple[type, ...]] = {
-    "pipeline_id": (str,),
-    "company_id": (str,),
-}
+from jsonschema import Draft202012Validator
 
-_OPTIONAL: dict[str, tuple[type, ...]] = {
-    "event_type": (str,),
-    "camera_id": (str,),
-    "confidence": (int, float),
-    "snapshot_url": (str,),
-    "clip_url": (str,),
-    "severity": (str,),
-    "dedup_key": (str,),
-    "ingest_id": (str,),
-    "assigned_to": (str,),
-    "ai_model_version_id": (str,),
-    "sla_due_at": (str,),
-    "payload": (dict, list),
-}
+_SCHEMA_PATH = Path(__file__).with_name("event-envelope.schema.json")
+
+
+def event_schema_json() -> str:
+    """Raw schema text (for Schema Registry registration)."""
+    return _SCHEMA_PATH.read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=1)
+def _validator() -> Draft202012Validator:
+    schema = json.loads(event_schema_json())
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema)
 
 
 def validate_event_envelope(evt: Any) -> tuple[bool, str | None]:
-    """Return ``(is_valid, error_message)``. Never raises."""
-    if not isinstance(evt, dict):
-        return False, "event envelope must be a JSON object"
-
-    for key, types in _REQUIRED.items():
-        if key not in evt or evt[key] in (None, ""):
-            return False, f"missing required field '{key}'"
-        if not isinstance(evt[key], types):
-            return False, f"field '{key}' must be {_names(types)}"
-
-    for key, types in _OPTIONAL.items():
-        if key in evt and evt[key] is not None and not isinstance(evt[key], types):
-            return False, f"field '{key}' must be {_names(types)}"
-
+    """Return ``(is_valid, error_message)`` against the event-envelope schema."""
+    errors = sorted(_validator().iter_errors(evt), key=lambda e: list(e.path))
+    if errors:
+        e = errors[0]
+        loc = ".".join(str(p) for p in e.path) or "(root)"
+        return False, f"{loc}: {e.message}"
     return True, None
-
-
-def _names(types: tuple[type, ...]) -> str:
-    return " or ".join(t.__name__ for t in types)

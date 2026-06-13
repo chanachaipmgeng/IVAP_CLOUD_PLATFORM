@@ -66,6 +66,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     kafka_consumer_task = await start_event_background_tasks_kafka()
     if kafka_consumer_task is not None:
         logger.info("Kafka event consumer background task started")
+        # Register the event-envelope schema with Schema Registry (no-op unless
+        # SCHEMA_REGISTRY_URL is set; fail-soft).
+        from app.services.schema_registry import register_event_schema
+
+        await register_event_schema()
 
     export_worker_task = await start_export_worker(app.state.redis)
     if export_worker_task is not None:
