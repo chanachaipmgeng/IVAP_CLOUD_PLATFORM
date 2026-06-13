@@ -35,9 +35,11 @@ Gradual migration path: wrap a **route section or component host** in `.ivap-m3-
 
 **Pilot pages (Settings):** `SettingsSecurityComponent`, `SettingsNotificationsComponent`, `SettingsAiComponent`, `SettingsApiKeysComponent`, `SettingsEnterpriseComponent`, `SettingsDataExportsComponent`, `SettingsDeliveryLogsComponent`, `SettingsWorkerComponent`, `SettingsIntegrationComponent` — `host: { class: 'ivap-m3-native block' }`; primary actions **`mat-flat-button color="primary"`** (not `btn-cyber-primary`); secondary/test **`mat-stroked-button`**; forms **`ivapField="form"`** (toolbar row: **`ivapField="toolbar"`**); API Keys + Enterprise + Integration dialogs → **`APP_M3_DIALOG_DEFAULTS`**. Shared **`app-worker-model-reload-panel`** accepts **`surface="m3"`** on Settings Worker (default `cyber` on Observability).
 
-**Pilot pages (Superadmin Operations):** `AuditLogsComponent`, `SystemLogsComponent` — same host/button/table patterns; filter rows use **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`**. Other ops sections (Companies, Platform Users, Global Models, Observability) remain Cyber Glass until migrated.
+**Pilot pages (Superadmin Operations):** `AuditLogsComponent`, `SystemLogsComponent`, `CompanyManagementComponent`, `PlatformUsersComponent`, `GlobalModelsComponent` — same host/button/table patterns; filter rows use **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`**; dialogs → **`APP_M3_DIALOG_DEFAULTS`** (`CompanyDialogComponent`, `CompanyUsageDialogComponent`, shared `UserDialogComponent` / `FaceEnrollDialogComponent`, `AIModelDialogComponent`). Observability + Feature Flags remain Cyber Glass until migrated.
 
 **Pilot pages (Auth + Users):** `LoginComponent`, `RegisterComponent`, `ForgotPasswordComponent` — `host: { class: 'ivap-m3-native block' }` on form-side pages (left hero panel stays Cyber Glass); **`auth-form-card`** uses M3 surface via zone mixin; submit **`mat-flat-button color="primary"`**; **`app-auth-field`** → **`ivapField="form"`**. `UserManagementComponent` — same zone + **`APP_M3_DIALOG_DEFAULTS`** for `UserDialogComponent`, `FaceEnrollDialogComponent`, confirm dialogs.
+
+**Pilot pages (AI Models):** `CompanyAiModelsComponent` (`/app/ai-models`) — `ivap-m3-native` + filter toolbar + cards/table view; edit dialog → **`APP_M3_DIALOG_DEFAULTS`** + **`AIModelDialogComponent`** forms use **`ivapField="form"`**.
 
 ### Checklist — migrate another section
 

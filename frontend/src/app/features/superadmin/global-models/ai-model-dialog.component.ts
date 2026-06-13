@@ -24,6 +24,7 @@ import {
   CompanyResponse,
 } from '../../../core/models';
 import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 /** ส่งจาก Global Models (superadmin) หรือหน้าโมเดลของ tenant */
 export interface AIModelDialogPayload {
@@ -53,19 +54,20 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
     MatTooltipModule,
     TranslateModule,
     FileDropZoneDirective,
+    IvapFormFieldDirective,
   ],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">
+    <h2 mat-dialog-title>
       {{ dialogCtx().isCreate ? ('AI_MODEL_DIALOG.CREATE_TITLE' | translate) : ('AI_MODEL_DIALOG.EDIT_TITLE' | translate) }}
     </h2>
     <mat-dialog-content>
-      <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
-        <mat-form-field appearance="outline">
+      <form [formGroup]="form" class="flex flex-col gap-1 mt-2">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
           <mat-label>Model Name</mat-label>
           <input matInput formControlName="name" />
         </mat-form-field>
         @if (dialogCtx().isCreate) {
-          <mat-form-field appearance="outline">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
             <mat-label>Model Type</mat-label>
             <mat-select formControlName="model_type">
               <mat-option value="yolov8">YOLOv8</mat-option>
@@ -73,7 +75,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
               <mat-option value="custom">Custom</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>Assign to</mat-label>
             <mat-select formControlName="assign_company_id">
               <mat-option [value]="''">All companies (replicate to each tenant)</mat-option>
@@ -84,7 +86,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
             <mat-hint>Leave “All” to add one model row for every company.</mat-hint>
           </mat-form-field>
         }
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
           <mat-label>File Path</mat-label>
           <input
             matInput
@@ -98,7 +100,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
             {{ 'SUPERADMIN_MODEL.DOCKER_MOUNT_NOTE_2' | translate }}
           </p>
         }
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
           <mat-label>Version</mat-label>
           <input matInput formControlName="version" placeholder="1.0.0" />
         </mat-form-field>
@@ -255,10 +257,9 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">Cancel</button>
-      <button mat-flat-button [disabled]="saving() || form.invalid" (click)="save()"
-              style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)) !important; color: white !important;">
-        {{ saving() ? 'Saving...' : 'Save' }}
+      <button mat-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-flat-button color="primary" [disabled]="saving() || form.invalid" (click)="save()">
+        {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>
     </mat-dialog-actions>
   `,

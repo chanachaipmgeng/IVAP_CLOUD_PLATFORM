@@ -5,7 +5,7 @@
 }
 
 .model-card:hover {
-  border-color: rgba(139, 92, 246, 0.35);
+  border-color: var(--mat-sys-outline);
 }
 
 .model-card--inactive {
