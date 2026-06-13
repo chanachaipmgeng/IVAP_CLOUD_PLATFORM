@@ -22,7 +22,7 @@ import { CommonModule } from '@angular/common';
       }
       <div class="mt-4 flex flex-col items-center gap-3">
         <ng-content></ng-content>
-        <button *ngIf="retry.observed" mat-stroked-button class="btn-cyber-secondary" (click)="retry.emit()">
+        <button *ngIf="retry.observed" mat-stroked-button type="button" (click)="retry.emit()">
           <mat-icon>refresh</mat-icon>
           {{ 'ERROR.RETRY' | translate: { default: 'Try Again' } }}
         </button>

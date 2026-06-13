@@ -6,7 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { EnterpriseService } from '../../../core/services/enterprise.service';
 import {
   SavedViewNameDialogComponent,
@@ -49,7 +49,7 @@ import { IVAP_FIELD_WIDTH_SAVED_VIEW } from '../ivap-form-field/ivap-form-field.
       <button
         mat-stroked-button
         type="button"
-        class="btn-cyber-secondary !rounded-lg !mb-1"
+        class="!rounded-lg !mb-1"
         (click)="saveCurrentView()"
       >
         <mat-icon class="!text-base mr-1">bookmark_add</mat-icon>
@@ -117,7 +117,7 @@ export class SavedViewsBarComponent {
   saveCurrentView(): void {
     this.dialog
       .open(SavedViewNameDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: { titleKey: 'ENTERPRISE.SAVED_VIEW_SAVE_TITLE' },
       })
       .afterClosed()
@@ -146,7 +146,7 @@ export class SavedViewsBarComponent {
     if (!id) return;
     this.dialog
       .open(ConfirmDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: {
           title: this.translate.instant('ENTERPRISE.SAVED_VIEW_DELETE_TITLE'),
           message: this.translate.instant('ENTERPRISE.SAVED_VIEW_DELETE_CONFIRM'),

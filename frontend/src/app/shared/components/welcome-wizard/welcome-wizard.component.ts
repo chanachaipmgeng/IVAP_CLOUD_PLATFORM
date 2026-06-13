@@ -8,6 +8,9 @@ import { TranslateModule } from '@ngx-translate/core';
 @Component({
   selector: 'app-welcome-wizard',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [CommonModule, MatButtonModule, MatIconModule, MatDialogModule, TranslateModule],
   template: `
     <div class="relative overflow-hidden ivap-panel" style="min-height: 480px;">
@@ -60,8 +63,8 @@ import { TranslateModule } from '@ngx-translate/core';
           
           <div class="flex gap-3">
             <button *ngIf="currentStep() > 0" mat-button (click)="prev()" class="text-muted">Back</button>
-            <button *ngIf="currentStep() < 2" mat-flat-button class="btn-cyber-primary px-6" (click)="next()">Next</button>
-            <button *ngIf="currentStep() === 2" mat-flat-button class="btn-cyber-primary px-6" (click)="close()">Get Started</button>
+            <button *ngIf="currentStep() < 2" mat-flat-button color="primary" class="px-6" type="button" (click)="next()">Next</button>
+            <button *ngIf="currentStep() === 2" mat-flat-button color="primary" class="px-6" type="button" (click)="close()">Get Started</button>
           </div>
         </div>
       </div>

@@ -12,7 +12,7 @@
 
   <!-- Sidebar -->
   <aside
-    class="app-sidebar flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
+    class="ivap-m3-native app-sidebar flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
     [class.w-64]="true"
     [class.md:!w-[72px]]="isDesktopCollapsed()"
     [class.-translate-x-full]="!isMobileMenuOpen()"
@@ -25,7 +25,7 @@
         @if (companyLogoUrl()) {
           <div
             class="w-10 h-10 rounded-lg shrink-0 overflow-hidden flex items-center justify-center border"
-            style="border-color: var(--border-color); background: color-mix(in srgb, var(--glass-bg) 85%, transparent);"
+            style="border-color: var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container);"
           >
             <img [src]="companyLogoUrl()!" alt="" class="w-full h-full object-contain" />
           </div>
@@ -51,9 +51,9 @@
     <nav class="flex-1 overflow-y-auto py-4 px-3 layout-scrollbar min-h-0">
       @for (group of visibleNavGroups(); track group.titleKey) {
         <p
-          class="px-3 pt-2 pb-1 m-0 text-[10px] font-semibold uppercase tracking-wider transition-opacity duration-300"
+          class="px-3 pt-2 pb-1 m-0 text-[11px] font-medium tracking-wide transition-opacity duration-300"
           [class.md:opacity-0]="isDesktopCollapsed()"
-          style="color: var(--text-muted); opacity: 0.9;"
+          style="color: var(--mat-sys-on-surface-variant);"
         >
           {{ group.titleKey | translate }}
         </p>
@@ -64,23 +64,18 @@
               queryParamsHandling="merge"
               [class.nav-active]="isNavItemActive(item)"
               (click)="closeMobileMenu()"
-              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group nav-sidebar-link"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors duration-200 nav-sidebar-link"
               [class.ml-2]="item.nested && !isDesktopCollapsed()"
-              [class.pl-2]="item.nested && !isDesktopCollapsed()"
-              [class.border-l-2]="item.nested && !isDesktopCollapsed()"
-              [style.border-left-color]="item.nested && !isDesktopCollapsed() ? 'rgba(34, 211, 238, 0.22)' : 'transparent'"
-              style="color: var(--text-secondary);"
               [matTooltip]="isDesktopCollapsed() ? (item.labelKey | translate) : ''"
               matTooltipPosition="right"
             >
               <mat-icon
-                class="!text-lg shrink-0 group-hover:!text-cyan-400"
-                style="color: var(--text-muted);"
+                class="!text-lg shrink-0"
                 [matBadge]="item.badge && detectionAlert.pendingAlarmCount() > 0 ? detectionAlert.pendingAlarmCount() : null"
                 matBadgeColor="warn"
                 matBadgeSize="small"
               >{{ item.icon }}</mat-icon>
-              <span class="group-hover:text-white leading-snug transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()">{{ item.labelKey | translate }}</span>
+              <span class="leading-snug transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()">{{ item.labelKey | translate }}</span>
             </a>
           }
         </div>
@@ -105,8 +100,8 @@
       }
       <button
         mat-stroked-button
-        class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400 !px-0"
         type="button"
+        class="w-full !rounded-xl"
         (click)="logout()"
         [matTooltip]="isDesktopCollapsed() ? ('NAV.LOGOUT' | translate) : ''"
         matTooltipPosition="right"
@@ -118,13 +113,13 @@
   </aside>
 
   <!-- Main Content -->
-  <main class="flex-1 flex flex-col overflow-hidden min-w-0 relative" role="main">
+  <main class="ivap-m3-native flex-1 flex flex-col overflow-hidden min-w-0 relative" role="main">
     <app-aurora-backdrop />
 
     <!-- Top Bar -->
     <header
-      class="border-b shrink-0 flex flex-col glass-chrome relative z-10"
-      style="border-color: var(--border-color); padding-top: env(safe-area-inset-top);"
+      class="app-shell-header border-b shrink-0 flex flex-col glass-chrome relative z-10"
+      style="padding-top: env(safe-area-inset-top);"
       role="banner"
     >
       <div class="h-14 flex items-center px-4 sm:px-6 min-w-0">
@@ -132,15 +127,14 @@
           mat-icon-button
           class="mr-2 shrink-0"
           (click)="toggleSidebar()"
-          style="color: var(--text-primary);"
           [attr.aria-label]="'A11Y.OPEN_MENU' | translate"
           [attr.aria-expanded]="isMobileMenuOpen()"
         >
           <mat-icon>menu</mat-icon>
         </button>
         <div class="flex items-center gap-2 min-w-0">
-          <mat-icon class="!text-base shrink-0 hidden sm:block" style="color: var(--accent-cyan);">smart_display</mat-icon>
-          <span class="text-sm font-medium truncate" style="color: var(--text-secondary);">{{
+          <mat-icon class="!text-base shrink-0 hidden sm:block" style="color: var(--mat-sys-primary);">smart_display</mat-icon>
+          <span class="text-sm font-medium truncate" style="color: var(--mat-sys-on-surface);">{{
             'TENANT_NAV.HEADER_TITLE' | translate
           }}</span>
         </div>
@@ -149,15 +143,13 @@
           <button
             type="button"
             (click)="openCommandPalette()"
-            class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors glass-panel cyber-border-hover"
-            style="color: var(--text-muted);"
+            class="app-shell-cmd-trigger hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors"
             [matTooltip]="'CMD.OPEN_PALETTE' | translate"
             [attr.aria-label]="'CMD.OPEN_PALETTE' | translate"
           >
             <mat-icon class="!text-base" aria-hidden="true">search</mat-icon>
             <span>{{ 'CMD.TITLE' | translate }}</span>
-            <kbd class="ml-1 px-1.5 py-0.5 rounded font-mono text-[10px]"
-                 style="background: var(--bg-secondary); color: var(--text-muted); border: 1px solid var(--border-color);">Ctrl K</kbd>
+            <kbd class="app-shell-kbd ml-1 px-1.5 py-0.5 rounded font-mono text-[10px]">Ctrl K</kbd>
           </button>
           <button
             mat-icon-button
@@ -166,7 +158,6 @@
             class="md:hidden"
             [matTooltip]="'CMD.OPEN_PALETTE' | translate"
             [attr.aria-label]="'CMD.OPEN_PALETTE' | translate"
-            style="color: var(--text-primary);"
           >
             <mat-icon>search</mat-icon>
           </button>
@@ -178,7 +169,6 @@
             (click)="openNotifications()"
             [matTooltip]="'NOTIF.OPEN_DRAWER' | translate"
             [attr.aria-label]="'NOTIF.OPEN_DRAWER' | translate"
-            style="color: var(--text-primary);"
           >
             <mat-icon
               [matBadge]="detectionAlert.pendingAlarmCount() > 0 ? detectionAlert.pendingAlarmCount() : null"
@@ -195,7 +185,6 @@
             type="button"
             (click)="theme.toggle()"
             [matTooltip]="'COMMON.THEME_TOGGLE' | translate"
-            style="color: var(--text-primary);"
             [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
           >
             <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
@@ -208,7 +197,6 @@
             [matMenuTriggerFor]="userMenu"
             [matTooltip]="'COMMON.MORE' | translate"
             [attr.aria-label]="'COMMON.MORE' | translate"
-            style="color: var(--text-primary);"
           >
             <mat-icon aria-hidden="true">tune</mat-icon>
           </button>
@@ -233,10 +221,9 @@
 
           <div
             class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg glass-panel cyber-border-hover"
-            style="border: 1px solid var(--glass-border);"
           >
             <div class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-green);"></div>
-            <span class="text-xs" style="color: var(--text-muted);">{{ 'TENANT_NAV.STATUS_ONLINE' | translate }}</span>
+            <span class="text-xs" style="color: var(--mat-sys-on-surface-variant);">{{ 'TENANT_NAV.STATUS_ONLINE' | translate }}</span>
           </div>
         </div>
       </div>

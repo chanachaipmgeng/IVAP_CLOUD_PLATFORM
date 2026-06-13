@@ -48,7 +48,7 @@
 
 @layer components {
 
-  /* ─── Buttons ─────────────────────────────────────────────────────────── */
+  /* ─── Buttons (legacy Cyber — sidebar/auth hero only; do not use in .ivap-m3-native) ── */
 
   .btn-cyber-primary {
     @apply rounded-xl px-5 min-h-10 inline-flex items-center justify-center font-medium transition-all gap-2 text-sm;

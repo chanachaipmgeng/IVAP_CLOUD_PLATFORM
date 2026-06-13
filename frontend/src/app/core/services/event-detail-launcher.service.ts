@@ -9,7 +9,7 @@ import {
   eventResponseFromLivePayload,
   isPersistedEventId,
 } from '../../features/events/event-detail-from-live';
-import { APP_DIALOG_DEFAULTS } from '../dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../dialog/app-dialog-defaults';
 import { EventResponse } from '../models';
 import { AlarmRowItem } from '../stores/alarm.store';
 import { EventService } from './event.service';
@@ -26,7 +26,7 @@ export class EventDetailLauncherService {
 
   open(data: EventResponse): void {
     this.dialog.open(EventDetailDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data,
     });
   }

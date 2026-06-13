@@ -50,65 +50,59 @@ export interface CommandItem {
   template: `
     @if (open) {
       <div
-        class="fixed inset-0 z-[1000] flex items-start justify-center pt-[12vh] px-4"
-        style="background: var(--overlay-scrim); backdrop-filter: blur(6px);"
+        class="ivap-m3-native fixed inset-0 z-[1000] flex items-start justify-center pt-[12vh] px-4"
+        style="background: var(--overlay-scrim);"
         (click)="close.emit()"
         aria-hidden="true"
       >
         <div
-          class="w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col glass-panel-strong neon-border"
+          class="w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col glass-panel-strong"
           role="dialog"
           aria-modal="true"
           [attr.aria-label]="'CMD.TITLE' | translate"
-          style="box-shadow: var(--shadow-modal), var(--glass-highlight);"
           (click)="$event.stopPropagation()"
         >
-          <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--border-color);">
-            <mat-icon style="color: var(--accent-cyan);" aria-hidden="true">search</mat-icon>
+          <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--mat-sys-outline-variant);">
+            <mat-icon style="color: var(--mat-sys-primary);" aria-hidden="true">search</mat-icon>
             <input
               #search
               type="search"
-              class="flex-1 bg-transparent outline-none text-base text-primary"
+              class="flex-1 bg-transparent outline-none text-base"
+              style="color: var(--mat-sys-on-surface);"
               [placeholder]="'CMD.PLACEHOLDER' | translate"
               [(ngModel)]="query"
               (keydown)="onKey($event)"
               autocomplete="off"
             />
-            <kbd
-              class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded border font-mono"
-              style="background: var(--bg-input); color: var(--text-muted); border-color: var(--border-color);"
-            >Esc</kbd>
+            <kbd class="app-shell-kbd hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded font-mono">Esc</kbd>
           </div>
 
           <div class="max-h-[60vh] overflow-y-auto" #list>
             @if (filtered().length === 0) {
-              <div class="px-4 py-6 text-center text-sm text-muted">
+              <div class="px-4 py-6 text-center text-sm" style="color: var(--mat-sys-on-surface-variant);">
                 {{ 'CMD.EMPTY' | translate }}
               </div>
             } @else {
               @for (group of grouped(); track group.key) {
-                <div class="px-3 pt-3 pb-1 text-[10px] uppercase tracking-wider font-semibold text-muted">
+                <div class="px-3 pt-3 pb-1 text-[10px] uppercase tracking-wider font-semibold" style="color: var(--mat-sys-on-surface-variant);">
                   {{ group.key | translate }}
                 </div>
                 @for (item of group.items; track item.id) {
                   <button
                     type="button"
-                    class="flex items-center gap-3 w-full px-3 py-2 text-left transition-colors"
+                    class="flex items-center gap-3 w-full px-3 py-2 text-left transition-colors rounded-lg mx-1"
                     [class.is-active]="activeId() === item.id"
                     [attr.aria-selected]="activeId() === item.id"
-                    [style.background]="activeId() === item.id ? 'rgba(6, 182, 212, 0.12)' : 'transparent'"
+                    [style.background]="activeId() === item.id ? 'color-mix(in srgb, var(--mat-sys-primary) 12%, transparent)' : 'transparent'"
                     (mouseenter)="setActive(item.id)"
                     (click)="select(item)"
                   >
-                    <mat-icon class="!text-base" style="color: var(--accent-cyan);" aria-hidden="true">{{ item.icon }}</mat-icon>
-                    <span class="text-sm text-primary flex-1 truncate">
+                    <mat-icon class="!text-base" style="color: var(--mat-sys-primary);" aria-hidden="true">{{ item.icon }}</mat-icon>
+                    <span class="text-sm flex-1 truncate" style="color: var(--mat-sys-on-surface);">
                       {{ item.labelKey ? (item.labelKey | translate) : item.label }}
                     </span>
                     @if (item.keys) {
-                      <kbd
-                        class="text-[10px] px-1.5 py-0.5 rounded border font-mono"
-                        style="background: var(--bg-input); color: var(--text-muted); border-color: var(--border-color);"
-                      >{{ item.keys }}</kbd>
+                      <kbd class="app-shell-kbd text-[10px] px-1.5 py-0.5 rounded border font-mono">{{ item.keys }}</kbd>
                     }
                   </button>
                 }
@@ -117,8 +111,8 @@ export interface CommandItem {
           </div>
 
           <div
-            class="px-4 py-2 text-[11px] text-muted border-t flex items-center justify-between"
-            style="border-color: var(--border-color);"
+            class="px-4 py-2 text-[11px] border-t flex items-center justify-between"
+            style="border-color: var(--mat-sys-outline-variant); color: var(--mat-sys-on-surface-variant);"
           >
             <span>{{ 'CMD.HINT' | translate }}</span>
           </div>
