@@ -5,6 +5,9 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
 @Component({
   selector: 'app-settings-integration',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [SettingsSectionHeaderComponent, IntegrationRoutingPanelComponent],
   template: `
     <app-settings-section-header titleKey="SETTINGS.INTEGRATION_TAB" />

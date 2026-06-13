@@ -11,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslateModule } from '@ngx-translate/core';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-auth-field',
@@ -22,10 +23,11 @@ import { TranslateModule } from '@ngx-translate/core';
     MatIconModule,
     MatButtonModule,
     TranslateModule,
+    IvapFormFieldDirective,
   ],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   template: `
-    <mat-form-field appearance="outline" class="w-full dense-field auth-field">
+    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full auth-field">
       <mat-label>{{ label }}</mat-label>
       @if (prefixIcon) {
         <mat-icon matPrefix [style.color]="prefixColor" aria-hidden="true">{{ prefixIcon }}</mat-icon>

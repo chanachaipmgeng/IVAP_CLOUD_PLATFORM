@@ -33,22 +33,22 @@ html body {
 
   // Icon-only outlined cyber control (prefer mat-icon-button + this class over mat-stroked-button)
   .mat-mdc-icon-button.btn-cyber-icon-outline {
-    width: 2rem !important;
-    height: 2rem !important;
-    padding: 0 !important;
-    border-radius: 0.5rem !important;
-    border: 1px solid rgba(6, 182, 212, 0.45);
-    color: var(--accent-cyan) !important;
-    background: transparent !important;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+    color: var(--mat-sys-primary);
+    background: transparent;
 
     .mat-mdc-button-touch-target {
-      width: 2rem !important;
-      height: 2rem !important;
+      width: 2rem;
+      height: 2rem;
     }
 
     &:hover:not(:disabled) {
-      background: rgba(6, 182, 212, 0.08) !important;
-      border-color: var(--accent-cyan);
+      background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+      border-color: var(--mat-sys-primary);
     }
   }
 

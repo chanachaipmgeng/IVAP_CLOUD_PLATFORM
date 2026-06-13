@@ -18,8 +18,9 @@ import { EnterpriseService } from '../../core/services/enterprise.service';
 import { DataExportJobResponse, RbacMeResponse, SsoProviderResponse, TenantRoleResponse } from '../../core/models';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 // RbacRoleDialogComponent dynamically imported in openRoleDialog().
 
 @Component({
@@ -38,6 +39,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
     DatePipe,
     TranslateModule,
     EmptyStateComponent,
+    IvapFormFieldDirective,
   ],
   template: `
     <div class="space-y-8">
@@ -51,13 +53,13 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button mat-stroked-button type="button" class="btn-cyber-secondary !rounded-lg" (click)="openRoleDialog()">
+          <button mat-stroked-button type="button" (click)="openRoleDialog()">
             <mat-icon>add</mat-icon>
             {{ 'ENTERPRISE.RBAC_ADD_ROLE' | translate }}
           </button>
         </div>
         @if (rbacMe()) {
-          <div class="rounded-xl glass-inset-row cyber-border-hover p-4 space-y-2">
+          <div class="rounded-xl glass-inset-row p-4 space-y-2">
             <p class="text-xs m-0" style="color: var(--text-secondary);">
               {{ 'ENTERPRISE.RBAC_MY_ROLES' | translate }}:
               <span class="font-mono">{{ rbacMe()!.roles.join(', ') || '—' }}</span>
@@ -72,19 +74,19 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           <div class="rounded-xl ivap-panel overflow-x-auto">
             <table mat-table [dataSource]="tenantRoles()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="code">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_ROLE_CODE' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.RBAC_ROLE_CODE' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs font-mono">{{ row.code }}</td>
               </ng-container>
               <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'COMMON.NAME' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>
                 <td mat-cell *matCellDef="let row">{{ row.name }}</td>
               </ng-container>
               <ng-container matColumnDef="permissions">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_PERMISSIONS' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.RBAC_PERMISSIONS' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs font-mono">{{ row.permissions.join(', ') }}</td>
               </ng-container>
               <ng-container matColumnDef="type">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.RBAC_TYPE' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.RBAC_TYPE' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs">
                   @if (row.is_system) {
                     <span style="color: var(--text-muted);">{{ 'ENTERPRISE.RBAC_SYSTEM' | translate }}</span>
@@ -94,7 +96,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                 </td>
               </ng-container>
               <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs w-24"></th>
+                <th mat-header-cell *matHeaderCellDef class="w-24"></th>
                 <td mat-cell *matCellDef="let row" class="text-right whitespace-nowrap">
                   @if (!row.is_system) {
                     <button mat-icon-button type="button" (click)="openRoleDialog(row)" [attr.aria-label]="'COMMON.EDIT' | translate">
@@ -122,8 +124,8 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             {{ 'ENTERPRISE.EXPORT_JOBS_HINT' | translate }}
           </p>
         </div>
-        <form [formGroup]="exportForm" (ngSubmit)="requestExport()" class="flex flex-wrap gap-3 items-end max-w-xl">
-          <mat-form-field appearance="outline" class="dense-field flex-1 min-w-[160px]">
+        <form [formGroup]="exportForm" (ngSubmit)="requestExport()" class="flex flex-wrap gap-3 items-end max-w-xl ivap-filter-toolbar">
+          <mat-form-field ivapField="toolbar" appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-[160px]">
             <mat-label>{{ 'ENTERPRISE.EXPORT_TYPE' | translate }}</mat-label>
             <mat-select formControlName="export_type">
               <mat-option value="events">{{ 'ENTERPRISE.EXPORT_TYPE_EVENTS' | translate }}</mat-option>
@@ -131,7 +133,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
               <mat-option value="gdpr_full">{{ 'ENTERPRISE.EXPORT_TYPE_GDPR' | translate }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <button mat-flat-button type="submit" class="btn-cyber-primary !rounded-lg" [disabled]="exportForm.invalid || exportSubmitting()">
+          <button mat-flat-button color="primary" type="submit" [disabled]="exportForm.invalid || exportSubmitting()">
             {{ 'ENTERPRISE.REQUEST_EXPORT' | translate }}
           </button>
         </form>
@@ -142,19 +144,19 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           <div class="rounded-xl ivap-panel overflow-x-auto">
             <table mat-table [dataSource]="exportJobs()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="export_type">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.EXPORT_TYPE' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.EXPORT_TYPE' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs">{{ row.export_type }}</td>
               </ng-container>
               <ng-container matColumnDef="status">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'COMMON.STATUS' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.STATUS' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs font-mono">{{ row.status }}</td>
               </ng-container>
               <ng-container matColumnDef="created_at">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'EVENTS.TIME' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.TIME' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs whitespace-nowrap">{{ row.created_at | date:'medium' }}</td>
               </ng-container>
               <ng-container matColumnDef="download">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.EXPORT_DOWNLOAD' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.EXPORT_DOWNLOAD' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs">
                   @if (row.status === 'completed' && row.file_path) {
                     <a
@@ -192,24 +194,24 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           </p>
         </div>
         <form [formGroup]="ssoForm" (ngSubmit)="addSsoProvider()" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-          <mat-form-field appearance="outline" class="dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'ENTERPRISE.SSO_NAME' | translate }}</mat-label>
             <input matInput formControlName="name" />
           </mat-form-field>
-          <mat-form-field appearance="outline" class="dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'ENTERPRISE.SSO_TYPE' | translate }}</mat-label>
             <mat-select formControlName="provider_type">
               <mat-option value="oidc">OIDC</mat-option>
               <mat-option value="saml">SAML</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="dense-field sm:col-span-2">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="sm:col-span-2">
             <mat-label>{{ 'ENTERPRISE.SSO_ISSUER' | translate }}</mat-label>
             <input matInput formControlName="issuer_url" placeholder="https://idp.example.com" />
           </mat-form-field>
           <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
             <mat-slide-toggle formControlName="is_active">{{ 'ENTERPRISE.SSO_ACTIVE' | translate }}</mat-slide-toggle>
-            <button mat-stroked-button type="submit" class="btn-cyber-secondary !rounded-lg" [disabled]="ssoForm.invalid || ssoSubmitting()">
+            <button mat-stroked-button type="submit" [disabled]="ssoForm.invalid || ssoSubmitting()">
               {{ 'ENTERPRISE.SSO_ADD' | translate }}
             </button>
           </div>
@@ -218,15 +220,15 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           <div class="rounded-xl ivap-panel overflow-x-auto">
             <table mat-table [dataSource]="ssoProviders()" class="w-full min-w-[480px]">
               <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'COMMON.NAME' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>
                 <td mat-cell *matCellDef="let row">{{ row.name }}</td>
               </ng-container>
               <ng-container matColumnDef="provider_type">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'ENTERPRISE.SSO_TYPE' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.SSO_TYPE' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs uppercase">{{ row.provider_type }}</td>
               </ng-container>
               <ng-container matColumnDef="is_active">
-                <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'COMMON.STATUS' | translate }}</th>
+                <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.STATUS' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs">{{ row.is_active ? ('COMMON.ACTIVE' | translate) : ('COMMON.INACTIVE' | translate) }}</td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="ssoColumns"></tr>
@@ -293,7 +295,7 @@ export class EnterpriseAdminPanelComponent implements OnInit {
   async openRoleDialog(role: TenantRoleResponse | null = null): Promise<void> {
     const { RbacRoleDialogComponent } = await import('./rbac-role-dialog.component');
     const ref = this.dialog.open(RbacRoleDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       width: '520px',
       data: { role, permissionsCatalog: this.permissionsCatalog() },
     });
@@ -304,7 +306,7 @@ export class EnterpriseAdminPanelComponent implements OnInit {
 
   confirmDeleteRole(role: TenantRoleResponse): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: {
         title: this.translate.instant('ENTERPRISE.RBAC_DELETE_ROLE'),
         message: this.translate.instant('ENTERPRISE.RBAC_DELETE_ROLE_CONFIRM', { name: role.name }),

@@ -25,8 +25,11 @@ export class ThemeService {
 
   private apply(t: AppTheme, persist: boolean): void {
     this.theme.set(t);
-    document.documentElement.dataset['theme'] = t;
-    document.documentElement.style.colorScheme = t === 'light' ? 'light' : 'dark';
+    const root = document.documentElement;
+    root.dataset['theme'] = t;
+    root.classList.remove('ivap-theme-dark', 'ivap-theme-light');
+    root.classList.add(t === 'light' ? 'ivap-theme-light' : 'ivap-theme-dark');
+    root.style.colorScheme = t === 'light' ? 'light' : 'dark';
     if (persist) localStorage.setItem(STORAGE_KEY, t);
   }
 }

@@ -14,25 +14,42 @@ import { UserService } from '../../core/services/user.service';
 import { EnterpriseService } from '../../core/services/enterprise.service';
 import { TokenService } from '../../core/services/token.service';
 import { UserDialogData, UserResponse, TenantRoleResponse } from '../../core/models';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-user-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, TranslateModule],
+  imports: [
+    ReactiveFormsModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatIconModule,
+    TranslateModule,
+    IvapFormFieldDirective,
+  ],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">{{ editingUser() ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'USERS.TITLE' | translate }}</h2>
+    <h2 mat-dialog-title>{{ editingUser() ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'USERS.TITLE' | translate }}</h2>
     <mat-dialog-content>
-      <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
+      <form [formGroup]="form" class="flex flex-col gap-1 mt-2">
         @if (!editingUser()) {
-          <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Email</label>
-          <mat-form-field appearance="outline"><input matInput formControlName="email" type="email"></mat-form-field>
-          <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Password</label>
-          <mat-form-field appearance="outline"><input matInput formControlName="password" type="password"></mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'USERS.EMAIL' | translate }}</mat-label>
+            <input matInput formControlName="email" type="email" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'AUTH.PASSWORD_LABEL' | translate }}</mat-label>
+            <input matInput formControlName="password" type="password" />
+          </mat-form-field>
         }
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Full Name</label>
-        <mat-form-field appearance="outline"><input matInput formControlName="full_name"></mat-form-field>
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'ENTERPRISE.RBAC_ASSIGN_ROLE' | translate }}</label>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'USERS.FULL_NAME' | translate }}</mat-label>
+          <input matInput formControlName="full_name" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'ENTERPRISE.RBAC_ASSIGN_ROLE' | translate }}</mat-label>
           <mat-select formControlName="role_id">
             @for (r of tenantRoles(); track r.id) {
               <mat-option [value]="r.id">{{ r.name }} ({{ r.code }})</mat-option>
@@ -42,9 +59,8 @@ import { UserDialogData, UserResponse, TenantRoleResponse } from '../../core/mod
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving() || !tenantRoles().length" class="!rounded-xl"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <button mat-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-flat-button color="primary" (click)="save()" [disabled]="form.invalid || saving() || !tenantRoles().length">
         {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>
     </mat-dialog-actions>

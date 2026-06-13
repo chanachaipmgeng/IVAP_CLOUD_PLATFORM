@@ -119,7 +119,7 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
       </button>
       <div class="flex flex-wrap gap-2 justify-end">
         <button mat-button (click)="close()">{{ 'COMMON.CANCEL' | translate }}</button>
-        <button mat-flat-button class="btn-cyber-primary" [disabled]="!canSave() || saving()" (click)="save()">
+        <button mat-flat-button color="primary" [disabled]="!canSave() || saving()" (click)="save()">
           <mat-icon>check</mat-icon> {{ 'USERS.FACE_ENROLL_BTN_SUBMIT' | translate }}
         </button>
       </div>

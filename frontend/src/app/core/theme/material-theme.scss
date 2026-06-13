@@ -1,0 +1,183 @@
+// IVAP Material 3 themes — dual light/dark synced with ThemeService (`data-theme` + `ivap-theme-*`).
+@use '@angular/material' as mat;
+
+$_ivap-typography: (
+  brand-family: 'Inter',
+  plain-family: 'Inter',
+  bold-weight: 700,
+  medium-weight: 600,
+  regular-weight: 400,
+);
+
+$ivap-dark-theme: mat.define-theme((
+  color: (
+    theme-type: dark,
+    primary: mat.$cyan-palette,
+    tertiary: mat.$violet-palette,
+  ),
+  typography: $_ivap-typography,
+  density: (
+    scale: 0,
+  ),
+));
+
+$ivap-light-theme: mat.define-theme((
+  color: (
+    theme-type: light,
+    primary: mat.$cyan-palette,
+    tertiary: mat.$violet-palette,
+  ),
+  typography: $_ivap-typography,
+  density: (
+    scale: 0,
+  ),
+));
+
+/// Apply M3 theme maps — default dark when `data-theme` is absent or `dark`.
+@mixin ivap-material-themes() {
+  html {
+    height: 100%;
+
+    &:not([data-theme='light']) {
+      @include mat.theme($ivap-dark-theme);
+    }
+
+    &[data-theme='light'] {
+      @include mat.theme($ivap-light-theme);
+    }
+  }
+}
+
+/// Bridge IVAP semantic tokens → Material system / component tokens.
+/// IVAP vars flip in `styles.scss`; these references follow automatically.
+@mixin ivap-material-token-bridge() {
+  :root {
+    --mat-sys-primary: var(--accent-cyan);
+    --mat-sys-on-primary: var(--btn-on-accent-fg);
+    --mat-sys-primary-container: color-mix(in srgb, var(--accent-cyan) 18%, var(--bg-card));
+    --mat-sys-on-primary-container: var(--text-primary);
+
+    --mat-sys-secondary: var(--accent-blue);
+    --mat-sys-on-secondary: var(--btn-on-accent-fg);
+    --mat-sys-secondary-container: color-mix(in srgb, var(--accent-blue) 16%, var(--bg-card));
+    --mat-sys-on-secondary-container: var(--text-primary);
+
+    --mat-sys-tertiary: var(--accent-purple);
+    --mat-sys-on-tertiary: var(--btn-on-accent-fg);
+    --mat-sys-tertiary-container: color-mix(in srgb, var(--accent-purple) 16%, var(--bg-card));
+    --mat-sys-on-tertiary-container: var(--text-primary);
+
+    --mat-sys-error: var(--accent-red);
+    --mat-sys-on-error: #ffffff;
+    --mat-sys-error-container: color-mix(in srgb, var(--accent-red) 18%, var(--bg-card));
+    --mat-sys-on-error-container: var(--accent-red);
+
+    --mat-sys-background: var(--bg-primary);
+    --mat-sys-on-background: var(--text-primary);
+    --mat-sys-surface: var(--bg-primary);
+    --mat-sys-on-surface: var(--text-primary);
+    --mat-sys-surface-variant: var(--bg-secondary);
+    --mat-sys-on-surface-variant: var(--text-secondary);
+    --mat-sys-surface-container: var(--glass-bg);
+    --mat-sys-surface-container-low: var(--bg-secondary);
+    --mat-sys-surface-container-high: var(--glass-bg-strong);
+    --mat-sys-surface-container-highest: var(--bg-card);
+    --mat-sys-surface-container-lowest: var(--bg-primary);
+
+    --mat-sys-outline: var(--border-color);
+    --mat-sys-outline-variant: color-mix(in srgb, var(--border-color) 70%, transparent);
+
+    --mat-sys-inverse-surface: var(--text-primary);
+    --mat-sys-inverse-on-surface: var(--bg-primary);
+
+    // Form fields (outlined — default via IvapFormFieldDirective)
+    --mat-form-field-outlined-outline-color: var(--border-color);
+    --mat-form-field-outlined-hover-outline-color: color-mix(in srgb, var(--accent-cyan) 45%, var(--border-color));
+    --mat-form-field-outlined-focus-outline-color: var(--accent-cyan);
+    --mat-form-field-outlined-disabled-outline-color: color-mix(in srgb, var(--border-color) 55%, transparent);
+    --mat-form-field-container-text-color: var(--text-primary);
+    --mat-form-field-outlined-label-text-color: var(--text-secondary);
+    --mat-form-field-outlined-focus-label-text-color: var(--accent-cyan);
+    --mat-form-field-outlined-input-text-color: var(--text-primary);
+    --mat-form-field-outlined-input-text-placeholder-color: var(--text-muted);
+    --mat-form-field-filled-container-color: var(--bg-input);
+
+    // Tables / dialogs (glass surfaces)
+    --ivap-mat-table-surface: var(--glass-bg-strong);
+    --ivap-mat-card-surface: var(--glass-bg);
+    --ivap-mat-dialog-surface: var(--dialog-surface);
+    --ivap-mat-toolbar-surface: var(--bg-sidebar);
+  }
+}
+
+/// Scoped zone: stock Material 3 surfaces (no IVAP glass chrome).
+/// Apply via class `.ivap-m3-native` on a route section or component host.
+@mixin ivap-m3-native-zone() {
+  .ivap-panel,
+  &.ivap-panel {
+    background: var(--mat-sys-surface-container);
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 12px;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    &::before {
+      display: none;
+    }
+
+    &:hover {
+      border-color: var(--mat-sys-outline-variant);
+      box-shadow: none;
+    }
+  }
+
+  .glass-inset-row {
+    background: var(--mat-sys-surface-container-low);
+    border: 1px solid var(--mat-sys-outline-variant);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+
+    &:hover {
+      border-color: var(--mat-sys-outline-variant);
+      box-shadow: none;
+    }
+  }
+
+  .mat-mdc-card {
+    background-color: var(--mat-sys-surface-container);
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 12px;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .mat-mdc-table {
+    background-color: var(--mat-sys-surface-container);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .mat-mdc-header-cell {
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: 500;
+    text-transform: none;
+    font-size: 14px;
+    letter-spacing: 0.1px;
+  }
+
+  .mat-mdc-form-field .mdc-text-field {
+    background-color: transparent;
+  }
+
+  .auth-form-card {
+    background: var(--mat-sys-surface-container);
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 16px;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

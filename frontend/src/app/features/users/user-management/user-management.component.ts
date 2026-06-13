@@ -10,7 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { PageEvent } from '@angular/material/paginator';
@@ -35,6 +35,9 @@ import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-fiel
 @Component({
   selector: 'app-user-management',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     MatTableModule,
     MatButtonModule,
@@ -155,7 +158,7 @@ export class UserManagementComponent implements OnInit {
       icon: 'person_off',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((confirmed) => {
         if (!confirmed) return;
@@ -180,7 +183,7 @@ export class UserManagementComponent implements OnInit {
     const { UserDialogComponent } = await import('../user-dialog.component');
     this.dialog
       .open(UserDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: { user: user ?? null, companyId: this.companyContextId() ?? null },
       })
       .afterClosed()
@@ -191,7 +194,7 @@ export class UserManagementComponent implements OnInit {
 
   async openFaceEnroll(user: UserResponse): Promise<void> {
     const { FaceEnrollDialogComponent } = await import('../face-enroll-dialog.component');
-    this.dialog.open(FaceEnrollDialogComponent, { ...APP_DIALOG_DEFAULTS, data: user })
+    this.dialog.open(FaceEnrollDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: user })
       .afterClosed().subscribe((result) => { if (result) this.loadUsers(); });
   }
 
@@ -219,7 +222,7 @@ export class UserManagementComponent implements OnInit {
       icon: 'face_retouching_off',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((confirmed) => {
         if (!confirmed) return;

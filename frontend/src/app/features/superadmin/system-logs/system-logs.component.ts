@@ -26,6 +26,9 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
 @Component({
   selector: 'app-system-logs',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [MatIconModule, MatButtonModule, DatePipe, TranslateModule],
   template: `
     <div class="space-y-6">
@@ -34,7 +37,7 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
           <h1 class="text-2xl font-bold text-primary">{{ 'SYSTEM_LOGS.TITLE' | translate }}</h1>
           <p class="text-sm mt-1 text-muted">{{ 'SYSTEM_LOGS.SUBTITLE' | translate }}</p>
         </div>
-        <button mat-stroked-button class="btn-cyber-secondary shrink-0" (click)="refresh()">
+        <button mat-stroked-button class="shrink-0" (click)="refresh()">
           <mat-icon class="mr-1 !text-lg" aria-hidden="true">refresh</mat-icon>
           {{ 'SYSTEM_LOGS.REFRESH' | translate }}
         </button>

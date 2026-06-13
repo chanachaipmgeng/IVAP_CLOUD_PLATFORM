@@ -10,6 +10,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { EnterpriseService } from '../../core/services/enterprise.service';
 import { TenantRoleResponse } from '../../core/models';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 export interface RbacRoleDialogData {
   role: TenantRoleResponse | null;
@@ -28,6 +29,7 @@ export interface RbacRoleDialogData {
     MatCheckboxModule,
     MatIconModule,
     TranslateModule,
+    IvapFormFieldDirective,
   ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">
@@ -36,7 +38,7 @@ export interface RbacRoleDialogData {
     <mat-dialog-content class="!max-h-[70vh]">
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2 min-w-[min(100%,420px)]">
         @if (!editing()) {
-          <mat-form-field appearance="outline" class="dense-field w-full">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'ENTERPRISE.RBAC_ROLE_CODE' | translate }}</mat-label>
             <input matInput formControlName="code" placeholder="analyst" />
             <mat-hint>{{ 'ENTERPRISE.RBAC_CODE_HINT' | translate }}</mat-hint>
@@ -46,11 +48,11 @@ export interface RbacRoleDialogData {
             {{ 'ENTERPRISE.RBAC_ROLE_CODE' | translate }}: {{ data.role!.code }}
           </p>
         }
-        <mat-form-field appearance="outline" class="dense-field w-full">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'COMMON.NAME' | translate }}</mat-label>
           <input matInput formControlName="name" />
         </mat-form-field>
-        <mat-form-field appearance="outline" class="dense-field w-full">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'ENTERPRISE.RBAC_DESCRIPTION' | translate }}</mat-label>
           <textarea matInput formControlName="description" rows="2"></textarea>
         </mat-form-field>
@@ -58,7 +60,7 @@ export interface RbacRoleDialogData {
           <p class="text-xs font-semibold uppercase tracking-wider m-0 mb-2" style="color: var(--text-secondary);">
             {{ 'ENTERPRISE.RBAC_PERMISSIONS' | translate }}
           </p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-48 overflow-y-auto rounded-lg p-3 cyber-border" style="background: var(--bg-input);">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-48 overflow-y-auto rounded-lg p-3 glass-inset-row">
             @for (perm of data.permissionsCatalog; track perm) {
               <mat-checkbox
                 [checked]="selectedPermissions().includes(perm)"
@@ -73,12 +75,12 @@ export interface RbacRoleDialogData {
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
+        color="primary"
         (click)="save()"
         [disabled]="form.invalid || saving() || selectedPermissions().length === 0"
-        class="btn-cyber-primary !rounded-lg"
       >
         {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>

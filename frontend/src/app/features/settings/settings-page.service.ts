@@ -4,7 +4,7 @@ import { finalize } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { SettingService } from '../../core/services/setting.service';
 import { SystemFeaturesService } from '../../core/services/system-features.service';
 import { SessionPolicyService } from '../../core/services/session-policy.service';
@@ -190,7 +190,7 @@ export class SettingsPageService {
         this.loadApiKeys();
         const { ApiKeyCreatedDialogComponent } = await import('./api-key-created-dialog.component');
         this.dialog.open(ApiKeyCreatedDialogComponent, {
-          ...APP_DIALOG_DEFAULTS,
+          ...APP_M3_DIALOG_DEFAULTS,
           disableClose: true,
           data: created,
         });
@@ -206,7 +206,7 @@ export class SettingsPageService {
   revokeApiKey(row: ApiKeyRow): void {
     this.dialog
       .open(ConfirmDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: {
           title: this.translate.instant('TOAST.API_KEY_REVOKE_CONFIRM_TITLE'),
           message: this.translate.instant('TOAST.API_KEY_REVOKE_CONFIRM_MSG', { name: row.name }),

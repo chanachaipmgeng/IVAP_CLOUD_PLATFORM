@@ -18,7 +18,7 @@
           <mat-icon aria-hidden="true">mark_email_read</mat-icon>
           <p class="text-sm font-medium mb-2" style="color: var(--text-primary);">{{ 'AUTH.REGISTER_SUCCESS' | translate }}</p>
           <p class="text-xs mb-6" style="color: var(--text-muted);">{{ 'AUTH.REGISTER_SUCCESS_HINT' | translate }}</p>
-          <a mat-flat-button routerLink="/login" class="btn-cyber-primary auth-submit no-underline">
+          <a mat-flat-button color="primary" routerLink="/login" class="auth-submit no-underline">
             {{ 'AUTH.BACK_LOGIN' | translate }}
           </a>
         </div>
@@ -80,8 +80,9 @@
 
             <button
               mat-flat-button
+              color="primary"
               type="submit"
-              class="btn-cyber-primary auth-submit"
+              class="auth-submit"
               [disabled]="loading() || form.invalid"
             >
               @if (loading()) {

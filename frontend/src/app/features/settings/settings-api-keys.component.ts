@@ -12,10 +12,14 @@ import { DatePipe } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingsPageService } from './settings-page.service';
 import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-settings-api-keys',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -29,6 +33,7 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
     DatePipe,
     TranslateModule,
     SettingsSectionHeaderComponent,
+    IvapFormFieldDirective,
   ],
   templateUrl: './settings-api-keys.component.html',
 })

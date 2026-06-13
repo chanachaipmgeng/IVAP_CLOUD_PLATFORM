@@ -1,4 +1,10 @@
-<div class="rounded-xl ivap-panel overflow-hidden space-y-5 p-5">
+<div
+  class="worker-reload-panel-root space-y-5"
+  [class.rounded-xl]="surface() === 'cyber'"
+  [class.ivap-panel]="surface() === 'cyber'"
+  [class.overflow-hidden]="surface() === 'cyber'"
+  [class.p-5]="surface() === 'cyber'"
+>
   <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
     <div>
       <h2 class="text-lg font-semibold m-0" style="color: var(--text-primary);">
@@ -26,8 +32,8 @@
       <button
         mat-flat-button
         type="button"
-        class="!rounded-lg"
-        style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan)) !important; color: white !important;"
+        class="!rounded-lg worker-reload-reload-btn"
+        [color]="surface() === 'm3' ? 'primary' : undefined"
         [disabled]="reloadBusy()"
         (click)="reloadModels()"
       >
@@ -42,44 +48,52 @@
   </div>
 
   <div>
-    <p class="text-xs font-semibold uppercase tracking-wider m-0 mb-2" style="color: var(--text-secondary);">
+    <p
+      class="worker-reload-section-label text-xs font-semibold uppercase tracking-wider m-0 mb-2"
+      style="color: var(--text-secondary);"
+    >
       {{ 'WORKER_RELOAD.WORKERS' | translate }}
     </p>
     @if (!workers().length && !loading()) {
       <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'WORKER_RELOAD.NO_WORKERS' | translate }}</p>
     } @else if (workers().length) {
-      <div class="rounded-lg overflow-x-auto cyber-border" style="border-color: var(--border-color);">
+      <div
+        class="worker-reload-table-wrap overflow-x-auto"
+        [class.rounded-lg]="surface() === 'cyber'"
+        [class.cyber-border]="surface() === 'cyber'"
+        [style.border-color]="surface() === 'cyber' ? 'var(--border-color)' : null"
+      >
         <table mat-table [dataSource]="workers()" class="w-full min-w-[640px]">
           <ng-container matColumnDef="worker_id">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">worker_id</th>
+            <th mat-header-cell *matHeaderCellDef>worker_id</th>
             <td mat-cell *matCellDef="let w" class="font-mono text-xs">{{ w.worker_id ?? '—' }}</td>
           </ng-container>
           <ng-container matColumnDef="pipelines">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'WORKER_RELOAD.COL_PIPELINES' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'WORKER_RELOAD.COL_PIPELINES' | translate }}</th>
             <td mat-cell *matCellDef="let w">{{ num(w.active_pipelines) }}</td>
           </ng-container>
           <ng-container matColumnDef="previews">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'WORKER_RELOAD.COL_PREVIEWS' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'WORKER_RELOAD.COL_PREVIEWS' | translate }}</th>
             <td mat-cell *matCellDef="let w">{{ num(w.active_previews) }}</td>
           </ng-container>
           <ng-container matColumnDef="enroll">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'WORKER_RELOAD.COL_ENROLL' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'WORKER_RELOAD.COL_ENROLL' | translate }}</th>
             <td mat-cell *matCellDef="let w">{{ num(w.active_face_enroll_jobs) }}</td>
           </ng-container>
           <ng-container matColumnDef="playground">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'WORKER_RELOAD.COL_PLAYGROUND' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'WORKER_RELOAD.COL_PLAYGROUND' | translate }}</th>
             <td mat-cell *matCellDef="let w">{{ num(w.active_playground_jobs) }}</td>
           </ng-container>
           <ng-container matColumnDef="rss">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">RSS MB</th>
+            <th mat-header-cell *matHeaderCellDef>RSS MB</th>
             <td mat-cell *matCellDef="let w">{{ num(w.rss_mb) }}</td>
           </ng-container>
           <ng-container matColumnDef="cpu">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">CPU %</th>
+            <th mat-header-cell *matHeaderCellDef>CPU %</th>
             <td mat-cell *matCellDef="let w">{{ num(w.cpu_percent) }}</td>
           </ng-container>
           <ng-container matColumnDef="ts">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'WORKER_RELOAD.COL_HEARTBEAT' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'WORKER_RELOAD.COL_HEARTBEAT' | translate }}</th>
             <td mat-cell *matCellDef="let w" class="text-xs whitespace-nowrap">
               @if (w.timestamp) {
                 {{ (w.timestamp * 1000 | date: 'medium') }}
@@ -96,20 +110,28 @@
   </div>
 
   <div>
-    <p class="text-xs font-semibold uppercase tracking-wider m-0 mb-2" style="color: var(--text-secondary);">
+    <p
+      class="worker-reload-section-label text-xs font-semibold uppercase tracking-wider m-0 mb-2"
+      style="color: var(--text-secondary);"
+    >
       {{ 'WORKER_RELOAD.RESULTS' | translate }}
     </p>
     @if (!reloadResults().length) {
       <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'WORKER_RELOAD.NO_RESULTS' | translate }}</p>
     } @else {
-      <div class="rounded-lg overflow-x-auto cyber-border" style="border-color: var(--border-color);">
+      <div
+        class="worker-reload-table-wrap overflow-x-auto"
+        [class.rounded-lg]="surface() === 'cyber'"
+        [class.cyber-border]="surface() === 'cyber'"
+        [style.border-color]="surface() === 'cyber' ? 'var(--border-color)' : null"
+      >
         <table mat-table [dataSource]="reloadResults()" class="w-full min-w-[480px]">
           <ng-container matColumnDef="worker_id">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">worker_id</th>
+            <th mat-header-cell *matHeaderCellDef>worker_id</th>
             <td mat-cell *matCellDef="let r" class="font-mono text-xs">{{ r.worker_id ?? '—' }}</td>
           </ng-container>
           <ng-container matColumnDef="result">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'WORKER_RELOAD.COL_RESULT' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'WORKER_RELOAD.COL_RESULT' | translate }}</th>
             <td mat-cell *matCellDef="let r">
               <span
                 class="text-xs font-medium rounded px-2 py-0.5"
@@ -137,7 +159,7 @@
             </td>
           </ng-container>
           <ng-container matColumnDef="ts">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs">{{ 'WORKER_RELOAD.COL_AT' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'WORKER_RELOAD.COL_AT' | translate }}</th>
             <td mat-cell *matCellDef="let r" class="text-xs whitespace-nowrap">
               @if (r.timestamp) {
                 {{ (r.timestamp * 1000 | date: 'medium') }}

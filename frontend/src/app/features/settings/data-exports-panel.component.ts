@@ -29,7 +29,7 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
           <h3 class="text-lg font-medium text-primary m-0">{{ 'DATA_EXPORTS.TITLE' | translate }}</h3>
           <p class="text-sm text-secondary m-0">{{ 'DATA_EXPORTS.SUBTITLE' | translate }}</p>
         </div>
-        <button mat-flat-button class="btn-cyber-primary" [disabled]="creating()" (click)="requestExport()">
+        <button mat-flat-button color="primary" [disabled]="creating()" (click)="requestExport()">
           <mat-icon>add_task</mat-icon>
           {{ 'DATA_EXPORTS.NEW' | translate }}
         </button>
@@ -38,19 +38,19 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
       <div class="rounded-xl overflow-hidden ivap-panel">
         <table mat-table [dataSource]="jobs()" class="w-full">
           <ng-container matColumnDef="id">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            <th mat-header-cell *matHeaderCellDef>
               {{ 'DATA_EXPORTS.COL_ID' | translate }}
             </th>
             <td mat-cell *matCellDef="let j" class="font-mono text-xs">{{ j.id | slice: 0 : 8 }}</td>
           </ng-container>
           <ng-container matColumnDef="type">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            <th mat-header-cell *matHeaderCellDef>
               {{ 'DATA_EXPORTS.COL_TYPE' | translate }}
             </th>
             <td mat-cell *matCellDef="let j" class="text-xs">{{ j.export_type }}</td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            <th mat-header-cell *matHeaderCellDef>
               {{ 'DATA_EXPORTS.COL_STATUS' | translate }}
             </th>
             <td mat-cell *matCellDef="let j">
@@ -62,20 +62,20 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
             </td>
           </ng-container>
           <ng-container matColumnDef="created_at">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            <th mat-header-cell *matHeaderCellDef>
               {{ 'DATA_EXPORTS.COL_REQUESTED' | translate }}
             </th>
             <td mat-cell *matCellDef="let j" class="text-xs">{{ j.created_at | date: 'medium' }}</td>
           </ng-container>
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase text-right">
+            <th mat-header-cell *matHeaderCellDef class="text-right">
               {{ 'COMMON.ACTIONS' | translate }}
             </th>
             <td mat-cell *matCellDef="let j" class="text-right">
               @if (j.status === 'completed' && j.file_path) {
                 <a
                   mat-stroked-button
-                  class="btn-cyber-secondary btn-cyber-sm"
+                  class="!min-h-8 !text-xs"
                   [href]="downloadUrl(j.file_path)"
                   target="_blank"
                   rel="noopener"

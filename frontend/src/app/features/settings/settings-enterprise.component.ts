@@ -5,6 +5,9 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
 @Component({
   selector: 'app-settings-enterprise',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [SettingsSectionHeaderComponent, EnterpriseAdminPanelComponent],
   template: `
     <app-settings-section-header titleKey="ENTERPRISE.SETTINGS_TAB" />

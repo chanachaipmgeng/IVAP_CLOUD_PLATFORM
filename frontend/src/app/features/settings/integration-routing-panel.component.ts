@@ -24,8 +24,9 @@ import {
 import { EnterpriseService } from '../../core/services/enterprise.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { SystemFeaturesService } from '../../core/services/system-features.service';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   INTEGRATION_CANONICAL_FIELDS,
   IntegrationCanonicalField,
@@ -47,6 +48,7 @@ import {
     MatTooltipModule,
     MatProgressBarModule,
     TranslateModule,
+    IvapFormFieldDirective,
   ],
   template: `
     @if (!dataIntegrationEnabled()) {
@@ -60,7 +62,7 @@ import {
           <h3 class="text-lg font-medium text-primary m-0">{{ 'INTEGRATION.TITLE' | translate }}</h3>
           <p class="text-sm text-secondary m-0">{{ 'INTEGRATION.SUBTITLE' | translate }}</p>
         </div>
-        <button mat-stroked-button class="btn-cyber-secondary" type="button" (click)="startCreate()">
+        <button mat-flat-button color="primary" type="button" (click)="startCreate()">
           <mat-icon>add</mat-icon>
           {{ 'INTEGRATION.NEW' | translate }}
         </button>
@@ -69,30 +71,30 @@ import {
       <div class="rounded-xl overflow-hidden ivap-panel">
         <table mat-table [dataSource]="integrations()" class="w-full">
           <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'COMMON.NAME' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>
             <td mat-cell *matCellDef="let row">
               <div class="font-medium">{{ row.name }}</div>
               <div class="text-[11px] text-muted">{{ row.transport_type || 'http_webhook' }} · {{ row.media_delivery_mode || 'url' }} · {{ row.endpoint_url }}</div>
             </td>
           </ng-container>
           <ng-container matColumnDef="pipelines">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'INTEGRATION.COL_PIPELINES' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'INTEGRATION.COL_PIPELINES' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="text-xs">
               {{ pipelineFilterLabel(row) }}
             </td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'COMMON.STATUS' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.STATUS' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="text-xs">
               {{ row.enabled ? ('COMMON.ACTIVE' | translate) : ('COMMON.INACTIVE' | translate) }}
             </td>
           </ng-container>
           <ng-container matColumnDef="updated_at">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'SETTINGS.COL_CREATED' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'SETTINGS.COL_CREATED' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="text-xs whitespace-nowrap">{{ row.updated_at | date:'short' }}</td>
           </ng-container>
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase text-right">{{ 'COMMON.ACTIONS' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'COMMON.ACTIONS' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="text-right whitespace-nowrap">
               <button mat-icon-button type="button" (click)="edit(row)" [matTooltip]="'COMMON.EDIT' | translate">
                 <mat-icon>edit</mat-icon>
@@ -119,11 +121,11 @@ import {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'COMMON.NAME' | translate }}</mat-label>
             <input matInput formControlName="name" />
           </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.TRANSPORT_TYPE' | translate }}</mat-label>
             <mat-select formControlName="transport_type">
               <mat-option value="http_webhook">http_webhook</mat-option>
@@ -136,7 +138,7 @@ import {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{
               form.get('transport_type')?.value === 'kafka_topic'
                 ? ('INTEGRATION.KAFKA_TOPIC' | translate)
@@ -145,7 +147,7 @@ import {
             <input matInput formControlName="endpoint_url" />
           </mat-form-field>
           @if (form.get('transport_type')?.value === 'kafka_topic') {
-            <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
               <mat-label>{{ 'INTEGRATION.KAFKA_PARTITION_KEY' | translate }}</mat-label>
               <input matInput formControlName="partition_key_path" placeholder="event.id" />
               <mat-hint>{{ 'INTEGRATION.KAFKA_PARTITION_KEY_HINT' | translate }}</mat-hint>
@@ -154,7 +156,7 @@ import {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.MEDIA_DELIVERY_MODE' | translate }}</mat-label>
             <mat-select formControlName="media_delivery_mode">
               <mat-option value="url">url</mat-option>
@@ -177,7 +179,7 @@ import {
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           @if (form.get('transport_type')?.value !== 'kafka_topic') {
-            <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
               <mat-label>{{ 'INTEGRATION.AUTH_TYPE' | translate }}</mat-label>
               <mat-select formControlName="auth_type">
                 <mat-option value="none">none</mat-option>
@@ -187,7 +189,7 @@ import {
               </mat-select>
             </mat-form-field>
           }
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.PAYLOAD_MODE' | translate }}</mat-label>
             <mat-select formControlName="payload_mode">
               <mat-option value="canonical_v1">canonical_v1</mat-option>
@@ -196,7 +198,7 @@ import {
             </mat-select>
             <mat-hint>{{ 'INTEGRATION.PAYLOAD_MODE_HINT' | translate }}</mat-hint>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.CONTRACT_VERSION' | translate }}</mat-label>
             <input matInput formControlName="contract_version" />
           </mat-form-field>
@@ -212,11 +214,11 @@ import {
           </div>
           @if (form.get('batch_enabled')?.value) {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'INTEGRATION.BATCH_MAX_EVENTS' | translate }}</mat-label>
                 <input matInput type="number" min="1" max="100" formControlName="batch_max_events" />
               </mat-form-field>
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'INTEGRATION.BATCH_FLUSH_SECONDS' | translate }}</mat-label>
                 <input matInput type="number" min="1" max="300" formControlName="batch_flush_seconds" />
               </mat-form-field>
@@ -226,22 +228,22 @@ import {
 
         @if (form.get('transport_type')?.value !== 'kafka_topic') {
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
               <mat-label>{{ 'INTEGRATION.TOKEN' | translate }}</mat-label>
               <input matInput formControlName="token" />
             </mat-form-field>
-            <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
               <mat-label>{{ 'INTEGRATION.USERNAME' | translate }}</mat-label>
               <input matInput formControlName="username" />
             </mat-form-field>
-            <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
               <mat-label>{{ 'INTEGRATION.PASSWORD_OR_SECRET' | translate }}</mat-label>
               <input matInput formControlName="password_or_secret" />
             </mat-form-field>
           </div>
         }
 
-        <mat-form-field appearance="outline" class="w-full dense-field">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'INTEGRATION.PIPELINES' | translate }}</mat-label>
           <mat-select formControlName="pipeline_ids" multiple>
             @for (p of pipelines(); track p.id) {
@@ -250,18 +252,18 @@ import {
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-full dense-field">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'INTEGRATION.EVENT_TYPES' | translate }}</mat-label>
           <input matInput formControlName="event_types" [placeholder]="'face_recognition, smoke_alarm'" />
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="w-full dense-field">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'INTEGRATION.SEVERITIES' | translate }}</mat-label>
           <input matInput formControlName="severities" [placeholder]="'high, critical'" />
         </mat-form-field>
 
         @if (form.get('transport_type')?.value !== 'kafka_topic') {
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.CUSTOM_HEADERS' | translate }}</mat-label>
             <textarea
               matInput
@@ -287,10 +289,10 @@ import {
                   <table class="w-full text-sm">
                     <thead>
                       <tr class="border-b border-border">
-                        <th class="text-left text-xs uppercase px-3 py-2 text-muted font-medium w-[42%]">
+                        <th class="text-left px-3 py-2 text-muted font-medium w-[42%]">
                           {{ 'INTEGRATION.FIELD_MAP_SOURCE' | translate }}
                         </th>
-                        <th class="text-left text-xs uppercase px-3 py-2 text-muted font-medium">
+                        <th class="text-left px-3 py-2 text-muted font-medium">
                           {{ 'INTEGRATION.FIELD_MAP_TARGET' | translate }}
                         </th>
                       </tr>
@@ -306,7 +308,7 @@ import {
                             }
                           </td>
                           <td class="px-3 py-2 align-top">
-                            <mat-form-field appearance="outline" class="w-full dense-field !mb-0">
+                            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full !mb-0">
                               <input
                                 matInput
                                 [value]="mappingTarget(field.path)"
@@ -326,7 +328,7 @@ import {
         }
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl ivap-panel p-4">
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.COMPUTED_FIELDS' | translate }}</mat-label>
             <textarea
               matInput
@@ -336,7 +338,7 @@ import {
             ></textarea>
             <mat-hint>{{ 'INTEGRATION.COMPUTED_HINT' | translate }}</mat-hint>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.REDACT_PATHS' | translate }}</mat-label>
             <textarea
               matInput
@@ -349,19 +351,19 @@ import {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.TIMEOUT_SECONDS' | translate }}</mat-label>
             <input matInput type="number" min="1" max="120" formControlName="timeout_seconds" />
           </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.MAX_ATTEMPTS' | translate }}</mat-label>
             <input matInput type="number" min="1" max="20" formControlName="max_attempts" />
           </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.BACKOFF_SECONDS' | translate }}</mat-label>
             <input matInput type="number" min="1" max="300" formControlName="backoff_seconds" />
           </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.RATE_LIMIT_RPS' | translate }}</mat-label>
             <input matInput type="number" min="1" max="1000" formControlName="rate_limit_rps" />
             <mat-hint>{{ 'INTEGRATION.RATE_LIMIT_HINT' | translate }}</mat-hint>
@@ -375,7 +377,6 @@ import {
               <button
                 mat-stroked-button
                 type="button"
-                class="btn-cyber-secondary"
                 (click)="previewCurrent()"
                 [disabled]="previewing()"
               >
@@ -383,10 +384,10 @@ import {
                 {{ 'INTEGRATION.PREVIEW' | translate }}
               </button>
             }
-            <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="resetForm()">
+            <button mat-stroked-button type="button" (click)="resetForm()">
               {{ 'COMMON.CANCEL' | translate }}
             </button>
-            <button mat-flat-button type="submit" class="btn-cyber-primary" [disabled]="saving()">
+            <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
               <mat-icon>save</mat-icon>
               {{ 'COMMON.SAVE' | translate }}
             </button>
@@ -417,7 +418,6 @@ import {
           <div class="flex items-center gap-2">
             <button
               mat-stroked-button
-              class="btn-cyber-secondary btn-cyber-sm"
               type="button"
               (click)="retryFilteredDeliveries()"
               [disabled]="loadingLogs() || !hasRetryableDeliveries()"
@@ -426,15 +426,15 @@ import {
               <mat-icon>replay</mat-icon>
               {{ 'INTEGRATION.RETRY_FILTERED' | translate }}
             </button>
-            <button mat-stroked-button class="btn-cyber-secondary btn-cyber-sm" type="button" (click)="loadDeliveries()">
+            <button mat-stroked-button type="button" (click)="loadDeliveries()">
               <mat-icon>refresh</mat-icon>
               {{ 'COMMON.REFRESH' | translate }}
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <mat-form-field appearance="outline" class="w-full dense-field">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 ivap-filter-toolbar">
+          <mat-form-field ivapField="toolbar" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.LOGS_DESTINATION' | translate }}</mat-label>
             <mat-select [value]="selectedLogIntegrationId()" (valueChange)="onLogIntegrationChange($event)">
               <mat-option value="">{{ 'INTEGRATION.ALL_DESTINATIONS' | translate }}</mat-option>
@@ -443,7 +443,7 @@ import {
               }
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full dense-field">
+          <mat-form-field ivapField="toolbar" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.LOGS_STATUS' | translate }}</mat-label>
             <mat-select [value]="selectedLogStatus()" (valueChange)="onLogStatusChange($event)">
               <mat-option value="">{{ 'COMMON.ALL' | translate }}</mat-option>
@@ -465,19 +465,19 @@ import {
           }
           <table mat-table [dataSource]="deliveries()" class="w-full">
             <ng-container matColumnDef="endpoint">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'INTEGRATION.COL_DESTINATION' | translate }}</th>
+              <th mat-header-cell *matHeaderCellDef>{{ 'INTEGRATION.COL_DESTINATION' | translate }}</th>
               <td mat-cell *matCellDef="let row" class="text-xs">{{ endpointName(row.integration_endpoint_id) }}</td>
             </ng-container>
             <ng-container matColumnDef="status">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'COMMON.STATUS' | translate }}</th>
+              <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.STATUS' | translate }}</th>
               <td mat-cell *matCellDef="let row" class="text-xs">{{ row.status }}</td>
             </ng-container>
             <ng-container matColumnDef="attempt">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'INTEGRATION.COL_ATTEMPT' | translate }}</th>
+              <th mat-header-cell *matHeaderCellDef>{{ 'INTEGRATION.COL_ATTEMPT' | translate }}</th>
               <td mat-cell *matCellDef="let row" class="text-xs">{{ row.attempt_count }}</td>
             </ng-container>
             <ng-container matColumnDef="response">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'INTEGRATION.COL_RESPONSE' | translate }}</th>
+              <th mat-header-cell *matHeaderCellDef>{{ 'INTEGRATION.COL_RESPONSE' | translate }}</th>
               <td mat-cell *matCellDef="let row" class="text-xs">
                 @if (row.response_status != null) {
                   {{ row.response_status }}
@@ -487,17 +487,17 @@ import {
               </td>
             </ng-container>
             <ng-container matColumnDef="created_at">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'INTEGRATION.COL_CREATED_AT' | translate }}</th>
+              <th mat-header-cell *matHeaderCellDef>{{ 'INTEGRATION.COL_CREATED_AT' | translate }}</th>
               <td mat-cell *matCellDef="let row" class="text-xs whitespace-nowrap">{{ row.created_at | date:'short' }}</td>
             </ng-container>
             <ng-container matColumnDef="detail">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">{{ 'INTEGRATION.COL_DETAIL' | translate }}</th>
+              <th mat-header-cell *matHeaderCellDef>{{ 'INTEGRATION.COL_DETAIL' | translate }}</th>
               <td mat-cell *matCellDef="let row" class="text-xs truncate max-w-xs">
                 {{ row.error_detail || row.response_body_snippet || '—' }}
               </td>
             </ng-container>
             <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase text-right">{{ 'COMMON.ACTIONS' | translate }}</th>
+              <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'COMMON.ACTIONS' | translate }}</th>
               <td mat-cell *matCellDef="let row" class="text-right">
                 <button
                   mat-icon-button
@@ -905,7 +905,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
   retryFilteredDeliveries(): void {
     this.dialog
       .open(ConfirmDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: {
           title: this.translate.instant('INTEGRATION.RETRY_FILTERED_CONFIRM_TITLE'),
           message: this.translate.instant('INTEGRATION.RETRY_FILTERED_CONFIRM_MSG'),
