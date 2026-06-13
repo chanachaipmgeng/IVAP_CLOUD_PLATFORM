@@ -9,7 +9,11 @@ existingSecret: ivap-secrets
 config:
   ENVIRONMENT: production
   APP_NAME: "AI Vision"
+  # Distributed tracing (opt-in, no-op when 0). To enable in staging, set
+  # OTEL_ENABLED "1" and point OTEL_EXPORTER_OTLP_ENDPOINT at your collector
+  # (e.g. -f values-staging.yaml). Verify span volume before enabling in prod.
   OTEL_ENABLED: "0"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318"
 
 image:
   registry: ghcr.io/your-org
