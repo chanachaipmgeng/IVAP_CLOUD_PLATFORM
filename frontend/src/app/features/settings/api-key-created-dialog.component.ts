@@ -7,13 +7,22 @@ import { MatInputModule } from '@angular/material/input';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ApiKeyCreated } from '../../core/services/api-key.service';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-api-key-created-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, TranslateModule],
+  imports: [
+    MatDialogModule,
+    MatButtonModule,
+    MatIconModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslateModule,
+    IvapFormFieldDirective,
+  ],
   template: `
-    <h2 mat-dialog-title class="flex items-center gap-2" style="color: var(--text-primary);">
+    <h2 mat-dialog-title class="flex items-center gap-2">
       <mat-icon style="color: var(--accent-green);">vpn_key</mat-icon>
       {{ 'SETTINGS.API_KEY_CREATED' | translate }}
     </h2>
@@ -21,7 +30,7 @@ import { ApiKeyCreated } from '../../core/services/api-key.service';
       <p class="text-sm mb-3" style="color: var(--text-muted);">
         {{ 'SETTINGS.API_KEY_COPY_HINT' | translate }}
       </p>
-      <mat-form-field appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
         <textarea matInput readonly rows="3" class="font-mono text-xs">{{ data.raw_key }}</textarea>
       </mat-form-field>
     </mat-dialog-content>
@@ -30,8 +39,7 @@ import { ApiKeyCreated } from '../../core/services/api-key.service';
         <mat-icon class="mr-1 !text-base">content_copy</mat-icon>
         {{ 'COMMON.COPY' | translate }}
       </button>
-      <button mat-flat-button (click)="dialogRef.close()" class="!rounded-xl"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <button mat-flat-button color="primary" (click)="dialogRef.close()">
         {{ 'COMMON.DONE' | translate }}
       </button>
     </mat-dialog-actions>

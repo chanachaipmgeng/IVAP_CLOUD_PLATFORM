@@ -18,6 +18,9 @@ import { AuthFieldComponent } from './auth-field.component';
 @Component({
   selector: 'app-login',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     ReactiveFormsModule,
     MatButtonModule,

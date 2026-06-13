@@ -22,3 +22,9 @@ export const APP_DIALOG_DEFAULTS: AppDialogFrameDefaults = {
   panelClass: 'app-standard-dialog-pane',
   autoFocus: false,
 };
+
+/** Stock M3 dialog shell (no frosted glass) — use inside `.ivap-m3-native` pages. */
+export const APP_M3_DIALOG_DEFAULTS: AppDialogFrameDefaults = {
+  ...APP_DIALOG_DEFAULTS,
+  panelClass: 'app-m3-dialog-pane',
+};

@@ -206,11 +206,11 @@
 }
 
 :host ::ng-deep .pipeline-vertical-stepper .mat-step-header:hover {
-  background: rgba(6, 182, 212, 0.06);
+  background: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
 }
 
 :host ::ng-deep .pipeline-vertical-stepper .mat-stepper-vertical-line::before {
-  border-color: rgba(6, 182, 212, 0.2);
+  border-color: color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
 }
 
 :host ::ng-deep .pipeline-vertical-stepper .mat-step-icon {
@@ -218,10 +218,10 @@
 }
 
 :host ::ng-deep .pd-accordion.mat-accordion .mat-expansion-panel {
-  background: var(--glass-bg-strong);
+  background: var(--mat-sys-surface-container-high);
   border: 1px solid var(--glass-border);
-  border-radius: 0.75rem !important;
-  box-shadow: none !important;
+  border-radius: 0.75rem;
+  box-shadow: none;
   margin-bottom: 0.65rem;
 }
 
@@ -234,13 +234,13 @@
 :host ::ng-deep .pd-accordion .mat-expansion-panel-header-title {
   align-items: center;
   gap: 0.5rem;
-  color: var(--text-primary);
+  color: var(--mat-sys-on-surface);
   font-weight: 600;
   font-size: 0.8rem;
 }
 
 :host ::ng-deep .pd-accordion .mat-expansion-panel-header-description {
-  color: var(--text-muted);
+  color: var(--mat-sys-on-surface-variant);
   font-size: 0.7rem;
   justify-content: flex-end;
   margin-right: 0;

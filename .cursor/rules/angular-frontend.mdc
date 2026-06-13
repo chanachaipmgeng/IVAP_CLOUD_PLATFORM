@@ -117,7 +117,14 @@ Reusable building blocks already using this pattern: **`app-empty-state`**, **`a
 
 ## Glass UI chrome & toolbars (Phase 4)
 
-Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `styles.scss` (tokens + `.ivap-panel`), `shared/styles/page-glass.scss`, `shared/styles/material-alignment.scss`.
+Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `styles.scss` (tokens + `.ivap-panel`), `app/core/theme/material-theme.scss` (M3 dual theme + `--mat-sys-*` bridge), `shared/styles/page-glass.scss`, `shared/styles/material-alignment.scss`.
+
+### Material 3 theming (do not override in features)
+
+- Dual M3 themes in **`material-theme.scss`** sync with **`ThemeService`** (`data-theme` + `ivap-theme-dark` / `ivap-theme-light`).
+- IVAP CSS variables bridge to **`--mat-sys-*`** — use these in shared/global SCSS instead of hex or `!important` on `.mat-mdc-*` in feature components.
+- Global glass rules for cards/tables/dialogs/toolbar live in **`styles.scss`** only.
+- Brand buttons: **`btn-cyber-*`** in `tailwind.css` on **non-migrated** pages; inside **`.ivap-m3-native`** use **`mat-flat-button color="primary"`** / **`mat-stroked-button`** + **`APP_M3_DIALOG_DEFAULTS`** for dialogs (see **`docs/frontend-ui-chrome.md`** § M3-native pilot zone).
 
 ### Surfaces
 

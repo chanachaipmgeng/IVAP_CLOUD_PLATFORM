@@ -1,6 +1,55 @@
 # Frontend UI chrome (glass theme + toolbars)
 
-Tenant/superadmin app shell uses **frosted glass** surfaces, **semantic CSS variables**, and shared toolbar/toggle patterns. Theme switch: `ThemeService` → `document.documentElement.dataset.theme` (`dark` default, `light` via `data-theme='light'`).
+Tenant/superadmin app shell uses **frosted glass** surfaces, **semantic CSS variables**, and shared toolbar/toggle patterns. Theme switch: `ThemeService` → `document.documentElement.dataset.theme` + classes `ivap-theme-dark` / `ivap-theme-light` (`dark` default, `light` via `data-theme='light'`).
+
+## Material 3 + IVAP tokens
+
+Angular Material **21 (MDC / M3)** is themed via [`frontend/src/app/core/theme/material-theme.scss`](frontend/src/app/core/theme/material-theme.scss):
+
+| Layer | Role |
+|-------|------|
+| **`mat.define-theme()`** | Separate **dark** / **light** maps (cyan primary, violet tertiary, Inter typography, density `0`) applied on `html:not([data-theme='light'])` and `html[data-theme='light']` |
+| **IVAP semantic vars** | `--bg-*`, `--glass-*`, `--accent-*` in `styles.scss` — flip when `ThemeService` toggles |
+| **Token bridge** | `@mixin ivap-material-token-bridge` maps IVAP vars → **`--mat-sys-*`** and form-field tokens (`--mat-form-field-outlined-*`) so M3 components follow the same brand |
+| **Glass overrides** | Global rules in `styles.scss` use bridge aliases (`--ivap-mat-table-surface`, `--ivap-mat-dialog-surface`, …) for frosted tables/cards/dialogs |
+
+**Rules for new UI:**
+
+- Prefer **`var(--mat-sys-*)`** / **`var(--mat-form-field-outlined-*)`** in shared SCSS — not hard-coded hex or per-page `.mat-mdc-*` overrides.
+- Brand CTAs stay **`btn-cyber-primary`** (gradient); secondary/danger use `--mat-sys-primary` / `--mat-sys-error-container`.
+- Do **not** add feature-level Material skin overrides — extend `material-theme.scss` or `styles.scss` Material block if a new component type needs glass chrome.
+- Table header uppercase 11px is an intentional IVAP brand deviation from stock M3 (except inside **`.ivap-m3-native`** zones).
+
+## M3-native pilot zone (`.ivap-m3-native`)
+
+Gradual migration path: wrap a **route section or component host** in `.ivap-m3-native` so Material inside uses **stock M3 surfaces** while the app shell (sidebar, hub rail) stays Cyber Glass.
+
+| Piece | Location |
+|-------|----------|
+| Mixin | `@mixin ivap-m3-native-zone` in `material-theme.scss` |
+| Global class | `.ivap-m3-native { @include ivap-m3-native-zone(); }` in `styles.scss` |
+| M3 dialog shell | `panelClass: 'app-m3-dialog-pane'` or **`APP_M3_DIALOG_DEFAULTS`** (no frosted glass; 16px radius) |
+| Glass dialog (legacy) | `app-standard-dialog-pane` / **`APP_DIALOG_DEFAULTS`** — unchanged |
+
+**Inside the zone:** `.ivap-panel` / `.glass-inset-row` / `.mat-mdc-card` / `.mat-mdc-table` use `--mat-sys-surface-container*` (no blur, no neon border); table headers revert to normal M3 typography; outlined fields use transparent fill.
+
+**Pilot pages (Settings):** `SettingsSecurityComponent`, `SettingsNotificationsComponent`, `SettingsAiComponent`, `SettingsApiKeysComponent`, `SettingsEnterpriseComponent`, `SettingsDataExportsComponent`, `SettingsDeliveryLogsComponent`, `SettingsWorkerComponent`, `SettingsIntegrationComponent` — `host: { class: 'ivap-m3-native block' }`; primary actions **`mat-flat-button color="primary"`** (not `btn-cyber-primary`); secondary/test **`mat-stroked-button`**; forms **`ivapField="form"`** (toolbar row: **`ivapField="toolbar"`**); API Keys + Enterprise + Integration dialogs → **`APP_M3_DIALOG_DEFAULTS`**. Shared **`app-worker-model-reload-panel`** accepts **`surface="m3"`** on Settings Worker (default `cyber` on Observability).
+
+**Pilot pages (Superadmin Operations):** `AuditLogsComponent`, `SystemLogsComponent` — same host/button/table patterns; filter rows use **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`**. Other ops sections (Companies, Platform Users, Global Models, Observability) remain Cyber Glass until migrated.
+
+**Pilot pages (Auth + Users):** `LoginComponent`, `RegisterComponent`, `ForgotPasswordComponent` — `host: { class: 'ivap-m3-native block' }` on form-side pages (left hero panel stays Cyber Glass); **`auth-form-card`** uses M3 surface via zone mixin; submit **`mat-flat-button color="primary"`**; **`app-auth-field`** → **`ivapField="form"`**. `UserManagementComponent` — same zone + **`APP_M3_DIALOG_DEFAULTS`** for `UserDialogComponent`, `FaceEnrollDialogComponent`, confirm dialogs.
+
+### Checklist — migrate another section
+
+```
+- [ ] Add `host: { class: 'ivap-m3-native block' }` on the section component (not the whole hub layout)
+- [ ] Replace `btn-cyber-primary` → `mat-flat-button color="primary"`; secondary → `mat-stroked-button`
+- [ ] Form fields: `ivapField="form"` (or `toolbar` in filter rows); drop `dense-field` unless toolbar height needed
+- [ ] Keep `.ivap-panel` / `.glass-inset-row` class names — zone mixin resets styling
+- [ ] Dialogs opened from this section → `{ ...APP_M3_DIALOG_DEFAULTS, data }`
+- [ ] Do not add per-feature `.mat-mdc-*` overrides — extend `ivap-m3-native-zone` if a new surface type needs reset
+- [ ] Verify dark + light via ThemeService toggle
+```
 
 ## Surface tiers
 

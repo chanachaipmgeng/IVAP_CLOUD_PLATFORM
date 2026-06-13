@@ -1,4 +1,4 @@
-@use '@angular/material' as mat;
+@use 'app/core/theme/material-theme' as ivap-mat;
 @use 'app/core/theme/tokens';
 @use 'app/shared/styles/file-drop-zone';
 @use 'app/shared/styles/page-glass';
@@ -9,18 +9,6 @@
 
 /* ngx-toastr base (fixed positioning + toast-top-right / bottom classes) */
 @import 'ngx-toastr/toastr';
-
-html {
-  height: 100%;
-  @include mat.theme((
-    color: (
-      primary: mat.$cyan-palette,
-      tertiary: mat.$violet-palette,
-    ),
-    typography: Roboto,
-    density: 0,
-  ));
-}
 
 body {
   color-scheme: light dark;
@@ -205,12 +193,15 @@ app-forgot-password {
   --toggle-segment-checked-glow: var(--glow-cyan);
 }
 
-// ── Material Overrides ──
+@include ivap-mat.ivap-material-themes();
+@include ivap-mat.ivap-material-token-bridge();
+
+// ── Material Overrides (glass brand on M3 surfaces — prefer --mat-sys-* / --ivap-mat-* tokens) ──
 html body {
   .mat-mdc-card {
-    background-color: var(--glass-bg);
+    background-color: var(--ivap-mat-card-surface);
     border: 1px solid var(--glass-border);
-    color: var(--text-primary);
+    color: var(--mat-sys-on-surface);
     border-radius: 12px;
     box-shadow: var(--shadow-card), var(--glass-highlight);
   }
@@ -223,8 +214,8 @@ html body {
   }
 
   .mat-mdc-table {
-    background-color: var(--glass-bg-strong);
-    color: var(--text-primary);
+    background-color: var(--ivap-mat-table-surface);
+    color: var(--mat-sys-on-surface);
   }
 
   @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
@@ -235,8 +226,8 @@ html body {
   }
 
   .mat-mdc-header-cell {
-    color: var(--text-secondary);
-    border-bottom-color: var(--border-color);
+    color: var(--mat-sys-on-surface-variant);
+    border-bottom-color: var(--mat-sys-outline);
     font-weight: 600;
     text-transform: uppercase;
     font-size: 11px;
@@ -244,9 +235,14 @@ html body {
   }
 
   .mat-mdc-cell {
-    color: var(--text-primary);
-    border-bottom-color: var(--border-color);
+    color: var(--mat-sys-on-surface);
+    border-bottom-color: var(--mat-sys-outline);
   }
+}
+
+// ── M3-native pilot zone (Settings Security / Notifications, …) ──
+.ivap-m3-native {
+  @include ivap-mat.ivap-m3-native-zone();
 }
 
 // ── Standard app modal (MatDialog ``panelClass``) ──
@@ -254,8 +250,8 @@ html body {
   .mat-mdc-dialog-container .mat-mdc-dialog-surface {
     border-radius: 20px;
     border: 1px solid var(--dialog-surface-border);
-    background: var(--dialog-surface);
-    color: var(--text-primary);
+    background: var(--ivap-mat-dialog-surface);
+    color: var(--mat-sys-on-surface);
     box-shadow: var(--shadow-modal), var(--glass-highlight);
     overflow: hidden;
   }
@@ -268,72 +264,126 @@ html body {
   }
 
   .mat-mdc-dialog-title {
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--mat-sys-outline);
     padding-bottom: 12px;
     margin-bottom: 0;
-    color: var(--text-primary);
+    color: var(--mat-sys-on-surface);
   }
 
   .mat-mdc-dialog-content {
     padding-top: 16px;
     max-height: min(78vh, 860px);
-    color: var(--text-primary);
+    color: var(--mat-sys-on-surface);
   }
 
   .mat-mdc-dialog-actions {
-    border-top: 1px solid var(--border-color);
+    border-top: 1px solid var(--mat-sys-outline);
     padding: 14px 20px 18px;
     margin: 0;
     background: var(--dialog-actions-bg);
   }
 }
 
+// ── M3-native dialog (no frosted glass — use for migrated modals) ──
+.cdk-overlay-pane.app-m3-dialog-pane {
+  .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+    border-radius: 16px;
+    border: none;
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+    box-shadow:
+      0 4px 6px -1px rgba(0, 0, 0, 0.18),
+      0 10px 24px -4px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .mat-mdc-dialog-title {
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    padding-bottom: 12px;
+    margin-bottom: 0;
+    color: var(--mat-sys-on-surface);
+  }
+
+  .mat-mdc-dialog-content {
+    padding-top: 16px;
+    max-height: min(78vh, 860px);
+    color: var(--mat-sys-on-surface);
+  }
+
+  .mat-mdc-dialog-actions {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    padding: 14px 20px 18px;
+    margin: 0;
+    background: transparent;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .cdk-overlay-pane.app-m3-dialog-pane {
+    max-width: 100vw !important;
+    width: 100vw !important;
+
+    .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+      border-radius: 0 !important;
+      max-height: 100dvh !important;
+      height: 100dvh !important;
+    }
+
+    .mat-mdc-dialog-content {
+      max-height: calc(100dvh - 140px) !important;
+    }
+  }
+}
+
+@media (min-width: 600px) and (max-width: 959.98px) {
+  .cdk-overlay-pane.app-m3-dialog-pane {
+    max-width: min(92vw, 600px) !important;
+  }
+}
+
 .mat-mdc-row:hover {
-  background-color: var(--bg-card-hover) !important;
+  background-color: var(--bg-card-hover);
 }
 
 // Compact density: tighter rows + header for users who flip the toggle.
 [data-density='compact'] {
   .mat-mdc-header-row,
   .mat-mdc-row {
-    height: 38px !important;
+    height: 38px;
   }
   .mat-mdc-header-cell,
   .mat-mdc-cell {
-    padding-top: 4px !important;
-    padding-bottom: 4px !important;
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
-}
-
-.mdc-text-field--outlined .mdc-notched-outline__leading,
-.mdc-text-field--outlined .mdc-notched-outline__trailing,
-.mdc-text-field--outlined .mdc-notched-outline__notch {
-  border-color: var(--border-color) !important;
 }
 
 .mat-mdc-form-field {
   .mdc-text-field {
-    background-color: var(--bg-input) !important;
+    background-color: var(--mat-form-field-filled-container-color);
   }
+
   .mat-mdc-input-element {
-    color: var(--text-primary) !important;
+    color: var(--mat-form-field-outlined-input-text-color);
   }
 }
 
-.mat-toolbar {
-  background-color: var(--bg-sidebar) !important;
-  color: var(--text-primary) !important;
-  border-bottom: 1px solid var(--border-color) !important;
+.mat-mdc-toolbar {
+  background-color: var(--ivap-mat-toolbar-surface);
+  color: var(--mat-sys-on-surface);
+  border-bottom: 1px solid var(--mat-sys-outline);
 }
 
 .mat-mdc-tab-group {
   .mat-mdc-tab-header {
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--mat-sys-outline);
   }
 }
 
 .mat-mdc-chip {
-  font-size: 11px !important;
+  font-size: 11px;
 }
 
 // ── Mobile-First Responsive Overrides ──

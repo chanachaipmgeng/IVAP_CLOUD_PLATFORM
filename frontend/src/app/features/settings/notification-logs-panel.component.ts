@@ -32,7 +32,7 @@ import { EnterpriseFeaturesService, NotificationDelivery } from '../../core/serv
         }
         <table mat-table [dataSource]="logs()" class="w-full">
           <ng-container matColumnDef="channel">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            <th mat-header-cell *matHeaderCellDef>
               {{ 'NOTIFICATION_LOGS.COL_CHANNEL' | translate }}
             </th>
             <td mat-cell *matCellDef="let l" class="font-medium">
@@ -45,7 +45,7 @@ import { EnterpriseFeaturesService, NotificationDelivery } from '../../core/serv
             </td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            <th mat-header-cell *matHeaderCellDef>
               {{ 'NOTIFICATION_LOGS.COL_STATUS' | translate }}
             </th>
             <td mat-cell *matCellDef="let l">
@@ -53,7 +53,7 @@ import { EnterpriseFeaturesService, NotificationDelivery } from '../../core/serv
             </td>
           </ng-container>
           <ng-container matColumnDef="error">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+            <th mat-header-cell *matHeaderCellDef>
               {{ 'NOTIFICATION_LOGS.COL_DETAILS' | translate }}
             </th>
             <td mat-cell *matCellDef="let l" class="text-xs text-secondary truncate max-w-xs">
@@ -61,7 +61,7 @@ import { EnterpriseFeaturesService, NotificationDelivery } from '../../core/serv
             </td>
           </ng-container>
           <ng-container matColumnDef="timestamp">
-            <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase text-right">
+            <th mat-header-cell *matHeaderCellDef class="text-right">
               {{ 'NOTIFICATION_LOGS.COL_TIMESTAMP' | translate }}
             </th>
             <td mat-cell *matCellDef="let l" class="text-xs text-right whitespace-nowrap">

@@ -7,10 +7,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingsPageService } from './settings-page.service';
 import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-settings-ai',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -19,6 +23,7 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
     MatIconModule,
     TranslateModule,
     SettingsSectionHeaderComponent,
+    IvapFormFieldDirective,
   ],
   templateUrl: './settings-ai.component.html',
 })

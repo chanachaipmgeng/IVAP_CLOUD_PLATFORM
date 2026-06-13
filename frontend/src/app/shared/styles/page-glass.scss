@@ -188,18 +188,18 @@
 
   .mat-mdc-header-cell,
   thead th {
-    color: var(--text-secondary) !important;
+    color: var(--mat-sys-on-surface-variant);
     font-weight: 600;
   }
 
   .mat-mdc-row:hover,
   tbody tr:hover {
-    background: color-mix(in srgb, var(--accent-cyan) 7%, var(--glass-bg-strong)) !important;
+    background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--glass-bg-strong));
   }
 
   .mat-mdc-cell,
   tbody td {
-    border-bottom-color: color-mix(in srgb, var(--glass-border) 80%, var(--border-color)) !important;
+    border-bottom-color: color-mix(in srgb, var(--glass-border) 80%, var(--mat-sys-outline));
   }
 }
 

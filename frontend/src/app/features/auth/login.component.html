@@ -56,8 +56,9 @@
 
           <button
             mat-flat-button
+            color="primary"
             type="submit"
-            class="btn-cyber-primary auth-submit"
+            class="auth-submit"
             [disabled]="loading() || form.invalid"
             [attr.aria-busy]="loading() ? 'true' : null"
           >
@@ -88,7 +89,7 @@
                   <button
                     type="button"
                     mat-stroked-button
-                    class="btn-cyber-secondary !rounded-lg w-full"
+                    class="!rounded-lg w-full"
                     (click)="startSso(p.id)"
                   >
                     <span class="inline-flex items-center gap-2">

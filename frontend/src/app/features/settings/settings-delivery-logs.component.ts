@@ -5,6 +5,9 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
 @Component({
   selector: 'app-settings-delivery-logs',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [SettingsSectionHeaderComponent, NotificationLogsPanelComponent],
   template: `
     <app-settings-section-header titleKey="SETTINGS.DELIVERY_LOGS_TAB" />

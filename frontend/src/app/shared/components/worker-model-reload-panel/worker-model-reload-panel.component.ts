@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +19,9 @@ import {
 @Component({
   selector: 'app-worker-model-reload-panel',
   standalone: true,
+  host: {
+    '[attr.data-surface]': 'surface()',
+  },
   imports: [
     DatePipe,
     MatButtonModule,
@@ -29,8 +32,11 @@ import {
     TranslateModule,
   ],
   templateUrl: './worker-model-reload-panel.component.html',
+  styleUrl: './worker-model-reload-panel.component.scss',
 })
 export class WorkerModelReloadPanelComponent implements OnInit {
+  /** `m3` = stock Material (Settings worker tab); default `cyber` for Observability shell. */
+  surface = input<'cyber' | 'm3'>('cyber');
   private workerControl = inject(WorkerControlService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);

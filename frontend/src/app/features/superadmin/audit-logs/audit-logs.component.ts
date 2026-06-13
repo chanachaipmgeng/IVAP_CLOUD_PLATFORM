@@ -29,6 +29,9 @@ import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-fiel
 @Component({
   selector: 'app-audit-logs',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     ReactiveFormsModule,
     MatTableModule,
