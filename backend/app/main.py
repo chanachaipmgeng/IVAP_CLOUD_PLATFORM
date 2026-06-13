@@ -248,7 +248,7 @@ def create_app() -> FastAPI:
             svc = HealthService(db=db, redis=getattr(app.state, "redis", None))
             return await svc.comprehensive()
 
-    Instrumentator().instrument(app).expose(app, endpoint="/metrics")
+    Instrumentator().instrument(app).expose(app, endpoint="/metrics", tags=["Monitoring"])
 
     return app
 
