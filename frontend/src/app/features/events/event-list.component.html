@@ -36,7 +36,6 @@
       <button
         mat-stroked-button
         type="button"
-        class="btn-cyber-secondary"
         [disabled]="bulkLoading()"
         (click)="openDeleteByRangeDialog()"
         [matTooltip]="'EVENTS.DELETE_RANGE_BTN' | translate"
@@ -47,7 +46,6 @@
       <button
         mat-stroked-button
         [matMenuTriggerFor]="exportMenu"
-        class="btn-cyber-secondary"
         [attr.aria-label]="'EVENTS.EXPORT' | translate"
       >
         <mat-icon class="mr-1 !text-lg">download</mat-icon>
@@ -127,10 +125,10 @@
     >
       <span style="color: var(--text-primary);">{{ 'EVENTS.LIVE_NEW_BANNER' | translate: { count: pendingNewCount() } }}</span>
       <div class="flex flex-wrap items-center gap-3">
-        <mat-slide-toggle [checked]="livePrepend()" (change)="toggleLivePrepend($event.checked)">
+        <mat-slide-toggle color="primary" [checked]="livePrepend()" (change)="toggleLivePrepend($event.checked)">
           {{ 'EVENTS.LIVE_MODE' | translate }}
         </mat-slide-toggle>
-        <button mat-flat-button type="button" class="btn-cyber-primary !rounded-lg shrink-0" (click)="refreshNewFromServer()">
+        <button mat-flat-button color="primary" type="button" class="!rounded-lg shrink-0" (click)="refreshNewFromServer()">
           {{ 'EVENTS.REFRESH_NEW' | translate }}
         </button>
       </div>
@@ -157,7 +155,7 @@
         </mat-button-toggle>
       </mat-button-toggle-group>
 
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthLg">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthLg">
         <mat-label>{{ 'EVENTS.PIPELINE' | translate }}</mat-label>
         <mat-select
           [value]="filterPipelineId()"
@@ -170,7 +168,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthXs">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthXs">
         <mat-label>{{ 'EVENTS.COL_STATUS' | translate }}</mat-label>
         <mat-select
           [value]="filterStatus()"
@@ -183,7 +181,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchFlex">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchFlex">
         <mat-label>{{ 'EVENTS.SEARCH_LABEL' | translate }}</mat-label>
         <input
           matInput
@@ -224,7 +222,7 @@
     />
 
     <div class="flex flex-wrap items-center gap-2 ivap-filter-toolbar pt-1">
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSavedView">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSavedView">
         <mat-label>{{ 'ENTERPRISE.SAVED_VIEWS' | translate }}</mat-label>
         <mat-select
           [value]="selectedSavedViewId()"
@@ -236,7 +234,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <button mat-stroked-button type="button" class="btn-cyber-secondary !rounded-lg !min-h-10" (click)="saveCurrentView()">
+      <button mat-stroked-button type="button" class="!rounded-lg !min-h-10" (click)="saveCurrentView()">
         <mat-icon class="!text-lg">bookmark_add</mat-icon>
         {{ 'ENTERPRISE.SAVED_VIEW_SAVE' | translate }}
       </button>
@@ -311,7 +309,7 @@
         [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
         [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
       >
-        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="loadEvents(currentSkip)">
+        <button mat-stroked-button type="button" (click)="loadEvents(currentSkip)">
           <mat-icon class="!text-lg mr-1">refresh</mat-icon>
           {{ 'COMMON.RETRY' | translate }}
         </button>
@@ -448,7 +446,7 @@
               <button
                 mat-stroked-button
                 type="button"
-                class="btn-cyber-secondary !h-8 !text-xs flex-1"
+                class="!h-8 !text-xs flex-1"
                 (click)="viewDetail(row)"
               >
                 <mat-icon class="!text-base mr-1">open_in_new</mat-icon>

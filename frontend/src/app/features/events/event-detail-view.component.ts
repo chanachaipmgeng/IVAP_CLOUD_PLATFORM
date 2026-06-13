@@ -12,7 +12,7 @@ import { TokenService } from '../../core/services/token.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventFaceAssignDialogComponent } from './event-face-assign-dialog.component';
 import {
   SaveToDatasetDialogComponent,
@@ -25,6 +25,7 @@ import {
 @Component({
   selector: 'app-event-detail-view',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [DatePipe, DecimalPipe, JsonPipe, MatIconModule, MatButtonModule, MatProgressBarModule, TranslateModule, MediaPlayerComponent],
   template: `
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8 lg:items-start">
@@ -365,7 +366,7 @@ export class EventDetailViewComponent implements OnInit {
 
   openFaceAssignDialog(): void {
     this.dialog.open(EventFaceAssignDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: { event: this.event() },
     });
   }
@@ -379,7 +380,7 @@ export class EventDetailViewComponent implements OnInit {
       defaultLabel: this.event().event_type,
       sourceKind: 'snapshot',
     };
-    this.dialog.open(SaveToDatasetDialogComponent, { ...APP_DIALOG_DEFAULTS, data });
+    this.dialog.open(SaveToDatasetDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data });
   }
 
   /** Used by template to know whether to show the Save-to-dataset CTA. */

@@ -41,7 +41,6 @@
       <button
         (click)="toggleStreamMode()"
         mat-stroked-button
-        class="btn-cyber-secondary"
         type="button"
         [disabled]="!canUseWebRtcView() && streamMode() === 'websocket'"
       >
@@ -62,7 +61,6 @@
       }
       <button
         mat-stroked-button
-        class="btn-cyber-secondary"
         type="button"
         (click)="toggleFullscreen()"
       >
@@ -71,7 +69,6 @@
       </button>
       <button
         mat-stroked-button
-        class="btn-cyber-secondary"
         type="button"
         (click)="captureScreenshot()"
         [disabled]="!hasLiveSignal()"

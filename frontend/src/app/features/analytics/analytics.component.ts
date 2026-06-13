@@ -68,6 +68,7 @@ import {
 @Component({
   selector: 'app-analytics',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     CommonModule, ReactiveFormsModule, MatIconModule, MatButtonModule,
     MatSelectModule,

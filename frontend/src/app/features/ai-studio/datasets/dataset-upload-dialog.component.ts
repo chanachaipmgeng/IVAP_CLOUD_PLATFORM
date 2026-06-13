@@ -12,6 +12,7 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
 @Component({
   selector: 'app-dataset-upload-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslateModule, FileDropZoneDirective],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.IMG_TITLE' | translate: { name: data.name } }}</h2>
@@ -37,8 +38,7 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button [disabled]="uploading() || selectedFiles().length === 0" (click)="upload()"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <button mat-flat-button color="primary" [disabled]="uploading() || selectedFiles().length === 0" (click)="upload()">
         {{ uploading() ? ('AI_STUDIO.IMG_UPLOADING' | translate) : ('AI_STUDIO.IMG_UPLOAD' | translate: { count: selectedFiles().length }) }}
       </button>
     </mat-dialog-actions>

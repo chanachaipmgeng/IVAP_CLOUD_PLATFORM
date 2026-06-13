@@ -13,7 +13,7 @@ import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-fie
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
@@ -44,6 +44,7 @@ export type TrainingStatusFilter = 'all' | 'running' | 'queued' | 'completed' | 
 @Component({
   selector: 'app-training-list',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     RouterLink,
     TranslateModule,
@@ -262,7 +263,7 @@ export class TrainingListComponent implements OnInit, OnDestroy {
   async openCreateDialog(): Promise<void> {
     const { TrainingCreateDialogComponent } = await import('./training-create-dialog.component');
     this.dialog
-      .open(TrainingCreateDialogComponent, { ...APP_DIALOG_DEFAULTS })
+      .open(TrainingCreateDialogComponent, { ...APP_M3_DIALOG_DEFAULTS })
       .afterClosed()
       .subscribe((result) => {
         if (result) this.loadJobs();
@@ -285,7 +286,7 @@ export class TrainingListComponent implements OnInit, OnDestroy {
     };
 
     this.dialog
-      .open(TrainingDeleteDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(TrainingDeleteDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((result: TrainingDeleteDialogResult | undefined) => {
         if (!result) return;

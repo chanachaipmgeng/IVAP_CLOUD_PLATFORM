@@ -26,7 +26,7 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
 
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { AIModelService } from '../../../core/services/ai-model.service';
 import {
@@ -45,6 +45,7 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DatasetUploadDialogComponent } from './dataset-upload-dialog.component';
 import { DatasetZipUploadDialogComponent } from './dataset-zip-upload-dialog.component';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   TrainingCreateDialogComponent,
   TrainingCreateDialogData,
@@ -60,6 +61,7 @@ export type GalleryFilter = 'all' | 'labeled' | 'unlabeled';
 @Component({
   selector: 'app-dataset-detail',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
@@ -81,6 +83,7 @@ export type GalleryFilter = 'all' | 'labeled' | 'unlabeled';
     KpiGridComponent,
     SkeletonLoaderComponent,
     FileDropZoneDirective,
+    IvapFormFieldDirective,
   ],
   templateUrl: './dataset-detail.component.html',
   styleUrl: './dataset-detail.component.scss',
@@ -300,7 +303,7 @@ export class DatasetDetailComponent {
     const ds = this.dataset();
     if (!ds) return;
     this.dialog
-      .open(DatasetUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: ds })
+      .open(DatasetUploadDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: ds })
       .afterClosed()
       .subscribe((ok) => {
         if (ok) this.load();
@@ -311,7 +314,7 @@ export class DatasetDetailComponent {
     const ds = this.dataset();
     if (!ds) return;
     this.dialog
-      .open(DatasetZipUploadDialogComponent, { ...APP_DIALOG_DEFAULTS, data: ds })
+      .open(DatasetZipUploadDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: ds })
       .afterClosed()
       .subscribe((ok) => {
         if (ok) this.load();
@@ -322,7 +325,7 @@ export class DatasetDetailComponent {
     const data: TrainingCreateDialogData = { datasetId: this.id() };
     this.dialog
       .open(TrainingCreateDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data,
         minWidth: 'min(480px, 96vw)',
       })
@@ -344,7 +347,7 @@ export class DatasetDetailComponent {
       cancelKey: 'COMMON.CANCEL',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dialogData })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: dialogData })
       .afterClosed()
       .subscribe((ok) => {
         if (!ok) return;

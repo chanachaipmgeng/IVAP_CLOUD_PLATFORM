@@ -17,6 +17,7 @@
             <p class="text-xs mt-0.5 text-muted">{{ 'FEATURE_FLAGS.ROW_HINT' | translate }}</p>
           </div>
           <mat-slide-toggle
+            color="primary"
             [checked]="row.enabled"
             [disabled]="saving() === row.name"
             (change)="onToggle(row.name, $event.checked)"

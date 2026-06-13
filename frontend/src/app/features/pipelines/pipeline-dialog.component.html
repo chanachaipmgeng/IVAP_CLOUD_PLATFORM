@@ -138,7 +138,7 @@
                 <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
                   {{ 'PIPELINES.DIALOG.LABEL_CAMERA' | translate }}
                 </label>
-                <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                   <mat-select formControlName="camera_id" [placeholder]="'PIPELINES.DIALOG.PH_CAMERA' | translate">
                     @for (cam of cameras(); track cam.id) {
                       <mat-option [value]="cam.id">
@@ -156,7 +156,7 @@
                 <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
                   {{ 'PIPELINES.DIALOG.LABEL_PRIMARY_MODEL' | translate }}
                 </label>
-                <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                   <mat-select formControlName="model_id" [placeholder]="'PIPELINES.DIALOG.PH_MODEL' | translate">
                     @for (m of models(); track m.id) {
                       <mat-option [value]="m.id">
@@ -237,7 +237,7 @@
               <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
                 {{ 'PIPELINES.DIALOG.LABEL_TARGET_FPS' | translate }}
               </label>
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <input matInput type="number" formControlName="target_fps" min="1" max="60" step="1" />
                 <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
                   {{ 'PIPELINES.DIALOG.RANGE_FPS' | translate }}
@@ -248,7 +248,7 @@
               <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
                 {{ 'PIPELINES.DIALOG.LABEL_AI_FPS' | translate }}
               </label>
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <input matInput type="number" formControlName="ai_fps" min="1" max="30" step="1" />
                 <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
                   {{ 'PIPELINES.DIALOG.RANGE_FPS' | translate }}
@@ -261,6 +261,7 @@
           <span class="text-[10px]" style="color: var(--text-muted);">{{ 'PIPELINES.STEPPER.LINEAR_NOTE' | translate }}</span>
           <button
             mat-flat-button
+            color="primary"
             matStepperNext
             type="button"
             class="pd-btn-next"
@@ -369,7 +370,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                  <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>{{ 'PIPELINES.DIALOG.LABEL_ALGORITHM' | translate }}</mat-label>
                     <mat-select formControlName="algorithm_code">
                       @for (a of algorithms(); track a.code) {
@@ -383,7 +384,7 @@
                       <mat-error>{{ 'PIPELINES.DIALOG.ERR_REQUIRED_ALGORITHM' | translate }}</mat-error>
                     }
                   </mat-form-field>
-                  <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>{{ 'PIPELINES.DIALOG.LABEL_RUNTIME' | translate }}</mat-label>
                     <mat-select formControlName="model_type">
                       <mat-option value="yolov8">{{ 'PIPELINES.DIALOG.MODEL_TYPE_YOLOV8' | translate }}</mat-option>
@@ -397,7 +398,7 @@
                   </mat-form-field>
                 </div>
 
-                <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                   <mat-label>{{ 'PIPELINES.DIALOG.LABEL_WEIGHTS' | translate }}</mat-label>
                   <mat-select formControlName="model_path">
                     <mat-option value="">{{ 'PIPELINES.DIALOG.WEIGHTS_PRIMARY' | translate }}</mat-option>
@@ -413,11 +414,11 @@
                 </mat-form-field>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CONFIDENCE' | translate }}</mat-label>
                     <input matInput type="number" formControlName="confidence" min="0.01" max="1" step="0.05" />
                   </mat-form-field>
-                  <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>{{ 'PIPELINES.DIALOG.LABEL_EVT_TH_STEP' | translate }}</mat-label>
                     <input
                       matInput
@@ -430,7 +431,7 @@
                     />
                     <mat-hint>{{ 'PIPELINES.DIALOG.HINT_EVT_TH' | translate }}</mat-hint>
                   </mat-form-field>
-                  <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>{{ 'PIPELINES.DIALOG.LABEL_INTERVAL' | translate }}</mat-label>
                     <input
                       matInput
@@ -441,7 +442,7 @@
                       [placeholder]="'PIPELINES.DIALOG.PH_INTERVAL' | translate"
                     />
                   </mat-form-field>
-                  <mat-form-field appearance="outline" class="w-full dense-field">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                     <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CONDITION' | translate }}</mat-label>
                     <mat-select formControlName="condition">
                       <mat-option value="">{{ 'PIPELINES.DIALOG.COND_NONE' | translate }}</mat-option>
@@ -459,15 +460,15 @@
                       {{ 'PIPELINES.DIALOG.CROP_HELP' | translate }}
                     </p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <mat-form-field appearance="outline" class="w-full dense-field">
+                      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                         <mat-label>{{ 'PIPELINES.DIALOG.CROP_PADDING' | translate }}</mat-label>
                         <input matInput type="number" formControlName="crop_padding" min="0" max="0.5" step="0.02" />
                       </mat-form-field>
-                      <mat-form-field appearance="outline" class="w-full dense-field">
+                      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                         <mat-label>{{ 'PIPELINES.DIALOG.CROP_LABELS' | translate }}</mat-label>
                         <input matInput formControlName="crop_target_labels" placeholder="person" />
                       </mat-form-field>
-                      <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2">
+                      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2">
                         <mat-label>{{ 'PIPELINES.DIALOG.CROP_SOURCE_ALG' | translate }}</mat-label>
                         <input
                           matInput
@@ -475,7 +476,7 @@
                           [placeholder]="'PIPELINES.DIALOG.CROP_SOURCE_ALG_PH' | translate"
                         />
                       </mat-form-field>
-                      <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2">
+                      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2">
                         <mat-label>{{ 'PIPELINES.DIALOG.CROP_FALLBACK' | translate }}</mat-label>
                         <mat-select formControlName="crop_fallback">
                           <mat-option value="full_frame">{{ 'PIPELINES.DIALOG.CROP_FALLBACK_FULL' | translate }}</mat-option>
@@ -496,6 +497,7 @@
           </button>
           <button
             mat-flat-button
+            color="primary"
             matStepperNext
             type="button"
             class="pd-btn-next"
@@ -654,19 +656,19 @@
           }
           @if (advancedGroup.get('roi_enabled')?.value && advancedGroup.get('roi_kind')?.value === 'rect') {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'PIPELINES.DIALOG.ROI_X' | translate }}</mat-label>
                 <input matInput type="number" formControlName="roi_x" min="0" max="1" step="0.01" />
               </mat-form-field>
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'PIPELINES.DIALOG.ROI_Y' | translate }}</mat-label>
                 <input matInput type="number" formControlName="roi_y" min="0" max="1" step="0.01" />
               </mat-form-field>
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'PIPELINES.DIALOG.ROI_W' | translate }}</mat-label>
                 <input matInput type="number" formControlName="roi_w" min="0.01" max="1" step="0.01" />
               </mat-form-field>
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'PIPELINES.DIALOG.ROI_H' | translate }}</mat-label>
                 <input matInput type="number" formControlName="roi_h" min="0.01" max="1" step="0.01" />
               </mat-form-field>
@@ -735,7 +737,7 @@
                 <span>{{ 'PIPELINES.DIALOG.LABEL_CLIP_POST' | translate }}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                   <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_PRE' | translate }}</mat-label>
                   <input
                     matInput
@@ -748,7 +750,7 @@
                   <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">s</span>
                   <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_PRE' | translate }}</mat-hint>
                 </mat-form-field>
-                <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                   <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_POST' | translate }}</mat-label>
                   <input
                     matInput
@@ -761,7 +763,7 @@
                   <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">s</span>
                   <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_POST' | translate }}</mat-hint>
                 </mat-form-field>
-                <mat-form-field appearance="outline" class="w-full dense-field">
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                   <mat-label>{{ 'PIPELINES.DIALOG.LABEL_CLIP_FPS' | translate }}</mat-label>
                   <input matInput type="number" formControlName="clip_fps" min="1" max="30" step="1" />
                   <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_CLIP_FPS' | translate }}</mat-hint>
@@ -801,10 +803,12 @@
               {{ 'PIPELINES.DIALOG.NOTIFY_ENABLE' | translate }}
             </mat-slide-toggle>
             <mat-form-field
+              ivapField="form"
               [class.opacity-50]="!advancedGroup.get('notify_enabled')?.value"
               [class.pointer-events-none]="!advancedGroup.get('notify_enabled')?.value"
               appearance="outline"
-              class="w-full dense-field mb-3"
+              subscriptSizing="dynamic"
+              class="w-full mb-3"
             >
               <mat-label>{{ 'PIPELINES.DIALOG.NOTIFY_EVENT_TYPES' | translate }}</mat-label>
               <textarea
@@ -841,7 +845,7 @@
             </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
               <mat-label>{{ 'PIPELINES.DIALOG.LABEL_FACE_MODE' | translate }}</mat-label>
               <mat-select formControlName="face_alert_mode">
                 <mat-option value="all">{{ 'PIPELINES.DIALOG.FACE_ALL' | translate }}</mat-option>
@@ -849,7 +853,7 @@
                 <mat-option value="known_only">{{ 'PIPELINES.DIALOG.FACE_KNOWN' | translate }}</mat-option>
               </mat-select>
             </mat-form-field>
-            <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
               <mat-label>{{ 'PIPELINES.DIALOG.LABEL_EVENT_LABEL_MODE' | translate }}</mat-label>
               <mat-select formControlName="event_label_mode">
                 <mat-option value="any">{{ 'PIPELINES.DIALOG.EVENT_LABEL_ANY' | translate }}</mat-option>
@@ -859,7 +863,7 @@
               <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_EVENT_LABEL_MODE' | translate }}</mat-hint>
             </mat-form-field>
             @if (advancedGroup.get('event_label_mode')?.value === 'include' || advancedGroup.get('event_label_mode')?.value === 'exclude') {
-              <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
                 <mat-label>{{ 'PIPELINES.DIALOG.LABEL_EVENT_LABELS' | translate }}</mat-label>
                 <textarea
                   matInput
@@ -870,21 +874,21 @@
                 <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.HINT_EVENT_LABELS' | translate }}</mat-hint>
               </mat-form-field>
             }
-            <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
               <mat-label>{{ 'PIPELINES.DIALOG.LABEL_GLOBAL_EVT' | translate }}</mat-label>
               <input matInput type="number" formControlName="event_threshold" min="0" max="1" step="0.05" />
               <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
                 {{ 'PIPELINES.DIALOG.HINT_GLOBAL_05' | translate }}
               </span>
             </mat-form-field>
-            <mat-form-field appearance="outline" class="w-full dense-field">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
               <mat-label>{{ 'PIPELINES.DIALOG.LABEL_FACE_MATCH' | translate }}</mat-label>
               <input matInput type="number" formControlName="face_threshold" min="0" max="1" step="0.05" />
               <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
                 {{ 'PIPELINES.DIALOG.HINT_SIM' | translate }}
               </span>
             </mat-form-field>
-            <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
               <mat-label>{{ 'PIPELINES.DIALOG.LABEL_COOLDOWN' | translate }}</mat-label>
               <input matInput type="number" formControlName="event_cooldown_seconds" min="1" max="86400" step="1" />
               <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
@@ -916,7 +920,7 @@
           </div>
           @if (advancedGroup.get('schedule_enabled')?.value) {
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <mat-form-field appearance="outline" class="w-full dense-field lg:col-span-2">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
                 <mat-label>{{ 'PIPELINES.DIALOG.LABEL_SCHEDULE_DAYS' | translate }}</mat-label>
                 <mat-select formControlName="schedule_days" multiple>
                   <mat-option value="Mon">{{ 'PIPELINES.DIALOG.DAY_MON' | translate }}</mat-option>
@@ -928,11 +932,11 @@
                   <mat-option value="Sun">{{ 'PIPELINES.DIALOG.DAY_SUN' | translate }}</mat-option>
                 </mat-select>
               </mat-form-field>
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'PIPELINES.DIALOG.LABEL_TIME_START' | translate }}</mat-label>
                 <input matInput type="time" formControlName="schedule_time_start" />
               </mat-form-field>
-              <mat-form-field appearance="outline" class="w-full dense-field">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'PIPELINES.DIALOG.LABEL_TIME_END' | translate }}</mat-label>
                 <input matInput type="time" formControlName="schedule_time_end" />
               </mat-form-field>
@@ -959,14 +963,14 @@
                   class="bg-surface-muted"
                   style="border-color: rgba(148, 163, 184, 0.2);"
                 >
-                  <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2 lg:col-span-2">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2 lg:col-span-2">
                     <mat-label>{{ 'PIPELINES.DIALOG.ANN_MAP' | translate }}</mat-label>
                     <mat-select formControlName="map">
                       <mat-option value="by_label">{{ 'PIPELINES.DIALOG.ANN_BY_LABEL' | translate }}</mat-option>
                       <mat-option value="by_code">{{ 'PIPELINES.DIALOG.ANN_BY_ALGORITHM' | translate }}</mat-option>
                     </mat-select>
                   </mat-form-field>
-                  <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2 lg:col-span-3">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2 lg:col-span-3">
                     <mat-label>{{ 'PIPELINES.DIALOG.ANN_KEY' | translate }}</mat-label>
                     <input matInput formControlName="key" />
                   </mat-form-field>
@@ -991,7 +995,7 @@
                       </span>
                     </div>
                   </div>
-                  <mat-form-field appearance="outline" class="w-full dense-field sm:col-span-2 lg:col-span-3">
+                  <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2 lg:col-span-3">
                     <mat-label>{{ 'PIPELINES.DIALOG.ANN_LABEL' | translate }}</mat-label>
                     <input matInput formControlName="displayLabel" />
                     <mat-hint class="!text-[10px]">{{ 'PIPELINES.DIALOG.ANN_LABEL_HINT' | translate }}</mat-hint>
@@ -1058,6 +1062,7 @@
   </button>
   <button
     mat-flat-button
+    color="primary"
     type="button"
     (click)="save()"
     [disabled]="form.invalid || saving()"

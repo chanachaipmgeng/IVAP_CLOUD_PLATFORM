@@ -7,7 +7,7 @@
     <div class="flex flex-wrap items-center gap-2 shrink-0 ivap-page-toolbar">
       <button
         mat-stroked-button
-        class="btn-cyber-secondary"
+        class="!h-9 !min-h-9 !text-xs shrink-0"
         (click)="pingAll()"
         [disabled]="pingLoading()"
         [matTooltip]="'CAMERAS.PING_ALL_TOOLTIP' | translate"
@@ -34,7 +34,7 @@
           (visibleColumnsChange)="visibleColumns.set($event)"
         />
       }
-      <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openDialog()">
+      <button mat-flat-button color="primary" type="button" (click)="openDialog()">
         <mat-icon class="!text-lg" aria-hidden="true">videocam</mat-icon>
         {{ 'CAMERAS.ADD' | translate }}
       </button>
@@ -42,7 +42,7 @@
   </div>
 
   <div class="flex flex-col md:flex-row flex-wrap gap-3 ivap-filter-toolbar">
-    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearch">
+    <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearch">
       <mat-label>{{ 'CAMERAS.FILTER_SEARCH' | translate }}</mat-label>
       <input
         matInput
@@ -107,7 +107,7 @@
         [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
         [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
       >
-        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="loadCameras()">
+        <button mat-stroked-button type="button" (click)="loadCameras()">
           <mat-icon class="!text-lg mr-1">refresh</mat-icon>
           {{ 'COMMON.RETRY' | translate }}
         </button>
@@ -120,7 +120,7 @@
         [title]="'CAMERAS.EMPTY_TITLE' | translate"
         [subtitle]="'CAMERAS.EMPTY_SUBTITLE' | translate"
       >
-        <button mat-flat-button type="button" class="btn-cyber-primary" (click)="openDialog()">
+        <button mat-flat-button color="primary" type="button" (click)="openDialog()">
           <mat-icon class="!text-lg mr-1">videocam</mat-icon>
           {{ 'CAMERAS.ADD' | translate }}
         </button>
@@ -196,7 +196,7 @@
             <button
               type="button"
               mat-stroked-button
-              class="btn-cyber-secondary !h-8 !text-xs !mb-2 w-full"
+              class="!h-8 !text-xs !mb-2 w-full"
               (click)="openPipelinesForCamera(cam, $event)"
             >
               <mat-icon class="!text-base mr-1">account_tree</mat-icon>
@@ -206,7 +206,7 @@
             <button
               type="button"
               mat-stroked-button
-              class="btn-cyber-secondary !h-8 !text-xs !mb-2 w-full"
+              class="!h-8 !text-xs !mb-2 w-full"
               (click)="openPipelinesForCamera(cam, $event)"
             >
               <mat-icon class="!text-base mr-1">add</mat-icon>
@@ -235,11 +235,11 @@
           </div>
 
           <div class="flex items-center gap-2 mt-3 pt-3 border-t border-border">
-            <button mat-stroked-button type="button" class="btn-cyber-secondary !h-9 flex-1" (click)="openPreviewDialog(cam, $event)">
+            <button mat-stroked-button type="button" class="!h-9 flex-1" (click)="openPreviewDialog(cam, $event)">
               <mat-icon class="!text-lg mr-1">play_circle</mat-icon>
               {{ 'CAMERAS.LIVE_PREVIEW' | translate }}
             </button>
-            <button mat-stroked-button type="button" class="btn-cyber-primary !h-9 flex-1" (click)="openDialog(cam)">
+            <button mat-flat-button color="primary" type="button" class="!h-9 flex-1" (click)="openDialog(cam)">
               <mat-icon class="!text-lg mr-1">edit</mat-icon>
               {{ 'COMMON.EDIT' | translate }}
             </button>

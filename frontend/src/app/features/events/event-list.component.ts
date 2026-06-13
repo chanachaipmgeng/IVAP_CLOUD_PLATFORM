@@ -30,7 +30,7 @@ import {
   eventListSecondaryHint,
 } from '../../core/utils/event-display';
 import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 // EventDetailDialogComponent is dynamically imported in viewDetail() so the
 // event-detail bundle isn't part of the events-page chunk.
 import {
@@ -87,6 +87,9 @@ function pipelineSelectLabel(p: PipelineResponse): string {
 @Component({
   selector: 'app-event-list',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     ScrollingModule,
     MatButtonModule,
@@ -342,7 +345,7 @@ export class EventListComponent implements OnInit {
     );
     this.dialog
       .open(SavedViewNameDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: { titleKey: 'ENTERPRISE.SAVED_VIEW_SAVE_TITLE' },
       })
       .afterClosed()
@@ -389,7 +392,7 @@ export class EventListComponent implements OnInit {
     if (!id) return;
     this.dialog
       .open(ConfirmDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: {
           title: this.translate.instant('ENTERPRISE.SAVED_VIEW_DELETE_TITLE'),
           message: this.translate.instant('ENTERPRISE.SAVED_VIEW_DELETE_CONFIRM'),
@@ -814,7 +817,7 @@ export class EventListComponent implements OnInit {
       icon: 'delete_forever',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((ok) => {
@@ -853,7 +856,7 @@ export class EventListComponent implements OnInit {
       initialEndDate: this.dateEnd(),
     };
     this.dialog
-      .open(EventDeleteRangeDialogComponent, { ...APP_DIALOG_DEFAULTS, data: dialogData })
+      .open(EventDeleteRangeDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: dialogData })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result: { start_date: string; end_date: string; delete_media: boolean } | undefined) => {
@@ -867,7 +870,7 @@ export class EventListComponent implements OnInit {
           icon: 'warning',
         };
         this.dialog
-          .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+          .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
           .afterClosed()
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe((ok) => {
@@ -976,7 +979,7 @@ export class EventListComponent implements OnInit {
   async viewDetail(event: EventResponse): Promise<void> {
     const { EventDetailDialogComponent } = await import('./event-detail-dialog.component');
     this.dialog.open(EventDetailDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: event,
     });
   }

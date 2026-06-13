@@ -7,24 +7,26 @@ import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-dataset-create-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, TranslateModule],
+  host: { class: 'ivap-m3-native block' },
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, TranslateModule, IvapFormFieldDirective],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.CREATE_TITLE' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.CREATE_NAME' | translate }}</mat-label>
           <input matInput formControlName="name" [placeholder]="'AI_STUDIO.CREATE_PLACEHOLDER_NAME' | translate" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.CREATE_CATEGORY' | translate }}</mat-label>
           <input matInput formControlName="category" [placeholder]="'AI_STUDIO.CREATE_PLACEHOLDER_CATEGORY' | translate" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.CREATE_DESCRIPTION' | translate }}</mat-label>
           <textarea matInput formControlName="description" rows="3"></textarea>
         </mat-form-field>
@@ -32,8 +34,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button [disabled]="saving() || form.invalid" (click)="save()"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <button mat-flat-button color="primary" [disabled]="saving() || form.invalid" (click)="save()">
         {{ saving() ? ('AI_STUDIO.CREATE_CREATING' | translate) : ('AI_STUDIO.CREATE_BTN' | translate) }}
       </button>
     </mat-dialog-actions>

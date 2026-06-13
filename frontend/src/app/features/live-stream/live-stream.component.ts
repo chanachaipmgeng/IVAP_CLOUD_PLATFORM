@@ -37,6 +37,9 @@ import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webc
 @Component({
   selector: 'app-live-stream',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     UpperCasePipe,
     DatePipe,

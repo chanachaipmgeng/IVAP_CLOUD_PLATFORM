@@ -26,7 +26,7 @@ import { TokenService } from '../../core/services/token.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { WallSlotPlayerComponent } from './wall-slot-player.component';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
@@ -64,6 +64,9 @@ export interface VideoWallEventItem {
 @Component({
   selector: 'app-video-wall',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     DatePipe,
     SlicePipe,
@@ -274,7 +277,7 @@ export class VideoWallComponent implements OnInit {
       at: e.at,
     });
     this.dialog.open(EventDetailDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data,
     });
   }

@@ -16,7 +16,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import {
   CameraResponse,
   EventResponse,
@@ -58,6 +58,9 @@ export interface LiveHubEventRow {
 @Component({
   selector: 'app-live-hub',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     RouterLink,
     MatIconModule,
@@ -286,7 +289,7 @@ export class LiveHubComponent implements OnInit {
       return;
     }
     this.dialog.open(CameraPreviewDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: cam,
     });
   }

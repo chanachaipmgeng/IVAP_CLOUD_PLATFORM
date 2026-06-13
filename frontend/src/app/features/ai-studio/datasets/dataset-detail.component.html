@@ -62,17 +62,18 @@
 
     @if (!loading() && dataset()) {
       <div class="flex flex-wrap gap-2 shrink-0">
-        <button mat-stroked-button class="btn-cyber-secondary !text-xs" (click)="openUploadDialog()">
+        <button mat-stroked-button class="!text-xs" (click)="openUploadDialog()">
           <mat-icon>add_photo_alternate</mat-icon>
           {{ 'AI_STUDIO.TOOLTIP_IMAGES' | translate }}
         </button>
-        <button mat-stroked-button class="btn-cyber-secondary !text-xs" (click)="openZipDialog()">
+        <button mat-stroked-button class="!text-xs" (click)="openZipDialog()">
           <mat-icon>folder_zip</mat-icon>
           {{ 'AI_STUDIO.TOOLTIP_ZIP' | translate }}
         </button>
         <button
           mat-flat-button
-          class="btn-cyber-primary !text-xs"
+          color="primary"
+          class="!text-xs"
           (click)="openTrainingDialog()"
           [disabled]="!canTrain()"
           [matTooltip]="!canTrain() ? ('AI_STUDIO.DATASET_TRAIN_DISABLED' | translate) : ''"
@@ -225,7 +226,7 @@
           <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
             {{ 'AI_STUDIO.DATASET_DETAIL_RECENT_JOBS' | translate }}
           </h2>
-          <a mat-stroked-button routerLink="/app/ai-studio/training" class="btn-cyber-secondary !min-h-8 !text-xs">
+          <a mat-stroked-button routerLink="/app/ai-studio/training" class="!min-h-8 !text-xs">
             {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
           </a>
         </div>
@@ -261,7 +262,7 @@
           <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.AUTOLABEL_HINT' | translate }}</p>
         </div>
         <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-end">
-          <mat-form-field appearance="outline" class="flex-1 dense-field !mb-0">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="flex-1 !mb-0">
             <mat-label>{{ 'AI_STUDIO.AUTOLABEL_MODEL' | translate }}</mat-label>
             <mat-select [ngModel]="selectedModelId()" (ngModelChange)="selectedModelId.set($event)">
               @for (m of aiModels(); track m.id) {
@@ -269,7 +270,7 @@
               }
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="dense-field !w-28 !mb-0">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="!w-28 !mb-0">
             <mat-label>conf</mat-label>
             <input
               matInput
@@ -283,7 +284,8 @@
           </mat-form-field>
           <button
             mat-flat-button
-            class="btn-cyber-primary !h-12 shrink-0"
+            color="primary"
+            class="!h-12 shrink-0"
             [disabled]="!selectedModelId() || autoLabelBusy() || s.unlabeled_images === 0"
             (click)="queueAutoLabel()"
           >
@@ -323,7 +325,7 @@
           </span>
         </h2>
         <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
-          <mat-form-field appearance="outline" class="dense-field !min-w-[180px] !mb-0">
+          <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" appearance="outline" class="!min-w-[180px] !mb-0">
             <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
             <input
               matInput
@@ -356,11 +358,11 @@
           <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.EMPTY_SUBTITLE' | translate }}</p>
           <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.DATASET_PAGE_DROP_HINT' | translate }}</p>
           <div class="flex flex-wrap gap-2 justify-center mt-4">
-            <button mat-stroked-button class="btn-cyber-secondary" (click)="openUploadDialog()">
+            <button mat-stroked-button (click)="openUploadDialog()">
               <mat-icon>add_photo_alternate</mat-icon>
               {{ 'AI_STUDIO.TOOLTIP_IMAGES' | translate }}
             </button>
-            <button mat-stroked-button class="btn-cyber-secondary" (click)="openZipDialog()">
+            <button mat-stroked-button (click)="openZipDialog()">
               <mat-icon>folder_zip</mat-icon>
               {{ 'AI_STUDIO.TOOLTIP_ZIP' | translate }}
             </button>

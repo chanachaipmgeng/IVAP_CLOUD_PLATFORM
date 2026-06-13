@@ -15,6 +15,7 @@ import {
 @Component({
   selector: 'app-camera-health',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     DecimalPipe,
     SlicePipe,
@@ -63,7 +64,7 @@ import {
         <div class="rounded-xl overflow-hidden ivap-panel">
           <table mat-table [dataSource]="cameras()" class="w-full">
             <ng-container matColumnDef="camera">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+              <th mat-header-cell *matHeaderCellDef>
                 {{ 'CAMERA_HEALTH.COL_CAMERA' | translate }}
               </th>
               <td mat-cell *matCellDef="let c" class="font-medium">
@@ -71,7 +72,7 @@ import {
               </td>
             </ng-container>
             <ng-container matColumnDef="fps">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+              <th mat-header-cell *matHeaderCellDef>
                 {{ 'CAMERA_HEALTH.COL_FPS' | translate }}
               </th>
               <td mat-cell *matCellDef="let c" class="text-xs" [class.text-red-400]="(c.avg_fps ?? 0) < 10">
@@ -79,19 +80,19 @@ import {
               </td>
             </ng-container>
             <ng-container matColumnDef="blur_score">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+              <th mat-header-cell *matHeaderCellDef>
                 {{ 'CAMERA_HEALTH.COL_BLUR' | translate }}
               </th>
               <td mat-cell *matCellDef="let c" class="text-xs">{{ c.blur_score ?? 0 | number: '1.1-1' }}</td>
             </ng-container>
             <ng-container matColumnDef="brightness">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+              <th mat-header-cell *matHeaderCellDef>
                 {{ 'CAMERA_HEALTH.COL_BRIGHTNESS' | translate }}
               </th>
               <td mat-cell *matCellDef="let c" class="text-xs">{{ c.brightness ?? 0 | number: '1.1-1' }}</td>
             </ng-container>
             <ng-container matColumnDef="events">
-              <th mat-header-cell *matHeaderCellDef class="!text-xs uppercase">
+              <th mat-header-cell *matHeaderCellDef>
                 {{ 'CAMERA_HEALTH.COL_EVENTS' | translate }}
               </th>
               <td mat-cell *matCellDef="let c" class="text-xs font-mono">{{ c.event_count ?? 0 }}</td>

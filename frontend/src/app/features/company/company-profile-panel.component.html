@@ -49,34 +49,34 @@
     </div>
 
     <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
-      <mat-form-field ivapField="form" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
         <mat-label>{{ 'SETTINGS.COMPANY_NAME' | translate }}</mat-label>
         <input matInput formControlName="name" />
       </mat-form-field>
 
-      <mat-form-field ivapField="form" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
         <mat-label>{{ 'SETTINGS.COMPANY_LEGAL_NAME' | translate }}</mat-label>
         <input matInput formControlName="legal_name" />
       </mat-form-field>
 
-      <mat-form-field ivapField="form" appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
         <mat-label>{{ 'SETTINGS.COMPANY_DESCRIPTION' | translate }}</mat-label>
         <textarea matInput formControlName="description" rows="3"></textarea>
       </mat-form-field>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <mat-form-field ivapField="form" appearance="outline" class="w-full">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
           <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_EMAIL' | translate }}</mat-label>
           <input matInput type="email" formControlName="contact_email" />
         </mat-form-field>
-        <mat-form-field ivapField="form" appearance="outline" class="w-full">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
           <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_PHONE' | translate }}</mat-label>
           <input matInput formControlName="contact_phone" />
         </mat-form-field>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <mat-form-field ivapField="form" appearance="outline" class="w-full">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
           <mat-label>{{ 'SETTINGS.COMPANY_LOCALE' | translate }}</mat-label>
           <mat-select formControlName="locale">
             @for (opt of localeOptions; track opt.value) {
@@ -84,7 +84,7 @@
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field ivapField="form" appearance="outline" class="w-full">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
           <mat-label>{{ 'SETTINGS.COMPANY_TIMEZONE' | translate }}</mat-label>
           <mat-select formControlName="default_timezone">
             @for (tz of timezoneOptions; track tz) {
@@ -101,7 +101,7 @@
       }
 
       @if (canEdit()) {
-        <button mat-flat-button type="submit" class="btn-cyber-primary self-start" [disabled]="form.invalid || saving()">
+        <button mat-flat-button color="primary" type="submit" class="self-start" [disabled]="form.invalid || saving()">
           @if (saving()) {
             <mat-spinner diameter="20" class="inline-block mr-2" />
           } @else {

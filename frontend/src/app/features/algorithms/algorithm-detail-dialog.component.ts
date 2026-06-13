@@ -12,6 +12,7 @@ import { JsonSchemaFormComponent } from '../../shared/components/json-schema-for
 @Component({
   selector: 'app-algorithm-detail-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     MatDialogModule,
     MatButtonModule,

@@ -10,6 +10,9 @@ import { SuperadminPlatformService } from '../../../core/services/superadmin-pla
 @Component({
   selector: 'app-feature-flags',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     MatSlideToggleModule,
     MatIconModule,

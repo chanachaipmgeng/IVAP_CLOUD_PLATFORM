@@ -26,6 +26,7 @@ export interface EventDeleteRangeDialogData {
 @Component({
   selector: 'app-event-delete-range-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     MatDialogModule,
     MatButtonModule,

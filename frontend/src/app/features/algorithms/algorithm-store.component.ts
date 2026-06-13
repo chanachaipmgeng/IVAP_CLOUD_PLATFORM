@@ -6,7 +6,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -41,6 +41,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-algorithm-store',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     MatCardModule,
     MatButtonModule,
@@ -158,7 +159,7 @@ export class AlgorithmStoreComponent implements OnInit {
   }
 
   openDetail(algo: AlgorithmDefinition): void {
-    this.dialog.open(AlgorithmDetailDialogComponent, { ...APP_DIALOG_DEFAULTS, data: algo });
+    this.dialog.open(AlgorithmDetailDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: algo });
   }
 
   applyToPipeline(algo: AlgorithmDefinition): void {

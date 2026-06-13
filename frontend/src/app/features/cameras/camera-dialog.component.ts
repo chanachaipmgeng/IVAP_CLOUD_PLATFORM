@@ -22,12 +22,14 @@ import { CameraResponse, LocationResponse } from '../../core/models';
 import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.directive';
+import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-camera-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -41,16 +43,17 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
     TranslateModule,
     CameraStreamPreviewComponent,
     FileDropZoneDirective,
+    IvapFormFieldDirective,
   ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'CAMERAS.TITLE' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Camera Name</label>
-        <mat-form-field appearance="outline"><input matInput formControlName="name" placeholder="Front Gate Cam"></mat-form-field>
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline"><input matInput formControlName="name" placeholder="Front Gate Cam"></mat-form-field>
 
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Protocol</label>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-select formControlName="protocol">
             <mat-option value="rtsp">RTSP</mat-option>
             <mat-option value="rtmp">RTMP</mat-option>
@@ -79,7 +82,7 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
             <span class="font-normal normal-case" style="color: var(--text-muted);"> — {{ 'CAMERAS.STREAM_URL_OPTIONAL_BROWSER' | translate }}</span>
           }
         </label>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <input matInput formControlName="stream_url"
                  [placeholder]="streamUrlPlaceholder()">
           @if (form.get('protocol')?.value === 'browser') {
@@ -97,7 +100,7 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
         }
 
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Location</label>
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-select formControlName="location_id" placeholder="Select location">
             <mat-option [value]="null">-- None --</mat-option>
             @for (loc of locations(); track loc.id) {
@@ -108,25 +111,25 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
 
         <div class="grid grid-cols-2 gap-3">
           <label class="col-span-2 block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">E-Map position (%)</label>
-          <mat-form-field appearance="outline">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
             <mat-label>X %</mat-label>
             <input matInput type="number" formControlName="map_pos_x" min="0" max="100" step="0.5">
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
             <mat-label>Y %</mat-label>
             <input matInput type="number" formControlName="map_pos_y" min="0" max="100" step="0.5">
           </mat-form-field>
         </div>
 
         <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Description</label>
-        <mat-form-field appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'CAMERAS.EXTERNAL_ID' | translate }}</mat-label>
           <input matInput formControlName="external_id" [placeholder]="'CAMERAS.EXTERNAL_ID_HINT' | translate" />
         </mat-form-field>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'CAMERAS.TAGS' | translate }}</mat-label>
           <input matInput formControlName="tags_text" [placeholder]="'CAMERAS.TAGS_HINT' | translate" />
         </mat-form-field>
@@ -143,11 +146,11 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
               </p>
             }
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <mat-form-field appearance="outline">
+              <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
                 <mat-label>{{ 'CAMERAS.STREAM_CRED_USERNAME' | translate }}</mat-label>
                 <input matInput formControlName="cred_username" autocomplete="off" />
               </mat-form-field>
-              <mat-form-field appearance="outline">
+              <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
                 <mat-label>{{ 'CAMERAS.STREAM_CRED_PASSWORD' | translate }}</mat-label>
                 <input matInput type="password" formControlName="cred_password" autocomplete="new-password" />
               </mat-form-field>
@@ -632,7 +635,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     if (!this.data?.id) return;
     this.dialog
       .open(ConfirmDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: {
           title: this.translate.instant('CAMERAS.STREAM_CRED_REMOVE'),
           message: this.translate.instant('CAMERAS.STREAM_CRED_REMOVE_CONFIRM'),

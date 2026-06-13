@@ -81,6 +81,7 @@ function dayKeyFromChunk(chunk: RecordingChunk): string {
 @Component({
   selector: 'app-playback',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     CommonModule,
     ReactiveFormsModule,

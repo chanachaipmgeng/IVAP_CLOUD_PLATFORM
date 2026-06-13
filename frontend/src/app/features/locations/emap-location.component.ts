@@ -17,7 +17,7 @@ import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { forkJoin } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraPreviewDialogComponent } from '../cameras/camera-preview-dialog.component';
 import {
   CameraResponse,
@@ -36,6 +36,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-emap-location',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [MatButtonModule, MatIconModule, RouterLink, DragDropModule, TranslateModule],
   template: `
     <div class="space-y-4 h-full flex flex-col min-h-0">
@@ -49,7 +50,7 @@ import { environment } from '../../../environments/environment';
             </p>
           }
         </div>
-        <a mat-stroked-button routerLink="/app/locations" class="btn-cyber-secondary !rounded-lg">
+        <a mat-stroked-button routerLink="/app/locations" class="!rounded-lg">
           <mat-icon class="!text-lg">arrow_back</mat-icon>
           {{ 'EMAP.BACK_LOCATIONS' | translate }}
         </a>
@@ -339,7 +340,7 @@ export class EmapLocationComponent implements OnInit {
 
   openCameraPreview(cam: CameraResponse): void {
     this.dialog.open(CameraPreviewDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: cam,
     });
   }

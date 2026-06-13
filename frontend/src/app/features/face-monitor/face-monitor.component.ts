@@ -55,6 +55,9 @@ interface FaceEvent {
 @Component({
   selector: 'app-face-monitor',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     MatIconModule,
     MatSelectModule,

@@ -75,8 +75,10 @@
 
     </div>
     <button
-      mat-button
-      class="btn-cyber-primary shrink-0"
+      mat-flat-button
+      color="primary"
+      type="button"
+      class="shrink-0"
       (click)="openDialog()"
     >
       <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
@@ -113,7 +115,7 @@
       <a
         mat-stroked-button
         type="button"
-        class="btn-cyber-secondary !h-8 !text-xs"
+        class="!h-8 !text-xs"
         routerLink="/app/cameras"
         [matTooltip]="'PIPELINES.GO_TO_CAMERAS' | translate"
       >
@@ -123,7 +125,7 @@
       <button
         mat-stroked-button
         type="button"
-        class="btn-cyber-secondary !h-8 !text-xs"
+        class="!h-8 !text-xs"
         (click)="addPipelineForCamera()"
       >
         <mat-icon class="!text-base mr-1">add</mat-icon>
@@ -226,8 +228,8 @@
 
   <!-- Search + Status filter bar -->
   @if (pipelines().length > 0 || searchQuery() || statusFilter() !== 'all' || cameraFilterId()) {
-    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-      <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSearchSmMax">
+    <div class="ivap-filter-toolbar flex flex-col sm:flex-row sm:items-center gap-3">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchSmMax">
         <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
         <input matInput
                [placeholder]="'COMMON.SEARCH' | translate"
@@ -244,7 +246,7 @@
         <button
           mat-stroked-button
           type="button"
-          class="btn-cyber-secondary !h-9 !min-h-9 !text-xs shrink-0"
+          class="!h-9 !min-h-9 !text-xs shrink-0"
           [disabled]="exportLoading() || totalPipelines() === 0"
           [matTooltip]="'PIPELINES.EXPORT_HINT' | translate"
           [matMenuTriggerFor]="exportMenu"
@@ -274,7 +276,7 @@
             (visibleColumnsChange)="visibleColumns.set($event)"
           />
         } @else {
-          <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSort" [ivapFieldInline]="true">
+          <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSort" [ivapFieldInline]="true">
             <mat-label>{{ 'PIPELINES.SORT_BY' | translate }}</mat-label>
             <mat-select [value]="gridSortField()" (selectionChange)="onGridSortFieldChange($event.value)">
               @for (opt of sortOptions; track opt.id) {
@@ -327,7 +329,7 @@
         [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
         [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
       >
-        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="loadPipelines()">
+        <button mat-stroked-button type="button" (click)="loadPipelines()">
           <mat-icon class="!text-lg mr-1">refresh</mat-icon>
           {{ 'COMMON.RETRY' | translate }}
         </button>
@@ -340,7 +342,7 @@
         [title]="'PIPELINES.NO_MATCH_TITLE' | translate"
         [subtitle]="'PIPELINES.NO_MATCH_DESC' | translate"
       >
-        <button mat-stroked-button type="button" class="btn-cyber-secondary" (click)="clearSearchAndStatus()">
+        <button mat-stroked-button type="button" (click)="clearSearchAndStatus()">
           {{ 'PIPELINES.CLEAR_FILTERS' | translate }}
         </button>
       </app-empty-state>
@@ -350,7 +352,7 @@
       <span class="icon-tile icon-tile--4xl block mx-auto mb-3 text-muted"><mat-icon>account_tree</mat-icon></span>
       <h2 class="text-lg font-semibold m-0 mb-2 text-primary">{{ 'PIPELINES.EMPTY_FOR_CAMERA_TITLE' | translate }}</h2>
       <p class="text-sm m-0 mb-6 max-w-md text-muted">{{ 'PIPELINES.EMPTY_FOR_CAMERA_DESC' | translate }}</p>
-      <button mat-button class="btn-cyber-primary" (click)="addPipelineForCamera()">
+      <button mat-flat-button color="primary" type="button" (click)="addPipelineForCamera()">
         <mat-icon class="!text-lg mr-1">add_circle</mat-icon>
         {{ 'PIPELINES.ADD_FOR_CAMERA' | translate }}
       </button>
@@ -371,8 +373,9 @@
         {{ 'PIPELINES.EMPTY_LIST_DESC' | translate }}
       </p>
       <button
-        mat-button
-        class="btn-cyber-primary"
+        mat-flat-button
+        color="primary"
+        type="button"
         (click)="openDialog()"
       >
         <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
@@ -456,17 +459,17 @@
 
             <div class="flex items-center gap-2 mt-auto pt-3 border-t border-border">
               @if (row.status !== 'running') {
-                <button mat-stroked-button type="button" class="btn-cyber-primary !h-9 flex-1" (click)="startPipeline(row.id)">
+                <button mat-flat-button color="primary" type="button" class="!h-9 flex-1" (click)="startPipeline(row.id)">
                   <mat-icon class="!text-lg mr-1">play_arrow</mat-icon>
                   {{ 'PIPELINES.START' | translate }}
                 </button>
               } @else {
-                <button mat-stroked-button type="button" class="btn-cyber-secondary !h-9 flex-1" (click)="stopPipeline(row.id)">
+                <button mat-stroked-button type="button" class="!h-9 flex-1" (click)="stopPipeline(row.id)">
                   <mat-icon class="!text-lg mr-1">stop</mat-icon>
                   {{ 'PIPELINES.STOP' | translate }}
                 </button>
               }
-              <button mat-stroked-button type="button" class="btn-cyber-secondary !h-9" (click)="openDialog(row)" [matTooltip]="'COMMON.EDIT' | translate">
+              <button mat-icon-button type="button" (click)="openDialog(row)" [matTooltip]="'COMMON.EDIT' | translate">
                 <mat-icon>edit</mat-icon>
               </button>
               <button mat-icon-button type="button" [matMenuTriggerFor]="pipeGridMenu" [matTooltip]="'COMMON.MORE' | translate">

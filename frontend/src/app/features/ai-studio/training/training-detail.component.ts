@@ -53,7 +53,8 @@ import {
   TrainingResultsCurve,
   TrainingRunArtifactsResponse,
 } from '../../../core/models';
-import { APP_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   extractTrainingScalars,
   formatMetricPercent,
@@ -72,6 +73,7 @@ interface LogEntry {
 @Component({
   selector: 'app-training-detail-promote-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     CommonModule,
     FormsModule,
@@ -81,15 +83,16 @@ interface LogEntry {
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
+    IvapFormFieldDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'AI_STUDIO.PROMOTE_TITLE' | translate }}</h2>
     <mat-dialog-content class="space-y-3 !pt-2 min-w-[360px]">
-      <mat-form-field appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
         <mat-label>{{ 'COMMON.NAME' | translate }}</mat-label>
         <input matInput [(ngModel)]="name" />
       </mat-form-field>
-      <mat-form-field appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
         <mat-label>{{ 'AI_STUDIO.PROMOTE_ALGORITHM' | translate }}</mat-label>
         <mat-select [(ngModel)]="algorithmCode" (ngModelChange)="onAlgorithmChange($event)" required>
           @for (algo of promotableAlgorithms(); track algo.code) {
@@ -97,7 +100,7 @@ interface LogEntry {
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
         <mat-label>{{ 'AI_STUDIO.MODEL_TYPE' | translate }}</mat-label>
         <mat-select [(ngModel)]="modelType">
           <mat-option value="yolov8">yolov8</mat-option>
@@ -105,7 +108,7 @@ interface LogEntry {
           <mat-option value="yolov8_pose">yolov8_pose</mat-option>
         </mat-select>
       </mat-form-field>
-      <mat-form-field appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="w-full">
         <mat-label>version</mat-label>
         <input matInput [(ngModel)]="version" placeholder="e.g. v2.1" />
       </mat-form-field>
@@ -158,6 +161,7 @@ export class TrainingDetailPromoteDialogComponent implements OnInit {
 @Component({
   selector: 'app-training-detail',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
@@ -486,7 +490,7 @@ export class TrainingDetailComponent implements OnDestroy {
     if (!j) return;
     this.dialog
       .open(TrainingDetailPromoteDialogComponent, {
-        ...APP_DIALOG_DEFAULTS,
+        ...APP_M3_DIALOG_DEFAULTS,
         data: { defaultName: `${j.base_model} fine-tune ${j.id.slice(0, 6)}` },
       })
       .afterClosed()

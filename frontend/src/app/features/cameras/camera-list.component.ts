@@ -18,7 +18,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { APP_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraService, CameraPingResult } from '../../core/services/camera.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { TokenService } from '../../core/services/token.service';
@@ -58,6 +58,9 @@ export interface CameraPipelineStats {
 @Component({
   selector: 'app-camera-list',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     MatTableModule,
     MatButtonModule,
@@ -312,7 +315,7 @@ export class CameraListComponent implements OnInit {
 
   openDialog(camera?: CameraResponse): void {
     this.dialog
-      .open(CameraDialogComponent, { ...APP_DIALOG_DEFAULTS, data: camera ?? null })
+      .open(CameraDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: camera ?? null })
       .afterClosed()
       .subscribe((result) => {
         if (result) {
@@ -403,7 +406,7 @@ export class CameraListComponent implements OnInit {
     ev?.preventDefault();
     this.previewDialogRef?.close();
     const ref = this.dialog.open(CameraPreviewDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: cam,
     });
     this.previewDialogRef = ref;
@@ -432,7 +435,7 @@ export class CameraListComponent implements OnInit {
       icon: 'delete_forever',
     };
     this.dialog
-      .open(ConfirmDialogComponent, { ...APP_DIALOG_DEFAULTS, data })
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
       .afterClosed()
       .subscribe((confirmed) => {
         if (!confirmed) return;
