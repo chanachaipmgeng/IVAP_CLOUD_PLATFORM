@@ -206,9 +206,9 @@ export class DashboardComponent implements OnInit {
     try {
       if (!localStorage.getItem('ivap_welcome_seen')) {
         this.dialog.open(WelcomeWizardComponent, {
-          width: '600px',
+          ...APP_M3_DIALOG_DEFAULTS,
+          width: 'min(600px, 94vw)',
           disableClose: true,
-          panelClass: 'cyber-dialog-panel'
         }).afterClosed().subscribe(() => {
           localStorage.setItem('ivap_welcome_seen', '1');
         });

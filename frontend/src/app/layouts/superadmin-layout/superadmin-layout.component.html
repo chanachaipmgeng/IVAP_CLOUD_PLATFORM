@@ -11,7 +11,7 @@
   }
 
   <aside
-    class="app-sidebar flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
+    class="ivap-m3-native app-sidebar flex flex-col border-r shrink-0 fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0 transition-all duration-300 h-full overflow-hidden whitespace-nowrap"
     [class.w-64]="true"
     [class.md:!w-[72px]]="isDesktopCollapsed()"
     [class.-translate-x-full]="!isMobileMenuOpen()"
@@ -47,12 +47,11 @@
           routerLinkActive="nav-active"
           [routerLinkActiveOptions]="{ exact: false }"
           (click)="closeMobileMenu()"
-          class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors"
-          style="color: var(--text-primary);"
+          class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors nav-sidebar-link"
           [matTooltip]="isDesktopCollapsed() ? ('SUPERADMIN_NAV.TENANT_ENTRY_TITLE' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon class="!text-xl shrink-0" style="color: var(--accent-cyan);">apartment</mat-icon>
+          <mat-icon class="!text-xl shrink-0">apartment</mat-icon>
           <span class="transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()">{{ 'SUPERADMIN_NAV.TENANT_ENTRY_TITLE' | translate }}</span>
         </a>
         <p class="text-[10px] mt-2 leading-relaxed m-0 pl-1 transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()" [class.md:hidden]="isDesktopCollapsed()" style="color: var(--text-muted);">
@@ -62,9 +61,9 @@
 
       @for (group of navGroups; track group.titleKey) {
         <p
-          class="px-3 pt-2 pb-1 m-0 text-[10px] font-semibold uppercase tracking-wider transition-opacity duration-300"
+          class="px-3 pt-2 pb-1 m-0 text-[11px] font-medium tracking-wide transition-opacity duration-300"
           [class.md:opacity-0]="isDesktopCollapsed()"
-          style="color: var(--text-muted); opacity: 0.9;"
+          style="color: var(--mat-sys-on-surface-variant);"
         >
           {{ group.titleKey | translate }}
         </p>
@@ -74,15 +73,14 @@
               [routerLink]="item.path"
               routerLinkActive="nav-active"
               (click)="closeMobileMenu()"
-              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 group nav-sidebar-link"
-              style="color: var(--text-secondary);"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors duration-200 nav-sidebar-link"
               [matTooltip]="isDesktopCollapsed() ? (item.labelKey | translate) : ''"
               matTooltipPosition="right"
             >
-              <mat-icon class="!text-lg shrink-0 group-hover:!text-purple-400" style="color: var(--text-muted);">{{
+              <mat-icon class="!text-lg shrink-0">{{
                 item.icon
               }}</mat-icon>
-              <span class="group-hover:text-white leading-snug transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()">{{ item.labelKey | translate }}</span>
+              <span class="leading-snug transition-opacity duration-300" [class.md:opacity-0]="isDesktopCollapsed()">{{ item.labelKey | translate }}</span>
             </a>
           }
         </div>
@@ -96,8 +94,8 @@
       </div>
       <button
         mat-stroked-button
-        class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-blue-500 hover:!text-blue-400 !px-0 mb-2"
         type="button"
+        class="w-full !rounded-xl mb-2"
         routerLink="/superadmin/profile"
         [matTooltip]="isDesktopCollapsed() ? 'My Profile' : ''"
         matTooltipPosition="right"
@@ -108,8 +106,8 @@
 
       <button
         mat-stroked-button
-        class="w-full !rounded-xl !border-gray-700 !text-gray-400 hover:!border-red-500 hover:!text-red-400 !px-0"
         type="button"
+        class="w-full !rounded-xl"
         (click)="logout()"
         [matTooltip]="isDesktopCollapsed() ? ('NAV.LOGOUT' | translate) : ''"
         matTooltipPosition="right"
@@ -120,12 +118,11 @@
     </div>
   </aside>
 
-  <main class="flex-1 flex flex-col overflow-hidden min-w-0 relative" role="main">
+  <main class="ivap-m3-native flex-1 flex flex-col overflow-hidden min-w-0 relative" role="main">
     <app-aurora-backdrop />
 
     <header
-      class="border-b shrink-0 flex flex-col glass-chrome relative z-10"
-      style="border-color: var(--border-color);"
+      class="app-shell-header border-b shrink-0 flex flex-col glass-chrome relative z-10"
       role="banner"
     >
       <div class="h-14 flex items-center px-4 sm:px-6 min-w-0">
@@ -133,15 +130,14 @@
           mat-icon-button
           class="mr-2 shrink-0"
           (click)="toggleSidebar()"
-          style="color: var(--text-primary);"
           [attr.aria-label]="'A11Y.OPEN_MENU' | translate"
           [attr.aria-expanded]="isMobileMenuOpen()"
         >
           <mat-icon>menu</mat-icon>
         </button>
         <div class="flex items-center gap-2 min-w-0">
-          <mat-icon class="!text-base shrink-0 hidden sm:block" style="color: var(--accent-purple);">admin_panel_settings</mat-icon>
-          <span class="text-sm font-medium truncate" style="color: var(--text-secondary);">
+          <mat-icon class="!text-base shrink-0 hidden sm:block" style="color: var(--mat-sys-tertiary);">admin_panel_settings</mat-icon>
+          <span class="text-sm font-medium truncate" style="color: var(--mat-sys-on-surface);">
             {{ 'SUPERADMIN_NAV.HEADER_TITLE' | translate }}
           </span>
         </div>
@@ -153,17 +149,15 @@
             type="button"
             (click)="theme.toggle()"
             [matTooltip]="'COMMON.THEME_TOGGLE' | translate"
-            style="color: var(--text-primary);"
             [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
           >
             <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
           </button>
           <div
             class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg glass-panel cyber-border-hover"
-            style="border: 1px solid var(--glass-border);"
           >
             <div class="w-1.5 h-1.5 rounded-full" style="background: var(--accent-green);"></div>
-            <span class="text-xs" style="color: var(--text-muted);">{{ 'SUPERADMIN_NAV.ONLINE' | translate }}</span>
+            <span class="text-xs" style="color: var(--mat-sys-on-surface-variant);">{{ 'SUPERADMIN_NAV.ONLINE' | translate }}</span>
           </div>
         </div>
       </div>

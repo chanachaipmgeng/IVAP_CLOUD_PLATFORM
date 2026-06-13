@@ -19,6 +19,9 @@ export interface ConfirmDialogData {
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslateModule],
   template: `
     <h2 mat-dialog-title class="flex items-center gap-2">

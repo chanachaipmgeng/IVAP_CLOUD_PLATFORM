@@ -18,7 +18,7 @@ const UUID_RE =
     @if (items().length > 0) {
       <nav
         class="flex items-center gap-0.5 text-[11px] sm:text-xs flex-wrap min-w-0 py-0.5"
-        style="color: var(--text-muted);"
+        style="color: var(--mat-sys-on-surface-variant);"
         [attr.aria-label]="'BREADCRUMB.ARIA' | translate"
       >
         @for (c of items(); track $index; let last = $last) {
@@ -26,14 +26,14 @@ const UUID_RE =
             <a
               [routerLink]="c.link"
               class="hover:underline shrink-0 font-medium"
-              style="color: var(--accent-cyan);"
+              style="color: var(--mat-sys-primary);"
               >{{ c.labelKey | translate }}</a
             >
-            <mat-icon class="!w-3 !h-3 !text-[14px] shrink-0 opacity-70">chevron_right</mat-icon>
+            <mat-icon class="!w-3 !h-3 !text-[14px] shrink-0 opacity-70" style="color: var(--mat-sys-on-surface-variant);">chevron_right</mat-icon>
           } @else {
             <span
               class="truncate max-w-[160px] sm:max-w-[280px] font-medium"
-              [style.color]="last ? 'var(--text-secondary)' : 'var(--text-muted)'"
+              [style.color]="last ? 'var(--mat-sys-on-surface)' : 'var(--mat-sys-on-surface-variant)'"
               >{{ c.labelKey | translate }}</span
             >
             @if (!last) {

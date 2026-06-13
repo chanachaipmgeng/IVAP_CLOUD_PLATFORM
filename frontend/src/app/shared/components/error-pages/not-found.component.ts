@@ -7,6 +7,9 @@ import { TranslateModule } from '@ngx-translate/core';
 @Component({
   selector: 'app-not-found',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [RouterLink, MatButtonModule, MatIconModule, TranslateModule],
   template: `
     <div
@@ -28,11 +31,11 @@ import { TranslateModule } from '@ngx-translate/core';
       </p>
       
       <div class="flex flex-col sm:flex-row gap-4 mb-12">
-        <a mat-flat-button class="btn-cyber-primary !px-8 !py-6 !text-base" routerLink="/app/dashboard">
+        <a mat-flat-button color="primary" class="!px-8 !py-6 !text-base" routerLink="/app/dashboard">
           <mat-icon>dashboard</mat-icon>
           {{ 'ERROR.GO_HOME' | translate: { default: 'Go to Dashboard' } }}
         </a>
-        <a mat-stroked-button class="btn-cyber-secondary !px-8 !py-6 !text-base" (click)="goBack()">
+        <a mat-stroked-button class="!px-8 !py-6 !text-base" (click)="goBack()">
           <mat-icon>arrow_back</mat-icon>
           {{ 'ERROR.GO_BACK' | translate: { default: 'Go Back' } }}
         </a>

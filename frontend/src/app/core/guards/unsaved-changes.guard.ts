@@ -5,7 +5,7 @@ import { map } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { APP_DIALOG_DEFAULTS } from '../dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../dialog/app-dialog-defaults';
 
 export interface CanComponentDeactivate {
   canDeactivate: () => Observable<boolean> | Promise<boolean> | boolean;
@@ -24,7 +24,7 @@ export class UnsavedChangesGuard implements CanDeactivate<CanComponentDeactivate
     }
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       data: {
         title: this.translate.instant('UNSAVED.TITLE'),
         message: this.translate.instant('UNSAVED.MSG'),

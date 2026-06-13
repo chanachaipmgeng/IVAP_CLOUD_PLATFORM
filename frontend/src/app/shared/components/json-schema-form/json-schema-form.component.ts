@@ -22,6 +22,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslateModule } from '@ngx-translate/core';
+import { IvapFormFieldDirective } from '../ivap-form-field/ivap-form-field.directive';
 
 interface PropDef {
   key: string;
@@ -40,6 +41,9 @@ interface PropDef {
   selector: 'app-json-schema-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [
     CommonModule,
     FormsModule,
@@ -49,6 +53,7 @@ interface PropDef {
     MatCheckboxModule,
     MatButtonModule,
     MatIconModule,
+    IvapFormFieldDirective,
   ],
   template: `
     @if (!schema()) {
@@ -82,7 +87,7 @@ interface PropDef {
                 </mat-checkbox>
               }
               @case ('integer') {
-                <mat-form-field appearance="outline" class="dense-field">
+                <mat-form-field ivapField="form" appearance="outline" class="w-full">
                   <input
                     matInput
                     type="number"
@@ -93,7 +98,7 @@ interface PropDef {
                 </mat-form-field>
               }
               @case ('number') {
-                <mat-form-field appearance="outline" class="dense-field">
+                <mat-form-field ivapField="form" appearance="outline" class="w-full">
                   <input
                     matInput
                     type="number"
@@ -103,7 +108,7 @@ interface PropDef {
                 </mat-form-field>
               }
               @case ('array') {
-                <mat-form-field appearance="outline" class="dense-field">
+                <mat-form-field ivapField="form" appearance="outline" class="w-full">
                   <input
                     matInput
                     [ngModel]="serializeArray(cur()[p.key])"
@@ -114,7 +119,7 @@ interface PropDef {
                 </mat-form-field>
               }
               @default {
-                <mat-form-field appearance="outline" class="dense-field">
+                <mat-form-field ivapField="form" appearance="outline" class="w-full">
                   <input
                     matInput
                     [ngModel]="cur()[p.key] ?? ''"

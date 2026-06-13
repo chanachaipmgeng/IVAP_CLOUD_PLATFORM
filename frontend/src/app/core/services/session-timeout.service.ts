@@ -8,7 +8,7 @@ import { AuthService } from './auth.service';
 import { SessionPolicyService } from './session-policy.service';
 import { TokenService } from './token.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { APP_DIALOG_DEFAULTS } from '../dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '../dialog/app-dialog-defaults';
 
 @Injectable({ providedIn: 'root' })
 export class SessionTimeoutService implements OnDestroy {
@@ -106,7 +106,7 @@ export class SessionTimeoutService implements OnDestroy {
 
   private showWarningDialog(leadMinutes: number): void {
     this.warningDialogRef = this.dialog.open(ConfirmDialogComponent, {
-      ...APP_DIALOG_DEFAULTS,
+      ...APP_M3_DIALOG_DEFAULTS,
       disableClose: true,
       data: {
         title: this.translate.instant('SESSION_TIMEOUT.WARNING_TITLE'),

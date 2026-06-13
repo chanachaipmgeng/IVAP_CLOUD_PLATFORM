@@ -16,7 +16,7 @@ Angular Material **21 (MDC / M3)** is themed via [`frontend/src/app/core/theme/m
 **Rules for new UI:**
 
 - Prefer **`var(--mat-sys-*)`** / **`var(--mat-form-field-outlined-*)`** in shared SCSS — not hard-coded hex or per-page `.mat-mdc-*` overrides.
-- Brand CTAs stay **`btn-cyber-primary`** (gradient); secondary/danger use `--mat-sys-primary` / `--mat-sys-error-container`.
+- Brand CTAs in **non-M3 zones** (sidebar shell only) may still use glass chrome; inside **`.ivap-m3-native`** use **`mat-flat-button color="primary"`** / **`mat-stroked-button`**.
 - Do **not** add feature-level Material skin overrides — extend `material-theme.scss` or `styles.scss` Material block if a new component type needs glass chrome.
 - Table header uppercase 11px is an intentional IVAP brand deviation from stock M3 (except inside **`.ivap-m3-native`** zones).
 
@@ -56,7 +56,15 @@ Gradual migration path: wrap a **route section or component host** in `.ivap-m3-
 | **Profile / Company** | `ProfileComponent`, `CompanyProfilePanelComponent` |
 | **AI Studio** | `PlaygroundComponent`, dataset list/detail + upload/create dialogs, training list/detail + create/delete dialogs, `DriftAlertsComponent` |
 
-Inside migrated zones: no `btn-cyber-*`, no `dense-field`; table headers use stock M3 typography.
+Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolbar fields get `dense-field` via **`IvapFormFieldDirective`**); table headers use stock M3 typography.
+
+**Shell (M3):** `<aside class="ivap-m3-native app-sidebar …">` + `<main class="ivap-m3-native …">` on **`TenantLayoutComponent`** and **`SuperadminLayoutComponent`** — sidebar uses **`--mat-sys-surface-container*`** (no frosted blur / neon rail); nav links **`nav-sidebar-link`** + **`nav-active`** via `ivap-m3-native-zone`; footer actions **`mat-stroked-button`**. **Top bar** (`.app-shell-header` + `.glass-chrome` reset): title/breadcrumb **`--mat-sys-on-surface*`**, links **`--mat-sys-primary`**, command trigger **`.app-shell-cmd-trigger`**, kbd **`.app-shell-kbd`**, status chip via **`.glass-panel.cyber-border-hover`** reset; **`app-language-switcher`** pill uses M3 surface in zone. Brand **`brand-mark`** gradient kept for identity.
+
+**Shell overlays (M3):** **`CommandPaletteComponent`** + **`NotificationDrawerComponent`** — root **`ivap-m3-native`**, **`glass-panel-strong`** / filter chips / footer actions use stock M3 (no **`neon-border`** / cyan glow). Dashboard **alarm wall** tiles use **`--mat-sys-surface-container`** hover (no **`glow-cyan`**).
+
+**Global shared (M3):** `ConfirmDialogComponent`, `SavedViewsBarComponent`, `EmptyStateComponent`, `DateRangeFilterComponent`, error pages (404/403/500), `ErrorBoundaryComponent`, `WelcomeWizardComponent`, `JsonSchemaFormComponent`; core guards/services → **`APP_M3_DIALOG_DEFAULTS`** (`UnsavedChangesGuard`, `SessionTimeoutService`, `EventDetailLauncherService`).
+
+**Legacy utilities:** `btn-cyber-*` classes remain in `tailwind.css` for auth hero / landing only — do not use in app shell or feature pages.
 
 ### Checklist — migrate another section
 

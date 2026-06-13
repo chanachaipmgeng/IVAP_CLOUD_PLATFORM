@@ -8,9 +8,9 @@ export interface AppDialogFrameDefaults {
 }
 
 /**
- * ขนาดและ shell ของ MatDialog มาตรฐาน — ใช้ร่วมทุก modal
+ * Glass frosted dialog shell — legacy; prefer **`APP_M3_DIALOG_DEFAULTS`** for new UI.
  *
- * ใช้แบบ: ``this.dialog.open(FooComponent, { ...APP_DIALOG_DEFAULTS, data: … })``
+ * ใช้แบบ: ``this.dialog.open(FooComponent, { ...APP_M3_DIALOG_DEFAULTS, data: … })``
  *
  * ถ้า modal ใดต้องการขนาดต่างออกไป ให้เขียนทับหลัง spread เช่น
  * ``{ ...APP_DIALOG_DEFAULTS, width: 'min(520px, 94vw)', maxWidth: '96vw' }``

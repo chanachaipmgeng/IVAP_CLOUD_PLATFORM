@@ -7,6 +7,9 @@ import { MatIconModule } from '@angular/material/icon';
 @Component({
   selector: 'app-error-boundary',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [CommonModule, TranslateModule, MatButtonModule, MatIconModule],
   template: `
     <ng-container *ngIf="!hasError">
@@ -21,11 +24,11 @@ import { MatIconModule } from '@angular/material/icon';
       </p>
       
       <div class="flex gap-4">
-        <button mat-flat-button class="btn-cyber-primary" (click)="retry()">
+        <button mat-flat-button color="primary" type="button" (click)="retry()">
           <mat-icon>refresh</mat-icon>
           {{ 'ERROR.RETRY' | translate: { default: 'Try Again' } }}
         </button>
-        <button mat-stroked-button class="btn-cyber-secondary" (click)="reportIssue()">
+        <button mat-stroked-button type="button" (click)="reportIssue()">
           <mat-icon>bug_report</mat-icon>
           {{ 'ERROR.REPORT' | translate: { default: 'Report Issue' } }}
         </button>
