@@ -160,6 +160,46 @@ jobs:
           ignore-unfixed: true
           exit-code: "0"   # report-only; set to "1" to fail on findings
 
+  # ── E2E smoke (Playwright) ──
+  # Runs against a deployed/staging URL — set the `E2E_BASE_URL` repo variable
+  # plus `E2E_EMAIL`/`E2E_PASSWORD` secrets to enable. Non-blocking for now.
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [frontend]
+    if: ${{ vars.E2E_BASE_URL != '' }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run smoke E2E
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ vars.E2E_BASE_URL }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: npm run e2e
+
+  # ── Helm chart lint + render ──
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.1
+      - name: Lint chart
+        run: helm lint deploy/helm/ivap
+      - name: Render templates (catches template/values errors)
+        run: helm template ivap deploy/helm/ivap > /dev/null
+
   # ── Docker Build Verification ──
   docker:
     runs-on: ubuntu-latest
