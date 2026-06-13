@@ -1,0 +1,8 @@
+# Staging overrides: enable distributed tracing by default (always-on) so spans
+# flow to the collector without per-deploy flags. Apply with:
+#   helm upgrade --install ivap deploy/helm/ivap -f deploy/helm/ivap/values-staging.yaml
+config:
+  ENVIRONMENT: staging
+  APP_NAME: "AI Vision (staging)"
+  OTEL_ENABLED: "1"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
