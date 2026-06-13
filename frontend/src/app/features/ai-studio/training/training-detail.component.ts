@@ -175,7 +175,7 @@ export class TrainingDetailPromoteDialogComponent implements OnInit {
   ],
   templateUrl: './training-detail.component.html',
 })
-export class TrainingDetailComponent {
+export class TrainingDetailComponent implements OnDestroy {
   private route = inject(ActivatedRoute);
   private studio = inject(AIStudioService);
   private wsService = inject(WebSocketService);

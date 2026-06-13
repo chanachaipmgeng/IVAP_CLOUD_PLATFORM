@@ -136,7 +136,7 @@ function advancedRoiRectCrossValidator(group: AbstractControl): ValidationErrors
   return null;
 }
 
-type RoiNormRect = { x: number; y: number; w: number; h: number };
+interface RoiNormRect { x: number; y: number; w: number; h: number }
 type RoiRectHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w' | 'body';
 
 const ROI_RECT_MIN = 0.02;

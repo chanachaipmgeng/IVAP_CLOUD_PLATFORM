@@ -10,7 +10,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "e2e": "playwright test",
-    "i18n:check": "node scripts/i18n-check.mjs"
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "lint": "ng lint"
   },
   "prettier": {
     "printWidth": 100,
@@ -56,15 +57,19 @@
     "@angular/build": "^21.0.2",
     "@angular/cli": "^21.0.2",
     "@angular/compiler-cli": "^21.0.0",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.60.0",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/luxon": "^3.7.1",
     "@vitest/coverage-v8": "^4.1.8",
+    "angular-eslint": "21.4.0",
     "autoprefixer": "^10.4.27",
+    "eslint": "^10.3.0",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.9",
     "tailwindcss": "^4.2.2",
     "typescript": "~5.9.2",
+    "typescript-eslint": "8.59.2",
     "vitest": "^4.1.8"
   }
 }

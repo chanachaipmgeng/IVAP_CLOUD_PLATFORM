@@ -33,7 +33,7 @@ import { isLiveHubSectionUrl, isLivePipelineStreamUrl } from '../../core/utils/l
 import { TenantCompanyProfileService } from '../../core/services/tenant-company-profile.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 
-export type TenantNavItem = {
+export interface TenantNavItem {
   path: string;
   icon: string;
   labelKey: string;
@@ -41,12 +41,12 @@ export type TenantNavItem = {
   nested?: boolean;
   /** When true, `routerLinkActive` only matches this path exactly (e.g. settings overview). */
   exact?: boolean;
-};
+}
 
-export type TenantNavGroup = {
+export interface TenantNavGroup {
   titleKey: string;
   items: TenantNavItem[];
-};
+}
 
 @Component({
   selector: 'app-tenant-layout',

@@ -4,11 +4,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingsPageService } from './settings-page.service';
 
-export type SettingsNavItem = {
+export interface SettingsNavItem {
   segment: string;
   icon: string;
   labelKey: string;
-};
+}
 
 @Component({
   selector: 'app-settings-nav',

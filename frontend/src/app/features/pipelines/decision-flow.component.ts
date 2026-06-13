@@ -20,12 +20,12 @@ export interface DecisionFlowInput {
   inferenceConfidence: number;
   eventThreshold: number;
   faceThreshold?: number;
-  cascade: Array<{
+  cascade: {
     code: string;
     confidence?: number | null;
     eventThreshold?: number | null;
     type?: string;
-  }>;
+  }[];
   eventLabelMode?: 'any' | 'include' | 'exclude';
   eventLabels?: string[];
   notifyEnabled?: boolean;

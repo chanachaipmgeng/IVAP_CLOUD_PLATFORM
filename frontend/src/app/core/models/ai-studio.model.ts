@@ -257,7 +257,7 @@ export type EventVerdict =
 
 export interface EventFeedbackCreate {
   verdict: EventVerdict;
-  corrected_labels?: Array<{ label: string; bbox: number[] }>;
+  corrected_labels?: { label: string; bbox: number[] }[];
   notes?: string;
 }
 
@@ -267,7 +267,7 @@ export interface EventFeedbackResponse {
   event_id: string;
   reviewer_user_id: string | null;
   verdict: string;
-  corrected_labels: { items?: Array<{ label: string; bbox: number[] }> } | null;
+  corrected_labels: { items?: { label: string; bbox: number[] }[] } | null;
   notes: string | null;
   sent_to_dataset_id: string | null;
   created_at: string;

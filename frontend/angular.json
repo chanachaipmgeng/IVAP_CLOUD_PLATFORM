@@ -3,7 +3,10 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": "9d6df53c-98ab-4417-b391-d552ece13ad8"
+    "analytics": "9d6df53c-98ab-4417-b391-d552ece13ad8",
+    "schematicCollections": [
+      "angular-eslint"
+    ]
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -123,6 +126,15 @@
             "runner": "vitest",
             "runnerConfig": "vitest.config.ts",
             "coverage": false
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
           }
         }
       }

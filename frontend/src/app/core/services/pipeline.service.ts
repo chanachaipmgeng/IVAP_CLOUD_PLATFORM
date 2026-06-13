@@ -105,7 +105,7 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
     ids: string[],
     companyId?: string,
   ): Observable<PipelineBulkActionResponse> {
-    let params = buildCompanyParams(companyId);
+    const params = buildCompanyParams(companyId);
     return this.http.post<PipelineBulkActionResponse>(
       `${this.baseUrl}${this.endpoint}/${path}`,
       { pipeline_ids: ids },

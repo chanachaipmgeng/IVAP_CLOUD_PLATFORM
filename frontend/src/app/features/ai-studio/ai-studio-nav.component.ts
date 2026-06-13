@@ -3,11 +3,11 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 
-export type AiStudioNavItem = {
+export interface AiStudioNavItem {
   segment: string;
   icon: string;
   labelKey: string;
-};
+}
 
 @Component({
   selector: 'app-ai-studio-nav',
