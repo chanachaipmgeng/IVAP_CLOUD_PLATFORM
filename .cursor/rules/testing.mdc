@@ -64,9 +64,19 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **`get_settings.cache_clear()`** — หลัง `monkeypatch.setenv("MODELS_DIR", ...)` ในเทส training resume
 - **`MODELS_DIR`** — CI ตั้ง env; local dev ใช้ pytest temp dir จาก conftest
 
-ชุด pytest ปัจจุบันรวม **395** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).
+ชุด pytest ปัจจุบันรวม **~440** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).
 
-> **Worker (`backend/worker/`) ไม่มี CI test** — `conftest.py` mock เฉพาะ `ultralytics`/`torch` (ไม่ mock `insightface`) และ worker ML deps ไม่อยู่ใน CI requirements. ทดสอบการแก้ worker ด้วย **standalone script** (เช่น `python -c "import asyncio; from worker.inference_batcher import InferenceBatcher; ..."`) ไม่ใช่เพิ่มเข้า pytest suite. Worker `ruff` มี whitespace debt เดิม + CI lint แค่ `app/` เท่านั้น
+**Coverage gate (มิ.ย. 69):** CI รัน `pytest --cov=app --cov-report=xml --cov-fail-under=50` (baseline ~55%). อย่าทำ coverage ตกต่ำกว่า floor; ratchet ขึ้นเมื่อโตขึ้น.
+
+> **Worker (`backend/worker/`):** ML path (insightface/torch) ยัง **ไม่มี CI test** — `conftest.py` mock เฉพาะ `ultralytics`/`torch`. แต่ **pure/control-flow helpers ทดสอบใน CI ได้แล้ว** (import โมดูลโดยไม่โหลดโมเดล): `test_worker_pipeline_helpers.py` (`_bbox_overlay_enabled`/`_stream_jpeg_quality`/`_event_media_flags`/`_motion_gate_should_skip_cascade`), `test_kafka_publisher.py` (mock producer), `test_mediamtx_publisher.py` (env/encoder/guards). เพิ่ม worker test แบบนี้ได้ — mock model adapters/Redis, อย่าโหลด insightface จริง.
+
+## Schema / contract gates (มิ.ย. 69)
+
+- **OpenAPI completeness** — `test_openapi_schema.py`: schema build ได้ + **ทุก operation มี `tags`** (router ใหม่ต้องตั้ง `tags=`; `/metrics` tag "Monitoring").
+- **Event envelope** — `test_event_envelope.py` + `test_schema_registry.py`: validate ผ่าน `app/schemas/event-envelope.schema.json` (single source); SR registration mock httpx.
+- **Audit immutability** — migration `038` ใส่ trigger บล็อก `UPDATE/DELETE` บน `audit_logs` (ทดสอบบน Postgres เท่านั้น; SQLite conftest ไม่มี trigger).
+- **Idempotency / probes / leader-lock** — `test_idempotency.py`, `test_health.py` (`/livez`+`/readyz`), `test_leader_lock.py`, `test_config_file_secrets.py` (`_FILE` secrets), `test_audit_logging.py`.
+- **conftest `_FakeRedis.set`** รองรับ `nx=`/คืน `True` แล้ว (จำเป็นสำหรับ idempotency/leader-lock callers) — อย่าแก้ให้คืน None.
 
 ## Frontend tests (Angular 21 + Vitest)
 
@@ -75,5 +85,9 @@ async def test_create_camera(client: AsyncClient, superadmin_user: User, test_co
 - **Runner:** Vitest ผ่าน builder `@angular/build:unit-test` (target `test` ใน `angular.json`). รัน: **`cd frontend && npx ng test --watch=false`**
 - **Deps:** `vitest@^4` + `jsdom` (Angular 21 บังคับ vitest ^4). Spec ใช้ `vitest/globals` (`describe/it/expect`) ตาม `tsconfig.spec.json`
 - **Config:** [`frontend/vitest.config.ts`](mdc:frontend/vitest.config.ts) ตั้ง `pool: 'threads'` (singleThread) — default `forks` pool **timeout worker บน Windows** ("Failed to start forks worker"). อย่าเปลี่ยนกลับเป็น forks
-- **เพิ่ม spec:** ตั้งชื่อ `*.spec.ts` แล้ว `ng test` เก็บอัตโนมัติ. ปัจจุบันเน้น **pure util** (`src/app/core/utils/*.spec.ts` เช่น `date-range`, `ws-backoff`) — component TestBed ยังไม่ใช้ (deps เยอะ). มี 16 tests
-- **CI:** `.github/workflows/ci.yml` รัน `ng test --watch=false` (blocking) + `ng lint` (`continue-on-error`)
+- **เพิ่ม spec:** ตั้งชื่อ `*.spec.ts` แล้ว `ng test` เก็บอัตโนมัติ. มี **48 tests / 10 spec files** — pure util + **guards/interceptors/error-handler/token.service** ใช้ `TestBed.runInInjectionContext(() => guardOrInterceptor(...))` (functional `CanActivateFn`/`HttpInterceptorFn`); mock `next` ส่ง `of(req as unknown as HttpEvent<unknown>)`
+- **Coverage gate (มิ.ย. 69):** `@vitest/coverage-v8` + thresholds ใน `vitest.config.ts` (statements/branches/functions/lines = 40/38/30/40); CI รัน `ng test --watch=false --coverage` (blocking, fail-under)
+- **i18n gate (blocking):** `npm run i18n:check` ([`scripts/i18n-check.mjs`](mdc:frontend/scripts/i18n-check.mjs)) — ทุก `| translate` / `.instant/.get/.stream('KEY')` ต้องมีใน en.json **และ** th.json คีย์เซ็ตต้องตรงกัน. **GOTCHA: ห้ามมี top-level key ซ้ำใน en/th.json** — `JSON.parse` เก็บตัวหลัง → คีย์ตัวแรกหายเงียบ
+- **ESLint (มิ.ย. 69) — blocking:** `ng lint` (eslint.config.js, @angular-eslint) อยู่ใน CI แบบ **blocking** แล้ว. ใช้ **ratchet**: debt เดิม (no-explicit-any/prefer-control-flow/a11y/eqeqeq ฯลฯ) = `warn`; โค้ดใหม่ต้องไม่มี **error**. แก้ debt แล้ว re-promote rule เป็น error ทีละตัว
+- **Render smoke (E):** [`e2e/render-smoke.spec.ts`](mdc:frontend/e2e/render-smoke.spec.ts) (Playwright) โหลด **prod nginx image** จริงแล้ว assert Tailwind utilities apply + Material Icons/Inter โหลด + ไม่มี CSP/console error — CI job `render-smoke` (blocking) build image→run→test. กัน CSS regression (เช่น inlineCritical / CSP fonts). `smoke.spec.ts` ยิง staging (`vars.E2E_BASE_URL` + creds, non-blocking)
+- **CI jobs:** `backend` (pytest+cov), `frontend` (i18n:check + `ng lint` blocking + `ng test --coverage` + build), `render-smoke` (blocking), `helm` (lint+template), `e2e` (staging), `security`, `docker`

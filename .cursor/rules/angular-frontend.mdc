@@ -403,3 +403,22 @@ Tenant **`/app`**: `loadChildren` สำหรับ **`live`**, **`cameras`**, 
 ### Settings — Notifications
 
 - **`SettingsNotificationsComponent`**: LINE token, Webhook, **สลับอีเมล** + **Email recipients** (comma-separated) — **`PUT /settings/notifications`** with **`notification_channels`** merge on backend; email delivery needs **`SMTP_*`** on API (`backend/.env.example`); **`POST /settings/test-notification`** per channel
+
+---
+
+## Build, CSP & quality gates (Enterprise A–G, มิ.ย. 2569)
+
+### ⚠️ Production build gotchas (เคยทำ UI พังมาแล้ว — ห้ามทำซ้ำ)
+- **`optimization.styles.inlineCritical` ต้อง `false`** ใน `angular.json` production. Critical-CSS inlining (Beasties) ฝัง `<style>` ที่มี **`@layer utilities{}` ว่าง** โหลดก่อน → ทำลาย **Tailwind v4 cascade layers** → utility ทุกตัว (`flex`/`w-64`/`md:*`) **ไม่ทำงาน**, sidebar/layout ยุบหมด.
+- **CSP (`frontend/nginx.conf`) ต้องอนุญาต Google Fonts**: `style-src ... https://fonts.googleapis.com`, `font-src ... https://fonts.gstatic.com` (index.html โหลด Material Icons + Inter) — ไม่งั้น icon/ฟอนต์หาย. **`Permissions-Policy` ต้องเปิด `camera=(self), microphone=(self)`** (getUserMedia: webcam ingest / face enroll). CSP ตั้งซ้ำทั้ง `location = /index.html` และ `location /` (nginx `add_header` ไม่ inherit). `render-smoke` E2E จับเคสเหล่านี้ได้.
+
+### i18n (gate blocking)
+- ทุก translate key (`| translate`, `.instant/.get/.stream('KEY')`) ต้องมีใน **en.json และ th.json** + คีย์เซ็ตตรงกัน. รัน `npm run i18n:check` ก่อน commit.
+- **ห้ามมี top-level key ซ้ำใน en/th.json** — `JSON.parse`/ngx-translate เก็บตัวหลัง → คีย์ตัวแรกหายเงียบ (เคยเจอ `LIVE`, `FACE_ENROLL` ซ้ำ).
+- `IvapMissingTranslationHandler` ([`core/i18n/`](mdc:frontend/src/app/core/i18n/missing-translation-handler.ts)) wired ใน `app.config.ts` (รองรับ `default` interp-param, dev โชว์ `⟦key⟧`+warn).
+
+### ESLint (blocking, ratchet)
+- `ng lint` blocking ใน CI. debt เดิม downgrade เป็น `warn` ใน `eslint.config.js`; **โค้ดใหม่ต้องไม่มี error**. directive design-system ใช้ prefix `ivap` (อนุญาตใน rule). ใน backtick template literal ใช้ double-quote สำหรับ Angular string ที่มี `'`.
+
+### Specs + coverage
+- guards/interceptors แบบ functional ทดสอบผ่าน `TestBed.runInInjectionContext(() => fn(...))`. coverage gate (`ng test --coverage`, thresholds ใน `vitest.config.ts`); pool ต้องเป็น `threads` (ห้าม forks บน Windows).

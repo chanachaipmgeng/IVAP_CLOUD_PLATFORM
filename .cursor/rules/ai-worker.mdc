@@ -129,3 +129,11 @@ Worker reads `camera_stream_url` + `camera_protocol` from task. **`hw_video_capt
 6. On failure: sets `failed` status + `error_message`
 - Docker Compose service: `training-worker` (same Dockerfile as inference worker, different command)
 - Volumes (root compose): **`./models:/app/models_store`** on both `worker` and `training-worker` (host folder at repo root); **`datasets:/app/datasets`** for training uploads
+
+---
+
+## Worker tests + event envelope (มิ.ย. 2569)
+
+- **CI tests สำหรับ worker** — เขียนเฉพาะ helper ที่ import ได้โดยไม่โหลดโมเดล: control-flow ของ `pipeline_runner` (`_bbox_overlay_enabled`/`_stream_jpeg_quality`/`_event_media_flags`/`_motion_gate_should_skip_cascade`), `kafka_publisher` (mock producer), `mediamtx_publisher` (env/encoder/guards). อย่าโหลด `insightface`/`torch` จริงใน pytest — mock adapters/Redis.
+- **Event envelope** — event ที่ worker publish ไป `ai_vision:events` (และ Kafka) **ต้องมี `pipeline_id` + `company_id`** (string) เป็นอย่างน้อย; consumer validate เทียบ `backend/app/schemas/event-envelope.schema.json` แล้ว skip ตัวที่ผิด (ดู `python-backend.mdc` → Event envelope / Schema Registry).
+- **⚠️ GOTCHA — kafka profile พังเพราะ image:** `bitnami/kafka:3.7` ถูกถอดจาก Docker Hub แล้ว (Bitnami เปลี่ยนนโยบาย ~2025) → `docker compose --profile kafka up` ล้มเหลว ("failed to resolve reference"); กระทบทั้ง `kafka` + `schema-registry`. Kafka เป็น opt-in (`ENABLE_KAFKA_BROKER`, default Redis pub/sub) จึงไม่กระทบ stack ปกติ — ต้องแก้ image (pin tag ที่มีจริง หรือย้ายไป `apache/kafka` ที่ใช้ env `KAFKA_*` คนละชุด) ก่อนทดสอบ Kafka/SR e2e.
