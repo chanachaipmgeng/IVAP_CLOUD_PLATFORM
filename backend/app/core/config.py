@@ -1,4 +1,6 @@
+import os
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -63,6 +65,30 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _load_file_secrets(cls, data):
+        """Docker/K8s secrets convention: for any field FOO, a ``FOO_FILE`` env
+        var pointing at a file injects that file's (stripped) contents as FOO —
+        so secrets are mounted as files, never baked into the image or env. A
+        directly-set ``FOO`` env var still wins; the dev ``.env`` path is intact.
+        """
+        if not isinstance(data, dict):
+            return data
+        for env_key, path in os.environ.items():
+            if not env_key.endswith("_FILE"):
+                continue
+            field = env_key[:-5]
+            if field not in cls.model_fields:
+                continue
+            if field in data or field in os.environ:
+                continue  # explicit value / direct env var takes precedence
+            try:
+                data[field] = Path(path).read_text(encoding="utf-8").strip()
+            except OSError:
+                continue
+        return data
 
     @model_validator(mode="after")
     def _enforce_production_hardening(self) -> "Settings":

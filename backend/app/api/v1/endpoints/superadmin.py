@@ -273,3 +273,50 @@ async def list_audit_logs(
         items=[AuditLogResponse.model_validate(r) for r in logs],
         total=total,
     )
+
+
+@router.get("/audit-logs/export")
+async def export_audit_logs(
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+    fmt: str = Query(default="csv", pattern="^(csv|json)$"),
+    company_id: UUID | None = Query(default=None),
+    user_id: UUID | None = Query(default=None),
+    action: str | None = Query(default=None),
+    resource_type: str | None = Query(default=None),
+    limit: int = Query(default=10000, ge=1, le=100000),
+):
+    """Export audit logs (CSV or JSON) for compliance reporting."""
+    import csv
+    import io
+
+    from fastapi.responses import JSONResponse, StreamingResponse
+
+    from app.services import audit_service
+
+    logs, _total = await audit_service.list_audit_logs(
+        db, company_id=company_id, user_id=user_id,
+        action=action, resource_type=resource_type,
+        skip=0, limit=limit,
+    )
+
+    if fmt == "json":
+        return JSONResponse(
+            content=[AuditLogResponse.model_validate(r).model_dump(mode="json") for r in logs]
+        )
+
+    columns = [
+        "created_at", "action", "resource_type", "resource_id",
+        "user_id", "company_id", "ip_address", "request_id",
+    ]
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(columns)
+    for r in logs:
+        writer.writerow([getattr(r, c, "") if getattr(r, c, None) is not None else "" for c in columns])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=audit-logs.csv"},
+    )

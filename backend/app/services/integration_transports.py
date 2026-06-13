@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any
@@ -107,12 +110,29 @@ def resolve_kafka_partition_key(payload: dict, transport_config: dict | None) ->
     return text or None
 
 
+def _signature_headers(endpoint: IntegrationEndpoint, body: bytes) -> dict[str, str]:
+    """HMAC-SHA256 sign the payload when the endpoint defines a ``signing_secret``
+    in ``auth_config``. Stripe-style signed payload (``"{ts}.{body}"``) lets the
+    receiver verify authenticity and reject replays. Opt-in — no secret, no
+    signature (backward compatible).
+    """
+    cfg = getattr(endpoint, "auth_config", None)
+    secret = cfg.get("signing_secret") if isinstance(cfg, dict) else None
+    if not secret:
+        return {}
+    ts = str(int(time.time()))
+    signed_payload = ts.encode() + b"." + body
+    digest = hmac.new(str(secret).encode(), signed_payload, hashlib.sha256).hexdigest()
+    return {"X-IVAP-Timestamp": ts, "X-IVAP-Signature": f"sha256={digest}"}
+
+
 @register_transport("http_webhook")
 class HttpWebhookTransport(BaseIntegrationTransport):
     async def send(self, ctx: TransportContext) -> TransportSendResult:
         try:
             validate_integration_endpoint_url_at_send(ctx.endpoint.endpoint_url)
             headers = dict(ctx.headers)
+            headers.update(_signature_headers(ctx.endpoint, ctx.body))
             mode = (ctx.media_delivery_mode or "url").strip().lower()
             attachments = list(ctx.media_attachments or [])
             async with httpx.AsyncClient(timeout=ctx.timeout_seconds) as client:
