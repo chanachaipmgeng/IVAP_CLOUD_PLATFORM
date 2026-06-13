@@ -192,8 +192,13 @@ class _FakeRedis:
     async def get(self, key):
         return self._data.get(key)
 
-    async def set(self, key, value, **kw):
+    async def set(self, key, value, nx=False, ex=None, px=None, **kw):
+        # Mirror real redis: SET ... NX returns None if the key already exists,
+        # True otherwise. Needed by idempotency/leader-lock style callers.
+        if nx and key in self._data:
+            return None
         self._data[key] = value
+        return True
 
     async def delete(self, *keys):
         for k in keys:

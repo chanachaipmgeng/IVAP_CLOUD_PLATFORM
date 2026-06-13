@@ -20,12 +20,14 @@ from fastapi_cache.backends.redis import RedisBackend
 from app.api.v1.api import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
+from app.core.leader_lock import run_leader_gated
 from app.core.limiter import limiter
 from app.middlewares import (
     RequestIDMiddleware,
     StructuredLoggingMiddleware,
     APIHeadersMiddleware,
     SecurityHeadersMiddleware,
+    IdempotencyMiddleware,
 )
 from app.services.event_consumer import (
     start_event_background_tasks,
@@ -61,33 +63,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     consumer_task, event_dlq_task = await start_event_background_tasks(app.state.redis)
     logger.info("Event consumer + DLQ background tasks started")
 
-    cleanup_task = await start_data_cleanup_task()
-    logger.info("Data cleanup background task started")
-
-    health_task = await start_pipeline_health_monitor(app.state.redis)
-    logger.info("Pipeline health monitor background task started")
-
-    partition_task = await start_events_partition_maintenance()
-    logger.info("Events partition maintenance background task started")
-
-    heatmap_mv_task = await start_heatmap_mv_refresh()
-    logger.info("Heatmap MV refresh background task started")
-
     kafka_consumer_task = await start_event_background_tasks_kafka()
     if kafka_consumer_task is not None:
         logger.info("Kafka event consumer background task started")
-
-    feedback_curator_task = await start_feedback_curator()
-    if feedback_curator_task is not None:
-        logger.info("Feedback curator (active-learning) background task started")
-
-    drift_detector_task = await start_drift_detector()
-    if drift_detector_task is not None:
-        logger.info("Drift detector background task started")
-
-    silent_failure_task = await start_silent_failure_detector(app.state.redis)
-    if silent_failure_task is not None:
-        logger.info("Silent failure detector background task started")
 
     export_worker_task = await start_export_worker(app.state.redis)
     if export_worker_task is not None:
@@ -97,43 +75,42 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if integration_worker_task is not None:
         logger.info("Data integration worker background task started")
 
+    # Singleton periodic maintenance — gated by a Redis leader lock so a
+    # horizontally-scaled API runs each on exactly one replica (failover within
+    # one TTL). The queue consumers above coordinate themselves (pub/sub dedup,
+    # Kafka consumer group, BLPOP) and stay ungated.
+    leader_task = asyncio.create_task(
+        run_leader_gated(
+            app.state.redis,
+            "ivap:leader:maintenance",
+            [
+                start_data_cleanup_task,
+                start_events_partition_maintenance,
+                start_heatmap_mv_refresh,
+                lambda: start_pipeline_health_monitor(app.state.redis),
+                start_feedback_curator,
+                start_drift_detector,
+                lambda: start_silent_failure_detector(app.state.redis),
+            ],
+        )
+    )
+    logger.info("Leader-gated singleton maintenance supervisor started")
+
     yield
 
     consumer_task.cancel()
     event_dlq_task.cancel()
-    cleanup_task.cancel()
-    health_task.cancel()
-    partition_task.cancel()
-    heatmap_mv_task.cancel()
+    leader_task.cancel()
     if kafka_consumer_task is not None:
         kafka_consumer_task.cancel()
-    if feedback_curator_task is not None:
-        feedback_curator_task.cancel()
-    if drift_detector_task is not None:
-        drift_detector_task.cancel()
-    if silent_failure_task is not None:
-        silent_failure_task.cancel()
     if export_worker_task is not None:
         export_worker_task.cancel()
     if integration_worker_task is not None:
         integration_worker_task.cancel()
     try:
-        tasks = [
-            consumer_task,
-            event_dlq_task,
-            cleanup_task,
-            health_task,
-            partition_task,
-            heatmap_mv_task,
-        ]
+        tasks = [consumer_task, event_dlq_task, leader_task]
         if kafka_consumer_task is not None:
             tasks.append(kafka_consumer_task)
-        if feedback_curator_task is not None:
-            tasks.append(feedback_curator_task)
-        if drift_detector_task is not None:
-            tasks.append(drift_detector_task)
-        if silent_failure_task is not None:
-            tasks.append(silent_failure_task)
         if export_worker_task is not None:
             tasks.append(export_worker_task)
         if integration_worker_task is not None:
@@ -149,11 +126,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
 
+    # Disable interactive API docs + the OpenAPI schema in production so the
+    # surface and schema aren't exposed publicly.
+    is_production = settings.ENVIRONMENT.strip().lower() == "production"
     app = FastAPI(
         title=settings.APP_NAME,
         version="1.0.0",
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url=None if is_production else "/docs",
+        redoc_url=None if is_production else "/redoc",
+        openapi_url=None if is_production else "/openapi.json",
         lifespan=lifespan,
     )
 
@@ -162,6 +143,9 @@ def create_app() -> FastAPI:
 
     # Middleware stack (outermost → innermost, added in reverse order)
     app.add_middleware(SecurityHeadersMiddleware)
+    # Innermost (added first → wraps the router): replays cached responses for
+    # repeated Idempotency-Key requests, with outer layers still adding headers.
+    app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(APIHeadersMiddleware, api_version="1.0.0", server_name="ai-vision-platform")
     app.add_middleware(StructuredLoggingMiddleware)
     app.add_middleware(RequestIDMiddleware)
