@@ -301,7 +301,11 @@
             {{ 'DASHBOARD.CHART_EVENTS_BADGE' | translate }}
           </div>
         </div>
-        <div echarts [options]="eventChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
+        @defer (on viewport) {
+          <div echarts [options]="eventChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
+        } @placeholder {
+          <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
+        }
       </div>
 
       <div class="ivap-panel rounded-xl p-5">
@@ -315,7 +319,11 @@
             {{ 'DASHBOARD.CHART_TYPES_BADGE' | translate }}
           </div>
         </div>
-        <div echarts [options]="eventTypeChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
+        @defer (on viewport) {
+          <div echarts [options]="eventTypeChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
+        } @placeholder {
+          <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
+        }
       </div>
     </div>
 
@@ -331,7 +339,11 @@
             {{ 'DASHBOARD.CHART_STATUS_BADGE' | translate }}
           </div>
         </div>
-        <div echarts [options]="pipelineChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
+        @defer (on viewport) {
+          <div echarts [options]="pipelineChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
+        } @placeholder {
+          <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
+        }
       </div>
     </div>
   }

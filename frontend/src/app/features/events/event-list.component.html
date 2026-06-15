@@ -322,157 +322,161 @@
       />
     </div>
   } @else if (layoutMode() === 'cards') {
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-      @for (row of events(); track row.id) {
-        <article
-          class="event-card rounded-xl ivap-panel overflow-hidden flex flex-col"
-          [class.is-pending]="row.status === 'pending'"
-          [class.is-selected]="isRowSelected(row.id)"
-        >
-          <!-- Snapshot -->
-          <div class="relative event-snapshot-wrap">
-            @if (listImageUrl(row); as src) {
-              <button
-                type="button"
-                class="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
-                (click)="viewDetail(row)"
-              >
-                <img [src]="src" alt="" class="w-full h-full" loading="lazy" />
-              </button>
-            } @else {
-              <div class="w-full h-full flex items-center justify-center">
-                <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>hide_image</mat-icon></span>
-              </div>
-            }
-            <div class="absolute top-2 left-2 flex flex-wrap gap-1">
-              <span
-                class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide"
-                style="background: rgba(0,0,0,0.65); color: white;"
-              >
-                <mat-icon class="!text-[12px] align-middle mr-0.5" style="vertical-align: -2px;">{{ eventTypeIcon(row) }}</mat-icon>
-                {{ row.event_type | slice: 0 : 18 }}
-              </span>
-            </div>
-            <div class="absolute top-2 right-2 flex gap-1">
-              @if (hasClip(row)) {
-                <span
-                  class="icon-tile icon-tile--xs w-7 h-7 rounded-full"
-                  style="background: rgba(0,0,0,0.55);"
-                  [matTooltip]="'EVENTS.HAS_CLIP' | translate"
+    @defer (on viewport) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+        @for (row of events(); track row.id) {
+          <article
+            class="event-card rounded-xl ivap-panel overflow-hidden flex flex-col"
+            [class.is-pending]="row.status === 'pending'"
+            [class.is-selected]="isRowSelected(row.id)"
+          >
+            <!-- Snapshot -->
+            <div class="relative event-snapshot-wrap">
+              @if (listImageUrl(row); as src) {
+                <button
+                  type="button"
+                  class="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
+                  (click)="viewDetail(row)"
                 >
-                  <mat-icon class="text-white">videocam</mat-icon>
-                </span>
-              }
-              <mat-checkbox
-                class="!bg-black/40 !rounded"
-                [checked]="isRowSelected(row.id)"
-                (change)="toggleSelectRow(row.id)"
-                (click)="$event.stopPropagation()"
-                color="primary"
-                [disabled]="bulkLoading()"
-              />
-            </div>
-            @if (confidencePercent(row.confidence); as pct) {
-              <div class="absolute bottom-2 left-2 right-2">
-                <div class="h-1 rounded-full overflow-hidden" style="background: rgba(0,0,0,0.45);">
-                  <div class="h-full rounded-full" [style.width.%]="pct" [style.background]="confidenceColor(row.confidence)"></div>
+                  <img [src]="src" alt="" class="w-full h-full" loading="lazy" />
+                </button>
+              } @else {
+                <div class="w-full h-full flex items-center justify-center">
+                  <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>hide_image</mat-icon></span>
                 </div>
+              }
+              <div class="absolute top-2 left-2 flex flex-wrap gap-1">
+                <span
+                  class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide"
+                  style="background: rgba(0,0,0,0.65); color: white;"
+                >
+                  <mat-icon class="!text-[12px] align-middle mr-0.5" style="vertical-align: -2px;">{{ eventTypeIcon(row) }}</mat-icon>
+                  {{ row.event_type | slice: 0 : 18 }}
+                </span>
               </div>
-            }
-          </div>
-
-          <!-- Body -->
-          <div class="p-3 flex flex-col gap-2 flex-1">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <p
-                  class="text-sm font-semibold m-0 truncate"
-                  style="color: var(--text-primary);"
-                  [matTooltip]="primaryLabel(row)"
-                >{{ primaryLabel(row) }}</p>
-                @if (secondaryHint(row); as hint) {
-                  <p class="text-[10px] font-mono m-0 mt-0.5 truncate" style="color: var(--accent-orange);">{{ hint }}</p>
+              <div class="absolute top-2 right-2 flex gap-1">
+                @if (hasClip(row)) {
+                  <span
+                    class="icon-tile icon-tile--xs w-7 h-7 rounded-full"
+                    style="background: rgba(0,0,0,0.55);"
+                    [matTooltip]="'EVENTS.HAS_CLIP' | translate"
+                  >
+                    <mat-icon class="text-white">videocam</mat-icon>
+                  </span>
+                }
+                <mat-checkbox
+                  class="!bg-black/40 !rounded"
+                  [checked]="isRowSelected(row.id)"
+                  (change)="toggleSelectRow(row.id)"
+                  (click)="$event.stopPropagation()"
+                  color="primary"
+                  [disabled]="bulkLoading()"
+                />
+              </div>
+              @if (confidencePercent(row.confidence); as pct) {
+                <div class="absolute bottom-2 left-2 right-2">
+                  <div class="h-1 rounded-full overflow-hidden" style="background: rgba(0,0,0,0.45);">
+                    <div class="h-full rounded-full" [style.width.%]="pct" [style.background]="confidenceColor(row.confidence)"></div>
+                  </div>
+                </div>
+              }
+            </div>
+  
+            <!-- Body -->
+            <div class="p-3 flex flex-col gap-2 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <p
+                    class="text-sm font-semibold m-0 truncate"
+                    style="color: var(--text-primary);"
+                    [matTooltip]="primaryLabel(row)"
+                  >{{ primaryLabel(row) }}</p>
+                  @if (secondaryHint(row); as hint) {
+                    <p class="text-[10px] font-mono m-0 mt-0.5 truncate" style="color: var(--accent-orange);">{{ hint }}</p>
+                  }
+                </div>
+                <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'pending'">
+                  {{ statusLabel(row.status) }}
+                </app-badge>
+              </div>
+  
+              <div class="text-[11px] space-y-1" style="color: var(--text-muted);">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <mat-icon class="!text-sm shrink-0" style="color: var(--accent-cyan);">account_tree</mat-icon>
+                  <span class="truncate" [matTooltip]="pipelineLabel(row)">{{ pipelineLabel(row) }}</span>
+                </div>
+                @if (cameraLabel(row); as camName) {
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <mat-icon class="!text-sm shrink-0">videocam</mat-icon>
+                    <span class="truncate">{{ camName }}</span>
+                  </div>
                 }
               </div>
-              <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'pending'">
-                {{ statusLabel(row.status) }}
-              </app-badge>
-            </div>
-
-            <div class="text-[11px] space-y-1" style="color: var(--text-muted);">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <mat-icon class="!text-sm shrink-0" style="color: var(--accent-cyan);">account_tree</mat-icon>
-                <span class="truncate" [matTooltip]="pipelineLabel(row)">{{ pipelineLabel(row) }}</span>
+  
+              <div class="flex flex-wrap items-center gap-2 text-[10px]">
+                @if (confidencePercent(row.confidence); as pct) {
+                  <span class="font-mono font-medium" [style.color]="confidenceColor(row.confidence)">{{ pct | number: '1.0-0' }}%</span>
+                }
+                <span style="color: var(--text-muted);">{{ relativeTime(row.created_at) }}</span>
+                @if (detectionCount(row) > 0) {
+                  <span class="px-1.5 py-0.5 rounded" style="background: rgba(148,163,184,0.12);">
+                    {{ 'EVENTS.DETECTION_COUNT' | translate: { count: detectionCount(row) } }}
+                  </span>
+                }
+                @if (showUnknownFaceHint(row)) {
+                  <span class="px-1.5 py-0.5 rounded" style="background: rgba(245,158,11,0.12); color: var(--accent-orange);">
+                    {{ 'EVENTS.UNKNOWN_FACE' | translate }}
+                  </span>
+                }
               </div>
-              @if (cameraLabel(row); as camName) {
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <mat-icon class="!text-sm shrink-0">videocam</mat-icon>
-                  <span class="truncate">{{ camName }}</span>
-                </div>
+  
+              @if (viewMode() === 'faces' && faceSummary(row) !== '—') {
+                <p class="text-xs m-0 truncate" style="color: var(--accent-purple);">{{ faceSummary(row) }}</p>
               }
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 text-[10px]">
-              @if (confidencePercent(row.confidence); as pct) {
-                <span class="font-mono font-medium" [style.color]="confidenceColor(row.confidence)">{{ pct | number: '1.0-0' }}%</span>
+  
+              @if (row.handled_by_name && row.status !== 'pending') {
+                <p class="text-[10px] m-0 truncate" style="color: var(--text-muted);">
+                  {{ 'EVENTS.HANDLED_BY' | translate }}:
+                  <span style="color: var(--text-secondary);">{{ row.handled_by_name }}</span>
+                </p>
               }
-              <span style="color: var(--text-muted);">{{ relativeTime(row.created_at) }}</span>
-              @if (detectionCount(row) > 0) {
-                <span class="px-1.5 py-0.5 rounded" style="background: rgba(148,163,184,0.12);">
-                  {{ 'EVENTS.DETECTION_COUNT' | translate: { count: detectionCount(row) } }}
-                </span>
-              }
-              @if (showUnknownFaceHint(row)) {
-                <span class="px-1.5 py-0.5 rounded" style="background: rgba(245,158,11,0.12); color: var(--accent-orange);">
-                  {{ 'EVENTS.UNKNOWN_FACE' | translate }}
-                </span>
-              }
-            </div>
-
-            @if (viewMode() === 'faces' && faceSummary(row) !== '—') {
-              <p class="text-xs m-0 truncate" style="color: var(--accent-purple);">{{ faceSummary(row) }}</p>
-            }
-
-            @if (row.handled_by_name && row.status !== 'pending') {
-              <p class="text-[10px] m-0 truncate" style="color: var(--text-muted);">
-                {{ 'EVENTS.HANDLED_BY' | translate }}:
-                <span style="color: var(--text-secondary);">{{ row.handled_by_name }}</span>
-              </p>
-            }
-
-            <div class="flex items-center gap-1 pt-1 mt-auto">
-              <button
-                mat-stroked-button
-                type="button"
-                class="!h-8 !text-xs flex-1"
-                (click)="viewDetail(row)"
-              >
-                <mat-icon class="!text-base mr-1">open_in_new</mat-icon>
-                {{ 'EVENTS.OPEN_DETAIL' | translate }}
-              </button>
-              @if (row.status === 'pending') {
+  
+              <div class="flex items-center gap-1 pt-1 mt-auto">
                 <button
-                  mat-icon-button
-                  class="hover:!bg-green-500/10 !w-8 !h-8"
-                  (click)="handleEvent(row.id, 'handled')"
-                  [matTooltip]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
+                  mat-stroked-button
+                  type="button"
+                  class="!h-8 !text-xs flex-1"
+                  (click)="viewDetail(row)"
                 >
-                  <mat-icon style="color: var(--accent-green); font-size: 18px;">check_circle</mat-icon>
+                  <mat-icon class="!text-base mr-1">open_in_new</mat-icon>
+                  {{ 'EVENTS.OPEN_DETAIL' | translate }}
                 </button>
-                <button
-                  mat-icon-button
-                  class="hover:!bg-red-500/10 !w-8 !h-8"
-                  (click)="handleEvent(row.id, 'dismissed')"
-                  [matTooltip]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
-                >
-                  <mat-icon style="color: var(--text-muted); font-size: 18px;">cancel</mat-icon>
-                </button>
-              }
+                @if (row.status === 'pending') {
+                  <button
+                    mat-icon-button
+                    class="hover:!bg-green-500/10 !w-8 !h-8"
+                    (click)="handleEvent(row.id, 'handled')"
+                    [matTooltip]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
+                  >
+                    <mat-icon style="color: var(--accent-green); font-size: 18px;">check_circle</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    class="hover:!bg-red-500/10 !w-8 !h-8"
+                    (click)="handleEvent(row.id, 'dismissed')"
+                    [matTooltip]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
+                  >
+                    <mat-icon style="color: var(--text-muted); font-size: 18px;">cancel</mat-icon>
+                  </button>
+                }
+              </div>
             </div>
-          </div>
-        </article>
-      }
-    </div>
+          </article>
+        }
+      </div>
+    } @placeholder {
+      <app-skeleton-loader type="card" [count]="8" containerClass="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4" />
+    }
 
     <app-ivap-paginator
       class="rounded-xl ivap-panel block overflow-hidden"
@@ -511,95 +515,99 @@
             }
           </div>
 
-          <cdk-virtual-scroll-viewport
-            [itemSize]="tableRowSize"
-            minBufferPx="600"
-            maxBufferPx="1200"
-            class="block"
-            style="height: min(70vh, 720px);"
-          >
-            <div
-              *cdkVirtualFor="let row of events(); trackBy: trackEventById"
-              class="grid items-center gap-2 px-3 border-b hover:bg-white/[0.02]"
-              [style.height.px]="tableRowSize"
-              [style.grid-template-columns]="tableGridTemplate()"
-              [class.bg-cyan-500/5]="isRowSelected(row.id)"
+          @defer (on viewport) {
+            <cdk-virtual-scroll-viewport
+              [itemSize]="tableRowSize"
+              minBufferPx="600"
+              maxBufferPx="1200"
+              class="block"
+              style="height: min(70vh, 720px);"
             >
-              @for (col of displayedColumns(); track col) {
-                @switch (col) {
-                  @case ('select') {
-                    <mat-checkbox
-                      [checked]="isRowSelected(row.id)"
-                      (change)="toggleSelectRow(row.id)"
-                      color="primary"
-                      [disabled]="bulkLoading()"
-                    />
-                  }
-                  @case ('snapshot') {
-                    @if (listImageUrl(row); as src) {
-                      <button type="button" class="block rounded-lg overflow-hidden border border-white/10" (click)="viewDetail(row)">
-                        <img [src]="src" alt="" class="w-14 h-14 object-cover" loading="lazy" decoding="async" width="56" height="56" />
-                      </button>
-                    } @else {
-                      <div class="icon-tile icon-tile--xl w-14 h-14 rounded-lg" style="background: var(--bg-input);">
-                        <mat-icon style="color: var(--text-muted);">hide_image</mat-icon>
+              <div
+                *cdkVirtualFor="let row of events(); trackBy: trackEventById"
+                class="grid items-center gap-2 px-3 border-b hover:bg-white/[0.02]"
+                [style.height.px]="tableRowSize"
+                [style.grid-template-columns]="tableGridTemplate()"
+                [class.bg-cyan-500/5]="isRowSelected(row.id)"
+              >
+                @for (col of displayedColumns(); track col) {
+                  @switch (col) {
+                    @case ('select') {
+                      <mat-checkbox
+                        [checked]="isRowSelected(row.id)"
+                        (change)="toggleSelectRow(row.id)"
+                        color="primary"
+                        [disabled]="bulkLoading()"
+                      />
+                    }
+                    @case ('snapshot') {
+                      @if (listImageUrl(row); as src) {
+                        <button type="button" class="block rounded-lg overflow-hidden border border-white/10" (click)="viewDetail(row)">
+                          <img [src]="src" alt="" class="w-14 h-14 object-cover" loading="lazy" decoding="async" width="56" height="56" />
+                        </button>
+                      } @else {
+                        <div class="icon-tile icon-tile--xl w-14 h-14 rounded-lg" style="background: var(--bg-input);">
+                          <mat-icon style="color: var(--text-muted);">hide_image</mat-icon>
+                        </div>
+                      }
+                    }
+                    @case ('summary') {
+                      <div class="min-w-0">
+                        <span class="text-sm font-medium block truncate" style="color: var(--text-primary);">{{ primaryLabel(row) }}</span>
+                        <span class="text-xs block truncate" style="color: var(--text-muted);">{{ pipelineLabel(row) }}</span>
+                        @if (cameraLabel(row); as cam) {
+                          <span class="text-[10px] block truncate">{{ cam }}</span>
+                        }
+                      </div>
+                    }
+                    @case ('confidence') {
+                      @if (confidencePercent(row.confidence); as pct) {
+                        <span class="text-xs font-mono" [style.color]="confidenceColor(row.confidence)">{{ pct | number: '1.0-0' }}%</span>
+                      } @else {
+                        <span class="text-xs text-muted">—</span>
+                      }
+                    }
+                    @case ('status') {
+                      <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'pending'">
+                        {{ statusLabel(row.status) }}
+                      </app-badge>
+                    }
+                    @case ('pipeline') {
+                      <div class="min-w-0 flex items-center gap-1">
+                        <span class="text-xs truncate block" style="color: var(--accent-cyan);">{{ pipelineLabel(row) }}</span>
+                        @if (hasClip(row)) {
+                          <mat-icon class="!text-sm shrink-0" style="color: var(--accent-purple);" [matTooltip]="'EVENTS.HAS_CLIP' | translate">videocam</mat-icon>
+                        }
+                      </div>
+                    }
+                    @case ('created_at') {
+                      <div class="min-w-0">
+                        <span class="text-xs block" style="color: var(--text-secondary);">{{ relativeTime(row.created_at) }}</span>
+                        <span class="text-[10px] font-mono block" style="color: var(--text-muted);">{{ row.created_at | date: 'short' }}</span>
+                      </div>
+                    }
+                    @case ('actions') {
+                      <div class="flex items-center gap-1">
+                        <button mat-icon-button (click)="viewDetail(row)" [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate">
+                          <mat-icon style="color: var(--accent-cyan);">open_in_new</mat-icon>
+                        </button>
+                        @if (row.status === 'pending') {
+                          <button mat-icon-button class="hover:!bg-green-500/10" (click)="handleEvent(row.id, 'handled')">
+                            <mat-icon style="color: var(--accent-green);">check_circle</mat-icon>
+                          </button>
+                          <button mat-icon-button class="hover:!bg-red-500/10" (click)="handleEvent(row.id, 'dismissed')">
+                            <mat-icon style="color: var(--text-muted);">cancel</mat-icon>
+                          </button>
+                        }
                       </div>
                     }
                   }
-                  @case ('summary') {
-                    <div class="min-w-0">
-                      <span class="text-sm font-medium block truncate" style="color: var(--text-primary);">{{ primaryLabel(row) }}</span>
-                      <span class="text-xs block truncate" style="color: var(--text-muted);">{{ pipelineLabel(row) }}</span>
-                      @if (cameraLabel(row); as cam) {
-                        <span class="text-[10px] block truncate">{{ cam }}</span>
-                      }
-                    </div>
-                  }
-                  @case ('confidence') {
-                    @if (confidencePercent(row.confidence); as pct) {
-                      <span class="text-xs font-mono" [style.color]="confidenceColor(row.confidence)">{{ pct | number: '1.0-0' }}%</span>
-                    } @else {
-                      <span class="text-xs text-muted">—</span>
-                    }
-                  }
-                  @case ('status') {
-                    <app-badge [status]="statusBadge(row.status)" [pulse]="row.status === 'pending'">
-                      {{ statusLabel(row.status) }}
-                    </app-badge>
-                  }
-                  @case ('pipeline') {
-                    <div class="min-w-0 flex items-center gap-1">
-                      <span class="text-xs truncate block" style="color: var(--accent-cyan);">{{ pipelineLabel(row) }}</span>
-                      @if (hasClip(row)) {
-                        <mat-icon class="!text-sm shrink-0" style="color: var(--accent-purple);" [matTooltip]="'EVENTS.HAS_CLIP' | translate">videocam</mat-icon>
-                      }
-                    </div>
-                  }
-                  @case ('created_at') {
-                    <div class="min-w-0">
-                      <span class="text-xs block" style="color: var(--text-secondary);">{{ relativeTime(row.created_at) }}</span>
-                      <span class="text-[10px] font-mono block" style="color: var(--text-muted);">{{ row.created_at | date: 'short' }}</span>
-                    </div>
-                  }
-                  @case ('actions') {
-                    <div class="flex items-center gap-1">
-                      <button mat-icon-button (click)="viewDetail(row)" [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate">
-                        <mat-icon style="color: var(--accent-cyan);">open_in_new</mat-icon>
-                      </button>
-                      @if (row.status === 'pending') {
-                        <button mat-icon-button class="hover:!bg-green-500/10" (click)="handleEvent(row.id, 'handled')">
-                          <mat-icon style="color: var(--accent-green);">check_circle</mat-icon>
-                        </button>
-                        <button mat-icon-button class="hover:!bg-red-500/10" (click)="handleEvent(row.id, 'dismissed')">
-                          <mat-icon style="color: var(--text-muted);">cancel</mat-icon>
-                        </button>
-                      }
-                    </div>
-                  }
                 }
-              }
-            </div>
-          </cdk-virtual-scroll-viewport>
+              </div>
+            </cdk-virtual-scroll-viewport>
+          } @placeholder {
+            <app-skeleton-loader class="block w-full" [count]="10" height="64px"></app-skeleton-loader>
+          }
         </div>
       </div>
 

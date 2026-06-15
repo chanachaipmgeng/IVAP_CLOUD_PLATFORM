@@ -1,4 +1,4 @@
-<div class="date-range-filter" [class.date-range-filter--compact]="compact">
+<div class="date-range-filter" [class.date-range-filter--compact]="compact()">
   <div class="flex flex-col gap-3">
     <mat-button-toggle-group
       class="preset-toggle ivap-toggle-group flex flex-wrap !rounded-xl w-full sm:w-auto"
@@ -46,9 +46,9 @@
     }
 
     <div class="flex flex-wrap items-center gap-2">
-      @if (hintKey) {
+      @if (hintKey()) {
         <p class="text-xs m-0 flex-1 min-w-[200px] leading-relaxed" style="color: var(--text-muted);">
-          {{ hintKey | translate: (hintParams ?? {}) }}
+          {{ hintKey() | translate: (hintParams() ?? {}) }}
         </p>
       }
       @if (hasActiveRange) {
