@@ -2,7 +2,21 @@
 /* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
 {
   "compileOnSave": false,
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  },
   "compilerOptions": {
+    "baseUrl": "./",
+    "paths": {
+      "@app/core/*": ["src/app/core/*"],
+      "@app/features/*": ["src/app/features/*"],
+      "@app/shared/*": ["src/app/shared/*"],
+      "@app/layouts/*": ["src/app/layouts/*"],
+      "@env/*": ["src/environments/*"]
+    },
     "strict": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
@@ -14,12 +28,6 @@
     "importHelpers": true,
     "target": "ES2022",
     "module": "preserve"
-  },
-  "angularCompilerOptions": {
-    "enableI18nLegacyMessageIdFormat": false,
-    "strictInjectionParameters": true,
-    "strictInputAccessModifiers": true,
-    "strictTemplates": true
   },
   "files": [],
   "references": [
