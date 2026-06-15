@@ -98,6 +98,10 @@ class CompanyUsageStatsResponse(BaseModel):
     events_last_30d: int
 
 
+class CompanyCloneRequest(BaseModel):
+    template_company_id: UUID
+
+
 # ── Location ──
 
 class LocationCreate(BaseModel):

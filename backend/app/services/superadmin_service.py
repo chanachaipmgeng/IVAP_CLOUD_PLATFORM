@@ -309,3 +309,83 @@ async def upload_global_model_weight(
         )
     fp = f"/app/models_store/{key}"
     return AIModelUploadWeightResponse(file_path=fp, original_filename=safe)
+
+
+async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUID, template_company_id: UUID) -> int:
+    """Clone all cameras and pipelines from a template company to a target company."""
+    # Ensure both companies exist
+    await get_company(db, target_company_id)
+    await get_company(db, template_company_id)
+
+    # 1. Clone Cameras
+    stmt_cameras = select(Camera).where(Camera.company_id == template_company_id)
+    template_cameras = (await db.execute(stmt_cameras)).scalars().all()
+    
+    camera_map = {}
+    for cam in template_cameras:
+        new_cam = Camera(
+            company_id=target_company_id,
+            name=f"{cam.name} (Clone)",
+            stream_url=cam.stream_url,
+            protocol=cam.protocol,
+            description=cam.description,
+            is_active=False, # Draft/Disabled by default
+            connectivity_status="unknown"
+        )
+        db.add(new_cam)
+        await db.flush()
+        camera_map[cam.id] = new_cam.id
+
+    # 2. Get all pipelines from template
+    stmt = select(Pipeline).where(
+        Pipeline.company_id == template_company_id
+    )
+    result = await db.execute(stmt)
+    template_pipelines = result.scalars().all()
+
+    if not template_pipelines:
+        return 0
+        
+    # 3. Get all AIModels from target company to map model_id
+    stmt_target_models = select(AIModel).where(AIModel.company_id == target_company_id)
+    target_models_result = await db.execute(stmt_target_models)
+    target_models = target_models_result.scalars().all()
+    target_models_by_path = {m.file_path: m for m in target_models if m.file_path}
+
+    # 4. Get all AIModels from template company
+    stmt_template_models = select(AIModel).where(AIModel.company_id == template_company_id)
+    template_models_result = await db.execute(stmt_template_models)
+    template_models = template_models_result.scalars().all()
+    template_models_by_id = {m.id: m for m in template_models}
+
+    cloned_count = 0
+    for p in template_pipelines:
+        # Find matching model in target
+        target_model_id = None
+        tpl_model = template_models_by_id.get(p.model_id)
+        if tpl_model and tpl_model.file_path:
+            matched = target_models_by_path.get(tpl_model.file_path)
+            if matched:
+                target_model_id = matched.id
+        
+        if not target_model_id:
+            raise BadRequestException(f"Cannot clone pipeline '{p.name}': Target company is missing AI Model with path '{tpl_model.file_path if tpl_model else 'unknown'}'")
+
+        # Clone pipeline
+        new_p = Pipeline(
+            name=f"{p.name} (Clone)",
+            description=p.description,
+            company_id=target_company_id,
+            camera_id=camera_map.get(p.camera_id), # Mapped camera
+            model_id=target_model_id,
+            ai_config=p.ai_config,
+            rois=p.rois,
+            alert_rules=p.alert_rules,
+            tags=p.tags,
+            status="draft",
+        )
+        db.add(new_p)
+        cloned_count += 1
+    
+    await db.commit()
+    return cloned_count
