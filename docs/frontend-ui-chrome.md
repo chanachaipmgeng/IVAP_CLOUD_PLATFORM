@@ -1,6 +1,6 @@
 # Frontend UI chrome (M3 app shell + IVAP tokens)
 
-Tenant/superadmin app uses **Material 3** as the default for Angular components inside **`.ivap-app-shell`** (opaque surfaces, stock M3 typography). **Cyber glass** remains only on **landing**, **auth hero**, and **ngx-toastr** (`cyber-toast`). Theme switch: `ThemeService` → `document.documentElement.dataset.theme` + classes `ivap-theme-dark` / `ivap-theme-light` (`dark` default, `light` via `data-theme='light'`).
+Tenant/superadmin app uses **Material 3** as the default for Angular components inside **`.ivap-app-shell`** (opaque surfaces, stock M3 typography). **Cyber glass** remains only on **landing** and **auth hero** (feature panel). Theme switch: `ThemeService` → `document.documentElement.dataset.theme` + classes `ivap-theme-dark` / `ivap-theme-light` (`dark` default, `light` via `data-theme='light'`).
 
 ## Material 3 + IVAP tokens
 
@@ -59,7 +59,7 @@ Single standard for Angular Material inside **`.ivap-app-shell`** (root on tenan
 
 **Action buttons:** Primary/CTA → **`mat-flat-button color="primary"`** only — no inline **`linear-gradient`** on app-shell buttons. Decorative avatar **`brand-mark`** / list initials may keep gradient circles.
 
-**Out of scope (still Cyber):** ngx-toastr **`cyber-toast`**, landing/auth hero glass, **`app-statistics-card`** KPI (`glass-panel cyber-border-hover`), detection event toast **`m3-toast--event`**, **`worker-model-reload-panel surface="cyber"`**.
+**Out of scope (still Cyber):** landing/auth hero glass, **`app-statistics-card`** KPI (`glass-panel cyber-border-hover`), **`worker-model-reload-panel surface="cyber"`**. Auth **form cards** use M3 border under **`ivap-m3-native`** (`auth-shell.scss`); ngx-toastr uses **`m3-toast`** globally via **`APP_M3_TOASTR_DEFAULTS`**.
 
 ## M3 design tokens (elevation · shape · spacing · typography · motion · icons)
 
@@ -181,7 +181,7 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 
 **Shell ambience (M3):** **`app-aurora-backdrop tone="m3"`** on tenant/superadmin layouts — subtle **`--mat-sys-primary`** wash, no floating orbs; landing keeps default **`cyber`**.
 
-**Detection toasts (M3):** **`EVENT_DETECTION_TOAST_CONFIG`** → **`m3-toast`** / **`m3-toast--event`** classes + **`m3-toast-event-*`** HTML in **`event-toast-message.ts`** (stock surface, no cyber glow). Generic app toasts still use **`cyber-toast`** via **`provideToastr`**.
+**Toasts (M3):** **`APP_M3_TOASTR_DEFAULTS`** in **`provideToastr`** (`app.config.ts`) — **`m3-toast`** / **`m3-toast-title`** / **`m3-toast-message`**. Live detection alerts add **`m3-toast--event`** via **`EVENT_DETECTION_TOAST_CONFIG`** + **`m3-toast-event-*`** HTML in **`event-toast-message.ts`**. MatSnackBar → **`APP_M3_SNACKBAR_DEFAULTS`**.
 
 **Global shared (M3):** `ConfirmDialogComponent`, `SavedViewsBarComponent`, `EmptyStateComponent`, `DateRangeFilterComponent`, **`FilterBarComponent`**, error pages (404/403/500), `ErrorBoundaryComponent`, `WelcomeWizardComponent`, `JsonSchemaFormComponent`, **`SaveToDatasetDialogComponent`**, **`SavedViewNameDialogComponent`**; core guards/services → **`APP_M3_DIALOG_DEFAULTS`** (`UnsavedChangesGuard`, `SessionTimeoutService`, `EventDetailLauncherService`).
 
@@ -369,8 +369,8 @@ Toolbar alignment: `shared/styles/material-alignment.scss` (`.ivap-filter-toolba
 ## Detection toasts (live events)
 
 - **Position:** top-right under the app header (`toast-top-right` + `#toast-container` in `styles.scss`; requires `@import 'ngx-toastr/toastr'`).
-- **API:** `DetectionAlertService.showDetectionToast()` with `EVENT_DETECTION_TOAST_CONFIG` (`core/config/event-toast.config.ts`) — class `cyber-toast--event` (+ `cyber-toast--event-media` when `snapshot_url` is present), HTML body from `buildDetectionToastHtml()` (`core/utils/event-toast-message.ts`) with list thumbnail + full-image fallback, slide-in animation, cyan accent, tap opens event detail.
-- **Global defaults:** `provideToastr` in `app.config.ts` (`toast-top-right`, `cyber-toast` skin for other warnings/errors).
+- **API:** `DetectionAlertService.showDetectionToast()` with `EVENT_DETECTION_TOAST_CONFIG` (`core/config/event-toast.config.ts`) — class `m3-toast--event` (+ `m3-toast--event-media` when `snapshot_url` is present), HTML body from `buildDetectionToastHtml()` (`core/utils/event-toast-message.ts`) with list thumbnail + full-image fallback, slide-in animation, primary accent, tap opens event detail.
+- **Global defaults:** `provideToastr` in `app.config.ts` spreads **`APP_M3_TOASTR_DEFAULTS`** (`toast-top-right`, `m3-toast` skin for success/error/warning/info).
 - **Skipped routes (toast only):** `/app/dashboard`, `/app/video-wall`, `/app/live/wall` — those pages use their own UX or call `showDetectionToast` with `playSound: false` where sound is already global.
 
 ## Toolbar layout (40px row)

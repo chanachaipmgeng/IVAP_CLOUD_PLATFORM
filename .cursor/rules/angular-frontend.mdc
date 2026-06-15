@@ -333,7 +333,7 @@ Helpers: **`pipeline-config-ui.ts`** (`pipelineRoiKind`, `pipelineHasSchedule`, 
 
 **App shell (tenant/superadmin):** `var(--mat-sys-*)` / `var(--ivap-m3-*)` tokens; **`.ivap-panel`** section shells; **`mat-flat-button color="primary"`** + **`mat-stroked-button`**; dialogs **`APP_M3_DIALOG_DEFAULTS`** + **`ivap-m3-native`** host on dialog components; **`border`** + **`--mat-sys-outline-variant`** (not **`cyber-border`**). **`status-live/offline`** badges; **`nav-active`** sidebar; **`brand-mark`** gradient for logos; font-mono ID chips. See **`docs/frontend-ui-chrome.md`** § M3 component standards.
 
-**Cyber (out of scope):** landing, auth hero, **`app-statistics-card`** KPI, ngx-toastr **`cyber-toast`**.
+**Cyber (out of scope):** landing, auth hero, **`app-statistics-card`** KPI. Auth form cards + ngx-toastr use M3 (`auth-shell.scss`, **`APP_M3_TOASTR_DEFAULTS`**).
 
 ## Algorithm Store Page
 

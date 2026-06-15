@@ -5,7 +5,7 @@
     <app-auth-toolbar />
 
     <div class="form-container">
-      <div class="status-bar cyber-border">
+      <div class="status-bar">
         <div class="flex items-center gap-2">
           <div class="status-dot" aria-hidden="true"></div>
           <span class="text-xs font-medium" style="color: var(--accent-green);">{{ 'AUTH.SYSTEM_ONLINE' | translate }}</span>
@@ -21,7 +21,7 @@
         <p class="page-subtitle tracking-wide">{{ 'AUTH.PLATFORM_TAG' | translate }}</p>
       </div>
 
-      <div class="auth-form-card cyber-border-hover">
+      <div class="auth-form-card">
         <p class="auth-form-card__title">{{ 'AUTH.FORM_SIGN_IN' | translate }}</p>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="auth-form" novalidate>

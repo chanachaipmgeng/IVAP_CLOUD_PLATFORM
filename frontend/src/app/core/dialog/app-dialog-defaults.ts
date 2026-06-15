@@ -30,3 +30,10 @@ export const APP_DIALOG_DEFAULTS: AppDialogFrameDefaults = APP_M3_DIALOG_DEFAULT
 export const APP_M3_SNACKBAR_DEFAULTS = {
   panelClass: 'm3-snackbar' as const,
 };
+
+/** ngx-toastr shell — spread into ``provideToastr({ ...APP_M3_TOASTR_DEFAULTS, … })`` or per-call overrides. */
+export const APP_M3_TOASTR_DEFAULTS = {
+  toastClass: 'ngx-toastr m3-toast',
+  titleClass: 'm3-toast-title',
+  messageClass: 'm3-toast-message',
+} as const;

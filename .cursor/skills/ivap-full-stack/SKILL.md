@@ -181,6 +181,7 @@ When touching tenant list pages, filters, or Material components:
 - [ ] Dialogs: `{ ...APP_M3_DIALOG_DEFAULTS, data }`; dialog component **`host: ivap-m3-native`**; cancel → **`mat-stroked-button`**
 - [ ] No `cyber-border` / gradient action buttons in app shell (auth/landing/KPI exception)
 - [ ] MatSnackBar → `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }`
+- [ ] ngx-toastr defaults → **`APP_M3_TOASTR_DEFAULTS`** in `provideToastr`; auth form cards → **`auth-form-card`** under **`ivap-m3-native`** (no `cyber-border-hover`)
 - [ ] Table initials / hub icons → `ivap-avatar-initial` / `ivap-icon-tile-accent` (not gradient)
 - [ ] Server paginator: `app-ivap-paginator` + presets from `ivap-paginator.constants.ts`
 - [ ] Colors: `var(--mat-sys-*)` / `var(--ivap-m3-*)` — no hardcoded dark rgba in components

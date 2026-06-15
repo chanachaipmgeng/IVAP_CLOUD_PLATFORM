@@ -14,7 +14,7 @@
       </div>
 
       @if (submitted()) {
-        <div class="auth-form-card cyber-border-hover success-panel">
+        <div class="auth-form-card success-panel">
           <mat-icon aria-hidden="true">mark_email_read</mat-icon>
           <p class="text-sm font-medium mb-2" style="color: var(--text-primary);">{{ 'AUTH.REGISTER_SUCCESS' | translate }}</p>
           <p class="text-xs mb-6" style="color: var(--text-muted);">{{ 'AUTH.REGISTER_SUCCESS_HINT' | translate }}</p>
@@ -23,7 +23,7 @@
           </a>
         </div>
       } @else {
-        <div class="auth-form-card cyber-border-hover">
+        <div class="auth-form-card">
           <p class="auth-form-card__title">{{ 'AUTH.FORM_REQUEST_ACCESS' | translate }}</p>
 
           <form [formGroup]="form" (ngSubmit)="onSubmit()" class="auth-form" novalidate>
