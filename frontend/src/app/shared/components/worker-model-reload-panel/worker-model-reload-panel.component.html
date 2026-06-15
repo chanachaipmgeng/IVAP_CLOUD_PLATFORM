@@ -1,10 +1,4 @@
-<div
-  class="worker-reload-panel-root space-y-5"
-  [class.rounded-xl]="surface() === 'cyber'"
-  [class.ivap-panel]="surface() === 'cyber'"
-  [class.overflow-hidden]="surface() === 'cyber'"
-  [class.p-5]="surface() === 'cyber'"
->
+<div class="worker-reload-panel-root space-y-5">
   <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
     <div>
       <h2 class="text-lg font-semibold m-0" style="color: var(--text-primary);">
@@ -31,9 +25,9 @@
       </button>
       <button
         mat-flat-button
+        color="primary"
         type="button"
-        class="!rounded-lg worker-reload-reload-btn"
-        [color]="surface() === 'm3' ? 'primary' : undefined"
+        class="!rounded-lg"
         [disabled]="reloadBusy()"
         (click)="reloadModels()"
       >
@@ -57,12 +51,7 @@
     @if (!workers().length && !loading()) {
       <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'WORKER_RELOAD.NO_WORKERS' | translate }}</p>
     } @else if (workers().length) {
-      <div
-        class="worker-reload-table-wrap overflow-x-auto"
-        [class.rounded-lg]="surface() === 'cyber'"
-        [class.cyber-border]="surface() === 'cyber'"
-        [style.border-color]="surface() === 'cyber' ? 'var(--border-color)' : null"
-      >
+      <div class="worker-reload-table-wrap overflow-x-auto rounded-lg">
         <table mat-table [dataSource]="workers()" class="w-full min-w-[640px]">
           <ng-container matColumnDef="worker_id">
             <th mat-header-cell *matHeaderCellDef>worker_id</th>
@@ -119,12 +108,7 @@
     @if (!reloadResults().length) {
       <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'WORKER_RELOAD.NO_RESULTS' | translate }}</p>
     } @else {
-      <div
-        class="worker-reload-table-wrap overflow-x-auto"
-        [class.rounded-lg]="surface() === 'cyber'"
-        [class.cyber-border]="surface() === 'cyber'"
-        [style.border-color]="surface() === 'cyber' ? 'var(--border-color)' : null"
-      >
+      <div class="worker-reload-table-wrap overflow-x-auto rounded-lg">
         <table mat-table [dataSource]="reloadResults()" class="w-full min-w-[480px]">
           <ng-container matColumnDef="worker_id">
             <th mat-header-cell *matHeaderCellDef>worker_id</th>

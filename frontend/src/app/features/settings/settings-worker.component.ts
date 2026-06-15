@@ -13,7 +13,7 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
   template: `
     <app-settings-section-header titleKey="SETTINGS.WORKER_INFERENCE_TAB" />
     <div class="rounded-xl ivap-panel p-6 sm:p-8">
-      <app-worker-model-reload-panel surface="m3" />
+      <app-worker-model-reload-panel />
     </div>
   `,
 })

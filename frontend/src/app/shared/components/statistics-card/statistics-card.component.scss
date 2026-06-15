@@ -7,17 +7,22 @@
 .kpi-card-shell {
   height: 100%;
   min-height: 8.75rem;
-  /* Opaque KPI tile — legacy glass chrome without aurora bleed-through */
-  background: var(--bg-card) !important;
-  border: 1px solid var(--glass-border) !important;
-  box-shadow: var(--shadow-card), var(--glass-highlight) !important;
+  background: var(--mat-sys-surface-container) !important;
+  border: 1px solid var(--mat-sys-outline-variant) !important;
+  box-shadow: var(--ivap-m3-elevation-0, none) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   transform: none;
 
   &:hover {
-    border-color: color-mix(in srgb, var(--kpi-accent, var(--accent-cyan)) 48%, transparent) !important;
-    box-shadow: var(--kpi-glow, var(--glow-cyan)), var(--shadow-card), var(--glass-highlight) !important;
+    border-color: color-mix(
+      in srgb,
+      var(--kpi-accent, var(--mat-sys-primary)) 50%,
+      var(--mat-sys-outline-variant)
+    ) !important;
+    box-shadow:
+      var(--ivap-m3-elevation-hover-ring, none),
+      0 12px 36px color-mix(in srgb, var(--kpi-accent, var(--mat-sys-primary)) 12%, transparent) !important;
     transform: none;
   }
 }

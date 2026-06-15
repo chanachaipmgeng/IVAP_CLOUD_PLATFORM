@@ -12,6 +12,9 @@ export interface AuthFeatureItem {
 @Component({
   selector: 'app-auth-feature-panel',
   standalone: true,
+  host: {
+    class: 'ivap-m3-native block',
+  },
   imports: [MatIconModule, TranslateModule],
   templateUrl: './auth-feature-panel.component.html',
   styleUrls: ['./auth-shell.scss', './auth-feature-panel.component.scss'],

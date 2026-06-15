@@ -126,12 +126,12 @@ Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `tokens.scss` (`--ivap-m3
 - IVAP CSS variables bridge to **`--mat-sys-*`** — extend **`material-theme.scss`** / **`tokens.scss`** / **`styles.scss`** only, not feature SCSS.
 - **Design tokens:** **`--ivap-m3-shape-*`**, **`--ivap-m3-elevation-*`**, **`--ivap-m3-type-*`**, **`--ivap-m3-motion-*`**, **`--ivap-m3-icon-*`** — see **`docs/frontend-ui-chrome.md`** § M3 design tokens; SCSS mixin **`ivap-m3-transition`**.
 - **App shell buttons:** **`mat-flat-button color="primary"`** / **`mat-stroked-button`** (cancel/secondary); no inline **`linear-gradient`** on actions. Dialogs **`APP_M3_DIALOG_DEFAULTS`** + dialog **`ivap-m3-native`** host; snackbars **`m3-snackbar`**. **`btn-cyber-*`** — landing/auth only.
-- **App shell borders:** **`border`** + **`--mat-sys-outline-variant`** — not **`cyber-border`** (exceptions: auth hero, landing, **`app-statistics-card`** KPI).
+- **App shell borders:** **`border`** + **`--mat-sys-outline-variant`** — not **`cyber-border`**.
 
 ### Surfaces
 
 - **`.ivap-panel`** — list filters, card grids, `mat-table` wrappers, drawers, command palette.
-- **`app-statistics-card`** — **`kpi-accent-card` + `glass-panel cyber-border-hover`**, opaque **`--bg-card`** (`statistics-card.component.scss`); accent line + glow hover — not plain `.ivap-panel`.
+- **`app-statistics-card`** — **`kpi-accent-card`** + **`--mat-sys-surface-container`** (`statistics-card.component.scss`); accent line + M3 hover ring — not plain `.ivap-panel`.
 - **`.ivap-media-stage`** / **`bg-stream-stage`** — opaque stream/map inside a panel.
 
 ### Toolbars (`--ivap-m3-toolbar-height` / 40px)
@@ -333,7 +333,7 @@ Helpers: **`pipeline-config-ui.ts`** (`pipelineRoiKind`, `pipelineHasSchedule`, 
 
 **App shell (tenant/superadmin):** `var(--mat-sys-*)` / `var(--ivap-m3-*)` tokens; **`.ivap-panel`** section shells; **`mat-flat-button color="primary"`** + **`mat-stroked-button`**; dialogs **`APP_M3_DIALOG_DEFAULTS`** + **`ivap-m3-native`** host on dialog components; **`border`** + **`--mat-sys-outline-variant`** (not **`cyber-border`**). **`status-live/offline`** badges; **`nav-active`** sidebar; **`brand-mark`** gradient for logos; font-mono ID chips. See **`docs/frontend-ui-chrome.md`** § M3 component standards.
 
-**Cyber (out of scope):** landing, auth hero, **`app-statistics-card`** KPI. Auth form cards + ngx-toastr use M3 (`auth-shell.scss`, **`APP_M3_TOASTR_DEFAULTS`**).
+**Cyber (decorative only):** **`brand-mark`** gradient on landing/auth logo tiles. Landing/auth marketing shells use **`ivap-m3-native`** + M3 panels.
 
 ## Algorithm Store Page
 

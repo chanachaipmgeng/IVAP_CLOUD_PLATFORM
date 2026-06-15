@@ -11,17 +11,9 @@
   margin-bottom: var(--space-7);
   position: relative;
   overflow: hidden;
-  background: var(--landing-panel-bg, color-mix(in srgb, var(--glass-bg-strong) 52%, transparent));
-  border: 1px solid color-mix(in srgb, var(--accent-cyan) 28%, transparent);
-  box-shadow: var(--glow-cyan), var(--shadow-card);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at center, color-mix(in srgb, var(--accent-cyan) 10%, transparent) 0%, transparent 70%);
-    pointer-events: none;
-  }
+  background: var(--landing-panel-bg, var(--mat-sys-surface-container));
+  border: 1px solid var(--landing-panel-border, var(--mat-sys-outline-variant));
+  box-shadow: var(--ivap-m3-elevation-0, none);
 }
 
 .landing-footer__cta-title {
@@ -45,41 +37,6 @@
   gap: 1rem;
   position: relative;
   z-index: 1;
-}
-
-.landing-footer__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: all 0.2s ease;
-
-  &--primary {
-    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
-    color: white;
-    box-shadow: 0 4px 15px color-mix(in srgb, var(--accent-cyan) 30%, transparent);
-
-    &:hover {
-      box-shadow: 0 6px 20px color-mix(in srgb, var(--accent-cyan) 40%, transparent);
-      transform: translateY(-2px);
-    }
-  }
-
-  &--ghost {
-    border: 1px solid color-mix(in srgb, var(--border-color) 50%, transparent);
-    color: var(--text-primary);
-    background: color-mix(in srgb, var(--glass-bg-strong) 60%, transparent);
-    backdrop-filter: blur(4px);
-
-    &:hover {
-      background: color-mix(in srgb, var(--glass-bg-strong) 90%, transparent);
-      transform: translateY(-2px);
-    }
-  }
 }
 
 .landing-footer__bottom {

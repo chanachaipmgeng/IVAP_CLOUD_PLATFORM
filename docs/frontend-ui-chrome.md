@@ -1,6 +1,6 @@
 # Frontend UI chrome (M3 app shell + IVAP tokens)
 
-Tenant/superadmin app uses **Material 3** as the default for Angular components inside **`.ivap-app-shell`** (opaque surfaces, stock M3 typography). **Cyber glass** remains only on **landing** and **auth hero** (feature panel). Theme switch: `ThemeService` → `document.documentElement.dataset.theme` + classes `ivap-theme-dark` / `ivap-theme-light` (`dark` default, `light` via `data-theme='light'`).
+Tenant/superadmin app uses **Material 3** as the default for Angular components inside **`.ivap-app-shell`** (opaque surfaces, stock M3 typography). **Landing** and **auth** marketing shells use **`ivap-m3-native`** + M3 panels; **`brand-mark`** keeps gradient logo tiles. Theme switch: `ThemeService` → `document.documentElement.dataset.theme` + classes `ivap-theme-dark` / `ivap-theme-light` (`dark` default, `light` via `data-theme='light'`).
 
 ## Material 3 + IVAP tokens
 
@@ -59,7 +59,7 @@ Single standard for Angular Material inside **`.ivap-app-shell`** (root on tenan
 
 **Action buttons:** Primary/CTA → **`mat-flat-button color="primary"`** only — no inline **`linear-gradient`** on app-shell buttons. Decorative avatar **`brand-mark`** / list initials may keep gradient circles.
 
-**Out of scope (still Cyber):** landing/auth hero glass, **`app-statistics-card`** KPI (`glass-panel cyber-border-hover`), **`worker-model-reload-panel surface="cyber"`**. Auth **form cards** use M3 border under **`ivap-m3-native`** (`auth-shell.scss`); ngx-toastr uses **`m3-toast`** globally via **`APP_M3_TOASTR_DEFAULTS`**.
+**Out of scope (decorative only):** **`brand-mark`** gradient logo tiles on landing/auth header — not app-shell chrome. All other surfaces (landing, auth hero, KPI tiles, worker panel) use **M3 tokens**.
 
 ## M3 design tokens (elevation · shape · spacing · typography · motion · icons)
 
@@ -142,7 +142,7 @@ Fixed square tiles (KPI, empty state, brand): **`icon-tile`** / **`brand-mark`**
 
 **App shell:** `.ivap-app-shell` + **`ivap-m3-native`** on `<main>` + feature hosts extends **`ivap-m3-native-zone`** (panels, KPI hover, section rails).
 
-**Migrated pages (Settings):** `SettingsSecurityComponent`, `SettingsNotificationsComponent`, `SettingsAiComponent`, `SettingsApiKeysComponent`, `SettingsEnterpriseComponent`, `SettingsDataExportsComponent`, `SettingsDeliveryLogsComponent`, `SettingsWorkerComponent`, `SettingsIntegrationComponent` — `host: { class: 'ivap-m3-native block' }`; **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; forms **`ivapField="form"`** (toolbar: **`ivapField="toolbar"`**); dialogs → **`APP_M3_DIALOG_DEFAULTS`**. **`app-worker-model-reload-panel`** default **`surface="m3"`** (pass **`surface="cyber"`** only for legacy embeds outside app shell).
+**Migrated pages (Settings):** `SettingsSecurityComponent`, `SettingsNotificationsComponent`, `SettingsAiComponent`, `SettingsApiKeysComponent`, `SettingsEnterpriseComponent`, `SettingsDataExportsComponent`, `SettingsDeliveryLogsComponent`, `SettingsWorkerComponent`, `SettingsIntegrationComponent` — `host: { class: 'ivap-m3-native block' }`; **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; forms **`ivapField="form"`** (toolbar: **`ivapField="toolbar"`**); dialogs → **`APP_M3_DIALOG_DEFAULTS`**. **`app-worker-model-reload-panel`** — M3 table borders only (parent **`ivap-panel`** shell).
 
 **Migrated pages (Superadmin Operations):** `AuditLogsComponent`, `SystemLogsComponent`, `CompanyManagementComponent`, `PlatformUsersComponent`, `GlobalModelsComponent`, **`ObservabilityComponent`**, **`FeatureFlagsComponent`** — same host/button/table patterns; filter rows use **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`** where applicable; dialogs → **`APP_M3_DIALOG_DEFAULTS`** with **`ivap-m3-native`** host on **`CompanyDialogComponent`**, **`CompanyUsageDialogComponent`**, **`UserDialogComponent`**, **`FaceEnrollDialogComponent`**, **`AIModelDialogComponent`**, **`RbacRoleDialogComponent`**, **`ApiKeyCreatedDialogComponent`**, **`PlaybackShortcutsDialogComponent`**, and all AI Studio dataset/training dialogs. Observability uses **`app-worker-model-reload-panel surface="m3"`** (Settings Worker uses the same).
 
@@ -177,7 +177,7 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 
 **Shell overlays (M3):** **`CommandPaletteComponent`**, **`NotificationDrawerComponent`**, **`SideDrawerComponent`** — **`ivap-panel`** / M3 tokens. Overlays on `body`: select/menu/autocomplete/datepicker → **`--ivap-mat-overlay-surface`**; **MatSnackBar** → **`m3-snackbar`**.
 
-**M3 accent polish (selective):** **`ivap-m3-native-zone`** — page title gradient; nav hover; **list/card tiles** (pipeline cards, alarm tiles, generic **`.mat-mdc-card`**) → M3 hover ring + lift. **Exception — KPI tiles:** **`app-statistics-card`** keeps legacy **`kpi-accent-card` + `glass-panel cyber-border-hover`** with **opaque `--bg-card`** + accent glow hover (see `statistics-card.component.scss`) — do not flatten to generic M3 card hover.
+**M3 accent polish (selective):** **`ivap-m3-native-zone`** — page title gradient; nav hover; **list/card tiles** (pipeline cards, alarm tiles, generic **`.mat-mdc-card`**, **`app-statistics-card`**) → M3 hover ring + lift via **`kpi-accent-card`** + **`--mat-sys-surface-container`** in `statistics-card.component.scss`.
 
 **Shell ambience (M3):** **`app-aurora-backdrop tone="m3"`** on tenant/superadmin layouts — subtle **`--mat-sys-primary`** wash, no floating orbs; landing keeps default **`cyber`**.
 
@@ -258,7 +258,7 @@ Use **`app-kpi-grid`** + **`app-statistics-card`** on every page that shows summ
 | `link` | Optional `routerLink` + chevron |
 | `[kpi-header]` | Projected badge row (e.g. pipeline LIVE) |
 
-Components: `shared/components/kpi-grid/`, `shared/components/statistics-card/`. **`app-statistics-card`** shell: `kpi-accent-card kpi-accent-card--{tone} glass-panel cyber-border-hover` + **opaque** background in `statistics-card.component.scss` (not aurora-transparent). Tone accents: `page-glass.scss`.
+Components: `shared/components/kpi-grid/`, `shared/components/statistics-card/`. **`app-statistics-card`** shell: `kpi-accent-card kpi-accent-card--{tone}` + **`--mat-sys-surface-container`** / **`--mat-sys-outline-variant`** in `statistics-card.component.scss`. Tone accents: `page-glass.scss`.
 
 ## Pagination (`app-ivap-paginator`)
 
