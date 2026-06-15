@@ -1,0 +1,18 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "skipLibCheck": true,
+    "paths": {
+      "@app/core/*": ["src/app/core/*"],
+      "@app/features/*": ["src/app/features/*"],
+      "@app/shared/*": ["src/app/shared/*"],
+      "@app/layouts/*": ["src/app/layouts/*"],
+      "@env/*": ["src/environments/*"],
+      "@frontend/ivap-plugin": ["./tools/plugins/ivap-plugin/src/index.ts"]
+    }
+  }
+}

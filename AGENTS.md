@@ -58,7 +58,7 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 | PostgreSQL + pgvector | First time: `cd /workspace && sudo docker compose up -d postgres redis`. Later: `sudo docker compose start postgres redis` (compose project name `workspace`, containers `workspace-postgres-1`, `workspace-redis-1`) | 5432 |
 | Redis 7 | Same as Postgres row | 6379 |
 | Backend API (FastAPI) | `cd backend && source .venv/bin/activate && uvicorn app.main:app --reload --host 0.0.0.0 --port 8000` | 8000 |
-| Frontend (Angular 21) | `cd frontend && npx ng serve --host 0.0.0.0 --port 4200` | 4200 |
+| Frontend (Angular 21) | `cd frontend && npx nx serve frontend --host 0.0.0.0 --port 4200` | 4200 |
 
 ### Running services (startup caveats)
 
@@ -82,7 +82,7 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 
 - Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed) — ชุดปัจจุบัน **~440** tests
 - Backend lint: `cd backend && ruff check app/` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
-- Frontend build check: `cd frontend && npx ng build`
+- Frontend build check: `cd frontend && npx nx build frontend`
 - Pytest SQLite gotchas: `AuditLog` ใน metadata, `uuid_generate_v4` stub, `get_settings.cache_clear()` หลัง override `MODELS_DIR` — ดู `docs/การแก้ปัญหาเบื้องต้น.md` §8.1
 - Cloud VMs may need `python3.12-venv` (`sudo apt-get install -y python3.12-venv`) before `python3 -m venv .venv`.
 
@@ -93,4 +93,4 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 - The frontend uses `npm` (not pnpm/yarn) — confirmed by `package-lock.json` and `packageManager` field.
 - Angular 21 uses Zoneless + Signals — all components are standalone with lazy-loaded routes.
 - TailwindCSS v4 is configured via `.postcssrc.json` (PostCSS plugin), not a `tailwind.config.js` file.
-- Dev frontend (`ng serve`) ใช้ `environment.ts` กับ **`apiUrl: '/api/v1'`** และ **`proxy.conf.json`** (โปร็กซี `/api`, `/snapshots`, `/clips` ไป backend) — รัน API ที่ :8000 คู่กับ :4200; ถ้าไม่ใช้ proxy ให้ตั้ง `apiUrl` ชี้ backend โดยตรงและตั้ง `CORS_ORIGINS` ให้ครบ
+- Dev frontend (`nx serve frontend`) ใช้ `environment.ts` กับ **`apiUrl: '/api/v1'`** และ **`proxy.conf.json`** (โปร็กซี `/api`, `/snapshots`, `/clips` ไป backend) — รัน API ที่ :8000 คู่กับ :4200; ถ้าไม่ใช้ proxy ให้ตั้ง `apiUrl` ชี้ backend โดยตรงและตั้ง `CORS_ORIGINS` ให้ครบ
