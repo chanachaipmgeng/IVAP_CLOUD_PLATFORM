@@ -118,7 +118,7 @@ async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJo
 4. **Lists** — skeleton → empty-state → table → **`app-ivap-paginator`** (`panel` below grid, `bar` under `mat-table`); poll or WS only when necessary.
 5. **Related labels** — `forkJoin` + id map when API might omit denormalized fields (legacy rows).
 6. **Theme** — `var(--*)` tokens (dark + light via `ThemeService`); charts via `ChartThemeService` + `themeEpoch`.
-7. **UI chrome** — **`.ivap-app-shell`** + M3 Material defaults; section shells **`.ivap-panel`**; filters **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`**; **`app-view-toggle`**, **`app-ivap-paginator`**, **`ivap-toggle-group`** (opaque, no glass blur); KPI **`app-kpi-grid` + `app-statistics-card`**; dialogs **`APP_M3_DIALOG_DEFAULTS`**; snackbars **`m3-snackbar`**. See **`docs/frontend-ui-chrome.md`** § M3 component standards.
+7. **UI chrome** — **`.ivap-app-shell`** + M3 Material defaults; section shells **`.ivap-panel`**; filters **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`**; **`app-view-toggle`**, **`app-ivap-paginator`**, **`ivap-toggle-group`**; KPI **`app-kpi-grid` + `app-statistics-card`**; dialogs/snackbars/toasts → **`APP_M3_*`** constants in **`app-dialog-defaults.ts`**; hybrid motion **`html.ivap-brand-motion`** + **`brand-motion.scss`**. See **`docs/frontend-ui-chrome.md`** § M3 component standards + § Hybrid brand motion.
 8. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
 9. **Icons in tiles** — KPI / empty / overlay / card header: `<span class="icon-tile icon-tile--{size}">` (or `brand-mark--{sm|md|lg}` for gradient logos) **around** `<mat-icon>`, not on it; pick size from box (`w-8`→`--sm`, `w-10`→`--md`, `w-12`→`--lg`, `w-16`→`--2xl`). Skip for button-inline icons and `mat-icon-button`.
 
@@ -165,7 +165,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - **Raw `mat-paginator`** on feature pages — use **`app-ivap-paginator`** (`variant` `panel` | `bar` | `inline`); client tables wire `matPaginator()` from template ref.
 - **Raw `mat-form-field`** on list filters without **`ivapField`** — use **`ivapField="toolbar"`** inside **`.ivap-filter-toolbar`**; shared width constants via `[ivapFieldWidth]`, not ad-hoc `dense-field` strings. Do **not** wrap controls in `<app-ivap-form-field>` (breaks Material).
 - **`mat-button`** for dialog cancel/close in app shell — use **`mat-stroked-button`**.
-- **`cyber-border`** or inline **`linear-gradient`** on app-shell action buttons — use M3 **`border`** tokens + **`mat-flat-button color="primary"`**.
+- **`cyber-border`**, **`cyber-toast`**, **`btn-cyber-*`**, or inline **`linear-gradient`** on app-shell action buttons — use M3 tokens + **`mat-flat-button color="primary"`**; motion/glow only via **`brand-motion.scss`** under **`html.ivap-brand-motion`**.
 
 ## UI chrome checklist
 
@@ -179,10 +179,10 @@ When touching tenant list pages, filters, or Material components:
 - [ ] Header actions: `.ivap-page-toolbar`; icon actions → `mat-icon-button` (not btn-cyber-*)
 - [ ] View mode: `app-view-toggle` + preset; text toggles → `ivap-toggle-group` (opaque track)
 - [ ] Dialogs: `{ ...APP_M3_DIALOG_DEFAULTS, data }`; dialog component **`host: ivap-m3-native`**; cancel → **`mat-stroked-button`**
-- [ ] No `cyber-border` / gradient action buttons in app shell (auth/landing/KPI exception)
-- [ ] MatSnackBar → `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }`
-- [ ] ngx-toastr defaults → **`APP_M3_TOASTR_DEFAULTS`** in `provideToastr`; auth form cards → **`auth-form-card`** under **`ivap-m3-native`** (no `cyber-border-hover`)
-- [ ] Landing / auth hero / KPI / worker panel → M3 tokens (`landing-page ivap-m3-native`, `statistics-card` mat-sys surface, worker panel flat M3 tables)
+- [ ] No `cyber-border` / `cyber-toast` / gradient action buttons / new `btn-cyber-*` in app shell
+- [ ] MatSnackBar → `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }`; toasts → global **`APP_M3_TOASTR_DEFAULTS`** (`m3-toast`)
+- [ ] M3 marketing/auth: `landing-page ivap-m3-native`, auth **`auth-form-card`** + **`auth-feature-panel ivap-m3-native`**; worker panel M3 table borders inside **`ivap-panel`**
+- [ ] Brand motion: do not remove **`ivap-brand-motion`** from `<html>` without product approval; extend **`brand-motion.scss`** for new glow/scan — not glass blur on panels
 - [ ] Table initials / hub icons → `ivap-avatar-initial` / `ivap-icon-tile-accent` (not gradient)
 - [ ] Server paginator: `app-ivap-paginator` + presets from `ivap-paginator.constants.ts`
 - [ ] Colors: `var(--mat-sys-*)` / `var(--ivap-m3-*)` — no hardcoded dark rgba in components

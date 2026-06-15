@@ -16,7 +16,7 @@ Angular Material **21 (MDC / M3)** is themed via [`frontend/src/app/core/theme/m
 **Rules for new UI:**
 
 - Prefer **`var(--mat-sys-*)`** / **`var(--mat-form-field-outlined-*)`** in shared SCSS — not hard-coded hex or per-page `.mat-mdc-*` overrides.
-- Inside **`.ivap-app-shell`**: **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; dialogs → **`APP_M3_DIALOG_DEFAULTS`**; MatSnackBar → **`panelClass: 'm3-snackbar'`**.
+- Inside **`.ivap-app-shell`**: **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; dialogs → **`APP_M3_DIALOG_DEFAULTS`**; MatSnackBar → **`{ ...APP_M3_SNACKBAR_DEFAULTS, … }`**; toasts → **`APP_M3_TOASTR_DEFAULTS`** in **`provideToastr`** (`app.config.ts`).
 - Do **not** add feature-level Material skin overrides — extend `material-theme.scss`, `styles.scss` (`.ivap-app-shell` block), or `ivap-m3-native-zone` if a new surface type needs reset.
 - **`mat-table`** headers inside **`.ivap-app-shell`** use stock M3 typography (not legacy uppercase 11px).
 
@@ -52,6 +52,7 @@ Single standard for Angular Material inside **`.ivap-app-shell`** (root on tenan
 | Filter toggles | **`ivap-toggle-group`** — opaque track, no blur |
 | Paginator | **`app-ivap-paginator`** — M3 shell tokens |
 | SnackBar | `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }` — constant in `app-dialog-defaults.ts` |
+| Toastr | **`APP_M3_TOASTR_DEFAULTS`** in `provideToastr`; detection events → **`EVENT_DETECTION_TOAST_CONFIG`** (`m3-toast--event`) |
 
 **Dialog components (required):** Every `MatDialog` content component must set **`host: { class: 'ivap-m3-native block' }`** — dialogs render on `document.body`, outside layout `<main>`. Open with **`{ ...APP_M3_DIALOG_DEFAULTS, data }`**. Cancel/Close → **`mat-stroked-button`** (never bare **`mat-button`**).
 
@@ -59,7 +60,33 @@ Single standard for Angular Material inside **`.ivap-app-shell`** (root on tenan
 
 **Action buttons:** Primary/CTA → **`mat-flat-button color="primary"`** only — no inline **`linear-gradient`** on app-shell buttons. Decorative avatar **`brand-mark`** / list initials may keep gradient circles.
 
-**Out of scope (decorative only):** **`brand-mark`** gradient logo tiles on landing/auth header — not app-shell chrome. **Hybrid chrome:** M3 surfaces (`--mat-sys-*`, `mat-flat`/`mat-stroked`) + **`html.ivap-brand-motion`** brand layer (aurora orbs, KPI/toast glow, auth scan/orbs, landing scan) — see `shared/styles/brand-motion.scss`.
+**Out of scope (decorative only):** **`brand-mark`** gradient logo tiles on landing/auth header — not structural chrome.
+
+## Hybrid brand motion (`html.ivap-brand-motion`)
+
+**Two layers (Scope B):** (1) **M3 structure** — `--mat-sys-*` surfaces, Material buttons, `.ivap-panel`; (2) **IVAP motion** — glow, scan lines, aurora orbs, pulse (decorative; never on primary buttons).
+
+| Piece | Location |
+|-------|----------|
+| Bootstrap | `app.ts` → `document.documentElement.classList.add('ivap-brand-motion')` |
+| Global styles | [`shared/styles/brand-motion.scss`](frontend/src/app/shared/styles/brand-motion.scss) (imported in `styles.scss`) |
+| Aurora | `app-aurora-backdrop tone="m3"` on tenant/superadmin/landing + `:host-context(html.ivap-brand-motion)` in `aurora-backdrop.component.scss` (orbs + grid) |
+| Auth hero | `auth-feature-panel` **`ivap-m3-native`** + `auth-shell.scss` — scan/orbs/ring pulse under `:host.ivap-m3-native:host-context(html.ivap-brand-motion)` |
+| Landing | `landing-page ivap-m3-native` — scan line, panel accent, mock-frame glow (overrides in `brand-motion.scss`) |
+| KPI | `app-statistics-card` — M3 surface + **`--kpi-glow`** hover when brand-motion active |
+| Toasts | **`m3-toast`** surface + type-colored glow on hover; **`m3-toast--event`** icon pulse |
+
+**Accessibility:** `brand-motion.scss` respects **`prefers-reduced-motion: reduce`** (dampens orbs, hides landing scan, stops toast icon pulse).
+
+**Do not:** reintroduce **`cyber-border`** / **`glass-panel` blur** on app-shell sections; do not add new **`btn-cyber-*`** usages (legacy in `tailwind.css` only).
+
+### App chrome constants (`app-dialog-defaults.ts`)
+
+| Constant | Use |
+|----------|-----|
+| **`APP_M3_DIALOG_DEFAULTS`** | `MatDialog.open(…, { …APP_M3_DIALOG_DEFAULTS, data })` — alias **`APP_DIALOG_DEFAULTS`** |
+| **`APP_M3_SNACKBAR_DEFAULTS`** | `snackBar.open(msg, action, { …APP_M3_SNACKBAR_DEFAULTS, duration })` |
+| **`APP_M3_TOASTR_DEFAULTS`** | `provideToastr({ …APP_M3_TOASTR_DEFAULTS, … })`; per-call override e.g. playback **`toast-mini`** |
 
 ## M3 design tokens (elevation · shape · spacing · typography · motion · icons)
 
@@ -177,15 +204,15 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 
 **Shell overlays (M3):** **`CommandPaletteComponent`**, **`NotificationDrawerComponent`**, **`SideDrawerComponent`** — **`ivap-panel`** / M3 tokens. Overlays on `body`: select/menu/autocomplete/datepicker → **`--ivap-mat-overlay-surface`**; **MatSnackBar** → **`m3-snackbar`**.
 
-**M3 accent polish (selective):** **`ivap-m3-native-zone`** — page title gradient; nav hover; **list/card tiles** (pipeline cards, alarm tiles, generic **`.mat-mdc-card`**, **`app-statistics-card`**) → M3 hover ring + lift via **`kpi-accent-card`** + **`--mat-sys-surface-container`** in `statistics-card.component.scss`.
+**M3 accent polish (selective):** **`ivap-m3-native-zone`** — page title gradient; nav hover; **list/card tiles** (pipeline cards, alarm tiles, generic **`.mat-mdc-card`**, **`app-statistics-card`**) → M3 hover ring; with **`ivap-brand-motion`**, KPI tiles also get **`--kpi-glow`** accent hover.
 
-**Shell ambience (M3):** **`app-aurora-backdrop tone="m3"`** on tenant/superadmin layouts — subtle **`--mat-sys-primary`** wash, no floating orbs; landing keeps default **`cyber`**.
+**Shell ambience:** **`app-aurora-backdrop tone="m3"`** on tenant/superadmin/landing — subtle M3 wash by default; **`html.ivap-brand-motion`** restores floating orbs + cyan grid (see `brand-motion.scss` + `aurora-backdrop.component.scss`).
 
 **Toasts (M3):** **`APP_M3_TOASTR_DEFAULTS`** in **`provideToastr`** (`app.config.ts`) — **`m3-toast`** / **`m3-toast-title`** / **`m3-toast-message`**. Live detection alerts add **`m3-toast--event`** via **`EVENT_DETECTION_TOAST_CONFIG`** + **`m3-toast-event-*`** HTML in **`event-toast-message.ts`**. MatSnackBar → **`APP_M3_SNACKBAR_DEFAULTS`**.
 
 **Global shared (M3):** `ConfirmDialogComponent`, `SavedViewsBarComponent`, `EmptyStateComponent`, `DateRangeFilterComponent`, **`FilterBarComponent`**, error pages (404/403/500), `ErrorBoundaryComponent`, `WelcomeWizardComponent`, `JsonSchemaFormComponent`, **`SaveToDatasetDialogComponent`**, **`SavedViewNameDialogComponent`**; core guards/services → **`APP_M3_DIALOG_DEFAULTS`** (`UnsavedChangesGuard`, `SessionTimeoutService`, `EventDetailLauncherService`).
 
-**Legacy utilities:** `btn-cyber-*` classes remain in `tailwind.css` for auth hero / landing only — do not use in app shell or feature pages.
+**Legacy utilities:** `btn-cyber-*` in `tailwind.css` — **do not use** in new UI (app shell uses Material buttons; landing/auth use `mat-flat-button` / `mat-stroked-button`).
 
 ### Checklist — new tenant UI
 
@@ -196,8 +223,9 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 - [ ] Primary → `mat-flat-button color="primary"`; secondary/cancel → `mat-stroked-button`; no `btn-cyber-*`; no inline gradient on actions
 - [ ] Form fields: `ivapField="form"` or `toolbar` in `.ivap-filter-toolbar` (every `mat-form-field`)
 - [ ] Section shells: `.ivap-panel`; KPI row: `app-kpi-grid` + `app-statistics-card` (do not hand-roll mat-card KPIs)
-- [ ] Borders: `border` + `--mat-sys-outline-variant` — no `cyber-border` in app shell (auth/landing/KPI exception only)
-- [ ] Snackbars → `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }`
+- [ ] Borders: `border` + `--mat-sys-outline-variant` — no `cyber-border` / `neon-border` in app shell
+- [ ] Snackbars → `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }`; toasts use global **`m3-toast`** (do not reintroduce `cyber-toast`)
+- [ ] Brand motion: keep **`ivap-brand-motion`** on `<html>`; add glow/scan only via **`brand-motion.scss`** — not by reverting surfaces to glass blur
 - [ ] List row initials / hub icons → **`ivap-avatar-initial`** / **`ivap-icon-tile-accent`** (not gradient circles)
 - [ ] No per-feature `.mat-mdc-*` overrides — extend global theme files if needed
 - [ ] Shape/elevation/motion: use **`--ivap-m3-*`** tokens (see § M3 design tokens) — no ad-hoc `12px` / `0.22s ease`
@@ -209,12 +237,12 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 | Class | Use for | Avoid |
 |-------|---------|--------|
 | **`.ivap-panel`** | One outer shell per section, card grid wrapper, table container, filter panel | Stacking `glass-panel-strong` + `page-panel` + inline `--bg-card` on the same element |
-| **`.kpi-accent-card`** + **`.glass-panel`** | KPI tiles via **`app-statistics-card`** only — opaque **`--bg-card`**, accent bottom line + glow hover (`statistics-card.component.scss`) | Using `.ivap-panel` for KPI tiles; duplicating `mat-card` KPI markup |
+| **`.kpi-accent-card`** | KPI tiles via **`app-statistics-card`** — **`--mat-sys-surface-container`** + accent bottom line; glow hover when **`ivap-brand-motion`** | Using `.ivap-panel` for KPI tiles; duplicating `mat-card` KPI markup |
 | **`.glass-inset-row`** | Nested rows inside a panel (sidebar blocks, sub-lists) | Top-level page sections |
 | **`.ivap-media-stage`** | Map/stream viewport inside a panel (opaque; hides panel top accent) | Full-page chrome |
 | **`.ivap-panel`** | Drawers (notification, side), command palette, list/table shells | Stacking `glass-panel-strong` + `page-panel` on the same node |
 
-Definition: `.ivap-panel` styling from **`ivap-m3-native-zone`** + `page-glass.scss` (legacy cyber fallbacks outside app shell). **`--glass-*`** tokens remain for landing/auth only.
+Definition: `.ivap-panel` styling from **`ivap-m3-native-zone`** + `page-glass.scss`. Landing/auth use **`ivap-m3-native`** + M3 panel tokens; motion layer via **`brand-motion.scss`**.
 
 ## Page width & margins (tenant / superadmin)
 

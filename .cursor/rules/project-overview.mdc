@@ -38,9 +38,9 @@ Worker detects event -> publishes to Redis `ai_vision:events` channel (payload �
 6. **Pipeline Scheduling** -- Rule-set based AI activation patterns (days/times) configured per pipeline in `ai_config`.
 7. **Playback** -- `/app/live/playback` (redirect `/app/playback`): **`GET /cameras/{id}/recordings`** ดึงจากตาราง **`video_recordings`** (Enterprise Recording) ด้วย SQL LIMIT/OFFSET ล้วนๆ **ไม่มีการสแกน filesystem (source=all ถูกถอดแล้ว)**. ข้อมูลในตารางถูก index ด้วย Background Task อัตโนมัติ. รองรับ Pagination, scrubber heatmap, seek, i18n, events deep-link.
 
-## UI Theme (M3 app shell + Cyber accents)
+## UI Theme (M3 app shell + hybrid brand motion)
 
-**Default dark** SOC shell (`#0a0e17`, cyan/purple/green accents) + optional **light** via `ThemeService` (`data-theme='light'`). **Tenant/superadmin:** **`.ivap-app-shell`** root + **Material 3** defaults (opaque surfaces, **`APP_M3_DIALOG_DEFAULTS`**, **`m3-snackbar`**); section shells **`.ivap-panel`**, toolbars **`.ivap-filter-toolbar`** / **`.ivap-page-toolbar`**, **`mat-form-field ivapField="toolbar"`**, **`app-ivap-paginator`**, **`app-view-toggle`**, **`ivap-toggle-group`**. KPI: **`app-statistics-card`** (`kpi-accent-card` + opaque **`--bg-card`**). **Cyber glass** only on **`brand-mark`** decorative logos. Doc: **`docs/frontend-ui-chrome.md`**. See **`angular-frontend-core.mdc`** + **`angular-frontend.mdc`**.
+**Default dark** SOC shell + optional **light** via `ThemeService` (`data-theme='light'`). **Tenant/superadmin:** **`.ivap-app-shell`** + **Material 3** (opaque surfaces, **`APP_M3_DIALOG_DEFAULTS`**, **`APP_M3_SNACKBAR_DEFAULTS`**, **`APP_M3_TOASTR_DEFAULTS`**); section shells **`.ivap-panel`**, toolbars, **`app-ivap-paginator`**, **`app-view-toggle`**. KPI: **`app-statistics-card`** (`kpi-accent-card` + **`--mat-sys-surface-container`**). **Hybrid motion:** **`html.ivap-brand-motion`** + **`brand-motion.scss`** (aurora orbs, KPI/toast glow, auth scan, landing scan) — surfaces remain M3. **Decorative only:** **`brand-mark`** gradient logos. Doc: **`docs/frontend-ui-chrome.md`**. See **`angular-frontend-core.mdc`** + **`angular-frontend.mdc`**.
 
 ## Frontend Libraries
 

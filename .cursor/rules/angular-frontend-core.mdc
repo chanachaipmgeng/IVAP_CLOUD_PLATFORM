@@ -33,13 +33,14 @@ load(): void {
 - **Dark + light:** `ThemeService` → `document.documentElement.dataset.theme`. Use **`var(--mat-sys-*)`** in app shell; legacy **`var(--glass-*)`** only on landing/auth hero.
 - **App shell (tenant/superadmin):** root **`ivap-app-shell`** — M3 **`mat-mdc-card` / `mat-mdc-table`**; overlays/dialogs opaque via token bridge (**`--ivap-mat-overlay-surface`**). Design tokens: **`--ivap-m3-shape-*`**, **`--ivap-m3-elevation-*`**, **`--ivap-m3-type-*`**, **`--ivap-m3-motion-*`**, **`--ivap-m3-icon-*`** in `tokens.scss` — see **`docs/frontend-ui-chrome.md`** § M3 design tokens.
 - **Page sections / tables:** **`.ivap-panel`** (one shell per block). KPI tiles: **`app-statistics-card`** (`kpi-accent-card` + **`--mat-sys-surface-container`** in component SCSS). Nested: **`glass-inset-row`**. See **`docs/frontend-ui-chrome.md`** § M3 component standards.
-- **Buttons (app shell):** **`mat-flat-button color="primary"`**, **`mat-stroked-button`**, **`mat-icon-button`** — not **`btn-cyber-*`** (landing/auth only).
+- **Buttons (app shell):** **`mat-flat-button color="primary"`**, **`mat-stroked-button`**, **`mat-icon-button`** — not **`btn-cyber-*`** (legacy in `tailwind.css` only).
 - **Dialogs:** **`APP_M3_DIALOG_DEFAULTS`** (`APP_DIALOG_DEFAULTS` alias). Every dialog **component** → **`host: { class: 'ivap-m3-native block' }`**. Cancel/Close → **`mat-stroked-button`**. **SnackBar:** **`APP_M3_SNACKBAR_DEFAULTS`** spread. **Toastr:** global **`APP_M3_TOASTR_DEFAULTS`** in **`provideToastr`**; per-call overrides only when needed (e.g. playback **`toast-mini`**).
-- **Borders (app shell):** `border` + **`--mat-sys-outline-variant`** — not **`cyber-border`** (auth/landing/KPI exception only).
+- **Borders (app shell):** `border` + **`--mat-sys-outline-variant`** — not **`cyber-border`** / **`neon-border`**.
+- **Brand motion:** **`html.ivap-brand-motion`** (bootstrap in `app.ts`) + **`shared/styles/brand-motion.scss`** — M3 surfaces stay opaque; glow/scan/aurora are decorative only. Respect **`prefers-reduced-motion`**.
 - **Filter / header rows:** **`.ivap-filter-toolbar`** (filters, 40px) and **`.ivap-page-toolbar`** (actions). Table column menu: **`.ivap-table-toolbar`** on `app-data-table-toolbar`.
 - **View mode (grid/table/cards):** **`app-view-toggle`** + preset from `view-toggle.presets.ts` (`IVAP_VIEW_LIST_GRID`, `IVAP_VIEW_CARDS_TABLE`, …) — not raw `mat-button-toggle-group` for icons.
 - **Other toggles:** `mat-button-toggle-group` with class **`ivap-toggle-group`** (text filters, date presets, status chips). Styling + M3 checkbox padding reset: `shared/styles/material-alignment.scss`.
-- **Icon-only actions (app shell):** **`mat-icon-button`** — **`btn-cyber-icon-outline`** only on landing/auth legacy pages.
+- **Icon-only actions (app shell):** **`mat-icon-button`** — not legacy **`btn-cyber-icon`** / **`btn-cyber-icon-outline`**.
 - Table rows: **`hover-row`** (`styles.scss`). ECharts: **`ChartThemeService`**; refresh on `themeEpoch`.
 
 ## mat-icon in fixed tiles (`icon-tile` / `brand-mark`)
