@@ -474,12 +474,12 @@ Inside **`.ivap-app-shell`** (tenant/superadmin):
 
 | Pattern | Classes / element |
 |---------|---------------------|
-| Primary with label | **`mat-flat-button color="primary"`** (+ `btn-cyber-sm` density only if needed) |
-| Secondary with label | **`mat-stroked-button`** — use **`.ivap-page-toolbar`**; icons without extra `mr-1` when alignment SCSS handles gap |
-| Icon-only outline | **`mat-icon-button`** (semantic icon color; optional `btn-cyber-icon-outline` only outside app shell) |
-| Inline table actions | **`mat-icon-button`** + semantic icon color |
+| Primary with label | **`mat-flat-button color="primary"`** |
+| Secondary with label | **`mat-stroked-button`** in **`.ivap-page-toolbar`** |
+| Icon-only | **`mat-icon-button`** (semantic icon color) |
+| Inline table actions | **`mat-icon-button`** |
 
-**Landing / auth hero only:** `btn-cyber-primary`, `btn-cyber-secondary`, `btn-cyber-icon-outline`.
+**Landing / auth:** same M3 buttons (`mat-flat-button` / `mat-stroked-button` on **`ivap-m3-native`** panels). Decorative motion (scan line, orbs) comes from **`html.ivap-brand-motion`** — not `btn-cyber-*` gradient classes.
 
 ## Anti-patterns
 

@@ -1,6 +1,8 @@
 # IVAP One-Pager (PDF)
 
-ไฟล์ **`ivap-platform-one-pager.html`** ออกแบบให้พิมพ์ **หน้าเดียว A4** (ธีม Cyber Dark SOC) สำหรับแจกในการนำเสนอ
+ไฟล์ **`ivap-platform-one-pager.html`** ออกแบบให้พิมพ์ **หน้าเดียว A4** (พื้นหลังเข้ม + accent cyan/purple) สำหรับแจกในการนำเสนอ
+
+**ทางเลือกที่อัปเดตกว่า:** [Product Hub](../product-hub/ivap-product-overview.html) — 29 หน้าจอ + architecture + hover purpose/usage
 
 ## วิธีได้ไฟล์ PDF
 
@@ -35,5 +37,6 @@ $pdf  = Join-Path (Split-Path $html) "IVAP-Platform-One-Pager.pdf"
 
 ## เนื้อหาที่เกี่ยวข้อง
 
+- [product-hub/ivap-product-overview.html](../product-hub/ivap-product-overview.html) — ภาพรวม + snapshot หน้าจอ
 - [เอกสารนำเสนอ-หลักการทำงาน.md](../เอกสารนำเสนอ-หลักการทำงาน.md) — ฉบับเต็ม + แผน 10 สไลด์
 - [สถาปัตยกรรมระบบ.md](../สถาปัตยกรรมระบบ.md) — รายละเอียดเทคนิค

@@ -230,7 +230,7 @@ PLATFORM_MODEL_CATALOG = [
 | `test_platform_model_health.py` | missing file reporting |
 | `test_pipelines.py` (ขยาย) | `event_labels` + mock detection path ถ้ามี worker unit |
 
-รันก่อน release: `pytest -q` (เป้า ≥ 389 + tests ใหม่)
+รันก่อน release: `pytest -q` (เป้า ~440 + tests ใหม่)
 
 ---
 

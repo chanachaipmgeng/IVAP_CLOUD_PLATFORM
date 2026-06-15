@@ -107,7 +107,7 @@ project-wide algorithms) with `code="my_rule"` and a JSON Schema in
 ### Write a new Alembic migration
 
 - Filename pattern: `NNN_<snake_case_summary>.py` where `NNN` is the next
-  integer after the current head (currently **`036_integration_media_delivery`**). Verify with
+  integer after the current head (currently **`038_audit_logs_immutable`**). Verify with
   `docker exec ai_vision-postgres-1 psql -U ai_vision_user -d ai_vision_db
   -c "SELECT version_num FROM alembic_version;"`.
 - Use `down_revision = "<previous_id>"` not `"<previous_filename>"`.
