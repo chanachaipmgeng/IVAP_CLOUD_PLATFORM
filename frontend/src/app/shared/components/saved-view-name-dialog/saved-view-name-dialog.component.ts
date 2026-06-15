@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslateModule } from '@ngx-translate/core';
+import { IvapFormFieldDirective } from '../ivap-form-field/ivap-form-field.directive';
 
 export interface SavedViewNameDialogData {
   titleKey: string;
@@ -20,20 +21,22 @@ export interface SavedViewNameDialogResult {
 @Component({
   selector: 'app-saved-view-name-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
+    IvapFormFieldDirective,
     MatInputModule,
     MatSlideToggleModule,
     TranslateModule,
   ],
   template: `
-    <h2 mat-dialog-title style="color: var(--text-primary);">{{ data.titleKey | translate }}</h2>
+    <h2 mat-dialog-title>{{ data.titleKey | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2 min-w-[280px]">
-        <mat-form-field appearance="outline">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-label>{{ 'ENTERPRISE.SAVED_VIEW_NAME' | translate }}</mat-label>
           <input matInput formControlName="name" />
         </mat-form-field>
@@ -41,9 +44,8 @@ export interface SavedViewNameDialogResult {
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button (click)="submit()" [disabled]="form.invalid" class="!rounded-xl"
-        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-flat-button color="primary" (click)="submit()" [disabled]="form.invalid">
         {{ 'COMMON.SAVE' | translate }}
       </button>
     </mat-dialog-actions>

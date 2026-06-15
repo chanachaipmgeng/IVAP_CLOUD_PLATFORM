@@ -26,6 +26,7 @@ import { ToastrService } from 'ngx-toastr';
 
 import { AIStudioService } from '../../../core/services/ai-studio.service';
 import { BBoxAnnotation, DatasetResponse } from '../../../core/models';
+import { IvapFormFieldDirective } from '../ivap-form-field/ivap-form-field.directive';
 
 export interface SaveToDatasetDialogData {
   sourcePath: string;
@@ -38,6 +39,7 @@ export interface SaveToDatasetDialogData {
   selector: 'app-save-to-dataset-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     CommonModule,
     FormsModule,
@@ -46,26 +48,28 @@ export interface SaveToDatasetDialogData {
     MatButtonModule,
     MatIconModule,
     MatFormFieldModule,
+    IvapFormFieldDirective,
     MatInputModule,
     MatSelectModule,
     MatProgressSpinnerModule,
   ],
   template: `
-    <h2 mat-dialog-title>
-      <mat-icon class="!align-middle mr-1" style="color: var(--accent-cyan);">save_alt</mat-icon>
+    <h2 mat-dialog-title class="flex items-center gap-2">
+      <mat-icon style="color: var(--mat-sys-primary);">save_alt</mat-icon>
       {{ 'SAVE_TO_DATASET.TITLE' | translate }}
     </h2>
     <mat-dialog-content class="space-y-3 !pt-2 min-w-[420px]">
-      <p class="text-xs m-0" style="color: var(--text-muted);">
+      <p class="text-xs m-0" style="color: var(--mat-sys-on-surface-variant);">
         {{ 'SAVE_TO_DATASET.HINT' | translate }}
       </p>
-      <div class="text-[11px] font-mono break-all rounded-md p-2"
-        class="bg-surface-inset"
-        style="color: var(--text-muted);">
+      <div
+        class="text-[11px] font-mono break-all rounded-md p-2 bg-surface-inset"
+        style="color: var(--mat-sys-on-surface-variant);"
+      >
         {{ data.sourcePath }}
       </div>
 
-      <mat-form-field appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
         <mat-label>{{ 'SAVE_TO_DATASET.DATASET' | translate }}</mat-label>
         <mat-select [ngModel]="selected()" (ngModelChange)="selected.set($event)">
           @for (ds of datasets(); track ds.id) {
@@ -77,20 +81,20 @@ export interface SaveToDatasetDialogData {
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
         <mat-label>{{ 'SAVE_TO_DATASET.LABEL' | translate }}</mat-label>
         <input matInput [ngModel]="label()" (ngModelChange)="label.set($event)" />
       </mat-form-field>
 
       @if ((data.suggestedAnnotations?.length || 0) > 0) {
-        <p class="text-[11px]" style="color: var(--accent-green);">
+        <p class="text-[11px]" style="color: var(--mat-sys-primary);">
           <mat-icon class="!text-[14px] align-middle">check</mat-icon>
           {{ 'SAVE_TO_DATASET.AUTO_LABELS' | translate: { count: data.suggestedAnnotations?.length } }}
         </p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button (click)="ref.close()" [disabled]="busy()">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button (click)="ref.close()" [disabled]="busy()">{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
         color="primary"
