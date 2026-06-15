@@ -26,6 +26,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { GlobalErrorHandler } from './core/errors/global-error-handler';
 import { IvapMissingTranslationHandler } from './core/i18n/missing-translation-handler';
+import { APP_M3_TOASTR_DEFAULTS } from './core/dialog/app-dialog-defaults';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -49,9 +50,7 @@ export const appConfig: ApplicationConfig = {
       progressBar: true,
       closeButton: true,
       enableHtml: false,
-      toastClass: 'ngx-toastr cyber-toast',
-      titleClass: 'cyber-toast-title',
-      messageClass: 'cyber-toast-message',
+      ...APP_M3_TOASTR_DEFAULTS,
     }),
     provideEchartsCore({
       echarts: () => import('./core/echarts/register-echarts').then((m) => m.echarts),
