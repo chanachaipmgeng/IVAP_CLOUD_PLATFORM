@@ -139,7 +139,7 @@ PLATFORM_MODEL_CATALOG = [
 
 ---
 
-## Phase 2 — Onboarding UX ฝั่ง Frontend (P0)
+## Phase 2 — Onboarding UX ฝั่ง Frontend (P0) - [เสร็จสิ้น W3]
 
 ### ปัญหาในโค้ดวันนี้
 
