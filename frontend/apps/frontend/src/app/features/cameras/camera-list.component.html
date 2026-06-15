@@ -34,10 +34,17 @@
           (visibleColumnsChange)="visibleColumns.set($event)"
         />
       }
-      <button mat-flat-button color="primary" type="button" (click)="openDialog()">
-        <mat-icon class="!text-lg" aria-hidden="true">videocam</mat-icon>
-        {{ 'CAMERAS.ADD' | translate }}
-      </button>
+      <div class="flex items-center gap-2">
+        @if (quotaText()) {
+          <span class="text-xs font-medium px-2 py-1 rounded bg-black/5 dark:bg-white/5 text-muted border">
+            {{ quotaText() }}
+          </span>
+        }
+        <button mat-flat-button color="primary" type="button" (click)="openDialog()" [disabled]="!canAddCamera()">
+          <mat-icon class="!text-lg" aria-hidden="true">videocam</mat-icon>
+          {{ 'CAMERAS.ADD' | translate }}
+        </button>
+      </div>
     </div>
   </div>
 
@@ -120,10 +127,17 @@
         [title]="'CAMERAS.EMPTY_TITLE' | translate"
         [subtitle]="'CAMERAS.EMPTY_SUBTITLE' | translate"
       >
-        <button mat-flat-button color="primary" type="button" (click)="openDialog()">
-          <mat-icon class="!text-lg mr-1">videocam</mat-icon>
-          {{ 'CAMERAS.ADD' | translate }}
-        </button>
+        <div class="flex flex-col items-center gap-2">
+          @if (quotaText()) {
+            <span class="text-xs font-medium px-2 py-1 rounded bg-black/5 dark:bg-white/5 text-muted border">
+              {{ quotaText() }}
+            </span>
+          }
+          <button mat-flat-button color="primary" type="button" (click)="openDialog()" [disabled]="!canAddCamera()">
+            <mat-icon class="!text-lg mr-1">videocam</mat-icon>
+            {{ 'CAMERAS.ADD' | translate }}
+          </button>
+        </div>
       </app-empty-state>
     </div>
   } @else if (filteredCameras().length === 0 && cameraConnectivityFilter() !== 'all') {

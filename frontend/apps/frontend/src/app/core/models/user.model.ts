@@ -63,6 +63,8 @@ export interface UserResponse {
   assigned_role_code?: string | null;
   assigned_role_name?: string | null;
   company_id: string | null;
+  plan_tier?: string | null;
+  max_cameras?: number | null;
   is_active: boolean;
   has_face_enrolled: boolean;
   created_at: string;

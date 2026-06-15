@@ -174,12 +174,22 @@ export class TenantLayoutComponent implements OnInit {
     const canManageUsers = this.rbac.hasPermission('users:read');
     const canViewCompany =
       this.rbac.hasPermission('settings:read') || this.rbac.hasPermission('settings:write');
+      
+    const user = this.currentUser();
+    const isPpeStarter = user?.plan_tier === 'ppe_starter';
+
     return this.allNavGroups
       .map((g) => ({
         ...g,
         items: g.items.filter((i) => {
           if (hideAiStudio && (i.path === '/app/ai-studio' || i.path.startsWith('/app/ai-studio/'))) {
             return false;
+          }
+          if (isPpeStarter) {
+            const advancedPaths = ['/app/ai-studio', '/app/ai-models', '/app/algorithms', '/app/face-monitor'];
+            if (advancedPaths.some(p => i.path === p || i.path.startsWith(p + '/'))) {
+              return false;
+            }
           }
           if (i.path === '/app/ai-models' && !canManageModels) return false;
           if (i.path === '/app/users' && !canManageUsers) return false;

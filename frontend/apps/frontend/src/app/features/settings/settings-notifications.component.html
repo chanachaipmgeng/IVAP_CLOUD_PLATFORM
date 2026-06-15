@@ -3,6 +3,16 @@
   [subtitleKey]="'SETTINGS.ENABLE_NOTIFICATIONS_DESC'"
 />
 
+@if (!page.notificationForm.value.line_notify_token && !page.notificationForm.value.webhook_url) {
+  <div class="mb-6 rounded-xl px-4 py-3 flex gap-3 text-sm" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: var(--accent-orange);">
+    <mat-icon class="!w-5 !h-5 !text-xl shrink-0">warning_amber</mat-icon>
+    <div>
+      <p class="font-medium m-0 mb-1">Notification Channel Required</p>
+      <p class="m-0 opacity-80">You must configure at least one notification channel (LINE or Webhook) to receive real-time alerts.</p>
+    </div>
+  </div>
+}
+
 <div class="rounded-xl ivap-panel p-4 sm:p-6 md:p-8">
   <form [formGroup]="page.notificationForm" (ngSubmit)="page.saveNotifications()" class="flex flex-col gap-5">
     <div class="flex items-center justify-between p-4 rounded-xl glass-inset-row">

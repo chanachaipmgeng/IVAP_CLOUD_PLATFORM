@@ -58,6 +58,7 @@ import {
   pipelineRoiKind,
   PipelineRoiKind,
 } from './pipeline-config-ui';
+import { SetupChecklistComponent } from '../../shared/components/setup-checklist/setup-checklist.component';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -93,6 +94,7 @@ import {
     IvapPaginatorComponent,
     MatFormFieldModule,
     IvapFormFieldDirective,
+    SetupChecklistComponent,
   ],
   templateUrl: './pipeline-list.component.html',
 })
