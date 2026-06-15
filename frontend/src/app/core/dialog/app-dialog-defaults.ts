@@ -25,3 +25,8 @@ export const APP_M3_DIALOG_DEFAULTS: AppDialogFrameDefaults = {
  * ``{ ...APP_M3_DIALOG_DEFAULTS, width: 'min(520px, 94vw)', maxWidth: '96vw' }``
  */
 export const APP_DIALOG_DEFAULTS: AppDialogFrameDefaults = APP_M3_DIALOG_DEFAULTS;
+
+/** MatSnackBar shell — spread into ``snackBar.open(message, action, { ...APP_M3_SNACKBAR_DEFAULTS })``. */
+export const APP_M3_SNACKBAR_DEFAULTS = {
+  panelClass: 'm3-snackbar' as const,
+};

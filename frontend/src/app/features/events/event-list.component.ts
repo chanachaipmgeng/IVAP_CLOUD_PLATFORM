@@ -30,7 +30,7 @@ import {
   eventListSecondaryHint,
 } from '../../core/utils/event-display';
 import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS, APP_M3_SNACKBAR_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 // EventDetailDialogComponent is dynamically imported in viewDetail() so the
 // event-detail bundle isn't part of the events-page chunk.
 import {
@@ -930,7 +930,7 @@ export class EventListComponent implements OnInit {
         const snack = this.snack.open(
           this.translate.instant('TOAST.BULK_UPDATE_OK', { count: res.updated, status: res.status }),
           this.translate.instant('BULK.UNDO'),
-          { duration: 5000, panelClass: 'm3-snackbar' },
+          { duration: 5000, ...APP_M3_SNACKBAR_DEFAULTS },
         );
         snack.onAction().subscribe(() => this.undoBulk(previous));
       },

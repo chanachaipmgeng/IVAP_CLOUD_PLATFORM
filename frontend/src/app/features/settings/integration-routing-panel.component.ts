@@ -35,6 +35,7 @@ import {
 @Component({
   selector: 'app-integration-routing-panel',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     DatePipe,

@@ -26,6 +26,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
 @Component({
   selector: 'app-enterprise-admin-panel',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     MatButtonModule,

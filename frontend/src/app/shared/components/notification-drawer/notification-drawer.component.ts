@@ -157,7 +157,7 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
           class="px-4 py-2 border-t flex items-center justify-between gap-2"
           style="border-color: var(--mat-sys-outline-variant);"
         >
-          <button mat-button type="button" class="!text-xs" (click)="clearAll()">
+          <button mat-stroked-button type="button" class="!text-xs" (click)="clearAll()">
             {{ 'NOTIF.CLEAR' | translate }}
           </button>
           <button mat-flat-button color="primary" type="button" class="!text-xs !min-h-8" (click)="goEvents()">

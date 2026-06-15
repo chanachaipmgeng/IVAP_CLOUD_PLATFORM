@@ -32,7 +32,7 @@
               {{ 'SETTINGS.COMPANY_LOGO_UPLOAD' | translate }}
             </button>
             @if (profileService.profile()?.logo_url) {
-              <button mat-button type="button" color="warn" (click)="removeLogo()" [disabled]="logoUploading()">
+          <button mat-stroked-button type="button" color="warn" (click)="removeLogo()" [disabled]="logoUploading()">
                 {{ 'SETTINGS.COMPANY_LOGO_REMOVE' | translate }}
               </button>
             }
