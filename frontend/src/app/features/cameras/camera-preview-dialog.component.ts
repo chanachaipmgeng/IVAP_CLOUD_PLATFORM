@@ -26,7 +26,7 @@ import { TranslateModule } from '@ngx-translate/core';
       />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CLOSE' | translate }}</button>
+      <button mat-stroked-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CLOSE' | translate }}</button>
     </mat-dialog-actions>
   `,
 })

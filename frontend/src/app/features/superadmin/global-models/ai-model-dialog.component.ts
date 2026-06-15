@@ -39,6 +39,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
 @Component({
   selector: 'app-ai-model-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     DatePipe,
     ReactiveFormsModule,
@@ -109,7 +110,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
         }
       </form>
       @if (!dialogCtx().isCreate) {
-        <div class="mt-4 pt-4 border-t cyber-border space-y-3">
+        <div class="mt-4 pt-4 border-t space-y-3" style="border-color: var(--mat-sys-outline-variant);">
           <h3 class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
             {{ 'SUPERADMIN_MODEL.WEIGHT_VERSIONS' | translate }}
           </h3>
@@ -229,7 +230,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
             </div>
           }
         </div>
-        <div class="mt-4 pt-4 border-t cyber-border space-y-3">
+        <div class="mt-4 pt-4 border-t space-y-3" style="border-color: var(--mat-sys-outline-variant);">
           <h3 class="text-xs font-semibold uppercase tracking-wider m-0" style="color: var(--text-muted);">
             Usage stats (30 days)
           </h3>
@@ -257,7 +258,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
       <button mat-flat-button color="primary" [disabled]="saving() || form.invalid" (click)="save()">
         {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>

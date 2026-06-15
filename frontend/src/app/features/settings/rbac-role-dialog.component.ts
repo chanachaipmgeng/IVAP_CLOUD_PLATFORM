@@ -20,6 +20,7 @@ export interface RbacRoleDialogData {
 @Component({
   selector: 'app-rbac-role-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -75,7 +76,7 @@ export interface RbacRoleDialogData {
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
         color="primary"

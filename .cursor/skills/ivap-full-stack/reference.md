@@ -39,7 +39,8 @@ Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground`, `/app/cam
 - **Panel:** **`.ivap-panel`** — one opaque section shell per block (not stacked `glass-panel-strong` + `page-panel`).
 - **KPI:** **`app-statistics-card`** — `kpi-accent-card` + `glass-panel cyber-border-hover` with **opaque `--bg-card`** in component SCSS.
 - **Toolbars:** `.ivap-filter-toolbar`, `.ivap-page-toolbar`, `.ivap-table-toolbar` — `material-alignment.scss`.
-- **Buttons (app shell):** `mat-flat-button color="primary"` / `mat-stroked-button`; dialogs **`APP_M3_DIALOG_DEFAULTS`**; MatSnackBar **`panelClass: 'm3-snackbar'`**. **`btn-cyber-*`** — landing/auth only.
+- **Buttons (app shell):** `mat-flat-button color="primary"` / `mat-stroked-button` (cancel); dialogs **`APP_M3_DIALOG_DEFAULTS`** + dialog **`ivap-m3-native`** host; MatSnackBar **`panelClass: 'm3-snackbar'`**. No inline gradient on actions. **`btn-cyber-*`** — landing/auth only.
+- **Borders (app shell):** `border` + **`--mat-sys-outline-variant`** — not **`cyber-border`** (auth/landing/KPI exception).
 - **View switch:** `app-view-toggle` — presets `IVAP_VIEW_LIST_GRID`, `IVAP_VIEW_TABLE_GRID`, `IVAP_VIEW_CARDS_TABLE`, `IVAP_VIEW_CARDS_TABLE_DATASET`, `IVAP_VIEW_CARDS_TABLE_TRAINING`, `IVAP_VIDEO_WALL_*`.
 - **Toggle colors:** `--toggle-track-bg`, `--toggle-segment-checked-fg`, … (opaque track; both themes).
 

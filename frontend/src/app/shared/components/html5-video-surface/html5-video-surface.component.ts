@@ -42,7 +42,7 @@ import { isHlsManifestUrl } from '../../../core/utils/hls-url';
 export class Html5VideoSurfaceComponent {
   private videoEl = viewChild<ElementRef<HTMLVideoElement>>('videoEl');
 
-  /** class บน div ห่อรอบ `<video>` (เช่น rounded + cyber-border) */
+  /** class บน div ห่อรอบ `<video>` (เช่น rounded + border M3) */
   hostClass = input('');
   hostBg = input<string | undefined>(undefined);
 

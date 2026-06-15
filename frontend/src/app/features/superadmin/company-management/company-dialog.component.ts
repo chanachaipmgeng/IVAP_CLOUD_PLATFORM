@@ -15,6 +15,7 @@ import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-fie
 @Component({
   selector: 'app-company-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -60,7 +61,7 @@ import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-fie
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
       <button mat-flat-button color="primary" (click)="save()" [disabled]="form.invalid || saving()">
         {{ saving() ? ('COMPANY_MGMT.SAVING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>

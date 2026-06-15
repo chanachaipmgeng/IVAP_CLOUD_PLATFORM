@@ -164,6 +164,8 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 - **Raw `mat-button-toggle-group`** for cards/table/grid icons — use **`app-view-toggle`**; filter chips need **`ivap-toggle-group`** for theme colors.
 - **Raw `mat-paginator`** on feature pages — use **`app-ivap-paginator`** (`variant` `panel` | `bar` | `inline`); client tables wire `matPaginator()` from template ref.
 - **Raw `mat-form-field`** on list filters without **`ivapField`** — use **`ivapField="toolbar"`** inside **`.ivap-filter-toolbar`**; shared width constants via `[ivapFieldWidth]`, not ad-hoc `dense-field` strings. Do **not** wrap controls in `<app-ivap-form-field>` (breaks Material).
+- **`mat-button`** for dialog cancel/close in app shell — use **`mat-stroked-button`**.
+- **`cyber-border`** or inline **`linear-gradient`** on app-shell action buttons — use M3 **`border`** tokens + **`mat-flat-button color="primary"`**.
 
 ## UI chrome checklist
 
@@ -176,7 +178,9 @@ When touching tenant list pages, filters, or Material components:
 - [ ] Filter row: `.ivap-filter-toolbar` + `mat-form-field ivapField="toolbar"` + `IvapFormFieldDirective`
 - [ ] Header actions: `.ivap-page-toolbar`; icon actions → `mat-icon-button` (not btn-cyber-*)
 - [ ] View mode: `app-view-toggle` + preset; text toggles → `ivap-toggle-group` (opaque track)
-- [ ] Dialogs: `{ ...APP_M3_DIALOG_DEFAULTS, data }`; MatSnackBar → `panelClass: 'm3-snackbar'`
+- [ ] Dialogs: `{ ...APP_M3_DIALOG_DEFAULTS, data }`; dialog component **`host: ivap-m3-native`**; cancel → **`mat-stroked-button`**
+- [ ] No `cyber-border` / gradient action buttons in app shell (auth/landing/KPI exception)
+- [ ] MatSnackBar → `panelClass: 'm3-snackbar'`
 - [ ] Server paginator: `app-ivap-paginator` + presets from `ivap-paginator.constants.ts`
 - [ ] Colors: `var(--mat-sys-*)` / `var(--ivap-m3-*)` — no hardcoded dark rgba in components
 - [ ] Light theme spot-check (`data-theme=light`)

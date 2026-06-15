@@ -51,7 +51,7 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end" class="flex-wrap gap-2">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
         color="primary"

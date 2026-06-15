@@ -42,10 +42,10 @@
       @if (job()?.status === 'completed') {
         <button
           mat-flat-button
+          color="primary"
           class="!rounded-xl"
           [disabled]="busy()"
           (click)="promote()"
-          style="background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan)) !important; color: white !important;"
         >
           @if (busy()) {
             <mat-spinner diameter="18" class="mr-2"></mat-spinner>

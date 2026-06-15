@@ -62,7 +62,7 @@ import { TranslateModule } from '@ngx-translate/core';
           </div>
           
           <div class="flex gap-3">
-            <button *ngIf="currentStep() > 0" mat-button (click)="prev()" class="text-muted">Back</button>
+            <button *ngIf="currentStep() > 0" mat-stroked-button (click)="prev()" class="text-muted">Back</button>
             <button *ngIf="currentStep() < 2" mat-flat-button color="primary" class="px-6" type="button" (click)="next()">Next</button>
             <button *ngIf="currentStep() === 2" mat-flat-button color="primary" class="px-6" type="button" (click)="close()">Get Started</button>
           </div>

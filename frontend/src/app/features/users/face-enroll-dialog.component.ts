@@ -17,6 +17,7 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
 @Component({
   selector: 'app-face-enroll-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     MatDialogModule,
     MatButtonModule,
@@ -35,8 +36,8 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
 
     <mat-dialog-content class="!min-w-[500px]">
       <p
-        class="text-[11px] leading-relaxed rounded-lg px-3 py-2 mb-3 cyber-border"
-        style="color: var(--text-muted); background: rgba(139, 92, 246, 0.06);"
+        class="text-[11px] leading-relaxed rounded-lg px-3 py-2 mb-3 border"
+        style="color: var(--text-muted); background: rgba(139, 92, 246, 0.06); border-color: var(--mat-sys-outline-variant);"
       >
         {{ 'USERS.FACE_ENROLL_SCOPE_HINT' | translate }}
       </p>
@@ -45,7 +46,8 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
         <mat-tab label="{{ 'USERS.FACE_ENROLL_TAB_UPLOAD' | translate }}">
           <div class="py-4">
             <div
-              class="file-drop-zone border-2 border-dashed cyber-border rounded-xl p-8 text-center transition-colors cursor-pointer hover:!border-cyan-500/60"
+              class="file-drop-zone border-2 border-dashed rounded-xl p-8 text-center transition-colors cursor-pointer"
+              style="border-color: var(--mat-sys-outline-variant);"
               appFileDropZone
               accept="image/jpeg,image/png,image/webp"
               [dropDisabled]="saving()"
@@ -118,7 +120,7 @@ import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.di
         {{ 'USERS.FACE_ENROLL_BTN_FULLPAGE' | translate }}
       </button>
       <div class="flex flex-wrap gap-2 justify-end">
-        <button mat-button (click)="close()">{{ 'COMMON.CANCEL' | translate }}</button>
+        <button mat-stroked-button (click)="close()">{{ 'COMMON.CANCEL' | translate }}</button>
         <button mat-flat-button color="primary" [disabled]="!canSave() || saving()" (click)="save()">
           <mat-icon>check</mat-icon> {{ 'USERS.FACE_ENROLL_BTN_SUBMIT' | translate }}
         </button>

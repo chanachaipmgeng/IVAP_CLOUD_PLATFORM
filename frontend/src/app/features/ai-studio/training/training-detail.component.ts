@@ -114,7 +114,7 @@ interface LogEntry {
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button (click)="ref.close()">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button (click)="ref.close()">{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
         color="primary"

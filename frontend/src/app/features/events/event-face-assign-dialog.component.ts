@@ -48,7 +48,7 @@ export interface EventFaceAssignDialogData {
         </p>
       }
       @if (snapshotDisplayUrl) {
-        <div class="rounded-lg overflow-hidden cyber-border flex justify-center p-1" style="background: var(--bg-input);">
+        <div class="rounded-lg overflow-hidden border flex justify-center p-1" style="background: var(--bg-input); border-color: var(--mat-sys-outline-variant);">
           <img [src]="snapshotDisplayUrl" alt="" class="max-h-40 w-full object-contain" />
         </div>
       }
@@ -72,9 +72,9 @@ export interface EventFaceAssignDialogData {
           </mat-form-field>
           <button
             mat-flat-button
+            color="primary"
             type="button"
             class="w-full !rounded-xl"
-            style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
             [disabled]="existingUserControl.invalid || savingExisting()"
             (click)="enrollExistingUser()"
           >
@@ -112,9 +112,9 @@ export interface EventFaceAssignDialogData {
           </mat-form-field>
           <button
             mat-flat-button
+            color="primary"
             type="button"
             class="w-full !rounded-xl"
-            style="background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan)) !important; color: white !important;"
             [disabled]="createForm.invalid || savingNew()"
             (click)="createUserAndEnroll()"
           >
@@ -127,7 +127,7 @@ export interface EventFaceAssignDialogData {
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">
+      <button mat-stroked-button mat-dialog-close>
         {{ 'EVENTS.DETAIL_CLOSE' | translate }}
       </button>
     </mat-dialog-actions>

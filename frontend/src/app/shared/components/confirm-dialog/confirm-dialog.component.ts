@@ -34,7 +34,7 @@ export interface ConfirmDialogData {
       <p class="text-secondary whitespace-pre-line">{{ data.message }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button (click)="dialogRef.close(false)">
+      <button mat-stroked-button (click)="dialogRef.close(false)">
         {{ cancelLabel }}
       </button>
       <button mat-flat-button [color]="data.color || 'warn'" (click)="dialogRef.close(true)">
