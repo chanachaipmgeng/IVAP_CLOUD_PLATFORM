@@ -15,6 +15,8 @@ import {
   provideMissingTranslationHandler,
 } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
+import { MarkdownModule } from 'ngx-markdown';
+import { HttpClient } from '@angular/common/http';
 import { provideLuxonDateAdapter } from '@angular/material-luxon-adapter';
 import { MAT_DATE_FORMATS } from '@angular/material/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
@@ -63,5 +65,6 @@ export const appConfig: ApplicationConfig = {
         IvapMissingTranslationHandler,
       ),
     }),
+    importProvidersFrom(MarkdownModule.forRoot({ loader: HttpClient })),
   ],
 };

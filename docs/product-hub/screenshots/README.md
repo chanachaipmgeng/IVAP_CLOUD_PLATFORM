@@ -20,7 +20,7 @@
 
 ### ด้วยมือ
 
-1. รัน stack: `docker compose up -d` หรือ `ng serve` + API ที่ :8000
+1. รัน stack: `docker compose up -d` หรือ `nx serve frontend` + API ที่ :8000
 2. Login ตาม [AGENTS.md](../../../AGENTS.md) (เช่น `admin@acmemfg.com` / `password123`)
 3. เปิดแต่ละ route ในตารางด้านล่าง → จับภาพเต็มหน้าจอ (1920×1080 หรือ 1440×900)
 4. บันทึกเป็น PNG ชื่อตาม `id`

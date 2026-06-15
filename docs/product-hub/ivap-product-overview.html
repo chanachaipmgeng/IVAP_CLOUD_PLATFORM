@@ -444,7 +444,7 @@
       <section id="overview">
         <h2>ภาพรวม (Overview)</h2>
         <p class="lead">
-          ระบบรวมเว็บ Angular สำหรับผู้ดูแล, FastAPI เป็น API Gateway + WebSocket, Worker แยกสำหรับ inference และ training,
+          ระบบรวมเว็บ Angular 21 (Nx Monorepo) สำหรับผู้ดูแล, FastAPI เป็น API Gateway + WebSocket, Worker แยกสำหรับ inference และ training,
           PostgreSQL + pgvector, Redis สำหรับคิวและ Pub/Sub — แยกข้อมูลทุกตารางด้วย <code>company_id</code>
         </p>
         <div class="kpi-row">
@@ -479,7 +479,7 @@
         <h2>สถาปัตยกรรม (Architecture)</h2>
         <p class="lead">ชั้นบริการหลักและบริการเสริม (เปิดด้วย feature flag)</p>
         <pre class="diagram">┌─────────────────┐     ┌──────────────────────────────┐
-│  Angular 21      │────▶│  FastAPI Backend              │
+│  Angular 21 (Nx) │────▶│  FastAPI Backend              │
 │  Zoneless+Signals│◀────│  REST + WebSocket             │
 │  Nginx :4200     │     └──────┬──────────┬────────────┘
 └─────────────────┘            │          │
@@ -496,7 +496,7 @@
         <div class="mermaid-wrap">
           <pre class="mermaid">
 flowchart TB
-  Browser[เบราว์เซอร์ Angular]
+  Browser[เบราว์เซอร์ Angular (Nx)]
   Nginx[Nginx Frontend]
   API[FastAPI API]
   PG[(PostgreSQL pgvector)]
@@ -527,15 +527,15 @@ flowchart TB
             <tr><th>ชั้น</th><th>เทคโนโลยี</th></tr>
           </thead>
           <tbody>
-            <tr><td>Frontend</td><td>Angular 21, Material, TailwindCSS v4, ngx-translate (TH/EN), ECharts, HLS.js, ngx-webcam</td></tr>
-            <tr><td>State</td><td>Signals + Zoneless; NgRx SignalStore (Alarm / Company / Pipeline)</td></tr>
+            <tr><td>Frontend</td><td>Angular 21 (Nx Workspace), Material, TailwindCSS v4, Storybook, Playwright E2E, ngx-translate (TH/EN), ECharts, HLS.js, ngx-webcam</td></tr>
+            <tr><td>State / Build</td><td>Signals + Zoneless; NgRx SignalStore; Custom Nx Plugin Generator; Nx affected builds</td></tr>
             <tr><td>Backend</td><td>FastAPI Python 3.12 async, SQLAlchemy 2 + asyncpg, Pydantic v2, Alembic head 036</td></tr>
             <tr><td>Database</td><td>PostgreSQL 16 + pgvector, PgBouncer, events partition รายเดือน, MV heatmap</td></tr>
             <tr><td>Cache / Queue</td><td>Redis 7 — task queue, Pub/Sub, cache (current_user, dashboard aggregates)</td></tr>
             <tr><td>AI Runtime</td><td>PyTorch CUDA 12.8, Ultralytics YOLO, InsightFace; optional Triton gRPC</td></tr>
             <tr><td>Video</td><td>RTSP/RTMP/HTTP/HLS/file/browser; PyAV+NVDEC; MediaMTX optional</td></tr>
             <tr><td>Broker / OLAP</td><td>Kafka KRaft, ClickHouse — optional flags</td></tr>
-            <tr><td>Deploy</td><td>Docker Compose, NVIDIA GPU worker, Prometheus + Grafana</td></tr>
+            <tr><td>Deploy / CI</td><td>Docker Compose, GitHub Actions (Nx affected), NVIDIA GPU worker, Prometheus + Grafana</td></tr>
             <tr><td>Security</td><td>JWT, bcrypt, RBAC (ENABLE_RBAC_AUTH), rate limiting, integration URL guard</td></tr>
           </tbody>
         </table>
@@ -652,6 +652,12 @@ flowchart TB
 
   <script>
     mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });
+
+    // Hide sidebar if in iframe
+    if (window !== window.top) {
+      document.getElementById('sideNav').style.display = 'none';
+      document.querySelector('.layout').style.gridTemplateColumns = '1fr';
+    }
 
     const SCREENS = [
       { id: "dashboard", title: "แดชบอร์ด", route: "/app/dashboard", role: "tenant", group: "ops",

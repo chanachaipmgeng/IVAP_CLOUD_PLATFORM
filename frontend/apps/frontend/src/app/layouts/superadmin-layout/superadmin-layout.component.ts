@@ -87,6 +87,11 @@ export class SuperadminLayoutComponent implements OnInit {
           icon: 'monitoring',
           labelKey: 'SUPERADMIN_OPS.NAV_TITLE',
         },
+        {
+          path: '/superadmin/docs',
+          icon: 'menu_book',
+          labelKey: 'DOCS_HUB.TITLE',
+        },
       ],
     },
   ];
