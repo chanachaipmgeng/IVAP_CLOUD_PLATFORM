@@ -1,5 +1,5 @@
 {
-  "_version": 1781550000000,
+  "_version": 1781555000000,
   "cards": [
     {
       "id": "c-1-1",
@@ -594,6 +594,72 @@
       "week": "",
       "status": "done",
       "doc": "ivap-product-overview.html"
+    },
+    {
+      "id": "c-4-1",
+      "system": true,
+      "title": "4.1 E2E Playwright",
+      "desc": "ng e2e: login, preset, mock stream",
+      "track": "code",
+      "priority": "P2",
+      "week": "W5",
+      "status": "todo",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
+    {
+      "id": "c-4-2",
+      "system": true,
+      "title": "4.2 Clone Pipelines API",
+      "desc": "POST /companies/{id}/clone-from-template",
+      "track": "code",
+      "priority": "P2",
+      "week": "W5",
+      "status": "todo",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
+    {
+      "id": "c-4-3",
+      "system": true,
+      "title": "4.3 Feature Overrides UI",
+      "desc": "Wire feature_overrides กับ SystemFeaturesService",
+      "track": "code",
+      "priority": "P2",
+      "week": "W5",
+      "status": "todo",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
+    {
+      "id": "c-4-4",
+      "system": true,
+      "title": "4.4 Retention Policy UI",
+      "desc": "หน้าจอตั้งค่า Data Retention สำหรับ Tenant",
+      "track": "code",
+      "priority": "P2",
+      "week": "W6",
+      "status": "todo",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
+    {
+      "id": "c-4-5",
+      "system": true,
+      "title": "4.5 TH PPE Plus Preset",
+      "desc": "แพ็ก Plus preset th_ppe_plus.json",
+      "track": "code",
+      "priority": "P2",
+      "week": "W6",
+      "status": "todo",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
+    {
+      "id": "c-4-6",
+      "system": true,
+      "title": "4.6 Pin PyTorch Version",
+      "desc": "ล็อก PyTorch ใน worker Dockerfile",
+      "track": "code",
+      "priority": "P2",
+      "week": "W5",
+      "status": "todo",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     }
   ]
 }

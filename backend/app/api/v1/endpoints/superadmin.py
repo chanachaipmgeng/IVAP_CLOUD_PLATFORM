@@ -18,6 +18,7 @@ from app.schemas.vision_schema import (
     CompanyResponse,
     CompanyUpdate,
     CompanyUsageStatsResponse,
+    CompanyCloneRequest,
 )
 from app.services import observability_service, superadmin_service, user_service
 from app.services.platform_model_health import check_platform_models_health, PlatformModelHealthSummary
@@ -76,6 +77,18 @@ async def update_company(
     _: User = Depends(require_role("superadmin")),
 ):
     return await superadmin_service.update_company(db, company_id, data)
+
+
+@router.post("/companies/{company_id}/clone-from-template")
+async def clone_company_from_template(
+    company_id: UUID,
+    data: CompanyCloneRequest,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    """Clone all pipelines and configurations from a template company."""
+    cloned_count = await superadmin_service.clone_pipelines_from_template(db, company_id, data.template_company_id)
+    return {"message": f"Successfully cloned {cloned_count} pipelines", "cloned_count": cloned_count}
 
 
 # ── Platform-wide users ──
