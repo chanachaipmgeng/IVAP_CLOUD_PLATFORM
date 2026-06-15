@@ -193,6 +193,7 @@ export class PipelineListComponent implements OnInit {
 
   searchQuery = signal('');
   statusFilter = signal<'all' | 'running' | 'stopped' | 'error'>('all');
+  presets = signal<any[]>([]);
   cameraFilterId = signal<string | null>(null);
   cameraFilterName = signal<string | null>(null);
   cameraFilterDetail = signal<CameraResponse | null>(null);
@@ -307,6 +308,13 @@ export class PipelineListComponent implements OnInit {
     this.loadPipelines();
   }
 
+  loadPresets(): void {
+    this.pipelineService.getPresets().subscribe({
+      next: (data) => this.presets.set(data),
+      error: (err) => console.error('Failed to load presets', err),
+    });
+  }
+
   private loadCameraPreviews(): void {
     this.cameraService.list().subscribe({
       next: (cams) => {
@@ -327,6 +335,7 @@ export class PipelineListComponent implements OnInit {
       this.loadCameraFilterDetail(camId);
     }
     this.loadPipelines();
+    this.loadPresets();
     this.loadCameraPreviews();
     this._subscribeRealtimeStatus();
     this.missedPipelineStatus$
@@ -498,6 +507,33 @@ export class PipelineListComponent implements OnInit {
       fps: this.fpsLabel(p) ?? '',
       created_at: p.created_at,
     }));
+  }
+
+  openPresetDialog(preset: any) {
+    this.cameraService.list().subscribe({
+      next: (camerasList) => {
+        if (camerasList.length === 0) {
+          this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ERR_REQUIRED_CAMERA'), 'Warning');
+          return;
+        }
+        
+        const camOptions = camerasList.map(c => `[${c.name} : ${c.id}]`).join('\n');
+        const input = prompt(`Selected Preset: ${preset.name}\n\nEnter Camera ID from list below:\n${camOptions}`);
+        if (!input) return;
+
+        this.pipelineService.createFromPreset({
+          preset_code: preset.preset_code,
+          camera_id: input.trim(),
+        }).subscribe({
+          next: () => {
+            this.toastr.success(`Created pipeline using preset ${preset.preset_code}`, 'Success');
+            this.loadPipelines();
+          },
+          error: (err) => this.toastr.error('Failed to create pipeline from preset', 'Error')
+        });
+      },
+      error: () => this.toastr.error('Failed to load cameras', 'Error')
+    });
   }
 
   private listFilterOpts(extra?: { skip?: number; limit?: number }) {

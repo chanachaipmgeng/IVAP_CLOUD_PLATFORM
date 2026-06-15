@@ -14,12 +14,41 @@ from app.schemas.vision_schema import (
     PipelineListSummary,
     PipelineResponse,
     PipelineUpdate,
+    PipelinePresetResponse,
+    PipelineFromPresetCreate,
 )
 
-from app.services import audit_service, shadow_model_service, vision_service
+from app.services import audit_service, shadow_model_service, vision_service, pipeline_preset_service
 from app.services.redis_service import RedisService
 
 router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
+
+
+@router.get("/presets", response_model=list[PipelinePresetResponse])
+async def list_pipeline_presets():
+    return pipeline_preset_service.get_all_presets()
+
+
+@router.post("/from-preset", response_model=PipelineResponse, status_code=201)
+async def create_pipeline_from_preset(
+    request: Request,
+    data: PipelineFromPresetCreate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("pipelines:write")),
+    company_id: UUID | None = None,
+):
+    cid = _resolve(current_user, company_id)
+    pipeline = await pipeline_preset_service.create_pipeline_from_preset(db, data, cid, current_user)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.create_from_preset",
+        resource_type="pipeline",
+        resource_id=str(pipeline.id),
+        after_state={"name": pipeline.name, "preset_code": data.preset_code},
+    )
+    return pipeline
 
 
 @router.post("", response_model=PipelineResponse, status_code=201)

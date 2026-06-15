@@ -72,16 +72,39 @@
         </div>
       }
     </div>
-    <div class="page-header-actions">
-    <button
-      mat-flat-button
-      color="primary"
-      type="button"
-      class="shrink-0"
-      (click)="openDialog()"
-    >
-      <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
-    </button>
+    <div class="page-header-actions flex gap-2">
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="shrink-0"
+        (click)="openDialog()"
+      >
+        <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
+      </button>
+
+      <button
+        mat-stroked-button
+        type="button"
+        class="shrink-0"
+        [matMenuTriggerFor]="presetMenu"
+      >
+        <mat-icon class="!text-lg mr-1">auto_awesome</mat-icon> Create from Preset
+      </button>
+      <mat-menu #presetMenu="matMenu">
+        @if (presets().length === 0) {
+          <button mat-menu-item disabled>Loading presets...</button>
+        } @else {
+          @for (preset of presets(); track preset.preset_code) {
+            <button mat-menu-item (click)="openPresetDialog(preset)">
+              <div class="flex flex-col">
+                <span>{{ preset.name }}</span>
+                <span class="text-xs text-muted">{{ preset.description }}</span>
+              </div>
+            </button>
+          }
+        }
+      </mat-menu>
     </div>
   </header>
 

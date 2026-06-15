@@ -20,6 +20,7 @@ from app.schemas.vision_schema import (
     CompanyUsageStatsResponse,
 )
 from app.services import observability_service, superadmin_service, user_service
+from app.services.platform_model_health import check_platform_models_health, PlatformModelHealthSummary
 from app.services.feature_flags import FeatureFlag, feature_flags
 
 router = APIRouter(prefix="/superadmin", tags=["Superadmin"])
@@ -145,6 +146,13 @@ async def list_all_ai_models(
     limit: int = Query(default=50, ge=1, le=100),
 ):
     return await superadmin_service.list_all_ai_models(db, skip, limit)
+
+
+@router.get("/platform-models/health", response_model=PlatformModelHealthSummary)
+async def get_platform_models_health(
+    _: User = Depends(require_role("superadmin")),
+):
+    return check_platform_models_health()
 
 
 @router.put("/models/{model_id}", response_model=AIModelResponse)
