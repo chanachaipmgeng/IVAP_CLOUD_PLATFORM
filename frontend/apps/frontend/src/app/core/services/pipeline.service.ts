@@ -22,6 +22,15 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
     return this.listPaged({ companyId }).pipe(map((r) => r.items));
   }
 
+  getPresets(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}${this.endpoint}/presets`);
+  }
+
+  createFromPreset(data: { preset_code: string; camera_id: string; name?: string }, companyId?: string): Observable<PipelineResponse> {
+    const params = buildCompanyParams(companyId);
+    return this.http.post<PipelineResponse>(`${this.baseUrl}${this.endpoint}/from-preset`, data, { params });
+  }
+
   /** Paginated list — คืน PipelineListResponse พร้อม total count */
   listPaged(
     opts?: {

@@ -395,7 +395,19 @@ class AIModelStatsResponse(BaseModel):
     top_event_types: list[AIModelStatsTypeRow]
 
 
-# ── Pipeline ──
+class PipelinePresetResponse(BaseModel):
+    preset_code: str
+    name: str
+    description: str | None = None
+    models_required: list[dict[str, str]]
+    ai_config: dict[str, Any]
+
+
+class PipelineFromPresetCreate(BaseModel):
+    preset_code: str
+    camera_id: UUID
+    name: str | None = Field(default=None, max_length=255)
+
 
 class PipelineCreate(BaseModel):
     camera_id: UUID
