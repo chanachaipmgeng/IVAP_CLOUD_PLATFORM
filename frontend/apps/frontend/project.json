@@ -47,6 +47,11 @@
             "glob": "**/*",
             "input": "apps/frontend/src/assets",
             "output": "/assets"
+          },
+          {
+            "glob": "**/*",
+            "input": "../docs",
+            "output": "/docs"
           }
         ],
         "styles": [

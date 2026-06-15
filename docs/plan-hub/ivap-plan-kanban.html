@@ -18,6 +18,7 @@
       --text: #e2e8f0;
       --muted: #94a3b8;
       --radius: 10px;
+      --nav-w: 220px;
     }
     * { box-sizing: border-box; }
     body {
@@ -27,51 +28,79 @@
       color: var(--text);
       min-height: 100vh;
     }
-    header {
+    .layout {
+      display: grid;
+      grid-template-columns: var(--nav-w) 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      nav.side { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    nav.side {
       position: sticky;
       top: 0;
-      z-index: 100;
-      background: rgba(10, 14, 23, 0.92);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      height: 100vh;
+      overflow-y: auto;
+      background: rgba(10, 14, 23, 0.96);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px 24px;
     }
-    .header-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      color: var(--cyan);
+    nav.side .brand {
+      font-size: 0.95rem;
       font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
     }
-    .subtitle { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
-    .doc-links {
+    nav.side .brand-sub { font-size: 0.7rem; color: var(--muted); margin-bottom: 14px; }
+    nav.side a {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+    }
+    nav.side a:hover, nav.side a.active { color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    nav.side .nav-group {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--purple);
+      margin: 12px 10px 4px;
+    }
+    .content { min-width: 0; }
+    header.hero {
+      padding: 24px 28px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(99, 102, 241, 0.06));
+    }
+    header.hero h1 { margin: 0; font-size: 1.6rem; color: var(--cyan); }
+    header.hero p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 720px; }
+    .meta-row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 14px;
     }
-    .doc-links a {
-      font-size: 0.75rem;
+    .meta-row a, .meta-row span {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
       color: var(--purple);
       text-decoration: none;
-      padding: 4px 10px;
-      border: 1px solid rgba(167, 139, 250, 0.35);
-      border-radius: 999px;
     }
-    .doc-links a:hover { background: rgba(167, 139, 250, 0.12); }
-    .doc-links a.product { border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+    .meta-row a:hover { background: rgba(167, 139, 250, 0.12); }
+    .meta-row span { color: var(--muted); border-color: rgba(148, 163, 184, 0.3); }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
       margin-top: 12px;
+      padding: 16px 20px 0;
     }
     .toolbar input[type="search"] {
       flex: 1;
@@ -269,16 +298,14 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-top">
-      <div>
-        <h1>IVAP Plan Hub</h1>
-        <p class="subtitle">Kanban รวมแผน SaaS PPE · Go-live · โค้ด · โมเดล — บันทึกในเบราว์เซอร์ (localStorage)</p>
-      </div>
-      <div class="stats" id="stats"></div>
-    </div>
-    <nav class="doc-links">
-      <a href="../product-hub/ivap-product-overview.html" class="product" title="ภาพรวมระบบ + snapshots">Product Hub</a>
+  <div class="layout">
+    <nav class="side" id="sideNav">
+      <div class="brand">IVAP Plan Hub</div>
+      <div class="brand-sub">Kanban รวมแผนงาน</div>
+      <div class="nav-group">บอร์ด</div>
+      <a href="#board" class="active">Plan Kanban</a>
+      <div class="nav-group">ลิงก์เอกสาร</div>
+      <a href="../product-hub/ivap-product-overview.html" title="ภาพรวมระบบ + snapshots">Product Hub</a>
       <a href="../README.md" title="ดัชนีเอกสาร">ดัชนี docs</a>
       <a href="../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md">แผนโค้ด</a>
       <a href="../แนวทางเทรนโมเดล-SaaS-PPE.md">แผนเทรนโมเดล</a>
@@ -286,18 +313,25 @@
       <a href="../../gap_analysis.md">Gap / Backlog</a>
       <a href="README.md">คู่มือ Plan Hub</a>
     </nav>
-    <div class="toolbar">
-      <input type="search" id="search" placeholder="ค้นหาการ์ด…" />
-      <select id="filterTrack">
-        <option value="">ทุกแทร็ก</option>
-        <option value="code">โค้ด</option>
-        <option value="model">โมเดล</option>
-        <option value="golive">Go-live</option>
-        <option value="doc">เอกสาร</option>
-        <option value="backlog">Backlog ระบบ</option>
-      </select>
-      <select id="filterPriority">
-        <option value="">ทุกความสำคัญ</option>
+
+    <div class="content">
+      <header class="hero">
+        <h1>IVAP Plan Hub</h1>
+        <p>Kanban รวมแผน SaaS PPE · Go-live · โค้ด · โมเดล — บันทึกในเบราว์เซอร์ (localStorage)</p>
+        <div class="meta-row" id="stats"></div>
+      </header>
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="ค้นหาการ์ด…" />
+        <select id="filterTrack">
+          <option value="">ทุกแทร็ก</option>
+          <option value="code">โค้ด</option>
+          <option value="model">โมเดล</option>
+          <option value="golive">Go-live</option>
+          <option value="doc">เอกสาร</option>
+          <option value="backlog">Backlog ระบบ</option>
+        </select>
+        <select id="filterPriority">
+          <option value="">ทุกความสำคัญ</option>
         <option value="P0">P0</option>
         <option value="P1">P1</option>
         <option value="P2">P2</option>
@@ -307,7 +341,6 @@
       <button type="button" id="btnImport">นำเข้า JSON</button>
       <button type="button" id="btnReset" title="รีเซ็ตสถานะการ์ดระบบเป็นค่าเริ่มต้น">รีเซ็ตแผน</button>
     </div>
-  </header>
 
   <main>
     <div class="week-bar">
@@ -338,6 +371,8 @@
   </main>
 
   <footer>IVAP Cloud Platform · อัปเดตแผนใน <code>docs/plan-hub/ivap-plan-kanban.html</code> (INITIAL_CARDS) · สถานะบันทึกที่ <code>ivap-plan-hub-v1</code></footer>
+  </div> <!-- end content -->
+  </div> <!-- end layout -->
 
   <div class="modal-overlay" id="modalAdd">
     <div class="modal">
@@ -372,6 +407,12 @@
   <input type="file" id="fileImport" accept="application/json" hidden />
 
   <script>
+    // Hide sidebar if in iframe
+    if (window !== window.top) {
+      document.getElementById('sideNav').style.display = 'none';
+      document.querySelector('.layout').style.gridTemplateColumns = '1fr';
+    }
+
     const STORAGE_KEY = 'ivap-plan-hub-v1';
 
     const TRACK_LABELS = {

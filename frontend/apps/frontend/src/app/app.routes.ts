@@ -87,6 +87,11 @@ export const routes: Routes = [
         ),
       ),
       {
+        path: 'docs',
+        loadChildren: () =>
+          import('./features/superadmin/docs/docs.routes').then((m) => m.DOCS_ROUTES),
+      },
+      {
         path: 'profile',
         loadComponent: () =>
           import('./features/profile/profile.component').then(

@@ -54,7 +54,7 @@ IVAP_BASE_URL=http://localhost:4200 IVAP_API_URL=http://localhost:8000/api/v1 np
 
 ## ใส่ Snapshot ด้วยมือ
 
-1. รันแอป (Docker หรือ `ng serve` + API)
+1. รันแอป (Docker หรือ `nx serve frontend` + API)
 2. Login tenant / superadmin ตาม [AGENTS.md](../../AGENTS.md)
 3. ถ่ายภาพแต่ละ route → บันทึกเป็น `screenshots/{id}.png`
 4. รายการ `id` และ URL: [screenshots/README.md](./screenshots/README.md)
