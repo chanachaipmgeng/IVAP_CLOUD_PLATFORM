@@ -44,6 +44,26 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ["src/app/features/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@app/features/*"],
+              message: "Module Boundary Violation: Do not import directly from other features. Use @app/core or @app/shared instead.",
+            },
+            {
+              group: ["../*"],
+              message: "Module Boundary Violation: Avoid relative paths navigating outside the current feature. Use absolute paths like @app/core/ or @app/shared/ instead.",
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     files: ["**/*.html"],
     extends: [
       angular.configs.templateRecommended,

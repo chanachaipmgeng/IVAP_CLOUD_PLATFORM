@@ -22,6 +22,7 @@ import { MatPaginatorIntl } from '@angular/material/paginator';
 import { routes } from './app.routes';
 import { IvapPaginatorIntlService } from './core/i18n/ivap-paginator-intl.service';
 import { IVAP_LUXON_DATE_FORMATS } from './core/config/luxon-date-formats';
+import { cacheInterceptor } from './core/interceptors/cache.interceptor';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { GlobalErrorHandler } from './core/errors/global-error-handler';
@@ -34,7 +35,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    provideHttpClient(withInterceptors([cacheInterceptor, authInterceptor, errorInterceptor])),
     provideAnimations(),
     provideLuxonDateAdapter(),
     { provide: MAT_DATE_FORMATS, useValue: IVAP_LUXON_DATE_FORMATS },
