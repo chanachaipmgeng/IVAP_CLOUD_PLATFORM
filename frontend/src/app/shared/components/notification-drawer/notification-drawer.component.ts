@@ -1,10 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
   HostListener,
-  Input,
-  Output,
+  input,
+  output,
   computed,
   inject,
   signal,
@@ -34,7 +33,7 @@ import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (open) {
+    @if (open()) {
       <div
         class="fixed inset-0 z-[900]"
         style="background: var(--overlay-scrim);"
@@ -173,8 +172,8 @@ export class NotificationDrawerComponent {
   private router = inject(Router);
   private eventDetail = inject(EventDetailLauncherService);
 
-  @Input() open = false;
-  @Output() close = new EventEmitter<void>();
+  readonly open = input(false);
+  readonly close = output<void>();
 
   protected filter = signal<'all' | 'pending'>('all');
 
@@ -205,6 +204,6 @@ export class NotificationDrawerComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.open) this.close.emit();
+    if (this.open()) this.close.emit();
   }
 }

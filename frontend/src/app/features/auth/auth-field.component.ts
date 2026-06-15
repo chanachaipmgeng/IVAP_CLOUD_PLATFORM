@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -28,44 +28,44 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   template: `
     <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full auth-field">
-      <mat-label>{{ label }}</mat-label>
-      @if (prefixIcon) {
-        <mat-icon matPrefix [style.color]="prefixColor" aria-hidden="true">{{ prefixIcon }}</mat-icon>
+      <mat-label>{{ label() }}</mat-label>
+      @if (prefixIcon()) {
+        <mat-icon matPrefix [style.color]="prefixColor()" aria-hidden="true">{{ prefixIcon() }}</mat-icon>
       }
 
-      @switch (type) {
+      @switch (type()) {
         @case ('textarea') {
           <textarea
             matInput
-            [formControlName]="name"
-            [rows]="rows"
-            [placeholder]="placeholder"
-            [attr.id]="inputId"
+            [formControlName]="name()"
+            [rows]="rows()"
+            [placeholder]="placeholder()"
+            [attr.id]="inputId()"
           ></textarea>
         }
         @case ('password') {
           <input
             matInput
-            [formControlName]="name"
+            [formControlName]="name()"
             [type]="hidePassword() ? 'password' : 'text'"
-            [placeholder]="placeholder"
-            [attr.autocomplete]="autocomplete"
-            [attr.id]="inputId"
+            [placeholder]="placeholder()"
+            [attr.autocomplete]="autocomplete()"
+            [attr.id]="inputId()"
           />
         }
         @default {
           <input
             matInput
-            [formControlName]="name"
-            [type]="type"
-            [placeholder]="placeholder"
-            [attr.autocomplete]="autocomplete"
-            [attr.id]="inputId"
+            [formControlName]="name()"
+            [type]="type()"
+            [placeholder]="placeholder()"
+            [attr.autocomplete]="autocomplete()"
+            [attr.id]="inputId()"
           />
         }
       }
 
-      @if (type === 'password') {
+      @if (type() === 'password') {
         <button
           mat-icon-button
           matSuffix
@@ -80,8 +80,8 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
         </button>
       }
 
-      @if (hint) {
-        <mat-hint>{{ hint }}</mat-hint>
+      @if (hint()) {
+        <mat-hint>{{ hint() }}</mat-hint>
       }
       @for (msg of errorMessages(); track msg) {
         <mat-error>{{ msg }}</mat-error>
@@ -93,24 +93,24 @@ export class AuthFieldComponent implements OnInit {
   private controlContainer = inject(ControlContainer, { optional: true });
   private destroyRef = inject(DestroyRef);
 
-  @Input({ required: true }) name!: string;
-  @Input({ required: true }) label = '';
-  @Input() placeholder = '';
-  @Input() hint = '';
-  @Input() prefixIcon = '';
-  @Input() prefixColor = 'var(--accent-cyan)';
-  @Input() type: 'text' | 'email' | 'password' | 'tel' | 'textarea' = 'text';
-  @Input() rows = 3;
-  @Input() autocomplete = '';
-  @Input() inputId = '';
+  readonly name = input.required<string>();
+  readonly label = input.required<string>();
+  readonly placeholder = input('');
+  readonly hint = input('');
+  readonly prefixIcon = input('');
+  readonly prefixColor = input('var(--accent-cyan)');
+  readonly type = input<'text' | 'email' | 'password' | 'tel' | 'textarea'>('text');
+  readonly rows = input(3);
+  readonly autocomplete = input('');
+  readonly inputId = input('');
   /** Map validator error key → i18n message (shown when control touched + invalid). */
-  @Input() errors: Record<string, string> = {};
+  readonly errors = input<Record<string, string>>({});
 
   hidePassword = signal(true);
   errorMessages = signal<string[]>([]);
 
   ngOnInit(): void {
-    const ctrl = this.controlContainer?.control?.get(this.name);
+    const ctrl = this.controlContainer?.control?.get(this.name());
     if (!ctrl) return;
     const refresh = () => this.errorMessages.set(this.collectErrors(ctrl));
     refresh();
@@ -121,7 +121,7 @@ export class AuthFieldComponent implements OnInit {
   private collectErrors(ctrl: AbstractControl): string[] {
     if (!ctrl.touched || !ctrl.errors) return [];
     return Object.keys(ctrl.errors)
-      .filter((key) => this.errors[key])
-      .map((key) => this.errors[key]);
+      .filter((key) => this.errors()[key])
+      .map((key) => this.errors()[key]);
   }
 }

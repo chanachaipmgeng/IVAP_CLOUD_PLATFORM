@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -43,17 +43,17 @@ export interface FilterChip {
         <mat-icon class="!text-base text-muted">search</mat-icon>
         <input
           type="search"
-          [placeholder]="(searchPlaceholderKey | translate) || searchPlaceholder"
-          [ngModel]="searchValue"
+          [placeholder]="(searchPlaceholderKey() | translate) || searchPlaceholder()"
+          [ngModel]="searchValue()"
           (ngModelChange)="onSearch($event)"
           class="bg-transparent border-0 outline-none text-sm text-primary w-full"
-          [attr.aria-label]="(searchPlaceholderKey | translate) || searchPlaceholder"
+          [attr.aria-label]="(searchPlaceholderKey() | translate) || searchPlaceholder()"
         />
       </div>
 
-      @if (chips.length > 0) {
+      @if (chips().length > 0) {
         <div class="flex items-center gap-2 flex-wrap">
-          @for (chip of chips; track chip.key) {
+          @for (chip of chips(); track chip.key) {
             <span
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border"
               style="background: var(--mat-sys-surface-container-high); border-color: var(--mat-sys-outline-variant); color: var(--mat-sys-primary);"
@@ -89,17 +89,19 @@ export interface FilterChip {
   `,
 })
 export class FilterBarComponent {
-  @Input() searchValue = '';
-  @Input() searchPlaceholder = '';
-  @Input() searchPlaceholderKey = '';
-  @Input() chips: FilterChip[] = [];
+  readonly searchValue = input('');
+  readonly searchPlaceholder = input('');
+  readonly searchPlaceholderKey = input('');
+  readonly chips = input<FilterChip[]>([]);
 
-  @Output() search = new EventEmitter<string>();
-  @Output() remove = new EventEmitter<string>();
-  @Output() clearAll = new EventEmitter<void>();
+  readonly search = output<string>();
+  readonly remove = output<string>();
+  readonly clearAll = output<void>();
+
+  protected _searchValue = '';
 
   onSearch(value: string): void {
-    this.searchValue = value;
+    this._searchValue = value;
     this.search.emit(value);
   }
 }

@@ -2,15 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
-  EventEmitter,
   HostListener,
-  Input,
-  OnInit,
-  Output,
+  input,
+  output,
   ViewChild,
   inject,
-  signal, OnChanges,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -48,7 +47,7 @@ export interface CommandItem {
   imports: [CommonModule, FormsModule, MatIconModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (open) {
+    @if (open()) {
       <div
         class="ivap-m3-native fixed inset-0 z-[1000] flex items-start justify-center pt-[12vh] px-4"
         style="background: var(--overlay-scrim);"
@@ -121,15 +120,15 @@ export interface CommandItem {
     }
   `,
 })
-export class CommandPaletteComponent implements OnInit, OnChanges {
+export class CommandPaletteComponent {
   private router = inject(Router);
   private cameraService = inject(CameraService);
   private pipelineService = inject(PipelineService);
   private locationService = inject(LocationService);
   private tokenService = inject(TokenService);
 
-  @Input() open = false;
-  @Output() close = new EventEmitter<void>();
+  readonly open = input(false);
+  readonly close = output<void>();
   @ViewChild('search') searchInput?: ElementRef<HTMLInputElement>;
 
   query = '';
@@ -182,17 +181,14 @@ export class CommandPaletteComponent implements OnInit, OnChanges {
     return Array.from(map.entries()).map(([key, items]) => ({ key, items }));
   });
 
-  ngOnInit(): void {
-    // Watch open input — when opened, focus the search and lazy-load entities.
-  }
-
-  ngOnChanges(): void {
-    if (this.open) {
+  /** React to open() changes — focus search and lazy-load entities. */
+  private readonly openEffect = effect(() => {
+    if (this.open()) {
       queueMicrotask(() => this.searchInput?.nativeElement?.focus());
       this.activeId.set(this.staticActions[0]?.id ?? '');
       if (!this.entitiesLoaded) this.loadEntities();
     }
-  }
+  });
 
   setActive(id: string): void {
     this.activeId.set(id);
@@ -231,7 +227,7 @@ export class CommandPaletteComponent implements OnInit, OnChanges {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.open) this.close.emit();
+    if (this.open()) this.close.emit();
   }
 
   private loadEntities(): void {

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export type BadgeStatus = 'live' | 'offline' | 'error' | 'warning' | 'info' | 'success';
@@ -10,27 +10,27 @@ export type BadgeStatus = 'live' | 'offline' | 'error' | 'warning' | 'info' | 's
   template: `
     <span
       class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors"
-      [ngClass]="wrapperClass"
+      [ngClass]="wrapperClass()"
     >
       <span
-        *ngIf="showDot"
+        *ngIf="showDot()"
         class="w-1.5 h-1.5 rounded-full"
-        [ngClass]="dotClass"
-        [style.background]="dotColor"
+        [ngClass]="dotClass()"
+        [style.background]="dotColor()"
       ></span>
       <ng-content></ng-content>
-      {{ text }}
+      {{ text() }}
     </span>
   `,
 })
 export class AppBadgeComponent {
-  @Input() status: BadgeStatus = 'info';
-  @Input() text = '';
-  @Input() showDot = true;
-  @Input() pulse: boolean | null = null;
+  readonly status = input<BadgeStatus>('info');
+  readonly text = input('');
+  readonly showDot = input(true);
+  readonly pulse = input<boolean | null>(null);
 
-  get wrapperClass(): string {
-    switch (this.status) {
+  readonly wrapperClass = computed(() => {
+    switch (this.status()) {
       case 'live':
       case 'success':
         return 'status-live';
@@ -43,15 +43,15 @@ export class AppBadgeComponent {
       default:
         return 'status-info';
     }
-  }
+  });
 
-  get dotClass(): string {
-    const shouldPulse = this.pulse !== null ? this.pulse : (this.status === 'live' || this.status === 'success');
+  readonly dotClass = computed(() => {
+    const shouldPulse = this.pulse() !== null ? this.pulse() : (this.status() === 'live' || this.status() === 'success');
     return shouldPulse ? 'animate-pulse-glow' : '';
-  }
+  });
 
-  get dotColor(): string {
-    switch (this.status) {
+  readonly dotColor = computed(() => {
+    switch (this.status()) {
       case 'live':
       case 'success':
         return 'var(--accent-green)';
@@ -64,5 +64,5 @@ export class AppBadgeComponent {
       default:
         return 'var(--accent-cyan)';
     }
-  }
+  });
 }
