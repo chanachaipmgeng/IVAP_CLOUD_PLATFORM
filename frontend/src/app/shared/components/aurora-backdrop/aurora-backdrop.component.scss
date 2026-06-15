@@ -107,6 +107,46 @@
   }
 }
 
+:host-context(html.ivap-brand-motion) .aurora-backdrop--m3 {
+  .aurora-backdrop__bg {
+    background:
+      radial-gradient(
+        ellipse at 18% 0%,
+        color-mix(in srgb, var(--mat-sys-primary) calc(var(--aurora-strength, 0.92) * 12%), transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        ellipse at 82% 100%,
+        color-mix(in srgb, var(--mat-sys-tertiary) calc(var(--aurora-strength, 0.92) * 11%), transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        ellipse at 55% 42%,
+        color-mix(in srgb, var(--accent-magenta) calc(var(--aurora-strength, 0.92) * 8%), transparent) 0%,
+        transparent 52%
+      );
+  }
+
+  .aurora-backdrop__grid {
+    opacity: var(--aurora-grid-opacity, 0.48);
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--accent-cyan) 4%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--accent-cyan) 4%, transparent) 1px,
+        transparent 1px
+      );
+  }
+
+  .aurora-backdrop__orb {
+    display: block;
+    opacity: var(--aurora-orb-opacity, 0.62);
+  }
+}
+
 .aurora-backdrop--m3 {
   .aurora-backdrop__bg {
     background:

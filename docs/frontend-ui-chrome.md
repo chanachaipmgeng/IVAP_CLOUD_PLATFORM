@@ -59,7 +59,7 @@ Single standard for Angular Material inside **`.ivap-app-shell`** (root on tenan
 
 **Action buttons:** Primary/CTA → **`mat-flat-button color="primary"`** only — no inline **`linear-gradient`** on app-shell buttons. Decorative avatar **`brand-mark`** / list initials may keep gradient circles.
 
-**Out of scope (decorative only):** **`brand-mark`** gradient logo tiles on landing/auth header — not app-shell chrome. All other surfaces (landing, auth hero, KPI tiles, worker panel) use **M3 tokens**.
+**Out of scope (decorative only):** **`brand-mark`** gradient logo tiles on landing/auth header — not app-shell chrome. **Hybrid chrome:** M3 surfaces (`--mat-sys-*`, `mat-flat`/`mat-stroked`) + **`html.ivap-brand-motion`** brand layer (aurora orbs, KPI/toast glow, auth scan/orbs, landing scan) — see `shared/styles/brand-motion.scss`.
 
 ## M3 design tokens (elevation · shape · spacing · typography · motion · icons)
 

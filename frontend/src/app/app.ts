@@ -39,6 +39,8 @@ export class App implements OnInit {
       /* private mode */
     }
 
+    document.documentElement.classList.add('ivap-brand-motion');
+
     this.sessionTimeout.startTracking();
     if (this.tokenService.isAuthenticated()) {
       this.sessionPolicy.refresh().subscribe();

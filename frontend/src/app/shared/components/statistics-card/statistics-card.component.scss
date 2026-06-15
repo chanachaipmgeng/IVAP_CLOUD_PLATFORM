@@ -13,6 +13,10 @@
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   transform: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 
   &:hover {
     border-color: color-mix(
@@ -25,6 +29,18 @@
       0 12px 36px color-mix(in srgb, var(--kpi-accent, var(--mat-sys-primary)) 12%, transparent) !important;
     transform: none;
   }
+}
+
+:host-context(html.ivap-brand-motion) .kpi-card-shell:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--kpi-accent, var(--accent-cyan)) 48%,
+    var(--mat-sys-outline-variant)
+  ) !important;
+  box-shadow:
+    var(--kpi-glow, var(--glow-cyan)),
+    var(--shadow-card),
+    var(--glass-highlight) !important;
 }
 
 .kpi-card-body {
