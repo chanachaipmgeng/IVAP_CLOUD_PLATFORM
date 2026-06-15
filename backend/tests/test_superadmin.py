@@ -24,12 +24,15 @@ async def test_list_companies_limit_validation(client: AsyncClient, superadmin_u
 
 
 @pytest.mark.asyncio
+async def test_create_company(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
     response = await client.post("/api/v1/superadmin/companies", headers=headers, json={
         "name": "New Corp", "slug": "new-corp", "description": "A new company",
     })
     assert response.status_code == 201
     assert response.json()["slug"] == "new-corp"
+    assert response.json()["plan_tier"] == "ppe_starter"
+    assert response.json()["max_cameras"] == 1
 
 
 @pytest.mark.asyncio
