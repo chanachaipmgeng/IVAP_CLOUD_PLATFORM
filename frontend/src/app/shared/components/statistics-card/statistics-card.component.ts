@@ -159,7 +159,7 @@ export class StatisticsCardComponent {
   }
 
   shellClasses(linked: boolean): string {
-    const base = `kpi-card-shell kpi-accent-card kpi-accent-card--${this.tone} glass-panel cyber-border-hover rounded-xl p-5 flex flex-col transition-all duration-200`;
+    const base = `kpi-card-shell kpi-accent-card kpi-accent-card--${this.tone} rounded-xl p-5 flex flex-col transition-all duration-200`;
     if (linked) {
       return `${base} group no-underline text-left outline-none focus-visible:ring-2 ${FOCUS_RING[this.tone]} block`;
     }

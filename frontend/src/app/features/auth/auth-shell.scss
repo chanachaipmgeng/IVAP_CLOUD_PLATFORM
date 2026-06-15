@@ -406,6 +406,58 @@
   .success-panel mat-icon {
     color: var(--accent-green);
   }
+
+  .scan-line,
+  .corner-bracket,
+  .orb,
+  .grid-overlay {
+    display: none;
+  }
+
+  .visual-bg {
+    background: color-mix(in srgb, var(--mat-sys-primary) 6%, var(--mat-sys-surface));
+  }
+
+  .eye-icon-ring {
+    border-color: var(--mat-sys-outline-variant);
+    animation: none;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  .auth-hero-gradient {
+    background: linear-gradient(135deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .stat-chip {
+    background: var(--mat-sys-surface-container);
+    border: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .stat-value {
+    color: var(--mat-sys-primary);
+  }
+
+  .feature-item {
+    background: var(--mat-sys-surface-container);
+    border: 1px solid var(--mat-sys-outline-variant);
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 35%, var(--mat-sys-outline-variant));
+    }
+
+    &--active {
+      background: color-mix(in srgb, var(--mat-sys-primary) 8%, var(--mat-sys-surface-container));
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 40%, var(--mat-sys-outline-variant));
+      box-shadow: var(--ivap-m3-elevation-hover-ring, none);
+      transform: translateX(2px);
+    }
+  }
 }
 
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {

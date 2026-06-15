@@ -37,7 +37,7 @@ Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground`, `/app/cam
 - **App shell:** `.ivap-app-shell` on tenant/superadmin layout root — opaque **`--mat-sys-surface-container*`**; floating overlays **`--ivap-mat-overlay-surface`**.
 - **M3 tokens:** `--ivap-m3-shape-*`, `--ivap-m3-elevation-*`, `--ivap-m3-type-*`, `--ivap-m3-motion-*`, `--ivap-m3-icon-*` (`tokens.scss`); SCSS mixin **`ivap-m3-transition`** in `material-theme.scss`.
 - **Panel:** **`.ivap-panel`** — one opaque section shell per block (not stacked `glass-panel-strong` + `page-panel`).
-- **KPI:** **`app-statistics-card`** — `kpi-accent-card` + `glass-panel cyber-border-hover` with **opaque `--bg-card`** in component SCSS.
+- **KPI:** **`app-statistics-card`** — `kpi-accent-card` + **`--mat-sys-surface-container`** in component SCSS.
 - **Toolbars:** `.ivap-filter-toolbar`, `.ivap-page-toolbar`, `.ivap-table-toolbar` — `material-alignment.scss`.
 - **Buttons (app shell):** `mat-flat-button color="primary"` / `mat-stroked-button` (cancel); dialogs **`APP_M3_DIALOG_DEFAULTS`** + dialog **`ivap-m3-native`** host; MatSnackBar **`APP_M3_SNACKBAR_DEFAULTS`**; toastr **`APP_M3_TOASTR_DEFAULTS`**. Avatars: **`ivap-avatar-initial`** / **`ivap-icon-tile-accent`**. **`btn-cyber-*`** — landing/auth hero only.
 - **Borders (app shell):** `border` + **`--mat-sys-outline-variant`** — not **`cyber-border`** (auth/landing/KPI exception).

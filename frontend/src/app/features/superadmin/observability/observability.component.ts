@@ -55,7 +55,9 @@ import { WorkerNodeResponse } from '../../../core/models';
           </div>
         </div>
 
-        <app-worker-model-reload-panel surface="m3" />
+        <div class="rounded-xl ivap-panel p-5 sm:p-6">
+          <app-worker-model-reload-panel />
+        </div>
 
         @if ((data()?.worker_heartbeats?.length ?? 0) > 0) {
           <div class="rounded-xl overflow-x-auto ivap-panel">

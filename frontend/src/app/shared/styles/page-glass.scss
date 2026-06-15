@@ -4,7 +4,7 @@
 // Surface tiers (tenant / superadmin app chrome):
 // - .ivap-panel — one outer shell per section/card/table wrapper (replaces glass-panel-strong + cyber-border-hover + page-panel)
 // - .glass-inset-row — nested rows inside an .ivap-panel (sidebar items, sub-blocks)
-// - .kpi-accent-card + .glass-panel — KPI / stat tiles (not .ivap-panel; no ::before accent line)
+// - .kpi-accent-card — KPI / stat tiles (M3 surface in statistics-card.component.scss)
 // - .ivap-media-stage — map / stream stage inside .ivap-panel (opaque viewport, hides top accent line)
 // - Drawers / command palette — .glass-panel-strong only (no .page-panel)
 
