@@ -424,6 +424,37 @@
     height: 1.75rem;
   }
 
+  /* ─── M3 avatar / accent tiles (app shell — not brand-mark) ─────────── */
+
+  .ivap-avatar-initial {
+    @apply flex items-center justify-center font-bold shrink-0;
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  .ivap-avatar-initial--tertiary {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
+  .ivap-icon-tile-accent {
+    background: color-mix(in srgb, var(--mat-sys-primary) 14%, var(--mat-sys-surface-container-high));
+    color: var(--mat-sys-primary);
+  }
+
+  .ivap-icon-tile-accent mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .ivap-icon-tile-accent--tertiary {
+    background: color-mix(in srgb, var(--mat-sys-tertiary) 14%, var(--mat-sys-surface-container-high));
+    color: var(--mat-sys-tertiary);
+  }
+
+  .ivap-icon-tile-accent--tertiary mat-icon {
+    color: var(--mat-sys-tertiary);
+  }
+
   /* ─── Stat Card ──────────────────────────────────────────────────────── */
 
   .stat-card {

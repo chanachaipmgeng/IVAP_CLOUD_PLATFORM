@@ -66,8 +66,7 @@
         <th mat-header-cell *matHeaderCellDef>{{ 'PLATFORM_USERS.COL_NAME' | translate }}</th>
         <td mat-cell *matCellDef="let row">
           <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold"
-                 style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); color: white;">
+            <div class="w-8 h-8 rounded-lg ivap-avatar-initial text-xs">
               {{ row.full_name.charAt(0) }}
             </div>
             <span class="font-medium" style="color: var(--text-primary);">{{ row.full_name }}</span>

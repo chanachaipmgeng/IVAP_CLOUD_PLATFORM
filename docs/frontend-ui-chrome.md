@@ -51,7 +51,7 @@ Single standard for Angular Material inside **`.ivap-app-shell`** (root on tenan
 | Card | `--mat-sys-surface-container` + `--mat-sys-outline-variant` |
 | Filter toggles | **`ivap-toggle-group`** — opaque track, no blur |
 | Paginator | **`app-ivap-paginator`** — M3 shell tokens |
-| SnackBar | `panelClass: 'm3-snackbar'` |
+| SnackBar | `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }` — constant in `app-dialog-defaults.ts` |
 
 **Dialog components (required):** Every `MatDialog` content component must set **`host: { class: 'ivap-m3-native block' }`** — dialogs render on `document.body`, outside layout `<main>`. Open with **`{ ...APP_M3_DIALOG_DEFAULTS, data }`**. Cancel/Close → **`mat-stroked-button`** (never bare **`mat-button`**).
 
@@ -138,6 +138,8 @@ Respects **`prefers-reduced-motion`** globally (`tokens.scss`).
 
 Fixed square tiles (KPI, empty state, brand): **`icon-tile`** / **`brand-mark`** in `tailwind.css` — do not resize with raw `!text-*` only.
 
+**List avatars & hub accent tiles:** **`ivap-avatar-initial`** (+ optional **`--tertiary`**) for table row initials; **`ivap-icon-tile-accent`** (+ **`--tertiary`**) for hub card icons — use **`--mat-sys-*-container`** tokens, not inline gradient ( **`brand-mark`** logo gradient is unchanged).
+
 **App shell:** `.ivap-app-shell` + **`ivap-m3-native`** on `<main>` + feature hosts extends **`ivap-m3-native-zone`** (panels, KPI hover, section rails).
 
 **Migrated pages (Settings):** `SettingsSecurityComponent`, `SettingsNotificationsComponent`, `SettingsAiComponent`, `SettingsApiKeysComponent`, `SettingsEnterpriseComponent`, `SettingsDataExportsComponent`, `SettingsDeliveryLogsComponent`, `SettingsWorkerComponent`, `SettingsIntegrationComponent` — `host: { class: 'ivap-m3-native block' }`; **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; forms **`ivapField="form"`** (toolbar: **`ivapField="toolbar"`**); dialogs → **`APP_M3_DIALOG_DEFAULTS`**. **`app-worker-model-reload-panel`** default **`surface="m3"`** (pass **`surface="cyber"`** only for legacy embeds outside app shell).
@@ -195,7 +197,8 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 - [ ] Form fields: `ivapField="form"` or `toolbar` in `.ivap-filter-toolbar` (every `mat-form-field`)
 - [ ] Section shells: `.ivap-panel`; KPI row: `app-kpi-grid` + `app-statistics-card` (do not hand-roll mat-card KPIs)
 - [ ] Borders: `border` + `--mat-sys-outline-variant` — no `cyber-border` in app shell (auth/landing/KPI exception only)
-- [ ] Snackbars → `panelClass: 'm3-snackbar'`
+- [ ] Snackbars → `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }`
+- [ ] List row initials / hub icons → **`ivap-avatar-initial`** / **`ivap-icon-tile-accent`** (not gradient circles)
 - [ ] No per-feature `.mat-mdc-*` overrides — extend global theme files if needed
 - [ ] Shape/elevation/motion: use **`--ivap-m3-*`** tokens (see § M3 design tokens) — no ad-hoc `12px` / `0.22s ease`
 - [ ] Verify dark + light via ThemeService toggle

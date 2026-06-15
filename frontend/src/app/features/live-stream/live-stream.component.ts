@@ -33,6 +33,7 @@ import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-vie
 import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
 import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
+import { APP_M3_SNACKBAR_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 
 @Component({
   selector: 'app-live-stream',
@@ -79,8 +80,6 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private systemFeatures = inject(SystemFeaturesService);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
-
-  private readonly m3Snack = { panelClass: 'm3-snackbar' as const };
 
   private eventsSub: Subscription | null = null;
   private eventSubject = new Subject<Record<string, unknown>>();
@@ -252,7 +251,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     if (isDevMode()) console.error('WebRTC failed, falling back to WebSocket:', err);
     if (this.streamMode() === 'webrtc') {
       this.streamMode.set('websocket');
-      this.snackBar.open(this.translate.instant('LIVE_VIEW.WEBRTC_FALLBACK'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack });
+      this.snackBar.open(this.translate.instant('LIVE_VIEW.WEBRTC_FALLBACK'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...APP_M3_SNACKBAR_DEFAULTS });
     }
   }
 
@@ -351,7 +350,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         this.snackBar.open(
           this.translate.instant('LIVE_VIEW.WEBRTC_BROWSER_UNSUPPORTED'),
           this.translate.instant('COMMON.CLOSE'),
-          { duration: 5000, ...this.m3Snack },
+          { duration: 5000, ...APP_M3_SNACKBAR_DEFAULTS },
         );
         return;
       }
@@ -373,9 +372,9 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         next: (res) => {
            this.pipeline.set(res);
            this.refreshSiblingPipelines();
-           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_STOP_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack });
+           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_STOP_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...APP_M3_SNACKBAR_DEFAULTS });
         },
-        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack })
+        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...APP_M3_SNACKBAR_DEFAULTS })
       });
     } else {
       this.pipelineService.start(p.id).subscribe({
@@ -384,9 +383,9 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
            this.framesReceived.set(0);
            this.streamPending.set(true);
            this.refreshSiblingPipelines();
-           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_START_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack });
+           this.snackBar.open(this.translate.instant('TOAST.PIPELINE_START_SENT'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...APP_M3_SNACKBAR_DEFAULTS });
         },
-        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...this.m3Snack })
+        error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...APP_M3_SNACKBAR_DEFAULTS })
       });
     }
   }
@@ -406,14 +405,14 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
             this.snackBar.open(
               this.translate.instant('LIVE_VIEW.OVERLAY_RESTART_SENT'),
               this.translate.instant('COMMON.CLOSE'),
-              { duration: 4000, ...this.m3Snack },
+              { duration: 4000, ...APP_M3_SNACKBAR_DEFAULTS },
             );
           },
           error: (err) =>
             this.snackBar.open(
               err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_SEND_FAIL'),
               this.translate.instant('COMMON.CLOSE'),
-              { duration: 4000, ...this.m3Snack },
+              { duration: 4000, ...APP_M3_SNACKBAR_DEFAULTS },
             ),
         });
       },
@@ -421,7 +420,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         this.snackBar.open(
           err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'),
           this.translate.instant('COMMON.CLOSE'),
-          { duration: 4000, ...this.m3Snack },
+          { duration: 4000, ...APP_M3_SNACKBAR_DEFAULTS },
         ),
     });
   }

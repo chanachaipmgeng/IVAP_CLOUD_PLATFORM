@@ -13,6 +13,7 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 @Component({
   selector: 'app-data-exports-panel',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     DatePipe,
     SlicePipe,

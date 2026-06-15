@@ -11,6 +11,7 @@ import { EnterpriseFeaturesService, NotificationDelivery } from '../../core/serv
 @Component({
   selector: 'app-notification-logs-panel',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     DatePipe,
     MatTableModule,
