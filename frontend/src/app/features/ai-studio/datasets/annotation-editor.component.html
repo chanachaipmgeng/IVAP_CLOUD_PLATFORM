@@ -23,13 +23,7 @@
       <button mat-stroked-button (click)="next()" [disabled]="imageIndex() >= imageCount() - 1">
         {{ 'COMMON.NEXT' | translate }} <mat-icon iconPositionEnd>chevron_right</mat-icon>
       </button>
-      <button
-        mat-flat-button
-        [disabled]="saving()"
-        (click)="save()"
-        class="!rounded-xl"
-        style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
-      >
+      <button mat-flat-button color="primary" [disabled]="saving()" (click)="save()">
         @if (saving()) {
           <mat-spinner diameter="18" class="mr-2"></mat-spinner>
         } @else {
@@ -63,10 +57,13 @@
     </div>
 
     <aside class="rounded-xl ivap-panel p-3 space-y-3">
-      <div class="text-xs uppercase tracking-wider" style="color: var(--text-muted);">
+      <div
+        class="text-xs font-medium mb-1"
+        style="color: var(--mat-sys-on-surface-variant); letter-spacing: var(--ivap-m3-type-label-tracking);"
+      >
         {{ 'AI_STUDIO.ANNOTATE_CLASS' | translate }}
       </div>
-      <mat-form-field appearance="outline" class="w-full">
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
         <mat-label>{{ 'AI_STUDIO.ANNOTATE_CLASS' | translate }}</mat-label>
         <mat-select [ngModel]="currentClass()" (ngModelChange)="currentClass.set($event)">
           @for (c of classes(); track c.id) {
@@ -75,7 +72,7 @@
         </mat-select>
       </mat-form-field>
       <div class="flex gap-2">
-        <mat-form-field appearance="outline" class="flex-1">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="flex-1">
           <mat-label>{{ 'AI_STUDIO.ANNOTATE_NEW_CLASS' | translate }}</mat-label>
           <input matInput [ngModel]="newClassName()" (ngModelChange)="newClassName.set($event)" />
         </mat-form-field>
@@ -85,7 +82,10 @@
       </div>
 
       <div class="border-t pt-3" style="border-color: var(--border-color);">
-        <div class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">
+        <div
+          class="text-xs font-medium mb-2"
+          style="color: var(--mat-sys-on-surface-variant); letter-spacing: var(--ivap-m3-type-label-tracking);"
+        >
           {{ 'AI_STUDIO.ANNOTATE_BOXES' | translate }} ({{ boxes().length }})
         </div>
         <div class="max-h-64 overflow-y-auto space-y-1">

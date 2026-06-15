@@ -39,6 +39,7 @@ import {
 } from '../../../core/models';
 import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
 import { ChartThemeService } from '../../../core/services/chart-theme.service';
+import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 
 interface EditorBox {
   id: number;
@@ -55,6 +56,7 @@ interface EditorBox {
   selector: 'app-annotation-editor',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     CommonModule,
     FormsModule,
@@ -63,6 +65,7 @@ interface EditorBox {
     MatButtonModule,
     MatIconModule,
     MatFormFieldModule,
+    IvapFormFieldDirective,
     MatInputModule,
     MatSelectModule,
     MatTooltipModule,
