@@ -95,7 +95,7 @@ export class CompanyManagementComponent implements OnInit, AfterViewInit {
   loadCompanies(): void {
     this.loading.set(true);
     this.loadError.set(false);
-    this.companyService.list({ skip: 0, limit: 1000 }).subscribe({
+    this.companyService.list({ skip: 0, limit: 500 }).subscribe({
       next: (data) => {
         this.companies.set(data);
         this.dataSource.data = data;
