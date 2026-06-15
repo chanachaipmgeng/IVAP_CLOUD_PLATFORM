@@ -3,10 +3,10 @@ FROM node:20-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --legacy-peer-deps
 
 COPY . .
-RUN npx ng build --configuration production
+RUN npx nx build frontend --configuration production
 
 FROM nginx:alpine AS production
 

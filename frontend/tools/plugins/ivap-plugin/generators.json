@@ -1,0 +1,9 @@
+{
+  "generators": {
+    "ivap-feature": {
+      "factory": "./src/generators/ivap-feature",
+      "schema": "./src/generators/schema.json",
+      "description": "ivap-feature generator"
+    }
+  }
+}
