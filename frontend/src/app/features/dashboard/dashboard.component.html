@@ -75,7 +75,7 @@
 
   @if (!loadOk()) {
     <div
-      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl px-4 py-3 cyber-border"
+      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl px-4 py-3 border"
       style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.35);"
     >
       <p class="text-sm m-0 leading-relaxed" style="color: var(--text-secondary);">
@@ -280,7 +280,7 @@
             <span class="icon-tile icon-tile--2xl block mx-auto mb-2 opacity-40" style="color: var(--accent-blue);"><mat-icon>videocam_off</mat-icon></span>
             <p class="text-sm font-medium m-0 mb-1" style="color: var(--text-secondary);">{{ 'DASHBOARD.EMPTY_CAMERAS_TITLE' | translate }}</p>
             <p class="text-xs m-0 mb-4 max-w-xs leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.EMPTY_CAMERAS_DESC' | translate }}</p>
-            <a mat-flat-button routerLink="/app/cameras" class="!rounded-lg" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+            <a mat-flat-button color="primary" routerLink="/app/cameras" class="!rounded-lg">
               {{ 'DASHBOARD.EMPTY_CAMERAS_CTA' | translate }}
             </a>
           </div>

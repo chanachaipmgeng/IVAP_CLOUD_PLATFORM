@@ -66,7 +66,7 @@ export interface EventDeleteRangeDialogData {
       </mat-checkbox>
     </mat-dialog-content>
     <mat-dialog-actions align="end" class="gap-2">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">
+      <button mat-stroked-button mat-dialog-close style="color: var(--text-muted);">
         {{ 'COMMON.CANCEL' | translate }}
       </button>
       <button mat-flat-button color="warn" [disabled]="!canConfirm()" (click)="confirm()">

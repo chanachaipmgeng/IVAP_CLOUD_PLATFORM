@@ -11,6 +11,7 @@ import { CompanyUsageStats } from '../../../core/models';
 @Component({
   selector: 'app-company-usage-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatProgressSpinnerModule, TranslateModule],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">
@@ -51,7 +52,7 @@ import { CompanyUsageStats } from '../../../core/models';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close type="button">
+      <button mat-stroked-button mat-dialog-close type="button">
         {{ 'COMMON.CLOSE' | translate }}
       </button>
     </mat-dialog-actions>

@@ -160,7 +160,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
                 {{ 'CAMERAS.STREAM_CRED_SAVE' | translate }}
               </button>
               @if (credStatus()?.configured) {
-                <button mat-button type="button" class="!rounded-lg" style="color: var(--accent-red);" (click)="removeStreamCredentials()" [disabled]="credSaving()">
+                <button mat-stroked-button type="button" class="!rounded-lg" style="color: var(--accent-red);" (click)="removeStreamCredentials()" [disabled]="credSaving()">
                   {{ 'CAMERAS.STREAM_CRED_REMOVE' | translate }}
                 </button>
               }
@@ -266,7 +266,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
             {{ 'CAMERAS.PREVIEW_IMAGE.UPLOAD' | translate }}
           </button>
           @if (previewImageDisplay() || pendingPreviewBlob()) {
-            <button mat-button type="button" class="!rounded-lg" style="color: var(--text-muted);" (click)="clearPreviewImage()" [disabled]="saving()">
+            <button mat-stroked-button type="button" class="!rounded-lg" style="color: var(--text-muted);" (click)="clearPreviewImage()" [disabled]="saving()">
               {{ 'CAMERAS.PREVIEW_IMAGE.CLEAR' | translate }}
             </button>
           }
@@ -281,9 +281,8 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl"
-              style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;">
+      <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-flat-button color="primary" (click)="save()" [disabled]="form.invalid || saving()" class="!rounded-xl">
         {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>
     </mat-dialog-actions>

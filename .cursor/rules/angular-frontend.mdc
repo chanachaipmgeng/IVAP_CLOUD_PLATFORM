@@ -125,7 +125,8 @@ Canonical doc: **`docs/frontend-ui-chrome.md`**. SCSS: `tokens.scss` (`--ivap-m3
 - **`ivap-app-shell`** on layout root + **`.ivap-m3-native`** zone mixin — opaque **`--mat-sys-surface-container*`**; floating overlays **`--ivap-mat-overlay-surface`**.
 - IVAP CSS variables bridge to **`--mat-sys-*`** — extend **`material-theme.scss`** / **`tokens.scss`** / **`styles.scss`** only, not feature SCSS.
 - **Design tokens:** **`--ivap-m3-shape-*`**, **`--ivap-m3-elevation-*`**, **`--ivap-m3-type-*`**, **`--ivap-m3-motion-*`**, **`--ivap-m3-icon-*`** — see **`docs/frontend-ui-chrome.md`** § M3 design tokens; SCSS mixin **`ivap-m3-transition`**.
-- **App shell buttons:** **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; dialogs **`APP_M3_DIALOG_DEFAULTS`**; snackbars **`m3-snackbar`**. **`btn-cyber-*`** — landing/auth only.
+- **App shell buttons:** **`mat-flat-button color="primary"`** / **`mat-stroked-button`** (cancel/secondary); no inline **`linear-gradient`** on actions. Dialogs **`APP_M3_DIALOG_DEFAULTS`** + dialog **`ivap-m3-native`** host; snackbars **`m3-snackbar`**. **`btn-cyber-*`** — landing/auth only.
+- **App shell borders:** **`border`** + **`--mat-sys-outline-variant`** — not **`cyber-border`** (exceptions: auth hero, landing, **`app-statistics-card`** KPI).
 
 ### Surfaces
 
@@ -330,7 +331,9 @@ Helpers: **`pipeline-config-ui.ts`** (`pipelineRoiKind`, `pipelineHasSchedule`, 
 
 ## Design System
 
-Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` badges. `nav-active` for active sidebar item. Gradient buttons. Icon circles. Font-mono ID chips. See `styles.scss` for all variables.
+**App shell (tenant/superadmin):** `var(--mat-sys-*)` / `var(--ivap-m3-*)` tokens; **`.ivap-panel`** section shells; **`mat-flat-button color="primary"`** + **`mat-stroked-button`**; dialogs **`APP_M3_DIALOG_DEFAULTS`** + **`ivap-m3-native`** host on dialog components; **`border`** + **`--mat-sys-outline-variant`** (not **`cyber-border`**). **`status-live/offline`** badges; **`nav-active`** sidebar; **`brand-mark`** gradient for logos; font-mono ID chips. See **`docs/frontend-ui-chrome.md`** § M3 component standards.
+
+**Cyber (out of scope):** landing, auth hero, **`app-statistics-card`** KPI, ngx-toastr **`cyber-toast`**.
 
 ## Algorithm Store Page
 

@@ -14,6 +14,7 @@ import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone
 @Component({
   selector: 'app-face-enrollment',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, WebcamModule, RouterLink, FileDropZoneDirective, TranslateModule],
   templateUrl: './face-enrollment.component.html',
 })

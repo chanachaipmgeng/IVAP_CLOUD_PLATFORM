@@ -33,7 +33,7 @@ import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-fie
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CANCEL' | translate }}</button>
       <button mat-flat-button color="primary" [disabled]="saving() || form.invalid" (click)="save()">
         {{ saving() ? ('AI_STUDIO.CREATE_CREATING' | translate) : ('AI_STUDIO.CREATE_BTN' | translate) }}
       </button>

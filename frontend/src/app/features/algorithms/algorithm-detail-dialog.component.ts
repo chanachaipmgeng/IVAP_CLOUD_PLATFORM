@@ -60,7 +60,7 @@ import { JsonSchemaFormComponent } from '../../shared/components/json-schema-for
               <p class="text-xs uppercase tracking-wider mb-2" style="color: var(--text-muted);">
                 {{ 'JSON_SCHEMA_FORM.PREVIEW' | translate }}
               </p>
-              <div class="p-3 rounded-lg cyber-border bg-surface-inset" style="border-color: rgba(6,182,212,0.15);">
+              <div class="p-3 rounded-lg border bg-surface-inset" style="border-color: var(--mat-sys-outline-variant);">
                 <app-json-schema-form
                   [schema]="data.config_schema"
                   [value]="data.default_config ?? {}"
@@ -84,12 +84,12 @@ import { JsonSchemaFormComponent } from '../../shared/components/json-schema-for
       </mat-dialog-content>
 
       <mat-dialog-actions align="end" class="mt-4 !gap-2">
-        <button mat-button mat-dialog-close style="color: var(--text-muted);">{{ 'COMMON.CLOSE' | translate }}</button>
+        <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CLOSE' | translate }}</button>
         <button
           mat-flat-button
+          color="primary"
           class="!rounded-xl"
           (click)="applyToPipeline()"
-          style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important; color: white !important;"
         >
           <mat-icon class="mr-1">play_arrow</mat-icon>
           {{ 'ALGORITHMS.APPLY_TO_PIPELINE' | translate }}

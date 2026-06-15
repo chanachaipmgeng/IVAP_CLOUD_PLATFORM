@@ -12,6 +12,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
 @Component({
   selector: 'app-api-key-created-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     MatDialogModule,
     MatButtonModule,

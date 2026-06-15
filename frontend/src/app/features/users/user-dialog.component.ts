@@ -19,6 +19,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
 @Component({
   selector: 'app-user-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -59,7 +60,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
       <button mat-flat-button color="primary" (click)="save()" [disabled]="form.invalid || saving() || !tenantRoles().length">
         {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
       </button>

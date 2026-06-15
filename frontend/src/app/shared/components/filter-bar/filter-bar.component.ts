@@ -25,6 +25,7 @@ export interface FilterChip {
 @Component({
   selector: 'app-filter-bar',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     CommonModule,
     FormsModule,
@@ -55,7 +56,7 @@ export interface FilterChip {
           @for (chip of chips; track chip.key) {
             <span
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border"
-              style="background: rgba(6, 182, 212, 0.08); border-color: rgba(6, 182, 212, 0.3); color: var(--accent-cyan);"
+              style="background: var(--mat-sys-surface-container-high); border-color: var(--mat-sys-outline-variant); color: var(--mat-sys-primary);"
             >
               {{ chip.labelKey ? (chip.labelKey | translate) : chip.label }}
               @if (chip.value !== undefined && chip.value !== null && chip.value !== '') {

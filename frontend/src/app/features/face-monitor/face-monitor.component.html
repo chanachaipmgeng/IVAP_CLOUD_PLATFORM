@@ -49,7 +49,7 @@
 
   @if (browserPipelineMissingFeed()) {
     <div
-      class="rounded-xl cyber-border p-4 flex gap-3 items-start text-sm"
+      class="rounded-xl border p-4 flex gap-3 items-start text-sm"
       style="background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.35); color: var(--text-secondary);"
     >
       <mat-icon class="!text-amber-400 flex-shrink-0">warning</mat-icon>
@@ -93,7 +93,7 @@
           [webrtcOverlayDelayMs]="webrtcOverlayDelayMs()"
           [html5Controls]="false"
           [minHeight]="'min(72vh, 820px)'"
-          [shellClass]="'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg'"
+          [shellClass]="'rounded-xl overflow-hidden border relative flex flex-col shadow-lg'"
           [hostBg]="'var(--media-viewport-bg)'"
           [wsConnectionId]="faceStreamConnectionId()"
           [wsOverlayEnabled]="showBboxOverlay()"
@@ -167,7 +167,7 @@
     <!-- Event Log -->
     <div class="lg:col-span-1">
       <div class="rounded-xl ivap-panel h-full flex flex-col">
-        <div class="px-4 py-3 border-b cyber-border flex items-center justify-between">
+        <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--mat-sys-outline-variant);">
           <h3 class="text-sm font-semibold" style="color: var(--text-primary);">
             <mat-icon class="!text-base align-middle mr-1" style="color: var(--accent-cyan);">history</mat-icon>
             {{ 'FACE_MONITOR.EVENT_LOG' | translate }}
@@ -193,7 +193,7 @@
           </div>
         </div>
 
-        <div class="px-3 py-2 border-b cyber-border flex items-center justify-between">
+        <div class="px-3 py-2 border-b flex items-center justify-between" style="border-color: var(--mat-sys-outline-variant);">
           <mat-button-toggle-group
             class="ivap-toggle-group !rounded-lg !h-8 !scale-95 origin-left shrink-0"
             [value]="eventFilter()"

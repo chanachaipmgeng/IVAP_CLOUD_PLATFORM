@@ -7,6 +7,7 @@ import { TranslateModule } from '@ngx-translate/core';
 @Component({
   selector: 'app-playback-shortcuts-dialog',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslateModule],
   template: `
     <h2 mat-dialog-title class="flex items-center gap-2 m-0 text-base" style="color: var(--text-primary);">
@@ -46,7 +47,7 @@ import { TranslateModule } from '@ngx-translate/core';
       </ul>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-flat-button type="button" (click)="close()" class="!rounded-lg">
+      <button mat-stroked-button type="button" (click)="close()" class="!rounded-lg">
         {{ 'COMMON.CLOSE' | translate }}
       </button>
     </mat-dialog-actions>

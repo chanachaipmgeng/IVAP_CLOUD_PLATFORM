@@ -34,7 +34,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close type="button" class="text-muted">{{ 'COMMON.CANCEL' | translate }}</button>
+      <button mat-stroked-button mat-dialog-close type="button" class="text-muted">{{ 'COMMON.CANCEL' | translate }}</button>
       <button
         mat-flat-button
         color="primary"

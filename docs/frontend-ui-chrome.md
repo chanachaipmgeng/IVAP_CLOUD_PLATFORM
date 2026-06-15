@@ -53,7 +53,13 @@ Single standard for Angular Material inside **`.ivap-app-shell`** (root on tenan
 | Paginator | **`app-ivap-paginator`** — M3 shell tokens |
 | SnackBar | `panelClass: 'm3-snackbar'` |
 
-**Out of scope (still Cyber):** ngx-toastr **`cyber-toast`**, landing/auth hero glass, detection event toast **`m3-toast--event`**.
+**Dialog components (required):** Every `MatDialog` content component must set **`host: { class: 'ivap-m3-native block' }`** — dialogs render on `document.body`, outside layout `<main>`. Open with **`{ ...APP_M3_DIALOG_DEFAULTS, data }`**. Cancel/Close → **`mat-stroked-button`** (never bare **`mat-button`**).
+
+**Borders & media (app shell):** Do **not** use **`cyber-border`** / **`neon-border`** on tenant/superadmin pages — use **`border`** + **`border-color: var(--mat-sys-outline-variant)`** (or semantic `--border-color` on tinted banners). Video/stream shells: **`app-media-player`** default `shellClass` includes `border`; pass the same pattern in `[shellClass]` overrides (Live, Face monitor, events).
+
+**Action buttons:** Primary/CTA → **`mat-flat-button color="primary"`** only — no inline **`linear-gradient`** on app-shell buttons. Decorative avatar **`brand-mark`** / list initials may keep gradient circles.
+
+**Out of scope (still Cyber):** ngx-toastr **`cyber-toast`**, landing/auth hero glass, **`app-statistics-card`** KPI (`glass-panel cyber-border-hover`), detection event toast **`m3-toast--event`**, **`worker-model-reload-panel surface="cyber"`**.
 
 ## M3 design tokens (elevation · shape · spacing · typography · motion · icons)
 
@@ -136,9 +142,9 @@ Fixed square tiles (KPI, empty state, brand): **`icon-tile`** / **`brand-mark`**
 
 **Migrated pages (Settings):** `SettingsSecurityComponent`, `SettingsNotificationsComponent`, `SettingsAiComponent`, `SettingsApiKeysComponent`, `SettingsEnterpriseComponent`, `SettingsDataExportsComponent`, `SettingsDeliveryLogsComponent`, `SettingsWorkerComponent`, `SettingsIntegrationComponent` — `host: { class: 'ivap-m3-native block' }`; **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; forms **`ivapField="form"`** (toolbar: **`ivapField="toolbar"`**); dialogs → **`APP_M3_DIALOG_DEFAULTS`**. **`app-worker-model-reload-panel`** default **`surface="m3"`** (pass **`surface="cyber"`** only for legacy embeds outside app shell).
 
-**Migrated pages (Superadmin Operations):** `AuditLogsComponent`, `SystemLogsComponent`, `CompanyManagementComponent`, `PlatformUsersComponent`, `GlobalModelsComponent`, **`ObservabilityComponent`**, **`FeatureFlagsComponent`** — same host/button/table patterns; filter rows use **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`** where applicable; dialogs → **`APP_M3_DIALOG_DEFAULTS`** (`CompanyDialogComponent`, `CompanyUsageDialogComponent`, shared `UserDialogComponent` / `FaceEnrollDialogComponent`, `AIModelDialogComponent`). Observability uses **`app-worker-model-reload-panel surface="m3"`** (Settings Worker uses the same).
+**Migrated pages (Superadmin Operations):** `AuditLogsComponent`, `SystemLogsComponent`, `CompanyManagementComponent`, `PlatformUsersComponent`, `GlobalModelsComponent`, **`ObservabilityComponent`**, **`FeatureFlagsComponent`** — same host/button/table patterns; filter rows use **`.ivap-filter-toolbar`** + **`ivapField="toolbar"`** where applicable; dialogs → **`APP_M3_DIALOG_DEFAULTS`** with **`ivap-m3-native`** host on **`CompanyDialogComponent`**, **`CompanyUsageDialogComponent`**, **`UserDialogComponent`**, **`FaceEnrollDialogComponent`**, **`AIModelDialogComponent`**, **`RbacRoleDialogComponent`**, **`ApiKeyCreatedDialogComponent`**, **`PlaybackShortcutsDialogComponent`**, and all AI Studio dataset/training dialogs. Observability uses **`app-worker-model-reload-panel surface="m3"`** (Settings Worker uses the same).
 
-**Migrated pages (Auth + Users):** `LoginComponent`, `RegisterComponent`, `ForgotPasswordComponent` — `host: { class: 'ivap-m3-native block' }` on form-side pages (left hero panel stays Cyber Glass); **`auth-form-card`** uses M3 surface via zone mixin; submit **`mat-flat-button color="primary"`**; **`app-auth-field`** → **`ivapField="form"`**. `UserManagementComponent` — same zone + **`APP_M3_DIALOG_DEFAULTS`** for `UserDialogComponent`, `FaceEnrollDialogComponent`, confirm dialogs.
+**Migrated pages (Auth + Users):** `LoginComponent`, `RegisterComponent`, `ForgotPasswordComponent` — `host: { class: 'ivap-m3-native block' }` on form-side pages (left hero panel stays Cyber Glass); **`auth-form-card`** uses M3 surface via zone mixin; submit **`mat-flat-button color="primary"`**; **`app-auth-field`** → **`ivapField="form"`**. `UserManagementComponent` — same zone + **`APP_M3_DIALOG_DEFAULTS`**. **`UserDialogComponent`**, **`FaceEnrollDialogComponent`**, **`FaceEnrollmentComponent`** — dialog/page hosts **`ivap-m3-native`**; cancel **`mat-stroked-button`**; no gradient save buttons.
 
 **Migrated pages (AI Models):** `CompanyAiModelsComponent` (`/app/ai-models`) — `ivap-m3-native` + filter toolbar + cards/table view; edit dialog → **`APP_M3_DIALOG_DEFAULTS`** + **`AIModelDialogComponent`** forms use **`ivapField="form"`**.
 
@@ -150,7 +156,7 @@ Fixed square tiles (KPI, empty state, brand): **`icon-tile`** / **`brand-mark`**
 |------------|------------|
 | **Events** | `EventListComponent`, `EventDetailDialogComponent`, `EventDetailViewComponent`, delete/assign dialogs |
 | **Cameras** | `CameraListComponent`, `CameraDialogComponent`, `CameraPreviewDialogComponent`, `CameraHealthComponent` |
-| **Live** | `LiveHubComponent`, `LiveStreamComponent`, `VideoWallComponent`, `FaceMonitorComponent`, `PlaybackComponent` |
+| **Live** | `LiveHubComponent`, `LiveStreamComponent`, `VideoWallComponent`, `FaceMonitorComponent`, `PlaybackComponent` — stream shells use M3 **`border`** (no **`cyber-border`**) |
 | **Locations** | `LocationListComponent`, `LocationDialogComponent`, `EmapLocationComponent` |
 | **Dashboard / Analytics** | `DashboardComponent`, `AnalyticsComponent` |
 | **Algorithms** | `AlgorithmStoreComponent`, `AlgorithmDetailDialogComponent` |
@@ -175,7 +181,7 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 
 **Detection toasts (M3):** **`EVENT_DETECTION_TOAST_CONFIG`** → **`m3-toast`** / **`m3-toast--event`** classes + **`m3-toast-event-*`** HTML in **`event-toast-message.ts`** (stock surface, no cyber glow). Generic app toasts still use **`cyber-toast`** via **`provideToastr`**.
 
-**Global shared (M3):** `ConfirmDialogComponent`, `SavedViewsBarComponent`, `EmptyStateComponent`, `DateRangeFilterComponent`, error pages (404/403/500), `ErrorBoundaryComponent`, `WelcomeWizardComponent`, `JsonSchemaFormComponent`; core guards/services → **`APP_M3_DIALOG_DEFAULTS`** (`UnsavedChangesGuard`, `SessionTimeoutService`, `EventDetailLauncherService`).
+**Global shared (M3):** `ConfirmDialogComponent`, `SavedViewsBarComponent`, `EmptyStateComponent`, `DateRangeFilterComponent`, **`FilterBarComponent`**, error pages (404/403/500), `ErrorBoundaryComponent`, `WelcomeWizardComponent`, `JsonSchemaFormComponent`, **`SaveToDatasetDialogComponent`**, **`SavedViewNameDialogComponent`**; core guards/services → **`APP_M3_DIALOG_DEFAULTS`** (`UnsavedChangesGuard`, `SessionTimeoutService`, `EventDetailLauncherService`).
 
 **Legacy utilities:** `btn-cyber-*` classes remain in `tailwind.css` for auth hero / landing only — do not use in app shell or feature pages.
 
@@ -183,11 +189,13 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 
 ```
 - [ ] Layout renders under `.ivap-app-shell` (tenant/superadmin) — Material defaults already M3
-- [ ] Optional `host: { class: 'ivap-m3-native block' }` when section needs zone mixin (panels, rails)
-- [ ] Primary → `mat-flat-button color="primary"`; secondary → `mat-stroked-button`; no `btn-cyber-*`
-- [ ] Form fields: `ivapField="form"` or `toolbar` in `.ivap-filter-toolbar`
+- [ ] Feature page: `host: { class: 'ivap-m3-native block' }` when panels/rails need zone mixin
+- [ ] Dialog component: **required** `host: { class: 'ivap-m3-native block' }` + `{ ...APP_M3_DIALOG_DEFAULTS, data }`
+- [ ] Primary → `mat-flat-button color="primary"`; secondary/cancel → `mat-stroked-button`; no `btn-cyber-*`; no inline gradient on actions
+- [ ] Form fields: `ivapField="form"` or `toolbar` in `.ivap-filter-toolbar` (every `mat-form-field`)
 - [ ] Section shells: `.ivap-panel`; KPI row: `app-kpi-grid` + `app-statistics-card` (do not hand-roll mat-card KPIs)
-- [ ] Dialogs → `{ ...APP_M3_DIALOG_DEFAULTS, data }`; snackbars → `panelClass: 'm3-snackbar'`
+- [ ] Borders: `border` + `--mat-sys-outline-variant` — no `cyber-border` in app shell (auth/landing/KPI exception only)
+- [ ] Snackbars → `panelClass: 'm3-snackbar'`
 - [ ] No per-feature `.mat-mdc-*` overrides — extend global theme files if needed
 - [ ] Shape/elevation/motion: use **`--ivap-m3-*`** tokens (see § M3 design tokens) — no ad-hoc `12px` / `0.22s ease`
 - [ ] Verify dark + light via ThemeService toggle

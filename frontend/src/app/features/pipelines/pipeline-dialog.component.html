@@ -100,7 +100,8 @@
         <div class="pd-card pd-card-accent" formGroupName="stream">
           @if (data) {
             <div
-              class="rounded-lg p-3 mb-4 text-xs leading-relaxed cyber-border"
+              class="rounded-lg p-3 mb-4 text-xs leading-relaxed border"
+              style="border-color: var(--mat-sys-outline-variant);"
               style="background: rgba(6, 182, 212, 0.06);"
             >
               <div class="text-[10px] font-semibold uppercase tracking-wider mb-2" style="color: var(--text-muted);">
@@ -175,8 +176,8 @@
 
           @if (selectedCamera(); as cam) {
             <div
-              class="rounded-lg p-3 mb-4 cyber-border flex flex-wrap items-center gap-2 text-xs"
-              style="background: var(--bg-input);"
+              class="rounded-lg p-3 mb-4 border flex flex-wrap items-center gap-2 text-xs"
+              style="background: var(--bg-input); border-color: var(--mat-sys-outline-variant);"
             >
               <span
                 class="px-1.5 py-0.5 rounded uppercase font-bold"
@@ -452,7 +453,7 @@
                 </div>
 
                 @if (i > 0) {
-                  <div class="mt-2 p-3 rounded-lg cyber-border space-y-3 bg-surface-muted">
+                  <div class="mt-2 p-3 rounded-lg border space-y-3 bg-surface-muted" style="border-color: var(--mat-sys-outline-variant);">
                     <mat-slide-toggle formControlName="crop_from_previous" class="text-xs">
                       {{ 'PIPELINES.DIALOG.CROP_FROM_PREV' | translate }}
                     </mat-slide-toggle>
@@ -491,7 +492,7 @@
           </div>
         </div>
         <div class="pd-step-footer">
-          <button mat-button matStepperPrevious type="button" class="pd-btn-back">
+          <button mat-stroked-button matStepperPrevious type="button" class="pd-btn-back">
             <mat-icon class="!align-middle !mr-1 !text-lg">chevron_left</mat-icon>
             {{ 'PIPELINES.STEPPER.BACK' | translate }}
           </button>
@@ -567,8 +568,8 @@
               }
               <div
                 #roiCanvasWrap
-                class="relative w-full max-w-xl mx-auto rounded-lg overflow-hidden cyber-border bg-stream-stage"
-                style="aspect-ratio: 16 / 9;"
+                class="relative w-full max-w-xl mx-auto rounded-lg overflow-hidden border bg-stream-stage"
+                style="aspect-ratio: 16 / 9; border-color: var(--mat-sys-outline-variant);"
               >
                 <canvas
                   #roiCanvas
@@ -1028,7 +1029,7 @@
         </div>
 
         <div class="pd-step-footer">
-          <button mat-button matStepperPrevious type="button" class="pd-btn-back">
+          <button mat-stroked-button matStepperPrevious type="button" class="pd-btn-back">
             <mat-icon class="!align-middle !mr-1 !text-lg">chevron_left</mat-icon>
             {{ 'PIPELINES.STEPPER.BACK' | translate }}
           </button>
@@ -1057,7 +1058,7 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end" class="pd-dialog-actions gap-2 flex-wrap">
-  <button mat-button mat-dialog-close type="button" class="!rounded-lg" style="color: var(--text-muted);">
+  <button mat-stroked-button mat-dialog-close type="button" class="!rounded-lg" style="color: var(--text-muted);">
     {{ 'COMMON.CANCEL' | translate }}
   </button>
   <button

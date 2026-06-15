@@ -32,8 +32,8 @@ import {
       <!-- Media column -->
       <div class="flex flex-col gap-6 lg:col-span-7 min-w-0">
         <section
-          class="rounded-2xl overflow-hidden cyber-border shadow-lg"
-          style="background: var(--section-panel-gradient); border-color: rgba(6, 182, 212, 0.15);"
+          class="rounded-2xl overflow-hidden border shadow-lg"
+          style="background: var(--section-panel-gradient); border-color: var(--mat-sys-outline-variant);"
         >
           <div
             class="flex items-center gap-2 px-4 py-2.5 border-b"
@@ -68,8 +68,8 @@ import {
               </app-media-player>
             } @else {
               <div
-                class="rounded-xl min-h-[200px] flex flex-col items-center justify-center gap-2 cyber-border"
-                style="background: var(--bg-input); border-color: var(--border-color);"
+                class="rounded-xl min-h-[200px] flex flex-col items-center justify-center gap-2 border"
+                style="background: var(--bg-input); border-color: var(--mat-sys-outline-variant);"
               >
                 <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>image_not_supported</mat-icon></span>
                 <span class="text-sm" style="color: var(--text-muted);">{{ 'EVENTS.DETAIL_NO_SNAPSHOT' | translate }}</span>
@@ -91,8 +91,8 @@ import {
         </section>
 
         <section
-          class="rounded-2xl overflow-hidden cyber-border shadow-lg"
-          style="background: var(--section-panel-gradient); border-color: rgba(139, 92, 246, 0.12);"
+          class="rounded-2xl overflow-hidden border shadow-lg"
+          style="background: var(--section-panel-gradient); border-color: var(--mat-sys-outline-variant);"
         >
           <div
             class="flex items-center gap-2 px-4 py-2.5 border-b"
@@ -121,8 +121,8 @@ import {
               />
             } @else {
               <div
-                class="rounded-xl min-h-[160px] flex flex-col items-center justify-center gap-2 cyber-border"
-                style="background: var(--bg-input); border-color: var(--border-color);"
+                class="rounded-xl min-h-[160px] flex flex-col items-center justify-center gap-2 border"
+                style="background: var(--bg-input); border-color: var(--mat-sys-outline-variant);"
               >
                 <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>movie_off</mat-icon></span>
                 <span class="text-sm" style="color: var(--text-muted);">{{ 'EVENTS.DETAIL_NO_CLIP' | translate }}</span>
@@ -152,9 +152,9 @@ import {
         @if (showFaceAssignEntry()) {
           <button
             mat-flat-button
+            color="primary"
             type="button"
             class="w-full !rounded-xl !py-2.5 !text-sm font-semibold"
-            style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.2)); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.35);"
             (click)="openFaceAssignDialog()"
           >
             <mat-icon class="align-middle mr-2 !text-xl">person_add</mat-icon>
@@ -305,9 +305,9 @@ export class EventDetailViewComponent implements OnInit {
   readonly snapshotStreamKinds = [MediaStreamKind.EventSnapshot];
   /** MatDialog + chrome_only/html5 need flex shell + min-height or media collapses to 0px. */
   readonly eventMediaPlayerShell =
-    'relative w-full overflow-hidden border flex flex-col min-h-0 cyber-border';
+    'relative w-full overflow-hidden border flex flex-col min-h-0';
   readonly eventClipPlayerShell =
-    'relative w-full overflow-hidden border flex flex-col min-h-0 cyber-border min-h-[min(36vh,360px)]';
+    'relative w-full overflow-hidden border flex flex-col min-h-0 min-h-[min(36vh,360px)]';
   readonly eventClipMinHeight = 'min(36vh, 360px)';
 
   private dialog = inject(MatDialog);

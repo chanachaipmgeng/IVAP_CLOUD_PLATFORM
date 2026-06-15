@@ -46,6 +46,7 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
       [class]="shellClass()"
       [style.background]="hostBg()"
       [style.min-height]="minHeight() ?? null"
+      [style.border-color]="'var(--mat-sys-outline-variant)'"
     >
       <div class="shrink-0 empty:hidden bg-player-chrome">
         <ng-content select="[media-player-browser-ingest]" />
@@ -192,7 +193,7 @@ export class MediaPlayerComponent {
   /** ปิดมุมซ้ายบน (เช่น video wall ต้องการเฟรมเต็มไม่มีป้าย) */
   showKindBadge = input(true);
   shellClass = input(
-    'rounded-xl overflow-hidden cyber-border relative flex flex-col shadow-lg',
+    'rounded-xl overflow-hidden border relative flex flex-col shadow-lg',
   );
   hostBg = input<string | undefined>('var(--media-viewport-bg)');
   minHeight = input<string | undefined>(undefined);
