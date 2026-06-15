@@ -35,6 +35,8 @@ async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
         name=data.name,
         slug=data.slug,
         description=data.description,
+        plan_tier=data.plan_tier,
+        max_cameras=data.max_cameras,
     )
     db.add(company)
     await db.flush()

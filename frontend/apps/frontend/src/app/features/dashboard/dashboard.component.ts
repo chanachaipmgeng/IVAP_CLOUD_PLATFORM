@@ -34,6 +34,7 @@ import { ChartThemeService } from '../../core/services/chart-theme.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastrService } from 'ngx-toastr';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
+import { SetupChecklistComponent } from '../../shared/components/setup-checklist/setup-checklist.component';
 
 const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
 
@@ -58,6 +59,7 @@ const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
     KpiGridComponent,
     TranslateModule,
     FormsModule,
+    SetupChecklistComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

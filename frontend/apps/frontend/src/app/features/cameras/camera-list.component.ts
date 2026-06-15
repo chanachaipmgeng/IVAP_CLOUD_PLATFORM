@@ -22,7 +22,8 @@ import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { CameraService, CameraPingResult } from '../../core/services/camera.service';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { TokenService } from '../../core/services/token.service';
-import { CameraResponse } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { CameraResponse, UserResponse } from '../../core/models';
 import { CameraDialogComponent } from './camera-dialog.component';
 import { CameraPreviewDialogComponent } from './camera-preview-dialog.component';
 import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
@@ -101,7 +102,10 @@ export class CameraListComponent implements OnInit {
   private translate = inject(TranslateService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private authService = inject(AuthService);
+
   cameras = signal<CameraResponse[]>([]);
+  currentUser = signal<UserResponse | null>(null);
   cameraSearchQuery = signal('');
   cameraProtocolFilter = signal<string>('');
   cameraStatusFilter = signal<'all' | 'active' | 'inactive'>('all');
@@ -142,6 +146,20 @@ export class CameraListComponent implements OnInit {
     viewMode: this.viewMode(),
   }));
 
+  canAddCamera = computed(() => {
+    const user = this.currentUser();
+    const maxCameras = user?.max_cameras;
+    if (maxCameras == null) return true;
+    return this.totalCameras() < maxCameras;
+  });
+
+  quotaText = computed(() => {
+    const user = this.currentUser();
+    const maxCameras = user?.max_cameras;
+    if (maxCameras == null) return '';
+    return `Camera ${this.totalCameras()}/${maxCameras}`;
+  });
+
   viewMode = signal<'table' | 'grid'>(
     (localStorage.getItem('camera_view_mode') as 'table' | 'grid') || 'table',
   );
@@ -171,6 +189,9 @@ export class CameraListComponent implements OnInit {
       this.cameraSearchQuery.set(q);
       this.pageIndex.set(0);
       this.loadCameras();
+    });
+    this.authService.getMe().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
+      this.currentUser.set(user);
     });
     this.loadPipelineStats();
     this.loadCameras();

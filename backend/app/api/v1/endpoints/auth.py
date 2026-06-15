@@ -15,6 +15,8 @@ from app.schemas.auth_public_schema import (
 )
 from app.schemas.setting_schema import SessionPolicyResponse
 from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse, ChangePasswordRequest, RefreshTokenRequest
+from app.models.tenant import Company
+from sqlalchemy import select
 from app.schemas.enterprise_governance_schema import SsoDiscoverResponse
 from app.services import auth_public_service, sso_service, user_service, setting_service
 from app.services.session_policy_service import effective_session_policy
@@ -161,8 +163,20 @@ async def sso_callback(
 
 
 @router.get("/me", response_model=UserResponse)
-async def get_current_user_info(current_user: CurrentUser):
-    return UserResponse.from_user(current_user)
+async def get_current_user_info(current_user: CurrentUser, db: DBSession):
+    plan_tier = None
+    max_cameras = None
+    if current_user.company_id:
+        result = await db.execute(select(Company.plan_tier, Company.max_cameras).where(Company.id == current_user.company_id))
+        row = result.first()
+        if row:
+            plan_tier, max_cameras = row
+
+    return UserResponse.from_user(
+        current_user,
+        plan_tier=plan_tier,
+        max_cameras=max_cameras
+    )
 
 
 @router.post("/change-password", response_model=UserResponse)
