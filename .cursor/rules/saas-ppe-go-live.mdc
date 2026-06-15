@@ -1,0 +1,22 @@
+---
+description: กฎและแนวทางสำหรับการพัฒนาและอัปเดตแผนงาน SaaS PPE Go-Live
+globs: ["docs/plan-hub/kanban-data.json", "docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md", "docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"]
+---
+# SaaS PPE Go-Live Rules
+
+นี่คือกฎสำหรับ Agent เมื่อทำงานเกี่ยวกับ SaaS PPE Go-Live (Phase 1-4)
+
+1. **แหล่งรวมแผนงาน (Single Source of Truth):** 
+   - แผนงานทั้งหมดถูกจัดการผ่าน Kanban Board ที่ `docs/plan-hub/ivap-plan-kanban.html`
+   - ข้อมูลการ์ดจะถูกเก็บใน `docs/plan-hub/kanban-data.json`
+
+2. **การอัปเดตสถานะงาน (Task Updates):**
+   - **ห้าม** แก้ไขตัวแปร INITIAL_CARDS ในไฟล์ HTML โดยตรง
+   - เมื่อ Agent ทำงานใดๆ ที่อยู่ในแผนสำเร็จ **จะต้องไปอัปเดตไฟล์** `docs/plan-hub/kanban-data.json` เสมอ
+   - ค้นหา `id` ของงานที่ทำเสร็จ แล้วเปลี่ยน `"status": "todo"` หรือ `"doing"` ให้เป็น `"status": "done"`
+   - **สำคัญมาก:** ต้องอัปเดตฟิลด์ `"_version"` ที่ระดับบนสุดของ JSON ให้เป็น Timestamp ปัจจุบัน (เช่น `Date.now()`) เสมอ เพื่อให้หน้า UI โหลดข้อมูลใหม่ไปทับ `localStorage` ของผู้ใช้
+
+3. **เอกสารที่เกี่ยวข้อง:**
+   - สำหรับโค้ด: อ้างอิง `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`
+   - สำหรับ Infra/Deploy: อ้างอิง `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md`
+   - สำหรับ Model: อ้างอิง `docs/แนวทางเทรนโมเดล-SaaS-PPE.md`

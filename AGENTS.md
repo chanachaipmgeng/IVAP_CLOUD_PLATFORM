@@ -33,7 +33,7 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | แผนเทรนโมเดล (ขั้น 0–5) | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
 | Cursor rule (go-live context) | `.cursor/rules/saas-ppe-go-live.mdc` |
 
-- **แผนงานใหม่** → อัปเดต `INITIAL_CARDS` ใน Plan Kanban  
+- **แผนงานใหม่/งานเสร็จ** → อัปเดต `docs/plan-hub/kanban-data.json` ใน Plan Kanban และเปลี่ยนค่า `_version` ให้เป็น timestamp ปัจจุบัน (`Date.now()`) เพื่อบังคับอัปเดตหน้า UI อัตโนมัติ
 - **หน้าจอ/route ใหม่** → อัปเดต `SCREENS` ใน Product Hub + รันแคปสคริปต์  
 - อย่าแยกคำอธิบายหน้าจอหลายที่ — `SCREENS` เป็นแหล่งความจริง
 
