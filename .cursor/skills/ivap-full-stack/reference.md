@@ -14,10 +14,12 @@
 | `frontend/src/app/features/` | Lazy-loaded pages |
 | `frontend/src/assets/i18n/` | `en.json`, `th.json` |
 | `frontend/src/tailwind.css` | Tailwind v4 + **`icon-tile`** / **`brand-mark`** / **`stat-card-icon`** (mat-icon centering in fixed boxes) |
-| `frontend/src/app/shared/styles/page-glass.scss` | Glass sidebar, KPI accents, nested `.ivap-panel`, light table readability |
+| `frontend/src/app/shared/styles/page-glass.scss` | KPI accent lines (`kpi-accent-card--*`), nested `.ivap-panel`, light table readability |
+| `frontend/src/app/shared/styles/brand-motion.scss` | Hybrid motion — KPI/toast glow, aurora orbs, auth/landing scan (`html.ivap-brand-motion`) |
 | `frontend/src/app/shared/styles/material-alignment.scss` | Toolbars 40px, **`.ivap-toggle-group`** theme + M3 checkbox padding reset |
+| `frontend/src/app/core/dialog/app-dialog-defaults.ts` | **`APP_M3_DIALOG_DEFAULTS`**, **`APP_M3_SNACKBAR_DEFAULTS`**, **`APP_M3_TOASTR_DEFAULTS`** |
 | `frontend/src/app/shared/components/view-toggle/` | **`app-view-toggle`** + **`view-toggle.presets.ts`** |
-| `docs/frontend-ui-chrome.md` | M3 app shell, `.ivap-panel`, toolbars, toggles, dialogs/snackbars (dark/light) |
+| `docs/frontend-ui-chrome.md` | M3 app shell, hybrid brand motion, `.ivap-panel`, toolbars, dialogs/snackbars/toasts |
 | `docker-compose.yml` | api, worker, training-worker, postgres, redis, … |
 
 ## Local services (AGENTS.md)
@@ -31,16 +33,18 @@
 
 Dirs for local API: `/app/snapshots`, `/app/clips`, `/app/playground`, `/app/camera-previews` (or project-equivalent paths from `.env`).
 
-## UI chrome (M3 app shell + toggles)
+## UI chrome (M3 app shell + hybrid brand motion)
 
-- **Theme:** `ThemeService` → `data-theme` on `<html>`; tokens in `frontend/src/styles.scss` (`:root` dark, `:root[data-theme='light']`); M3 bridge in `app/core/theme/material-theme.scss`.
+- **Theme:** `ThemeService` → `data-theme` on `<html>`; tokens in `frontend/src/styles.scss`; M3 bridge in `app/core/theme/material-theme.scss`.
 - **App shell:** `.ivap-app-shell` on tenant/superadmin layout root — opaque **`--mat-sys-surface-container*`**; floating overlays **`--ivap-mat-overlay-surface`**.
+- **Hybrid motion:** `app.ts` → **`document.documentElement.classList.add('ivap-brand-motion')`**; styles in **`shared/styles/brand-motion.scss`** (M3 surfaces unchanged; glow/scan/aurora decorative).
 - **M3 tokens:** `--ivap-m3-shape-*`, `--ivap-m3-elevation-*`, `--ivap-m3-type-*`, `--ivap-m3-motion-*`, `--ivap-m3-icon-*` (`tokens.scss`); SCSS mixin **`ivap-m3-transition`** in `material-theme.scss`.
 - **Panel:** **`.ivap-panel`** — one opaque section shell per block (not stacked `glass-panel-strong` + `page-panel`).
-- **KPI:** **`app-statistics-card`** — `kpi-accent-card` + **`--mat-sys-surface-container`** in component SCSS.
+- **KPI:** **`app-statistics-card`** — `kpi-accent-card` + **`--mat-sys-surface-container`**; **`--kpi-glow`** hover when brand-motion active.
 - **Toolbars:** `.ivap-filter-toolbar`, `.ivap-page-toolbar`, `.ivap-table-toolbar` — `material-alignment.scss`.
-- **Buttons (app shell):** `mat-flat-button color="primary"` / `mat-stroked-button` (cancel); dialogs **`APP_M3_DIALOG_DEFAULTS`** + dialog **`ivap-m3-native`** host; MatSnackBar **`APP_M3_SNACKBAR_DEFAULTS`**; toastr **`APP_M3_TOASTR_DEFAULTS`**. Avatars: **`ivap-avatar-initial`** / **`ivap-icon-tile-accent`**. **`btn-cyber-*`** — landing/auth hero only.
-- **Borders (app shell):** `border` + **`--mat-sys-outline-variant`** — not **`cyber-border`** (auth/landing/KPI exception).
+- **Buttons (app shell):** `mat-flat-button color="primary"` / `mat-stroked-button` (cancel); dialogs **`APP_M3_DIALOG_DEFAULTS`** + dialog **`ivap-m3-native`** host; MatSnackBar **`APP_M3_SNACKBAR_DEFAULTS`**; toastr **`APP_M3_TOASTR_DEFAULTS`**. Avatars: **`ivap-avatar-initial`** / **`ivap-icon-tile-accent`**. Do **not** add **`btn-cyber-*`** in new UI.
+- **Borders (app shell):** `border` + **`--mat-sys-outline-variant`** — not **`cyber-border`** / **`neon-border`**.
+- **Aurora:** `app-aurora-backdrop tone="m3"`; orbs + grid under **`html.ivap-brand-motion`** (`aurora-backdrop.component.scss`).
 - **View switch:** `app-view-toggle` — presets `IVAP_VIEW_LIST_GRID`, `IVAP_VIEW_TABLE_GRID`, `IVAP_VIEW_CARDS_TABLE`, `IVAP_VIEW_CARDS_TABLE_DATASET`, `IVAP_VIEW_CARDS_TABLE_TRAINING`, `IVAP_VIDEO_WALL_*`.
 - **Toggle colors:** `--toggle-track-bg`, `--toggle-segment-checked-fg`, … (opaque track; both themes).
 
