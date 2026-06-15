@@ -81,7 +81,7 @@ state and exposed via `GET /system/features`.
 
 ## Alembic head
 
-Current chain head: **`036_integration_media_delivery`** (integrations
+Current chain head: **`038_audit_logs_immutable`** (integrations
 `031`–`036` after `030_session_policy`; enterprise governance `024`–`029`).
 Always bump from the latest head; **`revision` id ≤ 32
 chars** (`alembic_version.version_num`). `alembic heads` should report a single id.
@@ -113,6 +113,8 @@ chars** (`alembic_version.version_num`). `alembic heads` should report a single 
 | `034_integration_phase4` | batch settings, contract version |
 | `035_integration_transport` | `transport_type`, `transport_config` |
 | `036_integration_media_delivery` | `media_delivery_mode` |
+| `037_company_profile` | Company logo, legal name, contacts, locale |
+| `038_audit_logs_immutable` | Append-only trigger on `audit_logs` |
 
 ## Test surface
 

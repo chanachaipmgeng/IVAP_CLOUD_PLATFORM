@@ -147,7 +147,7 @@ Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. B
 | WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS + **`BrowserIngestCoordinatorService`** |
 | Live overlay | `bbox_overlay` **always ON** (validation + start); `SystemFeaturesService.clientBboxOverlay()`; ห้าม worker bake boxes; legacy pipeline → Stop→Start (banner `OVERLAY_RESTART_*`) |
 | Multi-pipeline same camera | Live แสดง banner `LIVE_VIEW.SIBLING_*`; หยุด pipeline ซ้ำบนกล้องเดียวกัน |
-| DB | Alembic head **`036_integration_media_delivery`**; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
+| DB | Alembic head **`038_audit_logs_immutable`**; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
 
 ## Anti-patterns (full-stack)
 
