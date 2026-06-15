@@ -1,12 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
-  Input,
-  OnChanges,
+  effect,
+  input,
+  output,
   OnInit,
-  Output,
-  SimpleChanges,
   inject,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -54,20 +52,20 @@ export interface DateRangeFilterChange {
   templateUrl: './date-range-filter.component.html',
   styleUrl: './date-range-filter.component.scss',
 })
-export class DateRangeFilterComponent implements OnInit, OnChanges {
+export class DateRangeFilterComponent implements OnInit {
   private fb = inject(FormBuilder);
 
-  @Input() preset: DateRangePreset = 'all';
-  @Input() startDate: Date | null = null;
-  @Input() endDate: Date | null = null;
+  readonly preset = input<DateRangePreset>('all');
+  readonly startDate = input<Date | null>(null);
+  readonly endDate = input<Date | null>(null);
   /** Standard IVAP preset bar; override `defaultPreset` per page via profile constants. */
-  @Input() profile: DateRangeFilterProfile = STANDARD_DATE_RANGE_PROFILE;
-  @Input() hintKey = 'COMMON.DATE_RANGE_HINT';
+  readonly profile = input<DateRangeFilterProfile>(STANDARD_DATE_RANGE_PROFILE);
+  readonly hintKey = input('COMMON.DATE_RANGE_HINT');
   /** Optional ngx-translate interpolation params for `hintKey`. */
-  @Input() hintParams: Record<string, string | number> | null = null;
-  @Input() compact = false;
+  readonly hintParams = input<Record<string, string | number> | null>(null);
+  readonly compact = input(false);
 
-  @Output() rangeChange = new EventEmitter<DateRangeFilterChange>();
+  readonly rangeChange = output<DateRangeFilterChange>();
 
   readonly form = this.fb.group({
     preset: ['all' as DateRangePreset],
@@ -80,32 +78,42 @@ export class DateRangeFilterComponent implements OnInit, OnChanges {
   }
 
   get showAllPreset(): boolean {
-    return this.profile.showAllPreset;
+    return this.profile().showAllPreset;
   }
 
   get show24hPreset(): boolean {
-    return this.profile.show24hPreset;
+    return this.profile().show24hPreset;
   }
 
   get show90Preset(): boolean {
-    return this.profile.show90Preset;
+    return this.profile().show90Preset;
   }
 
   get showThisMonthPreset(): boolean {
-    return this.profile.showThisMonthPreset;
+    return this.profile().showThisMonthPreset;
   }
 
   get showLastMonthPreset(): boolean {
-    return this.profile.showLastMonthPreset;
+    return this.profile().showLastMonthPreset;
   }
 
   get defaultPreset(): DateRangePreset {
-    return this.profile.defaultPreset;
+    return this.profile().defaultPreset;
   }
 
   get hasActiveRange(): boolean {
     return this.form.value.preset !== this.defaultPreset;
   }
+
+  /** Replaces ngOnChanges — syncs input signal values → form. */
+  private readonly inputSync = effect(() => {
+    // Reading signals to track them
+    const p = this.preset();
+    const s = this.startDate();
+    const e = this.endDate();
+    this.profile(); // track profile changes too
+    this.patchFromInputs(false);
+  });
 
   ngOnInit(): void {
     this.patchFromInputs(false);
@@ -120,12 +128,6 @@ export class DateRangeFilterComponent implements OnInit, OnChanges {
         ),
       )
       .subscribe(() => this.emitCurrent());
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['preset'] || changes['startDate'] || changes['endDate'] || changes['profile']) {
-      this.patchFromInputs(false);
-    }
   }
 
   onPresetChange(preset: DateRangePreset): void {
@@ -152,9 +154,9 @@ export class DateRangeFilterComponent implements OnInit, OnChanges {
   private patchFromInputs(emit: boolean): void {
     this.form.patchValue(
       {
-        preset: this.preset,
-        startDate: this.startDate,
-        endDate: this.endDate,
+        preset: this.preset(),
+        startDate: this.startDate(),
+        endDate: this.endDate(),
       },
       { emitEvent: emit },
     );

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import {
   allowFileDrop,
   filterFilesByAccept,
@@ -25,8 +25,8 @@ import { TranslateModule } from '@ngx-translate/core';
         #fileInput
         type="file"
         class="hidden"
-        [accept]="accept"
-        [multiple]="multiple"
+        [accept]="accept()"
+        [multiple]="multiple()"
         (change)="onFileSelected($event)" />
 
       @if (files().length === 0) {
@@ -35,8 +35,8 @@ import { TranslateModule } from '@ngx-translate/core';
         </span>
         <p class="text-secondary mb-1">{{ 'COMMON.DRAG_DROP_OR' | translate }}</p>
         <button mat-stroked-button color="primary" (click)="fileInput.click()">{{ 'COMMON.SELECT_FILE' | translate }}</button>
-        @if (hint) {
-          <p class="text-xs text-muted mt-2">{{ hint }}</p>
+        @if (hint()) {
+          <p class="text-xs text-muted mt-2">{{ hint() }}</p>
         }
       } @else {
         <div class="space-y-2 text-left">
@@ -61,10 +61,10 @@ import { TranslateModule } from '@ngx-translate/core';
   `,
 })
 export class FileUploadComponent {
-  @Input() accept = 'image/*';
-  @Input() multiple = false;
-  @Input() hint = '';
-  @Output() filesSelected = new EventEmitter<File[]>();
+  readonly accept = input('image/*');
+  readonly multiple = input(false);
+  readonly hint = input('');
+  readonly filesSelected = output<File[]>();
 
   files = signal<File[]>([]);
   isDragging = signal(false);
@@ -84,13 +84,13 @@ export class FileUploadComponent {
     allowFileDrop(e);
     this.isDragging.set(false);
     const dropped = Array.from(e.dataTransfer?.files ?? []);
-    const files = filterFilesByAccept(dropped, this.accept, this.multiple);
+    const files = filterFilesByAccept(dropped, this.accept(), this.multiple());
     this.addFiles(files);
   }
 
   onFileSelected(e: Event): void {
     const input = e.target as HTMLInputElement;
-    const files = filterFilesByAccept(Array.from(input.files ?? []), this.accept, this.multiple);
+    const files = filterFilesByAccept(Array.from(input.files ?? []), this.accept(), this.multiple());
     this.addFiles(files);
     input.value = '';
   }
@@ -107,7 +107,7 @@ export class FileUploadComponent {
   }
 
   private addFiles(newFiles: File[]): void {
-    if (this.multiple) {
+    if (this.multiple()) {
       this.files.update((list) => [...list, ...newFiles]);
     } else {
       this.files.set(newFiles.slice(0, 1));

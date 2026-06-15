@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
 
@@ -10,78 +10,62 @@ import { CommonModule } from '@angular/common';
     <div class="mt-2 w-full flex flex-col gap-1">
       <div class="flex justify-between items-center text-xs">
         <span style="color: var(--text-secondary);">{{ 'AUTH.PASSWORD_STRENGTH' | translate }}</span>
-        <span [style.color]="strengthColor">{{ strengthLabel | translate }}</span>
+        <span [style.color]="strengthColor()">{{ strengthLabel() | translate }}</span>
       </div>
       <div class="flex gap-1 h-1 w-full rounded-full overflow-hidden" style="background: var(--bg-secondary);">
-        <div class="h-full transition-all duration-300" [ngClass]="strengthScore >= 1 ? strengthBgClass : 'bg-transparent'" style="width: 25%;"></div>
-        <div class="h-full transition-all duration-300" [ngClass]="strengthScore >= 2 ? strengthBgClass : 'bg-transparent'" style="width: 25%;"></div>
-        <div class="h-full transition-all duration-300" [ngClass]="strengthScore >= 3 ? strengthBgClass : 'bg-transparent'" style="width: 25%;"></div>
-        <div class="h-full transition-all duration-300" [ngClass]="strengthScore >= 4 ? strengthBgClass : 'bg-transparent'" style="width: 25%;"></div>
+        <div class="h-full transition-all duration-300" [ngClass]="strengthScore() >= 1 ? strengthBgClass() : 'bg-transparent'" style="width: 25%;"></div>
+        <div class="h-full transition-all duration-300" [ngClass]="strengthScore() >= 2 ? strengthBgClass() : 'bg-transparent'" style="width: 25%;"></div>
+        <div class="h-full transition-all duration-300" [ngClass]="strengthScore() >= 3 ? strengthBgClass() : 'bg-transparent'" style="width: 25%;"></div>
+        <div class="h-full transition-all duration-300" [ngClass]="strengthScore() >= 4 ? strengthBgClass() : 'bg-transparent'" style="width: 25%;"></div>
       </div>
     </div>
   `
 })
-export class PasswordStrengthMeterComponent implements OnChanges {
-  @Input() password = '';
+export class PasswordStrengthMeterComponent {
+  readonly password = input('');
 
-  strengthScore = 0; // 0 to 4
-  strengthLabel = 'AUTH.STRENGTH_NONE';
-  strengthColor = 'var(--text-muted)';
-  strengthBgClass = 'bg-gray-400';
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['password']) {
-      this.calculateStrength(this.password || '');
-    }
-  }
-
-  private calculateStrength(password: string): void {
-    if (!password) {
-      this.strengthScore = 0;
-      this.strengthLabel = 'AUTH.STRENGTH_NONE';
-      this.strengthColor = 'var(--text-muted)';
-      this.strengthBgClass = 'bg-gray-400';
-      return;
-    }
-
+  /** Derived from password — replaces ngOnChanges + mutable state. */
+  readonly strengthScore = computed(() => {
+    const pwd = this.password();
+    if (!pwd) return 0;
     let score = 0;
-    
-    // Length
-    if (password.length >= 8) score += 1;
-    
-    // Contains lowercase & uppercase
-    if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
-    
-    // Contains numbers
-    if (/\d/.test(password)) score += 1;
-    
-    // Contains special characters
-    if (/[^a-zA-Z0-9]/.test(password)) score += 1;
+    if (pwd.length >= 8) score += 1;
+    if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score += 1;
+    if (/\d/.test(pwd)) score += 1;
+    if (/[^a-zA-Z0-9]/.test(pwd)) score += 1;
+    return score;
+  });
 
-    this.strengthScore = score;
-
-    switch (score) {
-      case 0:
-      case 1:
-        this.strengthLabel = 'AUTH.STRENGTH_WEAK';
-        this.strengthColor = 'var(--status-error, #f44336)';
-        this.strengthBgClass = 'bg-red-500';
-        break;
-      case 2:
-        this.strengthLabel = 'AUTH.STRENGTH_FAIR';
-        this.strengthColor = 'var(--status-warning, #ff9800)';
-        this.strengthBgClass = 'bg-orange-400';
-        break;
-      case 3:
-        this.strengthLabel = 'AUTH.STRENGTH_GOOD';
-        this.strengthColor = 'var(--accent-blue, #2196f3)';
-        this.strengthBgClass = 'bg-blue-500';
-        break;
-      case 4:
-        this.strengthLabel = 'AUTH.STRENGTH_STRONG';
-        this.strengthColor = 'var(--status-success, #4caf50)';
-        this.strengthBgClass = 'bg-green-500';
-        break;
+  readonly strengthLabel = computed(() => {
+    switch (this.strengthScore()) {
+      case 0: return 'AUTH.STRENGTH_NONE';
+      case 1: return 'AUTH.STRENGTH_WEAK';
+      case 2: return 'AUTH.STRENGTH_FAIR';
+      case 3: return 'AUTH.STRENGTH_GOOD';
+      case 4: return 'AUTH.STRENGTH_STRONG';
+      default: return 'AUTH.STRENGTH_NONE';
     }
-  }
+  });
+
+  readonly strengthColor = computed(() => {
+    switch (this.strengthScore()) {
+      case 0: return 'var(--text-muted)';
+      case 1: return 'var(--status-error, #f44336)';
+      case 2: return 'var(--status-warning, #ff9800)';
+      case 3: return 'var(--accent-blue, #2196f3)';
+      case 4: return 'var(--status-success, #4caf50)';
+      default: return 'var(--text-muted)';
+    }
+  });
+
+  readonly strengthBgClass = computed(() => {
+    switch (this.strengthScore()) {
+      case 0:
+      case 1: return 'bg-red-500';
+      case 2: return 'bg-orange-400';
+      case 3: return 'bg-blue-500';
+      case 4: return 'bg-green-500';
+      default: return 'bg-gray-400';
+    }
+  });
 }

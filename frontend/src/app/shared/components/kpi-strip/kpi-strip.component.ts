@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { MatIconModule } from '@angular/material/icon';
@@ -38,13 +38,13 @@ const TONE_VAR: Record<NonNullable<KpiItem['tone']>, string> = {
   template: `
     <div
       class="grid gap-3"
-      [class.grid-cols-1]="items.length === 1"
-      [class.sm:grid-cols-2]="items.length >= 2"
-      [class.md:grid-cols-3]="items.length >= 3"
-      [class.lg:grid-cols-4]="items.length >= 4"
-      [class.xl:grid-cols-5]="items.length >= 5"
+      [class.grid-cols-1]="items().length === 1"
+      [class.sm:grid-cols-2]="items().length >= 2"
+      [class.md:grid-cols-3]="items().length >= 3"
+      [class.lg:grid-cols-4]="items().length >= 4"
+      [class.xl:grid-cols-5]="items().length >= 5"
     >
-      @for (item of items; track item.labelKey || item.label) {
+      @for (item of items(); track item.labelKey || item.label) {
         <div
           [class]="
             'rounded-2xl p-4 kpi-accent-card kpi-accent-card--' +
@@ -106,7 +106,7 @@ const TONE_VAR: Record<NonNullable<KpiItem['tone']>, string> = {
   `,
 })
 export class KpiStripComponent {
-  @Input() items: KpiItem[] = [];
+  readonly items = input<KpiItem[]>([]);
 
   toneColor(item: KpiItem): string {
     return TONE_VAR[item.tone || 'cyan'];

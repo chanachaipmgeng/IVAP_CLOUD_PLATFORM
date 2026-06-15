@@ -1,11 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
-  Input,
   OnInit,
-  Output,
+  input,
+  output,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
@@ -60,7 +60,7 @@ export interface DataTableColumn {
         }}</mat-icon>
       </button>
 
-      @if (columns.length > 0) {
+      @if (columns().length > 0) {
         <button
           mat-icon-button
           type="button"
@@ -74,7 +74,7 @@ export interface DataTableColumn {
           <div class="px-3 py-2 text-xs font-semibold text-muted uppercase">
             {{ 'TABLE.COLUMNS' | translate }}
           </div>
-          @for (c of columns; track c.id) {
+          @for (c of columns(); track c.id) {
             <button
               mat-menu-item
               type="button"
@@ -105,46 +105,50 @@ export interface DataTableColumn {
 export class DataTableToolbarComponent implements OnInit {
   protected readonly prefs = inject(UiPrefsService);
 
-  @Input() tableId = 'default';
-  @Input() columns: DataTableColumn[] = [];
-  @Input() visibleColumns: string[] = [];
+  readonly tableId = input('default');
+  readonly columns = input<DataTableColumn[]>([]);
+  readonly visibleColumns = input<string[]>([]);
 
-  @Output() visibleColumnsChange = new EventEmitter<string[]>();
-  @Output() densityChange = new EventEmitter<TableDensity>();
+  readonly visibleColumnsChange = output<string[]>();
+  readonly densityChange = output<TableDensity>();
+
+  /** Internal mutable copy of visible columns (since input() is readonly). */
+  private _visibleColumns: string[] = [];
 
   ngOnInit(): void {
-    const persisted = this.prefs.getColumns(this.tableId);
+    this._visibleColumns = [...this.visibleColumns()];
+    const persisted = this.prefs.getColumns(this.tableId());
     if (persisted && persisted.length > 0) {
-      const allowed = persisted.filter((id) => this.columns.some((c) => c.id === id));
+      const allowed = persisted.filter((id) => this.columns().some((c) => c.id === id));
       // Ensure required columns remain visible.
-      const required = this.columns.filter((c) => c.required).map((c) => c.id);
+      const required = this.columns().filter((c) => c.required).map((c) => c.id);
       const merged = Array.from(new Set([...required, ...allowed]));
-      this.visibleColumns = merged;
+      this._visibleColumns = merged;
       this.visibleColumnsChange.emit(merged);
     }
   }
 
   isVisible(id: string): boolean {
-    return this.visibleColumns.includes(id);
+    return this._visibleColumns.includes(id);
   }
 
   toggleColumn(id: string): void {
-    const col = this.columns.find((c) => c.id === id);
+    const col = this.columns().find((c) => c.id === id);
     if (col?.required) return;
     const next = this.isVisible(id)
-      ? this.visibleColumns.filter((c) => c !== id)
-      : [...this.visibleColumns, id];
+      ? this._visibleColumns.filter((c) => c !== id)
+      : [...this._visibleColumns, id];
     // Preserve the order defined by `columns`.
-    const ordered = this.columns.filter((c) => next.includes(c.id)).map((c) => c.id);
-    this.visibleColumns = ordered;
-    this.prefs.setColumns(this.tableId, ordered);
+    const ordered = this.columns().filter((c) => next.includes(c.id)).map((c) => c.id);
+    this._visibleColumns = ordered;
+    this.prefs.setColumns(this.tableId(), ordered);
     this.visibleColumnsChange.emit(ordered);
   }
 
   reset(): void {
-    const all = this.columns.map((c) => c.id);
-    this.visibleColumns = all;
-    this.prefs.clearColumns(this.tableId);
+    const all = this.columns().map((c) => c.id);
+    this._visibleColumns = all;
+    this.prefs.clearColumns(this.tableId());
     this.visibleColumnsChange.emit(all);
   }
 }

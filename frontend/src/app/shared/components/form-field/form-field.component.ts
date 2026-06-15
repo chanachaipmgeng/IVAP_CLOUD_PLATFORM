@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -17,29 +17,29 @@ export interface SelectOption {
   imports: [ReactiveFormsModule, MatFormFieldModule, IvapFormFieldDirective, MatInputModule, MatSelectModule],
   template: `
     <mat-form-field ivapField="form" [ivapFieldWidth]="widthFull">
-      <mat-label>{{ label }}</mat-label>
+      <mat-label>{{ label() }}</mat-label>
 
-      @switch (type) {
+      @switch (type()) {
         @case ('select') {
-          <mat-select [formControl]="control">
-            @for (opt of options; track opt.value) {
+          <mat-select [formControl]="control()">
+            @for (opt of options(); track opt.value) {
               <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
             }
           </mat-select>
         }
         @case ('textarea') {
-          <textarea matInput [formControl]="control" [placeholder]="placeholder" [rows]="rows"></textarea>
+          <textarea matInput [formControl]="control()" [placeholder]="placeholder()" [rows]="rows()"></textarea>
         }
         @default {
-          <input matInput [type]="type" [formControl]="control" [placeholder]="placeholder" />
+          <input matInput [type]="type()" [formControl]="control()" [placeholder]="placeholder()" />
         }
       }
 
-      @if (hint) {
-        <mat-hint>{{ hint }}</mat-hint>
+      @if (hint()) {
+        <mat-hint>{{ hint() }}</mat-hint>
       }
-      @if (control.invalid && control.touched) {
-        <mat-error>{{ errorMessage }}</mat-error>
+      @if (control().invalid && control().touched) {
+        <mat-error>{{ errorMessage() }}</mat-error>
       }
     </mat-form-field>
   `,
@@ -47,12 +47,12 @@ export interface SelectOption {
 export class FormFieldComponent {
   protected readonly widthFull = IVAP_FIELD_WIDTH_FULL;
 
-  @Input() label = '';
-  @Input() type: 'text' | 'number' | 'email' | 'password' | 'select' | 'textarea' = 'text';
-  @Input() control!: FormControl;
-  @Input() placeholder = '';
-  @Input() hint = '';
-  @Input() errorMessage = 'This field is required';
-  @Input() options: SelectOption[] = [];
-  @Input() rows = 3;
+  readonly label = input('');
+  readonly type = input<'text' | 'number' | 'email' | 'password' | 'select' | 'textarea'>('text');
+  readonly control = input.required<FormControl>();
+  readonly placeholder = input('');
+  readonly hint = input('');
+  readonly errorMessage = input('This field is required');
+  readonly options = input<SelectOption[]>([]);
+  readonly rows = input(3);
 }

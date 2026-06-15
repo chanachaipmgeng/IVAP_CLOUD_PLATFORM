@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -44,9 +44,9 @@ const FOCUS_RING: Record<KpiTone, string> = {
   imports: [NgTemplateOutlet, MatIconModule, RouterLink],
   styleUrl: './statistics-card.component.scss',
   template: `
-    @if (link) {
+    @if (link()) {
       <a
-        [routerLink]="link"
+        [routerLink]="link()"
         [class]="shellClasses(true)"
       >
         <ng-container *ngTemplateOutlet="body" />
@@ -61,53 +61,53 @@ const FOCUS_RING: Record<KpiTone, string> = {
       <div class="flex items-center justify-between mb-3 gap-2 shrink-0">
         <div
           class="w-10 h-10 rounded-lg icon-tile icon-tile--md shrink-0"
-          [style.background]="resolvedIconBg"
+          [style.background]="resolvedIconBg()"
         >
-          <mat-icon [style.color]="resolvedIconColor">{{ icon }}</mat-icon>
+          <mat-icon [style.color]="resolvedIconColor()">{{ icon() }}</mat-icon>
         </div>
         <div class="flex items-center gap-1 shrink-0 min-w-0">
           <ng-content select="[kpi-header]" />
-          @if (link && showChevron) {
+          @if (link() && showChevron()) {
             <mat-icon
               class="!text-base transition-transform group-hover:translate-x-0.5"
               style="color: var(--text-muted);"
               >chevron_right</mat-icon
             >
           }
-          @if (trend !== undefined && trend !== null) {
+          @if (trend() !== undefined && trend() !== null) {
             <span
               class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-              [class]="trend >= 0 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'"
+              [class]="trend()! >= 0 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'"
             >
-              {{ trend >= 0 ? '+' : '' }}{{ trend }}%
+              {{ trend()! >= 0 ? '+' : '' }}{{ trend() }}%
             </span>
           }
         </div>
       </div>
       <div class="kpi-card-body">
-        @if (loading) {
+        @if (loading()) {
           <div class="h-9 w-24 rounded animate-pulse mb-2" style="background: var(--bg-input);"></div>
         } @else {
-          <p class="text-3xl font-bold tabular-nums" [style.color]="valueColor || 'var(--text-primary)'">
-            {{ value }}
+          <p class="text-3xl font-bold tabular-nums" [style.color]="valueColor() || 'var(--text-primary)'">
+            {{ value() }}
           </p>
         }
-        @if (label) {
-          <p class="text-xs font-medium mt-1 leading-snug" style="color: var(--text-primary);">{{ label }}</p>
+        @if (label()) {
+          <p class="text-xs font-medium mt-1 leading-snug" style="color: var(--text-primary);">{{ label() }}</p>
         }
-        @if (resolvedHint) {
-          <p class="text-[10px] mt-0.5 leading-snug" style="color: var(--text-muted);">{{ resolvedHint }}</p>
+        @if (resolvedHint()) {
+          <p class="text-[10px] mt-0.5 leading-snug" style="color: var(--text-muted);">{{ resolvedHint() }}</p>
         }
       </div>
       <div class="kpi-card-footer">
         <div
           class="kpi-card-progress-track"
-          [class.kpi-card-progress-track--empty]="!hasProgressBar"
+          [class.kpi-card-progress-track--empty]="!hasProgressBar()"
         >
           <div
             class="h-full rounded-full transition-all duration-700"
-            [style.width.%]="progressBarWidth"
-            [style.background]="progressColor"
+            [style.width.%]="progressBarWidth()"
+            [style.background]="progressColor()"
           ></div>
         </div>
       </div>
@@ -115,53 +115,45 @@ const FOCUS_RING: Record<KpiTone, string> = {
   `,
 })
 export class StatisticsCardComponent {
-  @Input() icon = 'bar_chart';
-  @Input() label = '';
-  @Input() value: string | number = '0';
-  @Input() hint = '';
+  readonly icon = input('bar_chart');
+  readonly label = input('');
+  readonly value = input<string | number>('0');
+  readonly hint = input('');
   /** @deprecated Use `hint`. */
-  @Input() subtitle = '';
-  @Input() trend?: number;
-  @Input() tone: KpiTone = 'cyan';
-  @Input() iconBg = '';
-  @Input() iconColor = '';
-  @Input() valueColor = '';
-  @Input() progressPct?: number | null;
-  @Input() link?: string | string[] | null;
-  @Input() showChevron = true;
-  @Input() loading = false;
+  readonly subtitle = input('');
+  readonly trend = input<number | undefined>();
+  readonly tone = input<KpiTone>('cyan');
+  readonly iconBg = input('');
+  readonly iconColor = input('');
+  readonly valueColor = input('');
+  readonly progressPct = input<number | null | undefined>();
+  readonly link = input<string | string[] | null | undefined>();
+  readonly showChevron = input(true);
+  readonly loading = input(false);
 
-  get resolvedHint(): string {
-    return (this.hint || this.subtitle || '').trim();
-  }
+  readonly resolvedHint = computed(() => (this.hint() || this.subtitle() || '').trim());
 
-  get resolvedIconBg(): string {
-    return this.iconBg?.trim() || TONE_ICON_BG[this.tone];
-  }
+  readonly resolvedIconBg = computed(() => this.iconBg()?.trim() || TONE_ICON_BG[this.tone()]);
 
-  get resolvedIconColor(): string {
-    return this.iconColor?.trim() || TONE_ICON_COLOR[this.tone];
-  }
+  readonly resolvedIconColor = computed(() => this.iconColor()?.trim() || TONE_ICON_COLOR[this.tone()]);
 
-  get progressColor(): string {
-    return TONE_PROGRESS[this.tone];
-  }
+  readonly progressColor = computed(() => TONE_PROGRESS[this.tone()]);
 
-  get progressBarWidth(): number {
-    const p = this.progressPct;
+  readonly progressBarWidth = computed(() => {
+    const p = this.progressPct();
     if (p === undefined || p === null || Number.isNaN(p)) return 0;
     return Math.min(100, Math.max(0, p));
-  }
+  });
 
-  get hasProgressBar(): boolean {
-    const p = this.progressPct;
+  readonly hasProgressBar = computed(() => {
+    const p = this.progressPct();
     return p !== undefined && p !== null && !Number.isNaN(p);
-  }
+  });
 
   shellClasses(linked: boolean): string {
-    const base = `kpi-card-shell kpi-accent-card kpi-accent-card--${this.tone} rounded-xl p-5 flex flex-col transition-all duration-200`;
+    const base = `kpi-card-shell kpi-accent-card kpi-accent-card--${this.tone()} rounded-xl p-5 flex flex-col transition-all duration-200`;
     if (linked) {
-      return `${base} group no-underline text-left outline-none focus-visible:ring-2 ${FOCUS_RING[this.tone]} block`;
+      return `${base} group no-underline text-left outline-none focus-visible:ring-2 ${FOCUS_RING[this.tone()]} block`;
     }
     return `${base} block`;
   }

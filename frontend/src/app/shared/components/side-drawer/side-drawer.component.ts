@@ -1,10 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
   HostListener,
-  Input,
-  Output,
+  input,
+  output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
@@ -21,7 +20,7 @@ import { MatButtonModule } from '@angular/material/button';
   imports: [CommonModule, TranslateModule, MatIconModule, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (open) {
+    @if (open()) {
       <div
         class="fixed inset-0 z-[900]"
         style="background: var(--overlay-scrim);"
@@ -31,7 +30,7 @@ import { MatButtonModule } from '@angular/material/button';
       <aside
         role="dialog"
         aria-modal="true"
-        [attr.aria-label]="titleKey ? (titleKey | translate) : title"
+        [attr.aria-label]="titleKey() ? (titleKey()! | translate) : title()"
         class="ivap-m3-native fixed top-0 right-0 bottom-0 z-[901] w-full sm:w-[480px] flex flex-col border-l ivap-panel"
         style="border-color: var(--mat-sys-outline-variant); box-shadow: var(--shadow-elevated); animation: slideInRight var(--duration-normal) var(--ease-snap);"
       >
@@ -40,11 +39,11 @@ import { MatButtonModule } from '@angular/material/button';
           style="border-color: var(--border-color);"
         >
           <div class="flex items-center gap-2 min-w-0">
-            @if (icon) {
-              <mat-icon style="color: var(--accent-cyan);">{{ icon }}</mat-icon>
+            @if (icon()) {
+              <mat-icon style="color: var(--accent-cyan);">{{ icon() }}</mat-icon>
             }
             <h2 class="text-base font-semibold text-primary truncate">
-              {{ titleKey ? (titleKey | translate) : title }}
+              {{ titleKey() ? (titleKey()! | translate) : title() }}
             </h2>
           </div>
           <button
@@ -65,15 +64,15 @@ import { MatButtonModule } from '@angular/material/button';
   `,
 })
 export class SideDrawerComponent {
-  @Input() open = false;
-  @Input() titleKey?: string;
-  @Input() title = '';
-  @Input() icon = '';
+  readonly open = input(false);
+  readonly titleKey = input<string | undefined>();
+  readonly title = input('');
+  readonly icon = input('');
 
-  @Output() closed = new EventEmitter<void>();
+  readonly closed = output<void>();
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.open) this.closed.emit();
+    if (this.open()) this.closed.emit();
   }
 }

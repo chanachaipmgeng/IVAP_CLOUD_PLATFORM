@@ -1,10 +1,9 @@
 import {
   Directive,
-  EventEmitter,
   HostBinding,
   HostListener,
-  Input,
-  Output,
+  input,
+  output,
   signal,
 } from '@angular/core';
 import {
@@ -24,11 +23,11 @@ import {
   },
 })
 export class FileDropZoneDirective {
-  @Input() accept = '';
-  @Input() multiple = false;
-  @Input() dropDisabled = false;
+  readonly accept = input('');
+  readonly multiple = input(false);
+  readonly dropDisabled = input(false);
 
-  @Output() filesDropped = new EventEmitter<File[]>();
+  readonly filesDropped = output<File[]>();
 
   readonly dragOver = signal(false);
 
@@ -39,7 +38,7 @@ export class FileDropZoneDirective {
 
   @HostListener('dragover', ['$event'])
   onDragOver(event: DragEvent): void {
-    if (this.dropDisabled) return;
+    if (this.dropDisabled()) return;
     allowFileDrop(event);
     this.dragOver.set(true);
   }
@@ -52,15 +51,15 @@ export class FileDropZoneDirective {
 
   @HostListener('drop', ['$event'])
   onDrop(event: DragEvent): void {
-    if (this.dropDisabled) return;
+    if (this.dropDisabled()) return;
     allowFileDrop(event);
     this.dragOver.set(false);
     const raw = Array.from(event.dataTransfer?.files ?? []);
     if (raw.length === 0) return;
 
-    const files = this.accept
-      ? filterFilesByAccept(raw, this.accept, this.multiple)
-      : this.multiple
+    const files = this.accept()
+      ? filterFilesByAccept(raw, this.accept(), this.multiple())
+      : this.multiple()
         ? raw
         : raw.slice(0, 1);
 
