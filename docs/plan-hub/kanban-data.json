@@ -1,5 +1,5 @@
 {
-  "_version": 1781626800000,
+  "_version": 1781635200000,
   "cards": [
     {
       "id": "c-1-1",
@@ -236,11 +236,11 @@
       "id": "m-0",
       "system": true,
       "title": "ขั้น 0: เตรียม GPU + models mount",
-      "desc": "training-worker, seed algorithms",
+      "desc": "worker + training-worker healthy, ./models mount",
       "track": "model",
       "priority": "P0",
       "week": "W1",
-      "status": "todo",
+      "status": "done",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
     {
@@ -258,21 +258,21 @@
       "id": "m-0-img",
       "system": true,
       "title": "เก็บรูปบริบทไทย",
-      "desc": "แดด/ฝน/กลางคืน, หมวกหลายสี, hard negative",
+      "desc": "post-v1: แดด/ฝน/กลางคืน, hard negative — ก่อนเทรน v2",
       "track": "model",
-      "priority": "P0",
-      "week": "W1",
+      "priority": "P1",
+      "week": "W5",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
     {
       "id": "m-1-ds",
       "system": true,
-      "title": "Dataset th-ppe-core-v1",
-      "desc": "โครงสร้างพร้อม — ใส่รูป/label + อัปโหลด AI Studio",
+      "title": "Dataset th-ppe-core-v1 (รูปจริง)",
+      "desc": "post-v1: ใส่รูป/label no_helmet/no_vest แล้วเทรนรอบใหม่",
       "track": "model",
-      "priority": "P0",
-      "week": "W1",
+      "priority": "P1",
+      "week": "W5",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
@@ -299,13 +299,24 @@
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
     {
-      "id": "m-1-site",
+      "id": "m-1-site-webcam",
       "system": true,
-      "title": "ทดสอบไซต์ 3 สถานการณ์",
-      "desc": "cascade 2 โมเดลโหลดแล้ว — เปิด Live webcam 5 นาที ตรวจ head/events",
+      "title": "ทด webcam smoke (dev)",
+      "desc": "head detect + event บันทึก + cascade 2 โมเดล",
       "track": "model",
       "priority": "P0",
       "week": "W2",
+      "status": "done",
+      "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
+    },
+    {
+      "id": "m-1-site",
+      "system": true,
+      "title": "ทดไซต์ RTSP 3 สถานการณ์",
+      "desc": "กลางแจ้ง/ในอาคาร/กลางคืน — 2 มุมขึ้นไป (manual)",
+      "track": "model",
+      "priority": "P0",
+      "week": "W3",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
@@ -431,10 +442,21 @@
       "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
     },
     {
+      "id": "g-c1-dev",
+      "system": true,
+      "title": "C: Tenant dev (Acme seed)",
+      "desc": "admin@acmemfg.com + provision models — dev พร้อม",
+      "track": "golive",
+      "priority": "P0",
+      "week": "W3",
+      "status": "done",
+      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+    },
+    {
       "id": "g-c1",
       "system": true,
-      "title": "C: สร้าง Company + admin",
-      "desc": "superadmin flow",
+      "title": "C: Tenant ลูกค้าจริง + admin",
+      "desc": "superadmin สร้าง company prod + มอบบัญชี",
       "track": "golive",
       "priority": "P0",
       "week": "W3",
@@ -442,10 +464,21 @@
       "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
     },
     {
+      "id": "g-smoke-auto",
+      "system": true,
+      "title": "G.1a Smoke อัตโนมัติ (CLI)",
+      "desc": "preset+models[]+start+stop/restart+health — smoke_go_live --ppe-flow",
+      "track": "golive",
+      "priority": "P0",
+      "week": "W4",
+      "status": "done",
+      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+    },
+    {
       "id": "g-smoke",
       "system": true,
-      "title": "G.1 Smoke go-live 7 ขั้น",
-      "desc": "preset+start+stop/restart อัตโนมัติแล้ว — ต่อ Live/events/LINE manual",
+      "title": "G.1b Smoke manual (sign-off)",
+      "desc": "Live 5 นาที · LINE/Webhook · แก้ stream_url → restart",
       "track": "golive",
       "priority": "P0",
       "week": "W4",
@@ -533,7 +566,7 @@
       "id": "ex-4",
       "system": true,
       "title": "✓ CI pytest + ng build",
-      "desc": "~430 pytest + ng build",
+      "desc": "~440 pytest + nx build frontend",
       "track": "code",
       "priority": "P1",
       "week": "",
@@ -632,11 +665,11 @@
       "id": "c-4-5",
       "system": true,
       "title": "4.5 TH PPE Plus Preset",
-      "desc": "แพ็ก Plus preset th_ppe_plus.json",
+      "desc": "แพ็ก Plus preset th_ppe_plus.json — หลัง go-live v1",
       "track": "code",
       "priority": "P2",
       "week": "W6",
-      "status": "todo",
+      "status": "backlog",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {
@@ -654,7 +687,18 @@
       "id": "c-4-7",
       "system": true,
       "title": "4.7 Preset event_labels PPE",
-      "desc": "include head + ai_config.models[] cascade fix",
+      "desc": "include head + models[] cascade + crop/conf tuning",
+      "track": "code",
+      "priority": "P0",
+      "week": "W4",
+      "status": "done",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
+    {
+      "id": "c-4-8",
+      "system": true,
+      "title": "4.8 PPE overlay/event tuning",
+      "desc": "detection_labels person-only · event_type=safety_helmet · crop PPE",
       "track": "code",
       "priority": "P0",
       "week": "W4",

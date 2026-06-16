@@ -114,6 +114,7 @@ def build_worker_models_from_cascade(
         }
         if role == "person_detection":
             entry["confidence"] = 0.45
+            entry["detection_labels"] = ["person"]
         if role == "attribute_detection":
             entry["condition"] = "run_only_if_person_detected"
             entry["confidence"] = 0.35
