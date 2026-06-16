@@ -371,17 +371,13 @@ async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUI
         if not target_model_id:
             raise BadRequestException(f"Cannot clone pipeline '{p.name}': Target company is missing AI Model with path '{tpl_model.file_path if tpl_model else 'unknown'}'")
 
-        # Clone pipeline
+        # Clone pipeline (only fields that exist on the Pipeline model)
         new_p = Pipeline(
             name=f"{p.name} (Clone)",
-            description=p.description,
             company_id=target_company_id,
             camera_id=camera_map.get(p.camera_id), # Mapped camera
             model_id=target_model_id,
             ai_config=p.ai_config,
-            rois=p.rois,
-            alert_rules=p.alert_rules,
-            tags=p.tags,
             status="draft",
         )
         db.add(new_p)
