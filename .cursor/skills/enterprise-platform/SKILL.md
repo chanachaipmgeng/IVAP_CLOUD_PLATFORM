@@ -1,0 +1,42 @@
+---
+name: enterprise-platform
+description: ทักษะสำหรับงาน Enterprise ของ IVAP — RBAC, audit, quotas, feature flags/overrides, integrations, migrations, idempotency, SSO
+---
+# Enterprise Platform Skill
+
+Checklist ปฏิบัติเมื่อทำงานหมวด enterprise/multi-tenant อ้างอิงข้อตกลงเต็มที่ `.cursor/rules/enterprise-platform.mdc`
+
+## 1. เพิ่ม endpoint ที่ต้องสิทธิ์ (RBAC)
+- [ ] gate ด้วย `Depends(require_permission("resource:action"))` (ไม่ใช่เช็ค role ดิบ) — superadmin เท่านั้นใช้ `require_permission`-ข้าม หรือ `require_role("superadmin")`
+- [ ] เพิ่ม permission ใหม่ลง seed/ตาราง `role_permissions` ให้ role ที่เกี่ยวข้องเห็น
+- [ ] ฝั่ง FE gate ด้วย `RbacService.hasPermission(...)` / `permission.guard` ให้ตรงกัน
+- [ ] scope ข้อมูลด้วย `resolve_tenant_company_id(user, company_id)` เสมอ
+
+## 2. Audit (ตาราง append-only)
+- [ ] ทุก mutation ที่กระทบ tenant/security เรียก `audit_service.record(...)` (create/update/delete company, role, integration, api key, settings สำคัญ)
+- [ ] **ห้าม** update/delete `audit_logs` (trigger ใน migration 038 บังคับ append-only) — ถ้าต้อง "ลบ" ให้ใช้ flag/export แทน
+
+## 3. Quotas & retention
+- [ ] บังคับโควตา (cameras/pipelines/storage) ผ่าน `company_quota_service` ตอน "สร้าง" resource
+- [ ] อ่านนโยบายเก็บข้อมูลผ่าน `get_effective_retention_days(db, company_id, kind=..., global_default=...)` (ค่าใน `CompanySetting.retention_policy`)
+
+## 4. Feature flag / per-tenant override
+- [ ] flag deploy-level = env `ENABLE_*` → `/system/features`
+- [ ] flag ที่ให้ override ต่อ tenant ได้ ต้องเพิ่มใน whitelist **`OVERRIDABLE_FEATURE_KEYS`** (`endpoints/system_features.py`, bool-only) **และ** ปุ่ม tri-state ใน superadmin company dialog ให้ตรงกัน
+- [ ] FE: `SystemFeaturesService.refresh()` หลัง login / `reset()` ตอน logout (อยู่ใน `AuthService` แล้ว)
+
+## 5. Integration adapter (outbound)
+- [ ] mapping/payload ผ่าน `integration_mapper`; transport ใหม่เพิ่มใน `integration_transports` (HTTP/Kafka pattern เดิม)
+- [ ] media ผ่าน `integration_media` (multipart/S3 presigned เมื่อ `ENABLE_INTEGRATION_S3_MEDIA`+bucket)
+- [ ] webhook ต้องลงลายเซ็น **HMAC**; บันทึก delivery log + รองรับ retry
+
+## 6. Migration (Alembic)
+- [ ] เพิ่มไฟล์ใหม่ต่อท้าย head ปัจจุบัน (`038_audit_logs_immutable`) — `down_revision` ชี้ head เดิม, **ห้ามแก้** migration ที่ apply แล้ว
+- [ ] model ใหม่ใช้ mixins + `company_id` FK CASCADE + index (ดู `.cursor/rules/database-models.mdc`)
+
+## 7. Idempotency & SSO
+- mutation สำคัญรองรับ `Idempotency-Key` (`middlewares/idempotency.py`) — retry ปลอดภัย
+- SSO ที่ `sso_service.py` (flag `ENABLE_SSO_LOGIN`, OIDC discover/callback)
+
+## Verify
+เพิ่ม pytest ใน `backend/tests/` (ดู `.cursor/rules/testing.mdc` — อย่าลืม `docker cp` เข้า `ai_vision-api-1`); ครอบคลุม happy path + auth (401/403) + tenant isolation

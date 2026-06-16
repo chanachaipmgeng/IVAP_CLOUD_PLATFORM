@@ -10,8 +10,8 @@ alwaysApply: true
 | งาน | ไฟล์ |
 |-----|------|
 | Full-stack (API + worker + Angular) + UI standards | `.cursor/skills/ivap-full-stack/SKILL.md` |
-| Enterprise (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` *(stub — เติมเนื้อหาแยกได้)* |
-| GPU training failure / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` *(stub)* |
+| Enterprise (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
+| GPU training failure / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
 ## HTML hubs (เปิดในเบราว์เซอร์)
 | Hub | Path | ใช้เมื่อ |

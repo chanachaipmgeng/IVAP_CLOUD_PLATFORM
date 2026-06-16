@@ -22,4 +22,4 @@ alwaysApply: false
 `features/ai-studio/**` (datasets, training create dialog/list, drift-alerts) — มาตรฐาน UI ตาม [[angular-frontend]]
 
 ## Troubleshoot GPU
-ดู skill `.cursor/skills/ai-studio-gpu-training/SKILL.md` (สำหรับ training failure / resume) — *ปัจจุบันยัง stub ว่าง, เติมเนื้อหาแยกได้*
+ดู skill `.cursor/skills/ai-studio-gpu-training/SKILL.md` — CUDA OOM / "no kernel image" (rebuild cu128), VRAM guard (`TRAINING_CUDA_MIN_FREE_MIB`), resume จาก `last.pt`, CPU fallback
