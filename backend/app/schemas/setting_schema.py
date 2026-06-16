@@ -38,6 +38,21 @@ class SessionPolicyResponse(BaseModel):
     refresh_token_enabled: bool = Field(description="Whether refresh tokens are issued")
 
 
+class RetentionPolicyUpdate(BaseModel):
+    """Per-tenant data retention (days) — keys match
+    ``company_quota_service.get_effective_retention_days``. Only fields sent are
+    updated (merge); omit to leave a kind on the global default."""
+
+    events_days: int | None = Field(default=None, ge=0, le=3650)
+    recordings_days: int | None = Field(default=None, ge=0, le=3650)
+    clips_days: int | None = Field(default=None, ge=0, le=3650)
+    snapshots_days: int | None = Field(default=None, ge=0, le=3650)
+    playground_days: int | None = Field(default=None, ge=0, le=3650)
+    exports_days: int | None = Field(default=None, ge=0, le=3650)
+    camera_streams_days: int | None = Field(default=None, ge=0, le=3650)
+    floor_plans_days: int | None = Field(default=None, ge=0, le=3650)
+
+
 class CompanySettingResponse(BaseModel):
     id: UUID
     company_id: UUID
@@ -47,6 +62,7 @@ class CompanySettingResponse(BaseModel):
     notification_channels: dict[str, Any] | None
     ai_default_config: dict[str, Any] | None
     session_policy: dict[str, Any] | None = None
+    retention_policy: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 

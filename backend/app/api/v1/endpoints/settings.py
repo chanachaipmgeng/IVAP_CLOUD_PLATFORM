@@ -6,6 +6,7 @@ from app.schemas.setting_schema import (
     AIDefaultConfigUpdate,
     CompanySettingResponse,
     NotificationSettingsUpdate,
+    RetentionPolicyUpdate,
     SessionPolicyUpdate,
     TestNotificationRequest,
     TestNotificationResponse,
@@ -118,5 +119,16 @@ async def update_session_policy_settings(
     current_user: User = Depends(require_permission("settings:write")),
 ):
     return await setting_service.update_session_policy(
+        db, current_user.company_id, data
+    )
+
+
+@router.put("/retention", response_model=CompanySettingResponse)
+async def update_retention_policy_settings(
+    data: RetentionPolicyUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    return await setting_service.update_retention_policy(
         db, current_user.company_id, data
     )

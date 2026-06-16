@@ -4,7 +4,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.setting import CompanySetting
-from app.schemas.setting_schema import AIDefaultConfigUpdate, NotificationSettingsUpdate, SessionPolicyUpdate
+from app.schemas.setting_schema import (
+    AIDefaultConfigUpdate,
+    NotificationSettingsUpdate,
+    RetentionPolicyUpdate,
+    SessionPolicyUpdate,
+)
 from app.services.session_policy_service import merge_session_policy_update
 
 
@@ -65,6 +70,24 @@ async def update_session_policy(
 ) -> CompanySetting:
     settings = await get_settings(db, company_id)
     settings.session_policy = merge_session_policy_update(settings.session_policy, data)
+    await db.flush()
+    await db.refresh(settings)
+    return settings
+
+
+async def update_retention_policy(
+    db: AsyncSession,
+    company_id: UUID,
+    data: RetentionPolicyUpdate,
+) -> CompanySetting:
+    """Merge the provided retention days into the tenant's retention_policy.
+    Only fields sent are changed; others keep their value / global default.
+    Consumed by company_quota_service.get_effective_retention_days."""
+    settings = await get_settings(db, company_id)
+    incoming = data.model_dump(exclude_unset=True)
+    merged = dict(settings.retention_policy or {})
+    merged.update(incoming)
+    settings.retention_policy = merged
     await db.flush()
     await db.refresh(settings)
     return settings
