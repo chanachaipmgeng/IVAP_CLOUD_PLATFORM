@@ -985,6 +985,8 @@
       "STEP3_FOOTER": "Then press Save"
     },
     "ADD": "New Pipeline",
+    "CREATE_FROM_PRESET": "Create from preset",
+    "PRESETS_LOADING": "Loading presets…",
     "COL_PIPELINE": "Pipeline",
     "COL_STREAM": "Stream",
     "VIEW_LIVE": "Open live view",
@@ -1788,6 +1790,19 @@
     "WORKER_HOST": "Host",
     "WORKER_LAST_SEEN": "Last seen"
   },
+  "SETUP_CHECKLIST": {
+    "TITLE": "Welcome to IVAP",
+    "SUBTITLE": "Complete these steps to start AI monitoring ({{done}}/4 done)",
+    "DISMISS": "Hide checklist",
+    "STEP1_TITLE": "1. Add location",
+    "STEP1_DESC": "Create a location for your cameras",
+    "STEP2_TITLE": "2. Add camera",
+    "STEP2_DESC": "Connect RTSP or browser camera",
+    "STEP3_TITLE": "3. Run pipeline",
+    "STEP3_DESC": "Create and start an AI model on a camera",
+    "STEP4_TITLE": "4. Set up notifications",
+    "STEP4_DESC": "Configure LINE or Webhook for alerts"
+  },
   "SETTINGS": {
     "TITLE": "Company settings",
     "SUBTITLE": "Configure notifications, AI thresholds, and enterprise options",
@@ -1840,6 +1855,9 @@
     "EMAIL_ALERTS": "Email alerts (SMTP)",
     "EMAIL_ALERTS_DESC": "Uses platform SMTP env vars (SMTP_HOST, SMTP_USER, …). List recipient addresses below.",
     "EMAIL_RECIPIENTS": "Email recipients",
+    "EMAIL_RECIPIENTS_DISABLED_HINT": "Enable email alerts above before entering recipients",
+    "NOTIF_CHANNEL_REQUIRED_TITLE": "Notification channel required",
+    "NOTIF_CHANNEL_REQUIRED_DESC": "Configure at least one channel (LINE or Webhook) for real-time alerts",
     "LINE_PLACEHOLDER": "Enter LINE token",
     "WEBHOOK_PLACEHOLDER": "https://hooks.example.com/...",
     "EMAIL_PLACEHOLDER": "ops@company.com, security@company.com",

@@ -55,10 +55,28 @@ import { TranslateModule } from '@ngx-translate/core';
 
         <!-- Footer / Controls -->
         <div class="mt-8 flex items-center justify-between">
-          <div class="flex gap-2">
-            <button class="w-2 h-2 rounded-full transition-colors" [class.bg-cyan-500]="currentStep() === 0" [class.bg-gray-600]="currentStep() !== 0" (click)="setStep(0)"></button>
-            <button class="w-2 h-2 rounded-full transition-colors" [class.bg-emerald-500]="currentStep() === 1" [class.bg-gray-600]="currentStep() !== 1" (click)="setStep(1)"></button>
-            <button class="w-2 h-2 rounded-full transition-colors" [class.bg-purple-500]="currentStep() === 2" [class.bg-gray-600]="currentStep() !== 2" (click)="setStep(2)"></button>
+          <div class="flex gap-2" role="tablist" aria-label="Wizard steps">
+            @for (step of [0, 1, 2]; track step) {
+              <button
+                type="button"
+                class="wizard-step-dot !min-w-8 !min-h-8 !w-8 !h-8 inline-flex items-center justify-center rounded-full p-0 border-0 bg-transparent cursor-pointer"
+                [attr.aria-label]="'Step ' + (step + 1)"
+                [attr.aria-current]="currentStep() === step ? 'step' : null"
+                (click)="setStep(step)"
+              >
+                <span
+                  class="block rounded-full transition-colors"
+                  [class.w-2]="currentStep() !== step"
+                  [class.h-2]="currentStep() !== step"
+                  [class.w-2.5]="currentStep() === step"
+                  [class.h-2.5]="currentStep() === step"
+                  [class.bg-cyan-500]="step === 0 && currentStep() === step"
+                  [class.bg-emerald-500]="step === 1 && currentStep() === step"
+                  [class.bg-purple-500]="step === 2 && currentStep() === step"
+                  [class.bg-gray-600]="currentStep() !== step"
+                ></span>
+              </button>
+            }
           </div>
           
           <div class="flex gap-3">

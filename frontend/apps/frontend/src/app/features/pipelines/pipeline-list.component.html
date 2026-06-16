@@ -79,6 +79,7 @@
         color="primary"
         type="button"
         class="shrink-0"
+        data-testid="pipeline-add-btn"
         (click)="openDialog()"
       >
         <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
@@ -90,11 +91,11 @@
         class="shrink-0"
         [matMenuTriggerFor]="presetMenu"
       >
-        <mat-icon class="!text-lg mr-1">auto_awesome</mat-icon> Create from Preset
+        <mat-icon class="!text-lg mr-1">auto_awesome</mat-icon> {{ 'PIPELINES.CREATE_FROM_PRESET' | translate }}
       </button>
       <mat-menu #presetMenu="matMenu">
         @if (presets().length === 0) {
-          <button mat-menu-item disabled>Loading presets...</button>
+          <button mat-menu-item disabled>{{ 'PIPELINES.PRESETS_LOADING' | translate }}</button>
         } @else {
           @for (preset of presets(); track preset.preset_code) {
             <button mat-menu-item (click)="openPresetDialog(preset)">
@@ -450,7 +451,22 @@
             </button>
 
             <div class="min-w-0 mb-2">
-              <p class="font-semibold text-sm truncate m-0" style="color: var(--text-primary);">{{ primaryLabel(row) }}</p>
+              @if (row.model_name) {
+                <p class="font-semibold text-sm truncate m-0" style="color: var(--text-primary);">{{ row.model_name }}</p>
+              } @else {
+                <p class="font-semibold text-sm truncate m-0" style="color: var(--text-primary);">{{ row.id }}</p>
+              }
+              @if (row.camera_name) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="!min-h-8 !h-8 !text-xs !leading-none !px-2 !mt-1"
+                  (click)="filterByCamera(row, $event)"
+                >
+                  <mat-icon class="!text-base mr-1">videocam</mat-icon>
+                  {{ row.camera_name }}
+                </button>
+              }
               @if (row.location_name) {
                 <p class="text-xs text-muted truncate m-0 mt-0.5">{{ row.location_name }}</p>
               }
@@ -570,10 +586,12 @@
               <div class="flex flex-wrap items-center gap-1.5 mt-1">
                 @if (row.camera_name) {
                   <button
+                    mat-stroked-button
                     type="button"
-                    class="text-[10px] text-cyan hover:underline p-0 bg-transparent border-0 cursor-pointer"
+                    class="!min-h-8 !h-8 !text-xs !leading-none !px-2"
                     (click)="filterByCamera(row, $event)"
                   >
+                    <mat-icon class="!text-base mr-1">videocam</mat-icon>
                     {{ row.camera_name }}
                   </button>
                 }

@@ -194,7 +194,9 @@
             mat-icon-button
             type="button"
             [matMenuTriggerFor]="userMenu"
+            #userMenuTrigger="matMenuTrigger"
             [matTooltip]="'COMMON.MORE' | translate"
+            [matTooltipDisabled]="userMenuTrigger.menuOpen"
             [attr.aria-label]="'COMMON.MORE' | translate"
           >
             <mat-icon aria-hidden="true">tune</mat-icon>

@@ -5,6 +5,7 @@
   "description": "Capture IVAP UI screenshots for docs/product-hub",
   "scripts": {
     "capture": "node capture.mjs",
+    "audit": "node ui-audit.mjs",
     "install-browsers": "playwright install chromium"
   },
   "devDependencies": {

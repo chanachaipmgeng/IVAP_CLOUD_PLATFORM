@@ -19,7 +19,11 @@
 | 3 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | Superadmin / Company Admin — **custom roles (§1b)**, กล้อง → ไปป์ไลน์, ROI, แจ้งเตือน, Analytics export |
 | 4 | [คู่มือ-Face-Recognition.md](./คู่มือ-Face-Recognition.md) | ลงทะเบียนใบหน้า pipeline threshold production checklist |
 | 4b | [**แนวทางเทรนโมเดล-SaaS-PPE.md**](./แนวทางเทรนโมเดล-SaaS-PPE.md) | **ขาย SaaS PPE ไทย** — แผนเทรนโมเดลเป็นขั้น 0–5, template pipeline, แพ็ก Starter/Pro/Site |
-| 4c | [**checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md**](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) | **Go-live ลูกค้ารายแรก** — infra, โมเดล, ฟีเจอร์ P0/P1, หน้าจอ, smoke test, เอกสาร |
+| 4c | [**checklist-ก่อน-lูกค้าเจ้าแรก-SaaS-PPE.md**](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) | **Go-live ลูกค้ารายแรก** — infra, โมเดล, ฟีเจอร์ P0/P1, หน้าจอ, smoke test, เอกสาร |
+| 4c2 | [**audit-หน้าจอทั้งระบบ.md**](./audit-หน้าจอทั้งระบบ.md) | **Audit หน้าจอครบ** — วัตถุประสงค์/ฟังก์ชันทุก route, user journey PPE, checklist ก่อนทำคู่มือ |
+| 4c3 | [**ui-audit-findings-th.md**](./ui-audit-findings-th.md) | **ผลตรวจ UI บนเว็บจริง** — ชิด/ซ้อน/ปุ่ม/ฟิลด์ + ภาพ `ui-audit-screenshots/` |
+| 4e | [**คู่มือลูกค้า-SaaS-PPE.md**](./คู่มือลูกค้า-SaaS-PPE.md) | **มอบลูกค้า (draft)** — กล้อง → pipeline PPE → Live/Events/แจ้งเตือน |
+| 4f | [**runbook-support-SaaS-PPE.md**](./runbook-support-SaaS-PPE.md) | **Support ops (draft)** — pipeline ไม่ start, offline, false alarm |
 | 4d | [**แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md**](./แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md) | **แผนพัฒนา** — provision tenant, pipeline preset API, onboarding UX, tests, ลำดับ 4 สัปดาห์ |
 | 5 | [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) | อาการที่พบบ่อย + **pytest / ruff / SQLite test gotchas** |
 
