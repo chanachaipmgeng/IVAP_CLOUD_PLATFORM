@@ -14,6 +14,17 @@ export interface SessionPolicyUpdate {
   idle_warning_lead_minutes?: number | null;
 }
 
+export interface RetentionPolicyUpdate {
+  events_days?: number | null;
+  recordings_days?: number | null;
+  clips_days?: number | null;
+  snapshots_days?: number | null;
+  playground_days?: number | null;
+  exports_days?: number | null;
+  camera_streams_days?: number | null;
+  floor_plans_days?: number | null;
+}
+
 export interface SessionPolicyResponse {
   idle_timeout_minutes: number;
   idle_warning_lead_minutes: number;
@@ -30,6 +41,7 @@ export interface CompanySettingResponse {
   notification_channels: Record<string, unknown> | null;
   ai_default_config: Record<string, unknown> | null;
   session_policy?: Record<string, unknown> | null;
+  retention_policy?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 }

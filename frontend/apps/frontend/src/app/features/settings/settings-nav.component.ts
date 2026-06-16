@@ -27,6 +27,7 @@ export class SettingsNavComponent {
     if (this.page.canManageApiKeys()) {
       list.push(
         { segment: 'security', icon: 'shield', labelKey: 'SETTINGS.SECURITY_TAB' },
+        { segment: 'retention', icon: 'schedule', labelKey: 'SETTINGS.RETENTION_TAB' },
         { segment: 'api-keys', icon: 'vpn_key', labelKey: 'SETTINGS.API_KEYS_TAB' },
       );
     }

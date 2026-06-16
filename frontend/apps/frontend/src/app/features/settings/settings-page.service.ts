@@ -13,6 +13,7 @@ import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
 import {
   CompanySettingResponse,
   NotificationTestChannel,
+  RetentionPolicyUpdate,
 } from '../../core/models';
 // ApiKeyCreatedDialogComponent dynamically imported where the key is created.
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -72,6 +73,18 @@ export class SettingsPageService {
   sessionForm = this.fb.group({
     idle_timeout_minutes: [15],
     idle_warning_lead_minutes: [1],
+  });
+
+  // Empty (null) = leave that kind on the global default retention.
+  retentionForm = this.fb.group({
+    events_days: [null as number | null],
+    recordings_days: [null as number | null],
+    clips_days: [null as number | null],
+    snapshots_days: [null as number | null],
+    playground_days: [null as number | null],
+    exports_days: [null as number | null],
+    camera_streams_days: [null as number | null],
+    floor_plans_days: [null as number | null],
   });
 
   platformAccessTokenMinutes = signal(30);
@@ -148,6 +161,18 @@ export class SettingsPageService {
             idle_warning_lead_minutes: Number(sess['idle_warning_lead_minutes'] ?? 1),
           });
         }
+        const ret = (data.retention_policy ?? {}) as Record<string, unknown>;
+        const retNum = (k: string): number | null => (ret[k] == null ? null : Number(ret[k]));
+        this.retentionForm.patchValue({
+          events_days: retNum('events_days'),
+          recordings_days: retNum('recordings_days'),
+          clips_days: retNum('clips_days'),
+          snapshots_days: retNum('snapshots_days'),
+          playground_days: retNum('playground_days'),
+          exports_days: retNum('exports_days'),
+          camera_streams_days: retNum('camera_streams_days'),
+          floor_plans_days: retNum('floor_plans_days'),
+        });
         this.settingsLoading.set(false);
       },
       error: () => {
@@ -321,6 +346,31 @@ export class SettingsPageService {
       });
   }
 
+  saveRetention(): void {
+    const raw = this.retentionForm.getRawValue();
+    const data: RetentionPolicyUpdate = {};
+    for (const [key, value] of Object.entries(raw)) {
+      if (value !== null && value !== undefined && (value as unknown) !== '') {
+        (data as Record<string, number>)[key] = Number(value);
+      }
+    }
+    this.settingService.updateRetention(data).subscribe({
+      next: (res) => {
+        this.settings.set(res);
+        this.retentionForm.markAsPristine();
+        this.toastr.success(
+          this.translate.instant('TOAST.SETTINGS_RETENTION_SAVED'),
+          this.translate.instant('TOAST.SETTINGS_TITLE'),
+        );
+      },
+      error: (err) =>
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.SETTINGS_RETENTION_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        ),
+    });
+  }
+
   testNotificationChannel(channel: NotificationTestChannel): void {
     if (this.testNotifying()) return;
     this.testNotifying.set(channel);
@@ -349,6 +399,11 @@ export class SettingsPageService {
   }
 
   canDeactivate(): boolean {
-    return !this.notificationForm.dirty && !this.aiConfigForm.dirty && !this.sessionForm.dirty;
+    return (
+      !this.notificationForm.dirty &&
+      !this.aiConfigForm.dirty &&
+      !this.sessionForm.dirty &&
+      !this.retentionForm.dirty
+    );
   }
 }

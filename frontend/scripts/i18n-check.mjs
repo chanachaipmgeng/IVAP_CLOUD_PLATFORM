@@ -13,14 +13,19 @@
  *
  * Exit non-zero on any problem. Usage: `node scripts/i18n-check.mjs`
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const I18N_DIR = join(ROOT, 'src', 'assets', 'i18n');
-const SRC_DIR = join(ROOT, 'src', 'app');
+// Support both the Nx workspace layout (apps/frontend/src) and a plain Angular
+// CLI layout (src) so the gate keeps working across the restructure.
+const APP_ROOT = existsSync(join(ROOT, 'apps', 'frontend', 'src'))
+  ? join(ROOT, 'apps', 'frontend')
+  : ROOT;
+const I18N_DIR = join(APP_ROOT, 'src', 'assets', 'i18n');
+const SRC_DIR = join(APP_ROOT, 'src', 'app');
 
 /** Prefixes of keys that are composed at runtime — never flagged as missing. */
 const DYNAMIC_ALLOWLIST = [
