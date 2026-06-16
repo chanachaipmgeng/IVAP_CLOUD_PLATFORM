@@ -32,6 +32,12 @@ export const SETTINGS_ROUTES: Routes = [
           import('./settings-security.component').then((m) => m.SettingsSecurityComponent),
       },
       {
+        path: 'retention',
+        canActivate: [settingsPermissionGuard('settings:write')],
+        loadComponent: () =>
+          import('./settings-retention.component').then((m) => m.SettingsRetentionComponent),
+      },
+      {
         path: 'worker',
         canActivate: [settingsPermissionGuard('models:write')],
         loadComponent: () =>
