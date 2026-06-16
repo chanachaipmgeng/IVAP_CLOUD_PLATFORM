@@ -36,5 +36,14 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] ต้องรองรับ Bulk Action / Duplicate / Export
 - [ ] อ่านรายละเอียดเพิ่มเติมที่ `docs/ไปป์ไลน์-UX-และ-ROI.md`
 
+## 5. Runtime Feature Flags & Per-tenant Overrides
+
+สำหรับ flag ที่ปรับพฤติกรรม runtime (ไม่ใช่ build-time):
+- [ ] Frontend อ่านผ่าน `SystemFeaturesService` (`GET /system/features`) — seed ด้วย safe defaults, ใช้ signal `features()` / `ensureLoaded()`
+- [ ] `GET /system/features` เป็น **optional-auth**: anonymous = platform defaults (env); authenticated = merge `Company.feature_overrides` (whitelist `OVERRIDABLE_FEATURE_KEYS` ใน `system_features.py`, **bool-only**) ทับ env defaults
+- [ ] login/SSO ต้อง `systemFeatures.refresh()` และ logout ต้อง `systemFeatures.reset()` (ทำใน `AuthService`) ไม่งั้น override ของ tenant จะไม่มีผล/ค้างข้ามผู้ใช้
+- [ ] ตั้ง/แก้ override ที่ superadmin company dialog แบบ tri-state (Inherit/On/Off) → `PUT /superadmin/companies/{id}`
+- [ ] เพิ่ม feature ที่ override ได้: ต้องแก้ **ทั้ง** whitelist ฝั่ง backend และรายการใน dialog ให้ตรงกัน
+
 ## การอัปเดตแผนงาน
 เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน

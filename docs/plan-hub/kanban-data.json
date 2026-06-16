@@ -1,5 +1,5 @@
 {
-  "_version": 1781555000000,
+  "_version": 1781611200000,
   "cards": [
     {
       "id": "c-1-1",
@@ -163,7 +163,7 @@
       "track": "code",
       "priority": "P1",
       "week": "W4",
-      "status": "todo",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {
@@ -174,7 +174,7 @@
       "track": "code",
       "priority": "P1",
       "week": "W3",
-      "status": "todo",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {
@@ -185,7 +185,7 @@
       "track": "code",
       "priority": "P1",
       "week": "W4",
-      "status": "todo",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {
@@ -614,7 +614,7 @@
       "track": "code",
       "priority": "P2",
       "week": "W5",
-      "status": "todo",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {
@@ -625,7 +625,7 @@
       "track": "code",
       "priority": "P2",
       "week": "W5",
-      "status": "todo",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {
@@ -636,7 +636,7 @@
       "track": "code",
       "priority": "P2",
       "week": "W6",
-      "status": "todo",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {
@@ -658,7 +658,7 @@
       "track": "code",
       "priority": "P2",
       "week": "W5",
-      "status": "todo",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     }
   ]
