@@ -1,0 +1,35 @@
+---
+description: แพทเทิร์น FastAPI endpoint (router, dependencies, auth, schemas, tenant scope)
+globs: ["backend/app/api/v1/endpoints/**/*.py", "backend/app/api/v1/api.py"]
+alwaysApply: false
+---
+# API Endpoint Conventions
+
+ดูชั้นบน [[python-backend]] · auth/RBAC ละเอียด [[enterprise-platform]]
+
+## Router
+- ทุกไฟล์ใน `endpoints/` สร้าง `router = APIRouter(prefix="/xxx", tags=["Xxx"])`
+- register ใน `app/api/v1/api.py` ด้วย `api_router.include_router(xxx.router)` (ทั้งชุดติด prefix `/api/v1`)
+
+## Dependencies (จาก `app/core/dependencies.py`)
+ใช้ type-alias สั้น ไม่ประกาศ `Depends(get_db)` เอง:
+- `db: DBSession` — async session (commit/rollback อัตโนมัติต่อ request)
+- `current_user: CurrentUser` — บังคับ login
+- `get_current_user_optional` — public แต่ปรับผลลัพธ์ถ้ามี token (เช่น `/system/features`)
+
+## Auth gate
+- permission: `_: User = Depends(require_permission("settings:write"))`
+- role: `_: User = Depends(require_role("superadmin"))`
+- เลือก permission-based เป็นหลัก (RBAC), role-based เฉพาะ superadmin/แพลตฟอร์ม
+
+## Schemas & response
+- ทุก route ระบุ `response_model=...` (Pydantic จาก `app/schemas/`)
+- request body = Pydantic model; partial update ใช้ `model_dump(exclude_unset=True)` ใน service
+- validation (ge/le/max_length/pattern) อยู่ใน schema ไม่ใช่ใน handler
+
+## Tenant scope
+- ใช้ `resolve_tenant_company_id(current_user, company_id)` / `..._strict(...)` — superadmin ระบุ `company_id` ได้, role อื่นบังคับ `user.company_id`
+- อย่า trust `company_id` จาก query โดยไม่ผ่าน resolver
+
+## ตัวอย่างจริง
+`endpoints/settings.py` (deps + require_permission + service), `endpoints/superadmin.py` (require_role), `endpoints/system_features.py` (optional-auth)

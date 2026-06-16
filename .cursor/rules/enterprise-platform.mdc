@@ -1,0 +1,30 @@
+---
+description: Enterprise conventions — RBAC, audit, quotas, feature overrides, integrations, idempotency, SSO
+globs: ["backend/app/services/rbac_service.py", "backend/app/services/audit_service.py", "backend/app/services/company_quota_service.py", "backend/app/services/integration_*.py", "backend/app/services/sso_service.py", "backend/app/api/v1/endpoints/enterprise.py", "backend/app/api/v1/endpoints/superadmin.py", "backend/app/api/v1/endpoints/api_keys.py"]
+alwaysApply: false
+---
+# Enterprise Platform Conventions
+
+## RBAC
+- authorization ผ่าน `require_permission("resource:action")` (หลัก) / `require_role(...)` (superadmin) — [[api-endpoints]]
+- custom roles + `role_permissions` (`rbac_service.py`); JWT พก `permissions[]` + role; FE mirror ด้วย `RbacService` ([[angular-frontend-core]])
+- เปิดด้วย `ENABLE_RBAC_AUTH` (strict, ไม่มี legacy fallback ใน prod)
+
+## Audit (append-only)
+- ทุก mutation ที่กระทบ tenant/security เรียก `audit_service.record(...)` (เช่น create company, role change, integration, api key)
+- ตาราง `audit_logs` เป็น **append-only** (trigger ใน migration `038`) — ห้าม update/delete; มี export
+
+## Quotas & retention
+- `company_quota_service.py` บังคับโควตา (cameras/pipelines/storage) ตอนสร้าง
+- `get_effective_retention_days(db, company_id, *, kind, global_default)` อ่าน `CompanySetting.retention_policy` (ตั้งผ่าน `PUT /settings/retention`)
+
+## Per-tenant feature overrides
+`Company.feature_overrides` (JSONB) merge เข้า `GET /system/features` เมื่อ authenticated — whitelist **`OVERRIDABLE_FEATURE_KEYS`** ใน `app/api/v1/endpoints/system_features.py` (bool-only: client_bbox_overlay / data_integration / integration_s3_media / sso_login). เพิ่ม flag ที่ override ได้ ต้องแก้ทั้ง whitelist + UI superadmin company dialog
+
+## Integrations (outbound)
+`integration_service` + `integration_mapper` + `integration_transports` (HTTP/Kafka) + `integration_media` (multipart/S3); webhook ลงลายเซ็น **HMAC**; มี delivery logs + retry; flag `ENABLE_DATA_INTEGRATION`, perm `integrations:*`
+
+## อื่นๆ
+- **Idempotency**: `middlewares/idempotency.py` (Idempotency-Key) — mutation สำคัญรองรับ retry ปลอดภัย
+- **SSO**: `sso_service.py`, flag `ENABLE_SSO_LOGIN` (OIDC discover/callback)
+- **API keys**: `endpoints/api_keys.py` (perm-gated)

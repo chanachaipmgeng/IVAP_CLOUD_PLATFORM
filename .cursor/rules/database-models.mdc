@@ -1,0 +1,25 @@
+---
+description: SQLAlchemy models + Alembic migrations (mixins, tenant FK, JSONB, การเพิ่ม migration)
+globs: ["backend/app/models/**/*.py", "backend/alembic/versions/**/*.py", "backend/app/db/**/*.py"]
+alwaysApply: false
+---
+# Database Models & Migrations
+
+## Base & mixins (`app/db/base.py`)
+- model สืบจาก `Base` + ใช้ `UUIDPrimaryKeyMixin` (PK `id` เป็น UUID) + `TimestampMixin` (`created_at`/`updated_at`, `server_default=func.now()`)
+- column ใช้ `Mapped[...]` + `mapped_column(...)`; ค่า default ที่ DB ต้องรู้ ใช้ `server_default=` ด้วย (ไม่ใช่แค่ `default=`)
+
+## Multi-tenant
+- ตารางระดับ tenant ต้องมี `company_id: Mapped[uuid.UUID] = mapped_column(UUID, ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True)`
+- `Company` (`models/tenant.py`) เป็น root; relationship ใช้ `cascade="all, delete-orphan"`
+
+## JSONB
+ใช้ `JSONB` (postgresql dialect) สำหรับ config/policy ที่ schema ยืดหยุ่น — เช่น `Company.feature_overrides`, `CompanySetting.retention_policy`, `AIModel.config` แก้ผ่าน merge `model_dump(exclude_unset=True)` ใน service
+
+## Alembic migrations
+- เลขลำดับนำหน้า; **head ปัจจุบัน = `038_audit_logs_immutable`** (มีไฟล์ hash-name ปลายๆ ด้วย เช่น video_recordings/force_hls)
+- เพิ่ม migration **ใหม่ต่อท้ายเสมอ** (ตั้ง `down_revision` ให้ชี้ head เดิม) — ห้ามแก้ migration ที่ apply แล้ว
+- บาง migration มี business invariant (เช่น 038 trigger ทำ `audit_logs` append-only) — อย่าลบ trigger/constraint
+
+## Platform model catalog
+รายการ starter models อยู่ที่ `app/core/platform_models.py` (`PLATFORM_MODEL_CATALOG`: key/name/file_path/...) — provision เข้า tenant ผ่าน `tenant_provision_service.provision_starter_models` ([[enterprise-platform]])

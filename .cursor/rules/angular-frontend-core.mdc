@@ -1,0 +1,24 @@
+---
+description: Angular core layer — services กลาง, guards, interceptors, models (auth/RBAC/feature flags)
+globs: ["frontend/apps/frontend/src/app/core/**/*.ts"]
+alwaysApply: false
+---
+# Angular Core Layer
+
+`core/` = singleton services + guards + interceptors + models ที่ทั้งแอปใช้ร่วม (ต่อยอดจาก [[angular-frontend]])
+
+## Services (`core/services/`)
+- **`AuthService`** — login/SSO/refresh/logout. หลัง login ต้อง bootstrap: `sessionPolicy.refresh()`, `tokenRefresh.start()`, และ **`systemFeatures.refresh()`** (ให้ per-tenant feature_overrides มีผล); logout เคลียร์ทุกตัว + `systemFeatures.reset()`
+- **`RbacService`** — `hasPermission(perm)`, `hasRole(...)`, `ensureLoaded()`; อ่าน permissions จาก `/rbac/me` หรือ fallback JWT/legacy role
+- **`SystemFeaturesService`** — runtime flags จาก `GET /system/features` เป็น signal `features()`; seed ด้วย safe defaults; `refresh()`/`reset()`/`ensureLoaded()`. flag ที่ override ต่อ tenant ได้ดูฝั่ง backend [[enterprise-platform]]
+- **`TokenService`** — เก็บ/อ่าน JWT (+ permissions/role claims)
+- **`base-crud.service.ts`** — สืบทอดเพื่อทำ CRUD service มาตรฐาน (list/get/create/update/delete)
+
+## Guards (`core/guards/`)
+`auth.guard`, `permission.guard` (factory ตาม permission), `superadmin.guard`, `tenant.guard`, `company-admin.guard`, `ai-studio-feature.guard` — guard ที่ผูก RBAC เรียก `rbac.ensureLoaded()` ก่อนตัดสิน
+
+## Interceptors
+แนบ Authorization header + จัดการ error/refresh กลาง (อย่าใส่ token เองในแต่ละ service)
+
+## Models (`core/models/`)
+interface ทั้งหมด re-export ผ่าน `core/models/index.ts` — import จาก `@app/core/models`. เพิ่ม field ใหม่ใน interface ให้ตรงกับ Pydantic response ฝั่ง backend

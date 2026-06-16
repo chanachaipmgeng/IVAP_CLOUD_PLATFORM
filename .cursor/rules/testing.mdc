@@ -1,0 +1,25 @@
+---
+description: แนวทางการทดสอบ — pytest (backend), Vitest + Playwright (frontend), gates และ gotchas
+globs: ["backend/tests/**/*.py", "frontend/**/*.spec.ts", "frontend/e2e/**/*.ts"]
+alwaysApply: false
+---
+# Testing Conventions
+
+## Backend (pytest async + SQLite)
+- fixtures ใน `backend/tests/conftest.py`: `client` (httpx AsyncClient), `db_session`, `test_company`, `superadmin_user`, `company_admin_user`, `normal_user`; helper `get_auth_headers(user)` สร้าง Bearer header
+- เขียนเทสต์ async: `@pytest.mark.asyncio`; assert ผ่าน HTTP (`await client.post(...)`) หรือ service ตรง
+- **GOTCHA**: `backend/tests/` **ไม่ได้** mount เข้า container `ai_vision-api-1` (mount แค่ `backend/app`) → ต้อง `docker cp backend/tests/<file> ai_vision-api-1:/app/tests/` ก่อนรัน `python -m pytest`
+- เทสต์ pure-function (เช่น health check) monkeypatch ค่า module-global ได้ (เช่น `PLATFORM_MODEL_CATALOG`)
+- coverage gate: `--cov-fail-under=50`
+
+## Frontend (Vitest)
+- `npx nx test frontend --watch=false` (executor `@angular/build:unit-test`, runner vitest) — ~48 specs; **ไม่รองรับ** `--testPathPattern`
+- มี coverage threshold (vitest v8)
+
+## E2E (Playwright, `frontend/e2e/`)
+- **`render-smoke.spec.ts`** — no-auth, รันใน **blocking CI** เทียบ prod nginx image (กัน Tailwind/CSP/font regression)
+- spec อื่น (auth/pipelines/preset/smoke) = integration, **gated ด้วย seeded tenant**: `admin@acmemfg.com` / `password123` (env `E2E_EMAIL`/`E2E_PASSWORD`; seed จาก `backend/scripts/seed_mockup.py`); เขียนแบบ non-mutating + selector ยืดหยุ่น
+- ถ้า login 401: reset hash ผ่าน `ai_vision-api-1` `hash_password()` + UPDATE `users` (DB creds `ai_vision_user`/`ai_vision_db`)
+
+## Gates รวม (CI)
+backend cov 50% · vitest thresholds · **ESLint blocking** (ratchet) · `i18n:check` ([[angular-frontend]]) · `helm lint` · OpenAPI-schema completeness

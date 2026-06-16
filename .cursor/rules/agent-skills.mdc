@@ -1,0 +1,33 @@
+---
+description: Routing table — skills อัตโนมัติ, HTML hubs และ rule เฉพาะทางของโปรเจกต์ IVAP
+alwaysApply: true
+---
+# Agent Skills & Rule Routing
+
+เริ่มงานทุกครั้งให้ **อ่าน `SKILL.md` ที่ตรงกับงานเอง** โดยไม่ต้องรอผู้ใช้พิมพ์ `/skill-name` (ดู `AGENTS.md`)
+
+## Skills (`.cursor/skills/`)
+| งาน | ไฟล์ |
+|-----|------|
+| Full-stack (API + worker + Angular) + UI standards | `.cursor/skills/ivap-full-stack/SKILL.md` |
+| Enterprise (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` *(stub — เติมเนื้อหาแยกได้)* |
+| GPU training failure / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` *(stub)* |
+
+## HTML hubs (เปิดในเบราว์เซอร์)
+| Hub | Path | ใช้เมื่อ |
+|-----|------|---------|
+| Product Hub | `docs/product-hub/ivap-product-overview.html` | overview/หน้าจอ (`SCREENS`) + snapshot — กฎ [[product-hub]] |
+| Plan Hub | `docs/plan-hub/ivap-plan-kanban.html` (`kanban-data.json`) | แผน go-live / kanban — กฎ [[saas-ppe-go-live]] |
+
+## Rule เฉพาะทาง (auto-attach ตาม glob)
+- ภาพรวม/สถาปัตยกรรม → [[project-overview]]
+- Backend: [[python-backend]] · [[api-endpoints]] · [[database-models]]
+- Frontend: [[angular-frontend]] · [[angular-frontend-core]]
+- Worker/ML: [[ai-worker]] · [[ai-studio-gpu-training]]
+- ข้ามชั้น: [[enterprise-platform]] · [[testing]]
+- เอกสาร: [[product-hub]] · [[saas-ppe-go-live]]
+
+## หลักการ
+- ยืนยันข้อเท็จจริงกับโค้ดจริงก่อนเชื่อเอกสาร (เอกสาร/บอร์ดอาจ stale)
+- ทำงานสำเร็จตามแผน → อัปเดต `docs/plan-hub/kanban-data.json` (status `done` + bump `_version`) ตาม [[saas-ppe-go-live]]
+- เพิ่มหน้าจอ/route ใหม่ → อัปเดต `SCREENS` ตาม [[product-hub]]

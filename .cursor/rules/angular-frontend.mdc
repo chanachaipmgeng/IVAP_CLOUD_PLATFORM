@@ -1,0 +1,29 @@
+---
+description: ข้อตกลง Angular frontend (Nx, standalone + signals, Material 3, i18n gate, import aliases)
+globs: ["frontend/apps/frontend/src/app/features/**/*.ts", "frontend/apps/frontend/src/app/features/**/*.html", "frontend/apps/frontend/src/**/*.scss"]
+alwaysApply: false
+---
+# Angular Frontend Conventions
+
+Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.json`) — build/test/lint ผ่าน `npx nx <target> frontend`. core services/guards → [[angular-frontend-core]]
+
+## Components
+- **standalone components** เสมอ (`standalone: true`, `imports: [...]`); ใช้ **signals** (`signal`/`computed`/`inject`) ไม่ใช่ constructor DI แบบเก่า
+- Material 3: dialog ใส่ host class `ivap-m3-native`; ปุ่ม Cancel = `mat-stroked-button`; layout ใช้ `ivap-app-shell`/`.ivap-panel`
+- form field filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`)
+
+## Imports — module boundary
+- import ข้าม feature/ชั้น **ต้องใช้ path alias** `@app/core/*`, `@app/shared/*`, `@app/features/*` (ดู `tsconfig.base.json`)
+- relative path ข้าม feature = ESLint error `no-restricted-imports`. baseline เดิมมี ~536 errors (โค้ดเก่ายังไม่ย้าย) แต่ **ไฟล์/บรรทัดใหม่ต้องสะอาด** — ใช้ alias
+- import ภายใน feature เดียวกันใช้ relative (`./...`) ได้
+
+## i18n (บังคับผ่าน gate)
+- ทุกข้อความผู้ใช้ผ่าน `{{ 'KEY' | translate }}` / `.instant('KEY')` — ห้าม hardcode
+- ทุก key ต้องมีใน **ทั้ง** `src/assets/i18n/en.json` และ `th.json` (key set เท่ากัน, ห้าม dup top-level key)
+- gate: `npm run i18n:check` (`scripts/i18n-check.mjs`, auto-detect Nx layout) — รันก่อน commit
+
+## Settings pattern
+หน้า `/app/settings/*`: ฟอร์ม + load/save รวมที่ `features/settings/settings-page.service.ts` (signal `settings`, `xxxForm`, `saveXxx()`, `canDeactivate()`); แต่ละแท็บเป็น component บางที่ `readonly page = inject(SettingsPageService)` + lazy child route + รายการใน `settings-nav.component.ts` (gate ด้วย permission)
+
+## Verify หลังแก้ FE
+`npm run i18n:check` · `npx nx build frontend --configuration=production` · `npx nx test frontend --watch=false` · lint ไฟล์ที่แตะ

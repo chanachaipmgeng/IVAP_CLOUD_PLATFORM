@@ -1,0 +1,28 @@
+---
+description: สถาปัตยกรรมระบบ IVAP, tech stack, feature flags และโครงสร้างโฟลเดอร์ (อ่านก่อนเริ่มงานข้ามชั้น)
+globs: ["backend/**/*.py", "frontend/apps/frontend/src/**/*.ts", "docker-compose.yml"]
+alwaysApply: false
+---
+# IVAP Platform Overview
+
+IVAP = multi-tenant SaaS สำหรับ AI camera-vision (PPE / safety analytics) ลูกค้าแรกคือไทย
+
+## สถาปัตยกรรม (4 ส่วน + Docker Compose)
+- **Backend API** — FastAPI (async), `backend/app/` — REST `/api/v1/*`, WebSocket, background tasks
+- **AI Worker** — asyncio process, `backend/worker/` — อ่านกล้อง (RTSP/HW decode) → inference → events/streams (build เดียวกับ training-worker, `Dockerfile.worker`)
+- **Frontend** — Angular (Nx monorepo) `frontend/apps/frontend/` + Material 3 + ngx-translate
+- **Infra** — Postgres(+pgbouncer), Redis, Kafka(+Schema Registry), MediaMTX, Loki/Promtail, Prometheus/Alertmanager, Grafana, Jaeger (ดู `docker-compose.yml`, ~16 services)
+
+## โครงสร้าง backend/app
+`api/v1/endpoints/` (routers) · `services/` (business logic, ~66 ไฟล์) · `models/` (SQLAlchemy) · `schemas/` (Pydantic) · `core/` (config, dependencies, security, exceptions, platform_models) · `middlewares/` · `tasks/` · `db/`
+
+## Multi-tenancy
+ทุก tenant = `companies` row; ข้อมูลผูก `company_id` (FK CASCADE) เสมอ ใช้ `resolve_tenant_company_id(user, company_id)` แยก superadmin (ระบุ company ได้) vs tenant (บังคับ `user.company_id`)
+
+## Feature flags
+- **Deploy-level (env)** — `ENABLE_*` อ่านผ่าน `FeatureFlagsService` (`app/services/feature_flags.py`) + endpoint `GET /system/features` (`SystemFeaturesService` ฝั่ง FE)
+- **Per-tenant override** — `Company.feature_overrides` (JSONB) merge เข้า `/system/features` เมื่อ authenticated (whitelist `OVERRIDABLE_FEATURE_KEYS`, bool-only) — ดู [[enterprise-platform]]
+
+## เอกสาร/แผน
+- สถานะฟีเจอร์: `gap_analysis.md` · หน้าจอ: `docs/product-hub/*` ([[product-hub]]) · แผนงาน: `docs/plan-hub/*` ([[saas-ppe-go-live]])
+- Skills อัตโนมัติ: `.cursor/skills/` ([[agent-skills]])
