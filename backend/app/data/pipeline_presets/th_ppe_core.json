@@ -14,16 +14,16 @@
   ],
   "ai_config": {
     "fps": 5,
-    "event_label_mode": "any",
-    "event_labels": [],
+    "event_threshold": 0.35,
+    "event_label_mode": "include",
+    "event_labels": ["head"],
     "cascade": {
       "enabled": true,
       "primary": "person",
       "secondary": [
         "helmet",
-        "vest",
-        "no_helmet",
-        "no_vest"
+        "head",
+        "vest"
       ]
     }
   }

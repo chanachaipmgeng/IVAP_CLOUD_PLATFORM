@@ -1,22 +1,84 @@
 ---
 description: กฎและแนวทางสำหรับการพัฒนาและอัปเดตแผนงาน SaaS PPE Go-Live
-globs: ["docs/plan-hub/kanban-data.json", "docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md", "docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"]
+globs: ["docs/plan-hub/kanban-data.json", "docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md", "docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md", "backend/app/data/pipeline_presets/**", "backend/app/services/pipeline_preset_service.py", "backend/scripts/smoke_go_live.py", "backend/scripts/bootstrap_ppe_models.py", "scripts/bootstrap-ppe-models.ps1"]
 ---
 # SaaS PPE Go-Live Rules
 
-นี่คือกฎสำหรับ Agent เมื่อทำงานเกี่ยวกับ SaaS PPE Go-Live (Phase 1-4)
+กฎสำหรับ Agent เมื่อทำงาน SaaS PPE Go-Live (Phase 1–4) — **ยืนยันข้อเท็จจริงกับโค้ดก่อนเชื่อเอกสาร**
 
-1. **แหล่งรวมแผนงาน (Single Source of Truth):** 
-   - แผนงานทั้งหมดถูกจัดการผ่าน Kanban Board ที่ `docs/plan-hub/ivap-plan-kanban.html`
-   - ข้อมูลการ์ดจะถูกเก็บใน `docs/plan-hub/kanban-data.json`
+## 1. แหล่งความจริง
 
-2. **การอัปเดตสถานะงาน (Task Updates):**
-   - **ห้าม** แก้ไขตัวแปร INITIAL_CARDS ในไฟล์ HTML โดยตรง
-   - เมื่อ Agent ทำงานใดๆ ที่อยู่ในแผนสำเร็จ **จะต้องไปอัปเดตไฟล์** `docs/plan-hub/kanban-data.json` เสมอ
-   - ค้นหา `id` ของงานที่ทำเสร็จ แล้วเปลี่ยน `"status": "todo"` หรือ `"doing"` ให้เป็น `"status": "done"`
-   - **สำคัญมาก:** ต้องอัปเดตฟิลด์ `"_version"` ที่ระดับบนสุดของ JSON ให้เป็น Timestamp ปัจจุบัน (เช่น `Date.now()`) เสมอ เพื่อให้หน้า UI โหลดข้อมูลใหม่ไปทับ `localStorage` ของผู้ใช้
+| สิ่ง | Path |
+|------|------|
+| Kanban | `docs/plan-hub/kanban-data.json` + UI `docs/plan-hub/ivap-plan-kanban.html` |
+| แผนโค้ด | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
+| Checklist deploy/smoke | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
+| แผนเทรนโมเดล | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
+| Preset PPE | `backend/app/data/pipeline_presets/th_ppe_core.json` |
+| Catalog โมเดล | `backend/app/core/platform_models.py` |
 
-3. **เอกสารที่เกี่ยวข้อง:**
-   - สำหรับโค้ด: อ้างอิง `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md`
-   - สำหรับ Infra/Deploy: อ้างอิง `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md`
-   - สำหรับ Model: อ้างอิง `docs/แนวทางเทรนโมเดล-SaaS-PPE.md`
+## 2. อัปเดต Kanban
+
+- **ห้าม** แก้ `INITIAL_CARDS` ใน HTML โดยตรง
+- งานเสร็จ → เปลี่ยน `"status"` เป็น `"done"` ใน `kanban-data.json`
+- **บังคับ** bump `"_version": <Date.now()>` ทุกครั้งที่แก้ JSON
+
+## 3. Cascade pipeline — สำคัญ
+
+Worker (`pipeline_runner._load_models`) อ่าน **`ai_config.models[]`** เท่านั้น:
+
+```json
+"models": [
+  {"algorithm_code": "person_detection", "model_type": "yolov8", "model_path": ".../yolov8n.pt"},
+  {"algorithm_code": "safety_helmet", "model_type": "yolov8", "model_path": ".../ivap_th_ppe_core_v1.pt", "condition": "run_only_if_person_detected"}
+]
+```
+
+- `POST /pipelines/from-preset` (`pipeline_preset_service`) **ต้อง** สร้าง `models[]` พร้อม `cascade.models[]` (metadata)
+- Pipeline เก่าใน DB ที่มีแค่ `cascade.models[]` → worker expand อัตโนมัติ (`_expand_cascade_models_config`)
+- หลังแก้ preset service → **restart API**; หลังแก้ worker → **restart worker**
+
+## 4. Preset `th_ppe_core` (สถานะ มิ.ย. 2569)
+
+| รายการ | ค่าปัจจุบัน |
+|--------|-------------|
+| โมเดล promote | `ivap_th_ppe_core_v1.pt` ← job `092bb62c` |
+| Class ใน .pt | `helmet`, `head`, `vest` |
+| `event_labels` | `["head"]` (include) |
+| เป้าหมายถัดไป (เทรนใหม่) | `no_helmet`, `no_vest` ตาม `datasets/th-ppe-core-v1/data.yaml` |
+
+Resolve tenant AIModel: ชื่อ catalog · basename ไฟล์ · `algorithm_code:safety_helmet`
+
+## 5. Bootstrap & sync
+
+```powershell
+.\scripts\bootstrap-ppe-models.ps1              # หรือ -CheckOnly
+.\scripts\bootstrap-ppe-models.ps1 -InstallPpeCore path\to\best.pt
+docker compose exec api python -m scripts.sync_platform_models
+```
+
+Mount: `./models` → `/app/models_store` ใน compose
+
+## 6. Smoke G.1 (อัตโนมัติ vs manual)
+
+```powershell
+docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow
+```
+
+| G.1 ขั้น | สถานะ |
+|----------|--------|
+| preset + start + ตรวจ `models[]` | อัตโนมัติ (`--ppe-flow`) |
+| stop → restart | อัตโนมัติ |
+| Live 5 นาที + events | manual (browser ingest ต้องเปิด Live) |
+| LINE/Webhook | manual |
+| แก้ stream_url → stop → start | manual |
+
+## 7. กล้อง browser ingest
+
+- `protocol=browser` → worker รอ JPEG จาก Redis `ai_vision:browser_ingest:{uuid}`
+- ไม่เปิด `/app/live/:id` = log `No browser frames for 30s` — ไม่ใช่ bug worker
+- ทด site จริงแนะนำ RTSP จาก worker subnet
+
+## 8. Docs Hub iframe (Docker)
+
+`frontend/nginx.conf` — `location ^~ /docs/` อนุญาต SAMEORIGIN สำหรับ iframe Plan/Product Hub ใน `/superadmin/docs/*`

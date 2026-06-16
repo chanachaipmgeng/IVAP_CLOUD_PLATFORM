@@ -9,7 +9,7 @@ alwaysApply: true
 ## Skills (`.cursor/skills/`)
 | งาน | ไฟล์ |
 |-----|------|
-| Full-stack (API + worker + Angular) + UI standards | `.cursor/skills/ivap-full-stack/SKILL.md` |
+| Full-stack (API + worker + Angular) + UI standards + **SaaS PPE go-live** | `.cursor/skills/ivap-full-stack/SKILL.md` §6 |
 | Enterprise (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
 | GPU training failure / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
@@ -23,7 +23,7 @@ alwaysApply: true
 - ภาพรวม/สถาปัตยกรรม → [[project-overview]]
 - Backend: [[python-backend]] · [[api-endpoints]] · [[database-models]]
 - Frontend: [[angular-frontend]] · [[angular-frontend-core]]
-- Worker/ML: [[ai-worker]] · [[ai-studio-gpu-training]]
+- Worker/ML: [[ai-worker]] · [[ai-studio-gpu-training]] · preset/cascade/smoke → [[saas-ppe-go-live]] + `ivap-full-stack` §6
 - ข้ามชั้น: [[enterprise-platform]] · [[testing]]
 - เอกสาร: [[product-hub]] · [[saas-ppe-go-live]]
 

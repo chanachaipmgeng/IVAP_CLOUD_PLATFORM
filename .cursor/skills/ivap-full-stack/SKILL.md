@@ -47,3 +47,41 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 
 ## การอัปเดตแผนงาน
 เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน
+
+## 6. SaaS PPE Go-Live Checklist (ลูกค้าแรก — ประเทศไทย)
+
+อ้างอิง: `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` · `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` · rule [[saas-ppe-go-live]]
+
+### 6.1 โมเดลและ bootstrap
+
+- [ ] น้ำหนักใน `./models/` (mount → `/app/models_store`): `yolov8n.pt` + `ivap_th_ppe_core_v1.pt`
+- [ ] รัน `.\scripts\bootstrap-ppe-models.ps1` หรือ `docker compose exec api python -m scripts.bootstrap_ppe_models`
+- [ ] Promote หลังเทรน: `--install-ppe-core path/to/best.pt` แล้ว `python -m scripts.sync_platform_models`
+- [ ] ตรวจ `GET /api/v1/superadmin/platform-models/health` → `all_healthy: true`
+- [ ] **โมเดล v1 ปัจจุบัน (job `092bb62c`):** class `helmet`, `head`, `vest` — preset แจ้งเตือน `event_labels: ["head"]` (ยังไม่ครอบ `no_vest` จนกว่าจะเทรนรอบใหม่ตาม `datasets/th-ppe-core-v1/data.yaml`)
+
+### 6.2 Pipeline preset `th_ppe_core`
+
+- [ ] Preset JSON: `backend/app/data/pipeline_presets/th_ppe_core.json`
+- [ ] API: `GET /api/v1/pipelines/presets`, `POST /api/v1/pipelines/from-preset`
+- [ ] **`POST /from-preset` ต้องสร้าง `ai_config.models[]`** (worker cascade loop) — ไม่ใช่แค่ `cascade.models[]`:
+  - `person_detection` → `yolov8n.pt`
+  - `safety_helmet` + `condition: run_only_if_person_detected` → `ivap_th_ppe_core_v1.pt`
+- [ ] Resolve tenant model: ชื่อ catalog, **basename ไฟล์** (`yolov8n.pt`, `ivap_th_ppe_core_v1.pt`), หรือ `algorithm_code` — ดู `resolve_tenant_model_for_catalog_key()` ใน `pipeline_preset_service.py`
+- [ ] Worker รองรับ pipeline เก่าที่มีแค่ `cascade.models[]`: `_expand_cascade_models_config()` ใน `pipeline_runner.py`
+
+### 6.3 Smoke & sign-off
+
+```powershell
+# หลัง deploy / restart api+worker
+docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow
+```
+
+`--ppe-flow` ครอบคลุม: login tenant → สร้าง preset → start → ตรวจ `models[]` → **stop → restart** → poll events 30s
+
+**Manual ที่ยังต้องทำ:** เปิด `/app/live/:id` (กล้อง browser ต้องเปิด Live ถึงส่ง frame) · events จริง · LINE/Webhook · แก้ `stream_url`
+
+### 6.4 Docs Hub ใน Docker
+
+- [ ] `frontend/nginx.conf` — `location ^~ /docs/` อนุญาต iframe (`X-Frame-Options: SAMEORIGIN`) สำหรับ `/superadmin/docs/*`
+- [ ] Rebuild frontend image หลังแก้ nginx

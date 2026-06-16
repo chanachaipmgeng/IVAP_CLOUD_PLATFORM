@@ -87,8 +87,8 @@ PLATFORM_MODEL_CATALOG = [
 
 | ไฟล์ | การเปลี่ยน |
 |------|------------|
-| `backend/app/data/pipeline_presets/th_ppe_core.json` | **ใหม่** — `models[]`, `event_label_mode`, `event_labels`, fps |
-| `backend/app/services/pipeline_preset_service.py` | **ใหม่** — โหลด preset, resolve `model_path` จาก AIModel ของ tenant |
+| `backend/app/data/pipeline_presets/th_ppe_core.json` | preset — `models_required`, `event_labels`, `cascade` metadata |
+| `backend/app/services/pipeline_preset_service.py` | โหลด preset, resolve AIModel, สร้าง **`ai_config.models[]`** + `cascade.models[]` |
 | `backend/app/api/v1/endpoints/pipelines.py` | `GET /pipelines/presets`, `POST /pipelines/from-preset` |
 | `backend/app/schemas/vision_schema.py` | `PipelinePresetResponse`, `PipelineFromPresetCreate` |
 | `backend/tests/test_pipeline_presets.py` | **ใหม่** |
@@ -108,8 +108,12 @@ PLATFORM_MODEL_CATALOG = [
 **Logic resolve:**
 
 1. โหลด preset JSON  
-2. แทน `model_path` ใน cascade ด้วย `file_path` จาก AIModel ของ `company_id` ที่ match ชื่อ/key ใน catalog  
-3. `validate_pipeline_ai_config` → `create_pipeline`  
+2. จับคู่ `models_required[].catalog_key` กับ AIModel ของ tenant (ชื่อ catalog · **basename ไฟล์** · `algorithm_code`)  
+3. สร้าง **`ai_config.models[]`** สำหรับ worker: `person_detection` + `safety_helmet` (`run_only_if_person_detected`)  
+4. เก็บ `cascade.models[]` เป็น metadata (role + file_path)  
+5. `validate_pipeline_ai_config` → `create_pipeline`  
+
+**Worker:** pipeline เก่าที่มีแค่ `cascade.models[]` — `_expand_cascade_models_config()` ใน `pipeline_runner.py` แปลงก่อนโหลด
 
 **DoD:** integration test สร้าง company → provision models → from-preset → start (mock redis) ผ่าน validation
 
@@ -135,7 +139,7 @@ PLATFORM_MODEL_CATALOG = [
 
 | ไฟล์ | การเปลี่ยน |
 |------|------------|
-| `backend/scripts/sync_platform_models_to_companies.py` | **ใหม่** — loop companies → `provision_starter_models` |
+| `backend/scripts/sync_platform_models.py` | loop companies → `provision_starter_models` |
 
 ---
 
@@ -238,7 +242,7 @@ PLATFORM_MODEL_CATALOG = [
 
 | ไฟล์ | การเปลี่ยน |
 |------|------------|
-| `backend/scripts/smoke_go_live.py` | **ใหม่** — login → health → platform models → สร้าง test company (optional) |
+| `backend/scripts/smoke_go_live.py` | login → health → platform models (`all_healthy`) → **`--ppe-flow`**: preset + start + ตรวจ `models[]` + stop/restart + poll events |
 
 ใช้ใน runbook หลัง deploy — ไม่จำเป็นต้องอยู่ใน CI แรก
 
@@ -309,7 +313,7 @@ backend/
   app/services/platform_model_health.py
   app/api/v1/endpoints/pipelines.py      [ขยาย]
   scripts/provision_tenant_ppe.py
-  scripts/sync_platform_models_to_companies.py
+  scripts/sync_platform_models.py
   tests/test_tenant_provision.py
   tests/test_pipeline_presets.py
 

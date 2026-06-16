@@ -23,3 +23,11 @@ alwaysApply: false
 
 ## Config
 `worker/config.py` อ่าน env (`INFERENCE_*`, `WORKER_THREAD_POOL_SIZE`, `ENABLE_*`) — propagate flag เดียวกับ API
+
+## Cascade inference (`ai_config.models[]`)
+- `_load_models()` โหลดหลายโมเดลจาก **`ai_config.models[]`** (ไม่ใช่ `cascade.models[]` โดยตรง)
+- Legacy preset/pipeline ที่มีแค่ `cascade.models[{role, file_path}]` → `_expand_cascade_models_config()` แปลงก่อนโหลด
+- ลำดับ cascade: วน `algorithm_code` ตาม array — รองรับ `condition: run_only_if_person_detected`, `crop_from_previous`, `custom_logic`
+- PPE preset มาตรฐาน: `person_detection` (yolov8n) แล้ว `safety_helmet` (ivap_th_ppe_core_v1) เมื่อมีคนในภาพ
+- กรอง event: `should_trigger_event()` ใช้ `event_label_mode` + `event_labels` (case-insensitive) — preset ปัจจุบัน `include` + `["head"]`
+- กล้อง **`browser`**: อ่านเฟรมจาก Redis `ai_vision:browser_ingest:{camera_uuid}` — ต้องมี client ส่งจากหน้า Live
