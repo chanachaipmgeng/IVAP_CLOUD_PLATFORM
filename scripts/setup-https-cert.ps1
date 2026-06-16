@@ -50,12 +50,15 @@ New-Item -ItemType Directory -Force -Path $certDir | Out-Null
 & $mkcert -cert-file (Join-Path $certDir 'cert.pem') -key-file (Join-Path $certDir 'key.pem') $Ip localhost 127.0.0.1
 
 $caRoot = (& $mkcert -CAROOT).Trim()
+# Publish the (public) root CA next to the leaf so nginx can serve it for download.
+Copy-Item (Join-Path $caRoot 'rootCA.pem') (Join-Path $certDir 'rootCA.pem') -Force
+
 Write-Host ''
 Write-Host '=== Done ===' -ForegroundColor Green
-Write-Host "Certs   : $certDir\{cert,key}.pem"
-Write-Host "Root CA : $caRoot\rootCA.pem  (copy this to the phone)"
+Write-Host "Certs   : $certDir\{cert,key,rootCA}.pem"
 Write-Host ''
 Write-Host 'Next:' -ForegroundColor Cyan
 Write-Host '  docker compose -f docker-compose.yml -f docker-compose.https.yml up -d frontend'
-Write-Host "  Android: Settings > Security > Encryption & credentials > Install a certificate > CA certificate > pick rootCA.pem"
-Write-Host "  Phone browser: https://${Ip}:8443"
+Write-Host "  On the phone: open https://${Ip}:8443/rootCA.pem (proceed past the one-time warning) to download the CA,"
+Write-Host '               then install it: Settings > Security > Install a certificate > CA certificate.'
+Write-Host "  Then browse:  https://${Ip}:8443"
