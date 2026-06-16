@@ -30,3 +30,9 @@ FastAPI (async) ทั้งหมด — ดูภาพรวมที่ [[pr
 - ruff เป็นตัวจัด lint/format; type hints ครบ (`X | None`, `list[...]`)
 - logging ผ่าน `logging.getLogger(__name__)` — ไม่ใช้ `print`
 - mutation ที่กระทบ tenant/security → บันทึก audit ([[enterprise-platform]])
+
+## Pipeline presets (SaaS PPE)
+- Preset JSON: `backend/app/data/pipeline_presets/*.json` — โหลดด้วย `pipeline_preset_service.get_all_presets()`
+- `POST /api/v1/pipelines/from-preset` → สร้าง pipeline + **`ai_config.models[]`** สำหรับ worker (ดู [[saas-ppe-go-live]])
+- `resolve_tenant_model_for_catalog_key()` — จับคู่ catalog กับ AIModel ของ tenant (ชื่อ, basename ไฟล์, `algorithm_code`)
+- Validate ด้วย `validate_pipeline_ai_config()` ใน `app/utils/pipeline_ai_config.py`

@@ -2,7 +2,7 @@
 
 รายการงานที่ควร **เก็บ / ทำ / ตรวจ / ทดสอบ** ก่อนเปิด tenant ลูกค้ารายแรกบน IVAP โฟกัส **แพ็กตรวจ PPE** (หมวก + เสื้อสะท้อน) ขายแบบ SaaS
 
-**อัปเดต:** มิ.ย. 2569  
+**อัปเดต:** 16 มิ.ย. 2569  
 **ที่เกี่ยวข้อง:** [แนวทางเทรนโมเดล-SaaS-PPE.md](./แนวทางเทรนโมเดล-SaaS-PPE.md) · [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) · [การติดตั้งและดีพลอย.md](./การติดตั้งและดีพลอย.md) §8
 
 **สัญลักษณ์**
@@ -55,7 +55,7 @@ flowchart LR
 | # | งาน | เป้า / หมายเหตุ | สถานะ |
 |---|------|----------------|--------|
 | A2.1 | Inference worker รัน + heartbeat | `ai_vision:worker_heartbeat:*` มี TTL; pipeline start ไม่ค้าง queued | ✅ ⬜ |
-| A2.2 | โมเดล PPE โหลดได้ | ไฟล์บน `models_store`; หน้า AI Models = **พร้อมใช้** | ⬜ |
+| A2.2 | โมเดล PPE โหลดได้ | ไฟล์บน `models_store`; health `all_healthy`; worker log โหลดทั้ง yolov8n + ivap_th_ppe_core_v1 | ✅ ⬜ ตรวจ prod |
 | A2.3 | `target_fps` / `ai_fps` | ค่าเริ่ม 12/6 — กล้อง 4–8 สายพร้อมกันไม่ OOM (ทดสอบจริง) | ✅ ⬜ วัด |
 | A2.4 | `ENABLE_HW_DECODE` | เปิดเมื่อมี NVDEC — ลด CPU หลายสตรีม RTSP | ✅ ⬜ |
 | A2.5 | Pipeline heartbeat | `PIPELINE_HEALTH_DEGRADED` เมื่อ worker ค้าง — ทีม ops เห็นใน events | ✅ ⬜ |
@@ -92,12 +92,12 @@ Frontend อ่านผ่าน **`SystemFeaturesService`** — ตรวจ `
 
 | # | งาน | P | รายละเอียด |
 |---|------|---|------------|
-| B1 | Dataset `th-ppe-core-v1` | P0 | label `no_helmet`, `no_vest`, `helmet`, `vest` (+ hard negative ไทย) |
-| B2 | เทรน + promote **IVAP TH PPE Core v1** | P0 | `algorithm_code`: `safety_helmet`; ไฟล์ `ivap_th_ppe_core_v1.pt` |
-| B3 | Global / template AIModel | P0 | Superadmin อัปโหลด — ทุก tenant เห็นน้ำหนักเดียวกัน |
-| B4 | `yolov8n.pt` พร้อมใช้ | P0 | ขั้น cascade `person_detection` |
-| B5 | Pipeline template JSON | P0 | เก็บใน repo หรือบริษัท **Template** — ดู §5.5 ในแนวทางเทรน |
-| B6 | ทดสอบไซต์จริง ≥ 3 สถานการณ์ | P0 | กลางแจ้ง / ในอาคาร / กลางคืน |
+| B1 | Dataset `th-ppe-core-v1` | P0 | template ใน `datasets/th-ppe-core-v1/` — class เป้าหมาย `no_helmet`, `no_vest`, … (รูปจริงยังรอเติม) |
+| B2 | เทรน + promote **IVAP TH PPE Core v1** | P0 | ✅ promote แล้ว: job `092bb62c` → `ivap_th_ppe_core_v1.pt`; class จริง **`helmet`, `head`, `vest`** |
+| B3 | Global / template AIModel | P0 | `sync_platform_models` + provision tenant |
+| B4 | `yolov8n.pt` พร้อมใช้ | P0 | ✅ bootstrap ใน `./models/` |
+| B5 | Pipeline preset `th_ppe_core` | P0 | ✅ `POST /pipelines/from-preset` + `ai_config.models[]` |
+| B6 | ทดสอบไซต์จริง ≥ 3 สถานการณ์ | P0 | ⬜ manual — เปิด Live/RTSP, ตรวจ events |
 | B7 | เกณฑ์ false alarm ภายใน | P1 | กำหนด KPI ทีม (เช่น &lt; N ครั้ง/กล้อง/วัน หลัง ROI) |
 | B8 | Playground smoke | P1 | ยืนยันน้ำหนัก PPE บนรูปนิ่งก่อน go-live |
 | B9 | แผน rollback | P1 | `ai_model_versions` + rollback ถ้า v1 แย่ |
@@ -152,9 +152,9 @@ Frontend อ่านผ่าน **`SystemFeaturesService`** — ตรวจ `
 | ฟีเจอร์ | เป้าประสิทธิภาพ | หน้าจอ |
 |---------|------------------|--------|
 | สร้าง/แก้ pipeline | Dialog 3 ขั้นโหลด algorithms + models &lt; 5 s | `/app/pipelines` |
-| Cascade PPE template | `person_detection` → `safety_helmet` + `run_only_if_person_detected` | Pipeline dialog |
+| Cascade PPE preset | `person_detection` → `safety_helmet` + `run_only_if_person_detected` ใน **`ai_config.models[]`** | ปุ่มสร้างจาก preset หรือ Pipeline dialog |
 | ROI rect/polygon | วาดบน snapshot ได้; worker กรอง detection | Pipeline dialog ขั้น 3 |
-| `event_label_mode` + `event_labels` | แจ้งเฉพาะ `no_helmet`, `no_vest` | Pipeline dialog Alerts |
+| `event_label_mode` + `event_labels` | preset ปัจจุบัน: **`include` + `["head"]`** (โมเดล v1); เป้าหมายถัดไป `no_helmet`/`no_vest` หลังเทรนใหม่ | Pipeline dialog Alerts |
 | Start pipeline | เข้าคิว → running ภายใน ~30–120 s | รายการ pipeline |
 | Stop / bulk stop | ยืนยัน dialog; ไม่ค้างสถานะ | `/app/pipelines` |
 | Health batch | badge สถานะ worker | รายการ pipeline |
@@ -279,12 +279,22 @@ Frontend อ่านผ่าน **`SystemFeaturesService`** — ตรวจ `
 
 ### G.1 Smoke วันที่ 1 (P0) — ~2–4 ชม.
 
-1. [ ] Login `company_admin` → สร้าง location → กล้อง 1 ตัว → ping ผ่าน  
-2. [ ] สร้าง pipeline จาก **template PPE** → วาด ROI → ตั้ง `event_labels`  
-3. [ ] Start → เปิด `/app/live/:id` — ภาพต่อเนื่อง 5 นาที  
-4. [ ] จำลองหรือรอ **no_helmet** / **no_vest** → event ใน `/app/events`  
+**อัตโนมัติ (CLI):**
+
+```powershell
+docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow
+```
+
+ครอบคลุม: health · platform models · สร้าง pipeline จาก preset `th_ppe_core` · start · ตรวจ `models[]` · stop · restart
+
+**Manual (ยังต้อง sign-off):**
+
+1. [ ] Login `company_admin` → location → กล้อง 1 ตัว → ping ผ่าน (หรือใช้ seed Acme)  
+2. [ ] สร้าง pipeline จาก **preset PPE** → ROI (optional) — preset ตั้ง `event_labels` ให้แล้ว  
+3. [ ] Start → เปิด `/app/live/:id` — ภาพต่อเนื่อง 5 นาที (**กล้อง browser ต้องเปิด Live** ถึงส่ง frame)  
+4. [ ] ตรวจ event label **`head`** ใน `/app/events` (โมเดล v1; เป้าหมายถัดไป `no_helmet`/`no_vest`)  
 5. [ ] แจ้งเตือน LINE/Webhook มาถึงจริง  
-6. [ ] Stop pipeline → สถานะ stopped  
+6. [x] Stop pipeline → สถานะ stopped *(smoke อัตโนมัติ)*  
 7. [ ] แก้ `stream_url` → toast pipelines stopped → start ใหม่ได้  
 
 ### G.2 ทนทาน 24 ชม. (P1)
@@ -298,7 +308,8 @@ Frontend อ่านผ่าน **`SystemFeaturesService`** — ตรวจ `
 ```bash
 cd backend && pytest -q
 cd backend && ruff check app/
-cd frontend && npx ng build
+cd frontend && npx nx build frontend
+docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow
 ```
 
 เป้า: **~440** tests ผ่าน (หรือตาม CI ปัจจุบัน)

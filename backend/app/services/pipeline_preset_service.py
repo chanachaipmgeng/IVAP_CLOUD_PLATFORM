@@ -49,6 +49,81 @@ def get_preset_by_code(preset_code: str) -> PipelinePresetResponse | None:
     return None
 
 
+def _weight_basename(file_path: str | None) -> str:
+    if not file_path:
+        return ""
+    return os.path.basename(file_path.replace("\\", "/"))
+
+
+def resolve_tenant_model_for_catalog_key(
+    catalog_key: str,
+    db_models: list[AIModel],
+) -> AIModel | None:
+    """Match tenant AIModel to platform catalog by name, weight basename, or algorithm."""
+    catalog_by_key = {c["key"]: c for c in PLATFORM_MODEL_CATALOG}
+    entry = catalog_by_key.get(catalog_key)
+    if not entry:
+        return None
+
+    expected_name = entry["name"]
+    expected_file = _weight_basename(entry["file_path"])
+
+    for model in db_models:
+        if model.name == expected_name:
+            return model
+
+    if expected_file:
+        for model in db_models:
+            if _weight_basename(model.file_path) == expected_file:
+                return model
+
+    algorithm_code = entry.get("algorithm_code")
+    if algorithm_code:
+        for model in db_models:
+            if model.algorithm_code == algorithm_code and (
+                not expected_file or _weight_basename(model.file_path) == expected_file
+            ):
+                return model
+        for model in db_models:
+            if model.algorithm_code == algorithm_code:
+                return model
+
+    return None
+
+
+def _algorithm_code_for_cascade_role(role: str | None, tenant_model: AIModel) -> str:
+    if role == "person_detection":
+        return "person_detection"
+    if role == "attribute_detection":
+        return tenant_model.algorithm_code or "safety_helmet"
+    return tenant_model.algorithm_code or (role or "unknown")
+
+
+def build_worker_models_from_cascade(
+    models_required: list[dict],
+    resolved: list[tuple[dict, AIModel]],
+) -> list[dict]:
+    """Build ``ai_config.models[]`` entries the worker cascade loop expects."""
+    out: list[dict] = []
+    for req, tenant_model in resolved:
+        role = req.get("cascade_role")
+        entry: dict = {
+            "algorithm_code": _algorithm_code_for_cascade_role(role, tenant_model),
+            "model_type": tenant_model.model_type,
+            "model_path": tenant_model.file_path,
+        }
+        if role == "person_detection":
+            entry["confidence"] = 0.45
+        if role == "attribute_detection":
+            entry["condition"] = "run_only_if_person_detected"
+            entry["confidence"] = 0.35
+            entry["crop_from_previous"] = True
+            entry["crop_target_labels"] = ["person"]
+            entry["crop_padding"] = 0.12
+        out.append(entry)
+    return out
+
+
 async def create_pipeline_from_preset(
     db: AsyncSession,
     data: PipelineFromPresetCreate,
@@ -66,38 +141,39 @@ async def create_pipeline_from_preset(
     )
     db_models = (await db.execute(stmt)).scalars().all()
 
-    # Map catalog keys to their expected names
-    catalog_key_to_name = {c["key"]: c["name"] for c in PLATFORM_MODEL_CATALOG}
-    
-    # Map expected names to actual AIModels
-    name_to_model = {m.name: m for m in db_models}
-
     primary_model_id = None
     ai_config = dict(preset.ai_config)
     cascade_config = ai_config.get("cascade", {})
-    
+    resolved_pairs: list[tuple[dict, AIModel]] = []
+
     if cascade_config.get("enabled"):
-        if "models" not in cascade_config:
-            cascade_config["models"] = []
-            
+        cascade_config["models"] = []
+
         for req in preset.models_required:
             catalog_key = req["catalog_key"]
-            expected_name = catalog_key_to_name.get(catalog_key)
-            if not expected_name:
-                raise BadRequestException(detail=f"Unknown catalog key: {catalog_key}")
-                
-            tenant_model = name_to_model.get(expected_name)
+            tenant_model = resolve_tenant_model_for_catalog_key(catalog_key, db_models)
             if not tenant_model:
-                raise BadRequestException(detail=f"Required model {expected_name} not found for this tenant")
-            
-            # Use the first one as the primary model_id
+                catalog_name = next(
+                    (c["name"] for c in PLATFORM_MODEL_CATALOG if c["key"] == catalog_key),
+                    catalog_key,
+                )
+                raise BadRequestException(
+                    detail=f"Required model {catalog_name} not found for this tenant"
+                )
+
             if primary_model_id is None:
                 primary_model_id = tenant_model.id
-                
+
+            resolved_pairs.append((req, tenant_model))
             cascade_config["models"].append({
                 "file_path": tenant_model.file_path,
-                "role": req.get("cascade_role")
+                "role": req.get("cascade_role"),
             })
+
+        ai_config["models"] = build_worker_models_from_cascade(
+            preset.models_required,
+            resolved_pairs,
+        )
 
     if not primary_model_id:
         raise BadRequestException(detail="Preset does not specify any valid models")

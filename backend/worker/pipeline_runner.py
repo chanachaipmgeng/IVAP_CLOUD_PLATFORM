@@ -202,11 +202,54 @@ def _load_single_model(
     return model, adapter.release
 
 
+def _expand_cascade_models_config(
+    ai_config: dict[str, Any],
+    task: dict[str, Any],
+) -> list[dict[str, Any]] | None:
+    """Legacy preset rows only set ``cascade.models`` — expand for the worker loop."""
+    models_config = ai_config.get("models")
+    if isinstance(models_config, list) and models_config:
+        return models_config
+
+    cascade = ai_config.get("cascade") or {}
+    if not cascade.get("enabled"):
+        return None
+    raw = cascade.get("models")
+    if not isinstance(raw, list) or not raw:
+        return None
+
+    expanded: list[dict[str, Any]] = []
+    for row in raw:
+        if not isinstance(row, dict):
+            continue
+        role = row.get("role")
+        fpath = row.get("file_path") or task.get("model_path")
+        if role == "person_detection":
+            expanded.append({
+                "algorithm_code": "person_detection",
+                "model_type": "yolov8",
+                "model_path": fpath,
+                "confidence": 0.45,
+            })
+        elif role == "attribute_detection":
+            expanded.append({
+                "algorithm_code": "safety_helmet",
+                "model_type": "yolov8",
+                "model_path": fpath,
+                "confidence": 0.35,
+                "condition": "run_only_if_person_detected",
+                "crop_from_previous": True,
+                "crop_target_labels": ["person"],
+                "crop_padding": 0.12,
+            })
+    return expanded or None
+
+
 def _load_models(task: dict[str, Any]) -> dict[str, Any]:
     """Load single or multiple models based on ai_config.models[] array."""
     settings = get_worker_settings()
     ai_config = task.get("ai_config") or {}
-    models_config = ai_config.get("models")
+    models_config = _expand_cascade_models_config(ai_config, task)
     dev = settings.WORKER_DEVICE
 
     if models_config and isinstance(models_config, list):

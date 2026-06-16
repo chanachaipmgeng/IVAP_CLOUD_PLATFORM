@@ -1,5 +1,5 @@
 {
-  "_version": 1781618400000,
+  "_version": 1781626800000,
   "cards": [
     {
       "id": "c-1-1",
@@ -159,7 +159,7 @@
       "id": "c-3-1",
       "system": true,
       "title": "3.1 smoke_go_live.py",
-      "desc": "CLI smoke หลัง deploy",
+      "desc": "--ppe-flow: preset+start+stop/restart+models[]",
       "track": "code",
       "priority": "P1",
       "week": "W4",
@@ -192,43 +192,10 @@
       "id": "c-3-4",
       "system": true,
       "title": "3.4 Grafana panels",
-      "desc": "worker queue, pipelines running",
+      "desc": "Active pipelines มีแล้ว; เพิ่ม worker queue panel",
       "track": "code",
       "priority": "P1",
       "week": "W4",
-      "status": "backlog",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
-    },
-    {
-      "id": "c-4-1",
-      "system": true,
-      "title": "E2E Playwright",
-      "desc": "login → preset → live",
-      "track": "code",
-      "priority": "P2",
-      "week": "",
-      "status": "backlog",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
-    },
-    {
-      "id": "c-4-2",
-      "system": true,
-      "title": "Clone company template API",
-      "desc": "clone pipelines จากบริษัท Template",
-      "track": "code",
-      "priority": "P2",
-      "week": "",
-      "status": "backlog",
-      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
-    },
-    {
-      "id": "c-4-3",
-      "system": true,
-      "title": "th_ppe_plus preset",
-      "desc": "หลังเทรน v2",
-      "track": "code",
-      "priority": "P2",
-      "week": "",
       "status": "backlog",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
@@ -280,11 +247,11 @@
       "id": "m-0-ds",
       "system": true,
       "title": "มาตรฐาน dataset + valid split",
-      "desc": "snake_case class, แยก dataset ต่อแพ็ก",
+      "desc": "datasets/th-ppe-core-v1 + data.yaml (5 class)",
       "track": "model",
       "priority": "P0",
       "week": "W1",
-      "status": "todo",
+      "status": "done",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
     {
@@ -302,7 +269,7 @@
       "id": "m-1-ds",
       "system": true,
       "title": "Dataset th-ppe-core-v1",
-      "desc": "no_helmet, no_vest, helmet, vest",
+      "desc": "โครงสร้างพร้อม — ใส่รูป/label + อัปโหลด AI Studio",
       "track": "model",
       "priority": "P0",
       "week": "W1",
@@ -313,29 +280,29 @@
       "id": "m-1-train",
       "system": true,
       "title": "เทรน TH PPE Core v1",
-      "desc": "yolov8n/s base, AI Studio",
+      "desc": "job 092bb62c — yolov8m, helmet/head/vest",
       "track": "model",
       "priority": "P0",
       "week": "W2",
-      "status": "todo",
+      "status": "done",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
     {
       "id": "m-1-promote",
       "system": true,
       "title": "Promote → IVAP TH PPE Core v1",
-      "desc": "algorithm safety_helmet, global model",
+      "desc": "custom_092bb62c → ivap_th_ppe_core_v1.pt + sync",
       "track": "model",
       "priority": "P0",
       "week": "W2",
-      "status": "todo",
+      "status": "done",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
     {
       "id": "m-1-site",
       "system": true,
       "title": "ทดสอบไซต์ 3 สถานการณ์",
-      "desc": "กลางแจ้ง / ในอาคาร / กลางคืน",
+      "desc": "cascade 2 โมเดลโหลดแล้ว — เปิด Live webcam 5 นาที ตรวจ head/events",
       "track": "model",
       "priority": "P0",
       "week": "W2",
@@ -350,7 +317,7 @@
       "track": "model",
       "priority": "P0",
       "week": "W2",
-      "status": "todo",
+      "status": "done",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
     {
@@ -423,11 +390,11 @@
       "id": "g-a5",
       "system": true,
       "title": "A2 โมเดล PPE โหลดบน worker",
-      "desc": "models_store + พร้อมใช้ใน UI",
+      "desc": "platform-models/health all_healthy",
       "track": "golive",
       "priority": "P0",
       "week": "W2",
-      "status": "todo",
+      "status": "done",
       "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
     },
     {
@@ -442,14 +409,25 @@
       "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
     },
     {
-      "id": "g-b1",
+      "id": "g-b0",
       "system": true,
-      "title": "B: yolov8n.pt พร้อมใช้",
-      "desc": "cascade person_detection",
+      "title": "B0 วางน้ำหนักใน models/",
+      "desc": "yolov8n + ivap_th_ppe_core_v1.pt ครบ",
       "track": "golive",
       "priority": "P0",
       "week": "W2",
-      "status": "todo",
+      "status": "done",
+      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+    },
+    {
+      "id": "g-b1",
+      "system": true,
+      "title": "B: yolov8n.pt พร้อมใช้",
+      "desc": "bootstrap_ppe_models ดาวน์โหลดแล้ว — ตรวจ health",
+      "track": "golive",
+      "priority": "P0",
+      "week": "W2",
+      "status": "done",
       "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
     },
     {
@@ -467,7 +445,7 @@
       "id": "g-smoke",
       "system": true,
       "title": "G.1 Smoke go-live 7 ขั้น",
-      "desc": "login → live → event → LINE",
+      "desc": "preset+start+stop/restart อัตโนมัติแล้ว — ต่อ Live/events/LINE manual",
       "track": "golive",
       "priority": "P0",
       "week": "W4",
@@ -544,7 +522,7 @@
       "id": "ex-3",
       "system": true,
       "title": "✓ Pipeline duplicate + ROI dialog",
-      "desc": "ยังไม่มี preset API",
+      "desc": "duplicate + ROI + preset API",
       "track": "code",
       "priority": "P1",
       "week": "",
@@ -555,7 +533,7 @@
       "id": "ex-4",
       "system": true,
       "title": "✓ CI pytest + ng build",
-      "desc": "389 tests",
+      "desc": "~430 pytest + ng build",
       "track": "code",
       "priority": "P1",
       "week": "",
@@ -594,6 +572,17 @@
       "week": "",
       "status": "done",
       "doc": "ivap-product-overview.html"
+    },
+    {
+      "id": "doc-5",
+      "system": true,
+      "title": "Docs Hub iframe (Docker nginx)",
+      "desc": "location /docs/ อนุญาต SAMEORIGIN iframe",
+      "track": "doc",
+      "priority": "P0",
+      "week": "",
+      "status": "done",
+      "doc": "../../frontend/nginx.conf"
     },
     {
       "id": "c-4-1",
@@ -658,6 +647,17 @@
       "track": "code",
       "priority": "P2",
       "week": "W5",
+      "status": "done",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
+    {
+      "id": "c-4-7",
+      "system": true,
+      "title": "4.7 Preset event_labels PPE",
+      "desc": "include head + ai_config.models[] cascade fix",
+      "track": "code",
+      "priority": "P0",
+      "week": "W4",
       "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     }

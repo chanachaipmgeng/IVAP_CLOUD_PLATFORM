@@ -166,7 +166,9 @@ gantt
 
 ### 5.5 Pipeline ตัวอย่าง (Template SaaS)
 
-คัดลอกให้ทุก tenant demo หรือสร้างบริษัท **Template** แล้ว duplicate:
+**แหล่งความจริงใน repo:** `backend/app/data/pipeline_presets/th_ppe_core.json` + `POST /api/v1/pipelines/from-preset` สร้าง **`ai_config.models[]`** ให้ worker (ไม่ใช่แค่ metadata ใน `cascade.models[]`)
+
+**โมเดล promote แล้ว (มิ.ย. 2569):** job `092bb62c` → `ivap_th_ppe_core_v1.pt` — class **`helmet`, `head`, `vest`**
 
 ```json
 {
@@ -189,15 +191,24 @@ gantt
     }
   ],
   "event_label_mode": "include",
-  "event_labels": ["no_helmet", "no_vest"]
+  "event_labels": ["head"]
 }
 ```
 
 | การตั้งค่า | เหตุผล |
 |-----------|--------|
 | `run_only_if_person_detected` | ลดแจ้งเตือนเมื่อไม่มีคนในภาพ |
-| `event_label_mode: include` | แจ้งเฉพาะการฝ่าฝืน — ไม่แจ้งเมื่อ detect แค่ `helmet`/`vest` |
+| `event_label_mode: include` + `["head"]` | **สอดคล้องโมเดล v1 ปัจจุบัน** — `head` เป็น proxy “ไม่ใส่หมวก” |
+| เป้าหมายหลังเทรน `datasets/th-ppe-core-v1` | เปลี่ยนเป็น `["no_helmet", "no_vest"]` เมื่อ class ใน .pt ครบ |
 | `bbox_overlay: true` | บังคับใน IVAP — overlay ฝั่ง client |
+
+**Bootstrap น้ำหนัก:**
+
+```powershell
+.\scripts\bootstrap-ppe-models.ps1
+.\scripts\bootstrap-ppe-models.ps1 -InstallPpeCore path\to\best.pt
+docker compose exec api python -m scripts.sync_platform_models
+```
 
 ### 5.6 เกณฑ์รับขั้น 1 (พร้อมขาย Starter)
 
@@ -350,7 +361,7 @@ gantt
 
 | แพ็ก SaaS | algorithm หลักใน pipeline | class ที่ train (ตัวอย่าง) |
 |-----------|---------------------------|----------------------------|
-| Starter Core | `safety_helmet`, `reflective_vest` (ผ่าน event_labels) | `no_helmet`, `no_vest`, … |
+| Starter Core | `safety_helmet` (cascade) | **v1 ปัจจุบัน:** `helmet`, `head`, `vest` · event `head` · **เป้าหมาย:** `no_helmet`, `no_vest` |
 | Pro Plus | + `mask_recognition`, `insulating_gloves` | `no_mask`, `no_gloves` |
 | Site | `safety_harness` | `no_harness` |
 | Enterprise | ตามสัญญา | ตามลูกค้า |

@@ -32,6 +32,8 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | Checklist go-live (infra, UI, smoke) | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
 | แผนเทรนโมเดล (ขั้น 0–5) | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
 | Cursor rule (go-live context) | `.cursor/rules/saas-ppe-go-live.mdc` |
+| Bootstrap น้ำหนัก PPE | `scripts/bootstrap-ppe-models.ps1` → `backend/scripts/bootstrap_ppe_models.py` |
+| Smoke go-live | `docker compose exec api python -m scripts.smoke_go_live --ppe-flow` |
 
 - **แผนงานใหม่/งานเสร็จ** → อัปเดต `docs/plan-hub/kanban-data.json` ใน Plan Kanban และเปลี่ยนค่า `_version` ให้เป็น timestamp ปัจจุบัน (`Date.now()`) เพื่อบังคับอัปเดตหน้า UI อัตโนมัติ
 - **หน้าจอ/route ใหม่** → อัปเดต `SCREENS` ใน Product Hub + รันแคปสคริปต์  
@@ -83,6 +85,8 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 - Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed) — ชุดปัจจุบัน **~440** tests
 - Backend lint: `cd backend && ruff check app/` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
 - Frontend build check: `cd frontend && npx nx build frontend`
+- **SaaS PPE smoke (Docker):** `docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow` — health, platform models, preset+start, stop/restart (ต้อง restart api+worker หลังแก้ preset/worker)
+- **Bootstrap models:** `.\scripts\bootstrap-ppe-models.ps1 -CheckOnly` จาก repo root; sync catalog: `docker compose exec api python -m scripts.sync_platform_models`
 - Pytest SQLite gotchas: `AuditLog` ใน metadata, `uuid_generate_v4` stub, `get_settings.cache_clear()` หลัง override `MODELS_DIR` — ดู `docs/การแก้ปัญหาเบื้องต้น.md` §8.1
 - Cloud VMs may need `python3.12-venv` (`sudo apt-get install -y python3.12-venv`) before `python3 -m venv .venv`.
 
