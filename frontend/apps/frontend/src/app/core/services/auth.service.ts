@@ -17,6 +17,7 @@ import {
 import { TokenService } from './token.service';
 import { FeatureFlagsService } from './feature-flags.service';
 import { RbacService } from './rbac.service';
+import { SystemFeaturesService } from './system-features.service';
 import { WebSocketService } from './websocket.service';
 import { SessionPolicyService } from './session-policy.service';
 import { TokenRefreshService } from './token-refresh.service';
@@ -27,6 +28,7 @@ export class AuthService {
   private tokenService = inject(TokenService);
   private featureFlags = inject(FeatureFlagsService);
   private rbac = inject(RbacService);
+  private systemFeatures = inject(SystemFeaturesService);
   private wsService = inject(WebSocketService);
   private sessionPolicy = inject(SessionPolicyService);
   /** Lazy — breaks circular DI with ``TokenRefreshService``. */
@@ -38,6 +40,9 @@ export class AuthService {
     return this.http.post<Token>(`${this.baseUrl}/login`, data).pipe(
       tap((res) => {
         this.tokenService.saveToken(res.access_token, remember, res.refresh_token);
+        // Re-fetch as the authenticated tenant so per-company feature_overrides
+        // replace the anonymous snapshot loaded on the login page.
+        this.systemFeatures.refresh().subscribe();
         this.sessionPolicy.refresh().subscribe();
         this.injector.get(TokenRefreshService).start();
       }),
@@ -79,6 +84,7 @@ export class AuthService {
 
   completeSsoLogin(token: string, remember = true, refreshToken?: string | null): void {
     this.tokenService.saveToken(token, remember, refreshToken);
+    this.systemFeatures.refresh().subscribe();
     this.sessionPolicy.refresh().subscribe();
     this.injector.get(TokenRefreshService).start();
   }
@@ -102,6 +108,7 @@ export class AuthService {
     this.wsService.resetSharedEventsConnection();
     this.featureFlags.clear();
     this.rbac.clear();
+    this.systemFeatures.reset();
     this.sessionPolicy.clear();
     this.tokenService.removeToken();
     void this.router.navigateByUrl(redirectTo);

@@ -71,6 +71,25 @@ async def get_current_user(
     return user
 
 
+async def get_current_user_optional(
+    authorization: Annotated[str | None, Header()] = None,
+    db: AsyncSession = Depends(get_db),
+    redis: aioredis.Redis = Depends(get_redis),
+) -> User | None:
+    """Like :func:`get_current_user` but returns ``None`` instead of raising
+    when no/invalid credentials are supplied.
+
+    Lets an endpoint stay publicly accessible while still tailoring its
+    response for an authenticated caller (e.g. ``/system/features`` merging the
+    caller's tenant ``feature_overrides``)."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    try:
+        return await get_current_user(authorization=authorization, db=db, redis=redis)
+    except (UnauthorizedException, ForbiddenException):
+        return None
+
+
 async def require_ai_studio_enabled() -> None:
     """Router-level dependency: all ``/ai-studio`` routes return 403 when disabled."""
     if not feature_flags.is_enabled(FeatureFlag.ENABLE_AI_STUDIO):
