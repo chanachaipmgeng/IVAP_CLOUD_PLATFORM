@@ -25,5 +25,10 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 ## Settings pattern
 หน้า `/app/settings/*`: ฟอร์ม + load/save รวมที่ `features/settings/settings-page.service.ts` (signal `settings`, `xxxForm`, `saveXxx()`, `canDeactivate()`); แต่ละแท็บเป็น component บางที่ `readonly page = inject(SettingsPageService)` + lazy child route + รายการใน `settings-nav.component.ts` (gate ด้วย permission)
 
+## Browser camera (getUserMedia) — ต้อง secure context
+- ที่ใช้กล้องเบราว์เซอร์: `core/services/browser-ingest-coordinator.service.ts` (Live browser-ingest → Redis `ai_vision:browser_ingest:{uuid}` ฝั่ง [[ai-worker]]), `features/pipelines/pipeline-dialog.component.ts`, `features/users/face-enroll-dialog.component.ts`
+- `navigator.mediaDevices` มีเฉพาะบน **secure context**: `https://` หรือ `http://localhost`/`127.0.0.1` เท่านั้น — `http://<LAN-IP>` ทำให้ `mediaDevices` เป็น `undefined` (มือถือดู Live ไม่ได้แม้โน้ตบุ๊ก localhost ใช้ได้)
+- ทดสอบ/ใช้บนมือถือใน LAN: รัน `scripts/setup-https-cert.ps1` (mkcert) แล้ว `docker compose -f docker-compose.yml -f docker-compose.https.yml up -d frontend` → เปิด `https://<LAN-IP>:8443` (โหลด CA ที่ `/rootCA.pem`); prod TLS อยู่ที่ ingress ใน `deploy/`
+
 ## Verify หลังแก้ FE
 `npm run i18n:check` · `npx nx build frontend --configuration=production` · `npx nx test frontend --watch=false` · lint ไฟล์ที่แตะ
