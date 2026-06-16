@@ -36,6 +36,9 @@ const SKIP_SUPER = process.env.IVAP_SKIP_SUPER === '1';
 const PUBLIC_SCREENS = [
   { id: 'landing', path: '/', fullPage: true },
   { id: 'login', path: '/login', expectLogin: true },
+  { id: 'register', path: '/register', expectPath: '/register' },
+  { id: 'forgot-password', path: '/forgot-password', expectPath: '/forgot-password' },
+  // Transient redirect page — skip automated capture (see docs/screens/sso-complete.md)
 ];
 
 const TENANT_SCREENS = [
@@ -56,12 +59,29 @@ const TENANT_SCREENS = [
   { id: 'ai-models', path: '/app/ai-models' },
   { id: 'users', path: '/app/users' },
   { id: 'face-enroll', dynamic: 'faceEnroll' },
+  { id: 'company', path: '/app/company' },
+  { id: 'camera-ingest', dynamic: 'browserIngest' },
   { id: 'ai-studio-playground', path: '/app/ai-studio/playground' },
   { id: 'ai-studio-datasets', path: '/app/ai-studio/datasets' },
   { id: 'ai-studio-training', path: '/app/ai-studio/training' },
+  { id: 'ai-studio-drift-alerts', path: '/app/ai-studio/drift-alerts' },
   { id: 'settings-notifications', path: '/app/settings/notifications' },
+  { id: 'settings-ai', path: '/app/settings/ai' },
+  { id: 'settings-security', path: '/app/settings/security' },
+  { id: 'settings-retention', path: '/app/settings/retention' },
+  { id: 'settings-worker', path: '/app/settings/worker' },
+  { id: 'settings-api-keys', path: '/app/settings/api-keys' },
+  { id: 'settings-data-exports', path: '/app/settings/data-exports' },
+  { id: 'settings-delivery-logs', path: '/app/settings/delivery-logs' },
   { id: 'settings-integration', path: '/app/settings/integration' },
   { id: 'settings-enterprise', path: '/app/settings/enterprise' },
+  { id: 'profile', path: '/app/profile' },
+];
+
+const ERROR_SCREENS = [
+  { id: 'error-403', path: '/error/403' },
+  { id: 'error-500', path: '/error/500' },
+  { id: 'error-404', path: '/ivap-hub-capture-404-not-found' },
 ];
 
 const SUPER_SCREENS = [
@@ -69,8 +89,10 @@ const SUPER_SCREENS = [
   { id: 'superadmin-users', path: '/superadmin/users' },
   { id: 'superadmin-models', path: '/superadmin/models' },
   { id: 'superadmin-observability', path: '/superadmin/observability' },
+  { id: 'superadmin-logs', path: '/superadmin/logs' },
   { id: 'superadmin-audit', path: '/superadmin/audit-logs' },
   { id: 'superadmin-flags', path: '/superadmin/feature-flags' },
+  { id: 'superadmin-docs', path: '/superadmin/docs/product-overview' },
 ];
 
 async function apiLogin(email, password) {
@@ -115,6 +137,17 @@ async function resolveDynamicPath(kind, token) {
     const items = data.items ?? data;
     const user = items?.find((u) => u.id) ?? items?.[0];
     return user?.id ? `/app/users/${user.id}/face` : null;
+  }
+  if (kind === 'browserIngest') {
+    const data = await apiGet('/cameras?limit=50', token);
+    const items = data.items ?? data;
+    const cam = items?.find((c) => {
+      const url = String(c.stream_url ?? '').trim().toLowerCase();
+      return url.startsWith('browser://');
+    });
+    if (!cam?.stream_url) return null;
+    const feedId = cam.stream_url.trim().slice('browser://'.length);
+    return feedId ? `/app/cameras/ingest/${feedId}` : null;
   }
   return null;
 }
@@ -171,7 +204,7 @@ async function settlePage(page) {
 }
 
 async function captureScreen(page, id, urlPath, options = {}) {
-  const { fullPage = false, expectLogin = false } = options;
+  const { fullPage = false, expectLogin = false, expectPath = null } = options;
   const url = `${BASE_URL}${urlPath}`;
   console.log(`  → ${id}: ${urlPath}`);
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
@@ -181,12 +214,16 @@ async function captureScreen(page, id, urlPath, options = {}) {
     console.warn(`    ⚠ HTTP ${response.status()} for ${id}`);
   }
   const finalUrl = page.url();
-  if (!expectLogin && finalUrl.includes('/login')) {
+  const finalPath = new URL(finalUrl).pathname;
+  if (!expectLogin && !expectPath && finalPath.includes('/login')) {
     console.warn(`    ⚠ redirected to login — skipped ${id}`);
     return false;
   }
-  if (expectLogin && !finalUrl.includes('/login')) {
+  if (expectLogin && !finalPath.includes('/login')) {
     console.warn(`    ⚠ expected login page — got ${finalUrl}`);
+  }
+  if (expectPath && finalPath !== expectPath) {
+    console.warn(`    ⚠ expected ${expectPath} — got ${finalPath}`);
   }
   await settlePage(page);
   const outPath = path.join(OUT_DIR, `${id}.png`);
@@ -207,7 +244,29 @@ async function runPublicBatch(browser) {
       if (await captureScreen(page, screen.id, screen.path, {
         fullPage: screen.fullPage,
         expectLogin: screen.expectLogin,
+        expectPath: screen.expectPath,
       })) ok += 1;
+      else skip += 1;
+    } catch (err) {
+      console.warn(`    ✗ ${screen.id}: ${err.message}`);
+      skip += 1;
+    }
+  }
+
+  await context.close();
+  return { ok, skip };
+}
+
+async function runPublicBatchErrors(browser) {
+  console.log('\n=== Error pages (no auth) ===');
+  const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: 'dark' });
+  const page = await context.newPage();
+  let ok = 0;
+  let skip = 0;
+
+  for (const screen of ERROR_SCREENS) {
+    try {
+      if (await captureScreen(page, screen.id, screen.path)) ok += 1;
       else skip += 1;
     } catch (err) {
       console.warn(`    ✗ ${screen.id}: ${err.message}`);
@@ -246,6 +305,7 @@ async function runBatch(browser, label, token, screens, dynamicResolver) {
       if (await captureScreen(page, screen.id, urlPath, {
         fullPage: screen.fullPage,
         expectLogin: screen.expectLogin,
+        expectPath: screen.expectPath,
       })) ok += 1;
       else skip += 1;
     } catch (err) {
@@ -310,6 +370,8 @@ async function main() {
     (kind, token) => resolveDynamicPath(kind, token),
   );
 
+  const errorStats = await runPublicBatchErrors(browser);
+
   let superStats = { ok: 0, skip: 0 };
   if (superToken) {
     superStats = await runBatch(browser, 'Superadmin screens', superToken, SUPER_SCREENS, async () => null);
@@ -317,8 +379,8 @@ async function main() {
 
   await browser.close();
 
-  const totalOk = publicStats.ok + tenantStats.ok + superStats.ok;
-  const totalSkip = publicStats.skip + tenantStats.skip + superStats.skip;
+  const totalOk = publicStats.ok + tenantStats.ok + errorStats.ok + superStats.ok;
+  const totalSkip = publicStats.skip + tenantStats.skip + errorStats.skip + superStats.skip;
   console.log('\n--- Done ---');
   console.log(`Captured: ${totalOk}  Skipped: ${totalSkip}`);
   console.log(`Open: docs/product-hub/ivap-product-overview.html`);
