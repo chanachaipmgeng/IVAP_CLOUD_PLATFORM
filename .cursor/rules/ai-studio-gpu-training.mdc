@@ -1,0 +1,25 @@
+---
+description: AI Studio — datasets, training, evaluation, promotion gate และ training-worker (GPU)
+globs: ["backend/app/api/v1/endpoints/ai_studio.py", "backend/app/api/v1/endpoints/drift_alerts.py", "backend/app/models/ai_studio.py", "backend/app/models/model_evaluation.py", "backend/app/models/promotion_gate.py", "backend/worker/*_runner.py", "frontend/apps/frontend/src/app/features/ai-studio/**/*.ts"]
+alwaysApply: false
+---
+# AI Studio & GPU Training
+
+โฟลว์โมเดลภายใน tenant: **datasets → training → evaluation → promotion gate → deploy**
+
+## Backend
+- endpoint: `api/v1/endpoints/ai_studio.py` (+ `drift_alerts.py`)
+- models: `ai_studio.py`, `model_evaluation.py`, `promotion_gate.py`, `drift_alert.py`
+- gate ทั้งหมวดด้วย flag `ENABLE_AI_STUDIO` / `ENABLE_TRAINING` — route ผูก dependency `require_ai_studio_enabled` (403 เมื่อปิด)
+- promotion ต้องผ่าน `promotion_gate` (เกณฑ์ metric) ก่อนเลื่อนเป็นโมเดลใช้งาน
+
+## Worker (training/eval/label)
+- รันบน image เดียวกับ inference worker (`Dockerfile.worker`) — **torch pin `2.11.0`/torchvision `0.26.0`/torchaudio `2.11.0`** เพื่อ reproducible build
+- runner: `worker/evaluation_runner.py`, `worker/auto_label_runner.py` (ดูแพทเทิร์น worker [[ai-worker]])
+- งาน GPU หนัก/นาน → ระวัง block loop, ใช้ thread/subprocess; รองรับ resume
+
+## Frontend
+`features/ai-studio/**` (datasets, training create dialog/list, drift-alerts) — มาตรฐาน UI ตาม [[angular-frontend]]
+
+## Troubleshoot GPU
+ดู skill `.cursor/skills/ai-studio-gpu-training/SKILL.md` (สำหรับ training failure / resume) — *ปัจจุบันยัง stub ว่าง, เติมเนื้อหาแยกได้*

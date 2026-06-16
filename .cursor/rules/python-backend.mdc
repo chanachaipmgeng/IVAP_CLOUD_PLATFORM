@@ -1,0 +1,32 @@
+---
+description: ข้อตกลงสำหรับ FastAPI backend (async SQLAlchemy, การแยกชั้น, exceptions, config)
+globs: ["backend/app/services/**/*.py", "backend/app/core/**/*.py", "backend/app/tasks/**/*.py", "backend/app/middlewares/**/*.py"]
+alwaysApply: false
+---
+# Python Backend Conventions
+
+FastAPI (async) ทั้งหมด — ดูภาพรวมที่ [[project-overview]]
+
+## การแยกชั้น
+`api/v1/endpoints/` (HTTP only) → `services/` (business logic + DB) → `models/` (ORM)
+- **อย่า** ใส่ business logic ใน endpoint; ให้เรียก service ([[api-endpoints]])
+- service รับ `db: AsyncSession` เป็น argument แรก (ไม่สร้าง session เอง) คืน ORM object / Pydantic
+- `await db.flush()` + `await db.refresh(obj)` ภายใน service; **commit เกิดที่ dependency `get_db()`** (commit/rollback อัตโนมัติต่อ request) — service ไม่ commit เอง
+
+## Async
+- ใช้ `AsyncSession`, `await db.execute(select(...))`, `.scalar_one_or_none()`, `.scalars().all()`
+- งาน blocking/CPU-bound (เข้ารหัสภาพ, inference) ห้ามรันใน event loop — offload ด้วย `asyncio.to_thread(...)` (ดูแพทเทิร์น worker [[ai-worker]])
+
+## Exceptions
+ใช้คลาสใน `app/core/exceptions.py` แทน `raise HTTPException` ดิบ:
+`NotFoundException` · `ForbiddenException` · `BadRequestException` · `UnauthorizedException` · `ConflictException` (ทั้งหมดสืบจาก `AppException`, map เป็น HTTP status กลาง)
+
+## Config & secrets
+- `app/core/config.py` → `get_settings()` (cached). อ่าน env ผ่าน settings/`os.getenv`
+- รองรับ Docker secrets `*_FILE` (อ่านค่าจากไฟล์) สำหรับ secret ใน prod
+- prod (`ENVIRONMENT=production`) fail-fast เมื่อ config ไม่ครบ
+
+## Style
+- ruff เป็นตัวจัด lint/format; type hints ครบ (`X | None`, `list[...]`)
+- logging ผ่าน `logging.getLogger(__name__)` — ไม่ใช้ `print`
+- mutation ที่กระทบ tenant/security → บันทึก audit ([[enterprise-platform]])

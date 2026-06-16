@@ -1,0 +1,25 @@
+---
+description: AI worker (asyncio) — pipeline runner, adapters, inference, mediamtx/kafka, การ offload งานหนัก
+globs: ["backend/worker/**/*.py"]
+alwaysApply: false
+---
+# AI Worker Conventions
+
+`backend/worker/` = asyncio process แยกจาก API (build image เดียวกับ training-worker: `Dockerfile.worker`) — ภาพรวม [[project-overview]]
+
+## โครงสร้างหลัก
+- **`main.py`** — entry `asyncio.run(main())`; subscribe Redis pubsub control channel (`WORKER_CONTROL_CHANNEL`) + ลูป consumer คิวงาน (`brpop`); spawn/stop pipeline runner ตามคำสั่ง
+- **`pipeline_runner.py`** — 1 instance ต่อ 1 pipeline (อ่านกล้อง → inference → events/streams/status)
+- **`adapters/`** — กลยุทธ์ตรวจจับแบบเสียบได้: `yolo_detection_adapter`, `insightface_adapter`, `custom_logic_adapter` (+ `custom_logic/`); model โหลดผ่าน `model_cache.py` (แชร์/แคช)
+- consumers แยก: `face_enroll_consumer`, `playground_consumer`, runner: `camera_preview_runner`, `auto_label_runner`, `evaluation_runner` ([[ai-studio-gpu-training]])
+
+## กฎสำคัญ
+- **ห้าม block event loop**: inference/JPEG encode/ภาพ → `asyncio.to_thread(...)`; batch ผ่าน `inference_batcher.py` (env `INFERENCE_*`)
+- video: `hw_video_capture.py` (PyAV+NVDEC เมื่อ `ENABLE_HW_DECODE`)
+- streaming: `mediamtx_publisher.py` push annotated stream (WebRTC) เมื่อ `ENABLE_MEDIAMTX_PUBLISH`; ไม่งั้น fallback WS
+- events ออกนอก: `kafka_publisher.py` เมื่อ `ENABLE_KAFKA_BROKER` (+ Schema Registry)
+- **singleton background task** (partition maintenance, MV refresh ฯลฯ) ครอบด้วย Redis **leader-lock** — รันแค่ instance เดียวแม้ scale หลาย worker
+- idle gating: ตรวจผู้ชมด้วย `PUBSUB NUMSUB` ก่อน publish
+
+## Config
+`worker/config.py` อ่าน env (`INFERENCE_*`, `WORKER_THREAD_POOL_SIZE`, `ENABLE_*`) — propagate flag เดียวกับ API
