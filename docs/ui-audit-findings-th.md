@@ -49,6 +49,20 @@ node ui-audit.mjs
 
 ---
 
+## ดำเนินการแล้ว (รอบ 3 — Mobile 390×844)
+
+| ลำดับ | รายการ | ไฟล์หลัก |
+|------|--------|----------|
+| 1 | ชั้น CSS มือถือรวมศูนย์ (toolbar แนวตั้ง, ตาราง scroll, toggle สูง 36px) | `shared/styles/mobile-layout.scss` |
+| 2 | App shell: ซ่อนปุ่มธีมบน xs, ภาษาแบบไอคอน | `tenant-layout`, `superadmin-layout`, `language-switcher` |
+| 3 | Filter AI Studio + constants ฟิลด์ `w-full` บนมือถือ | `dataset-list`, `training-list`, `ivap-form-field.constants.ts` |
+| 4 | Integration table `overflow-x-auto` | `integration-routing-panel.component.ts` |
+| 5 | Audit มือถือ: `npm run audit:mobile` (390×844) | `package.json`, `ui-audit.mjs` |
+
+**ผล audit มือถือ:** **0/34 warn/error** · Desktop 1440×900 ยัง **0/34**
+
+---
+
 | ระดับ | จำนวน | ความหมาย |
 |-------|-------|----------|
 | **บั๊ก (ต้องแก้)** | 2 | แสดง error ผิดรูปแบบ / tooltip ค้าง |

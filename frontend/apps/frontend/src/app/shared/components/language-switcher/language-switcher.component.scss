@@ -29,3 +29,15 @@
   width: 14px !important;
   height: 14px !important;
 }
+
+@media (max-width: 479.98px) {
+  .app-shell-lang-switcher .lang-switcher-pill {
+    padding: 0.35rem;
+    min-width: 2rem;
+    justify-content: center;
+
+    > span:not(.mat-mdc-button-touch-target) {
+      display: none;
+    }
+  }
+}

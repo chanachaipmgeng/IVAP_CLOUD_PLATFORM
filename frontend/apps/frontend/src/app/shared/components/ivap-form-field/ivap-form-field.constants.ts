@@ -1,5 +1,5 @@
 /** Search / keyword field in `.ivap-filter-toolbar`. */
-export const IVAP_FIELD_WIDTH_FILTER_SEARCH = 'flex-1 min-w-[200px]';
+export const IVAP_FIELD_WIDTH_FILTER_SEARCH = 'w-full sm:flex-1 sm:min-w-[200px]';
 
 /** Flexible search (events, pipelines). */
 export const IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX = 'flex-1 min-w-0';
@@ -41,7 +41,7 @@ export const IVAP_FIELD_WIDTH_PLATFORM_ROLE = 'w-full sm:!min-w-[160px] sm:w-aut
 export const IVAP_FIELD_WIDTH_PLATFORM_SEARCH = 'w-full sm:!min-w-[220px] sm:flex-1';
 
 /** AI Studio list search. */
-export const IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD = '!min-w-[200px] flex-1 max-w-md';
+export const IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD = 'w-full sm:!min-w-[200px] sm:flex-1 sm:max-w-md';
 
 /** Compact filter select (AI models status/type). */
 export const IVAP_FIELD_WIDTH_FILTER_SM_FIXED = 'w-full sm:w-36';

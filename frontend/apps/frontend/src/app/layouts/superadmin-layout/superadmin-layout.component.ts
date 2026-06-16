@@ -63,7 +63,17 @@ export class SuperadminLayoutComponent implements OnInit {
 
   isMobileMenuOpen = signal(false);
   isDesktopCollapsed = signal<boolean>(this.readPersistedCollapsed());
-  private isMobile = signal(false);
+  private static readonly MOBILE_MEDIA_QUERY = '(max-width: 767.98px)';
+  private isMobile = signal(this.readMobileViewport());
+
+  private readMobileViewport(): boolean {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia(SuperadminLayoutComponent.MOBILE_MEDIA_QUERY).matches;
+  }
+
+  private isMobileViewport(): boolean {
+    return this.isMobile() || this.readMobileViewport();
+  }
 
   readonly navGroups: SuperadminNavGroup[] = [
     {
@@ -99,7 +109,7 @@ export class SuperadminLayoutComponent implements OnInit {
   ngOnInit(): void {
     // Track mobile vs desktop via the CDK BreakpointObserver (same as tenant layout)
     this.breakpointObserver
-      .observe(['(max-width: 767.98px)'])
+      .observe([SuperadminLayoutComponent.MOBILE_MEDIA_QUERY])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((state) => {
         this.isMobile.set(state.matches);
@@ -130,15 +140,15 @@ export class SuperadminLayoutComponent implements OnInit {
   }
 
   toggleSidebar(): void {
-    if (this.isMobile()) {
+    if (this.isMobileViewport()) {
       this.isMobileMenuOpen.update((v) => !v);
-    } else {
-      this.isDesktopCollapsed.update((v) => {
-        const next = !v;
-        this.persistCollapsed(next);
-        return next;
-      });
+      return;
     }
+    this.isDesktopCollapsed.update((v) => {
+      const next = !v;
+      this.persistCollapsed(next);
+      return next;
+    });
   }
 
   closeMobileMenu(): void {

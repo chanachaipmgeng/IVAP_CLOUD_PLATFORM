@@ -70,8 +70,8 @@ import {
         </button>
       </div>
 
-      <div class="rounded-xl overflow-hidden ivap-panel">
-        <table mat-table [dataSource]="integrations()" class="w-full">
+      <div class="rounded-xl ivap-panel overflow-x-auto">
+        <table mat-table [dataSource]="integrations()" class="w-full min-w-[640px]">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>
             <td mat-cell *matCellDef="let row">

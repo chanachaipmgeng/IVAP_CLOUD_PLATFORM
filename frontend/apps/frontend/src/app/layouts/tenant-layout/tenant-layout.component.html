@@ -177,11 +177,12 @@
             >notifications</mat-icon>
           </button>
 
-          <app-language-switcher variant="pill" />
+          <app-language-switcher variant="pill" class="app-shell-lang-switcher shrink-0" />
 
           <button
             mat-icon-button
             type="button"
+            class="hidden sm:inline-flex shrink-0"
             (click)="theme.toggle()"
             [matTooltip]="'COMMON.THEME_TOGGLE' | translate"
             [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
