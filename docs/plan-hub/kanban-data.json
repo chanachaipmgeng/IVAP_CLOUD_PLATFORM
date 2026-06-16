@@ -1,5 +1,5 @@
 {
-  "_version": 1781611200000,
+  "_version": 1781614800000,
   "cards": [
     {
       "id": "c-1-1",
@@ -603,7 +603,7 @@
       "track": "code",
       "priority": "P2",
       "week": "W5",
-      "status": "todo",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {
