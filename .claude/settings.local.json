@@ -103,7 +103,13 @@
       "Bash(find . -path \"*/\\\\.git\" -prune -o -type f -name \"*.yml\" -o -name \"*.yaml\")",
       "Bash(npx nx *)",
       "Bash(docker port *)",
-      "Bash(npx playwright *)"
+      "Bash(npx playwright *)",
+      "Bash(PYTHONUTF8=1 python -c ' *)",
+      "Bash(docker cp *)",
+      "Bash(node scripts/i18n-check.mjs)",
+      "Bash(npx eslint *)",
+      "Bash(cd /d/Project/myProject/AI_VISION *)",
+      "Bash(curl -s -X POST http://localhost:4200/api/v1/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@acmemfg.com\",\"password\":\"password123\"}' -w \"\\\\nHTTP %{http_code}\\\\n\")"
     ]
   }
 }
