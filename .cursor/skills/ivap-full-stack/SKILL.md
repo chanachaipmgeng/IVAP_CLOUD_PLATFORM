@@ -35,6 +35,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] เน้นการวัด ROI (Return on Investment) ที่ฝั่ง Pipelines
 - [ ] ต้องรองรับ Bulk Action / Duplicate / Export
 - [ ] อ่านรายละเอียดเพิ่มเติมที่ `docs/ไปป์ไลน์-UX-และ-ROI.md`
+- [ ] **กล้องเบราว์เซอร์ (getUserMedia)** ใช้ได้เฉพาะ secure context (`https://` หรือ localhost) — บนมือถือผ่าน LAN ต้องเปิด HTTPS ก่อน (`docker-compose.https.yml` + `scripts/setup-https-cert.ps1`); ดู [[angular-frontend]]
 
 ## 5. Runtime Feature Flags & Per-tenant Overrides
 
