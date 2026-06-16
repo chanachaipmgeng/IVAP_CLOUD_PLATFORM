@@ -985,6 +985,8 @@
       "STEP3_FOOTER": "จากนั้นกดบันทึกด้านล่าง"
     },
     "ADD": "สร้างไปป์ไลน์ใหม่",
+    "CREATE_FROM_PRESET": "สร้างจากเทมเพลต",
+    "PRESETS_LOADING": "กำลังโหลดเทมเพลต…",
     "COL_PIPELINE": "ไปป์ไลน์",
     "COL_STREAM": "สตรีม",
     "VIEW_LIVE": "เปิดดูสด",
@@ -1788,6 +1790,19 @@
     "WORKER_HOST": "โฮสต์",
     "WORKER_LAST_SEEN": "เห็นล่าสุด"
   },
+  "SETUP_CHECKLIST": {
+    "TITLE": "ยินดีต้อนรับสู่ IVAP",
+    "SUBTITLE": "ทำตามขั้นตอนเพื่อเริ่มมอนิเตอร์ด้วย AI ({{done}}/4 เสร็จแล้ว)",
+    "DISMISS": "ซ่อน checklist",
+    "STEP1_TITLE": "1. เพิ่มสถานที่",
+    "STEP1_DESC": "สร้าง location สำหรับติดตั้งกล้อง",
+    "STEP2_TITLE": "2. เพิ่มกล้อง",
+    "STEP2_DESC": "เชื่อม RTSP หรือกล้องเบราว์เซอร์",
+    "STEP3_TITLE": "3. รันไปป์ไลน์",
+    "STEP3_DESC": "สร้างและสตาร์ทโมเดล AI บนกล้อง",
+    "STEP4_TITLE": "4. ตั้งค่าแจ้งเตือน",
+    "STEP4_DESC": "กำหนด LINE หรือ Webhook เมื่อมีเหตุการณ์"
+  },
   "SETTINGS": {
     "TITLE": "ตั้งค่าบริษัท",
     "SUBTITLE": "กำหนดการแจ้งเตือน เกณฑ์ AI และตัวเลือกองค์กร",
@@ -1840,6 +1855,9 @@
     "EMAIL_ALERTS": "แจ้งเตือนทางอีเมล (SMTP)",
     "EMAIL_ALERTS_DESC": "ใช้ SMTP จากตัวแปรสภาพแวดล้อมของแพลตฟอร์ม (SMTP_HOST, SMTP_USER, …) — ระบุอีเมลผู้รับด้านล่าง",
     "EMAIL_RECIPIENTS": "ผู้รับอีเมล",
+    "EMAIL_RECIPIENTS_DISABLED_HINT": "เปิดการแจ้งเตือนอีเมลด้านบนก่อนกรอกผู้รับ",
+    "NOTIF_CHANNEL_REQUIRED_TITLE": "ต้องตั้งช่องทางแจ้งเตือน",
+    "NOTIF_CHANNEL_REQUIRED_DESC": "กำหนด LINE หรือ Webhook อย่างน้อยหนึ่งช่องทางเพื่อรับแจ้งเตือนแบบเรียลไทม์",
     "LINE_PLACEHOLDER": "กรอก LINE token",
     "WEBHOOK_PLACEHOLDER": "https://hooks.example.com/...",
     "EMAIL_PLACEHOLDER": "ops@company.com, security@company.com",

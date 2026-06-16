@@ -16,6 +16,7 @@
       }
 
       <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" class="!w-36 !min-w-0">
+        <mat-label>{{ 'DASHBOARD.RANGE_DAYS' | translate }}</mat-label>
         <mat-select
           [ngModel]="dashboardDays()"
           (ngModelChange)="onDaysChange($event)"

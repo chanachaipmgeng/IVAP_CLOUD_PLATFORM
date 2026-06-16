@@ -1,5 +1,5 @@
 {
-  "_version": 1781635200000,
+  "_version": 1781607200000,
   "cards": [
     {
       "id": "c-1-1",
@@ -500,7 +500,7 @@
       "id": "doc-1",
       "system": true,
       "title": "คู่มือลูกค้า 1–3 หน้า (ไทย)",
-      "desc": "กล้อง → pipeline → แจ้งเตือน",
+      "desc": "draft: docs/คู่มือลูกค้า-SaaS-PPE.md — กรอก SLA/support ก่อน sign-off",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
@@ -511,7 +511,7 @@
       "id": "doc-2",
       "system": true,
       "title": "Runbook support",
-      "desc": "pipeline ไม่ start, offline, false alarm",
+      "desc": "draft: docs/runbook-support-SaaS-PPE.md — กรอก escalation/SLA prod",
       "track": "doc",
       "priority": "P0",
       "week": "W3",

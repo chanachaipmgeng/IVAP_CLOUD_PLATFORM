@@ -75,6 +75,7 @@ export class DatasetListComponent implements OnInit {
 
   datasets = signal<DatasetResponse[]>([]);
   loading = signal(true);
+  loadError = signal(false);
   searchQuery = signal('');
   statusFilter = signal<DatasetStatusFilter>('all');
   categoryFilter = signal<string>('all');
@@ -147,13 +148,16 @@ export class DatasetListComponent implements OnInit {
 
   loadDatasets(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     this.studioService.listDatasets().subscribe({
       next: (data) => {
         this.datasets.set(data);
         this.loading.set(false);
+        this.loadError.set(false);
       },
       error: (err) => {
         this.loading.set(false);
+        this.loadError.set(true);
         this.toastr.error(
           err.error?.detail || this.translate.instant('TOAST.ERROR'),
           this.translate.instant('TOAST.ERROR'),

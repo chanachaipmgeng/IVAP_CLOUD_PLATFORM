@@ -7,8 +7,8 @@
   <div class="mb-6 rounded-xl px-4 py-3 flex gap-3 text-sm" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: var(--accent-orange);">
     <mat-icon class="!w-5 !h-5 !text-xl shrink-0">warning_amber</mat-icon>
     <div>
-      <p class="font-medium m-0 mb-1">Notification Channel Required</p>
-      <p class="m-0 opacity-80">You must configure at least one notification channel (LINE or Webhook) to receive real-time alerts.</p>
+      <p class="font-medium m-0 mb-1">{{ 'SETTINGS.NOTIF_CHANNEL_REQUIRED_TITLE' | translate }}</p>
+      <p class="m-0 opacity-80">{{ 'SETTINGS.NOTIF_CHANNEL_REQUIRED_DESC' | translate }}</p>
     </div>
   </div>
 }
@@ -43,10 +43,18 @@
       <mat-slide-toggle formControlName="email_alerts_enabled" />
     </div>
 
-    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full" [class.opacity-60]="!page.notificationForm.value.email_alerts_enabled">
       <mat-label>{{ 'SETTINGS.EMAIL_RECIPIENTS' | translate }}</mat-label>
       <mat-icon matPrefix style="color: var(--accent-cyan);">mail</mat-icon>
-      <input matInput formControlName="email_recipients" [placeholder]="'SETTINGS.EMAIL_PLACEHOLDER' | translate" />
+      <input
+        matInput
+        formControlName="email_recipients"
+        [placeholder]="'SETTINGS.EMAIL_PLACEHOLDER' | translate"
+        [readonly]="!page.notificationForm.value.email_alerts_enabled"
+      />
+      @if (!page.notificationForm.value.email_alerts_enabled) {
+        <mat-hint>{{ 'SETTINGS.EMAIL_RECIPIENTS_DISABLED_HINT' | translate }}</mat-hint>
+      }
     </mat-form-field>
 
     <button mat-flat-button color="primary" type="submit" class="self-start">

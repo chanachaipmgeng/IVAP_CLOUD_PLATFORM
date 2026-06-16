@@ -27,6 +27,7 @@ import { SystemFeaturesService } from '../../core/services/system-features.servi
 import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { formatApiError } from '../../core/utils/format-api-error';
 import {
   INTEGRATION_CANONICAL_FIELDS,
   IntegrationCanonicalField,
@@ -603,6 +604,13 @@ export class IntegrationRoutingPanelComponent implements OnInit {
     });
   }
 
+  private toastApiError(err: unknown): void {
+    this.toastr.error(
+      formatApiError(err, this.translate.instant('TOAST.ERROR')),
+      this.translate.instant('TOAST.ERROR'),
+    );
+  }
+
   loadAll(): void {
     if (!this.dataIntegrationEnabled()) return;
     this.enterprise.listIntegrations(true).subscribe({
@@ -610,7 +618,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
         this.integrations.set(rows);
         this.loadDeliveries();
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+      error: (err) => this.toastApiError(err),
     });
     this.pipelinesApi.list().subscribe({
       next: (rows) => this.pipelines.set(rows),
@@ -629,7 +637,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       .pipe(finalize(() => this.loadingLogs.set(false)))
       .subscribe({
         next: (rows) => this.deliveries.set(rows),
-        error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+        error: (err) => this.toastApiError(err),
       });
   }
 
@@ -820,7 +828,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
         this.toastr.success(this.translate.instant('INTEGRATION.SAVED'));
         done();
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+      error: (err) => this.toastApiError(err),
     });
   }
 
@@ -830,7 +838,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
         this.toastr.success(this.translate.instant('INTEGRATION.DELETED'));
         this.loadAll();
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+      error: (err) => this.toastApiError(err),
     });
   }
 
@@ -841,7 +849,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
       .pipe(finalize(() => this.previewing.set(false)))
       .subscribe({
         next: (res) => this.showPreview(res.canonical_payload, res.outbound_payload),
-        error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+        error: (err) => this.toastApiError(err),
       });
   }
 
@@ -863,7 +871,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
           this.toastr.warning(res.detail || this.translate.instant('INTEGRATION.TEST_FAIL'));
         }
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+      error: (err) => this.toastApiError(err),
     });
   }
 
@@ -899,7 +907,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
         this.toastr.success(this.translate.instant('INTEGRATION.RETRY_QUEUED'));
         this.loadDeliveries();
       },
-      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+      error: (err) => this.toastApiError(err),
     });
   }
 
@@ -931,7 +939,7 @@ export class IntegrationRoutingPanelComponent implements OnInit {
               );
               this.loadDeliveries();
             },
-            error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+            error: (err) => this.toastApiError(err),
           });
       });
   }

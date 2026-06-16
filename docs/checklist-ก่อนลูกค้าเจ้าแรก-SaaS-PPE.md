@@ -267,8 +267,8 @@ Frontend อ่านผ่าน **`SystemFeaturesService`** — ตรวจ `
 |---|--------|---|
 | F1 | สัญญา / ข้อกำหนด SaaS + ข้อจำกัดความแม่นยำ AI | P0 |
 | F2 | นโยบาย PDPA — ภาพ snapshot, ระยะเก็บ | P0 |
-| F3 | Runbook support — pipeline ไม่ start, กล้อง offline, false alarm | P0 |
-| F4 | คู่มือลูกค้า 1–3 หน้า (ไทย): กล้อง → pipeline → แจ้งเตือน | P0 |
+| F3 | Runbook support — pipeline ไม่ start, กล้อง offline, false alarm | P0 | **draft:** [runbook-support-SaaS-PPE.md](./runbook-support-SaaS-PPE.md) |
+| F4 | คู่มือลูกค้า 1–3 หน้า (ไทย): กล้อง → pipeline → แจ้งเตือน | P0 | **draft:** [คู่มือลูกค้า-SaaS-PPE.md](./คู่มือลูกค้า-SaaS-PPE.md) |
 | F5 | SLA / เวลาตอบ support | P1 |
 | F6 | รายการ port / VPN ที่ลูกค้าเปิดให้ worker | P0 |
 | F7 | บัญชีทดสอบ internal แยกจาก production | P1 |

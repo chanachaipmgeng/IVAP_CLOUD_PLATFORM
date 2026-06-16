@@ -1,4 +1,4 @@
-<div class="space-y-4 w-full min-w-0">
+<div class="space-y-4 w-full min-w-0 pb-6">
   <!-- Header -->
   <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
     <div class="min-w-0 flex-1">
@@ -11,7 +11,7 @@
         </h1>
         <span
           class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase shrink-0"
-          [class]="streamStale() ? 'status-offline' : (hasLiveSignal() ? 'status-live animate-pulse-glow' : 'status-offline')"
+          [class]="streamStale() ? 'status-offline' : (hasLiveSignal() ? 'status-live animate-pulse-glow' : 'status-warning')"
         >
           @if (streamStale()) {
             {{ 'LIVE_VIEW.RECONNECTING' | translate }}

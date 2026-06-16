@@ -48,7 +48,7 @@
     </div>
   </div>
 
-  <div class="flex flex-col md:flex-row flex-wrap gap-3 ivap-filter-toolbar">
+  <div class="flex flex-col md:flex-row flex-wrap gap-x-3 gap-y-2 ivap-filter-toolbar">
     <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearch">
       <mat-label>{{ 'CAMERAS.FILTER_SEARCH' | translate }}</mat-label>
       <input
@@ -297,17 +297,21 @@
                 @if (pipelineStats(row.id); as stats) {
                   <button
                     type="button"
-                    class="text-[10px] text-cyan hover:underline p-0 bg-transparent border-0 cursor-pointer"
+                    mat-stroked-button
+                    class="!min-h-8 !h-8 !text-xs !leading-none !px-2 !mt-0.5"
                     (click)="openPipelinesForCamera(row, $event)"
                   >
+                    <mat-icon class="!text-base mr-1">account_tree</mat-icon>
                     {{ 'CAMERAS.PIPELINE_CHIP' | translate: { total: stats.total, running: stats.running } }}
                   </button>
                 } @else {
                   <button
                     type="button"
-                    class="text-[10px] text-muted hover:underline p-0 bg-transparent border-0 cursor-pointer"
+                    mat-stroked-button
+                    class="!min-h-8 !h-8 !text-xs !leading-none !px-2 !mt-0.5"
                     (click)="openPipelinesForCamera(row, $event)"
                   >
+                    <mat-icon class="!text-base mr-1">add</mat-icon>
                     {{ 'CAMERAS.ADD_PIPELINE' | translate }}
                   </button>
                 }
