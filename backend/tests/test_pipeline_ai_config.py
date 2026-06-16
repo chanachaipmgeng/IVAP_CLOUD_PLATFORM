@@ -7,6 +7,8 @@ from app.utils.pipeline_ai_config import validate_pipeline_ai_config
 from worker.utils import (
     apply_annotation_overrides,
     derive_non_face_event_type,
+    detections_triggering_event,
+    filter_detections_by_labels,
     should_trigger_event,
 )
 
@@ -382,3 +384,31 @@ def test_validate_motion_skip_threshold_out_of_range() -> None:
             {"motion_skip_inference": True, "motion_skip_threshold": 400},
         )
     assert "motion_skip_threshold" in exc.value.detail
+
+
+def test_filter_detections_by_labels_person_only() -> None:
+    dets = [
+        {"label": "person", "confidence": 0.9},
+        {"label": "bottle", "confidence": 0.8},
+    ]
+    out = filter_detections_by_labels(dets, ["person"])
+    assert len(out) == 1
+    assert out[0]["label"] == "person"
+
+
+def test_event_type_from_triggering_head_not_person() -> None:
+    """PPE include head — event_type must be safety_helmet, not person_detection."""
+    cfg = {
+        "event_threshold": 0.35,
+        "event_label_mode": "include",
+        "event_labels": ["head"],
+    }
+    dets = [
+        {"label": "person", "confidence": 0.84, "algorithm_code": "person_detection"},
+        {"label": "bottle", "confidence": 0.77, "algorithm_code": "person_detection"},
+        {"label": "head", "confidence": 0.41, "algorithm_code": "safety_helmet"},
+    ]
+    triggering = detections_triggering_event(dets, cfg)
+    assert len(triggering) == 1
+    assert triggering[0]["label"] == "head"
+    assert derive_non_face_event_type(triggering, "yolov8") == "safety_helmet"

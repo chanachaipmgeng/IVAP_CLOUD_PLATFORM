@@ -245,6 +245,23 @@ def derive_non_face_event_type(
     return f"{model_type}_detection"
 
 
+def filter_detections_by_labels(
+    detections: list[dict[str, Any]],
+    labels: list[str] | None,
+) -> list[dict[str, Any]]:
+    """Keep only detections whose label is in ``labels`` (case-insensitive)."""
+    if not labels:
+        return detections
+    allowed = {_event_label_key(str(x)) for x in labels if str(x).strip()}
+    if not allowed:
+        return detections
+    return [
+        d
+        for d in detections
+        if _event_label_key(str(d.get("label") or "")) in allowed
+    ]
+
+
 def _per_algorithm_event_thresholds(ai_config: dict[str, Any]) -> dict[str, float]:
     """Map ``algorithm_code`` -> ``event_threshold`` from ``ai_config.models[]``."""
     out: dict[str, float] = {}
@@ -460,8 +477,16 @@ def should_trigger_event(
     detections: list[dict[str, Any]],
     ai_config: dict[str, Any] | None,
 ) -> bool:
+    return bool(detections_triggering_event(detections, ai_config))
+
+
+def detections_triggering_event(
+    detections: list[dict[str, Any]],
+    ai_config: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """Detections that pass confidence + label filters for event emission."""
     if not detections:
-        return False
+        return []
 
     config = ai_config or {}
     default_threshold = float(config.get("event_threshold", 0.5))
@@ -469,6 +494,7 @@ def should_trigger_event(
     alert_mode = config.get("face_alert_mode", "all")
     label_mode, label_keys = _event_label_filter(config)
 
+    out: list[dict[str, Any]] = []
     for det in detections:
         conf = det.get("confidence", 0)
         acode = det.get("algorithm_code")
@@ -484,13 +510,14 @@ def should_trigger_event(
                 continue
             if alert_mode == "known_only" and not det.get("matched_user"):
                 continue
-            return True
+            out.append(det)
+            continue
 
         if not _object_label_allows_event(str(label), label_mode, label_keys):
             continue
-        return True
+        out.append(det)
 
-    return False
+    return out
 
 
 class FPSLimiter:

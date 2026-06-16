@@ -25,7 +25,9 @@ from worker.utils import (
     apply_annotation_overrides,
     crop_frame_around_bbox,
     derive_non_face_event_type,
+    detections_triggering_event,
     draw_bounding_boxes,
+    filter_detections_by_labels,
     filter_detections_by_roi,
     frame_to_bytes,
     offset_detection_bboxes,
@@ -230,6 +232,7 @@ def _expand_cascade_models_config(
                 "model_type": "yolov8",
                 "model_path": fpath,
                 "confidence": 0.45,
+                "detection_labels": ["person"],
             })
         elif role == "attribute_detection":
             expanded.append({
@@ -383,7 +386,9 @@ async def _run_cascading_inference(
                     offset_detection_bboxes(detections, off_x, off_y)
                     for d in detections:
                         d["algorithm_code"] = code
-                    algo_detections.extend(detections)
+                    algo_detections.extend(
+                        filter_detections_by_labels(detections, mcfg.get("detection_labels"))
+                    )
                 except Exception:
                     logger.exception("Inference error for algorithm %s", code)
                     
@@ -394,7 +399,9 @@ async def _run_cascading_inference(
             detections = await global_batcher.enqueue_frame(code, frame, model, mcfg, task or {}, frame_count)
             for d in detections:
                 d["algorithm_code"] = code
-            all_detections.extend(detections)
+            all_detections.extend(
+                filter_detections_by_labels(detections, mcfg.get("detection_labels"))
+            )
         except Exception:
             logger.exception("Inference error for algorithm %s", code)
 
@@ -678,10 +685,11 @@ async def run_pipeline(
             or (d.get("label") or "").startswith("face")
             for d in last_dets
         )
+        triggering = detections_triggering_event(last_dets, ai_config)
         evt_type = (
             "face_recognition"
             if has_face
-            else derive_non_face_event_type(last_dets, model_type)
+            else derive_non_face_event_type(triggering or last_dets, model_type)
         )
 
         clean_dets = [
