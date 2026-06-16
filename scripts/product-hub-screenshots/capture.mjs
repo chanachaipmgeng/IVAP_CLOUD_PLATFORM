@@ -33,6 +33,11 @@ const VIEWPORT = {
 const WAIT_MS = Number(process.env.IVAP_WAIT_MS || 2800);
 const SKIP_SUPER = process.env.IVAP_SKIP_SUPER === '1';
 
+const PUBLIC_SCREENS = [
+  { id: 'landing', path: '/', fullPage: true },
+  { id: 'login', path: '/login', expectLogin: true },
+];
+
 const TENANT_SCREENS = [
   { id: 'dashboard', path: '/app/dashboard' },
   { id: 'analytics', path: '/app/analytics' },
@@ -165,7 +170,8 @@ async function settlePage(page) {
   }).catch(() => {});
 }
 
-async function captureScreen(page, id, urlPath) {
+async function captureScreen(page, id, urlPath, options = {}) {
+  const { fullPage = false, expectLogin = false } = options;
   const url = `${BASE_URL}${urlPath}`;
   console.log(`  → ${id}: ${urlPath}`);
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
@@ -175,15 +181,42 @@ async function captureScreen(page, id, urlPath) {
     console.warn(`    ⚠ HTTP ${response.status()} for ${id}`);
   }
   const finalUrl = page.url();
-  if (finalUrl.includes('/login')) {
+  if (!expectLogin && finalUrl.includes('/login')) {
     console.warn(`    ⚠ redirected to login — skipped ${id}`);
     return false;
   }
+  if (expectLogin && !finalUrl.includes('/login')) {
+    console.warn(`    ⚠ expected login page — got ${finalUrl}`);
+  }
   await settlePage(page);
   const outPath = path.join(OUT_DIR, `${id}.png`);
-  await page.screenshot({ path: outPath, type: 'png', fullPage: false });
+  await page.screenshot({ path: outPath, type: 'png', fullPage });
   console.log(`    ✓ ${path.relative(REPO_ROOT, outPath)}`);
   return true;
+}
+
+async function runPublicBatch(browser) {
+  console.log('\n=== Public screens (no auth) ===');
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  const page = await context.newPage();
+  let ok = 0;
+  let skip = 0;
+
+  for (const screen of PUBLIC_SCREENS) {
+    try {
+      if (await captureScreen(page, screen.id, screen.path, {
+        fullPage: screen.fullPage,
+        expectLogin: screen.expectLogin,
+      })) ok += 1;
+      else skip += 1;
+    } catch (err) {
+      console.warn(`    ✗ ${screen.id}: ${err.message}`);
+      skip += 1;
+    }
+  }
+
+  await context.close();
+  return { ok, skip };
 }
 
 async function runBatch(browser, label, token, screens, dynamicResolver) {
@@ -210,7 +243,10 @@ async function runBatch(browser, label, token, screens, dynamicResolver) {
       }
     }
     try {
-      if (await captureScreen(page, screen.id, urlPath)) ok += 1;
+      if (await captureScreen(page, screen.id, urlPath, {
+        fullPage: screen.fullPage,
+        expectLogin: screen.expectLogin,
+      })) ok += 1;
       else skip += 1;
     } catch (err) {
       console.warn(`    ✗ ${screen.id}: ${err.message}`);
@@ -264,6 +300,8 @@ async function main() {
 
   const browser = await chromium.launch({ headless: true });
 
+  const publicStats = await runPublicBatch(browser);
+
   const tenantStats = await runBatch(
     browser,
     'Tenant screens',
@@ -279,8 +317,8 @@ async function main() {
 
   await browser.close();
 
-  const totalOk = tenantStats.ok + superStats.ok;
-  const totalSkip = tenantStats.skip + superStats.skip;
+  const totalOk = publicStats.ok + tenantStats.ok + superStats.ok;
+  const totalSkip = publicStats.skip + tenantStats.skip + superStats.skip;
   console.log('\n--- Done ---');
   console.log(`Captured: ${totalOk}  Skipped: ${totalSkip}`);
   console.log(`Open: docs/product-hub/ivap-product-overview.html`);

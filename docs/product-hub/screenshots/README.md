@@ -6,7 +6,7 @@
 
 ใช้ **`{id}.png`** หรือ **`{id}.webp`** ตรงกับ `id` ใน `SCREENS` ในไฟล์ HTML (เช่น `dashboard.png`, `pipelines.png`)
 
-ดูรายการ `id` ทั้งหมดได้ที่ส่วน **หน้าจอระบบ** ใน Product Hub หรือค้นหา `id:` ใน `ivap-product-overview.html`
+ดูรายการ `id` ทั้งหมดได้ที่ส่วน **หน้าจอระบบ** ใน Product Hub หรือค้นหา `id:` ใน `ivap-product-overview.html` · รายละเอียดเต็ม: [docs/screens/](../screens/README.md)
 
 ## วิธีถ่ายภาพ
 
@@ -25,6 +25,15 @@
 3. เปิดแต่ละ route ในตารางด้านล่าง → จับภาพเต็มหน้าจอ (1920×1080 หรือ 1440×900)
 4. บันทึกเป็น PNG ชื่อตาม `id`
 5. ธีม **dark** (ค่าเริ่มต้น IVAP) — ถ้าถ่าย light ให้ระบุใน README ทีม
+
+## Route สำหรับ Public (ไม่ต้อง login)
+
+| id | URL |
+|----|-----|
+| landing | `/` (full-page screenshot) |
+| login | `/login` |
+
+รายละเอียดเต็ม: [docs/screens/](../screens/README.md)
 
 ## Route สำหรับ Tenant (Acme)
 

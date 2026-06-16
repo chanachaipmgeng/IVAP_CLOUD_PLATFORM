@@ -34,11 +34,11 @@
 | Tenant — ตั้งค่า (config) | 9 | `/app/company`, browser ingest |
 | Tenant — AI Studio | 3 | datasets/:id, annotate, training/:id, drift-alerts |
 | Tenant — Settings | 4 ใน Hub | security, worker, api-keys, data-exports, delivery-logs, ai |
-| Auth / Landing | — | login, register, forgot-password, sso-complete, landing |
+| Auth / Landing | 2 ใน Hub (`landing`, `login`) | register, forgot-password, sso-complete — spec ใน [screens/](./screens/README.md) |
 | Superadmin | 6 | logs, docs hub, profile |
 | Error | — | 403, 500, 404 |
 
-**รวม tenant หลักใน Hub:** 29 หน้า · **รวมทุก route ที่ลงทะเบียน:** ~55+
+**รวม tenant หลักใน Hub:** 29 หน้า · **public ใน Hub:** 2 หน้า · **รวมทุก route ที่ลงทะเบียน:** ~55+
 
 ---
 
@@ -94,15 +94,17 @@ Sidebar แบ่ง 5 กลุ่ม (`tenant-layout.component.ts`):
 
 ## A. Auth & Landing (นอก `/app`)
 
-| Route | บทบาท | ฟังก์ชันหลัก | P | ใน Product Hub |
-|-------|--------|--------------|---|----------------|
-| `/` | Landing | redirect ถ้า login แล้ว; marketing shell M3 + brand motion | P2 | ไม่ |
-| `/login` | เข้าสู่ระบบ | email/password, TH/EN, SSO redirect ถ้าเปิด | **P0** | ไม่ |
-| `/register` | สมัคร | ฟอร์มสมัคร (ถ้าเปิดใช้) | P2 | ไม่ |
-| `/forgot-password` | ลืมรหัส | ขอ reset token | P1 | ไม่ |
-| `/auth/sso-complete` | SSO callback | แลก token หลัง IdP | P2 | ไม่ |
+รายละเอียดเต็มอยู่ใน [`docs/screens/`](./screens/README.md) — Product Hub เก็บสรุป + snapshot เท่านั้น
 
-**ตรวจ audit:** ข้อความ error ชัด, ภาษาไทย default, ไม่ leak tenant อื่น
+| Route | Spec | บทบาท | P | Product Hub id |
+|-------|------|--------|---|----------------|
+| `/` | [landing.md](./screens/landing.md) | Marketing M3 + brand motion; redirect ถ้า login แล้ว | P2 | `landing` |
+| `/login` | [login.md](./screens/login.md) | email/password, TH/EN, SSO (ถ้าเปิด) | **P0** | `login` |
+| `/register` | *(รอ spec)* | ฟอร์มขอสิทธิ์ / สมัคร | P2 | — |
+| `/forgot-password` | *(รอ spec)* | ขอ reset token | P1 | — |
+| `/auth/sso-complete` | *(รอ spec)* | แลก token หลัง IdP | P2 | — |
+
+**ตรวจ audit:** ข้อความ error ชัด, ภาษาไทย default, ไม่ leak tenant อื่น — ดู checklist ในแต่ละ spec
 
 ---
 
@@ -472,15 +474,16 @@ Layout: `SuperadminLayoutComponent` · Ops บางหน้าใช้ `Super
 
 ### I.3 ช่องว่าง Product Hub (ควรเพิ่ม snapshot/id)
 
-| Route | แนะนำ id | เหตุผล |
+| Route | แนะนำ id | สถานะ |
 |-------|-----------|--------|
-| `/login` | `login` | จุดเริ่ม user journey |
-| `/app/company` | `company` | ข้อมูลองค์กร |
-| `/app/settings/ai` | `settings-ai` | P1 threshold |
-| `/app/settings/security` | `settings-security` | session policy |
-| `/app/cameras/ingest/:id` | `camera-ingest` | browser demo |
-| `/app/ai-studio/datasets/:id` | `ai-studio-dataset-detail` | annotate flow |
-| `/superadmin/logs` | `superadmin-logs` | ops health |
+| `/login` | `login` | ✅ ใน Hub + [login.md](./screens/login.md) |
+| `/` | `landing` | ✅ ใน Hub + [landing.md](./screens/landing.md) |
+| `/app/company` | `company` | ยังไม่มี |
+| `/app/settings/ai` | `settings-ai` | ยังไม่มี |
+| `/app/settings/security` | `settings-security` | ยังไม่มี |
+| `/app/cameras/ingest/:id` | `camera-ingest` | ยังไม่มี |
+| `/app/ai-studio/datasets/:id` | `ai-studio-dataset-detail` | ยังไม่มี |
+| `/superadmin/logs` | `superadmin-logs` | ยังไม่มี |
 
 ---
 
@@ -488,7 +491,8 @@ Layout: `SuperadminLayoutComponent` · Ops บางหน้าใช้ `Super
 
 | เอกสาร | ใช้เมื่อ |
 |--------|----------|
-| [Product Hub](./product-hub/ivap-product-overview.html) | Snapshot + hover 29 หน้าหลัก |
+| [Product Hub](./product-hub/ivap-product-overview.html) | Snapshot + hover 31 หน้า (รวม public) |
+| [Screen specs](./screens/README.md) | รายละเอียดเต็มต่อหน้า — landing, login, … |
 | [Plan Kanban](./plan-hub/ivap-plan-kanban.html) | สถานะงาน go-live |
 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | ขั้นตอน admin ละเอียด |
 | [คู่มือลูกค้า-SaaS-PPE.md](./คู่มือลูกค้า-SaaS-PPE.md) | draft มอบลูกค้า — ต่อจาก audit นี้ |

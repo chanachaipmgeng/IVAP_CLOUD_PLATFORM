@@ -10,7 +10,8 @@
 
 | ลำดับ | เอกสาร | เนื้อหา |
 |--------|--------|---------|
-| 0 | [**product-hub/ivap-product-overview.html**](./product-hub/ivap-product-overview.html) | **Product Hub (แหล่งความจริงหน้าจอ)** — Overview, Architecture, Tech Stack, ฟีเจอร์หลัก, **29 snapshot** + hover (วัตถุประสงค์/การใช้งาน); แคป [`capture-product-hub-screenshots.ps1`](../scripts/capture-product-hub-screenshots.ps1) ([คู่มือ](./product-hub/README.md)) |
+| 0 | [**product-hub/ivap-product-overview.html**](./product-hub/ivap-product-overview.html) | **Product Hub (แหล่งความจริงหน้าจอ)** — Overview, Architecture, Tech Stack, ฟีเจอร์หลัก, **31 snapshot** + hover (วัตถุประสงค์/การใช้งาน); แคป [`capture-product-hub-screenshots.ps1`](../scripts/capture-product-hub-screenshots.ps1) ([คู่มือ](./product-hub/README.md)) |
+| 0a | [**screens/README.md**](./screens/README.md) | **Screen specs (รายละเอียดเต็ม)** — component map, flows, API, mobile, audit ต่อหน้า; เริ่มจาก [landing](./screens/landing.md) + [login](./screens/login.md) |
 | 0b | [**plan-hub/ivap-plan-kanban.html**](./plan-hub/ivap-plan-kanban.html) | **Kanban รวมแผน** — ลากสถานะ, กรองแทร็ก, ส่งออก JSON ([คู่มือ](./plan-hub/README.md)) |
 | 0c | [**one-pager/**](./one-pager/README.md) | **PDF one-pager (A4)** — เปิด HTML → พิมพ์เป็น PDF |
 | 0d | [**เอกสารนำเสนอ-หลักการทำงาน.md**](./เอกสารนำเสนอ-หลักการทำงาน.md) | **สำหรับนำเสนอ** — เรื่องราวการทำงาน + แผน 10 สไลด์ demo (รายละเอียดหน้าจอ → Product Hub) |

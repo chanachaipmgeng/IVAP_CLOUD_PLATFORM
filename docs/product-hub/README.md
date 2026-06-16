@@ -71,6 +71,8 @@ IVAP_BASE_URL=http://localhost:4200 IVAP_API_URL=http://localhost:8000/api/v1 np
 
 แก้ที่อาร์เรย์ **`SCREENS`** ใน `ivap-product-overview.html` — ฟิลด์ `purpose`, `usage[]`, `desc` แสดงในการ์ดและ hover preview
 
+รายละเอียดเต็มต่อหน้า (component, flows, API): [`docs/screens/README.md`](../screens/README.md)
+
 Cursor rule: `.cursor/rules/product-hub.mdc` · Skill: `.cursor/skills/ivap-full-stack/SKILL.md` § Product Hub
 
 ## ลิงก์อื่น

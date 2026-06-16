@@ -397,6 +397,7 @@
     }
     .badge-tenant { background: rgba(34, 211, 238, 0.15); color: var(--cyan); }
     .badge-super { background: rgba(167, 139, 250, 0.15); color: var(--purple); }
+    .badge-public { background: rgba(52, 211, 153, 0.15); color: var(--green); }
     .flow-list { font-size: 0.85rem; color: var(--muted); }
     .flow-list li { margin-bottom: 6px; }
     footer.page-foot {
@@ -616,11 +617,13 @@ flowchart TB
           <input type="search" id="screenSearch" placeholder="ค้นหาชื่อหรือ route…" />
           <select id="screenRole">
             <option value="">ทุกบทบาท</option>
+            <option value="public">Public</option>
             <option value="tenant">Tenant</option>
             <option value="superadmin">Superadmin</option>
           </select>
           <select id="screenGroup">
             <option value="">ทุกกลุ่ม</option>
+            <option value="public">Public / Auth</option>
             <option value="ops">ปฏิบัติการ</option>
             <option value="config">ตั้งค่า</option>
             <option value="ai">AI Studio</option>
@@ -660,6 +663,14 @@ flowchart TB
     }
 
     const SCREENS = [
+      { id: "landing", title: "Landing", route: "/", role: "public", group: "public",
+        desc: "Marketing — hero, features, how-it-works, CTA login/register",
+        purpose: "หน้าแรกสาธารณะ — แนะนำ IVAP Vision และนำผู้ใช้ไป login หรือขอสิทธิ์",
+        usage: ["ดูฟีเจอร์หลัก 6 ด้าน (Live, Face, Dashboard, Analytics, AI Studio, Models)", "scroll How it works 5 ขั้น", "คลิกเข้าสู่ระบบ → /login หรือขอสิทธิ์ → /register"] },
+      { id: "login", title: "เข้าสู่ระบบ", route: "/login", role: "public", group: "public",
+        desc: "Email/password, remember me, SSO (ถ้าเปิด), TH/EN",
+        purpose: "จุดยืนยันตัวตน — tenant ไป dashboard, superadmin ไป companies",
+        usage: ["กรอกอีเมล + รหัส (min 8)", "เลือกจดจำการเข้าใช้งาน", "SSO discover จากอีเมล (feature flag)", "ลิงก์ลืมรหัส / ขอสิทธิ์"] },
       { id: "dashboard", title: "แดชบอร์ด", route: "/app/dashboard", role: "tenant", group: "ops",
         desc: "KPI, กราฟ, alarm wall, face events 24h",
         purpose: "ศูนย์บัญชาการ (Command Center) สรุปสถานการณ์ความปลอดภัยของบริษัทในหน้าเดียว",
@@ -852,8 +863,8 @@ flowchart TB
       if (shotPreviewTitle) shotPreviewTitle.textContent = meta?.title || shotEl.dataset.title || "";
       if (shotPreviewRoute) shotPreviewRoute.textContent = meta?.route || shotEl.dataset.route || "";
       if (shotPreviewRole && meta) {
-        shotPreviewRole.textContent = meta.role === "superadmin" ? "superadmin" : "tenant";
-        shotPreviewRole.className = `shot-preview__role badge ${meta.role === "superadmin" ? "badge-super" : "badge-tenant"}`;
+        shotPreviewRole.textContent = meta.role === "superadmin" ? "superadmin" : meta.role === "public" ? "public" : "tenant";
+        shotPreviewRole.className = `shot-preview__role badge ${meta.role === "superadmin" ? "badge-super" : meta.role === "public" ? "badge-public" : "badge-tenant"}`;
       }
       if (shotPreviewMeta) shotPreviewMeta.innerHTML = meta ? renderPreviewMeta(meta) : "";
       shotPreview.classList.add("is-visible");
@@ -881,6 +892,8 @@ flowchart TB
       grid.innerHTML = filtered.map((s) => {
         const badge = s.role === "superadmin"
           ? '<span class="badge badge-super">superadmin</span>'
+          : s.role === "public"
+          ? '<span class="badge badge-public">public</span>'
           : '<span class="badge badge-tenant">tenant</span>';
         return `
           <article class="screen-card" data-id="${s.id}">
