@@ -92,4 +92,16 @@ export class SystemFeaturesService {
     if (this._loaded()) return;
     this.refresh().subscribe();
   }
+
+  /**
+   * Forget the cached snapshot and fall back to safe defaults.
+   *
+   * Called on logout so a subsequent login on the same browser re-fetches the
+   * (possibly different) tenant's feature_overrides instead of reusing stale
+   * per-tenant flags.
+   */
+  reset(): void {
+    this._features.set({ ...DEFAULT_FEATURES });
+    this._loaded.set(false);
+  }
 }
