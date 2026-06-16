@@ -140,27 +140,14 @@ def _apply_overrides(
     return base.model_copy(update=applied)
 
 
-@router.get("/features", response_model=SystemFeaturesResponse)
-async def get_system_features(
-    db: DBSession,
-    current_user: User | None = Depends(get_current_user_optional),
-) -> SystemFeaturesResponse:
-    """Return the live runtime feature flag snapshot.
+def build_system_features() -> SystemFeaturesResponse:
+    """Compute the environment-derived feature snapshot (no tenant overrides).
 
-    The values reflect the API process's view of the environment. The worker
-    runs as a separate process and may read its own env vars, but in our
-    docker-compose setup the same flags are propagated to both services so
-    the snapshot is accurate for UX defaults.
-
-    When the caller is authenticated, their tenant's
-    ``Company.feature_overrides`` (whitelisted boolean keys only) are merged on
-    top of the environment-derived values, letting a superadmin enable/disable
-    tenant-facing features per company. Anonymous callers always receive the
-    platform defaults.
+    Pure + synchronous so it can be unit-tested directly by toggling env vars;
+    the HTTP endpoint wraps this and layers per-tenant overrides on top.
     """
-
     cfg = get_settings()
-    base = SystemFeaturesResponse(
+    return SystemFeaturesResponse(
         mediamtx_publish=_env_truthy("ENABLE_MEDIAMTX_PUBLISH", "0"),
         hw_decode=_env_truthy("ENABLE_HW_DECODE", "0"),
         inference_backend=(os.getenv("INFERENCE_BACKEND") or "local").strip().lower(),
@@ -183,6 +170,28 @@ async def get_system_features(
             1, min(60, cfg.SESSION_IDLE_WARNING_LEAD_MINUTES)
         ),
     )
+
+
+@router.get("/features", response_model=SystemFeaturesResponse)
+async def get_system_features(
+    db: DBSession,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> SystemFeaturesResponse:
+    """Return the live runtime feature flag snapshot.
+
+    The values reflect the API process's view of the environment. The worker
+    runs as a separate process and may read its own env vars, but in our
+    docker-compose setup the same flags are propagated to both services so
+    the snapshot is accurate for UX defaults.
+
+    When the caller is authenticated, their tenant's
+    ``Company.feature_overrides`` (whitelisted boolean keys only) are merged on
+    top of the environment-derived values, letting a superadmin enable/disable
+    tenant-facing features per company. Anonymous callers always receive the
+    platform defaults.
+    """
+
+    base = build_system_features()
 
     if current_user is None or current_user.company_id is None:
         return base
