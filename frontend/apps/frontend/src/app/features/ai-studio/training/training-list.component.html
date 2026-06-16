@@ -83,7 +83,7 @@
     </div>
   } @else {
     <!-- Filters -->
-    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <div class="flex flex-col gap-3 ivap-filter-toolbar">
       <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchMaxMd">
         <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
         <input
@@ -97,7 +97,7 @@
       <mat-button-toggle-group
         [value]="statusFilter()"
         (change)="statusFilter.set($event.value)"
-        class="ivap-toggle-group !h-9 flex-wrap shrink-0"
+        class="ivap-toggle-group !min-h-9 flex-wrap shrink-0 w-full sm:w-auto"
       >
         <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_ALL' | translate }}</mat-button-toggle>
         <mat-button-toggle value="running" class="!text-xs">{{ 'AI_STUDIO.TRAINING_FILTER_RUNNING' | translate }}</mat-button-toggle>

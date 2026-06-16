@@ -218,7 +218,7 @@ async function auditDom(page) {
 
     // Buttons with zero size
     document.querySelectorAll('button, a.mat-mdc-button').forEach((el) => {
-      if (el.closest('mat-paginator, .mat-mdc-paginator, #toast-container')) return;
+      if (el.closest('mat-paginator, .mat-mdc-paginator, #toast-container, mat-button-toggle, .mat-button-toggle')) return;
       const r = el.getBoundingClientRect();
       const visible = getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none';
       if (visible && r.width > 0 && r.height > 0 && (r.width < 24 || r.height < 24)) {

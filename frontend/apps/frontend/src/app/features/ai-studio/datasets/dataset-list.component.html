@@ -102,8 +102,8 @@
     </div>
   } @else {
     <!-- Filters -->
-    <div class="flex flex-col gap-3">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <div class="flex flex-col gap-3 ivap-filter-toolbar">
+      <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
       <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchMaxMd">
           <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
           <input
@@ -117,7 +117,7 @@
         <mat-button-toggle-group
           [value]="statusFilter()"
           (change)="statusFilter.set($event.value)"
-          class="ivap-toggle-group !h-9 flex-wrap shrink-0"
+          class="ivap-toggle-group !min-h-9 flex-wrap shrink-0 w-full sm:w-auto"
         >
           <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.DATASET_FILTER_ALL' | translate }}</mat-button-toggle>
           <mat-button-toggle value="ready" class="!text-xs">{{ 'AI_STUDIO.DATASET_FILTER_READY' | translate }}</mat-button-toggle>
@@ -129,7 +129,7 @@
           <mat-button-toggle-group
             [value]="categoryFilter()"
             (change)="categoryFilter.set($event.value)"
-            class="ivap-toggle-group !h-9 flex-wrap shrink-0"
+            class="ivap-toggle-group !min-h-9 flex-wrap shrink-0 w-full sm:w-auto"
           >
             <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.DATASET_CAT_ALL' | translate }}</mat-button-toggle>
             @for (cat of categories(); track cat) {

@@ -116,8 +116,8 @@
 }
 
 // Frosted glass app sidebar (tenant + superadmin)
+// Position comes from Tailwind: `fixed` on mobile + `md:relative` on desktop — do not set `position` here.
 .app-sidebar {
-  position: relative;
   background: var(--glass-sidebar-bg);
   border-color: var(--glass-sidebar-border) !important;
   box-shadow:

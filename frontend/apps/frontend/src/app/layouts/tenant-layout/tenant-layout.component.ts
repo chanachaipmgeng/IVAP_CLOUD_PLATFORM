@@ -94,7 +94,17 @@ export class TenantLayoutComponent implements OnInit {
   isMobileMenuOpen = signal(false);
   isDesktopCollapsed = signal<boolean>(this.readPersistedCollapsed());
   /** True when viewport is below the medium (md) breakpoint. */
-  private isMobile = signal(false);
+  private static readonly MOBILE_MEDIA_QUERY = '(max-width: 767.98px)';
+  private isMobile = signal(this.readMobileViewport());
+
+  private readMobileViewport(): boolean {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia(TenantLayoutComponent.MOBILE_MEDIA_QUERY).matches;
+  }
+
+  private isMobileViewport(): boolean {
+    return this.isMobile() || this.readMobileViewport();
+  }
 
   commandPaletteOpen = signal(false);
   notificationsOpen = signal(false);
@@ -227,7 +237,7 @@ export class TenantLayoutComponent implements OnInit {
 
     // Track mobile vs desktop via the CDK so we don't have to listen to window resize manually.
     this.breakpointObserver
-      .observe(['(max-width: 767.98px)'])
+      .observe([TenantLayoutComponent.MOBILE_MEDIA_QUERY])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((state) => {
         this.isMobile.set(state.matches);
@@ -268,15 +278,15 @@ export class TenantLayoutComponent implements OnInit {
   }
 
   toggleSidebar(): void {
-    if (this.isMobile()) {
+    if (this.isMobileViewport()) {
       this.isMobileMenuOpen.update((v) => !v);
-    } else {
-      this.isDesktopCollapsed.update((v) => {
-        const next = !v;
-        this.persistCollapsed(next);
-        return next;
-      });
+      return;
     }
+    this.isDesktopCollapsed.update((v) => {
+      const next = !v;
+      this.persistCollapsed(next);
+      return next;
+    });
   }
 
   closeMobileMenu(): void {

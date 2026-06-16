@@ -7,7 +7,7 @@
 
 | หมวด | จำนวนหน้า | error | warn | info |
 |------|-----------|-------|------|------|
-| tenant | 27 | 0 | 0 | 42 |
+| tenant | 27 | 0 | 0 | 43 |
 | superadmin | 6 | 0 | 0 | 5 |
 
 ## หน้าที่ควรปรับ (เรียงตามความรุนแรง)
@@ -55,6 +55,12 @@
 
 - **info** `disabled-cta`: add เพิ่มปลายทางใหม่
 - **info** `disabled-cta`: save บันทึก
+
+### live-stream **P0** — `/app/live/70434ca5-a234-47e8-a1a8-f095a79633e1`
+![live-stream](docs/ui-audit-screenshots/live-stream.png)
+
+- **info** `disabled-cta`: play_arrow เริ่ม
+- **info** `disabled-cta`: play_arrow เริ่มส่งภาพ
 
 ### login **P0** — `/login`
 ![login](docs/ui-audit-screenshots/login.png)
@@ -125,11 +131,6 @@
 ![settings-api-keys](docs/ui-audit-screenshots/settings-api-keys.png)
 
 - **info** `disabled-cta`: add สร้าง
-
-### live-stream **P0** — `/app/live/70434ca5-a234-47e8-a1a8-f095a79633e1`
-![live-stream](docs/ui-audit-screenshots/live-stream.png)
-
-- **info** `disabled-cta`: play_arrow เริ่มส่งภาพ
 
 ### superadmin-companies **P0** — `/superadmin/companies`
 ![superadmin-companies](docs/ui-audit-screenshots/superadmin-companies.png)
