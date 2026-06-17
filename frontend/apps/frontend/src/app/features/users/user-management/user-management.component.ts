@@ -244,24 +244,33 @@ export class UserManagementComponent implements OnInit {
   }
 
   exportExcel(): void {
+    const active = this.translate.instant('COMMON.ACTIVE');
+    const inactive = this.translate.instant('COMMON.INACTIVE');
     const data = this.users().map((u) => ({
-      Name: u.full_name,
-      Email: u.email,
-      Role: this.roleLabel(u),
-      Status: u.is_active ? 'Active' : 'Inactive',
+      [this.translate.instant('COMMON.NAME')]: u.full_name,
+      [this.translate.instant('USERS.EMAIL')]: u.email,
+      [this.translate.instant('USERS.ROLE')]: this.roleLabel(u),
+      [this.translate.instant('COMMON.STATUS')]: u.is_active ? active : inactive,
     }));
-    this.exportService.exportToExcel(data, 'users', 'Users');
+    this.exportService.exportToExcel(data, 'users', this.translate.instant('USERS.EXPORT_TITLE'));
   }
 
   exportPDF(): void {
-    const columns = ['Name', 'Email', 'Role', 'Status'];
+    const active = this.translate.instant('COMMON.ACTIVE');
+    const inactive = this.translate.instant('COMMON.INACTIVE');
+    const columns = [
+      this.translate.instant('COMMON.NAME'),
+      this.translate.instant('USERS.EMAIL'),
+      this.translate.instant('USERS.ROLE'),
+      this.translate.instant('COMMON.STATUS'),
+    ];
     const rows = this.users().map((u) => [
       u.full_name,
       u.email,
       this.roleLabel(u),
-      u.is_active ? 'Active' : 'Inactive',
+      u.is_active ? active : inactive,
     ]);
-    this.exportService.exportToPDF(columns, rows, 'users', 'User Report');
+    this.exportService.exportToPDF(columns, rows, 'users', this.translate.instant('USERS.EXPORT_TITLE'));
   }
 
   superadminManagingCompany(): boolean {

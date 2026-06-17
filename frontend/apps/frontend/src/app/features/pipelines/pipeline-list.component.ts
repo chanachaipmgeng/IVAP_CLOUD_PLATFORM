@@ -34,6 +34,7 @@ import { TokenService } from '../../core/services/token.service';
 // own lazy chunk instead of bloating the initial pipelines-page bundle.
 import type { PipelineDialogData } from './pipeline-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { PresetCameraSelectDialogComponent, PresetCameraSelectDialogData } from './preset-camera-select-dialog.component';
 import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -515,26 +516,44 @@ export class PipelineListComponent implements OnInit {
     this.cameraService.list().subscribe({
       next: (camerasList) => {
         if (camerasList.length === 0) {
-          this.toastr.warning(this.translate.instant('PIPELINES.DIALOG.ERR_REQUIRED_CAMERA'), 'Warning');
+          this.toastr.warning(
+            this.translate.instant('PIPELINES.DIALOG.ERR_REQUIRED_CAMERA'),
+            this.translate.instant('TOAST.WARNING'),
+          );
           return;
         }
-        
-        const camOptions = camerasList.map(c => `[${c.name} : ${c.id}]`).join('\n');
-        const input = prompt(`Selected Preset: ${preset.name}\n\nEnter Camera ID from list below:\n${camOptions}`);
-        if (!input) return;
 
-        this.pipelineService.createFromPreset({
-          preset_code: preset.preset_code,
-          camera_id: input.trim(),
-        }).subscribe({
-          next: () => {
-            this.toastr.success(`Created pipeline using preset ${preset.preset_code}`, 'Success');
-            this.loadPipelines();
+        const ref = this.dialog.open<PresetCameraSelectDialogComponent, PresetCameraSelectDialogData, string | null>(
+          PresetCameraSelectDialogComponent,
+          {
+            ...APP_M3_DIALOG_DEFAULTS,
+            data: { presetName: preset.name, cameras: camerasList },
           },
-          error: (err) => this.toastr.error('Failed to create pipeline from preset', 'Error')
+        );
+        ref.afterClosed().subscribe((cameraId) => {
+          if (!cameraId) return;
+          this.pipelineService.createFromPreset({
+            preset_code: preset.preset_code,
+            camera_id: cameraId,
+          }).subscribe({
+            next: () => {
+              this.toastr.success(
+                this.translate.instant('PIPELINES.PRESET_CREATED', { name: preset.name }),
+                this.translate.instant('TOAST.SUCCESS'),
+              );
+              this.loadPipelines();
+            },
+            error: () => this.toastr.error(
+              this.translate.instant('PIPELINES.PRESET_CREATE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            ),
+          });
         });
       },
-      error: () => this.toastr.error('Failed to load cameras', 'Error')
+      error: () => this.toastr.error(
+        this.translate.instant('TOAST.CAMERA_LOAD_FAIL'),
+        this.translate.instant('TOAST.ERROR'),
+      ),
     });
   }
 

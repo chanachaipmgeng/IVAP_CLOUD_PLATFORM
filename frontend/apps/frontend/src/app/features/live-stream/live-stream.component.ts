@@ -295,7 +295,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         this.refreshSiblingPipelines();
       },
       error: (err) =>
-        this.pipelineLoadError.set(err.error?.detail || err.message || 'Failed to load pipeline'),
+        this.pipelineLoadError.set(err.error?.detail || err.message || this.translate.instant('TOAST.PIPELINE_LOAD_FAIL')),
     });
   }
 

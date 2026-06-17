@@ -190,7 +190,10 @@ export class SettingsPageService {
         this.apiKeysLoading.set(false);
       },
       error: (err) => {
-        this.toastr.error(err.error?.detail || 'Failed to load API keys', 'Error');
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.API_KEY_CREATE_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        );
         this.apiKeysLoading.set(false);
       },
     });
@@ -379,21 +382,25 @@ export class SettingsPageService {
       .pipe(finalize(() => this.testNotifying.set(null)))
       .subscribe({
         next: (res) => {
+          const title = this.translate.instant('SETTINGS.TEST_NOTIF_TITLE');
           if (res.success) {
             this.toastr.success(
               `${res.channel}: OK (${res.latency_ms.toFixed(0)} ms)`,
-              'Test notification',
+              title,
             );
           } else {
             this.toastr.warning(
               `${res.channel}: failed — ${res.detail ?? 'unknown'}`,
-              'Test notification',
+              title,
             );
           }
         },
         error: (err) => {
           const d = err.error?.detail;
-          this.toastr.error(typeof d === 'string' ? d : 'Test failed', 'Test notification');
+          this.toastr.error(
+            typeof d === 'string' ? d : this.translate.instant('SETTINGS.TEST_NOTIF_FAIL'),
+            this.translate.instant('SETTINGS.TEST_NOTIF_TITLE'),
+          );
         },
       });
   }
