@@ -24,4 +24,7 @@ export class AuthToolbarComponent {
 
   /** When set, shows a back link to login (register / forgot-password). */
   showBackToLogin = input(false);
+
+  /** When set, shows a back link to the landing page. */
+  showBackToHome = input(false);
 }
