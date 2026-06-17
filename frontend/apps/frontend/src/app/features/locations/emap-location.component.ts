@@ -40,21 +40,23 @@ import { environment } from '../../../environments/environment';
   imports: [MatButtonModule, MatIconModule, RouterLink, DragDropModule, TranslateModule],
   template: `
     <div class="space-y-4 h-full flex flex-col min-h-0">
-      <div class="flex items-center justify-between flex-wrap gap-3 shrink-0">
-        <div>
-          <h1 class="text-2xl font-bold text-primary">{{ 'EMAP.TITLE' | translate }}</h1>
-          <p class="text-sm mt-1 text-muted">{{ location()?.name }}</p>
+      <header class="page-header">
+        <div class="page-header-title min-w-0">
+          <h1 class="page-title m-0">{{ 'EMAP.TITLE' | translate }}</h1>
+          <p class="page-subtitle">{{ location()?.name }}</p>
           @if (canDragMarkers()) {
             <p class="text-xs mt-1" style="color: var(--accent-cyan);">
               {{ 'EMAP.DRAG_HINT' | translate }}
             </p>
           }
         </div>
-        <a mat-stroked-button routerLink="/app/locations" class="!rounded-lg">
-          <mat-icon class="!text-lg">arrow_back</mat-icon>
-          {{ 'EMAP.BACK_LOCATIONS' | translate }}
-        </a>
-      </div>
+        <div class="page-header-actions">
+          <a mat-stroked-button routerLink="/app/locations" class="!rounded-lg">
+            <mat-icon class="!text-lg">arrow_back</mat-icon>
+            {{ 'EMAP.BACK_LOCATIONS' | translate }}
+          </a>
+        </div>
+      </header>
 
       <div class="flex-1 flex gap-4 min-h-0 relative">
         <!-- Main E-Map Canvas -->

@@ -32,6 +32,7 @@ import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop
 import { isLiveHubSectionUrl, isLivePipelineStreamUrl } from '../../core/utils/live-route-url';
 import { TenantCompanyProfileService } from '../../core/services/tenant-company-profile.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { IvapPageContentScrollDirective } from '../../shared/directives/ivap-page-content-scroll.directive';
 
 export interface TenantNavItem {
   path: string;
@@ -69,6 +70,7 @@ export interface TenantNavGroup {
     LanguageSwitcherComponent,
     OfflineBannerComponent,
     AuroraBackdropComponent,
+    IvapPageContentScrollDirective,
   ],
   templateUrl: './tenant-layout.component.html',
   animations: [routeFadeAnimation],

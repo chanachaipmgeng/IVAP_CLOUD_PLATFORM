@@ -10,13 +10,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatSelectModule } from '@angular/material/select';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { IVAP_FIELD_WIDTH_FILTER_LG_ROW } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsOption } from 'echarts';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -33,7 +30,6 @@ import {
   EventsByType,
   EventsByStatus,
   DashboardSummary,
-  TopCamera,
   TopPipeline,
   HourlyDistribution,
   SpatialHeatmapResponse,
@@ -52,10 +48,7 @@ import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.comp
 import { ChartThemeService } from '../../core/services/chart-theme.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
-import {
-  DateRangeFilterComponent,
-  DateRangeFilterChange,
-} from '../../shared/components/date-range-filter/date-range-filter.component';
+import { DateRangeFilterChange } from '../../shared/components/date-range-filter/date-range-filter.component';
 import { ANALYTICS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
 import {
   DateRangePreset,
@@ -64,37 +57,47 @@ import {
   resolveActiveBounds,
   resolvePresetBounds,
 } from '../../core/utils/date-range';
+import { IvapChartPanelComponent } from '../../shared/components/ivap-chart-panel/ivap-chart-panel.component';
+import { IvapChartScopeFilterPanelComponent } from '../../shared/components/ivap-chart-scope-filter-panel/ivap-chart-scope-filter-panel.component';
+import {
+  buildDowHourHeatmapOptions,
+  buildEventTypeDonutOptions,
+  buildHourlyChartOptions,
+  buildStackedAreaChartOptions,
+  buildTopPipelinesChartOptions,
+} from '../../core/utils/dashboard-chart-builders';
 
 @Component({
   selector: 'app-analytics',
   standalone: true,
   host: { class: 'ivap-m3-native block' },
   imports: [
-    CommonModule, ReactiveFormsModule, MatIconModule, MatButtonModule,
-    MatSelectModule,
+    CommonModule,
+    ReactiveFormsModule,
+    MatIconModule,
+    MatButtonModule,
     NgxEchartsDirective,
     SkeletonLoaderComponent,
     EmptyStateComponent,
     StatisticsCardComponent,
     KpiGridComponent,
     TranslateModule,
-    DateRangeFilterComponent,
-    MatFormFieldModule,
-    IvapFormFieldDirective,
+    IvapChartPanelComponent,
+    IvapChartScopeFilterPanelComponent,
+    RouterLink,
   ],
   providers: [DatePipe],
   templateUrl: './analytics.component.html',
+  styleUrl: './analytics.component.scss',
 })
 export class AnalyticsComponent implements OnInit {
-  readonly fieldWidthLgRow = IVAP_FIELD_WIDTH_FILTER_LG_ROW;
-  @ViewChild('chartTrendEl', { read: ElementRef }) chartTrendEl?: ElementRef<HTMLElement>;
   @ViewChild('chartTypeEl', { read: ElementRef }) chartTypeEl?: ElementRef<HTMLElement>;
   @ViewChild('chartStatusEl', { read: ElementRef }) chartStatusEl?: ElementRef<HTMLElement>;
   @ViewChild('chartRadarEl', { read: ElementRef }) chartRadarEl?: ElementRef<HTMLElement>;
   @ViewChild('chartHeatmapEl', { read: ElementRef }) chartHeatmapEl?: ElementRef<HTMLElement>;
   @ViewChild('chartTypeBarEl', { read: ElementRef }) chartTypeBarEl?: ElementRef<HTMLElement>;
   @ViewChild('chartStackedAreaEl', { read: ElementRef }) chartStackedAreaEl?: ElementRef<HTMLElement>;
-  @ViewChild('chartTopCamerasEl', { read: ElementRef }) chartTopCamerasEl?: ElementRef<HTMLElement>;
+  @ViewChild('chartTopPipelinesEl', { read: ElementRef }) chartTopPipelinesEl?: ElementRef<HTMLElement>;
   @ViewChild('chartHourlyEl', { read: ElementRef }) chartHourlyEl?: ElementRef<HTMLElement>;
   @ViewChild('chartSpatialEl', { read: ElementRef }) chartSpatialEl?: ElementRef<HTMLElement>;
   @ViewChild('chartDwellEl', { read: ElementRef }) chartDwellEl?: ElementRef<HTMLElement>;
@@ -134,7 +137,6 @@ export class AnalyticsComponent implements OnInit {
   heatmapTz = signal('UTC');
 
   // P4 Advanced Analytics data
-  topCamerasData = signal<TopCamera[]>([]);
   topPipelinesData = signal<TopPipeline[]>([]);
   hourlyData = signal<HourlyDistribution[]>([]);
 
@@ -147,14 +149,13 @@ export class AnalyticsComponent implements OnInit {
   pipelines = signal<PipelineResponse[]>([]);
 
   // Chart Options
-  eventChartOptions = signal<EChartsOption>({});
   eventTypeChartOptions = signal<EChartsOption>({});
   eventStatusChartOptions = signal<EChartsOption>({});
   eventTypeRadarOptions = signal<EChartsOption>({});
   dowHourHeatmapOptions = signal<EChartsOption>({});
   eventTypeBarOptions = signal<EChartsOption>({});
   stackedAreaOptions = signal<EChartsOption>({});
-  topCamerasChartOptions = signal<EChartsOption>({});
+  topPipelinesChartOptions = signal<EChartsOption>({});
   hourlyChartOptions = signal<EChartsOption>({});
   spatialHeatmapOptions = signal<EChartsOption>({});
   dwellTimeChartOptions = signal<EChartsOption>({});
@@ -215,14 +216,13 @@ export class AnalyticsComponent implements OnInit {
 
   /** Rebuilds ECharts options from cached filter results (used after language change). */
   private rebuildAnalyticsCharts(): void {
-    this.buildEventChart(this.dailyData());
     this.buildEventTypeChart(this.typeData());
     this.buildStatusChart(this.statusData());
     this.buildEventTypeRadarChart(this.typeData());
     this.buildDowHourHeatmap(this.dowHourData());
     this.buildEventTypeBarChart(this.typeData());
     this.buildStackedAreaChart(this.dailyData(), this.typeData(), this.dayAndTypeData());
-    this.buildTopCamerasChart(this.topCamerasData());
+    this.buildTopPipelinesChart(this.topPipelinesData());
     this.buildHourlyChart(this.hourlyData());
     this.buildSpatialHeatmap(this.spatialHeatmapData());
     this.buildDwellTimeChart(this.dwellTimeData());
@@ -237,6 +237,14 @@ export class AnalyticsComponent implements OnInit {
       startDate: change.startDate,
       endDate: change.endDate,
     });
+  }
+
+  onScopeCameraChange(cameraId: string): void {
+    this.filterForm.patchValue({ cameraId });
+  }
+
+  onScopePipelineChange(pipelineId: string): void {
+    this.filterForm.patchValue({ pipelineId });
   }
 
   private buildFilters(): DashboardFilterOptions {
@@ -282,7 +290,6 @@ export class AnalyticsComponent implements OnInit {
         this.dowHourData.set(a.events_by_dow_hour ?? []);
         this.dayAndTypeData.set(a.events_by_day_and_type ?? []);
         this.heatmapTz.set(a.events_heatmap_timezone ?? 'UTC');
-        this.topCamerasData.set(a.top_cameras ?? []);
         this.topPipelinesData.set(a.top_pipelines ?? []);
         this.hourlyData.set(a.hourly_distribution ?? []);
 
@@ -340,14 +347,13 @@ export class AnalyticsComponent implements OnInit {
 
     const reportTitle = `Analytics Report — ${this.datePipe.transform(new Date(), 'yyyy-MM-dd HH:mm')}`;
     const chartSnapshots = [
-      this._chartSnapshot(echarts, 'Events trend', this.chartTrendEl),
+      this._chartSnapshot(echarts, 'Stacked area by type', this.chartStackedAreaEl),
       this._chartSnapshot(echarts, 'Event type distribution', this.chartTypeEl),
       this._chartSnapshot(echarts, 'Event status distribution', this.chartStatusEl),
       this._chartSnapshot(echarts, 'Event type radar', this.chartRadarEl),
       this._chartSnapshot(echarts, 'DOW × hour heatmap', this.chartHeatmapEl),
       this._chartSnapshot(echarts, 'Event type bar', this.chartTypeBarEl),
-      this._chartSnapshot(echarts, 'Stacked area by type', this.chartStackedAreaEl),
-      this._chartSnapshot(echarts, 'Top cameras', this.chartTopCamerasEl),
+      this._chartSnapshot(echarts, 'Top pipelines', this.chartTopPipelinesEl),
       this._chartSnapshot(echarts, 'Hourly distribution', this.chartHourlyEl),
       this._chartSnapshot(echarts, 'Spatial heatmap', this.chartSpatialEl),
       this._chartSnapshot(echarts, 'Dwell time', this.chartDwellEl),
@@ -371,14 +377,13 @@ export class AnalyticsComponent implements OnInit {
     const { echarts } = await import('../../core/echarts/register-echarts');
     const stamp = this.datePipe.transform(new Date(), 'yyyyMMdd_HHmm') ?? 'export';
     const targets: { label: string; host?: ElementRef<HTMLElement>; file: string }[] = [
-      { label: 'trend', host: this.chartTrendEl, file: `analytics_trend_${stamp}.png` },
+      { label: 'stacked_area', host: this.chartStackedAreaEl, file: `analytics_stacked_area_${stamp}.png` },
       { label: 'type', host: this.chartTypeEl, file: `analytics_event_type_${stamp}.png` },
       { label: 'status', host: this.chartStatusEl, file: `analytics_event_status_${stamp}.png` },
       { label: 'radar', host: this.chartRadarEl, file: `analytics_event_radar_${stamp}.png` },
       { label: 'heatmap', host: this.chartHeatmapEl, file: `analytics_dow_hour_${stamp}.png` },
       { label: 'type_bar', host: this.chartTypeBarEl, file: `analytics_type_bar_${stamp}.png` },
-      { label: 'stacked_area', host: this.chartStackedAreaEl, file: `analytics_stacked_area_${stamp}.png` },
-      { label: 'top_cameras', host: this.chartTopCamerasEl, file: `analytics_top_cameras_${stamp}.png` },
+      { label: 'top_pipelines', host: this.chartTopPipelinesEl, file: `analytics_top_pipelines_${stamp}.png` },
       { label: 'hourly', host: this.chartHourlyEl, file: `analytics_hourly_${stamp}.png` },
       { label: 'spatial', host: this.chartSpatialEl, file: `analytics_spatial_${stamp}.png` },
       { label: 'dwell', host: this.chartDwellEl, file: `analytics_dwell_${stamp}.png` },
@@ -523,49 +528,10 @@ export class AnalyticsComponent implements OnInit {
     }
   }
 
-  private buildEventChart(data: EventsByDay[]): void {
-    const t = this.chartTheme;
-    const cyan = t.seriesCyan;
-    const yName = this.translate.instant('DASHBOARD.CHART_Y_EVENTS');
-    const seriesName = this.translate.instant('DASHBOARD.CHART_TREND_SERIES');
-    this.eventChartOptions.set({
-      tooltip: t.tooltipAxis(),
-      xAxis: t.xAxisCategory(data.map((d) => d.date)),
-      yAxis: t.yAxisValue(yName),
-      series: [{
-        name: seriesName,
-        type: 'line',
-        smooth: true,
-        data: data.map(d => d.count),
-        itemStyle: { color: cyan },
-        areaStyle: {
-          color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
-            { offset: 0, color: 'rgba(6, 182, 212, 0.4)' }, { offset: 1, color: 'rgba(6, 182, 212, 0)' },
-          ]}
-        },
-      }],
-      grid: { left: '8%', right: '5%', bottom: '15%', top: '15%' },
-    });
-  }
-
   private buildEventTypeChart(data: EventsByType[]): void {
-    const t = this.chartTheme;
-    const colors = [...t.palette];
-    const pieChrome = t.pieSeriesChrome();
-    this.eventTypeChartOptions.set({
-      tooltip: t.tooltipItem(),
-      series: [{
-        type: 'pie',
-        radius: ['45%', '70%'],
-        data: data.map((d, i) => ({
-          value: d.count,
-          name: translateEventType(this.translate, d.event_type),
-          itemStyle: { color: colors[i % colors.length] },
-        })),
-        label: { show: true, formatter: '{b}: {c} ({d}%)', ...pieChrome.label },
-        emphasis: pieChrome.emphasis,
-      }],
-    });
+    this.eventTypeChartOptions.set(
+      buildEventTypeDonutOptions(data, this.chartTheme, this.translate, { showPercent: true }),
+    );
   }
 
   private buildEventTypeRadarChart(data: EventsByType[]): void {
@@ -602,81 +568,9 @@ export class AnalyticsComponent implements OnInit {
   }
 
   private buildDowHourHeatmap(rows: EventsByDowHour[]): void {
-    const t = this.chartTheme;
-    const matrix: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
-    for (const r of rows) {
-      if (r.dow >= 0 && r.dow < 7 && r.hour >= 0 && r.hour < 24) {
-        matrix[r.dow][r.hour] = r.count;
-      }
-    }
-    let maxVal = 1;
-    const heatData: [number, number, number][] = [];
-    for (let d = 0; d < 7; d++) {
-      for (let h = 0; h < 24; h++) {
-        const v = matrix[d][h];
-        if (v > maxVal) maxVal = v;
-        heatData.push([h, d, v]);
-      }
-    }
-    const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-    const dowLabels = [0, 1, 2, 3, 4, 5, 6].map((d) =>
-      this.translate.instant(`ANALYTICS_PAGE.DOW_${d}`),
+    this.dowHourHeatmapOptions.set(
+      buildDowHourHeatmapOptions(rows, this.chartTheme, this.translate),
     );
-    const tip = this.translate;
-    this.dowHourHeatmapOptions.set({
-      tooltip: {
-        ...t.tooltipItem(),
-        position: 'top',
-        formatter: (params: unknown) => {
-          const raw = (params as { value?: [number, number, number] }).value ?? [0, 0, 0];
-          const hour = raw[0];
-          const dow = raw[1];
-          const cnt = raw[2];
-          const dowL = tip.instant(`ANALYTICS_PAGE.DOW_${dow}`);
-          return tip.instant('ANALYTICS_PAGE.HEATMAP_TOOLTIP', {
-            dow: dowL,
-            hour: String(hour).padStart(2, '0'),
-            count: cnt,
-          });
-        },
-      },
-      grid: { height: '58%', top: '8%', left: '10%', right: '6%' },
-      xAxis: {
-        type: 'category',
-        data: hours,
-        splitArea: { show: true },
-        axisLine: { lineStyle: { color: t.axisLine } },
-        axisLabel: { color: t.axisLabel, fontSize: 9 },
-      },
-      yAxis: {
-        type: 'category',
-        data: dowLabels,
-        splitArea: { show: true },
-        axisLine: { lineStyle: { color: t.axisLine } },
-        axisLabel: { color: t.axisLabel, fontSize: 10 },
-      },
-      visualMap: {
-        min: 0,
-        max: maxVal,
-        calculable: true,
-        orient: 'horizontal',
-        left: 'center',
-        bottom: '2%',
-        inRange: { color: [t.tooltipBg, t.seriesCyan] },
-        textStyle: { color: t.axisLabel },
-      },
-      series: [
-        {
-          name: this.translate.instant('DASHBOARD.CHART_Y_EVENTS'),
-          type: 'heatmap',
-          data: heatData,
-          label: { show: false },
-          emphasis: {
-            itemStyle: { shadowBlur: 10, shadowColor: 'rgba(6, 182, 212, 0.45)' },
-          },
-        },
-      ],
-    });
   }
 
   private buildStatusChart(data: EventsByStatus[]): void {
@@ -747,165 +641,27 @@ export class AnalyticsComponent implements OnInit {
     typeData: EventsByType[],
     dayAndTypeData?: EventsByDayAndType[],
   ): void {
-    const t = this.chartTheme;
-    const colors = [...t.palette];
-    if (!dailyData.length || !typeData.length) {
-      this.stackedAreaOptions.set({});
-      return;
-    }
-    const dates = dailyData.map((d) => d.date);
-    const eventTypes = typeData.map((et) => et.event_type);
-
-    // Build per-type-per-day lookup from real data (or fallback to ratio)
-    const useDayAndType = dayAndTypeData && dayAndTypeData.length > 0;
-    const dayTypeLookup = new Map<string, number>();
-    if (useDayAndType) {
-      for (const row of dayAndTypeData) {
-        dayTypeLookup.set(`${row.date}|${row.event_type}`, row.count);
-      }
-    }
-
-    const totalsByType = typeData.reduce((acc, d) => acc + d.count, 0) || 1;
-
-    const series = eventTypes.map((et, i) => {
-      const translatedName = translateEventType(this.translate, et);
-      let data: number[];
-      if (useDayAndType) {
-        // Real data: actual daily count per event type
-        data = dates.map((date) => dayTypeLookup.get(`${date}|${et}`) ?? 0);
-      } else {
-        // Fallback: ratio approximation (legacy behavior)
-        const ratio = (typeData.find((x) => x.event_type === et)?.count ?? 0) / totalsByType;
-        data = dailyData.map((d) => Math.round(d.count * ratio));
-      }
-      return {
-        name: translatedName,
-        type: 'line' as const,
-        stack: 'total',
-        smooth: true,
-        areaStyle: { opacity: 0.35 },
-        emphasis: { focus: 'series' as const },
-        data,
-        lineStyle: { width: 1.5, color: colors[i % colors.length] },
-        itemStyle: { color: colors[i % colors.length] },
-      };
-    });
-    this.stackedAreaOptions.set({
-      tooltip: { ...t.tooltipAxis(), trigger: 'axis' },
-      legend: {
-        data: eventTypes.map((d) => translateEventType(this.translate, d)),
-        textStyle: { color: t.axisLabel, fontSize: 10 },
-        bottom: 0,
-        type: 'scroll',
-      },
-      grid: { left: '8%', right: '5%', bottom: '18%', top: '10%' },
-      xAxis: t.xAxisCategory(dates),
-      yAxis: t.yAxisValue(this.translate.instant('DASHBOARD.CHART_Y_EVENTS')),
-      series,
-    });
+    this.stackedAreaOptions.set(
+      buildStackedAreaChartOptions(
+        dailyData,
+        typeData,
+        dayAndTypeData,
+        this.chartTheme,
+        this.translate,
+      ),
+    );
   }
 
-  /** P4: Top-N Cameras horizontal bar chart. */
-  private buildTopCamerasChart(data: TopCamera[]): void {
-    const t = this.chartTheme;
-    const colors = [...t.palette];
-    if (!data.length) {
-      this.topCamerasChartOptions.set({});
-      return;
-    }
-    const sorted = [...data].sort((a, b) => a.count - b.count);
-    const categories = sorted.map((d) => d.camera_name);
-    const values = sorted.map((d) => d.count);
-    this.topCamerasChartOptions.set({
-      tooltip: t.tooltipAxis(),
-      grid: { left: '28%', right: '10%', bottom: '10%', top: '8%' },
-      xAxis: {
-        type: 'value',
-        axisLabel: { color: t.axisLabel },
-        axisLine: { lineStyle: { color: t.axisLine } },
-        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
-      },
-      yAxis: {
-        type: 'category',
-        data: categories,
-        axisLabel: { color: t.axisLabel, fontSize: 11 },
-        axisLine: { lineStyle: { color: t.axisLine } },
-      },
-      series: [{
-        type: 'bar',
-        data: values.map((v, i) => ({
-          value: v,
-          itemStyle: {
-            color: {
-              type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
-              colorStops: [
-                { offset: 0, color: colors[(i + 2) % colors.length] + '33' },
-                { offset: 1, color: colors[(i + 2) % colors.length] },
-              ],
-            },
-            borderRadius: [0, 4, 4, 0],
-          },
-        })),
-        barWidth: '55%',
-        label: { show: true, position: 'right', color: t.axisLabel, fontSize: 11 },
-      }],
-    });
+  private buildTopPipelinesChart(data: TopPipeline[]): void {
+    this.topPipelinesChartOptions.set(
+      buildTopPipelinesChartOptions(data, this.chartTheme, this.translate),
+    );
   }
 
-  /** P4: Hourly event distribution bar chart (24h). */
   private buildHourlyChart(data: HourlyDistribution[]): void {
-    const t = this.chartTheme;
-    if (!data.length) {
-      this.hourlyChartOptions.set({});
-      return;
-    }
-    // Fill all 24 hours
-    const hourMap = new Map<number, number>();
-    for (const d of data) hourMap.set(d.hour, d.count);
-    const hours = Array.from({ length: 24 }, (_, i) => i);
-    const counts = hours.map((h) => hourMap.get(h) ?? 0);
-    const labels = hours.map((h) => String(h).padStart(2, '0') + ':00');
-    const maxCount = Math.max(1, ...counts);
-
-    this.hourlyChartOptions.set({
-      tooltip: {
-        ...t.tooltipAxis(),
-        formatter: (params: unknown) => {
-          const p = params as { name?: string; value?: number };
-          return `<b>${p.name}</b><br/>Events: ${p.value}`;
-        },
-      },
-      grid: { left: '8%', right: '5%', bottom: '12%', top: '10%' },
-      xAxis: {
-        type: 'category',
-        data: labels,
-        axisLabel: { color: t.axisLabel, fontSize: 10, interval: 1 },
-        axisLine: { lineStyle: { color: t.axisLine } },
-      },
-      yAxis: {
-        type: 'value',
-        axisLabel: { color: t.axisLabel },
-        axisLine: { lineStyle: { color: t.axisLine } },
-        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
-      },
-      series: [{
-        type: 'bar',
-        data: counts.map((v) => ({
-          value: v,
-          itemStyle: {
-            color: {
-              type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-              colorStops: [
-                { offset: 0, color: v >= maxCount * 0.8 ? 'rgba(239,68,68,0.9)' : 'rgba(6,182,212,0.8)' },
-                { offset: 1, color: v >= maxCount * 0.8 ? 'rgba(239,68,68,0.2)' : 'rgba(6,182,212,0.15)' },
-              ],
-            },
-            borderRadius: [4, 4, 0, 0],
-          },
-        })),
-        barWidth: '60%',
-      }],
-    });
+    this.hourlyChartOptions.set(
+      buildHourlyChartOptions(data, this.chartTheme, this.translate),
+    );
   }
 
   /** P5: Spatial heatmap — NxN grid of detection centroids. */

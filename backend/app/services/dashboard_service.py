@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.models.event import Event
 from app.models.user import User, UserRole
-from app.models.vision import Camera, Pipeline
+from app.models.vision import AIModel, Camera, Pipeline
 
 logger = logging.getLogger(__name__)
 
@@ -243,8 +243,28 @@ async def get_detections_by_label_payload(
 
     from sqlalchemy import text
 
+    where_parts = [
+        "e.payload IS NOT NULL",
+        "jsonb_typeof(e.payload->'detections') = 'array'",
+        "e.created_at >= :start_at",
+    ]
+    params: dict[str, Any] = {"start_at": start_at, "lim": limit}
+    if cid is not None:
+        where_parts.append("e.company_id = :cid")
+        params["cid"] = cid
+    if end_date is not None:
+        where_parts.append("e.created_at <= :end_at")
+        params["end_at"] = end_date
+    if pipeline_id is not None:
+        where_parts.append("e.pipeline_id = :pid")
+        params["pid"] = pipeline_id
+    if camera_id is not None:
+        where_parts.append("e.camera_id = :cam")
+        params["cam"] = camera_id
+
+    where_sql = " AND ".join(where_parts)
     sql = text(
-        """
+        f"""
         SELECT label, COUNT(*)::int AS count
         FROM (
             SELECT CASE
@@ -253,13 +273,7 @@ async def get_detections_by_label_payload(
             END AS label
             FROM events e
             CROSS JOIN LATERAL jsonb_array_elements(e.payload->'detections') AS elem
-            WHERE e.payload IS NOT NULL
-              AND jsonb_typeof(e.payload->'detections') = 'array'
-              AND (:cid IS NULL OR e.company_id = CAST(:cid AS uuid))
-              AND e.created_at >= :start_at
-              AND (:end_at IS NULL OR e.created_at <= :end_at)
-              AND (:pid IS NULL OR e.pipeline_id = CAST(:pid AS uuid))
-              AND (:cam IS NULL OR e.camera_id = CAST(:cam AS uuid))
+            WHERE {where_sql}
         ) sub
         WHERE label IS NOT NULL AND label <> ''
         GROUP BY label
@@ -267,14 +281,6 @@ async def get_detections_by_label_payload(
         LIMIT :lim
         """
     )
-    params = {
-        "cid": str(cid) if cid else None,
-        "start_at": start_at,
-        "end_at": end_date,
-        "pid": str(pipeline_id) if pipeline_id else None,
-        "cam": str(camera_id) if camera_id else None,
-        "lim": limit,
-    }
     rows = (await db.execute(sql, params)).all()
     return [{"label": r.label, "count": r.count} for r in rows]
 
@@ -387,19 +393,22 @@ async def get_top_pipelines_payload(
     camera_id: UUID | None,
     limit: int = 10,
 ) -> list[dict[str, Any]]:
-    """Top-N pipelines ranked by event count — for ranking table."""
+    """Top-N pipelines ranked by event count — for ranking chart/table."""
     query = (
         select(
             Event.pipeline_id,
             Camera.name.label("camera_name"),
+            Pipeline.name.label("pipeline_name"),
+            AIModel.name.label("model_name"),
             func.count().label("count"),
         )
         .join(Pipeline, Pipeline.id == Event.pipeline_id, isouter=True)
         .join(Camera, Camera.id == Pipeline.camera_id, isouter=True)
+        .join(AIModel, AIModel.id == Pipeline.model_id, isouter=True)
     )
     query = apply_event_filters(query, cid, start_date, end_date, pipeline_id, camera_id)
     query = (
-        query.group_by(Event.pipeline_id, Camera.name)
+        query.group_by(Event.pipeline_id, Camera.name, Pipeline.name, AIModel.name)
         .order_by(func.count().desc())
         .limit(limit)
     )
@@ -408,6 +417,8 @@ async def get_top_pipelines_payload(
         {
             "pipeline_id": str(r.pipeline_id),
             "camera_name": r.camera_name or "Unknown",
+            "pipeline_name": (r.pipeline_name or "").strip() or None,
+            "model_name": (r.model_name or "").strip() or None,
             "count": r.count,
         }
         for r in rows

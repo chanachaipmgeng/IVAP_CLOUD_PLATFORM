@@ -5,61 +5,50 @@
       <p class="page-subtitle">{{ 'ANALYTICS.SUBTITLE' | translate }}</p>
     </div>
     <div class="page-header-actions">
-      <button mat-stroked-button type="button" (click)="exportExcelReport()" [disabled]="loading()"
-      >
-        <mat-icon class="mr-1 !text-lg">table_chart</mat-icon> {{ 'COMMON.EXPORT_EXCEL' | translate }}
+      <button mat-stroked-button type="button" (click)="exportExcelReport()" [disabled]="loading()">
+        <mat-icon class="mr-1 !text-lg">table_chart</mat-icon>
+        {{ 'COMMON.EXPORT_EXCEL' | translate }}
       </button>
-      <button mat-flat-button type="button" (click)="exportPdfReport()" [disabled]="loading()"
-              color="primary">
-        <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon> {{ 'COMMON.EXPORT_PDF' | translate }}
+      <button mat-flat-button type="button" (click)="exportPdfReport()" [disabled]="loading()" color="primary">
+        <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon>
+        {{ 'COMMON.EXPORT_PDF' | translate }}
       </button>
-      <button mat-stroked-button type="button" (click)="exportChartsPng()" [disabled]="loading()"
-      >
+      <button mat-stroked-button type="button" (click)="exportChartsPng()" [disabled]="loading()">
         <mat-icon class="mr-1 !text-lg">image</mat-icon>
         {{ 'ANALYTICS_PAGE.EXPORT_PNG' | translate }}
       </button>
     </div>
   </header>
 
-  <form
-    [formGroup]="filterForm"
-    class="flex flex-col gap-4 p-3 sm:p-4 rounded-xl ivap-panel"
-  >
-    <app-date-range-filter
-      [profile]="analyticsDateProfile"
-      [preset]="datePreset()"
-      [startDate]="dateStart()"
-      [endDate]="dateEnd()"
-      hintKey="ANALYTICS.DATE_RANGE_HINT"
-      (rangeChange)="onDateRangeChange($event)"
-    />
-
-    <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-4">
-      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthLgRow">
-        <mat-label>{{ 'ANALYTICS.FILTER_CAMERA' | translate }}</mat-label>
-        <mat-select formControlName="cameraId">
-          <mat-option value="">{{ 'ANALYTICS.FILTER_ALL_CAMERAS' | translate }}</mat-option>
-          @for (c of cameras(); track c.id) {
-            <mat-option [value]="c.id">{{ c.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthLgRow">
-        <mat-label>{{ 'ANALYTICS.FILTER_PIPELINE' | translate }}</mat-label>
-        <mat-select formControlName="pipelineId">
-          <mat-option value="">{{ 'ANALYTICS.FILTER_ALL_PIPELINES' | translate }}</mat-option>
-          @for (p of pipelines(); track p.id) {
-            <mat-option [value]="p.id">{{ p.camera_name }} → {{ p.model_name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    </div>
-  </form>
+  <app-ivap-chart-scope-filter-panel
+    [dateProfile]="analyticsDateProfile"
+    [datePreset]="datePreset()"
+    [dateStart]="dateStart()"
+    [dateEnd]="dateEnd()"
+    dateHintKey="ANALYTICS.DATE_RANGE_HINT"
+    [showMetaRow]="false"
+    [scopeLoading]="loading()"
+    [cameras]="cameras()"
+    [pipelines]="pipelines()"
+    [cameraId]="filterForm.get('cameraId')?.value ?? ''"
+    [pipelineId]="filterForm.get('pipelineId')?.value ?? ''"
+    cameraLabelKey="ANALYTICS.FILTER_CAMERA"
+    pipelineLabelKey="ANALYTICS.FILTER_PIPELINE"
+    allCamerasKey="ANALYTICS.FILTER_ALL_CAMERAS"
+    allPipelinesKey="ANALYTICS.FILTER_ALL_PIPELINES"
+    [showClearScope]="false"
+    (dateRangeChange)="onDateRangeChange($event)"
+    (cameraChange)="onScopeCameraChange($event)"
+    (pipelineChange)="onScopePipelineChange($event)"
+  />
 
   @if (loading()) {
     <app-skeleton-loader [type]="'card'" [count]="4" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" />
     <app-skeleton-loader [type]="'card'" [count]="1" class="w-full h-80 block" />
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <app-skeleton-loader [type]="'card'" [count]="1" height="280px" />
+      <app-skeleton-loader [type]="'card'" [count]="1" height="280px" />
+    </div>
   } @else if (loadError()) {
     <div class="rounded-xl ivap-panel px-6">
       <app-empty-state
@@ -103,112 +92,258 @@
       </app-kpi-grid>
     }
 
-    <!-- Line Chart / Trend -->
-    <div class="rounded-xl p-4 lg:p-6 ivap-panel" style="min-height: 400px;">
-      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">trending_up</mat-icon>
-        Events Trend
-      </h3>
-      <div #chartTrendEl echarts [options]="eventChartOptions()" class="h-[300px] w-full"></div>
-    </div>
-
-    <div class="rounded-xl p-4 lg:p-6 ivap-panel" style="min-height: 420px;">
-      <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
-        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-purple);">grid_on</mat-icon>
-        {{ 'ANALYTICS_PAGE.HEATMAP_TITLE' | translate: { tz: heatmapTz() } }}
-      </h3>
-      <div #chartHeatmapEl echarts [options]="dowHourHeatmapOptions()" class="h-[360px] w-full"></div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <!-- Event Type Pie Chart -->
-      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-        <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">pie_chart</mat-icon>
-          Event Type Distribution
-        </h3>
-        <div #chartTypeEl echarts [options]="eventTypeChartOptions()" class="h-[250px] w-full"></div>
+    <!-- Overview: main trend + type/status pair (Dashboard-style) -->
+    <section class="analytics-section">
+      <div>
+        <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">
+          {{ 'ANALYTICS.OVERVIEW_TITLE' | translate }}
+        </h2>
+        <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'ANALYTICS.OVERVIEW_SUB' | translate }}</p>
       </div>
 
-      <!-- Status Pie Chart -->
-      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-        <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-green);">donut_large</mat-icon>
-          Event Status Distribution
-        </h3>
-        <div #chartStatusEl echarts [options]="eventStatusChartOptions()" class="h-[250px] w-full"></div>
+      <app-ivap-chart-panel
+        [title]="'ANALYTICS.STACKED_AREA_TITLE' | translate"
+        [subtitle]="'ANALYTICS.STACKED_AREA_SUB' | translate"
+        badgeIcon="stacked_line_chart"
+        [badgeLabel]="'ANALYTICS.STACKED_AREA_BADGE' | translate"
+        badgeTone="blue"
+      >
+        @defer (on viewport) {
+          <div
+            #chartStackedAreaEl
+            echarts
+            [options]="stackedAreaOptions()"
+            class="ivap-chart-area ivap-chart-area--tall w-full"
+          ></div>
+        } @placeholder {
+          <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+        }
+      </app-ivap-chart-panel>
+
+      <div class="ivap-charts-pair">
+        <app-ivap-chart-panel
+          [pairLayout]="true"
+          [title]="'DASHBOARD.CHART_TYPES_TITLE' | translate"
+          [subtitle]="'DASHBOARD.CHART_TYPES_SUB' | translate"
+          badgeIcon="donut_large"
+          [badgeLabel]="'DASHBOARD.CHART_TYPES_BADGE' | translate"
+          badgeTone="purple"
+        >
+          @defer (on viewport) {
+            <div
+              #chartTypeEl
+              echarts
+              [options]="eventTypeChartOptions()"
+              class="ivap-chart-area flex-1 min-h-[12rem] w-full"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full flex-1" [count]="1" height="12rem" />
+          }
+        </app-ivap-chart-panel>
+
+        <app-ivap-chart-panel
+          [pairLayout]="true"
+          [title]="'DASHBOARD.CHART_STATUS_TITLE' | translate"
+          [subtitle]="'DASHBOARD.CHART_STATUS_SUB' | translate"
+          badgeIcon="donut_large"
+          [badgeLabel]="'DASHBOARD.CHART_STATUS_BADGE' | translate"
+          badgeTone="green"
+        >
+          @defer (on viewport) {
+            <div
+              #chartStatusEl
+              echarts
+              [options]="eventStatusChartOptions()"
+              class="ivap-chart-area flex-1 min-h-[12rem] w-full"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full flex-1" [count]="1" height="12rem" />
+          }
+        </app-ivap-chart-panel>
       </div>
-    </div>
+    </section>
 
-    <!-- Event Type Bar Chart (horizontal) -->
-    <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">bar_chart</mat-icon>
-        Event Types — Bar Ranking
-      </h3>
-      <div #chartTypeBarEl echarts [options]="eventTypeBarOptions()" class="h-[320px] w-full"></div>
-    </div>
-
-    <!-- Stacked Area Chart (daily by type) -->
-    <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-blue);">stacked_line_chart</mat-icon>
-        Daily Events by Type — Stacked Area
-      </h3>
-      <div #chartStackedAreaEl echarts [options]="stackedAreaOptions()" class="h-[320px] w-full"></div>
-    </div>
-
-    <!-- P4: Hourly Peak Distribution -->
-    <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">schedule</mat-icon>
-        Hourly Peak Distribution
-      </h3>
-      <p class="text-xs mb-4" style="color: var(--text-muted);">Events aggregated by hour of day — peak hours highlighted in red</p>
-      <div #chartHourlyEl echarts [options]="hourlyChartOptions()" class="h-[300px] w-full"></div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <!-- P4: Top-N Cameras -->
-      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-        <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-green);">videocam</mat-icon>
-          Top Cameras by Events
-        </h3>
-        <div #chartTopCamerasEl echarts [options]="topCamerasChartOptions()" class="h-[320px] w-full"></div>
+    <!-- Activity patterns (shared with Dashboard insights) -->
+    <section class="analytics-section">
+      <div>
+        <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">
+          {{ 'DASHBOARD.INSIGHTS_TITLE' | translate }}
+        </h2>
+        <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'ANALYTICS.PATTERNS_SUB' | translate }}</p>
       </div>
 
-      <!-- P4: Top-N Pipelines Ranking Table -->
-      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-        <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">leaderboard</mat-icon>
-          Top Pipelines Ranking
-        </h3>
+      <div class="ivap-charts-pair">
+        <app-ivap-chart-panel
+          [title]="'DASHBOARD.CHART_HOURLY_TITLE' | translate"
+          [subtitle]="'DASHBOARD.CHART_HOURLY_SUB' | translate"
+          badgeIcon="schedule"
+          [badgeLabel]="'DASHBOARD.CHART_HOURLY_BADGE' | translate"
+          badgeTone="orange"
+        >
+          @defer (on viewport) {
+            <div
+              #chartHourlyEl
+              echarts
+              [options]="hourlyChartOptions()"
+              class="w-full h-56 min-h-[14rem] sm:h-64 sm:min-h-[16rem]"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full" [count]="1" height="16rem" />
+          }
+        </app-ivap-chart-panel>
+
+        <app-ivap-chart-panel
+          [title]="'DASHBOARD.CHART_TOP_PIPELINES_TITLE' | translate"
+          [subtitle]="'DASHBOARD.CHART_TOP_PIPELINES_SUB' | translate"
+          badgeIcon="account_tree"
+          [badgeLabel]="'DASHBOARD.CHART_TOP_PIPELINES_BADGE' | translate"
+          badgeTone="cyan"
+        >
+          <a
+            chartPanelActions
+            mat-stroked-button
+            routerLink="/app/pipelines"
+            class="!rounded-lg !min-h-8 !text-xs !px-2.5"
+          >
+            {{ 'DASHBOARD.CHART_TOP_PIPELINES_CTA' | translate }}
+          </a>
+          @if (topPipelinesData().length) {
+            @defer (on viewport) {
+              <div
+                #chartTopPipelinesEl
+                echarts
+                [options]="topPipelinesChartOptions()"
+                class="w-full h-56 min-h-[14rem] sm:h-64 sm:min-h-[16rem]"
+              ></div>
+            } @placeholder {
+              <app-skeleton-loader class="w-full" [count]="1" height="16rem" />
+            }
+          } @else {
+            <div class="ivap-chart-empty flex flex-col min-h-[14rem] justify-center">
+              <app-empty-state
+                [compact]="true"
+                icon="account_tree"
+                [title]="'DASHBOARD.CHART_TOP_PIPELINES_EMPTY_TITLE' | translate"
+                [subtitle]="'DASHBOARD.CHART_TOP_PIPELINES_EMPTY_SUB' | translate"
+              />
+            </div>
+          }
+        </app-ivap-chart-panel>
+      </div>
+
+      <app-ivap-chart-panel
+        [title]="'ANALYTICS_PAGE.HEATMAP_TITLE' | translate: { tz: heatmapTz() }"
+        [subtitle]="'DASHBOARD.CHART_HEATMAP_SUB' | translate"
+        badgeIcon="grid_on"
+        [badgeLabel]="'DASHBOARD.CHART_HEATMAP_BADGE' | translate"
+        badgeTone="purple"
+      >
+        @defer (on viewport) {
+          <div
+            #chartHeatmapEl
+            echarts
+            [options]="dowHourHeatmapOptions()"
+            class="w-full h-72 min-h-[18rem] sm:h-80 sm:min-h-[20rem]"
+          ></div>
+        } @placeholder {
+          <app-skeleton-loader class="w-full" [count]="1" height="20rem" />
+        }
+      </app-ivap-chart-panel>
+    </section>
+
+    <!-- Analytics-only breakdown -->
+    <section class="analytics-section">
+      <div>
+        <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">
+          {{ 'ANALYTICS.BREAKDOWN_TITLE' | translate }}
+        </h2>
+        <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'ANALYTICS.BREAKDOWN_SUB' | translate }}</p>
+      </div>
+
+      <div class="ivap-charts-pair">
+        <app-ivap-chart-panel
+          [title]="'ANALYTICS.TYPE_BAR_TITLE' | translate"
+          [subtitle]="'ANALYTICS.TYPE_BAR_SUB' | translate"
+          badgeIcon="bar_chart"
+          [badgeLabel]="'ANALYTICS.TYPE_BAR_BADGE' | translate"
+          badgeTone="orange"
+        >
+          @defer (on viewport) {
+            <div
+              #chartTypeBarEl
+              echarts
+              [options]="eventTypeBarOptions()"
+              class="ivap-chart-area ivap-chart-area--tall w-full"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+          }
+        </app-ivap-chart-panel>
+
+        <app-ivap-chart-panel
+          [title]="'ANALYTICS.RADAR_TITLE' | translate"
+          [subtitle]="'ANALYTICS.RADAR_SUB' | translate"
+          badgeIcon="radar"
+          [badgeLabel]="'ANALYTICS.RADAR_BADGE' | translate"
+          badgeTone="cyan"
+        >
+          @defer (on viewport) {
+            <div
+              #chartRadarEl
+              echarts
+              [options]="eventTypeRadarOptions()"
+              class="ivap-chart-area ivap-chart-area--tall w-full max-w-2xl mx-auto"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+          }
+        </app-ivap-chart-panel>
+      </div>
+
+      <app-ivap-chart-panel
+        [title]="'ANALYTICS.PIPELINE_TABLE_TITLE' | translate"
+        [subtitle]="'ANALYTICS.PIPELINE_TABLE_SUB' | translate"
+        badgeIcon="leaderboard"
+        [badgeLabel]="'DASHBOARD.CHART_TOP_PIPELINES_BADGE' | translate"
+        badgeTone="purple"
+      >
         @if (topPipelinesData().length) {
           <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="analytics-pipelines-table">
               <thead>
-                <tr class="border-b" style="border-color: rgba(148,163,184,0.15);">
-                  <th class="text-left py-2.5 px-3 font-semibold uppercase tracking-wider text-xs" style="color: var(--text-muted);">#</th>
-                  <th class="text-left py-2.5 px-3 font-semibold uppercase tracking-wider text-xs" style="color: var(--text-muted);">Camera</th>
-                  <th class="text-right py-2.5 px-3 font-semibold uppercase tracking-wider text-xs" style="color: var(--text-muted);">Events</th>
-                  <th class="text-right py-2.5 px-3 font-semibold uppercase tracking-wider text-xs" style="color: var(--text-muted);">%</th>
+                <tr>
+                  <th>#</th>
+                  <th>{{ 'ANALYTICS.PIPELINE_TABLE_COL_CAMERA' | translate }}</th>
+                  <th>{{ 'ANALYTICS.PIPELINE_TABLE_COL_PIPELINE' | translate }}</th>
+                  <th class="text-right">{{ 'ANALYTICS_EXPORT.COUNT' | translate }}</th>
+                  <th class="text-right">%</th>
                 </tr>
               </thead>
               <tbody>
                 @for (row of topPipelinesData(); track row.pipeline_id; let i = $index) {
-                  <tr class="border-b hover-row transition-colors" style="border-color: var(--border-color);">
-                    <td class="py-2.5 px-3">
-                      <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold"
-                            [style.background]="i < 3 ? 'rgba(6,182,212,0.15)' : 'rgba(148,163,184,0.1)'"
-                            [style.color]="i < 3 ? 'var(--accent-cyan)' : 'var(--text-muted)'"
-                      >{{ i + 1 }}</span>
+                  <tr>
+                    <td>
+                      <span
+                        class="analytics-pipelines-table__rank"
+                        [class.analytics-pipelines-table__rank--top]="i < 3"
+                        [class.analytics-pipelines-table__rank--rest]="i >= 3"
+                      >
+                        {{ i + 1 }}
+                      </span>
                     </td>
-                    <td class="py-2.5 px-3 font-medium" style="color: var(--text-primary);">{{ row.camera_name }}</td>
-                    <td class="py-2.5 px-3 text-right font-mono tabular-nums" style="color: var(--text-primary);">{{ row.count | number }}</td>
-                    <td class="py-2.5 px-3 text-right">
+                    <td style="color: var(--text-primary);">{{ row.camera_name }}</td>
+                    <td style="color: var(--text-muted);">
+                      {{ row.pipeline_name || row.model_name || ('DASHBOARD.CHART_TOP_PIPELINES_FALLBACK' | translate) }}
+                    </td>
+                    <td class="text-right font-mono tabular-nums" style="color: var(--text-primary);">
+                      {{ row.count | number }}
+                    </td>
+                    <td class="text-right">
                       @if (summary()) {
-                        <span class="text-xs px-1.5 py-0.5 rounded" style="background: rgba(6,182,212,0.1); color: var(--accent-cyan);">
+                        <span
+                          class="text-xs px-1.5 py-0.5 rounded"
+                          style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);"
+                        >
                           {{ (row.count / (summary()!.total_events || 1) * 100).toFixed(1) }}%
                         </span>
                       }
@@ -219,63 +354,88 @@
             </table>
           </div>
         } @else {
-          <p class="text-sm text-center py-8" style="color: var(--text-muted);">No pipeline data available</p>
-        }
-      </div>
-    </div>
-
-    <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-      <h3 class="text-sm font-semibold uppercase tracking-wider mb-6 flex items-center gap-2" style="color: var(--text-secondary);">
-        <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-cyan);">radar</mat-icon>
-        Event Types — Radar
-      </h3>
-      <div #chartRadarEl echarts [options]="eventTypeRadarOptions()" class="h-[320px] w-full max-w-2xl mx-auto"></div>
-    </div>
-
-    <!-- P5: Spatial Detection Heatmap -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-        <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
-          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: var(--accent-orange);">grid_view</mat-icon>
-          Spatial Detection Heatmap
-        </h3>
-        <p class="text-xs mb-4" style="color: var(--text-muted);">
-          Detection density mapped from bounding box centroids — hot zones indicate high activity areas within the camera frame
-        </p>
-        @if (spatialHeatmapData()?.cells?.length) {
-          <div #chartSpatialEl echarts [options]="spatialHeatmapOptions()" class="h-[360px] w-full"></div>
-        } @else {
-          <div class="h-[360px] flex flex-col items-center justify-center" style="color: var(--text-muted);">
-            <div class="icon-tile icon-tile--2xl w-16 h-16 rounded-full mb-4" style="background: rgba(148,163,184,0.1);">
-              <mat-icon>grid_off</mat-icon>
-            </div>
-            <p class="text-sm text-center m-0">No spatial data available</p>
-            <p class="text-xs text-center mt-1 opacity-70">Workers need to include <code class="text-cyan-400">detections[].bbox</code> in event payload</p>
+          <div class="ivap-chart-empty flex flex-col min-h-[10rem] justify-center">
+            <app-empty-state
+              [compact]="true"
+              icon="leaderboard"
+              [title]="'DASHBOARD.CHART_TOP_PIPELINES_EMPTY_TITLE' | translate"
+              [subtitle]="'DASHBOARD.CHART_TOP_PIPELINES_EMPTY_SUB' | translate"
+            />
           </div>
         }
+      </app-ivap-chart-panel>
+    </section>
+
+    <!-- Spatial analytics (Analytics exclusive) -->
+    <section class="analytics-section">
+      <div>
+        <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">
+          {{ 'ANALYTICS.SPATIAL_TITLE' | translate }}
+        </h2>
+        <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'ANALYTICS.SPATIAL_SUB' | translate }}</p>
       </div>
 
-      <!-- P5: Dwell Time Analysis -->
-      <div class="rounded-xl p-4 lg:p-6 ivap-panel">
-        <h3 class="text-sm font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: var(--text-secondary);">
-          <mat-icon class="!w-5 !h-5 !text-[20px]" style="color: #c4b5fd;">timer</mat-icon>
-          Dwell Time Analysis
-        </h3>
-        <p class="text-xs mb-4" style="color: var(--text-muted);">
-          Average time objects/persons remain in each camera's field of view — estimated from event session clustering
-        </p>
-        @if (dwellTimeData().length) {
-          <div #chartDwellEl echarts [options]="dwellTimeChartOptions()" class="h-[360px] w-full"></div>
-        } @else {
-          <div class="h-[360px] flex flex-col items-center justify-center" style="color: var(--text-muted);">
-            <div class="icon-tile icon-tile--2xl w-16 h-16 rounded-full mb-4" style="background: rgba(148,163,184,0.1);">
-              <mat-icon>hourglass_empty</mat-icon>
+      <div class="ivap-charts-pair">
+        <app-ivap-chart-panel
+          [title]="'ANALYTICS.SPATIAL_HEATMAP_TITLE' | translate"
+          [subtitle]="'ANALYTICS.SPATIAL_HEATMAP_SUB' | translate"
+          badgeIcon="grid_view"
+          [badgeLabel]="'ANALYTICS.SPATIAL_BADGE' | translate"
+          badgeTone="orange"
+        >
+          @if (spatialHeatmapData()?.cells?.length) {
+            @defer (on viewport) {
+              <div
+                #chartSpatialEl
+                echarts
+                [options]="spatialHeatmapOptions()"
+                class="ivap-chart-area ivap-chart-area--tall w-full"
+              ></div>
+            } @placeholder {
+              <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+            }
+          } @else {
+            <div class="ivap-chart-empty flex flex-col min-h-[18rem] justify-center">
+              <app-empty-state
+                [compact]="true"
+                icon="grid_off"
+                [title]="'ANALYTICS.SPATIAL_EMPTY_TITLE' | translate"
+                [subtitle]="'ANALYTICS.SPATIAL_EMPTY_SUB' | translate"
+              />
             </div>
-            <p class="text-sm text-center m-0">No dwell time data</p>
-            <p class="text-xs text-center mt-1 opacity-70">Requires multiple sequential events per camera to estimate sessions</p>
-          </div>
-        }
+          }
+        </app-ivap-chart-panel>
+
+        <app-ivap-chart-panel
+          [title]="'ANALYTICS.DWELL_TITLE' | translate"
+          [subtitle]="'ANALYTICS.DWELL_SUB' | translate"
+          badgeIcon="timer"
+          [badgeLabel]="'ANALYTICS.DWELL_BADGE' | translate"
+          badgeTone="purple"
+        >
+          @if (dwellTimeData().length) {
+            @defer (on viewport) {
+              <div
+                #chartDwellEl
+                echarts
+                [options]="dwellTimeChartOptions()"
+                class="ivap-chart-area ivap-chart-area--tall w-full"
+              ></div>
+            } @placeholder {
+              <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+            }
+          } @else {
+            <div class="ivap-chart-empty flex flex-col min-h-[18rem] justify-center">
+              <app-empty-state
+                [compact]="true"
+                icon="hourglass_empty"
+                [title]="'ANALYTICS.DWELL_EMPTY_TITLE' | translate"
+                [subtitle]="'ANALYTICS.DWELL_EMPTY_SUB' | translate"
+              />
+            </div>
+          }
+        </app-ivap-chart-panel>
       </div>
-    </div>
+    </section>
   }
 </div>

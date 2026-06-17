@@ -10,14 +10,14 @@
       <span class="font-mono text-xs ml-1" style="color: var(--accent-cyan);">{{ companyContextId() }}</span>
     </div>
   }
-  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-primary">{{ 'USERS.TITLE' | translate }}</h1>
-      <p class="text-sm mt-1 text-muted">{{ 'USERS.SUBTITLE' | translate }}</p>
+  <header class="page-header">
+    <div class="page-header-title min-w-0">
+      <h1 class="page-title m-0">{{ 'USERS.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'USERS.SUBTITLE' | translate }}</p>
     </div>
 
-    <div class="flex-1 w-full sm:w-auto sm:max-w-xs">
-      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull">
+    <div class="page-header-actions flex flex-col sm:flex-row flex-wrap items-stretch sm:items-end gap-2 w-full sm:w-auto sm:max-w-none">
+      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" class="w-full sm:w-72" [ivapFieldWidth]="fieldWidthFull">
         <mat-label>{{ 'COMMON.SEARCH' | translate }}</mat-label>
         <mat-icon matPrefix style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
         <input
@@ -36,33 +36,33 @@
           </button>
         }
       </mat-form-field>
-    </div>
 
-    <div class="flex flex-wrap items-center gap-2 shrink-0">
-      <button mat-flat-button color="primary" (click)="openDialog()">
-        <mat-icon class="!text-lg mr-1" aria-hidden="true">person_add</mat-icon>
-        {{ 'USERS.ADD_USER' | translate }}
-      </button>
-      <button
-        mat-stroked-button
-        [matMenuTriggerFor]="exportMenu"
-        [attr.aria-label]="'COMMON.EXPORT' | translate"
-      >
-        <mat-icon class="mr-1 !text-lg" aria-hidden="true">download</mat-icon>
-        {{ 'COMMON.EXPORT' | translate }}
-      </button>
-      <mat-menu #exportMenu="matMenu">
-        <button mat-menu-item (click)="exportExcel()">
-          <mat-icon style="color: var(--accent-green);" aria-hidden="true">table_chart</mat-icon>
-          {{ 'COMMON.EXPORT_EXCEL' | translate }}
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button mat-flat-button color="primary" (click)="openDialog()">
+          <mat-icon class="!text-lg mr-1" aria-hidden="true">person_add</mat-icon>
+          {{ 'USERS.ADD_USER' | translate }}
         </button>
-        <button mat-menu-item (click)="exportPDF()">
-          <mat-icon style="color: var(--accent-red);" aria-hidden="true">picture_as_pdf</mat-icon>
-          {{ 'COMMON.EXPORT_PDF' | translate }}
+        <button
+          mat-stroked-button
+          [matMenuTriggerFor]="exportMenu"
+          [attr.aria-label]="'COMMON.EXPORT' | translate"
+        >
+          <mat-icon class="mr-1 !text-lg" aria-hidden="true">download</mat-icon>
+          {{ 'COMMON.EXPORT' | translate }}
         </button>
-      </mat-menu>
+        <mat-menu #exportMenu="matMenu">
+          <button mat-menu-item (click)="exportExcel()">
+            <mat-icon style="color: var(--accent-green);" aria-hidden="true">table_chart</mat-icon>
+            {{ 'COMMON.EXPORT_EXCEL' | translate }}
+          </button>
+          <button mat-menu-item (click)="exportPDF()">
+            <mat-icon style="color: var(--accent-red);" aria-hidden="true">picture_as_pdf</mat-icon>
+            {{ 'COMMON.EXPORT_PDF' | translate }}
+          </button>
+        </mat-menu>
+      </div>
     </div>
-  </div>
+  </header>
 
   @if (!companyContextId()) {
     <div class="rounded-xl ivap-panel px-6">

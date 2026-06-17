@@ -17,6 +17,7 @@ import { AppBreadcrumbComponent } from '../../shared/components/app-breadcrumb/a
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
+import { IvapPageContentScrollDirective } from '../../shared/directives/ivap-page-content-scroll.directive';
 
 export interface SuperadminNavItem {
   path: string;
@@ -47,6 +48,7 @@ export interface SuperadminNavGroup {
     LanguageSwitcherComponent,
     OfflineBannerComponent,
     AuroraBackdropComponent,
+    IvapPageContentScrollDirective,
   ],
   templateUrl: './superadmin-layout.component.html',
   animations: [routeFadeAnimation],

@@ -1,3 +1,80 @@
+@use '../../shared/styles/ivap-charts';
+
+// —— Page header & filter panel ——
+
+.dashboard-page-header {
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.dashboard-page-header__subtitle {
+  max-width: 42rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.dashboard-page-header__actions {
+  width: 100%;
+
+  @media (min-width: 640px) {
+    width: auto;
+    margin-left: auto;
+  }
+}
+
+.dashboard-header-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.dashboard-header-chip__dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.dashboard-header-chip__icon {
+  width: 0.875rem !important;
+  height: 0.875rem !important;
+  font-size: 0.875rem !important;
+}
+
+.dashboard-header-chip--live {
+  color: var(--accent-cyan);
+  background: rgba(6, 182, 212, 0.1);
+  border-color: rgba(6, 182, 212, 0.28);
+
+  .dashboard-header-chip__dot {
+    background: var(--accent-cyan);
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
+
+.dashboard-header-chip--ok {
+  color: var(--accent-green);
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.28);
+
+  .dashboard-header-chip__dot {
+    background: var(--accent-green);
+  }
+}
+
+.dashboard-header-chip--warn {
+  color: var(--accent-orange);
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
 // Dashboard-specific glass tiles (shared KPI/panel chrome: page-glass.scss)
 
 .dashboard-alarm-tile {
@@ -71,17 +148,6 @@
   min-height: 16rem;
 }
 
-.dashboard-chart-area {
-  width: 100%;
-  min-height: 14rem;
-  height: 14rem;
-}
-
-.dashboard-chart-area--compact {
-  min-height: 12rem;
-  height: 12rem;
-}
-
 @media (min-width: 1280px) {
   .dashboard-events-col {
     height: var(--dashboard-charts-h, auto);
@@ -116,6 +182,53 @@
   border-radius: 0.875rem;
   border: 1px solid var(--mat-sys-outline-variant);
   background: color-mix(in srgb, var(--mat-sys-surface-container) 72%, transparent);
+}
+
+.dashboard-camera-strip--column {
+  flex-wrap: wrap;
+  align-items: stretch;
+  row-gap: 0.5rem;
+
+  .dashboard-camera-strip__label {
+    flex: 1 1 auto;
+    min-width: 10rem;
+    border-right: 0;
+    padding-right: 0;
+  }
+
+  .dashboard-camera-strip__scroll {
+    flex: 1 1 100%;
+    width: 100%;
+    order: 3;
+  }
+
+  .dashboard-camera-strip__action {
+    margin-left: auto;
+    order: 2;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dashboard-camera-strip--column {
+    flex-wrap: nowrap;
+    align-items: center;
+
+    .dashboard-camera-strip__label {
+      flex: 0 0 auto;
+      border-right: 1px solid var(--mat-sys-outline-variant);
+      padding-right: 0.75rem;
+    }
+
+    .dashboard-camera-strip__scroll {
+      flex: 1 1 auto;
+      width: auto;
+      order: unset;
+    }
+
+    .dashboard-camera-strip__action {
+      order: unset;
+    }
+  }
 }
 
 .dashboard-camera-strip__label {

@@ -170,12 +170,12 @@
 
     <div
       id="main-content"
+      ivapPageContent
       class="app-page-content relative z-10 flex-1 overflow-auto p-6 grid-scanline min-h-0"
       style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
-      [@routeAnimation]="routeAnimationState()"
       tabindex="-1"
     >
-      <div class="ivap-page-shell">
+      <div class="ivap-page-shell" [@routeAnimation]="routeAnimationState()">
         <router-outlet />
       </div>
     </div>

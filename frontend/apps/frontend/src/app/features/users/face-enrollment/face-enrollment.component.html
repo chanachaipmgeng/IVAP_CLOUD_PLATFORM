@@ -1,14 +1,14 @@
 <div class="max-w-2xl mx-auto space-y-6">
-  <div class="flex flex-wrap items-start justify-between gap-3">
-    <div>
+  <header class="page-header">
+    <div class="page-header-title min-w-0">
       <a routerLink="/app/users" class="inline-flex items-center gap-1 text-xs font-medium mb-2 hover:underline" style="color: var(--accent-cyan);">
         <mat-icon class="!text-base !w-4 !h-4">arrow_back</mat-icon>
         {{ 'FACE_ENROLL.BACK_USERS' | translate }}
       </a>
-      <h1 class="text-2xl font-bold" style="color: var(--text-primary);">{{ 'FACE_ENROLL.TITLE' | translate }}</h1>
-      <p class="text-sm mt-1" style="color: var(--text-muted);">{{ 'FACE_ENROLL.SUBTITLE' | translate }}</p>
+      <h1 class="page-title m-0">{{ 'FACE_ENROLL.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'FACE_ENROLL.SUBTITLE' | translate }}</p>
     </div>
-  </div>
+  </header>
 
   <div class="rounded-xl ivap-panel overflow-hidden">
     <mat-tab-group>

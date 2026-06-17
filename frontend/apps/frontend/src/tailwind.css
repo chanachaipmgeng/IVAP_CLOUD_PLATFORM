@@ -257,14 +257,13 @@
 
   .page-header-title h1,
   .page-header-title .page-title {
-    @apply text-xl sm:text-2xl font-bold m-0 truncate;
-    color: var(--text-primary);
+    @apply m-0 truncate;
+    /* Display size + brand gradient: `material-theme.scss` (`.ivap-m3-native`) */
   }
 
   .page-header-title p,
   .page-header-title .page-subtitle {
     @apply text-sm m-0 mt-0.5;
-    color: var(--text-muted);
   }
 
   .page-header-actions {

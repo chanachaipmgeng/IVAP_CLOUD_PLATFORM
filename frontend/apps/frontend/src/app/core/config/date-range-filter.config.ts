@@ -30,6 +30,13 @@ export const ANALYTICS_DATE_RANGE_PROFILE: DateRangeFilterProfile = {
   defaultPreset: '30',
 };
 
+/** Dashboard charts — bounded presets only (no «all»); default 7 days. */
+export const DASHBOARD_DATE_RANGE_PROFILE: DateRangeFilterProfile = {
+  ...STANDARD_DATE_RANGE_PROFILE,
+  showAllPreset: false,
+  defaultPreset: '7',
+};
+
 export const PLAYBACK_DATE_RANGE_PROFILE: DateRangeFilterProfile = {
   ...STANDARD_DATE_RANGE_PROFILE,
   defaultPreset: '30',

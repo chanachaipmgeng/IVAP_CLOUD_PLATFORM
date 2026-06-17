@@ -1,21 +1,23 @@
 <div class="space-y-4">
-  <div class="flex items-center justify-between gap-3 flex-wrap">
-    <div class="flex items-center gap-3 min-w-0">
-      <a mat-icon-button routerLink="/app/ai-studio/training" aria-label="back">
-        <mat-icon>arrow_back</mat-icon>
-      </a>
-      <div class="min-w-0">
-        <h1 class="text-xl font-bold m-0 truncate" style="color: var(--text-primary);">
-          {{ 'AI_STUDIO.TRAINING_JOB' | translate }} {{ job()?.id?.slice(0, 8) || id().slice(0, 8) }}
-        </h1>
-        <p class="text-xs mt-1 m-0" style="color: var(--text-muted);">
-          <span [style.color]="statusColor()">●</span>
-          {{ job()?.status || '—' }}
-          @if (job()?.base_model) { · base: {{ job()?.base_model }} }
-        </p>
+  <header class="page-header">
+    <div class="page-header-title min-w-0 flex-1">
+      <div class="flex items-center gap-3 min-w-0">
+        <a mat-icon-button routerLink="/app/ai-studio/training" aria-label="back">
+          <mat-icon>arrow_back</mat-icon>
+        </a>
+        <div class="min-w-0">
+          <h1 class="page-title page-title--compact m-0 truncate">
+            {{ 'AI_STUDIO.TRAINING_JOB' | translate }} {{ job()?.id?.slice(0, 8) || id().slice(0, 8) }}
+          </h1>
+          <p class="page-subtitle text-xs">
+            <span [style.color]="statusColor()">●</span>
+            {{ job()?.status || '—' }}
+            @if (job()?.base_model) { · base: {{ job()?.base_model }} }
+          </p>
+        </div>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="page-header-actions">
       @if (job()?.resume_available) {
         <button
           mat-flat-button
@@ -56,7 +58,7 @@
         </button>
       }
     </div>
-  </div>
+  </header>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-4">
     <div class="rounded-xl ivap-panel p-4 space-y-3">

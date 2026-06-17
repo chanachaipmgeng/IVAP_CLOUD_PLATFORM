@@ -1,14 +1,16 @@
 :host {
   display: block;
   width: 100%;
+  overflow: visible;
 }
 
 .ivap-kpi-grid {
   display: grid;
   width: 100%;
-  gap: 1.25rem;
+  gap: var(--ivap-m3-space-section, 1.5rem);
   align-items: stretch;
   grid-template-columns: repeat(1, minmax(0, 1fr));
+  overflow: visible;
 }
 
 @media (min-width: 640px) {
@@ -42,7 +44,13 @@
   }
 
   .ivap-kpi-grid[data-cols='5'] {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .ivap-kpi-grid[data-cols='5'] {
+    grid-template-columns: repeat(5, minmax(11.5rem, 1fr));
   }
 }
 
@@ -50,4 +58,7 @@
   display: block;
   height: 100%;
   min-width: 0;
+  box-sizing: border-box;
+  padding: var(--ivap-m3-space-2, 0.5rem);
+  overflow: visible;
 }

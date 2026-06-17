@@ -26,10 +26,12 @@ import { WorkerNodeResponse } from '../../../core/models';
   ],
   template: `
     <div class="space-y-6 max-w-5xl px-1 sm:px-0">
-      <div>
-        <h1 class="text-2xl font-bold text-primary">{{ 'OBSERVABILITY.TITLE' | translate }}</h1>
-        <p class="text-sm mt-1 text-muted">{{ 'OBSERVABILITY.SUBTITLE' | translate }}</p>
-      </div>
+      <header class="page-header">
+        <div class="page-header-title min-w-0">
+          <h1 class="page-title m-0">{{ 'OBSERVABILITY.TITLE' | translate }}</h1>
+          <p class="page-subtitle">{{ 'OBSERVABILITY.SUBTITLE' | translate }}</p>
+        </div>
+      </header>
 
       @if (loading()) {
         <app-skeleton-loader type="card" [count]="2" containerClass="grid grid-cols-1 sm:grid-cols-2 gap-4" />

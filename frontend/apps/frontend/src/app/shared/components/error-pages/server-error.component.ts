@@ -27,7 +27,7 @@ import { TranslateModule } from '@ngx-translate/core';
         <mat-icon class="text-red-500">dns</mat-icon>
       </div>
 
-      <h1 class="text-3xl font-bold text-primary mb-3">
+      <h1 class="page-title mb-3">
         {{ 'ERROR.SERVER_TITLE' | translate: { default: 'Internal Server Error' } }}
       </h1>
       <p class="text-muted mb-8 max-w-md text-lg">
