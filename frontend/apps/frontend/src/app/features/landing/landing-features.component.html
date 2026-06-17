@@ -1,5 +1,5 @@
 <section id="features" class="landing-section landing-features landing-reveal landing-reveal--visible" aria-labelledby="landing-features-title">
-  <div class="landing-section__inner landing-section__panel">
+  <div class="landing-section__inner">
     <h2 id="landing-features-title" class="landing-section__title">{{ 'LANDING.FEATURES_TITLE' | translate }}</h2>
     <p class="landing-section__subtitle">{{ 'LANDING.FEATURES_SUBTITLE' | translate }}</p>
 
@@ -39,9 +39,16 @@
                 (load)="onImageLoad(active.id)"
               />
             } @else {
-              <div class="landing-mock-placeholder" [attr.data-accent]="active.color">
-                <mat-icon aria-hidden="true">{{ active.icon }}</mat-icon>
-                <span>{{ active.mockLabelKey | translate }}</span>
+              <div class="landing-ai-scanner" [attr.data-accent]="active.color">
+                <div class="landing-ai-scanner__grid"></div>
+                <div class="landing-ai-scanner__laser"></div>
+                <div class="landing-ai-scanner__box landing-ai-scanner__box--1"><span>98%</span></div>
+                <div class="landing-ai-scanner__box landing-ai-scanner__box--2"><span>92%</span></div>
+                
+                <div class="landing-ai-scanner__center">
+                  <mat-icon aria-hidden="true">{{ active.icon }}</mat-icon>
+                  <span>{{ active.mockLabelKey | translate }}</span>
+                </div>
               </div>
             }
           </div>

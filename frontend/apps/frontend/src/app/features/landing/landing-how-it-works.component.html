@@ -1,7 +1,76 @@
 <section id="how-it-works" class="landing-section landing-steps landing-reveal landing-reveal--visible" aria-labelledby="landing-steps-title">
-  <div class="landing-section__inner landing-section__panel">
+  <div class="landing-section__inner">
     <h2 id="landing-steps-title" class="landing-section__title">{{ 'LANDING.HOW_TITLE' | translate }}</h2>
     <p class="landing-section__subtitle">{{ 'LANDING.HOW_SUBTITLE' | translate }}</p>
+
+    <!-- Animated Data Flow Graphic -->
+    <div class="landing-flow" aria-hidden="true">
+      <!-- Input Cameras -->
+      <div class="landing-flow__col">
+        <div class="landing-flow__node">
+          <mat-icon>videocam</mat-icon>
+          <span>CAM-01 LOBBY</span>
+        </div>
+        <div class="landing-flow__node">
+          <mat-icon>videocam</mat-icon>
+          <span>CAM-02 FACTORY</span>
+        </div>
+        <div class="landing-flow__node">
+          <mat-icon>videocam</mat-icon>
+          <span>CAM-03 PERIMETER</span>
+        </div>
+      </div>
+
+      <!-- Core Engine with SVG Connecting Lines -->
+      <div class="landing-flow__core">
+        <svg class="landing-flow__svg landing-flow__svg--left" preserveAspectRatio="none" viewBox="0 0 100 100">
+          <path class="flow-path" d="M 0,16 C 50,16 50,50 100,50" />
+          <path class="flow-path" d="M 0,50 L 100,50" />
+          <path class="flow-path" d="M 0,84 C 50,84 50,50 100,50" />
+          
+          <circle class="flow-packet" cx="0" cy="0" r="2.5">
+            <animateMotion dur="2.2s" repeatCount="indefinite" path="M 0,16 C 50,16 50,50 100,50" />
+          </circle>
+          <circle class="flow-packet" cx="0" cy="0" r="2.5">
+            <animateMotion dur="1.7s" repeatCount="indefinite" path="M 0,50 L 100,50" />
+          </circle>
+          <circle class="flow-packet" cx="0" cy="0" r="2.5">
+            <animateMotion dur="2.8s" repeatCount="indefinite" path="M 0,84 C 50,84 50,50 100,50" />
+          </circle>
+        </svg>
+
+        <div class="landing-flow__core-node">
+          <div class="landing-flow__core-ring"></div>
+          <div class="landing-flow__core-ring landing-flow__core-ring--inner"></div>
+          <mat-icon>memory</mat-icon>
+          <span>IVAP AI CORE</span>
+        </div>
+
+        <svg class="landing-flow__svg landing-flow__svg--right" preserveAspectRatio="none" viewBox="0 0 100 100">
+          <path class="flow-path" d="M 0,50 C 50,50 50,25 100,25" />
+          <path class="flow-path" d="M 0,50 C 50,50 50,75 100,75" />
+          
+          <circle class="flow-packet flow-packet--out" cx="0" cy="0" r="2.5">
+            <animateMotion dur="1.9s" repeatCount="indefinite" path="M 0,50 C 50,50 50,25 100,25" />
+          </circle>
+          <circle class="flow-packet flow-packet--out" cx="0" cy="0" r="2.5">
+            <animateMotion dur="2.4s" repeatCount="indefinite" path="M 0,50 C 50,50 50,75 100,75" />
+          </circle>
+        </svg>
+      </div>
+
+      <!-- Output Systems -->
+      <div class="landing-flow__col">
+        <div class="landing-flow__node landing-flow__node--output">
+          <mat-icon>dashboard</mat-icon>
+          <span>SOC Console</span>
+        </div>
+        <div class="landing-flow__node landing-flow__node--output">
+          <mat-icon>notifications_active</mat-icon>
+          <span>Alert Services</span>
+        </div>
+      </div>
+    </div>
 
     <ol class="landing-steps__list">
       @for (step of steps; track step.titleKey; let i = $index) {

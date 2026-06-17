@@ -1,10 +1,10 @@
-@use './landing-effects.scss';
+// Effects removed, using inline motion styles instead
 
 .landing-page {
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg-primary);
+  background: #000000;
   color: var(--text-primary);
   overflow-x: hidden;
 }
@@ -27,17 +27,18 @@
   position: fixed;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
   z-index: 1;
   pointer-events: none;
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--accent-cyan) 55%, transparent),
+    color-mix(in srgb, var(--accent-cyan) 30%, transparent),
+    color-mix(in srgb, var(--accent-purple) 20%, transparent),
     transparent
   );
-  box-shadow: 0 0 28px color-mix(in srgb, var(--accent-cyan) 45%, transparent);
-  animation: landing-scan 7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  box-shadow: 0 0 40px color-mix(in srgb, var(--accent-cyan) 25%, transparent);
+  animation: landing-scan 12s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
 }
 
 .landing-page__vignette {
@@ -46,10 +47,10 @@
   z-index: 1;
   pointer-events: none;
   background: radial-gradient(
-    ellipse at 50% 40%,
-    transparent 0%,
-    color-mix(in srgb, var(--bg-primary) 28%, transparent) 70%,
-    color-mix(in srgb, var(--bg-primary) 78%, transparent) 100%
+    circle at 50% 50%,
+    transparent 20%,
+    rgba(0, 0, 0, 0.6) 80%,
+    rgba(0, 0, 0, 0.95) 100%
   );
 }
 
@@ -63,17 +64,18 @@
 // component's encapsulated styles cannot reach.
 
 :host ::ng-deep .landing-reveal {
-  animation: landing-fade-in 0.7s ease both;
+  animation: landing-fade-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
 }
 
 @keyframes landing-fade-in {
   from {
     opacity: 0;
-    transform: translateY(1rem);
+    transform: translateY(60px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -85,5 +87,22 @@
 
   :host ::ng-deep .landing-reveal {
     animation: none;
+  }
+}
+
+@keyframes landing-scan {
+  0% {
+    top: -10%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    top: 110%;
+    opacity: 0;
   }
 }
