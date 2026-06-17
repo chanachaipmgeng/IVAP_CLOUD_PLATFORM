@@ -1,11 +1,17 @@
-import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslateModule } from '@ngx-translate/core';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { EventResponse } from '../../core/models';
+import { EventService } from '../../core/services/event.service';
+import { TokenService } from '../../core/services/token.service';
+import { eventCameraLabel, eventListPrimaryLabel, eventPipelineLabel } from '../../core/utils/event-display';
+import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
+import { isPersistedEventId } from './event-detail-from-live';
 import { EventDetailViewComponent } from './event-detail-view.component';
+import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
 
 /** เปิดจาก `MatDialog` — ส่ง `EventResponse` เป็น `data` */
 @Component({
@@ -14,33 +20,59 @@ import { EventDetailViewComponent } from './event-detail-view.component';
   host: {
     class: 'ivap-m3-native block',
   },
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslateModule, DatePipe, EventDetailViewComponent],
+  imports: [
+    MatDialogModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    TranslateModule,
+    EventDetailViewComponent,
+    AppBadgeComponent,
+  ],
   template: `
-    <div mat-dialog-title class="flex flex-wrap items-start gap-3 gap-y-2 !pb-3 !m-0">
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <span class="text-lg font-semibold tracking-tight" style="color: var(--text-primary);">
-          {{ 'EVENTS.DETAIL_TITLE' | translate }}
-        </span>
-        <span class="text-xs font-mono break-all" style="color: var(--text-muted);">{{ data.id }}</span>
-      </div>
-      <div class="flex flex-shrink-0 flex-wrap items-center gap-2">
-        <span
-          class="inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider"
-          style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.25);"
-        >
-          {{ data.event_type }}
-        </span>
-        <span
-          class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium"
-          style="background: var(--bg-input); color: var(--text-secondary); border: 1px solid var(--border-color);"
-        >
-          <mat-icon class="!text-[14px] !w-[14px] !h-[14px]" style="color: var(--accent-cyan);">schedule</mat-icon>
-          {{ data.created_at | date: 'medium' }}
-        </span>
+    <div mat-dialog-title class="!pb-3 !m-0">
+      <div class="flex flex-wrap items-start justify-between gap-3 gap-y-2">
+        <div class="min-w-0 flex-1">
+          <p class="text-[10px] font-semibold uppercase tracking-wider m-0 mb-1" style="color: var(--text-muted);">
+            {{ 'EVENTS.DETAIL_TITLE' | translate }}
+          </p>
+          <h2 class="text-lg sm:text-xl font-semibold tracking-tight m-0 leading-snug" style="color: var(--text-primary);">
+            {{ primaryLabel() }}
+          </h2>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style="color: var(--text-secondary);">
+            @if (cameraLabel()) {
+              <span class="inline-flex items-center gap-1 min-w-0">
+                <mat-icon class="!text-sm !w-4 !h-4 shrink-0" style="color: var(--accent-cyan);">videocam</mat-icon>
+                <span class="truncate max-w-[14rem] sm:max-w-none">{{ cameraLabel() }}</span>
+              </span>
+            }
+            @if (pipelineLabel()) {
+              <span class="inline-flex items-center gap-1 min-w-0">
+                <mat-icon class="!text-sm !w-4 !h-4 shrink-0" style="color: var(--accent-purple);">account_tree</mat-icon>
+                <span class="truncate max-w-[16rem] sm:max-w-none">{{ pipelineLabel() }}</span>
+              </span>
+            }
+          </div>
+        </div>
+        <div class="flex flex-shrink-0 flex-wrap items-center gap-2">
+          <app-badge [status]="statusBadge()" [pulse]="event().status === 'pending'" [text]="statusLabel()" />
+          <span
+            class="inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-medium max-w-[12rem] truncate"
+            style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.25);"
+            [title]="eventTypeLabel()"
+          >
+            {{ eventTypeLabel() }}
+          </span>
+        </div>
       </div>
     </div>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
     <mat-dialog-content class="!mt-0 !max-h-[min(88vh,920px)] !overflow-y-auto">
-      <app-event-detail-view [event]="data" />
+      <app-event-detail-view [event]="event()" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-stroked-button mat-dialog-close type="button" class="!rounded-xl !px-5">
@@ -49,6 +81,46 @@ import { EventDetailViewComponent } from './event-detail-view.component';
     </mat-dialog-actions>
   `,
 })
-export class EventDetailDialogComponent {
-  data: EventResponse = inject(MAT_DIALOG_DATA);
+export class EventDetailDialogComponent implements OnInit {
+  private eventService = inject(EventService);
+  private tokenService = inject(TokenService);
+  private translate = inject(TranslateService);
+  private initialData: EventResponse = inject(MAT_DIALOG_DATA);
+
+  event = signal<EventResponse>(this.initialData);
+  loading = signal(false);
+
+  primaryLabel = computed(() => eventListPrimaryLabel(this.event()));
+  pipelineLabel = computed(() => eventPipelineLabel(this.event()));
+  cameraLabel = computed(() => eventCameraLabel(this.event()));
+  eventTypeLabel = computed(() => translateEventType(this.translate, this.event().event_type));
+  statusLabel = computed(() => translateEventStatus(this.translate, this.event().status));
+
+  statusBadge = computed((): BadgeStatus => {
+    switch (this.event().status) {
+      case 'pending':
+        return 'warning';
+      case 'handled':
+        return 'success';
+      case 'dismissed':
+        return 'offline';
+      default:
+        return 'info';
+    }
+  });
+
+  ngOnInit(): void {
+    const id = this.initialData.id;
+    if (!isPersistedEventId(id)) return;
+
+    this.loading.set(true);
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    this.eventService.getById(id, companyId).subscribe({
+      next: (full) => {
+        this.event.set(full);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
 }

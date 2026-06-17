@@ -1,5 +1,5 @@
 import { Component, DestroyRef, effect, inject, OnInit, signal, computed } from '@angular/core';
-import { DatePipe, SlicePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -34,6 +34,17 @@ import { ChartThemeService } from '../../core/services/chart-theme.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastrService } from 'ngx-toastr';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
+import {
+  eventCameraLabel,
+  eventConfidenceColor,
+  eventConfidencePercent,
+  eventDetectionCount,
+  eventListPrimaryLabel,
+  eventPipelineLabel,
+  eventRelativeTime,
+} from '../../core/utils/event-display';
+import { hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
+import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
 import { SetupChecklistComponent } from '../../shared/components/setup-checklist/setup-checklist.component';
 
 const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
@@ -44,7 +55,7 @@ const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
   host: { class: 'ivap-m3-native block' },
   imports: [
     DatePipe,
-    SlicePipe,
+    DecimalPipe,
     RouterLink,
     MatCardModule,
     MatIconModule,
@@ -57,6 +68,7 @@ const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
     SkeletonLoaderComponent,
     StatisticsCardComponent,
     KpiGridComponent,
+    AppBadgeComponent,
     TranslateModule,
     FormsModule,
     SetupChecklistComponent,
@@ -101,6 +113,7 @@ export class DashboardComponent implements OnInit {
   /** จำนวนกล้องทั้งหมดในระบบ (ใช้เปรียบกับ active_cameras เพื่อ progress bar) */
   totalCameras = signal(0);
   latestAlarms = signal<EventResponse[]>([]);
+  hoverPreview = signal<{ url: string; x: number; y: number } | null>(null);
   activePipelines = signal(0);
   eventsToday = signal(0);
   pendingEvents = signal(0);
@@ -115,6 +128,8 @@ export class DashboardComponent implements OnInit {
   private chartSourceEventsByDay = signal<{ date: string; count: number }[] | undefined>(undefined);
   private chartSourceEventsByType = signal<{ event_type: string; count: number }[] | undefined>(undefined);
   private chartSourceEventsByStatus = signal<{ status: string; count: number }[] | undefined>(undefined);
+
+  onlineCamerasCount = computed(() => this.cameras().filter((c) => c.is_active).length);
 
   cameraProgressPct = computed(() => {
     const total = this.totalCameras();
@@ -294,6 +309,82 @@ export class DashboardComponent implements OnInit {
 
   snapshotUrl(url: string | null | undefined): string | null {
     return resolveApiMediaUrl(url);
+  }
+
+  alarmListImageUrl(alarm: EventResponse): string | null {
+    return this.snapshotUrl(alarm.snapshot_thumbnail_url ?? alarm.snapshot_url);
+  }
+
+  alarmPreviewImageUrl(alarm: EventResponse): string | null {
+    return this.snapshotUrl(alarm.snapshot_url ?? alarm.snapshot_thumbnail_url);
+  }
+
+  showAlarmPreview(ev: MouseEvent, alarm: EventResponse): void {
+    const url = this.alarmPreviewImageUrl(alarm);
+    if (!url) return;
+    const rect = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    this.hoverPreview.set({
+      url,
+      x: rect.left - 8,
+      y: rect.top + rect.height / 2,
+    });
+  }
+
+  hideAlarmPreview(): void {
+    this.hoverPreview.set(null);
+  }
+
+  alarmPrimaryLabel(alarm: EventResponse): string {
+    return eventListPrimaryLabel(alarm);
+  }
+
+  alarmPipelineLabel(alarm: EventResponse): string {
+    return eventPipelineLabel(alarm);
+  }
+
+  alarmCameraLabel(alarm: EventResponse): string | null {
+    return eventCameraLabel(alarm);
+  }
+
+  alarmDetectionCount(alarm: EventResponse): number {
+    return eventDetectionCount(alarm);
+  }
+
+  alarmConfidencePercent(alarm: EventResponse): number | null {
+    return eventConfidencePercent(alarm.confidence);
+  }
+
+  alarmConfidenceColor(alarm: EventResponse): string {
+    return eventConfidenceColor(alarm.confidence);
+  }
+
+  alarmRelativeTime(alarm: EventResponse): string {
+    return eventRelativeTime(this.translate, alarm.created_at);
+  }
+
+  alarmEventTypeLabel(alarm: EventResponse): string {
+    return translateEventType(this.translate, alarm.event_type);
+  }
+
+  alarmHasClip(alarm: EventResponse): boolean {
+    return !!alarm.clip_url?.trim();
+  }
+
+  alarmShowUnknownFace(alarm: EventResponse): boolean {
+    return alarm.event_type === 'face_recognition' && hasUnknownFaceDetection(alarm.payload);
+  }
+
+  alarmStatusBadge(status: string): BadgeStatus {
+    switch (status) {
+      case 'pending':
+        return 'warning';
+      case 'handled':
+        return 'success';
+      case 'dismissed':
+        return 'offline';
+      default:
+        return 'info';
+    }
   }
 
   openEventDetail(alarm: EventResponse): void {

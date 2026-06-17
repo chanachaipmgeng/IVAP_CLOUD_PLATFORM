@@ -1,0 +1,345 @@
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8 lg:items-start">
+  <!-- Left column: media + payload / technical -->
+  <div class="flex flex-col gap-4 lg:col-span-7 min-w-0">
+    <section
+      class="event-detail-media rounded-2xl overflow-hidden border shadow-lg"
+      style="background: var(--section-panel-gradient); border-color: var(--mat-sys-outline-variant);"
+    >
+      <div
+        class="event-detail-media__header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b"
+        style="border-color: var(--border-color); background: var(--section-header-bg);"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <mat-icon class="!text-lg shrink-0" style="color: var(--accent-cyan);">
+            {{ mediaView() === 'clip' ? 'movie' : 'photo_camera' }}
+          </mat-icon>
+          <span class="text-xs font-semibold uppercase tracking-wider truncate" style="color: var(--text-secondary);">
+            @if (mediaView() === 'clip') {
+              {{ 'EVENTS.DETAIL_CLIP' | translate }}
+            } @else {
+              {{ 'EVENTS.DETAIL_SNAPSHOT' | translate }}
+            }
+          </span>
+        </div>
+        @if (showMediaToggle()) {
+          <app-view-toggle
+            [value]="mediaView()"
+            [options]="mediaToggleOptions"
+            groupLabelKey="EVENTS.DETAIL_MEDIA_VIEW"
+            (valueChange)="onMediaViewChange($event)"
+          />
+        }
+      </div>
+
+      <div class="p-2 sm:p-3">
+        @if (mediaView() === 'snapshot') {
+          @if (hasSnapshot()) {
+            <app-media-player
+              variant="chrome_only"
+              [kinds]="snapshotStreamKinds"
+              [shellClass]="eventMediaPlayerShell"
+              [hostBg]="'var(--media-viewport-bg)'"
+              [minHeight]="'200px'"
+            >
+              <div
+                media-player-body
+                class="flex flex-1 min-h-[200px] w-full justify-center items-center"
+                style="background: color-mix(in srgb, var(--media-viewport-bg) 65%, transparent);"
+              >
+                <img
+                  [src]="snapshotResolved()!"
+                  [alt]="'EVENTS.DETAIL_SNAPSHOT' | translate"
+                  class="w-full max-h-[min(52vh,520px)] object-contain"
+                  (error)="onSnapshotImgError()"
+                />
+              </div>
+            </app-media-player>
+          } @else {
+            <div
+              class="event-detail-media__empty rounded-xl flex flex-col items-center justify-center gap-2 border"
+              style="background: var(--bg-input); border-color: var(--mat-sys-outline-variant);"
+            >
+              <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>image_not_supported</mat-icon></span>
+              <span class="text-sm" style="color: var(--text-muted);">{{ 'EVENTS.DETAIL_NO_SNAPSHOT' | translate }}</span>
+            </div>
+          }
+          @if (canSaveSnapshot()) {
+            <div class="flex justify-end px-2 pt-2">
+              <button mat-stroked-button class="!rounded-lg !text-xs" (click)="saveSnapshotToDataset()">
+                <mat-icon class="!text-base">save_alt</mat-icon>
+                {{ 'SAVE_TO_DATASET.CTA' | translate }}
+              </button>
+            </div>
+          }
+        } @else {
+          @if (hasClip()) {
+            <app-media-player
+              variant="html5"
+              [kinds]="clipStreamKinds"
+              [showKindBadge]="false"
+              [shellClass]="eventClipPlayerShell"
+              [hostBg]="'var(--media-viewport-bg)'"
+              [minHeight]="eventClipMinHeight"
+              [html5Src]="clipResolved()!"
+              [html5Controls]="true"
+              [html5Preload]="'metadata'"
+              [html5HostClass]="'relative w-full h-full min-h-[min(36vh,360px)] flex items-center justify-center'"
+              [html5HostBg]="'var(--media-viewport-bg)'"
+              [html5VideoClass]="'w-full h-full min-h-[min(32vh,320px)] max-h-[min(48vh,480px)] object-contain bg-stream-stage'"
+            />
+          } @else {
+            <div
+              class="event-detail-media__empty rounded-xl flex flex-col items-center justify-center gap-2 border"
+              style="background: var(--bg-input); border-color: var(--mat-sys-outline-variant);"
+            >
+              <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>movie_off</mat-icon></span>
+              <span class="text-sm" style="color: var(--text-muted);">{{ 'EVENTS.DETAIL_NO_CLIP' | translate }}</span>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    <section
+      class="event-detail-secondary rounded-2xl overflow-hidden border shadow-lg"
+      style="background: var(--section-panel-bg); border-color: var(--border-color);"
+    >
+      @if (event().payload) {
+        <div class="flex flex-col min-h-0">
+          <div
+            class="flex items-center gap-2 px-4 py-2.5 border-b flex-shrink-0"
+            style="border-color: var(--border-color); background: var(--section-header-bg);"
+          >
+            <mat-icon class="!text-lg" style="color: var(--text-muted);">data_object</mat-icon>
+            <span class="text-[10px] uppercase font-semibold tracking-wider" style="color: var(--text-muted);">
+              {{ 'EVENTS.DETAIL_PAYLOAD' | translate }}
+            </span>
+          </div>
+          <pre
+            class="event-detail-payload text-xs font-mono overflow-auto m-0 p-3 leading-relaxed"
+            style="color: var(--text-secondary); background: var(--code-block-bg);"
+          >{{ event().payload | json }}</pre>
+        </div>
+      }
+
+      <div
+        class="event-detail-technical !rounded-none !border-0"
+        [class.!border-t]="!!event().payload"
+        [class.!border-dashed]="!!event().payload"
+      >
+        <p class="event-detail-technical__label m-0 mb-2">{{ 'EVENTS.DETAIL_TECHNICAL' | translate }}</p>
+        <div class="event-detail-technical__grid">
+          <div class="event-detail-technical__item">
+            <p class="event-detail-technical__label">{{ 'EVENTS.DETAIL_EVENT_ID' | translate }}</p>
+            <p class="event-detail-technical__value">{{ event().id }}</p>
+          </div>
+          @if (event().pipeline_id) {
+            <div class="event-detail-technical__item">
+              <p class="event-detail-technical__label">{{ 'EVENTS.DETAIL_PIPELINE_ID' | translate }}</p>
+              <p class="event-detail-technical__value">{{ event().pipeline_id }}</p>
+            </div>
+          }
+          @if (event().camera_id) {
+            <div class="event-detail-technical__item">
+              <p class="event-detail-technical__label">{{ 'EVENTS.DETAIL_CAMERA_ID' | translate }}</p>
+              <p class="event-detail-technical__value">{{ event().camera_id }}</p>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Right column: summary + facts -->
+  <div class="flex flex-col gap-4 lg:col-span-5 min-w-0 min-h-0">
+    @if (primaryLabel()) {
+      <div class="event-detail-summary">
+        <p class="text-[10px] uppercase font-semibold tracking-wider m-0 mb-1.5" style="color: var(--text-muted);">
+          {{ 'EVENTS.DETAIL_DETECTION_SUMMARY' | translate }}
+        </p>
+        <p class="text-base font-semibold m-0 leading-snug" style="color: var(--text-primary);">{{ primaryLabel() }}</p>
+        @if (secondaryHint()) {
+          <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ secondaryHint() }}</p>
+        }
+      </div>
+    }
+
+    @if (faceSummaryLine() !== '—') {
+      <div
+        class="rounded-2xl px-4 py-3.5 border shadow-md"
+        style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.28);"
+      >
+        <div class="flex items-center gap-2 mb-2">
+          <mat-icon class="!text-lg" style="color: var(--accent-purple);">face</mat-icon>
+          <p class="text-[10px] uppercase font-semibold tracking-wider m-0" style="color: var(--text-muted);">
+            {{ 'EVENTS.DETAIL_FACE_MATCHES' | translate }}
+          </p>
+        </div>
+        <p class="text-sm font-medium leading-relaxed m-0" style="color: var(--text-primary);">{{ faceSummaryLine() }}</p>
+      </div>
+    }
+
+    @if (showFaceAssignEntry()) {
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="w-full !rounded-xl !py-2.5 !text-sm font-semibold"
+        (click)="openFaceAssignDialog()"
+      >
+        <mat-icon class="align-middle mr-2 !text-xl">person_add</mat-icon>
+        {{ 'EVENTS.FACE_ASSIGN_OPEN_BUTTON' | translate }}
+      </button>
+    }
+
+    <div class="event-detail-facts shadow-md">
+      <div class="event-detail-fact">
+        <p class="event-detail-fact__label">
+          <mat-icon class="!text-sm !w-4 !h-4">category</mat-icon>
+          {{ 'EVENTS.TYPE' | translate }}
+        </p>
+        <div>
+          <p class="event-detail-fact__value font-semibold" style="color: var(--accent-orange);">{{ eventTypeLabel() }}</p>
+        </div>
+      </div>
+
+      <div class="event-detail-fact">
+        <p class="event-detail-fact__label">
+          <mat-icon class="!text-sm !w-4 !h-4">speed</mat-icon>
+          {{ 'EVENTS.CONFIDENCE' | translate }}
+        </p>
+        <div>
+          @if (event().confidence != null) {
+            <div class="event-detail-confidence">
+              <span class="text-sm font-semibold shrink-0" style="color: var(--accent-green);">
+                {{ (event().confidence! * 100).toFixed(1) }}%
+              </span>
+              <div class="event-detail-confidence__bar">
+                <div
+                  class="event-detail-confidence__fill"
+                  [style.width.%]="event().confidence! * 100"
+                  [style.background]="confidenceBarColor()"
+                ></div>
+              </div>
+            </div>
+          } @else {
+            <p class="event-detail-fact__value">—</p>
+          }
+        </div>
+      </div>
+
+      <div class="event-detail-fact">
+        <p class="event-detail-fact__label">
+          <mat-icon class="!text-sm !w-4 !h-4">flag</mat-icon>
+          {{ 'EVENTS.DETAIL_STATUS' | translate }}
+        </p>
+        <div>
+          <app-badge [status]="statusBadge()" [pulse]="event().status === 'pending'" [text]="statusLabel()" />
+        </div>
+      </div>
+
+      @if (cameraLabel()) {
+        <div class="event-detail-fact">
+          <p class="event-detail-fact__label">
+            <mat-icon class="!text-sm !w-4 !h-4">videocam</mat-icon>
+            {{ 'EVENTS.DETAIL_CAMERA' | translate }}
+          </p>
+          <div>
+            <p class="event-detail-fact__value font-medium">{{ cameraLabel() }}</p>
+          </div>
+        </div>
+      }
+
+      <div class="event-detail-fact">
+        <p class="event-detail-fact__label">
+          <mat-icon class="!text-sm !w-4 !h-4">account_tree</mat-icon>
+          {{ 'EVENTS.DETAIL_PIPELINE' | translate }}
+        </p>
+        <div>
+          <p class="event-detail-fact__value font-medium">{{ pipelineLabel() }}</p>
+        </div>
+      </div>
+
+      <div class="event-detail-fact">
+        <p class="event-detail-fact__label">
+          <mat-icon class="!text-sm !w-4 !h-4">schedule</mat-icon>
+          {{ 'EVENTS.TIME' | translate }}
+        </p>
+        <p class="event-detail-fact__value">{{ event().created_at | date: 'medium' }}</p>
+      </div>
+
+      @if (event().handled_at) {
+        <div class="event-detail-fact">
+          <p class="event-detail-fact__label">
+            <mat-icon class="!text-sm !w-4 !h-4">task_alt</mat-icon>
+            {{ 'EVENTS.DETAIL_HANDLED' | translate }}
+          </p>
+          <div>
+            <p class="event-detail-fact__value">{{ event().handled_at | date: 'medium' }}</p>
+            @if (handledByLabel()) {
+              <p class="event-detail-fact__sub">{{ 'EVENTS.HANDLED_BY' | translate }}: {{ handledByLabel() }}</p>
+            }
+          </div>
+        </div>
+      }
+
+      @if (event().severity) {
+        <div class="event-detail-fact">
+          <p class="event-detail-fact__label">
+            <mat-icon class="!text-sm !w-4 !h-4">priority_high</mat-icon>
+            {{ 'EVENTS.SEVERITY' | translate }}
+          </p>
+          <p class="event-detail-fact__value font-semibold uppercase" style="color: var(--accent-orange);">{{ event().severity }}</p>
+        </div>
+      }
+
+      @if (event().sla_due_at) {
+        <div class="event-detail-fact">
+          <p class="event-detail-fact__label">
+            <mat-icon class="!text-sm !w-4 !h-4">timer</mat-icon>
+            {{ 'EVENTS.SLA_DUE' | translate }}
+          </p>
+          <p class="event-detail-fact__value">{{ event().sla_due_at | date: 'medium' }}</p>
+        </div>
+      }
+
+      @if (event().dedup_key) {
+        <div class="event-detail-fact">
+          <p class="event-detail-fact__label">
+            <mat-icon class="!text-sm !w-4 !h-4">fingerprint</mat-icon>
+            {{ 'EVENTS.DEDUP_KEY' | translate }}
+          </p>
+          <p class="event-detail-fact__value font-mono text-xs">{{ event().dedup_key }}</p>
+        </div>
+      }
+    </div>
+
+    @if (deliveriesLoading() || deliveries().length) {
+      <div class="rounded-2xl border overflow-hidden shadow-md mt-auto" style="background: var(--section-panel-bg); border-color: var(--border-color);">
+        <div class="flex items-center gap-2 px-4 py-2.5 border-b" style="border-color: var(--border-color); background: var(--section-header-bg);">
+          <mat-icon class="!text-lg" style="color: var(--accent-cyan);">notifications_active</mat-icon>
+          <span class="text-[10px] uppercase font-semibold tracking-wider" style="color: var(--text-muted);">
+            {{ 'EVENTS.NOTIFICATION_DELIVERIES' | translate }}
+          </span>
+        </div>
+        @if (deliveriesLoading()) {
+          <mat-progress-bar mode="indeterminate" />
+        } @else {
+          <ul class="m-0 p-0 list-none divide-y" style="border-color: var(--border-color);">
+            @for (d of deliveries(); track d.id) {
+              <li class="px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono uppercase" style="color: var(--accent-cyan);">{{ d.channel }}</span>
+                <span [style.color]="d.status === 'success' ? 'var(--accent-green)' : d.status === 'failed' ? 'var(--accent-red)' : 'var(--text-muted)'">
+                  {{ d.status }}
+                  @if (d.latency_ms != null) {
+                    <span class="ml-1" style="color: var(--text-muted);">({{ d.latency_ms | number: '1.0-0' }} ms)</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </div>
+</div>
