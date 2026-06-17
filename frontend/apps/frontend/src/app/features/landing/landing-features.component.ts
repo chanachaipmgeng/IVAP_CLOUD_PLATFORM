@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import {
@@ -42,8 +42,11 @@ export class LandingFeaturesComponent implements OnInit, OnDestroy {
     if (this.rotateTimer) clearInterval(this.rotateTimer);
   }
 
+  progressKey = signal(0);
+
   setActive(index: number): void {
     this.activeIndex.set(index);
+    this.progressKey.update((k) => k + 1);
   }
 
   activeFeature(): LandingFeature {
