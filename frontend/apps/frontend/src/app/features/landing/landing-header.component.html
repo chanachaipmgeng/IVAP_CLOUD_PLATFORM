@@ -10,6 +10,9 @@
     <button type="button" class="landing-header__link" (click)="scrollTo('features')">
       {{ 'LANDING.NAV_FEATURES' | translate }}
     </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('solutions')">
+      {{ 'LANDING.NAV_SOLUTIONS' | translate }}
+    </button>
     <button type="button" class="landing-header__link" (click)="scrollTo('how-it-works')">
       {{ 'LANDING.NAV_HOW' | translate }}
     </button>
@@ -51,6 +54,9 @@
     <nav id="landing-mobile-menu" class="landing-header__mobile-menu" aria-label="Landing mobile">
       <button type="button" class="landing-header__mobile-link" (click)="scrollTo('features')">
         {{ 'LANDING.NAV_FEATURES' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('solutions')">
+        {{ 'LANDING.NAV_SOLUTIONS' | translate }}
       </button>
       <button type="button" class="landing-header__mobile-link" (click)="scrollTo('how-it-works')">
         {{ 'LANDING.NAV_HOW' | translate }}

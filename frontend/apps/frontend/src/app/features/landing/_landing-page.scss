@@ -293,6 +293,19 @@
     }
   }
 
+  .landing-sol-card {
+    background: var(--mat-sys-surface-container-low);
+    border-color: var(--mat-sys-outline-variant);
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 45%, var(--mat-sys-outline-variant));
+    }
+  }
+
+  .landing-features__progress {
+    background: var(--mat-sys-outline-variant);
+  }
+
   .landing-mock-frame {
     border-color: var(--mat-sys-outline-variant);
     background: var(--mat-sys-surface-container-low);
