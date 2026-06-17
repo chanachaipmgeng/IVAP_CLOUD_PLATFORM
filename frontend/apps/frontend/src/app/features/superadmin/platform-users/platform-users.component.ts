@@ -38,6 +38,7 @@ import {
   IVAP_FIELD_WIDTH_PLATFORM_ROLE,
   IVAP_FIELD_WIDTH_PLATFORM_SEARCH,
 } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-platform-users',
@@ -62,6 +63,7 @@ import {
     IvapFormFieldDirective,
     SkeletonLoaderComponent,
     EmptyStateComponent,
+    PageHeaderComponent,
   ],
   templateUrl: './platform-users.component.html',
 })

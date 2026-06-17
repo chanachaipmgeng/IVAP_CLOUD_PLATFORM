@@ -1,10 +1,6 @@
 <div class="space-y-6">
-  <header class="page-header">
-    <div class="page-header-title min-w-0">
-      <h1 class="page-title m-0">{{ 'PLATFORM_USERS.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'PLATFORM_USERS.SUBTITLE' | translate }}</p>
-    </div>
-    <div class="page-header-actions">
+  <app-page-header titleKey="PLATFORM_USERS.TITLE" subtitleKey="PLATFORM_USERS.SUBTITLE">
+    <div actions>
       <app-data-table-toolbar
         [tableId]="tableId"
         [columns]="tableColumns"
@@ -16,7 +12,7 @@
         {{ 'USERS.ADD_USER' | translate }}
       </button>
     </div>
-  </header>
+  </app-page-header>
 
   <form [formGroup]="filterForm" class="rounded-xl p-3 sm:p-4 ivap-panel ivap-filter-toolbar flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 items-stretch sm:items-end">
     <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthCompany">

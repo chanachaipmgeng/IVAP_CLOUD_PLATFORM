@@ -1,10 +1,6 @@
 <div class="space-y-6">
-  <header class="page-header">
-    <div class="page-header-title min-w-0">
-      <h1 class="page-title m-0">{{ 'AUDIT.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'AUDIT.SUBTITLE' | translate }}</p>
-    </div>
-    <div class="page-header-actions">
+  <app-page-header titleKey="AUDIT.TITLE" subtitleKey="AUDIT.SUBTITLE">
+    <div actions>
       <app-data-table-toolbar
         [tableId]="tableId"
         [columns]="tableColumns"
@@ -29,7 +25,7 @@
         {{ 'COMMON.REFRESH' | translate }}
       </button>
     </div>
-  </header>
+  </app-page-header>
 
   <form
     [formGroup]="filterForm"

@@ -22,6 +22,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { AlgorithmDetailDialogComponent } from './algorithm-detail-dialog.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 
 @Component({
@@ -40,6 +41,7 @@ import { AlgorithmDetailDialogComponent } from './algorithm-detail-dialog.compon
     FormsModule,
     TranslateModule,
     RouterLink,
+    PageHeaderComponent,
   ],
   templateUrl: './algorithm-store.component.html',
 })

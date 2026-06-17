@@ -1,11 +1,6 @@
 <div class="space-y-6">
-  <!-- Header -->
-  <header class="page-header">
-    <div class="page-header-title min-w-0">
-      <h1 class="page-title m-0">{{ 'COMPANY_MGMT.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'COMPANY_MGMT.SUBTITLE' | translate }}</p>
-    </div>
-    <div class="page-header-actions">
+  <app-page-header titleKey="COMPANY_MGMT.TITLE" subtitleKey="COMPANY_MGMT.SUBTITLE">
+    <div actions>
       <app-data-table-toolbar
         [tableId]="tableId"
         [columns]="tableColumns"
@@ -17,7 +12,7 @@
         {{ 'COMPANY_MGMT.NEW_COMPANY' | translate }}
       </button>
     </div>
-  </header>
+  </app-page-header>
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
     <div class="rounded-xl p-4 ivap-panel">
       <p class="text-xs uppercase tracking-wider text-muted">{{ 'COMPANY_MGMT.STAT_TOTAL' | translate }}</p>

@@ -1,17 +1,12 @@
 <div class="space-y-6">
-  <!-- Header -->
-  <header class="page-header">
-    <div class="page-header-title min-w-0">
-      <h1 class="page-title m-0">{{ 'ALGORITHMS.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'ALGORITHMS.SUBTITLE' | translate }}</p>
-    </div>
-    <div class="page-header-actions">
+  <app-page-header titleKey="ALGORITHMS.TITLE" subtitleKey="ALGORITHMS.SUBTITLE">
+    <div actions>
       <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs shrink-0" style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--accent-purple);">
         <mat-icon class="!text-sm !w-4 !h-4" aria-hidden="true">psychology</mat-icon>
         {{ algorithms().length }} Algorithms Available
       </div>
     </div>
-  </header>
+  </app-page-header>
 
   <!-- Store hint -->
   <div

@@ -26,6 +26,7 @@ import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-pa
 import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { ExportService } from '../../../core/services/export.service';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-audit-logs',
@@ -49,6 +50,7 @@ import { ExportService } from '../../../core/services/export.service';
     EmptyStateComponent,
     IvapPaginatorComponent,
     IvapFormFieldDirective,
+    PageHeaderComponent,
   ],
   templateUrl: './audit-logs.component.html',
 })

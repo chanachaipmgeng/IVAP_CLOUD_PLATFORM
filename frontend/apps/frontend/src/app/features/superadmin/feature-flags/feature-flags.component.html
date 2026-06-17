@@ -1,10 +1,5 @@
 <div class="space-y-6">
-  <header class="page-header">
-    <div class="page-header-title">
-      <h1 class="page-title m-0">{{ 'FEATURE_FLAGS.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'FEATURE_FLAGS.SUBTITLE' | translate }}</p>
-    </div>
-  </header>
+  <app-page-header titleKey="FEATURE_FLAGS.TITLE" subtitleKey="FEATURE_FLAGS.SUBTITLE" />
 
   @if (loading()) {
     <div class="flex justify-center py-16">
