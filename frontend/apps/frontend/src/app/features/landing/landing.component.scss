@@ -1,3 +1,8 @@
+// Global landing chrome — styles child section components across the
+// encapsulation boundary. Pulled in here (component is ViewEncapsulation.None)
+// so it loads with the lazy landing route instead of the global app bundle.
+@use './landing-page';
+
 // Effects removed, using inline motion styles instead
 
 .landing-page {
