@@ -271,6 +271,108 @@ export const LANDING_GALLERY: LandingGalleryShot[] = [
   },
 ];
 
+/** A concrete, vertical-specific deployment example. */
+export interface LandingUseCase {
+  id: string;
+  icon: string;
+  color: LandingAccent;
+  sectorKey: string;
+  titleKey: string;
+  descKey: string;
+  modelKey: string;
+  metricValue: string;
+  metricKey: string;
+}
+
+/**
+ * Concrete customer scenarios — each maps to a different AI model the tenant
+ * can train and run on the platform.
+ */
+export const LANDING_USECASES: LandingUseCase[] = [
+  {
+    id: 'attendance',
+    icon: 'badge',
+    color: 'green',
+    sectorKey: 'LANDING.UC_ATT_SECTOR',
+    titleKey: 'LANDING.UC_ATT_TITLE',
+    descKey: 'LANDING.UC_ATT_DESC',
+    modelKey: 'LANDING.UC_ATT_MODEL',
+    metricValue: '< 1s',
+    metricKey: 'LANDING.UC_ATT_METRIC',
+  },
+  {
+    id: 'lpr',
+    icon: 'directions_car',
+    color: 'cyan',
+    sectorKey: 'LANDING.UC_LPR_SECTOR',
+    titleKey: 'LANDING.UC_LPR_TITLE',
+    descKey: 'LANDING.UC_LPR_DESC',
+    modelKey: 'LANDING.UC_LPR_MODEL',
+    metricValue: '24/7',
+    metricKey: 'LANDING.UC_LPR_METRIC',
+  },
+  {
+    id: 'conveyor',
+    icon: 'inventory_2',
+    color: 'amber',
+    sectorKey: 'LANDING.UC_BOX_SECTOR',
+    titleKey: 'LANDING.UC_BOX_TITLE',
+    descKey: 'LANDING.UC_BOX_DESC',
+    modelKey: 'LANDING.UC_BOX_MODEL',
+    metricValue: 'real-time',
+    metricKey: 'LANDING.UC_BOX_METRIC',
+  },
+];
+
+/** One stage of the train → test → deploy lifecycle, backed by a real screen. */
+export interface LandingMlStep {
+  step: number;
+  icon: string;
+  color: LandingAccent;
+  titleKey: string;
+  descKey: string;
+  imageUrl: string;
+}
+
+/**
+ * The full custom-model lifecycle, each step backed by a real product screen
+ * so prospects see that train + test tooling actually ships.
+ */
+export const LANDING_ML_STEPS: LandingMlStep[] = [
+  {
+    step: 1,
+    icon: 'dataset',
+    color: 'cyan',
+    titleKey: 'LANDING.ML_DATA_TITLE',
+    descKey: 'LANDING.ML_DATA_DESC',
+    imageUrl: '/assets/landing/ai-studio-datasets.png',
+  },
+  {
+    step: 2,
+    icon: 'fitness_center',
+    color: 'purple',
+    titleKey: 'LANDING.ML_TRAIN_TITLE',
+    descKey: 'LANDING.ML_TRAIN_DESC',
+    imageUrl: '/assets/landing/ai-studio.png',
+  },
+  {
+    step: 3,
+    icon: 'science',
+    color: 'green',
+    titleKey: 'LANDING.ML_TEST_TITLE',
+    descKey: 'LANDING.ML_TEST_DESC',
+    imageUrl: '/assets/landing/ai-studio-playground.png',
+  },
+  {
+    step: 4,
+    icon: 'rocket_launch',
+    color: 'amber',
+    titleKey: 'LANDING.ML_DEPLOY_TITLE',
+    descKey: 'LANDING.ML_DEPLOY_DESC',
+    imageUrl: '/assets/landing/pipelines.png',
+  },
+];
+
 export function landingAccentColor(color: LandingAccent): string {
   const map: Record<LandingAccent, string> = {
     cyan: 'var(--accent-cyan)',
