@@ -41,6 +41,7 @@ import {
   IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX,
   IVAP_FIELD_WIDTH_FILTER_SM_FIXED,
 } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 export type ModelStatusFilter = 'all' | 'active' | 'inactive';
 export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
@@ -65,6 +66,7 @@ export type ModelTypeFilter = 'all' | 'yolo' | 'face' | 'custom';
     MatTooltipModule,
     ViewToggleComponent,
     TranslateModule,
+    PageHeaderComponent,
     SkeletonLoaderComponent,
     EmptyStateComponent,
     StatisticsCardComponent,

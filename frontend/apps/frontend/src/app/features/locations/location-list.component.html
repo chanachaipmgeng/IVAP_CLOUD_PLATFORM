@@ -1,16 +1,12 @@
 <div class="space-y-6">
-  <header class="page-header">
-    <div class="page-header-title">
-      <h1 class="page-title m-0">{{ 'LOCATIONS.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'LOCATIONS.SUBTITLE' | translate }}</p>
-    </div>
-    <div class="page-header-actions">
+  <app-page-header titleKey="LOCATIONS.TITLE" subtitleKey="LOCATIONS.SUBTITLE">
+    <div actions>
       <button mat-flat-button color="primary" type="button" class="shrink-0" (click)="openDialog()">
-      <mat-icon class="!text-lg mr-1">add_location</mat-icon>
-      {{ 'LOCATIONS.ADD' | translate }}
-    </button>
+        <mat-icon class="!text-lg mr-1">add_location</mat-icon>
+        {{ 'LOCATIONS.ADD' | translate }}
+      </button>
     </div>
-  </header>
+  </app-page-header>
 
   @if (loading()) {
     <app-skeleton-loader type="card" [count]="4" />
