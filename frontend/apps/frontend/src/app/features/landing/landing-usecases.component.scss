@@ -1,3 +1,6 @@
+// Per-accent colour is injected once via `--ac` on the accent-bearing element,
+// then inherited by every child — keeps this file well under the style budget.
+
 // ── Concrete use-case cards ───────────────────────────────────────────────────
 .landing-uc__grid {
   display: grid;
@@ -14,13 +17,17 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--landing-inset-bg, color-mix(in srgb, var(--glass-bg) 38%, transparent));
   border: 1px solid color-mix(in srgb, var(--glass-border) 80%, transparent);
   overflow: hidden;
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
   animation: uc-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--card-delay, 0s) both;
+
+  &[data-accent='cyan'] { --ac: var(--accent-cyan); }
+  &[data-accent='green'] { --ac: var(--accent-green); }
+  &[data-accent='amber'] { --ac: #f59e0b; }
+  &[data-accent='purple'] { --ac: var(--accent-purple); }
 
   &::after {
     content: '';
@@ -29,66 +36,274 @@
     height: 3px;
     opacity: 0;
     transition: opacity 0.3s ease;
+    background: linear-gradient(90deg, var(--ac), transparent);
+    z-index: 4;
   }
 
   &:hover {
     transform: translateY(-5px);
+    border-color: color-mix(in srgb, var(--ac) 45%, transparent);
+    box-shadow: 0 16px 40px color-mix(in srgb, var(--ac) 13%, transparent);
 
     &::after { opacity: 1; }
   }
-
-  &[data-accent='cyan'] {
-    &::after { background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple)); }
-    &:hover { border-color: color-mix(in srgb, var(--accent-cyan) 45%, transparent); box-shadow: 0 16px 40px color-mix(in srgb, var(--accent-cyan) 13%, transparent); }
-  }
-  &[data-accent='green'] {
-    &::after { background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan)); }
-    &:hover { border-color: color-mix(in srgb, var(--accent-green) 45%, transparent); box-shadow: 0 16px 40px color-mix(in srgb, var(--accent-green) 13%, transparent); }
-  }
-  &[data-accent='amber'] {
-    &::after { background: linear-gradient(90deg, #f59e0b, var(--accent-green)); }
-    &:hover { border-color: color-mix(in srgb, #f59e0b 45%, transparent); box-shadow: 0 16px 40px color-mix(in srgb, #f59e0b 13%, transparent); }
-  }
 }
 
-.landing-uc-card__top {
+.landing-uc-card__body {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: var(--space-4);
+  flex-direction: column;
+  flex: 1;
+  padding: var(--space-5);
 }
 
-.landing-uc-card__icon {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.8rem;
+// ── Animated "AI camera" mini-scene ───────────────────────────────────────────
+$uc-h: 7.5rem;
+
+.uc-scene {
+  position: relative;
+  height: $uc-h;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 70%, transparent);
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--ac, var(--accent-cyan)) 16%, #060c16) 0%, #060c16 75%);
+}
+
+.uc-scene__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 85%);
+  animation: uc-grid-pan 8s linear infinite;
+}
+
+@keyframes uc-grid-pan {
+  to { background-position: 22px 22px; }
+}
+
+.uc-scene__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ac), transparent);
+  box-shadow: 0 0 12px var(--ac);
+  animation: uc-scan 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes uc-scan {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY($uc-h); opacity: 0; }
+}
+
+.uc-scene__rec {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.6rem;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  transition: transform 0.3s ease;
+  font-size: 0.5rem;
+  font-weight: 700;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.55);
 
-  .landing-uc-card[data-accent='cyan'] & { background: color-mix(in srgb, var(--accent-cyan) 14%, transparent); }
-  .landing-uc-card[data-accent='green'] & { background: color-mix(in srgb, var(--accent-green) 14%, transparent); }
-  .landing-uc-card[data-accent='amber'] & { background: color-mix(in srgb, #f59e0b 14%, transparent); }
-
-  .landing-uc-card:hover & { transform: scale(1.08) rotate(-4deg); }
-
-  mat-icon { font-size: 1.5rem; width: 1.5rem; height: 1.5rem; }
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ff4d4d;
+    margin-right: 0.35rem;
+    box-shadow: 0 0 6px #ff4d4d;
+    animation: uc-blink 1.6s ease-in-out infinite;
+  }
+  &::after { content: 'LIVE'; }
 }
 
-.landing-uc-card__sector {
-  font-size: 0.68rem;
+@keyframes uc-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.uc-scene__sector {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.55rem;
+  z-index: 3;
+  font-size: 0.56rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 0.25rem 0.6rem;
+  padding: 0.15rem 0.5rem;
   border-radius: 999px;
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--glass-bg-strong) 50%, transparent);
-  border: 1px solid color-mix(in srgb, var(--glass-border) 70%, transparent);
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
+.uc-scene__bracket {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3.4rem;
+  height: 3.4rem;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: uc-bracket-pulse 2.6s ease-in-out infinite;
+
+  mat-icon {
+    font-size: 1.7rem;
+    width: 1.7rem;
+    height: 1.7rem;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+  }
+}
+
+@keyframes uc-bracket-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.06); }
+}
+
+.uc-scene__corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+
+  &--tl { top: 0; left: 0; border-top: 2px solid var(--ac); border-left: 2px solid var(--ac); }
+  &--tr { top: 0; right: 0; border-top: 2px solid var(--ac); border-right: 2px solid var(--ac); }
+  &--bl { bottom: 0; left: 0; border-bottom: 2px solid var(--ac); border-left: 2px solid var(--ac); }
+  &--br { bottom: 0; right: 0; border-bottom: 2px solid var(--ac); border-right: 2px solid var(--ac); }
+}
+
+.uc-scene__chip {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.5rem;
+  font-weight: 700;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  &::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    margin-right: 0.3rem;
+    background: var(--ac);
+    box-shadow: 0 0 6px var(--ac);
+    animation: uc-blink 1.2s ease-in-out infinite;
+  }
+  &::after { content: 'AI · TRACKING'; }
+}
+
+// Signature motion: conveyor belt boxes
+.uc-belt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.1rem;
+  height: 1px;
+  background: rgba(245, 158, 11, 0.3);
+
+  i {
+    position: absolute;
+    bottom: 1px;
+    width: 13px;
+    height: 13px;
+    border: 1.5px solid #f59e0b;
+    border-radius: 2px;
+    background: rgba(245, 158, 11, 0.12);
+    animation: uc-belt-move 3.4s linear infinite;
+  }
+  i:nth-child(2) { animation-delay: -0.85s; }
+  i:nth-child(3) { animation-delay: -1.7s; }
+  i:nth-child(4) { animation-delay: -2.55s; }
+}
+
+@keyframes uc-belt-move {
+  from { left: -16px; }
+  to { left: 100%; }
+}
+
+// Signature motion: people crossing a counting line
+.uc-countline {
+  position: absolute;
+  left: 50%;
+  top: 1.2rem;
+  bottom: 1.2rem;
+  width: 2px;
+  background: linear-gradient(var(--accent-cyan), transparent);
+  opacity: 0.6;
+}
+
+.uc-walker {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-cyan) 70%, transparent);
+  animation: uc-walk 4s linear infinite;
+
+  &--1 { top: 2.2rem; }
+  &--2 { top: 3.6rem; animation-delay: -1.5s; }
+  &--3 { top: 4.6rem; animation-delay: -3s; }
+}
+
+@keyframes uc-walk {
+  0% { left: 8%; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: 88%; opacity: 0; }
+}
+
+// Signature motion: license-plate scan bar
+.uc-plate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.9rem;
+  height: 1rem;
+  transform: translate(-50%, 1.2rem);
+  border: 1.5px solid rgba(0, 212, 255, 0.7);
+  border-radius: 3px;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.8), transparent);
+    animation: uc-plate-scan 2s ease-in-out infinite;
+  }
+}
+
+@keyframes uc-plate-scan {
+  0% { left: -35%; }
+  100% { left: 100%; }
+}
+
+// ── Card text ─────────────────────────────────────────────────────────────────
 .landing-uc-card__title {
   margin: 0 0 var(--space-2);
   font-size: 1.05rem;
@@ -210,7 +425,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  counter-reset: ml;
 }
 
 .landing-ml__step {
@@ -227,15 +441,17 @@
   text-align: left;
   transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
 
+  &[data-accent='cyan'] { --ac: var(--accent-cyan); }
+  &[data-accent='green'] { --ac: var(--accent-green); }
+  &[data-accent='amber'] { --ac: #f59e0b; }
+  &[data-accent='purple'] { --ac: var(--accent-purple); }
+
   &:hover { transform: translateX(3px); }
 
   &--active {
     transform: translateX(3px);
-
-    &[data-accent='cyan'] { border-color: color-mix(in srgb, var(--accent-cyan) 50%, transparent); background: color-mix(in srgb, var(--accent-cyan) 8%, transparent); }
-    &[data-accent='purple'] { border-color: color-mix(in srgb, var(--accent-purple) 50%, transparent); background: color-mix(in srgb, var(--accent-purple) 8%, transparent); }
-    &[data-accent='green'] { border-color: color-mix(in srgb, var(--accent-green) 50%, transparent); background: color-mix(in srgb, var(--accent-green) 8%, transparent); }
-    &[data-accent='amber'] { border-color: color-mix(in srgb, #f59e0b 50%, transparent); background: color-mix(in srgb, #f59e0b 8%, transparent); }
+    border-color: color-mix(in srgb, var(--ac) 50%, transparent);
+    background: color-mix(in srgb, var(--ac) 8%, transparent);
   }
 
   // connecting line between steps
@@ -284,19 +500,19 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
+
+  &[data-accent='cyan'] { --ac: var(--accent-cyan); }
+  &[data-accent='green'] { --ac: var(--accent-green); }
+  &[data-accent='amber'] { --ac: #f59e0b; }
+  &[data-accent='purple'] { --ac: var(--accent-purple); }
 }
 
 .landing-ml__frame {
   border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--glass-border) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ac, var(--glass-border)) 35%, transparent);
   box-shadow: var(--shadow-card);
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
-
-  .landing-ml__preview[data-accent='cyan'] & { border-color: color-mix(in srgb, var(--accent-cyan) 35%, transparent); }
-  .landing-ml__preview[data-accent='purple'] & { border-color: color-mix(in srgb, var(--accent-purple) 35%, transparent); }
-  .landing-ml__preview[data-accent='green'] & { border-color: color-mix(in srgb, var(--accent-green) 35%, transparent); }
-  .landing-ml__preview[data-accent='amber'] & { border-color: color-mix(in srgb, #f59e0b 35%, transparent); }
 }
 
 .landing-ml__chrome {
@@ -374,9 +590,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   .landing-uc-card,
-  .landing-ml__shot img {
+  .landing-ml__shot img,
+  .uc-scene__grid,
+  .uc-scene__scan,
+  .uc-scene__rec::before,
+  .uc-scene__chip::before,
+  .uc-scene__bracket,
+  .uc-belt i,
+  .uc-walker,
+  .uc-plate::before {
     animation: none;
   }
+  .uc-scene__scan { opacity: 0; }
   .landing-uc-card:hover,
   .landing-ml__step:hover,
   .landing-ml__step--active {
