@@ -19,6 +19,7 @@ import {
 import { LocationDialogComponent } from './location-dialog.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-location-list',
@@ -33,6 +34,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
     MatProgressBarModule,
     MatTooltipModule,
     TranslateModule,
+    PageHeaderComponent,
     SkeletonLoaderComponent,
     EmptyStateComponent,
   ],
