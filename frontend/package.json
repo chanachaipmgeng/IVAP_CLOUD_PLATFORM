@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "nx serve",
-    "start:4201": "nx serve --port 4201",
+    "start": "nx serve frontend",
+    "start:4201": "nx serve frontend --port 4201",
     "build": "nx build",
     "build:prod": "nx build --configuration production",
     "watch": "nx build --watch --configuration development",
