@@ -1214,7 +1214,13 @@
       "DAY_FRI": "Friday",
       "DAY_SAT": "Saturday",
       "DAY_SUN": "Sunday"
-    }
+    },
+    "PRESET_CREATED": "Pipeline created from preset \"{{name}}\"",
+    "PRESET_CREATE_FAIL": "Failed to create pipeline from preset",
+    "PRESET_SELECT_CAMERA_TITLE": "Select Camera for Preset",
+    "PRESET_SELECT_CAMERA_HINT": "Choose a camera to use with preset: {{name}}",
+    "PRESET_SELECT_CAMERA_LABEL": "Camera",
+    "PRESET_SELECT_CAMERA_PH": "Select a camera"
   },
   "PLAYBACK": {
     "PAGE_TITLE": "Video playback",
@@ -1668,7 +1674,8 @@
     "FACE_ENROLL_BTN_FULLPAGE": "Full-page enrollment",
     "FACE_ENROLL_BTN_SUBMIT": "Save enrollment",
     "FACE_ENROLL_QUEUED": "Enrollment queued — the worker will process shortly",
-    "FACE_ENROLL_PROCESSING": "Processing"
+    "FACE_ENROLL_PROCESSING": "Processing",
+    "EXPORT_TITLE": "User Report"
   },
   "CAMERA_HEALTH": {
     "TITLE": "Camera Health & NOC",
@@ -1920,7 +1927,9 @@
     "API_KEY_COPIED": "Copied to clipboard",
     "DATA_EXPORTS_TAB": "Data exports",
     "DELIVERY_LOGS_TAB": "Delivery logs",
-    "INTEGRATION_TAB": "Data integration"
+    "INTEGRATION_TAB": "Data integration",
+    "TEST_NOTIF_TITLE": "Test Notification",
+    "TEST_NOTIF_FAIL": "Test failed"
   },
   "INTEGRATION": {
     "TITLE": "Outbound data integrations",
@@ -2242,7 +2251,8 @@
     "BULK_UPDATE_OK": "Updated {{count}} events to \"{{status}}\" successfully",
     "BULK_UPDATE_TITLE": "Bulk Update",
     "BULK_UPDATE_FAIL": "Bulk update failed",
-    "EVENT_STATUS_SUCCESS": "Event {{status}}"
+    "EVENT_STATUS_SUCCESS": "Event {{status}}",
+    "WARNING": "Warning"
   },
   "ERROR_HANDLER": {
     "TITLE_ERROR": "Error",

@@ -1214,7 +1214,13 @@
       "DAY_FRI": "ศุกร์",
       "DAY_SAT": "เสาร์",
       "DAY_SUN": "อาทิตย์"
-    }
+    },
+    "PRESET_CREATED": "สร้างไปป์ไลน์จากพรีเซตสำเร็จ \"{{name}}\"",
+    "PRESET_CREATE_FAIL": "สร้างไปป์ไลน์จากพรีเซตไม่สำเร็จ",
+    "PRESET_SELECT_CAMERA_TITLE": "เลือกกล้องสำหรับพรีเซต",
+    "PRESET_SELECT_CAMERA_HINT": "เลือกกล้องที่ต้องการใช้กับพรีเซต: {{name}}",
+    "PRESET_SELECT_CAMERA_LABEL": "กล้อง",
+    "PRESET_SELECT_CAMERA_PH": "เลือกกล้อง"
   },
   "PLAYBACK": {
     "PAGE_TITLE": "เล่นวิดีโอย้อนหลัง",
@@ -1668,7 +1674,8 @@
     "FACE_ENROLL_BTN_FULLPAGE": "ลงทะเบียนแบบเต็มหน้า",
     "FACE_ENROLL_BTN_SUBMIT": "บันทึกการลงทะเบียน",
     "FACE_ENROLL_QUEUED": "ส่งคิวแล้ว — worker จะประมวลผลในไม่ช้า",
-    "FACE_ENROLL_PROCESSING": "กำลังประมวลผล"
+    "FACE_ENROLL_PROCESSING": "กำลังประมวลผล",
+    "EXPORT_TITLE": "รายงานผู้ใช้"
   },
   "CAMERA_HEALTH": {
     "TITLE": "สุขภาพกล้อง & NOC",
@@ -1920,7 +1927,9 @@
     "API_KEY_COPIED": "คัดลอกแล้ว",
     "DATA_EXPORTS_TAB": "ส่งออกข้อมูล",
     "DELIVERY_LOGS_TAB": "บันทึกการส่ง",
-    "INTEGRATION_TAB": "Data Integration"
+    "INTEGRATION_TAB": "Data Integration",
+    "TEST_NOTIF_TITLE": "ทดสอบการแจ้งเตือน",
+    "TEST_NOTIF_FAIL": "การทดสอบล้มเหลว"
   },
   "INTEGRATION": {
     "TITLE": "การเชื่อมต่อส่งออกข้อมูล",
@@ -2242,7 +2251,8 @@
     "BULK_UPDATE_OK": "อัปเดต {{count}} เหตุการณ์เป็น \"{{status}}\" สำเร็จ",
     "BULK_UPDATE_TITLE": "อัปเดตกลุ่ม",
     "BULK_UPDATE_FAIL": "อัปเดตกลุ่มไม่สำเร็จ",
-    "EVENT_STATUS_SUCCESS": "เหตุการณ์ {{status}}"
+    "EVENT_STATUS_SUCCESS": "เหตุการณ์ {{status}}",
+    "WARNING": "คำเตือน"
   },
   "ERROR_HANDLER": {
     "TITLE_ERROR": "เกิดข้อผิดพลาด",
