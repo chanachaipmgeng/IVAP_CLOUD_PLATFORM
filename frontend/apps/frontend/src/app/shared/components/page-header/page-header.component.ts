@@ -6,13 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
  * Reusable page header for tenant + superadmin pages.
  *
  * Slots (`ng-content[select]`):
- *  - `breadcrumb` — small breadcrumb row above title
  *  - `actions` — right-side primary/secondary buttons
- *  - `live` — small status pill (e.g. "LIVE" / "CONNECTING")
- *  - `meta` — secondary status row under the subtitle
- *
- * Inputs: prefer translate keys via `titleKey` / `subtitleKey`. Raw strings
- * are honored if a key is omitted (`title` / `subtitle`).
+ *  - `live` — small status pill beside the title (e.g. LIVE badge)
+ *  - `meta` — secondary row under the subtitle
  */
 @Component({
   selector: 'app-page-header',
@@ -20,36 +16,32 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [TranslateModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="space-y-3">
-      <ng-content select="[breadcrumb]"></ng-content>
-
-      <div class="flex items-start justify-between flex-wrap gap-4">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-3 flex-wrap">
-            @if (icon()) {
-              <span
-                class="icon-tile icon-tile--sm w-9 h-9 rounded-xl"
-                style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
-              >
-                <mat-icon>{{ icon() }}</mat-icon>
-              </span>
-            }
-            <h1 class="text-2xl font-bold tracking-tight text-primary truncate">
-              {{ titleKey() ? (titleKey()! | translate) : title() }}
-            </h1>
-            <ng-content select="[live]"></ng-content>
-          </div>
-          @if (subtitleKey() || subtitle()) {
-            <p class="text-sm mt-1.5 max-w-3xl leading-relaxed text-muted">
-              {{ subtitleKey() ? (subtitleKey()! | translate) : subtitle() }}
-            </p>
+    <header class="page-header">
+      <div class="page-header-title min-w-0">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          @if (icon()) {
+            <span
+              class="icon-tile icon-tile--sm w-9 h-9 rounded-xl shrink-0"
+              style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
+            >
+              <mat-icon>{{ icon() }}</mat-icon>
+            </span>
           }
-          <ng-content select="[meta]"></ng-content>
+          <h1 class="page-title m-0 truncate">
+            {{ titleKey() ? (titleKey()! | translate) : title() }}
+          </h1>
+          <ng-content select="[live]" />
         </div>
+        @if (subtitleKey() || subtitle()) {
+          <p class="page-subtitle mt-1 max-w-3xl">
+            {{ subtitleKey() ? (subtitleKey()! | translate) : subtitle() }}
+          </p>
+        }
+        <ng-content select="[meta]" />
+      </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <ng-content select="[actions]"></ng-content>
-        </div>
+      <div class="page-header-actions">
+        <ng-content select="[actions]" />
       </div>
     </header>
   `,

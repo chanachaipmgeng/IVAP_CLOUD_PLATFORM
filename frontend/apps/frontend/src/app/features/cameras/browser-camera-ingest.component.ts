@@ -11,6 +11,7 @@ import { InlineBrowserWebcamPushComponent } from './inline-browser-webcam-push.c
 @Component({
   selector: 'app-browser-camera-ingest',
   standalone: true,
+  host: { class: 'ivap-m3-native block' },
   imports: [
     MatButtonModule,
     MatIconModule,
@@ -24,8 +25,12 @@ import { InlineBrowserWebcamPushComponent } from './inline-browser-webcam-push.c
         <mat-icon class="!w-4 !h-4 !text-base">arrow_back</mat-icon>
         {{ 'BROWSER_INGEST.BACK' | translate }}
       </a>
-      <h1 class="text-xl font-semibold">{{ 'BROWSER_INGEST.TITLE' | translate }}</h1>
-      <p class="text-sm" style="color: var(--text-secondary);">{{ 'BROWSER_INGEST.HINT' | translate }}</p>
+      <header class="page-header">
+        <div class="page-header-title">
+          <h1 class="page-title page-title--compact m-0">{{ 'BROWSER_INGEST.TITLE' | translate }}</h1>
+          <p class="page-subtitle">{{ 'BROWSER_INGEST.HINT' | translate }}</p>
+        </div>
+      </header>
       @if (feedId()) {
         <app-inline-browser-webcam-push
           [feedId]="feedId()"

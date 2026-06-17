@@ -32,16 +32,18 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
   imports: [MatIconModule, MatButtonModule, DatePipe, TranslateModule],
   template: `
     <div class="space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div class="min-w-0">
-          <h1 class="text-2xl font-bold text-primary">{{ 'SYSTEM_LOGS.TITLE' | translate }}</h1>
-          <p class="text-sm mt-1 text-muted">{{ 'SYSTEM_LOGS.SUBTITLE' | translate }}</p>
+      <header class="page-header">
+        <div class="page-header-title min-w-0">
+          <h1 class="page-title m-0">{{ 'SYSTEM_LOGS.TITLE' | translate }}</h1>
+          <p class="page-subtitle">{{ 'SYSTEM_LOGS.SUBTITLE' | translate }}</p>
         </div>
+        <div class="page-header-actions">
         <button mat-stroked-button class="shrink-0" (click)="refresh()">
           <mat-icon class="mr-1 !text-lg" aria-hidden="true">refresh</mat-icon>
           {{ 'SYSTEM_LOGS.REFRESH' | translate }}
         </button>
-      </div>
+        </div>
+      </header>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (svc of services(); track svc.key) {

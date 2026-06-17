@@ -1,7 +1,8 @@
 <div class="space-y-6">
   <!-- Header -->
-  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-    <div class="flex items-start gap-3 min-w-0">
+  <header class="page-header">
+    <div class="page-header-title min-w-0 flex-1">
+      <div class="flex items-start gap-3 min-w-0">
       <a
         mat-icon-button
         routerLink="/app/ai-studio/datasets"
@@ -22,7 +23,7 @@
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-2xl font-bold m-0 truncate" style="color: var(--text-primary);">
+            <h1 class="page-title page-title--compact m-0 truncate">
               {{ d.name }}
             </h1>
             @let st = statusBadge(d.status);
@@ -38,7 +39,7 @@
             }
           </div>
           @if (d.description) {
-            <p class="text-sm mt-1 m-0 max-w-2xl" style="color: var(--text-muted);">{{ d.description }}</p>
+            <p class="page-subtitle max-w-2xl">{{ d.description }}</p>
           }
           <div class="flex flex-wrap gap-2 mt-2 text-xs" style="color: var(--text-secondary);">
             @if (d.category) {
@@ -59,9 +60,10 @@
         </div>
       }
     </div>
+    </div>
 
     @if (!loading() && dataset()) {
-      <div class="flex flex-wrap gap-2 shrink-0">
+      <div class="page-header-actions">
         <button mat-stroked-button class="!text-xs" (click)="openUploadDialog()">
           <mat-icon>add_photo_alternate</mat-icon>
           {{ 'AI_STUDIO.TOOLTIP_IMAGES' | translate }}
@@ -87,7 +89,7 @@
         </button>
       </div>
     }
-  </div>
+  </header>
 
   @if (loading()) {
     <app-skeleton-loader type="card" [count]="4" containerClass="grid grid-cols-2 lg:grid-cols-4 gap-3" />

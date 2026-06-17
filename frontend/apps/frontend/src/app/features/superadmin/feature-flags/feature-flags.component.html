@@ -1,8 +1,10 @@
 <div class="space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold text-primary">{{ 'FEATURE_FLAGS.TITLE' | translate }}</h1>
-    <p class="text-sm mt-1 text-muted">{{ 'FEATURE_FLAGS.SUBTITLE' | translate }}</p>
-  </div>
+  <header class="page-header">
+    <div class="page-header-title">
+      <h1 class="page-title m-0">{{ 'FEATURE_FLAGS.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'FEATURE_FLAGS.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
 
   @if (loading()) {
     <div class="flex justify-center py-16">

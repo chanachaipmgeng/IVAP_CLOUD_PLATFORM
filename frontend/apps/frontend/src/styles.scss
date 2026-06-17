@@ -263,6 +263,38 @@ app-forgot-password {
   @include ivap-mat.ivap-m3-native-zone();
 }
 
+// Page titles inside scrollable main — gradient even when route component omits host class
+.app-page-content {
+  .page-header .page-title,
+  .page-header-title .page-title,
+  .page-header h1,
+  .page-header-title > h1,
+  h1.page-title {
+    @include ivap-mat.ivap-m3-title-gradient;
+    display: inline-block;
+    max-width: 100%;
+    font-size: var(--ivap-m3-type-display-size);
+    font-weight: var(--ivap-m3-type-display-weight);
+    letter-spacing: var(--ivap-m3-type-display-tracking);
+    line-height: var(--ivap-m3-type-display-line);
+  }
+
+  h1.page-title.page-title--compact,
+  .page-header-title h1.page-title--compact {
+    font-size: var(--ivap-m3-type-title-size);
+    font-weight: var(--ivap-m3-type-title-weight);
+    letter-spacing: normal;
+    line-height: var(--ivap-m3-type-title-line);
+  }
+
+  .page-header .page-subtitle,
+  .page-header-title .page-subtitle {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: var(--ivap-m3-type-body-size);
+    line-height: var(--ivap-m3-type-body-line);
+  }
+}
+
 // ── App dialog (M3 — ``app-m3-dialog-pane``; ``app-standard-dialog-pane`` is legacy alias) ──
 .cdk-overlay-pane.app-m3-dialog-pane,
 .cdk-overlay-pane.app-standard-dialog-pane {

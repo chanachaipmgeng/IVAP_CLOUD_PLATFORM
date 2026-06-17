@@ -28,7 +28,7 @@ import { TranslateModule } from '@ngx-translate/core';
         <mat-icon class="text-orange-500">lock</mat-icon>
       </div>
 
-      <h1 class="text-3xl font-bold text-primary mb-3">
+      <h1 class="page-title mb-3">
         {{ 'ERROR.FORBIDDEN_TITLE' | translate: { default: 'Access Denied' } }}
       </h1>
       <p class="text-muted mb-8 max-w-md text-lg">

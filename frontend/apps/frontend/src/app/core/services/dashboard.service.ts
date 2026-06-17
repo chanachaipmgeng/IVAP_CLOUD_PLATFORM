@@ -50,6 +50,8 @@ export interface TopCamera {
 export interface TopPipeline {
   pipeline_id: string;
   camera_name: string;
+  pipeline_name?: string | null;
+  model_name?: string | null;
   count: number;
 }
 

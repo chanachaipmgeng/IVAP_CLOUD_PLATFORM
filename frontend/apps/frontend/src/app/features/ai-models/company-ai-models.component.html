@@ -1,14 +1,10 @@
 <div class="space-y-6">
-  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold m-0" style="color: var(--text-primary);">
-        {{ 'COMPANY_AI_MODELS.TITLE' | translate }}
-      </h1>
-      <p class="text-sm mt-1 max-w-2xl m-0" style="color: var(--text-muted);">
-        {{ 'COMPANY_AI_MODELS.SUBTITLE' | translate }}
-      </p>
+  <header class="page-header">
+    <div class="page-header-title min-w-0">
+      <h1 class="page-title m-0">{{ 'COMPANY_AI_MODELS.TITLE' | translate }}</h1>
+      <p class="page-subtitle max-w-2xl">{{ 'COMPANY_AI_MODELS.SUBTITLE' | translate }}</p>
     </div>
-    <div class="flex flex-col sm:flex-row gap-2 shrink-0 ivap-page-toolbar">
+    <div class="page-header-actions ivap-page-toolbar">
       <a
         mat-stroked-button
         routerLink="/app/ai-studio/playground"
@@ -27,7 +23,7 @@
         {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
       </a>
     </div>
-  </div>
+  </header>
 
   @if (!loading() && models().length > 0) {
     <app-kpi-grid [cols]="4">

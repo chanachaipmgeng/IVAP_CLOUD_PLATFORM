@@ -23,7 +23,7 @@ import { TranslateModule } from '@ngx-translate/core';
         class="text-9xl font-bold font-mono mb-4 tracking-tighter"
         style="color: rgba(6, 182, 212, 0.15); text-shadow: 0 0 40px rgba(6, 182, 212, 0.4);"
       >404</p>
-      <h1 class="text-3xl font-bold text-primary mb-3">
+      <h1 class="page-title mb-3">
         {{ 'ERROR.NOT_FOUND_TITLE' | translate: { default: 'Page Not Found' } }}
       </h1>
       <p class="text-muted mb-8 max-w-md text-lg">
