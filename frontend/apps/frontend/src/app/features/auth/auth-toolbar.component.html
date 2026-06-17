@@ -1,4 +1,14 @@
 <div class="login-toolbar">
+  @if (showBackToHome()) {
+    <a
+      routerLink="/"
+      class="auth-toolbar-chip px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 no-underline"
+    >
+      <mat-icon class="!text-[14px] !w-3.5 !h-3.5" aria-hidden="true">home</mat-icon>
+      <span>หน้าแรก</span>
+    </a>
+  }
+
   @if (showBackToLogin()) {
     <a
       routerLink="/login"

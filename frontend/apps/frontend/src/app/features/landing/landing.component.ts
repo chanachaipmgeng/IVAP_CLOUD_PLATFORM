@@ -9,6 +9,9 @@ import { LandingAboutComponent } from './landing-about.component';
 import { LandingSolutionsComponent } from './landing-solutions.component';
 import { LandingUsecasesComponent } from './landing-usecases.component';
 import { LandingFooterComponent } from './landing-footer.component';
+import { LandingTrustedComponent } from './landing-trusted.component';
+import { LandingEnterpriseComponent } from './landing-enterprise.component';
+import { LandingCtaComponent } from './landing-cta.component';
 import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
 
 @Component({
@@ -24,6 +27,9 @@ import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop
     LandingAboutComponent,
     LandingSolutionsComponent,
     LandingUsecasesComponent,
+    LandingTrustedComponent,
+    LandingEnterpriseComponent,
+    LandingCtaComponent,
     LandingFooterComponent,
   ],
   templateUrl: './landing.component.html',

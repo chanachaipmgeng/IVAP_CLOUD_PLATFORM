@@ -1,0 +1,38 @@
+{
+  "preset_code": "th_ppe_plus",
+  "name": "TH PPE Plus (แบบเต็มรูปแบบ: หมวก, เสื้อ, แว่น, ถุงมือ, รองเท้า)",
+  "description": "Advanced PPE detection preset for comprehensive safety monitoring. Requires YOLOv8n and IVAP TH PPE Plus models.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection"
+    },
+    {
+      "catalog_key": "th_ppe_plus",
+      "cascade_role": "attribute_detection"
+    }
+  ],
+  "ai_config": {
+    "fps": 5,
+    "event_threshold": 0.35,
+    "event_label_mode": "include",
+    "event_labels": [
+      "head",
+      "goggles",
+      "gloves",
+      "shoes"
+    ],
+    "cascade": {
+      "enabled": true,
+      "primary": "person",
+      "secondary": [
+        "helmet",
+        "head",
+        "vest",
+        "goggles",
+        "gloves",
+        "shoes"
+      ]
+    }
+  }
+}

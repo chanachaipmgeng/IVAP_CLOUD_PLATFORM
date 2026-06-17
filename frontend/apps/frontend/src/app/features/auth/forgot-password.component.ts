@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,7 +29,7 @@ import { AuthFieldComponent } from './auth-field.component';
   templateUrl: './forgot-password.component.html',
   styleUrls: ['./auth-shell.scss', './auth-page.scss'],
 })
-export class ForgotPasswordComponent {
+export class ForgotPasswordComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private toastr = inject(ToastrService);
@@ -38,10 +38,25 @@ export class ForgotPasswordComponent {
   loading = signal(false);
   submitted = signal(false);
   lastMessage = signal('');
+  currentTime = signal('');
+  private timeInterval: ReturnType<typeof setInterval> | null = null;
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
   });
+
+  ngOnInit(): void {
+    this.updateTime();
+    this.timeInterval = setInterval(() => this.updateTime(), 1000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.timeInterval) clearInterval(this.timeInterval);
+  }
+
+  private updateTime(): void {
+    this.currentTime.set(new Date().toLocaleTimeString('en-US', { hour12: false }));
+  }
 
   onSubmit(): void {
     if (this.form.invalid) {
