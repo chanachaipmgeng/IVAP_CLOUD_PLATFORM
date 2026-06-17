@@ -1,0 +1,165 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+IVAP (Intelligent Video Analytics Platform) is a multi-tenant SaaS for AI camera analytics (PPE/safety detection). The first customer is Thai, so the UI, docs, and much of the codebase are bilingual (Thai + English). The platform pairs RTSP cameras with YOLO/InsightFace AI models to detect events in real time.
+
+## Architecture
+
+Four main components, orchestrated by `docker-compose.yml` (~16 services):
+
+- **Backend API** — FastAPI (async), `backend/app/` — REST `/api/v1/*`, WebSocket, background tasks
+- **AI Worker** — asyncio process, `backend/worker/` — RTSP capture → inference → events/streams. Same `Dockerfile.worker` builds the training worker too.
+- **Frontend** — Angular 21 (Nx monorepo), `frontend/apps/frontend/` — Material 3, ngx-translate, zoneless + Signals
+- **Infra** — PostgreSQL 16 + pgvector, PgBouncer, Redis 7, Prometheus/Grafana/Loki, optional Kafka/ClickHouse/Triton/MediaMTX
+
+### Backend layers
+
+```
+api/v1/endpoints/   ← HTTP/WS routing only; no business logic
+services/           ← business logic (~66 files); receives db: AsyncSession as first arg
+models/             ← SQLAlchemy ORM
+schemas/            ← Pydantic request/response
+core/               ← config, dependencies, security, exceptions
+```
+
+The `get_db()` dependency owns commit/rollback per request. Services call `await db.flush()` + `await db.refresh(obj)` but **never** `db.commit()` themselves.
+
+### Multi-tenancy
+
+Every tenant is a `companies` row. All data is scoped by `company_id` (FK CASCADE). Use `resolve_tenant_company_id(user, company_id)` to distinguish superadmins (may specify any company) from tenant users (forced to their own `company_id`).
+
+### Feature flags
+
+- **Deploy-level**: `ENABLE_*` env vars, read via `FeatureFlagsService` (`app/services/feature_flags.py`), exposed to the frontend via `GET /system/features`.
+- **Per-tenant overrides**: `Company.feature_overrides` (JSONB) is merged into `/system/features` for authenticated users. Whitelisted in `OVERRIDABLE_FEATURE_KEYS` in `app/api/v1/endpoints/system_features.py` (bool-only). Adding a new overridable flag requires updating both that whitelist and the superadmin company dialog in the frontend.
+
+### AI Worker internals
+
+- `worker/main.py` — subscribes to Redis pubsub control channel, brokers pipeline start/stop commands
+- `worker/pipeline_runner.py` — 1 instance per pipeline (camera → inference → events/streams)
+- `worker/adapters/` — pluggable detection strategies: `yolo_detection_adapter`, `insightface_adapter`, `custom_logic_adapter`
+- Cascade inference uses `ai_config.models[]` (not `cascade.models[]` directly). Legacy presets are expanded by `_expand_cascade_models_config()`.
+- **Never block the event loop**: inference, JPEG encoding, and image ops go through `asyncio.to_thread(...)`.
+- Singleton background tasks (partition maintenance, materialized view refresh) are guarded by a Redis leader-lock so only one worker instance runs them.
+
+## Commands
+
+### Docker (full stack)
+
+```bash
+docker compose build
+docker compose up -d postgres redis
+docker compose --profile init run --rm db-init   # migrations + seed
+docker compose up -d                              # GPU worker (default)
+# CPU-only:
+docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d
+```
+
+Access: `http://localhost:4200` (frontend), `http://localhost:8000/docs` (API)
+
+Default seed credentials: `admin@ivap.io / password123` (superadmin), `admin@acmemfg.com / password123` (tenant admin)
+
+### Backend
+
+```bash
+cd backend
+pip install -r requirements.txt
+
+# Lint
+ruff check app/
+
+# Tests (requires running postgres + redis)
+pytest tests/ --tb=short
+pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=50
+pytest tests/path/to/test_file.py::test_name   # single test
+
+# Migrations
+alembic upgrade head
+alembic revision --autogenerate -m "description"
+
+# Seed
+python -m scripts.seed_mockup
+python -m scripts.seed_algorithms
+```
+
+CI env vars needed for tests: `DATABASE_URL`, `REDIS_URL`, `RATELIMIT_STORAGE_URI`, `SECRET_KEY`, `APP_NAME`, plus `*_DIR` paths for temp storage (see `.github/workflows/ci.yml`).
+
+**GOTCHA**: `backend/tests/` is not mounted into the API container (only `backend/app/` is). To run tests inside the container: `docker cp backend/tests/<file> ai_vision-api-1:/app/tests/` first.
+
+### Frontend
+
+```bash
+cd frontend
+npm ci --legacy-peer-deps       # Node 20, npm 10.9.4
+
+npx nx serve frontend --host 0.0.0.0 --port 4200   # dev server
+npx nx build frontend --configuration production    # prod build
+npx nx test frontend --watch=false                  # unit tests (Vitest)
+npx nx affected -t lint                             # lint changed files
+npm run i18n:check                                  # validate en.json == th.json key sets
+npx playwright test                                 # E2E
+```
+
+Run `npm run i18n:check` and `npx nx build frontend --configuration=production` after any frontend change before committing.
+
+## Key Conventions
+
+### Backend
+
+- **Exceptions**: use classes from `app/core/exceptions.py` (`NotFoundException`, `ForbiddenException`, `BadRequestException`, etc.) — never `raise HTTPException` directly.
+- **Config**: `app/core/config.py` → `get_settings()` (cached LRU). Supports Docker secrets via `*_FILE` env vars. `ENVIRONMENT=production` triggers fail-fast validation.
+- **Audit**: all mutations affecting tenant data or security must call `audit_service.record(...)`. The `audit_logs` table is append-only (DB trigger in migration `038`) — no UPDATE/DELETE.
+- **Quotas**: `company_quota_service.py` enforces camera/pipeline/storage limits at creation time.
+- **RBAC**: gate endpoints with `require_permission("resource:action")`. Enabled via `ENABLE_RBAC_AUTH=1`.
+- **Logging**: `logging.getLogger(__name__)` — no `print`.
+- **Type hints**: full coverage required (`X | None`, `list[...]`).
+
+### Frontend
+
+- **Standalone components only** (`standalone: true`); use Signals (`signal`/`computed`/`inject`), not constructor DI or zone.js.
+- **Cross-feature imports**: always use path aliases `@app/core/*`, `@app/shared/*`, `@app/features/*` (defined in `tsconfig.base.json`). Relative paths across feature boundaries are ESLint errors. Relative paths *within* the same feature are fine.
+- **i18n is mandatory**: every user-visible string goes through `{{ 'KEY' | translate }}` or `.instant('KEY')`. Never hardcode text. All keys must exist in both `en.json` and `th.json` with identical key sets.
+- **Material 3**: dialogs use host class `ivap-m3-native`; Cancel buttons use `mat-stroked-button`; layout uses `ivap-app-shell` / `.ivap-panel`.
+- **Form fields**: filter/toolbar inputs use `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`).
+- **Settings page pattern**: `features/settings/settings-page.service.ts` holds the signal store (`settings`, form state, `saveXxx()`, `canDeactivate()`); each tab is a thin child route component injecting this service.
+- **Browser camera (`getUserMedia`)**: only works on secure contexts (`https://` or `http://localhost`). For LAN mobile testing, use `scripts/setup-https-cert.ps1` (mkcert) + `docker-compose.https.yml`.
+- **State**: NgRx SignalStore (`@ngrx/signals`) — see `AlarmStore`, `CompanyStore`, `PipelineStore` for patterns.
+
+## Database
+
+PostgreSQL 16 + pgvector. 38 numbered Alembic migrations; current head is `038_audit_logs_immutable`.
+
+Key design points:
+- `events` table is range-partitioned by `created_at` (monthly); `events_heatmap_daily` is a materialized view refreshed every 5 min.
+- Face embeddings stored as 512-dim pgvector columns with ivfflat indexes.
+- PgBouncer sits in front of Postgres; `DATABASE_URL` points to `pgbouncer:5432` in Compose.
+
+## CI Gates
+
+All must pass before merge:
+- `ruff check app/` (backend lint)
+- `pytest --cov-fail-under=50` (backend coverage)
+- `npm run i18n:check` (i18n key parity)
+- `npx nx affected -t lint` (ESLint — errors are blocking)
+- `npx nx build frontend --configuration production` (prod build)
+- `npx nx test frontend --watch=false` (Vitest coverage thresholds)
+- `render-smoke.spec.ts` Playwright test against the production nginx image
+- `helm lint` + template render
+- Security: pip-audit, npm audit, gitleaks, Trivy filesystem scan
+
+## Optional Services (feature flags)
+
+| Flag | Default | Enables |
+|------|---------|---------|
+| `ENABLE_KAFKA_BROKER` | `0` | Kafka KRaft (event streaming, Schema Registry) |
+| `ENABLE_CLICKHOUSE_ANALYTICS` | `0` | ClickHouse OLAP for 7+ day queries |
+| `INFERENCE_BACKEND=triton` | `local` | NVIDIA Triton gRPC inference |
+| `ENABLE_HW_DECODE` | `0` | PyAV + NVDEC hardware RTSP decode |
+| `ENABLE_MEDIAMTX_PUBLISH` | `0` | Worker → MediaMTX WebRTC/WHEP stream |
+| `ENABLE_DATA_INTEGRATION` | `1` | Outbound webhooks/Kafka/S3 delivery |
+| `ENABLE_RBAC_AUTH` | `1` | Role-based access control |
+| `ENABLE_SSO_LOGIN` | `0` | OIDC SSO |
+| `OTEL_ENABLED` | `0` | OpenTelemetry tracing (Jaeger) |
