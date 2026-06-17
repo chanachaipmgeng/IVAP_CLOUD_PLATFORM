@@ -522,7 +522,8 @@
     "ADD_FILE": "Add File",
     "LOADING_DATA": "Loading data...",
     "ALL": "All",
-    "DRAG_DROP_OR": "Drag and drop file here, or"
+    "DRAG_DROP_OR": "Drag and drop file here, or",
+    "CLEAR": "Clear"
   },
   "LOGIN": {
     "HERO_TITLE_LINE1": "AI-Powered",
@@ -637,7 +638,9 @@
   },
   "AI_MODEL_DIALOG": {
     "CREATE_TITLE": "Upload AI Model",
-    "EDIT_TITLE": "Edit AI Model"
+    "EDIT_TITLE": "Edit AI Model",
+    "CREATED": "Model created",
+    "CREATED_MULTI": "Created {{count}} model rows (one per company)"
   },
   "COMPANY_AI_MODELS": {
     "TITLE": "AI models (company)",
@@ -751,7 +754,10 @@
     "EMPTY_CAMERAS_TITLE": "No cameras yet",
     "EMPTY_CAMERAS_DESC": "Add a camera to start streaming and detection.",
     "EMPTY_CAMERAS_CTA": "Add cameras",
-    "SNAPSHOT_ALT": "Event snapshot"
+    "SNAPSHOT_ALT": "Event snapshot",
+    "WELCOME_TITLE": "Welcome to IVAP!",
+    "WELCOME_SUBTITLE": "You haven't added any cameras yet. Connect your first camera to start using AI vision and automated pipelines.",
+    "ADD_FIRST_CAMERA": "Add Your First Camera"
   },
   "EVENT_TYPES": {
     "_empty": "—",
@@ -1387,7 +1393,9 @@
     "TITLE": "E-Map",
     "BACK_LOCATIONS": "Locations",
     "DRAG_HINT": "Drag camera markers on the map to save position (auto-saved on release).",
-    "NO_FLOOR_PLAN": "No floor plan for this location. Upload via POST /locations/.../floor-plan (multipart image), then set camera map positions (0–100%) in camera settings.",
+    "NO_FLOOR_PLAN": "No floor plan uploaded for this location.",
+    "UPLOAD_FLOOR_PLAN": "Upload floor plan",
+    "FLOOR_PLAN_UPLOADED": "Floor plan uploaded",
     "FLOOR_PLAN_ALT": "Floor plan",
     "MARKER_ARIA": "Camera: {{name}}",
     "UNASSIGNED_TITLE": "Unassigned cameras",
@@ -1438,7 +1446,10 @@
     "FIELD_ADDRESS": "Address",
     "NAME_PLACEHOLDER": "Building A",
     "EMPTY_TITLE": "No locations yet",
-    "EMPTY_SUBTITLE": "Add a site or building to organize cameras and floor plans."
+    "EMPTY_SUBTITLE": "Add a site or building to organize cameras and floor plans.",
+    "FLOOR_PLAN_LABEL": "Floor plan image (optional)",
+    "FLOOR_PLAN_BTN": "Choose image",
+    "FLOOR_PLAN_EXISTS": "Floor plan uploaded"
   },
   "PLAYGROUND": {
     "TITLE": "Model playground",
@@ -1521,7 +1532,9 @@
     "VIEW_DETAIL": "View detail",
     "DETAIL_TITLE": "Audit log entry",
     "EMPTY_TITLE": "No audit entries",
-    "EMPTY_SUBTITLE": "Platform actions will appear here after users change settings, pipelines, or other resources."
+    "EMPTY_SUBTITLE": "Platform actions will appear here after users change settings, pipelines, or other resources.",
+    "EXPORT_CSV": "Export CSV",
+    "EXPORT_EMPTY": "No audit entries loaded to export"
   },
   "EVENTS": {
     "TITLE": "Event log",
@@ -1759,6 +1772,10 @@
     "SSO_NAME": "Display name",
     "SSO_TYPE": "Provider type",
     "SSO_ISSUER": "Issuer URL",
+    "SSO_CLIENT_ID": "Client ID",
+    "SSO_CLIENT_SECRET": "Client secret",
+    "SSO_EMAIL_DOMAINS": "Allowed email domains",
+    "SSO_EMAIL_DOMAINS_HINT": "Comma-separated — e.g. example.com, corp.example.com",
     "SSO_ACTIVE": "Active",
     "SSO_ADD": "Add provider",
     "SSO_ADDED": "SSO provider saved",
@@ -1857,6 +1874,13 @@
     "AI_THRESHOLDS": "AI thresholds",
     "LINE_TOKEN": "LINE Notify token",
     "WEBHOOK_URL": "Webhook URL",
+    "WEBHOOK_PLACEHOLDER": "https://hooks.example.com/...",
+    "TELEGRAM_BOT_TOKEN": "Telegram bot token",
+    "TELEGRAM_BOT_TOKEN_PH": "1234567890:ABCDEFabcdefg...",
+    "TELEGRAM_CHAT_ID": "Telegram chat ID",
+    "TELEGRAM_CHAT_ID_PH": "-100123456789",
+    "DISCORD_WEBHOOK_URL": "Discord webhook URL",
+    "DISCORD_WEBHOOK_URL_PH": "https://discord.com/api/webhooks/...",
     "ENABLE_NOTIFICATIONS": "Enable notifications",
     "ENABLE_NOTIFICATIONS_DESC": "Receive alerts when events are detected",
     "EMAIL_ALERTS": "Email alerts (SMTP)",
@@ -1866,7 +1890,6 @@
     "NOTIF_CHANNEL_REQUIRED_TITLE": "Notification channel required",
     "NOTIF_CHANNEL_REQUIRED_DESC": "Configure at least one channel (LINE or Webhook) for real-time alerts",
     "LINE_PLACEHOLDER": "Enter LINE token",
-    "WEBHOOK_PLACEHOLDER": "https://hooks.example.com/...",
     "EMAIL_PLACEHOLDER": "ops@company.com, security@company.com",
     "TEST_CHANNELS": "Test channels",
     "TEST_CHANNELS_HINT": "Sends a sample message using saved settings (save first if you changed tokens). Telegram / Discord use values in notification_channels via API merge.",
@@ -2351,6 +2374,8 @@
     "BOUNDARY_MESSAGE": "An unexpected error occurred while rendering this component. Our team has been notified.",
     "GO_BACK": "Go Back",
     "REPORT": "Report Issue",
+    "COPY_DETAILS": "Copy error details",
+    "SHOW_DETAILS": "Show error details",
     "RETRY": "Try Again",
     "GENERIC_TITLE": "Something went wrong",
     "GENERIC_MESSAGE": "Please try again.",
@@ -2433,5 +2458,19 @@
     "CAMERA": "Camera",
     "PIPELINE": "Pipeline",
     "EXPORTED_AT": "Exported at"
+  },
+  "ALGORITHM_CATEGORY": {
+    "safety_ppe": "Safety & PPE",
+    "fire_hazard": "Fire & Hazard",
+    "intrusion_security": "Intrusion & Security",
+    "behavior_analysis": "Behavior Analysis",
+    "crowd_counting": "Crowd & Counting",
+    "vehicle_traffic": "Vehicle & Traffic",
+    "environmental": "Environmental",
+    "industrial_equipment": "Industrial Equipment",
+    "face_recognition": "Face Recognition",
+    "object_detection": "Object Detection",
+    "maritime": "Maritime",
+    "custom": "Custom"
   }
 }

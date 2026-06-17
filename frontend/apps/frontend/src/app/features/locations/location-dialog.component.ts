@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { switchMap, of } from 'rxjs';
 import { LocationService } from '../../core/services/location.service';
 import { TokenService } from '../../core/services/token.service';
 import { LocationResponse } from '../../core/models';
@@ -31,6 +32,25 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
           <mat-label>{{ 'LOCATIONS.FIELD_ADDRESS' | translate }}</mat-label>
           <textarea matInput formControlName="address" rows="2"></textarea>
         </mat-form-field>
+        <!-- Floor plan upload -->
+        <div class="mt-1">
+          <p class="text-xs mb-2" style="color: var(--text-secondary);">{{ 'LOCATIONS.FLOOR_PLAN_LABEL' | translate }}</p>
+          <div class="flex items-center gap-3">
+            <button mat-stroked-button type="button" (click)="fileInput.click()">
+              <mat-icon>upload_file</mat-icon>
+              {{ 'LOCATIONS.FLOOR_PLAN_BTN' | translate }}
+            </button>
+            @if (floorPlanFile()) {
+              <span class="text-xs text-muted truncate max-w-[200px]">{{ floorPlanFile()!.name }}</span>
+              <button mat-icon-button type="button" (click)="clearFloorPlan()" [attr.aria-label]="'COMMON.CLEAR' | translate">
+                <mat-icon class="!text-base">close</mat-icon>
+              </button>
+            } @else if (data?.map_image_url) {
+              <span class="text-xs" style="color: var(--accent-cyan);">{{ 'LOCATIONS.FLOOR_PLAN_EXISTS' | translate }}</span>
+            }
+          </div>
+          <input #fileInput type="file" accept="image/*" class="hidden" (change)="onFileSelected($event)" />
+        </div>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -56,25 +76,44 @@ export class LocationDialogComponent {
   private translate = inject(TranslateService);
   data: LocationResponse | null = inject(MAT_DIALOG_DATA);
   saving = signal(false);
+  floorPlanFile = signal<File | null>(null);
 
   form = this.fb.nonNullable.group({
     name: [this.data?.name ?? '', Validators.required],
     address: [this.data?.address ?? ''],
   });
 
+  onFileSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) this.floorPlanFile.set(file);
+  }
+
+  clearFloorPlan(): void {
+    this.floorPlanFile.set(null);
+  }
+
   save(): void {
     if (this.form.invalid) return;
     this.saving.set(true);
     const raw = this.form.getRawValue();
     const companyId = this.data?.company_id ?? this.tokenService.getCompanyId() ?? '';
+    const file = this.floorPlanFile();
 
-    const obs = this.data
+    const locationObs = this.data
       ? this.locationService.update(this.data.id, { name: raw.name, address: raw.address })
       : this.locationService.create({ name: raw.name, address: raw.address, company_id: companyId });
 
-    obs.subscribe({
-      next: (result) => { this.toastr.success(this.translate.instant('TOAST.LOCATION_SAVED'), this.translate.instant('TOAST.SUCCESS')); this.dialogRef.close(result); },
-      error: (err) => { this.saving.set(false); this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')); },
+    locationObs.pipe(
+      switchMap((loc) => file ? this.locationService.uploadFloorPlan(loc.id, file, loc.company_id ?? companyId) : of(loc)),
+    ).subscribe({
+      next: (result) => {
+        this.toastr.success(this.translate.instant('TOAST.LOCATION_SAVED'), this.translate.instant('TOAST.SUCCESS'));
+        this.dialogRef.close(result);
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 }

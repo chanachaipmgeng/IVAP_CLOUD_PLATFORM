@@ -62,6 +62,9 @@ export class SettingsPageService {
     notification_enabled: [false],
     email_alerts_enabled: [false],
     email_recipients: [''],
+    telegram_bot_token: [''],
+    telegram_chat_id: [''],
+    discord_webhook_url: [''],
   });
 
   aiConfigForm = this.fb.group({
@@ -144,12 +147,17 @@ export class SettingsPageService {
         const rcpStr = Array.isArray(rawRcp)
           ? (rawRcp as string[]).map((s) => String(s).trim()).filter(Boolean).join(', ')
           : String(rawRcp ?? '').trim();
+        const tgCh = (data.notification_channels?.['telegram'] ?? {}) as Record<string, unknown>;
+        const discordWebhook = String((data.notification_channels?.['discord_webhook_url'] as string) ?? '');
         this.notificationForm.patchValue({
           line_notify_token: data.line_notify_token ?? '',
           webhook_url: data.webhook_url ?? '',
           notification_enabled: data.notification_enabled,
           email_alerts_enabled: !!emailCh['enabled'],
           email_recipients: rcpStr,
+          telegram_bot_token: String(tgCh['bot_token'] ?? ''),
+          telegram_chat_id: String(tgCh['chat_id'] ?? ''),
+          discord_webhook_url: discordWebhook,
         });
         if (data.ai_default_config) {
           this.aiConfigForm.patchValue(data.ai_default_config as Record<string, number>);
@@ -272,13 +280,20 @@ export class SettingsPageService {
       .split(/[,;\s]+/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const notification_channels = {
+    const telegramBotToken = raw.telegram_bot_token?.trim();
+    const telegramChatId = raw.telegram_chat_id?.trim();
+    const discordWebhookUrl = raw.discord_webhook_url?.trim();
+    const notification_channels: Record<string, unknown> = {
       ...prevCh,
       email: {
         ...prevEmail,
         enabled: !!raw.email_alerts_enabled,
         recipients: recipients.length ? recipients : (prevEmail['recipients'] ?? []),
       },
+      ...(telegramBotToken || telegramChatId
+        ? { telegram: { bot_token: telegramBotToken ?? '', chat_id: telegramChatId ?? '' } }
+        : {}),
+      ...(discordWebhookUrl ? { discord_webhook_url: discordWebhookUrl } : {}),
     };
     const data = {
       line_notify_token: raw.line_notify_token || undefined,

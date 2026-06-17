@@ -12,7 +12,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { of } from 'rxjs';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AlgorithmService } from '../../core/services/algorithm.service';
 import { AIModelService } from '../../core/services/ai-model.service';
 import { TokenService } from '../../core/services/token.service';
@@ -23,20 +23,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { AlgorithmDetailDialogComponent } from './algorithm-detail-dialog.component';
 
-const CATEGORY_LABELS: Record<string, string> = {
-  safety_ppe: 'Safety & PPE',
-  fire_hazard: 'Fire & Hazard',
-  intrusion_security: 'Intrusion & Security',
-  behavior_analysis: 'Behavior Analysis',
-  crowd_counting: 'Crowd & Counting',
-  vehicle_traffic: 'Vehicle & Traffic',
-  environmental: 'Environmental',
-  industrial_equipment: 'Industrial Equipment',
-  face_recognition: 'Face Recognition',
-  object_detection: 'Object Detection',
-  maritime: 'Maritime',
-  custom: 'Custom',
-};
 
 @Component({
   selector: 'app-algorithm-store',
@@ -63,6 +49,7 @@ export class AlgorithmStoreComponent implements OnInit {
   private algorithmService = inject(AlgorithmService);
   private aiModelService = inject(AIModelService);
   private tokenService = inject(TokenService);
+  private translate = inject(TranslateService);
   private route = inject(ActivatedRoute);
   private dialog = inject(MatDialog);
   private router = inject(Router);
@@ -148,7 +135,9 @@ export class AlgorithmStoreComponent implements OnInit {
   }
 
   getCategoryLabel(cat: string): string {
-    return CATEGORY_LABELS[cat] || cat;
+    const key = `ALGORITHM_CATEGORY.${cat}`;
+    const t = this.translate.instant(key);
+    return t === key ? cat : t;
   }
 
   readyModelCount(algo: AlgorithmDefinition): number | null {

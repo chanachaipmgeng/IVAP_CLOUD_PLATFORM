@@ -174,11 +174,11 @@
         <div class="icon-tile icon-tile--2xl w-16 h-16 rounded-full mx-auto mb-4 bg-cyan-500/10">
           <mat-icon class="text-cyan-500">add_a_photo</mat-icon>
         </div>
-        <h2 class="text-xl font-bold text-primary mb-2">Welcome to IVAP!</h2>
-        <p class="text-muted max-w-md mx-auto mb-6">You haven't added any cameras yet. Connect your first camera to start using AI vision and automated pipelines.</p>
-        <a mat-flat-button color="primary" routerLink="/app/cameras/create">
+        <h2 class="text-xl font-bold text-primary mb-2">{{ 'DASHBOARD.WELCOME_TITLE' | translate }}</h2>
+        <p class="text-muted max-w-md mx-auto mb-6">{{ 'DASHBOARD.WELCOME_SUBTITLE' | translate }}</p>
+        <a mat-flat-button color="primary" routerLink="/app/cameras/list">
           <mat-icon>add</mat-icon>
-          Add Your First Camera
+          {{ 'DASHBOARD.ADD_FIRST_CAMERA' | translate }}
         </a>
       </div>
     }

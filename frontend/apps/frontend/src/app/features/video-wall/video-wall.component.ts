@@ -23,6 +23,7 @@ import { DetectionAlertService } from '../../core/services/detection-alert.servi
 import { PipelineResponse } from '../../core/models';
 import { PipelineService } from '../../core/services/pipeline.service';
 import { TokenService } from '../../core/services/token.service';
+import { UserPreferencesService } from '../../core/services/user-preferences.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { WallSlotPlayerComponent } from './wall-slot-player.component';
@@ -100,6 +101,7 @@ export class VideoWallComponent implements OnInit {
   private dialog = inject(MatDialog);
   private tokenService = inject(TokenService);
   private detectionAlert = inject(DetectionAlertService);
+  private userPreferences = inject(UserPreferencesService);
 
   pipelines = signal<PipelineResponse[]>([]);
   layoutMode = signal<WallLayoutMode>('2x2');
@@ -143,6 +145,7 @@ export class VideoWallComponent implements OnInit {
     } catch {
       /* quota */
     }
+    this.userPreferences.patch({ video_wall: { layout, slots } }).subscribe();
   }
 
   private restoreState(): { layout: WallLayoutMode; slots: string[] } {
@@ -214,6 +217,32 @@ export class VideoWallComponent implements OnInit {
     const st = this.restoreState();
     this.layoutMode.set(st.layout);
     this.slotIds.set(st.slots);
+
+    this.userPreferences.get().subscribe({
+      next: (prefs) => {
+        const remote = prefs['video_wall'] as { layout?: string; slots?: unknown } | undefined;
+        if (remote) {
+          const layout: WallLayoutMode =
+            remote.layout === '1x1' || remote.layout === '3x3' ? remote.layout : '2x2';
+          const need = this._slotCountForLayout(layout);
+          let slots = Array.isArray(remote.slots)
+            ? (remote.slots as unknown[]).map((x) => String(x ?? ''))
+            : [];
+          if (slots.length < need) {
+            slots = [...slots, ...Array(need - slots.length).fill('')];
+          }
+          if (slots.length > need) slots = slots.slice(0, need);
+          this.layoutMode.set(layout);
+          this.slotIds.set(slots);
+          try {
+            localStorage.setItem(WALL_STATE_KEY, JSON.stringify({ layout, slots }));
+          } catch {
+            /* quota */
+          }
+        }
+      },
+      error: () => { /* ignore — fall back to localStorage state already set above */ },
+    });
 
     this.pipelineService.list().subscribe({
       next: (rows) => {

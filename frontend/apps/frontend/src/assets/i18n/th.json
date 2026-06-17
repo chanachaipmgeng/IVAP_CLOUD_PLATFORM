@@ -522,7 +522,8 @@
     "ADD_FILE": "เพิ่มไฟล์",
     "LOADING_DATA": "กำลังโหลดข้อมูล...",
     "ALL": "ทั้งหมด",
-    "DRAG_DROP_OR": "ลากไฟล์มาวางที่นี่ หรือ"
+    "DRAG_DROP_OR": "ลากไฟล์มาวางที่นี่ หรือ",
+    "CLEAR": "ล้าง"
   },
   "LOGIN": {
     "HERO_TITLE_LINE1": "ขับเคลื่อนด้วย AI",
@@ -637,7 +638,9 @@
   },
   "AI_MODEL_DIALOG": {
     "CREATE_TITLE": "เพิ่มโมเดล AI",
-    "EDIT_TITLE": "แก้ไขโมเดล AI"
+    "EDIT_TITLE": "แก้ไขโมเดล AI",
+    "CREATED": "สร้างโมเดลแล้ว",
+    "CREATED_MULTI": "สร้าง {{count}} รายการโมเดล (หนึ่งรายการต่อบริษัท)"
   },
   "COMPANY_AI_MODELS": {
     "TITLE": "โมเดล AI (องค์กร)",
@@ -751,7 +754,10 @@
     "EMPTY_CAMERAS_TITLE": "ยังไม่มีกล้อง",
     "EMPTY_CAMERAS_DESC": "เพิ่มกล้องเพื่อเริ่มสตรีมและตรวจจับ",
     "EMPTY_CAMERAS_CTA": "ไปจัดการกล้อง",
-    "SNAPSHOT_ALT": "ภาพเหตุการณ์"
+    "SNAPSHOT_ALT": "ภาพเหตุการณ์",
+    "WELCOME_TITLE": "ยินดีต้อนรับสู่ IVAP!",
+    "WELCOME_SUBTITLE": "คุณยังไม่ได้เพิ่มกล้องใดๆ เชื่อมต่อกล้องตัวแรกเพื่อเริ่มใช้ AI วิเคราะห์วิดีโอและ pipeline อัตโนมัติ",
+    "ADD_FIRST_CAMERA": "เพิ่มกล้องตัวแรก"
   },
   "EVENT_TYPES": {
     "_empty": "—",
@@ -1387,7 +1393,9 @@
     "TITLE": "แผนที่ E-Map",
     "BACK_LOCATIONS": "พื้นที่",
     "DRAG_HINT": "ลากจุดกล้องบนแผนที่เพื่อบันทึกตำแหน่ง (บันทึกอัตโนมัติเมื่อปล่อย)",
-    "NO_FLOOR_PLAN": "ยังไม่มีแผนพื้น อัปโหลดผ่าน POST /locations/.../floor-plan (รูปภาพ multipart) แล้วตั้งตำแหน่งกล้อง (0–100%) ในตั้งค่ากล้อง",
+    "NO_FLOOR_PLAN": "ยังไม่มีแผนพื้นสำหรับสถานที่นี้",
+    "UPLOAD_FLOOR_PLAN": "อัปโหลดแผนพื้น",
+    "FLOOR_PLAN_UPLOADED": "อัปโหลดแผนพื้นแล้ว",
     "FLOOR_PLAN_ALT": "แผนพื้น",
     "MARKER_ARIA": "กล้อง: {{name}}",
     "UNASSIGNED_TITLE": "กล้องที่ยังไม่ได้วาง",
@@ -1438,7 +1446,10 @@
     "FIELD_ADDRESS": "ที่อยู่",
     "NAME_PLACEHOLDER": "อาคาร A",
     "EMPTY_TITLE": "ยังไม่มีพื้นที่",
-    "EMPTY_SUBTITLE": "เพิ่มไซต์หรืออาคารเพื่อจัดกล้องและแผนผังชั้น"
+    "EMPTY_SUBTITLE": "เพิ่มไซต์หรืออาคารเพื่อจัดกล้องและแผนผังชั้น",
+    "FLOOR_PLAN_LABEL": "รูปแผนผังชั้น (ไม่บังคับ)",
+    "FLOOR_PLAN_BTN": "เลือกรูปภาพ",
+    "FLOOR_PLAN_EXISTS": "อัปโหลดแผนผังแล้ว"
   },
   "PLAYGROUND": {
     "TITLE": "ทดลองโมเดล (Playground)",
@@ -1521,7 +1532,9 @@
     "VIEW_DETAIL": "ดูรายละเอียด",
     "DETAIL_TITLE": "รายละเอียด audit log",
     "EMPTY_TITLE": "ยังไม่มีบันทึก audit",
-    "EMPTY_SUBTITLE": "การกระทำบนแพลตฟอร์มจะแสดงที่นี่เมื่อมีการเปลี่ยนการตั้งค่า pipeline หรือทรัพยากรอื่น"
+    "EMPTY_SUBTITLE": "การกระทำบนแพลตฟอร์มจะแสดงที่นี่เมื่อมีการเปลี่ยนการตั้งค่า pipeline หรือทรัพยากรอื่น",
+    "EXPORT_CSV": "ส่งออก CSV",
+    "EXPORT_EMPTY": "ยังไม่มีข้อมูลที่โหลดมาเพื่อส่งออก"
   },
   "EVENTS": {
     "TITLE": "บันทึกเหตุการณ์",
@@ -1759,6 +1772,10 @@
     "SSO_NAME": "ชื่อที่แสดง",
     "SSO_TYPE": "ประเภท",
     "SSO_ISSUER": "Issuer URL",
+    "SSO_CLIENT_ID": "Client ID",
+    "SSO_CLIENT_SECRET": "Client secret",
+    "SSO_EMAIL_DOMAINS": "โดเมนอีเมลที่อนุญาต",
+    "SSO_EMAIL_DOMAINS_HINT": "คั่นด้วยจุลภาค — เช่น example.com, corp.example.com",
     "SSO_ACTIVE": "เปิดใช้งาน",
     "SSO_ADD": "เพิ่ม provider",
     "SSO_ADDED": "บันทึก SSO provider แล้ว",
@@ -1857,6 +1874,13 @@
     "AI_THRESHOLDS": "ค่าเกณฑ์ AI",
     "LINE_TOKEN": "LINE Notify token",
     "WEBHOOK_URL": "Webhook URL",
+    "WEBHOOK_PLACEHOLDER": "https://hooks.example.com/...",
+    "TELEGRAM_BOT_TOKEN": "Telegram bot token",
+    "TELEGRAM_BOT_TOKEN_PH": "1234567890:ABCDEFabcdefg...",
+    "TELEGRAM_CHAT_ID": "Telegram chat ID",
+    "TELEGRAM_CHAT_ID_PH": "-100123456789",
+    "DISCORD_WEBHOOK_URL": "Discord webhook URL",
+    "DISCORD_WEBHOOK_URL_PH": "https://discord.com/api/webhooks/...",
     "ENABLE_NOTIFICATIONS": "เปิดการแจ้งเตือน",
     "ENABLE_NOTIFICATIONS_DESC": "รับแจ้งเตือนเมื่อมีการตรวจจับเหตุการณ์",
     "EMAIL_ALERTS": "แจ้งเตือนทางอีเมล (SMTP)",
@@ -1866,7 +1890,6 @@
     "NOTIF_CHANNEL_REQUIRED_TITLE": "ต้องตั้งช่องทางแจ้งเตือน",
     "NOTIF_CHANNEL_REQUIRED_DESC": "กำหนด LINE หรือ Webhook อย่างน้อยหนึ่งช่องทางเพื่อรับแจ้งเตือนแบบเรียลไทม์",
     "LINE_PLACEHOLDER": "กรอก LINE token",
-    "WEBHOOK_PLACEHOLDER": "https://hooks.example.com/...",
     "EMAIL_PLACEHOLDER": "ops@company.com, security@company.com",
     "TEST_CHANNELS": "ทดสอบช่องทาง",
     "TEST_CHANNELS_HINT": "ส่งข้อความตัวอย่างจากค่าที่บันทึกแล้ว (บันทึกก่อนหากแก้ token) Telegram / Discord ใช้ค่าใน notification_channels ผ่าน API",
@@ -2351,6 +2374,8 @@
     "BOUNDARY_MESSAGE": "เกิดข้อผิดพลาดที่ไม่คาดคิดขณะแสดงผลส่วนนี้ ทีมงานได้รับแจ้งแล้ว",
     "GO_BACK": "ย้อนกลับ",
     "REPORT": "รายงานปัญหา",
+    "COPY_DETAILS": "คัดลอกรายละเอียดข้อผิดพลาด",
+    "SHOW_DETAILS": "แสดงรายละเอียดข้อผิดพลาด",
     "RETRY": "ลองอีกครั้ง",
     "GENERIC_TITLE": "เกิดข้อผิดพลาด",
     "GENERIC_MESSAGE": "กรุณาลองใหม่อีกครั้ง",
@@ -2433,5 +2458,19 @@
     "CAMERA": "กล้อง",
     "PIPELINE": "ไปป์ไลน์",
     "EXPORTED_AT": "ส่งออกเมื่อ"
+  },
+  "ALGORITHM_CATEGORY": {
+    "safety_ppe": "ความปลอดภัยและ PPE",
+    "fire_hazard": "ไฟและอันตราย",
+    "intrusion_security": "การบุกรุกและความปลอดภัย",
+    "behavior_analysis": "วิเคราะห์พฤติกรรม",
+    "crowd_counting": "นับฝูงชน",
+    "vehicle_traffic": "ยานพาหนะและการจราจร",
+    "environmental": "สิ่งแวดล้อม",
+    "industrial_equipment": "อุปกรณ์อุตสาหกรรม",
+    "face_recognition": "จดจำใบหน้า",
+    "object_detection": "ตรวจจับวัตถุ",
+    "maritime": "ทางทะเล",
+    "custom": "กำหนดเอง"
   }
 }

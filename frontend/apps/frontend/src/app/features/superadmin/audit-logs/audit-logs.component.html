@@ -13,6 +13,15 @@
       />
       <button
         mat-stroked-button
+        type="button"
+        (click)="exportCsv()"
+        [attr.aria-label]="'AUDIT.EXPORT_CSV' | translate"
+      >
+        <mat-icon class="mr-1 !text-lg" aria-hidden="true">download</mat-icon>
+        {{ 'AUDIT.EXPORT_CSV' | translate }}
+      </button>
+      <button
+        mat-stroked-button
         (click)="fetch()"
         [attr.aria-label]="'COMMON.REFRESH' | translate"
       >

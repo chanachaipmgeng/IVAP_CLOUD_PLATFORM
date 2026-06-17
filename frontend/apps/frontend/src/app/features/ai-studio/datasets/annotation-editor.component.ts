@@ -56,7 +56,11 @@ interface EditorBox {
   selector: 'app-annotation-editor',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'ivap-m3-native block' },
+  host: {
+    class: 'ivap-m3-native block',
+    '(document:keydown.delete)': 'deleteSelected()',
+    '(document:keydown.backspace)': 'deleteSelected()',
+  },
   imports: [
     CommonModule,
     FormsModule,
