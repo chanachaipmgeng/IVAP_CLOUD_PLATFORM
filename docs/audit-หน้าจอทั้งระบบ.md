@@ -116,12 +116,12 @@ Spec: [dashboard.md](./screens/dashboard.md)
 
 | หัวข้อ | รายละเอียด |
 |--------|-------------|
-| **วัตถุประสงค์** | Command Center — KPI, กรaph, alarm wall, face events 24h |
-| **ฟังก์ชัน** | การ์ดสรุปเหตุการณ์; กราฟ ECharts (ธีมร่วม Analytics); alarm picture wall; คลิกการ์ด → `EventDetailDialog` (snapshot + clip); face events 24h |
-| **API** | `DashboardService`, aggregates, `listFaces` |
-| **Usage** | ดู KPI รายวัน/ประเภท; ติดตาม face 24h; เปิด snapshot จาก wall |
+| **วัตถุประสงค์** | Command Center — KPI, กราฟแนวโน้ม, ป้ายตรวจจับ, เหตุการณ์ล่าสุด, insights |
+| **ฟังก์ชัน** | Toolbar M3 (`ivap-filter-toolbar` + `ivap-page-toolbar`); กรอง 7/14/30 วัน + กล้อง/pipeline; stacked bar + labels donut + recent events; WS live banner; insights (hourly, top cameras, heatmap, top pipelines); คลิกการ์ด → `EventDetailDialog` |
+| **API** | `GET /dashboard/aggregates` (+ `detections_by_label`, `heatmap_timezone` IANA), `listFaces`, events limit 12 |
+| **Usage** | ดูภาพรวม PPE; pending shortcut; ลิงก์ Analytics |
 
-**ตรวจ:** โหลด &lt; 10s; กราฟไม่ว่าง error; pending badge navbar sync
+**ตรวจ:** โหลด &lt; 10s; กราฟ/empty-state ไม่ error; toolbar จัดแนวกลาง; pending navbar sync
 
 ---
 

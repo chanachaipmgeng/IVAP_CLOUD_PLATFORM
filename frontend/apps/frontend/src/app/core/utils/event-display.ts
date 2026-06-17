@@ -94,6 +94,23 @@ export function eventDetectionCount(event: EventResponse): number {
   return eventDetectionLabels(event.payload).length;
 }
 
+/** Display name for a raw detection label (chart / aggregates). */
+export function humanizeDetectionLabel(label: string): string {
+  const s = (label ?? '').trim();
+  if (!s) return '—';
+  if (s === 'face') return 'Face';
+  return s.replace(/_/g, ' ');
+}
+
+/** Localized detection label — uses ``DETECTION_LABELS.*`` when present. */
+export function translateDetectionLabel(translate: TranslateService, label: string): string {
+  const raw = (label ?? '').trim();
+  if (!raw) return '—';
+  const key = `DETECTION_LABELS.${raw}`;
+  const t = translate.instant(key);
+  return t !== key ? t : humanizeDetectionLabel(raw);
+}
+
 function humanizeEventType(code: string): string {
   const t = (code ?? '').trim();
   if (!t) return '—';

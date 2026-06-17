@@ -8,8 +8,9 @@ globs: ["docs/product-hub/ivap-product-overview.html"]
 
 1. **อัปเดตข้อมูลหน้าจอ:**
    - อัปเดตตัวแปร `SCREENS` ในไฟล์ `docs/product-hub/ivap-product-overview.html` เสมอเมื่อมี Route หรือหน้าจอใหม่
-   - อย่าแยกคำอธิบายหน้าจอไปไว้หลายที่ ให้ใช้ `SCREENS` เป็นแหล่งความจริง (Single Source of Truth)
-   - ระบุข้อมูลให้ครบถ้วน: `id`, `name`, `route`, `desc`, `features` (ถ้ามี)
+   - อย่าแยกคำอธิบายหน้าจอไปไว้หลายที่ — `SCREENS` เป็นแหล่งความจริงสำหรับสรุป; รายละเอียดเต็มอยู่ที่ `docs/screens/{id}.md`
+   - ระบุข้อมูลให้ครบถ้วน: `id`, `name`, `route`, `desc`, `features` (ถ้ามี), `purpose`, `usage[]`
+   - อัปเดต `docs/screens/{id}.md` และ `docs/audit-หน้าจอทั้งระบบ.md` เมื่อ UI/API เปลี่ยนอย่างมีนัยสำคัญ
 
 2. **อัปเดต Screenshot:**
    - หากมีการปรับเปลี่ยน UI อย่างมีนัยสำคัญ หรือเพิ่มหน้าจอใหม่ ให้รันสคริปต์เพื่อถ่ายภาพหน้าจอ (Snapshot) ใหม่

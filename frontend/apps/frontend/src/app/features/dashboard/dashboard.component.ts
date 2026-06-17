@@ -1,5 +1,18 @@
-import { Component, DestroyRef, effect, inject, OnInit, signal, computed } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  OnInit,
+  PLATFORM_ID,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -15,7 +28,8 @@ import type { EChartsOption } from 'echarts';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, finalize, interval } from 'rxjs';
 import { CameraService } from '../../core/services/camera.service';
-import { CameraResponse, EventResponse } from '../../core/models';
+import { PipelineService } from '../../core/services/pipeline.service';
+import { CameraResponse, EventResponse, PipelineResponse } from '../../core/models';
 import { EventService } from '../../core/services/event.service';
 import { UserService } from '../../core/services/user.service';
 import { TokenService } from '../../core/services/token.service';
@@ -28,12 +42,21 @@ import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.comp
 import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
 import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
+import { eventResponseFromWsRecord } from '../events/event-detail-from-live';
 import { WelcomeWizardComponent } from '../../shared/components/welcome-wizard/welcome-wizard.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChartThemeService } from '../../core/services/chart-theme.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastrService } from 'ngx-toastr';
 import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
+import type {
+  DetectionLabelCount,
+  EventsByDayAndType,
+  EventsByDowHour,
+  HourlyDistribution,
+  TopCamera,
+  TopPipeline,
+} from '../../core/services/dashboard.service';
 import {
   eventCameraLabel,
   eventConfidenceColor,
@@ -42,10 +65,17 @@ import {
   eventListPrimaryLabel,
   eventPipelineLabel,
   eventRelativeTime,
+  translateDetectionLabel,
 } from '../../core/utils/event-display';
 import { hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
 import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { SetupChecklistComponent } from '../../shared/components/setup-checklist/setup-checklist.component';
+import {
+  IVAP_FIELD_WIDTH_FILTER_MD,
+  IVAP_FIELD_WIDTH_FILTER_SM,
+  IVAP_FIELD_WIDTH_FILTER_XS,
+} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 
 const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
 
@@ -72,12 +102,14 @@ const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
     TranslateModule,
     FormsModule,
     SetupChecklistComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
   private cameraService = inject(CameraService);
+  private pipelineService = inject(PipelineService);
   private eventService = inject(EventService);
   private userService = inject(UserService);
   private dashboardService = inject(DashboardService);
@@ -90,13 +122,24 @@ export class DashboardComponent implements OnInit {
   private translate = inject(TranslateService);
   private toastr = inject(ToastrService);
   private detectionAlert = inject(DetectionAlertService);
+  private readonly injector = inject(Injector);
+  private readonly platformId = inject(PLATFORM_ID);
 
+  /** Left charts column — observed so the events panel matches its height on xl+. */
+  chartsColumnRef = viewChild<ElementRef<HTMLElement>>('chartsColumn');
+  chartsColumnHeight = signal<number | null>(null);
+  private chartsColumnHeightObserver: ResizeObserver | null = null;
 
   /** Toasts + sound on new detection events (persisted). */
   detectionAlertsEnabled = signal(true);
 
-  /** true เมื่อได้รับ PIPELINE_* event ผ่าน WebSocket */
+  /** true เมื่อได้รับ event ผ่าน WebSocket */
   wsLive = signal(false);
+
+  /** เหตุการณ์ใหม่จาก WS ที่ยังไม่ได้ merge กับ aggregates / กราฟจาก API */
+  pendingNewCount = signal(0);
+
+  private static readonly ALARM_WALL_LIMIT = 12;
 
   loading = signal(true);
   refreshing = signal(false);
@@ -104,6 +147,11 @@ export class DashboardComponent implements OnInit {
   
   /** Currently selected dashboard range in days */
   dashboardDays = signal(7);
+
+  /** Optional scope filters (API supports camera_id / pipeline_id). */
+  filterCameraId = signal('');
+  filterPipelineId = signal('');
+  pipelines = signal<PipelineResponse[]>([]);
 
   /** False after any failed load/refresh (toast + banner); true after successful fetch. */
   loadOk = signal(true);
@@ -121,15 +169,40 @@ export class DashboardComponent implements OnInit {
   faceEvents24h = signal(0);
 
   eventChartOptions = signal<EChartsOption>({});
-  pipelineChartOptions = signal<EChartsOption>({});
   eventTypeChartOptions = signal<EChartsOption>({});
+  dowHourHeatmapOptions = signal<EChartsOption>({});
+  topCamerasChartOptions = signal<EChartsOption>({});
+  hourlyChartOptions = signal<EChartsOption>({});
+  detectionLabelChartOptions = signal<EChartsOption>({});
+
+  /** Top pipelines from aggregates (display list). */
+  topPipelines = signal<TopPipeline[]>([]);
+
+  /** Detection label counts (all models — from payload.detections[]). */
+  detectionsByLabel = signal<DetectionLabelCount[]>([]);
+
+  /** timezone ที่ API ใช้สำหรับ heatmap dow×hour */
+  heatmapTz = signal('UTC');
 
   /** Last aggregate slices used for charts — rebuilt on language change without refetching. */
   private chartSourceEventsByDay = signal<{ date: string; count: number }[] | undefined>(undefined);
   private chartSourceEventsByType = signal<{ event_type: string; count: number }[] | undefined>(undefined);
-  private chartSourceEventsByStatus = signal<{ status: string; count: number }[] | undefined>(undefined);
+  private chartSourceEventsByDayAndType = signal<EventsByDayAndType[] | undefined>(undefined);
+  private chartSourceEventsByDowHour = signal<EventsByDowHour[] | undefined>(undefined);
+  private chartSourceTopCameras = signal<TopCamera[] | undefined>(undefined);
+  private chartSourceHourly = signal<HourlyDistribution[] | undefined>(undefined);
+  private chartSourceDetectionsByLabel = signal<DetectionLabelCount[] | undefined>(undefined);
 
   onlineCamerasCount = computed(() => this.cameras().filter((c) => c.is_active).length);
+
+  filteredPipelines = computed(() => {
+    const camId = this.filterCameraId();
+    const list = this.pipelines();
+    if (!camId) return list;
+    return list.filter((p) => p.camera_id === camId);
+  });
+
+  hasActiveFilters = computed(() => !!(this.filterCameraId() || this.filterPipelineId()));
 
   cameraProgressPct = computed(() => {
     const total = this.totalCameras();
@@ -149,9 +222,36 @@ export class DashboardComponent implements OnInit {
 
   faceProgressPct = computed(() => Math.min(100, Math.round((this.faceEvents24h() / 200) * 100)));
 
+  /** Inclusive local calendar end (today) for chart range label. */
+  dashboardRangeEnd = computed(() => {
+    const end = new Date();
+    end.setHours(0, 0, 0, 0);
+    return end;
+  });
+
+  /** Local calendar start for chart range label (matches API rolling `days`). */
+  dashboardRangeStart = computed(() => {
+    const start = new Date(this.dashboardRangeEnd());
+    start.setDate(start.getDate() - this.dashboardDays());
+    return start;
+  });
+
+  readonly fieldWidthSm = IVAP_FIELD_WIDTH_FILTER_SM;
+  readonly fieldWidthMd = IVAP_FIELD_WIDTH_FILTER_MD;
+  readonly fieldWidthXs = IVAP_FIELD_WIDTH_FILTER_XS;
+
   private readonly themeChartRefresh = effect(() => {
     this.themeService.theme();
     this.rebuildChartsFromCachedSources();
+  });
+
+  private readonly syncChartsColumnHeight = effect(() => {
+    if (this.loading()) {
+      this.chartsColumnHeight.set(null);
+      this.disconnectChartsColumnHeightObserver();
+      return;
+    }
+    afterNextRender(() => this.connectChartsColumnHeightObserver(), { injector: this.injector });
   });
 
   ngOnInit(): void {
@@ -166,6 +266,13 @@ export class DashboardComponent implements OnInit {
     }
 
     this.checkWelcomeWizard();
+
+    this.pipelineService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (rows) => this.pipelines.set(rows),
+      error: () => this.pipelines.set([]),
+    });
+
+    this.destroyRef.onDestroy(() => this.disconnectChartsColumnHeightObserver());
 
     this.loadData(true);
     interval(60_000)
@@ -205,14 +312,33 @@ export class DashboardComponent implements OnInit {
           } else if (eventType === 'PIPELINE_STOPPED' || eventType === 'PIPELINE_ERROR') {
             this.activePipelines.update((n) => Math.max(0, n - 1));
           } else if (!eventType.startsWith('PIPELINE_')) {
-            // Detection event from Worker — increment event counters real-time
             this.eventsToday.update((n) => n + 1);
             this.pendingEvents.update((n) => n + 1);
+            this._prependLiveAlarm(event);
             this._notifyLiveDetection(event);
           }
         },
         error: () => this.wsLive.set(false),
       });
+  }
+
+  private _prependLiveAlarm(ev: Record<string, unknown>): void {
+    const companyId = this.tokenService.getCompanyId() ?? '';
+    const row = eventResponseFromWsRecord(ev, companyId, (cameraId) =>
+      this.cameras().find((c) => c.id === cameraId)?.name,
+    );
+    if (!row) return;
+
+    this.pendingNewCount.update((n) => n + 1);
+    if (row.event_type === 'face_recognition') {
+      this.faceEvents24h.update((n) => n + 1);
+    }
+
+    const key = row.id;
+    this.latestAlarms.update((list) => {
+      const withoutDup = list.filter((x) => x.id !== key);
+      return [row, ...withoutDup].slice(0, DashboardComponent.ALARM_WALL_LIMIT);
+    });
   }
 
 
@@ -223,6 +349,34 @@ export class DashboardComponent implements OnInit {
   onDaysChange(days: number): void {
     this.dashboardDays.set(days);
     this.loadData(true); // show loader when date range changes
+  }
+
+  onCameraFilterChange(cameraId: string): void {
+    this.filterCameraId.set(cameraId);
+    const pid = this.filterPipelineId();
+    if (pid && cameraId) {
+      const ok = this.pipelines().some((p) => p.id === pid && p.camera_id === cameraId);
+      if (!ok) this.filterPipelineId.set('');
+    }
+    this.loadData(true);
+  }
+
+  onPipelineFilterChange(pipelineId: string): void {
+    this.filterPipelineId.set(pipelineId);
+    this.loadData(true);
+  }
+
+  clearDashboardFilters(): void {
+    if (!this.hasActiveFilters()) return;
+    this.filterCameraId.set('');
+    this.filterPipelineId.set('');
+    this.loadData(true);
+  }
+
+  pipelineFilterLabel(p: PipelineResponse): string {
+    const cam = this.cameras().find((c) => c.id === p.camera_id)?.name ?? p.camera_id?.slice(0, 8);
+    const model = p.model_name?.trim() || p.model_type?.trim() || 'AI';
+    return `${cam} → ${model}`;
   }
 
   private checkWelcomeWizard(): void {
@@ -263,8 +417,18 @@ export class DashboardComponent implements OnInit {
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const currentDays = this.dashboardDays();
 
+    const heatmapTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const cameraId = this.filterCameraId() || undefined;
+    const pipelineId = this.filterPipelineId() || undefined;
+
     forkJoin({
-      aggregates: this.dashboardService.getAggregates(companyId, { days: currentDays, type_days: currentDays }),
+      aggregates: this.dashboardService.getAggregates(companyId, {
+        days: currentDays,
+        type_days: currentDays,
+        heatmap_timezone: heatmapTimezone,
+        camera_id: cameraId,
+        pipeline_id: pipelineId,
+      }),
       cameras: this.cameraService.list(companyId),
       alarms: this.eventService.list({ skip: 0, limit: 12 }),
       users: this.userService.list({ company_id: companyId, skip: 0, limit: 1 }),
@@ -291,10 +455,18 @@ export class DashboardComponent implements OnInit {
           this.latestAlarms.set(res.alarms.items);
           this.lastRefreshedAt.set(new Date());
           this.loadOk.set(true);
+          this.pendingNewCount.set(0);
 
           this.chartSourceEventsByDay.set(res.aggregates.events_by_day);
           this.chartSourceEventsByType.set(res.aggregates.events_by_type);
-          this.chartSourceEventsByStatus.set(res.aggregates.events_by_status);
+          this.chartSourceEventsByDayAndType.set(res.aggregates.events_by_day_and_type ?? []);
+          this.chartSourceEventsByDowHour.set(res.aggregates.events_by_dow_hour ?? []);
+          this.chartSourceTopCameras.set(res.aggregates.top_cameras ?? []);
+          this.chartSourceHourly.set(res.aggregates.hourly_distribution ?? []);
+          this.chartSourceDetectionsByLabel.set(res.aggregates.detections_by_label ?? []);
+          this.detectionsByLabel.set(res.aggregates.detections_by_label ?? []);
+          this.topPipelines.set(res.aggregates.top_pipelines ?? []);
+          this.heatmapTz.set(res.aggregates.events_heatmap_timezone ?? heatmapTimezone);
           this.rebuildChartsFromCachedSources();
         },
         error: (err) => {
@@ -401,7 +573,7 @@ export class DashboardComponent implements OnInit {
     }
   }
 
-  /** Localized event row status for alarm wall and status pie. */
+  /** Localized event row status for alarm wall badges. */
   eventStatusLabel(status: string | null | undefined): string {
     return translateEventStatus(this.translate, status);
   }
@@ -410,39 +582,89 @@ export class DashboardComponent implements OnInit {
   private rebuildChartsFromCachedSources(): void {
     const byDay = this.chartSourceEventsByDay();
     const byType = this.chartSourceEventsByType();
-    const byStatus = this.chartSourceEventsByStatus();
-    if (byDay !== undefined) {
-      this.buildEventChart(byDay);
+    const byDayAndType = this.chartSourceEventsByDayAndType();
+    if (byDay !== undefined && byType !== undefined) {
+      this.buildStackedEventChart(byDay, byType, byDayAndType ?? []);
     }
     if (byType !== undefined) {
       this.buildEventTypeChart(byType);
     }
-    if (byStatus !== undefined) {
-      this.buildPipelineChart(byStatus);
+    const dowHour = this.chartSourceEventsByDowHour();
+    if (dowHour !== undefined) {
+      this.buildDowHourHeatmap(dowHour);
+    }
+    const topCameras = this.chartSourceTopCameras();
+    if (topCameras !== undefined) {
+      this.buildTopCamerasChart(topCameras);
+    }
+    const hourly = this.chartSourceHourly();
+    if (hourly !== undefined) {
+      this.buildHourlyChart(hourly);
+    }
+    const byLabel = this.chartSourceDetectionsByLabel();
+    if (byLabel !== undefined) {
+      this.buildDetectionLabelChart(byLabel);
     }
   }
 
-  private buildEventChart(data: { date: string; count: number }[]): void {
+  /** Stacked bar — daily counts split by event type (uses API day×type when available). */
+  private buildStackedEventChart(
+    dailyData: { date: string; count: number }[],
+    typeData: { event_type: string; count: number }[],
+    dayAndTypeData: EventsByDayAndType[],
+  ): void {
     const t = this.chartTheme;
+    const colors = [...t.palette];
     const yName = this.translate.instant('DASHBOARD.CHART_Y_EVENTS');
-    const seriesName = this.translate.instant('DASHBOARD.CHART_SERIES_DETECTIONS');
+
+    if (!dailyData.length || !typeData.length) {
+      this.eventChartOptions.set({});
+      return;
+    }
+
+    const dates = dailyData.map((d) => d.date);
+    const xLabels = dates.map((d) => d.slice(5));
+    const eventTypes = typeData.map((et) => et.event_type);
+    const useDayAndType = dayAndTypeData.length > 0;
+    const dayTypeLookup = new Map<string, number>();
+    if (useDayAndType) {
+      for (const row of dayAndTypeData) {
+        dayTypeLookup.set(`${row.date}|${row.event_type}`, row.count);
+      }
+    }
+    const totalsByType = typeData.reduce((acc, d) => acc + d.count, 0) || 1;
+
+    const series = eventTypes.map((et, i) => {
+      let data: number[];
+      if (useDayAndType) {
+        data = dates.map((date) => dayTypeLookup.get(`${date}|${et}`) ?? 0);
+      } else {
+        const ratio = (typeData.find((x) => x.event_type === et)?.count ?? 0) / totalsByType;
+        data = dailyData.map((d) => Math.round(d.count * ratio));
+      }
+      return {
+        name: translateEventType(this.translate, et),
+        type: 'bar' as const,
+        stack: 'total',
+        emphasis: { focus: 'series' as const },
+        data,
+        itemStyle: { color: colors[i % colors.length], borderRadius: i === eventTypes.length - 1 ? [4, 4, 0, 0] : 0 },
+        barMaxWidth: 28,
+      };
+    });
+
     this.eventChartOptions.set({
-      tooltip: t.tooltipAxis(),
-      xAxis: t.xAxisCategory(data.map((d) => d.date.slice(5))),
+      tooltip: { ...t.tooltipAxis(), trigger: 'axis' },
+      legend: {
+        data: eventTypes.map((et) => translateEventType(this.translate, et)),
+        textStyle: { color: t.axisLabel, fontSize: 10 },
+        bottom: 0,
+        type: 'scroll',
+      },
+      grid: { left: '8%', right: '5%', bottom: '20%', top: '12%' },
+      xAxis: t.xAxisCategory(xLabels),
       yAxis: t.yAxisValue(yName),
-      series: [
-        {
-          name: seriesName,
-          type: 'bar',
-          data: data.map((d) => d.count),
-          itemStyle: {
-            color: t.barGradient,
-            borderRadius: [4, 4, 0, 0],
-          },
-          barWidth: '50%',
-        },
-      ],
-      grid: { left: '10%', right: '5%', bottom: '15%', top: '15%' },
+      series,
     });
   }
 
@@ -480,29 +702,270 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  private buildPipelineChart(data: { status: string; count: number }[]): void {
+  /** Horizontal bar — detection class labels from all event payloads. */
+  private buildDetectionLabelChart(data: DetectionLabelCount[]): void {
     const t = this.chartTheme;
-    const statusColors: Record<string, string> = {
-      pending: '#f59e0b',
-      handled: '#10b981',
-      dismissed: '#64748b',
-    };
-    const pieChrome = t.pieSeriesChrome();
-    this.pipelineChartOptions.set({
-      tooltip: t.tooltipItem(),
+    const colors = [...t.palette];
+    if (!data.length) {
+      this.detectionLabelChartOptions.set({});
+      return;
+    }
+    const sorted = [...data].sort((a, b) => a.count - b.count);
+    const categories = sorted.map((d) => translateDetectionLabel(this.translate, d.label));
+    const values = sorted.map((d) => d.count);
+    this.detectionLabelChartOptions.set({
+      tooltip: t.tooltipAxis(),
+      grid: { left: '32%', right: '10%', bottom: '10%', top: '8%' },
+      xAxis: {
+        type: 'value',
+        axisLabel: { color: t.axisLabel },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
+      },
+      yAxis: {
+        type: 'category',
+        data: categories,
+        axisLabel: { color: t.axisLabel, fontSize: 11 },
+        axisLine: { lineStyle: { color: t.axisLine } },
+      },
       series: [
         {
-          type: 'pie',
-          radius: ['55%', '75%'],
-          data: data.map((d) => ({
-            value: d.count,
-            name: this.eventStatusLabel(d.status),
-            itemStyle: { color: statusColors[d.status] || '#334155' },
+          type: 'bar',
+          data: values.map((v, i) => ({
+            value: v,
+            itemStyle: {
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 1,
+                y2: 0,
+                colorStops: [
+                  { offset: 0, color: colors[i % colors.length] + '33' },
+                  { offset: 1, color: colors[i % colors.length] },
+                ],
+              },
+              borderRadius: [0, 4, 4, 0],
+            },
           })),
-          label: { show: true, formatter: '{b}: {c}', ...pieChrome.label },
-          emphasis: pieChrome.emphasis,
+          barWidth: '60%',
+          label: { show: true, position: 'right', color: t.axisLabel, fontSize: 11 },
         },
       ],
     });
+  }
+
+  private buildDowHourHeatmap(rows: EventsByDowHour[]): void {
+    const t = this.chartTheme;
+    const matrix: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
+    for (const r of rows) {
+      if (r.dow >= 0 && r.dow < 7 && r.hour >= 0 && r.hour < 24) {
+        matrix[r.dow][r.hour] = r.count;
+      }
+    }
+    let maxVal = 1;
+    const heatData: [number, number, number][] = [];
+    for (let d = 0; d < 7; d++) {
+      for (let h = 0; h < 24; h++) {
+        const v = matrix[d][h];
+        if (v > maxVal) maxVal = v;
+        heatData.push([h, d, v]);
+      }
+    }
+    const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+    const dowLabels = [0, 1, 2, 3, 4, 5, 6].map((d) =>
+      this.translate.instant(`ANALYTICS_PAGE.DOW_${d}`),
+    );
+    const tip = this.translate;
+    this.dowHourHeatmapOptions.set({
+      tooltip: {
+        ...t.tooltipItem(),
+        position: 'top',
+        formatter: (params: unknown) => {
+          const raw = (params as { value?: [number, number, number] }).value ?? [0, 0, 0];
+          const hour = raw[0];
+          const dow = raw[1];
+          const cnt = raw[2];
+          const dowL = tip.instant(`ANALYTICS_PAGE.DOW_${dow}`);
+          return tip.instant('ANALYTICS_PAGE.HEATMAP_TOOLTIP', {
+            dow: dowL,
+            hour: String(hour).padStart(2, '0'),
+            count: cnt,
+          });
+        },
+      },
+      grid: { height: '58%', top: '8%', left: '10%', right: '6%' },
+      xAxis: {
+        type: 'category',
+        data: hours,
+        splitArea: { show: true },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        axisLabel: { color: t.axisLabel, fontSize: 9 },
+      },
+      yAxis: {
+        type: 'category',
+        data: dowLabels,
+        splitArea: { show: true },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        axisLabel: { color: t.axisLabel, fontSize: 10 },
+      },
+      visualMap: {
+        min: 0,
+        max: maxVal,
+        calculable: true,
+        orient: 'horizontal',
+        left: 'center',
+        bottom: '2%',
+        inRange: { color: [t.tooltipBg, t.seriesCyan] },
+        textStyle: { color: t.axisLabel },
+      },
+      series: [
+        {
+          name: this.translate.instant('DASHBOARD.CHART_Y_EVENTS'),
+          type: 'heatmap',
+          data: heatData,
+          label: { show: false },
+          emphasis: {
+            itemStyle: { shadowBlur: 10, shadowColor: 'rgba(6, 182, 212, 0.45)' },
+          },
+        },
+      ],
+    });
+  }
+
+  private buildTopCamerasChart(data: TopCamera[]): void {
+    const t = this.chartTheme;
+    const colors = [...t.palette];
+    if (!data.length) {
+      this.topCamerasChartOptions.set({});
+      return;
+    }
+    const sorted = [...data].sort((a, b) => a.count - b.count);
+    const categories = sorted.map((d) => d.camera_name);
+    const values = sorted.map((d) => d.count);
+    this.topCamerasChartOptions.set({
+      tooltip: t.tooltipAxis(),
+      grid: { left: '28%', right: '10%', bottom: '10%', top: '8%' },
+      xAxis: {
+        type: 'value',
+        axisLabel: { color: t.axisLabel },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
+      },
+      yAxis: {
+        type: 'category',
+        data: categories,
+        axisLabel: { color: t.axisLabel, fontSize: 11 },
+        axisLine: { lineStyle: { color: t.axisLine } },
+      },
+      series: [
+        {
+          type: 'bar',
+          data: values.map((v, i) => ({
+            value: v,
+            itemStyle: {
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 1,
+                y2: 0,
+                colorStops: [
+                  { offset: 0, color: colors[(i + 2) % colors.length] + '33' },
+                  { offset: 1, color: colors[(i + 2) % colors.length] },
+                ],
+              },
+              borderRadius: [0, 4, 4, 0],
+            },
+          })),
+          barWidth: '55%',
+          label: { show: true, position: 'right', color: t.axisLabel, fontSize: 11 },
+        },
+      ],
+    });
+  }
+
+  private buildHourlyChart(data: HourlyDistribution[]): void {
+    const t = this.chartTheme;
+    const hourMap = new Map<number, number>();
+    for (const d of data) hourMap.set(d.hour, d.count);
+    const hours = Array.from({ length: 24 }, (_, i) => i);
+    const counts = hours.map((h) => hourMap.get(h) ?? 0);
+    const labels = hours.map((h) => String(h).padStart(2, '0') + ':00');
+    const maxCount = Math.max(1, ...counts);
+    const tip = this.translate;
+
+    this.hourlyChartOptions.set({
+      tooltip: {
+        ...t.tooltipAxis(),
+        formatter: (params: unknown) => {
+          const p = params as { name?: string; value?: number };
+          return tip.instant('DASHBOARD.CHART_HOURLY_TOOLTIP', {
+            hour: p.name ?? '',
+            count: p.value ?? 0,
+          });
+        },
+      },
+      grid: { left: '8%', right: '5%', bottom: '12%', top: '10%' },
+      xAxis: {
+        type: 'category',
+        data: labels,
+        axisLabel: { color: t.axisLabel, fontSize: 10, interval: 1 },
+        axisLine: { lineStyle: { color: t.axisLine } },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: { color: t.axisLabel },
+        axisLine: { lineStyle: { color: t.axisLine } },
+        splitLine: { lineStyle: { color: 'rgba(148,163,184,0.1)' } },
+      },
+      series: [
+        {
+          type: 'bar',
+          data: counts.map((v) => ({
+            value: v,
+            itemStyle: {
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  {
+                    offset: 0,
+                    color: v >= maxCount * 0.8 ? 'rgba(239,68,68,0.9)' : 'rgba(6,182,212,0.8)',
+                  },
+                  {
+                    offset: 1,
+                    color: v >= maxCount * 0.8 ? 'rgba(239,68,68,0.2)' : 'rgba(6,182,212,0.15)',
+                  },
+                ],
+              },
+              borderRadius: [4, 4, 0, 0],
+            },
+          })),
+          barWidth: '60%',
+        },
+      ],
+    });
+  }
+
+  private connectChartsColumnHeightObserver(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const el = this.chartsColumnRef()?.nativeElement;
+    if (!el) return;
+
+    this.disconnectChartsColumnHeightObserver();
+    this.chartsColumnHeightObserver = new ResizeObserver(([entry]) => {
+      const h = Math.round(entry.contentRect.height);
+      if (h > 0) this.chartsColumnHeight.set(h);
+    });
+    this.chartsColumnHeightObserver.observe(el);
+  }
+
+  private disconnectChartsColumnHeightObserver(): void {
+    this.chartsColumnHeightObserver?.disconnect();
+    this.chartsColumnHeightObserver = null;
   }
 }

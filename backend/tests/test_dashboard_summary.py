@@ -91,3 +91,75 @@ async def test_summary_payload_no_pending(db_session: AsyncSession, test_company
 
     assert payload["total_events"] == 2
     assert payload["pending_events"] == 0
+
+
+@pytest.mark.asyncio
+async def test_detections_by_label_payload_counts_labels(
+    db_session: AsyncSession, test_company
+):
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Gate",
+        stream_url="rtsp://192.168.0.1/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="PPE",
+        model_type="yolo",
+        file_path="ppe.pt",
+        version="1.0",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        company_id=test_company.id,
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config={"target_fps": 5},
+        status="running",
+        is_active=True,
+    )
+    db_session.add_all([cam, mdl, pipe])
+    db_session.add(
+        Event(
+            pipeline_id=pipe.id,
+            camera_id=cam.id,
+            company_id=test_company.id,
+            event_type="safety_helmet",
+            payload={
+                "detections": [
+                    {"label": "no_helmet", "confidence": 0.9},
+                    {"label": "person", "confidence": 0.8},
+                ],
+            },
+            status="pending",
+        )
+    )
+    db_session.add(
+        Event(
+            pipeline_id=pipe.id,
+            camera_id=cam.id,
+            company_id=test_company.id,
+            event_type="safety_helmet",
+            payload={"detections": [{"label": "no_helmet", "confidence": 0.85}]},
+            status="pending",
+        )
+    )
+    await db_session.commit()
+
+    rows = await dashboard_service.get_detections_by_label_payload(
+        db_session,
+        test_company.id,
+        type_days=30,
+        start_date=None,
+        end_date=None,
+        pipeline_id=None,
+        camera_id=None,
+    )
+    by_label = {r["label"]: r["count"] for r in rows}
+    assert by_label.get("no_helmet") == 2
+    assert by_label.get("person") == 1

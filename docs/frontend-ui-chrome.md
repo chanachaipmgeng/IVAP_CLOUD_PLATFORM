@@ -196,7 +196,9 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 
 **Shell (M3):** Root **`ivap-app-shell`**; `<aside class="ivap-m3-native app-sidebar …">` + `<main class="ivap-m3-native …">` — sidebar/top bar use **`--mat-sys-surface-container*`**; nav **`nav-sidebar-link`** + **`nav-active`**; footer **`mat-stroked-button`**. **Top bar:** **`.app-shell-header`** — breadcrumb/title tokens, **`.app-shell-cmd-trigger`**, **`.app-shell-kbd`**, online status chip (**`--mat-sys-surface-container`** border, not glass); **`app-language-switcher`** M3 pill. Brand **`brand-mark`** gradient kept.
 
-**Shell overlays (M3):** **`CommandPaletteComponent`** + **`NotificationDrawerComponent`** — **`ivap-panel`** / M3 tokens (no **`neon-border`**). **Mat select / menu / autocomplete / datepicker** → opaque **`--ivap-mat-overlay-surface`**. **MatSnackBar** → **`m3-snackbar`**. Dashboard **alarm wall** tiles use **`--mat-sys-surface-container`** hover.
+**Shell overlays (M3):** **`CommandPaletteComponent`** + **`NotificationDrawerComponent`** — **`ivap-panel`** / M3 tokens (no **`neon-border`**). **Mat select / menu / autocomplete / datepicker** → opaque **`--ivap-mat-overlay-surface`**. **MatSnackBar** → **`m3-snackbar`**. Dashboard **recent event** tiles use **`--mat-sys-surface-container`** hover.
+
+**Dashboard header (reference):** แยก **`ivap-filter-toolbar`** (ช่วงวัน, กรองกล้อง/pipeline, last-update chip) กับ **`ivap-page-toolbar`** (`mat-icon-button` รีเฟรช/แจ้งเตือน, status badges) — อย่าใส่ `mat-form-field` toolbar ปน `mat-stroked-button` icon-only โดยไม่มี wrapper มาตรฐาน
 
 **Hub section rails (M3):** **`app-settings-nav`**, **`app-ai-studio-nav`**, **`app-live-nav`**, **`app-cameras-nav`**, **`app-superadmin-ops-nav`** — `<nav class="ivap-m3-native ivap-section-rail ivap-panel">`; link/active/hover via **`ivap-m3-native-zone`** (primary container active, no cyan border-left / mobile glow). Legacy cyber rules remain in **`section-rail.scss`** for non-M3 contexts only.
 

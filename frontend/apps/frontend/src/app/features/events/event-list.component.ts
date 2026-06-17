@@ -303,6 +303,12 @@ export class EventListComponent implements OnInit {
       this.playbackQueryActive.set(
         !!(qm.get('camera_id')?.trim() || qm.get('start_date')?.trim()),
       );
+      const statusQ = qm.get('status')?.trim().toLowerCase() ?? '';
+      if (statusQ === 'pending' || statusQ === 'handled' || statusQ === 'dismissed') {
+        this.filterStatus.set(statusQ);
+      } else if (!statusQ) {
+        this.filterStatus.set('');
+      }
       this.currentSkip = 0;
       this.pageIndex.set(0);
       this.loadEvents(0);
