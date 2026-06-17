@@ -215,6 +215,27 @@
   color: var(--text-secondary);
 }
 
+.landing-features__progress {
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--glass-border) 60%, transparent);
+  overflow: hidden;
+  margin-top: var(--space-3);
+}
+
+.landing-features__progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+  border-radius: 1px;
+  animation: features-progress 5s linear forwards;
+}
+
+@keyframes features-progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

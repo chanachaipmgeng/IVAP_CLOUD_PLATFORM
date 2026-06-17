@@ -266,6 +266,29 @@
     box-shadow: var(--ivap-m3-elevation-2, 0 8px 24px rgba(0, 0, 0, 0.16));
   }
 
+  .landing-megamenu {
+    background: var(--mat-sys-surface-container-high);
+    border-color: var(--mat-sys-outline-variant);
+    box-shadow: var(--ivap-m3-elevation-3, 0 24px 64px rgba(0, 0, 0, 0.28));
+  }
+
+  .landing-megamenu__item:hover {
+    background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  }
+
+  .landing-megamenu__footer-link {
+    color: var(--mat-sys-primary);
+
+    &:hover {
+      color: var(--mat-sys-tertiary);
+    }
+  }
+
+  .landing-header__link--open {
+    color: var(--mat-sys-primary);
+    background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  }
+
   .landing-footer__cta {
     border: 1px solid var(--mat-sys-outline-variant);
     box-shadow: var(--ivap-m3-elevation-0, none);
@@ -291,6 +314,33 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
+  }
+
+  .landing-sol-card {
+    background: var(--mat-sys-surface-container-low);
+    border-color: var(--mat-sys-outline-variant);
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 45%, var(--mat-sys-outline-variant));
+    }
+  }
+
+  .landing-gallery__card {
+    background: var(--mat-sys-surface-container-low);
+    border-color: var(--mat-sys-outline-variant);
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--mat-sys-primary) 45%, var(--mat-sys-outline-variant));
+    }
+  }
+
+  .landing-gallery__chrome {
+    background: var(--mat-sys-surface-container);
+    border-bottom-color: var(--mat-sys-outline-variant);
+  }
+
+  .landing-features__progress {
+    background: var(--mat-sys-outline-variant);
   }
 
   .landing-mock-frame {

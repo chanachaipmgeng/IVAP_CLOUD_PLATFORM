@@ -1,0 +1,136 @@
+<section id="usecases" class="landing-section landing-uc landing-reveal" aria-labelledby="landing-uc-title">
+  <div class="landing-section__inner landing-section__panel">
+    <h2 id="landing-uc-title" class="landing-section__title">{{ 'LANDING.UC_TITLE' | translate }}</h2>
+    <p class="landing-section__subtitle">{{ 'LANDING.UC_SUBTITLE' | translate }}</p>
+
+    <!-- Concrete use cases -->
+    <div class="landing-uc__grid">
+      @for (uc of useCases; track uc.id; let i = $index) {
+        <article class="landing-uc-card" [attr.data-accent]="uc.color" [style.--card-delay]="(i * 0.08) + 's'">
+          <!-- Animated "AI camera" mini-scene -->
+          <div class="uc-scene" [attr.data-id]="uc.id" aria-hidden="true">
+            <span class="uc-scene__grid"></span>
+            <span class="uc-scene__scan"></span>
+            <span class="uc-scene__rec"></span>
+            <span class="uc-scene__sector">{{ uc.sectorKey | translate }}</span>
+
+            <!-- Signature motion per use case -->
+            @switch (uc.id) {
+              @case ('conveyor') {
+                <span class="uc-belt"><i></i><i></i><i></i><i></i></span>
+              }
+              @case ('people') {
+                <span class="uc-countline"></span>
+                <span class="uc-walker uc-walker--1"></span>
+                <span class="uc-walker uc-walker--2"></span>
+                <span class="uc-walker uc-walker--3"></span>
+              }
+              @case ('lpr') {
+                <span class="uc-plate"></span>
+              }
+            }
+
+            <div class="uc-scene__bracket">
+              <span class="uc-scene__corner uc-scene__corner--tl"></span>
+              <span class="uc-scene__corner uc-scene__corner--tr"></span>
+              <span class="uc-scene__corner uc-scene__corner--bl"></span>
+              <span class="uc-scene__corner uc-scene__corner--br"></span>
+              <mat-icon [style.color]="accent(uc)">{{ uc.icon }}</mat-icon>
+            </div>
+
+            <span class="uc-scene__chip"></span>
+          </div>
+
+          <div class="landing-uc-card__body">
+            <h3 class="landing-uc-card__title">{{ uc.titleKey | translate }}</h3>
+            <p class="landing-uc-card__desc">{{ uc.descKey | translate }}</p>
+            <div class="landing-uc-card__foot">
+              <span class="landing-uc-card__model">
+                <mat-icon aria-hidden="true">smart_toy</mat-icon>
+                {{ uc.modelKey | translate }}
+              </span>
+              <span class="landing-uc-card__metric">
+                <strong>{{ uc.metricValue }}</strong>
+                <small>{{ uc.metricKey | translate }}</small>
+              </span>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    <!-- Train → Test → Deploy lifecycle, proven with real screens -->
+    <div class="landing-ml">
+      <div class="landing-ml__head">
+        <span class="landing-ml__badge">
+          <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+          {{ 'LANDING.ML_BADGE' | translate }}
+        </span>
+        <h3 class="landing-ml__title">{{ 'LANDING.ML_TITLE' | translate }}</h3>
+        <p class="landing-ml__sub">{{ 'LANDING.ML_SUBTITLE' | translate }}</p>
+      </div>
+
+      <div class="landing-ml__body">
+        <!-- Step rail -->
+        <ol class="landing-ml__steps">
+          @for (st of mlSteps; track st.step; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="landing-ml__step"
+                [class.landing-ml__step--active]="activeStep() === i"
+                [attr.data-accent]="st.color"
+                (click)="setStep(i)"
+                (mouseenter)="setStep(i)"
+              >
+                <span class="landing-ml__step-num" [style.background]="accent(st)">{{ st.step }}</span>
+                <span class="landing-ml__step-icon">
+                  <mat-icon [style.color]="accent(st)" aria-hidden="true">{{ st.icon }}</mat-icon>
+                </span>
+                <span class="landing-ml__step-text">
+                  <strong>{{ st.titleKey | translate }}</strong>
+                  <small>{{ st.descKey | translate }}</small>
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+
+        <!-- Live preview of the selected step -->
+        @let active = activeMlStep();
+        <div class="landing-ml__preview" [attr.data-accent]="active.color">
+          <div class="landing-ml__frame">
+            <div class="landing-ml__chrome">
+              <span class="landing-ml__dot"></span>
+              <span class="landing-ml__dot"></span>
+              <span class="landing-ml__dot"></span>
+              <span class="landing-ml__url">ivap · ai-studio</span>
+            </div>
+            <div class="landing-ml__shot">
+              @if (!isFailed(active.step)) {
+                <img
+                  [src]="active.imageUrl"
+                  [alt]="active.titleKey | translate"
+                  loading="lazy"
+                  decoding="async"
+                  (error)="onImageError(active.step)"
+                />
+              } @else {
+                <div class="landing-ml__fallback">
+                  <mat-icon [style.color]="accent(active)" aria-hidden="true">{{ active.icon }}</mat-icon>
+                </div>
+              }
+            </div>
+          </div>
+          <p class="landing-ml__caption">
+            <span class="landing-ml__caption-step" [style.color]="accent(active)">
+              {{ 'LANDING.ML_STEP_LABEL' | translate }} {{ active.step }}
+            </span>
+            <strong>{{ active.titleKey | translate }}</strong>
+            <span>{{ active.descKey | translate }}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
