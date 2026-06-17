@@ -31,8 +31,8 @@ import { MatButtonModule } from '@angular/material/button';
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="titleKey() ? (titleKey()! | translate) : title()"
-        class="ivap-m3-native fixed top-0 right-0 bottom-0 z-[901] w-full sm:w-[480px] flex flex-col border-l ivap-panel"
-        style="border-color: var(--mat-sys-outline-variant); box-shadow: var(--shadow-elevated); animation: slideInRight var(--duration-normal) var(--ease-snap);"
+        class="ivap-m3-native fixed top-0 right-0 bottom-0 z-[901] w-full sm:w-[480px] flex flex-col border-l glass-panel-strong animate-slide-in-right"
+        style="border-color: var(--mat-sys-outline-variant); box-shadow: var(--shadow-elevated);"
       >
         <header
           class="flex items-center justify-between gap-3 px-4 py-3 border-b"
