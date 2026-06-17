@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { LandingHeaderComponent } from './landing-header.component';
 import { LandingHeroComponent } from './landing-hero.component';
 import { LandingFeaturesComponent } from './landing-features.component';
+import { LandingGalleryComponent } from './landing-gallery.component';
 import { LandingHowItWorksComponent } from './landing-how-it-works.component';
 import { LandingAboutComponent } from './landing-about.component';
 import { LandingSolutionsComponent } from './landing-solutions.component';
@@ -17,6 +18,7 @@ import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop
     LandingHeaderComponent,
     LandingHeroComponent,
     LandingFeaturesComponent,
+    LandingGalleryComponent,
     LandingHowItWorksComponent,
     LandingAboutComponent,
     LandingSolutionsComponent,

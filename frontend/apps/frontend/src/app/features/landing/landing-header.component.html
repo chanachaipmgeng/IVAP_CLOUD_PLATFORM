@@ -7,8 +7,65 @@
   </a>
 
   <nav class="landing-header__nav" aria-label="Landing">
+    <!-- Platform mega-menu trigger -->
+    <div
+      class="landing-header__menu-wrap"
+      (mouseenter)="openPlatform()"
+      (mouseleave)="scheduleClosePlatform()"
+    >
+      <button
+        type="button"
+        class="landing-header__link landing-header__link--has-menu"
+        [class.landing-header__link--open]="platformOpen()"
+        (click)="togglePlatform()"
+        [attr.aria-expanded]="platformOpen()"
+        aria-haspopup="true"
+      >
+        {{ 'LANDING.NAV_PLATFORM' | translate }}
+        <mat-icon class="landing-header__chevron" aria-hidden="true">expand_more</mat-icon>
+      </button>
+
+      @if (platformOpen()) {
+        <div class="landing-megamenu" role="menu">
+          <div class="landing-megamenu__grid">
+            @for (group of navGroups; track group.titleKey) {
+              <div class="landing-megamenu__col">
+                <div class="landing-megamenu__col-head">
+                  <mat-icon [style.color]="groupColor(group)" aria-hidden="true">{{ group.icon }}</mat-icon>
+                  <span>{{ group.titleKey | translate }}</span>
+                </div>
+                <ul class="landing-megamenu__items">
+                  @for (item of group.items; track item.labelKey) {
+                    <li>
+                      <button type="button" class="landing-megamenu__item" role="menuitem" (click)="scrollTo('features')">
+                        <mat-icon [style.color]="groupColor(group)" aria-hidden="true">{{ item.icon }}</mat-icon>
+                        <span class="landing-megamenu__item-text">
+                          <strong>{{ item.labelKey | translate }}</strong>
+                          <small>{{ item.descKey | translate }}</small>
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+          <div class="landing-megamenu__footer">
+            <span>{{ 'LANDING.MENU_FOOTER' | translate }}</span>
+            <a routerLink="/register" class="landing-megamenu__footer-link">
+              {{ 'LANDING.CTA_REQUEST' | translate }}
+              <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+
     <button type="button" class="landing-header__link" (click)="scrollTo('features')">
       {{ 'LANDING.NAV_FEATURES' | translate }}
+    </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('gallery')">
+      {{ 'LANDING.NAV_GALLERY' | translate }}
     </button>
     <button type="button" class="landing-header__link" (click)="scrollTo('solutions')">
       {{ 'LANDING.NAV_SOLUTIONS' | translate }}
@@ -54,6 +111,9 @@
     <nav id="landing-mobile-menu" class="landing-header__mobile-menu" aria-label="Landing mobile">
       <button type="button" class="landing-header__mobile-link" (click)="scrollTo('features')">
         {{ 'LANDING.NAV_FEATURES' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('gallery')">
+        {{ 'LANDING.NAV_GALLERY' | translate }}
       </button>
       <button type="button" class="landing-header__mobile-link" (click)="scrollTo('solutions')">
         {{ 'LANDING.NAV_SOLUTIONS' | translate }}
