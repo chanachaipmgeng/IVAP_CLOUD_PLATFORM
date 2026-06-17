@@ -318,20 +318,6 @@ export class AIModelDialogComponent implements OnInit {
 
   restartPipelinesOnRollback = signal(false);
 
-  weightPathsForUi = computed(() => {
-    const v = this.versions();
-    if (!v) return [];
-    const out: string[] = [];
-    const cur = (v.current_file_path ?? '').trim();
-    if (cur) out.push(cur);
-    const prev = [...(v.previous_file_paths ?? [])].reverse();
-    for (const p of prev) {
-      const s = (p ?? '').trim();
-      if (s && !out.includes(s)) out.push(s);
-    }
-    return out;
-  });
-
   versionEntriesForUi = computed(() => {
     const v = this.versions();
     if (!v) return [];
@@ -594,8 +580,10 @@ export class AIModelDialogComponent implements OnInit {
         next: (rows) => {
           const n = rows.length;
           this.toastr.success(
-            n > 1 ? `Created ${n} model rows (one per company).` : 'Model created',
-            'Success',
+            n > 1
+              ? this.translate.instant('AI_MODEL_DIALOG.CREATED_MULTI', { count: n })
+              : this.translate.instant('AI_MODEL_DIALOG.CREATED'),
+            this.translate.instant('TOAST.SUCCESS'),
           );
           this.dialogRef.close(true);
         },

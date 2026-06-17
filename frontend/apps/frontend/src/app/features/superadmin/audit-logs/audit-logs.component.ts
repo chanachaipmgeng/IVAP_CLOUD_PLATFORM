@@ -25,6 +25,7 @@ import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginato
 import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
 import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { ExportService } from '../../../core/services/export.service';
 
 @Component({
   selector: 'app-audit-logs',
@@ -58,6 +59,7 @@ export class AuditLogsComponent implements OnInit {
   private fb = inject(FormBuilder);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  private exportService = inject(ExportService);
 
   filterForm = this.fb.group({
     company_id: [''],
@@ -180,6 +182,24 @@ export class AuditLogsComponent implements OnInit {
     } catch {
       return String(d);
     }
+  }
+
+  exportCsv(): void {
+    const rows = this.items();
+    if (!rows.length) {
+      this.toastr.warning(this.translate.instant('AUDIT.EXPORT_EMPTY'), this.translate.instant('TOAST.WARNING'));
+      return;
+    }
+    const data = rows.map((r) => ({
+      [this.translate.instant('AUDIT.COL_TIME')]: r.created_at,
+      [this.translate.instant('AUDIT.COL_ACTION')]: r.action,
+      [this.translate.instant('AUDIT.COL_RESOURCE')]: r.resource_type,
+      [this.translate.instant('AUDIT.COL_RESOURCE_ID')]: r.resource_id,
+      [this.translate.instant('AUDIT.COL_COMPANY')]: r.company_id ?? '',
+      [this.translate.instant('AUDIT.COL_USER')]: r.user_id ?? '',
+      [this.translate.instant('AUDIT.COL_DETAIL')]: r.detail ? JSON.stringify(r.detail) : '',
+    }));
+    this.exportService.exportToCsv(data, `audit_logs_${new Date().toISOString().slice(0, 10)}`);
   }
 
   async copyDetail(d: Record<string, unknown> | null): Promise<void> {

@@ -210,6 +210,19 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
             <mat-label>{{ 'ENTERPRISE.SSO_ISSUER' | translate }}</mat-label>
             <input matInput formControlName="issuer_url" placeholder="https://idp.example.com" />
           </mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'ENTERPRISE.SSO_CLIENT_ID' | translate }}</mat-label>
+            <input matInput formControlName="client_id" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'ENTERPRISE.SSO_CLIENT_SECRET' | translate }}</mat-label>
+            <input matInput type="password" formControlName="client_secret" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="sm:col-span-2">
+            <mat-label>{{ 'ENTERPRISE.SSO_EMAIL_DOMAINS' | translate }}</mat-label>
+            <input matInput formControlName="email_domains" placeholder="example.com, corp.example.com" />
+            <mat-hint>{{ 'ENTERPRISE.SSO_EMAIL_DOMAINS_HINT' | translate }}</mat-hint>
+          </mat-form-field>
           <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
             <mat-slide-toggle formControlName="is_active">{{ 'ENTERPRISE.SSO_ACTIVE' | translate }}</mat-slide-toggle>
             <button mat-stroked-button type="submit" [disabled]="ssoForm.invalid || ssoSubmitting()">
@@ -269,6 +282,9 @@ export class EnterpriseAdminPanelComponent implements OnInit {
     name: ['', Validators.required],
     provider_type: ['oidc' as 'oidc' | 'saml', Validators.required],
     issuer_url: [''],
+    client_id: ['', Validators.required],
+    client_secret: ['', Validators.required],
+    email_domains: [''],
     is_active: [false],
   });
 
@@ -369,15 +385,23 @@ export class EnterpriseAdminPanelComponent implements OnInit {
     if (this.ssoForm.invalid) return;
     const v = this.ssoForm.getRawValue();
     this.ssoSubmitting.set(true);
+    const emailDomains = v.email_domains
+      ? v.email_domains.split(',').map((d: string) => d.trim()).filter(Boolean)
+      : [];
     this.enterprise.createSsoProvider({
       name: v.name,
       provider_type: v.provider_type,
       is_active: v.is_active,
-      config: v.issuer_url ? { issuer_url: v.issuer_url } : {},
+      config: {
+        ...(v.issuer_url ? { issuer_url: v.issuer_url } : {}),
+        client_id: v.client_id,
+        client_secret: v.client_secret,
+        ...(emailDomains.length ? { email_domains: emailDomains } : {}),
+      },
     }).subscribe({
       next: () => {
         this.ssoSubmitting.set(false);
-        this.ssoForm.patchValue({ name: '', issuer_url: '' });
+        this.ssoForm.patchValue({ name: '', issuer_url: '', client_id: '', client_secret: '', email_domains: '' });
         this.toastr.success(this.translate.instant('ENTERPRISE.SSO_ADDED'));
         this.reloadSso();
       },

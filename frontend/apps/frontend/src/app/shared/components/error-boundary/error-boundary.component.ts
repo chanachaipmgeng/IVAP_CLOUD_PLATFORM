@@ -29,13 +29,13 @@ import { MatIconModule } from '@angular/material/icon';
           {{ 'ERROR.RETRY' | translate: { default: 'Try Again' } }}
         </button>
         <button mat-stroked-button type="button" (click)="reportIssue()">
-          <mat-icon>bug_report</mat-icon>
-          {{ 'ERROR.REPORT' | translate: { default: 'Report Issue' } }}
+          <mat-icon>content_copy</mat-icon>
+          {{ 'ERROR.COPY_DETAILS' | translate }}
         </button>
       </div>
-      
+
       <details class="mt-8 text-left max-w-2xl w-full" *ngIf="error">
-        <summary class="text-xs text-muted cursor-pointer hover:text-primary transition-colors">Show error details</summary>
+        <summary class="text-xs text-muted cursor-pointer hover:text-primary transition-colors">{{ 'ERROR.SHOW_DETAILS' | translate }}</summary>
         <pre class="mt-2 p-4 rounded-md text-[10px] font-mono overflow-auto" style="background: var(--bg-input); color: var(--accent-red);">{{ error.stack || error.message || error }}</pre>
       </details>
     </div>
@@ -58,7 +58,9 @@ export class ErrorBoundaryComponent implements ErrorHandler {
   }
 
   reportIssue() {
-    // In a real enterprise app, this would open a dialog or send to Sentry
-    alert('Issue reporter would open here.');
+    const detail = this.error?.stack || this.error?.message || String(this.error ?? '');
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(detail).then(() => {}, () => {});
+    }
   }
 }

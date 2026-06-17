@@ -60,8 +60,15 @@ import { environment } from '../../../environments/environment';
         <!-- Main E-Map Canvas -->
         <div class="flex-1 min-w-0 rounded-xl overflow-hidden ivap-panel ivap-media-stage relative">
           @if (!location()?.map_image_url) {
-            <div class="p-6 text-sm text-center mt-10 text-muted">
-              {{ 'EMAP.NO_FLOOR_PLAN' | translate }}
+            <div class="p-6 text-center mt-10 flex flex-col items-center gap-3">
+              <p class="text-sm text-muted">{{ 'EMAP.NO_FLOOR_PLAN' | translate }}</p>
+              @if (canDragMarkers()) {
+                <button mat-stroked-button type="button" (click)="floorPlanInput.click()" [disabled]="uploadingPlan()">
+                  <mat-icon>upload_file</mat-icon>
+                  {{ 'EMAP.UPLOAD_FLOOR_PLAN' | translate }}
+                </button>
+                <input #floorPlanInput type="file" accept="image/*" class="hidden" (change)="uploadFloorPlan($event)" />
+              }
             </div>
           } @else {
             <div
@@ -147,6 +154,7 @@ export class EmapLocationComponent implements OnInit {
   highlightedCameraId = signal<string | null>(null);
   canDragMarkers = signal(false);
   dragCameraId = signal<string | null>(null);
+  uploadingPlan = signal(false);
 
   private pipelineToCamera = new Map<string, string>();
   private dragPointerId: number | null = null;
@@ -335,6 +343,25 @@ export class EmapLocationComponent implements OnInit {
           this.translate.instant('EMAP.PLACE_FAIL'),
           this.translate.instant('TOAST.ERROR'),
         ),
+    });
+  }
+
+  uploadFloorPlan(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    const loc = this.location();
+    if (!file || !loc) return;
+    this.uploadingPlan.set(true);
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    this.locationService.uploadFloorPlan(loc.id, file, companyId).subscribe({
+      next: (updated) => {
+        this.location.set(updated);
+        this.uploadingPlan.set(false);
+        this.toastr.success(this.translate.instant('EMAP.FLOOR_PLAN_UPLOADED'), this.translate.instant('TOAST.SUCCESS'));
+      },
+      error: (err) => {
+        this.uploadingPlan.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      },
     });
   }
 

@@ -314,7 +314,7 @@ export class PipelineListComponent implements OnInit {
   loadPresets(): void {
     this.pipelineService.getPresets().subscribe({
       next: (data) => this.presets.set(data),
-      error: (err) => console.error('Failed to load presets', err),
+      error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')),
     });
   }
 

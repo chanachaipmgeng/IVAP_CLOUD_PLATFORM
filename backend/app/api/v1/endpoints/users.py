@@ -73,6 +73,26 @@ async def list_users(
     )
 
 
+@router.get("/me/preferences", response_model=dict)
+async def get_my_preferences(
+    current_user: CurrentUser,
+    db: DBSession,
+) -> dict:
+    return current_user.ui_preferences or {}
+
+
+@router.put("/me/preferences", response_model=dict)
+async def update_my_preferences(
+    body: dict,
+    current_user: CurrentUser,
+    db: DBSession,
+) -> dict:
+    current_user.ui_preferences = {**(current_user.ui_preferences or {}), **body}
+    await db.flush()
+    await db.refresh(current_user)
+    return current_user.ui_preferences or {}
+
+
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user(
     user_id: UUID,

@@ -158,10 +158,6 @@
               <mat-icon style="color: var(--accent-green);">analytics</mat-icon>
               {{ 'SUPERADMIN.MENU_USAGE' | translate }}
             </button>
-            <button mat-menu-item type="button" (click)="openDialog(row)">
-              <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon>
-              {{ 'COMPANY_MGMT.VIEW_DETAILS' | translate }}
-            </button>
             <button mat-menu-item type="button" (click)="toggleActive(row)">
               <mat-icon [style.color]="row.is_active ? 'var(--accent-red)' : 'var(--accent-green)'">
                 {{ row.is_active ? 'block' : 'check_circle' }}

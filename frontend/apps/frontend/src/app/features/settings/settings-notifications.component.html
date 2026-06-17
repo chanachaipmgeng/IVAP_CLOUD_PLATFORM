@@ -35,6 +35,25 @@
       <input matInput formControlName="webhook_url" [placeholder]="'SETTINGS.WEBHOOK_PLACEHOLDER' | translate" />
     </mat-form-field>
 
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'SETTINGS.TELEGRAM_BOT_TOKEN' | translate }}</mat-label>
+        <mat-icon matPrefix>send</mat-icon>
+        <input matInput formControlName="telegram_bot_token" [placeholder]="'SETTINGS.TELEGRAM_BOT_TOKEN_PH' | translate" />
+      </mat-form-field>
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'SETTINGS.TELEGRAM_CHAT_ID' | translate }}</mat-label>
+        <mat-icon matPrefix>tag</mat-icon>
+        <input matInput formControlName="telegram_chat_id" [placeholder]="'SETTINGS.TELEGRAM_CHAT_ID_PH' | translate" />
+      </mat-form-field>
+    </div>
+
+    <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+      <mat-label>{{ 'SETTINGS.DISCORD_WEBHOOK_URL' | translate }}</mat-label>
+      <mat-icon matPrefix>forum</mat-icon>
+      <input matInput formControlName="discord_webhook_url" [placeholder]="'SETTINGS.DISCORD_WEBHOOK_URL_PH' | translate" />
+    </mat-form-field>
+
     <div class="flex items-center justify-between p-4 rounded-xl glass-inset-row">
       <div>
         <p class="text-sm font-medium m-0" style="color: var(--text-primary);">{{ 'SETTINGS.EMAIL_ALERTS' | translate }}</p>

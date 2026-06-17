@@ -345,6 +345,12 @@ export class AnalyticsComponent implements OnInit {
       this._chartSnapshot(echarts, 'Event status distribution', this.chartStatusEl),
       this._chartSnapshot(echarts, 'Event type radar', this.chartRadarEl),
       this._chartSnapshot(echarts, 'DOW × hour heatmap', this.chartHeatmapEl),
+      this._chartSnapshot(echarts, 'Event type bar', this.chartTypeBarEl),
+      this._chartSnapshot(echarts, 'Stacked area by type', this.chartStackedAreaEl),
+      this._chartSnapshot(echarts, 'Top cameras', this.chartTopCamerasEl),
+      this._chartSnapshot(echarts, 'Hourly distribution', this.chartHourlyEl),
+      this._chartSnapshot(echarts, 'Spatial heatmap', this.chartSpatialEl),
+      this._chartSnapshot(echarts, 'Dwell time', this.chartDwellEl),
     ].filter((x): x is { label: string; dataUrl: string } => x != null);
 
     this.exportService.exportAnalyticsReportPdf({
@@ -370,6 +376,12 @@ export class AnalyticsComponent implements OnInit {
       { label: 'status', host: this.chartStatusEl, file: `analytics_event_status_${stamp}.png` },
       { label: 'radar', host: this.chartRadarEl, file: `analytics_event_radar_${stamp}.png` },
       { label: 'heatmap', host: this.chartHeatmapEl, file: `analytics_dow_hour_${stamp}.png` },
+      { label: 'type_bar', host: this.chartTypeBarEl, file: `analytics_type_bar_${stamp}.png` },
+      { label: 'stacked_area', host: this.chartStackedAreaEl, file: `analytics_stacked_area_${stamp}.png` },
+      { label: 'top_cameras', host: this.chartTopCamerasEl, file: `analytics_top_cameras_${stamp}.png` },
+      { label: 'hourly', host: this.chartHourlyEl, file: `analytics_hourly_${stamp}.png` },
+      { label: 'spatial', host: this.chartSpatialEl, file: `analytics_spatial_${stamp}.png` },
+      { label: 'dwell', host: this.chartDwellEl, file: `analytics_dwell_${stamp}.png` },
     ];
     let n = 0;
     for (const t of targets) {
