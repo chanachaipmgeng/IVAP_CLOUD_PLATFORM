@@ -169,6 +169,116 @@ async def get_events_by_status_payload(
     return [{"status": r.status, "count": r.count} for r in rows]
 
 
+def _detections_by_label_start(
+    type_days: int | None,
+    start_date: datetime | None,
+) -> datetime:
+    if start_date is None and type_days is not None:
+        return datetime.now(timezone.utc) - timedelta(days=type_days)
+    if start_date is None:
+        return datetime.now(timezone.utc) - timedelta(days=30)
+    return start_date
+
+
+def _normalize_detection_label(raw: str) -> str | None:
+    s = (raw or "").strip()
+    if not s:
+        return None
+    if s.lower().startswith("face:"):
+        return "face"
+    return s
+
+
+async def _detections_by_label_python(
+    db: AsyncSession,
+    cid: UUID | None,
+    start_at: datetime,
+    end_date: datetime | None,
+    pipeline_id: UUID | None,
+    camera_id: UUID | None,
+    *,
+    limit: int,
+) -> list[dict[str, Any]]:
+    """Portable fallback (SQLite tests / non-Postgres) — scans event payloads in Python."""
+    query = select(Event.payload)
+    query = apply_event_filters(query, cid, start_at, end_date, pipeline_id, camera_id)
+    query = query.where(Event.payload.isnot(None))
+    rows = (await db.execute(query)).scalars().all()
+    counts: dict[str, int] = {}
+    for payload in rows:
+        if not isinstance(payload, dict):
+            continue
+        dets = payload.get("detections")
+        if not isinstance(dets, list):
+            continue
+        for det in dets:
+            if not isinstance(det, dict):
+                continue
+            label = _normalize_detection_label(str(det.get("label") or ""))
+            if not label:
+                continue
+            counts[label] = counts.get(label, 0) + 1
+    ranked = sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:limit]
+    return [{"label": label, "count": count} for label, count in ranked]
+
+
+async def get_detections_by_label_payload(
+    db: AsyncSession,
+    cid: UUID | None,
+    *,
+    type_days: int | None,
+    start_date: datetime | None,
+    end_date: datetime | None,
+    pipeline_id: UUID | None,
+    camera_id: UUID | None,
+    limit: int = 20,
+) -> list[dict[str, Any]]:
+    """Top detection labels from ``payload.detections[]`` (all models / class names)."""
+    start_at = _detections_by_label_start(type_days, start_date)
+    dialect = db.get_bind().dialect.name
+    if dialect != "postgresql":
+        return await _detections_by_label_python(
+            db, cid, start_at, end_date, pipeline_id, camera_id, limit=limit,
+        )
+
+    from sqlalchemy import text
+
+    sql = text(
+        """
+        SELECT label, COUNT(*)::int AS count
+        FROM (
+            SELECT CASE
+                WHEN trim(elem->>'label') ILIKE 'face:%' THEN 'face'
+                ELSE trim(elem->>'label')
+            END AS label
+            FROM events e
+            CROSS JOIN LATERAL jsonb_array_elements(e.payload->'detections') AS elem
+            WHERE e.payload IS NOT NULL
+              AND jsonb_typeof(e.payload->'detections') = 'array'
+              AND (:cid IS NULL OR e.company_id = CAST(:cid AS uuid))
+              AND e.created_at >= :start_at
+              AND (:end_at IS NULL OR e.created_at <= :end_at)
+              AND (:pid IS NULL OR e.pipeline_id = CAST(:pid AS uuid))
+              AND (:cam IS NULL OR e.camera_id = CAST(:cam AS uuid))
+        ) sub
+        WHERE label IS NOT NULL AND label <> ''
+        GROUP BY label
+        ORDER BY count DESC
+        LIMIT :lim
+        """
+    )
+    params = {
+        "cid": str(cid) if cid else None,
+        "start_at": start_at,
+        "end_at": end_date,
+        "pid": str(pipeline_id) if pipeline_id else None,
+        "cam": str(camera_id) if camera_id else None,
+        "lim": limit,
+    }
+    rows = (await db.execute(sql, params)).all()
+    return [{"label": r.label, "count": r.count} for r in rows]
+
+
 async def get_events_by_dow_hour_payload(
     db: AsyncSession,
     cid: UUID | None,
@@ -365,7 +475,7 @@ async def get_dashboard_aggregates(
         "role": user.role,
         "htz": tz_eff,
         "topn": True,
-        "agg_v": 5,
+        "agg_v": 6,
     }
     cache_key = _aggregates_cache_key(cache_parts)
     ttl = get_settings().DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS
@@ -441,6 +551,14 @@ async def get_dashboard_aggregates(
         camera_id=camera_id,
         heatmap_timezone=tz_eff,
     )
+    detections_by_label = await get_detections_by_label_payload(
+        db, cid,
+        type_days=effective_type_days,
+        start_date=start_date,
+        end_date=end_date,
+        pipeline_id=pipeline_id,
+        camera_id=camera_id,
+    )
 
     out = {
         "summary": summary,
@@ -452,6 +570,7 @@ async def get_dashboard_aggregates(
         "top_cameras": top_cameras,
         "top_pipelines": top_pipelines,
         "hourly_distribution": hourly_distribution,
+        "detections_by_label": detections_by_label,
         "events_heatmap_timezone": tz_eff,
     }
 

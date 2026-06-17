@@ -86,3 +86,22 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 
 - [ ] `frontend/nginx.conf` — `location ^~ /docs/` อนุญาต iframe (`X-Frame-Options: SAMEORIGIN`) สำหรับ `/superadmin/docs/*`
 - [ ] Rebuild frontend image หลังแก้ nginx
+
+## 7. Product Hub & Screen Specs (เอกสารหน้าจอ)
+
+เมื่อเพิ่ม route หรือปรับ UI หน้าหลักอย่างมีนัยสำคัญ:
+
+| ชั้น | Path | เก็บอะไร |
+|------|------|----------|
+| **สรุป + snapshot** | `docs/product-hub/ivap-product-overview.html` → `SCREENS[]` | `id`, `title`, `route`, `desc`, `purpose`, `usage[]` — **อย่า copy เนื้อหายาวซ้ำ** |
+| **รายละเอียดเต็ม** | `docs/screens/{id}.md` | component map, flows, API, responsive, audit |
+| **ดัชนี** | `docs/screens/README.md` | ตารางหน้าจอ + วิธีเพิ่ม spec ใหม่ |
+| **Audit รวม** | `docs/audit-หน้าจอทั้งระบบ.md` | สรุป B/C sections ต่อกลุ่มหน้าจอ |
+
+**Checklist หลังแก้หน้าจอ:**
+- [ ] อัปเดต `SCREENS` ใน Product Hub (สรุป 2–3 บรรทัด)
+- [ ] อัปเดต `docs/screens/{id}.md` ถ้าโครงสร้าง UI / API / interactions เปลี่ยน
+- [ ] รัน `.\scripts\capture-product-hub-screenshots.ps1` (หรือ `-Ids {id}`) เมื่อ layout เปลี่ยนชัดเจน
+- [ ] Toolbar หน้า list/dashboard: `ivap-filter-toolbar` + `ivapField="toolbar"`; ปุ่ม action → `ivap-page-toolbar` (ดู `docs/frontend-ui-chrome.md`)
+
+Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/README.md`

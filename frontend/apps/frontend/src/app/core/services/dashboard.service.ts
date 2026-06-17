@@ -53,6 +53,12 @@ export interface TopPipeline {
   count: number;
 }
 
+/** Detection label counts from payload.detections[] */
+export interface DetectionLabelCount {
+  label: string;
+  count: number;
+}
+
 /** Hourly event distribution (0-23) */
 export interface HourlyDistribution {
   hour: number;
@@ -115,6 +121,8 @@ export interface DashboardAggregatesResponse {
   top_pipelines?: TopPipeline[];
   /** 24-hour event distribution */
   hourly_distribution?: HourlyDistribution[];
+  /** Top detection labels from event payloads (helmet, head, person, …) */
+  detections_by_label?: DetectionLabelCount[];
   /** timezone ที่ API ใช้จริงหลัง validate (heatmap) */
   events_heatmap_timezone?: string;
 }

@@ -60,3 +60,58 @@ export function eventResponseFromLivePayload(
     created_at: args.at.toISOString(),
   };
 }
+
+/** Map Redis/WebSocket detection payload → `EventResponse` for dashboard live feed. */
+export function eventResponseFromWsRecord(
+  ev: Record<string, unknown>,
+  companyId: string,
+  resolveCameraName?: (cameraId: string) => string | null | undefined,
+): EventResponse | null {
+  const eventType = String(ev['event_type'] ?? '').trim();
+  if (!eventType || eventType.startsWith('PIPELINE_')) return null;
+
+  const pid = String(ev['pipeline_id'] ?? '').trim();
+  if (!pid) return null;
+
+  const myCo = companyId.trim();
+  const co = String(ev['company_id'] ?? myCo).trim();
+  if (myCo && co && co !== myCo) return null;
+
+  const ts =
+    typeof ev['timestamp'] === 'string'
+      ? (ev['timestamp'] as string)
+      : new Date().toISOString();
+  const ingestId = ev['ingest_id'] != null ? String(ev['ingest_id']).trim() : '';
+  const dbId = ev['id'] != null ? String(ev['id']).trim() : '';
+  const id =
+    dbId && isPersistedEventId(dbId)
+      ? dbId
+      : ingestId || `live-${pid}-${new Date(ts).getTime()}`;
+
+  const camId = ev['camera_id'] != null ? String(ev['camera_id']).trim() : '';
+  const camera_name = camId && resolveCameraName ? resolveCameraName(camId)?.trim() || null : null;
+
+  const confRaw = ev['confidence'];
+  const confidence =
+    typeof confRaw === 'number' ? confRaw : typeof confRaw === 'string' ? Number(confRaw) : null;
+  const pl = ev['payload'];
+  const payload =
+    pl != null && typeof pl === 'object' ? (pl as Record<string, unknown>) : null;
+
+  return {
+    id,
+    pipeline_id: pid,
+    camera_id: camId || null,
+    company_id: co || myCo,
+    event_type: eventType,
+    payload,
+    snapshot_url: (ev['snapshot_url'] as string | null) ?? null,
+    clip_url: (ev['clip_url'] as string | null) ?? null,
+    confidence: Number.isFinite(confidence as number) ? (confidence as number) : null,
+    status: String(ev['status'] ?? 'pending'),
+    handled_by: null,
+    handled_at: null,
+    created_at: ts,
+    camera_name,
+  };
+}

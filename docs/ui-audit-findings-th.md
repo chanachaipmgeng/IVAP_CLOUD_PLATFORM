@@ -39,7 +39,7 @@ node ui-audit.mjs
 | 1 | Pipelines/Cameras: chip กล้อง/ไปป์ไลน์ `mat-stroked-button` สูง ≥32px | `pipeline-list.component.html`, `camera-list.component.html` |
 | 2 | Audit กด «สร้างไปป์ไลน์ใหม่» ผ่าน `data-testid="pipeline-add-btn"` | `pipeline-list.component.html`, `ui-audit.mjs` |
 | 3 | **ai-studio-datasets** false positive: regex `/500/` จับเลข `15500` ใน image count | `ui-audit.mjs` (ใช้ `\b500\b`) |
-| 4 | Dashboard: เพิ่ม `mat-label` ช่วงวันที่กราฟ | `dashboard.component.html` |
+| 4 | Dashboard: `mat-label` ช่วงวัน + toolbar M3 + เลย์เอาต์/insights | `dashboard.component.*` |
 | 5 | Welcome wizard: จุด step ขยาย hit area 32×32px | `welcome-wizard.component.ts` |
 | 6 | Toast ปุ่ม Close ขยายเป็น 32×32px | `styles.scss` |
 | 7 | Datasets: empty state โหลดไม่สำเร็จ + ปุ่มลองใหม่ | `dataset-list.component.*` |
@@ -109,7 +109,8 @@ node ui-audit.mjs
 |--------|--------|-----------|
 | Onboarding modal «Welcome to IVAP» | **บังเนื้อหา** | ครั้งแรกเข้าใช้ modal บัง KPI ทั้งหน้า — ควรจำ «ปิดแล้ว» ใน localStorage หรือย้ายเป็นแถบ checklist แบบ pipelines |
 | ภาษา modal อังกฤษ vs หน้าหลักไทย | ไม่สม่ำเสมอ | แปล modal / checklist เป็นไทยให้ตรง `th.json` |
-| ตัวกรองช่วงวัน | ไม่มี label ชัด | เพิ่ม `mat-label` หรือ `aria-label` บน select ช่วง 7 วัน |
+| ตัวกรองช่วงวัน | ✅ แก้แล้ว | `mat-label` + `RANGE_PERIOD` + `ivap-filter-toolbar` (มิ.ย. 2569) |
+| ปุ่มรีเฟรชไม่กึ่งกลาง | ✅ แก้แล้ว | ย้ายไป `ivap-page-toolbar` + `mat-icon-button` |
 
 ### `/app/locations`
 
