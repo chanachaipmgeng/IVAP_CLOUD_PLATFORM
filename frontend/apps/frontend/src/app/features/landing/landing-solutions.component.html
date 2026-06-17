@@ -1,0 +1,27 @@
+<section id="solutions" class="landing-section landing-solutions landing-reveal" aria-labelledby="landing-solutions-title">
+  <div class="landing-section__inner landing-section__panel">
+    <h2 id="landing-solutions-title" class="landing-section__title">{{ 'LANDING.SOLUTIONS_TITLE' | translate }}</h2>
+    <p class="landing-section__subtitle">{{ 'LANDING.SOLUTIONS_SUBTITLE' | translate }}</p>
+
+    <div class="landing-sol__grid">
+      @for (sol of solutions; track sol.id; let i = $index) {
+        <div
+          class="landing-sol-card"
+          [attr.data-accent]="sol.color"
+          [style.--card-delay]="(i * 0.08) + 's'"
+        >
+          <div class="landing-sol-card__icon">
+            <mat-icon [style.color]="iconColor(sol)" aria-hidden="true">{{ sol.icon }}</mat-icon>
+          </div>
+          <h3 class="landing-sol-card__title">{{ sol.titleKey | translate }}</h3>
+          <p class="landing-sol-card__sub">{{ sol.subKey | translate }}</p>
+          <div class="landing-sol-card__tags">
+            @for (tag of sol.tagKeys; track tag) {
+              <span class="landing-sol-card__tag">{{ tag | translate }}</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

@@ -1,41 +1,138 @@
 <section class="landing-hero" aria-labelledby="landing-hero-title">
-  <div class="landing-hero__content">
-    <p class="landing-hero__badge">
-      <span class="landing-hero__dot" aria-hidden="true"></span>
-      {{ 'LANDING.HERO_BADGE' | translate }}
-    </p>
+  <div class="landing-hero__grid">
 
-    <h1 id="landing-hero-title" class="landing-hero__title">
-      {{ 'LANDING.HERO_TITLE_LINE1' | translate }}
-      <span class="landing-hero__gradient">{{ 'LANDING.HERO_TITLE_LINE2' | translate }}</span>
-    </h1>
+    <!-- Left column: text content -->
+    <div class="landing-hero__content">
+      <p class="landing-hero__badge">
+        <span class="landing-hero__dot" aria-hidden="true"></span>
+        {{ 'LANDING.HERO_BADGE' | translate }}
+      </p>
 
-    <p class="landing-hero__tagline">{{ 'LANDING.HERO_TAGLINE' | translate }}</p>
+      <h1 id="landing-hero-title" class="landing-hero__title">
+        {{ 'LANDING.HERO_TITLE_LINE1' | translate }}
+        <span class="landing-hero__gradient">{{ 'LANDING.HERO_TITLE_LINE2' | translate }}</span>
+      </h1>
 
-    <div class="landing-hero__stats" aria-hidden="true">
-      <div class="landing-hero__stat">
-        <span class="landing-hero__stat-value">24/7</span>
-        <span class="landing-hero__stat-label">{{ 'LANDING.STAT_SURVEILLANCE' | translate }}</span>
+      <p class="landing-hero__tagline">{{ 'LANDING.HERO_TAGLINE' | translate }}</p>
+
+      <div class="landing-hero__stats" aria-hidden="true">
+        <div class="landing-hero__stat">
+          <span class="landing-hero__stat-value">24/7</span>
+          <span class="landing-hero__stat-label">{{ 'LANDING.STAT_SURVEILLANCE' | translate }}</span>
+        </div>
+        <div class="landing-hero__stat">
+          <span class="landing-hero__stat-value">119+</span>
+          <span class="landing-hero__stat-label">{{ 'LANDING.STAT_ALGORITHMS' | translate }}</span>
+        </div>
+        <div class="landing-hero__stat">
+          <span class="landing-hero__stat-value">99.2%</span>
+          <span class="landing-hero__stat-label">{{ 'LANDING.STAT_ACCURACY' | translate }}</span>
+        </div>
       </div>
-      <div class="landing-hero__stat">
-        <span class="landing-hero__stat-value">119+</span>
-        <span class="landing-hero__stat-label">{{ 'LANDING.STAT_ALGORITHMS' | translate }}</span>
-      </div>
-      <div class="landing-hero__stat">
-        <span class="landing-hero__stat-value">MT</span>
-        <span class="landing-hero__stat-label">{{ 'LANDING.STAT_MULTI_TENANT' | translate }}</span>
+
+      <div class="landing-hero__cta">
+        <a routerLink="/login" mat-flat-button color="primary" class="!rounded-xl !px-6">
+          <mat-icon class="!mr-1">login</mat-icon>
+          {{ 'LANDING.CTA_LOGIN' | translate }}
+        </a>
+        <button type="button" mat-stroked-button class="!rounded-xl" (click)="scrollToFeatures()">
+          {{ 'LANDING.CTA_EXPLORE' | translate }}
+        </button>
+        <a routerLink="/register" class="landing-hero__link-request">{{ 'LANDING.CTA_REQUEST' | translate }}</a>
       </div>
     </div>
 
-    <div class="landing-hero__cta">
-      <a routerLink="/login" mat-flat-button color="primary" class="!rounded-xl !px-6">
-        <mat-icon class="!mr-1">login</mat-icon>
-        {{ 'LANDING.CTA_LOGIN' | translate }}
-      </a>
-      <button type="button" mat-stroked-button class="!rounded-xl" (click)="scrollToFeatures()">
-        {{ 'LANDING.CTA_EXPLORE' | translate }}
-      </button>
-      <a routerLink="/register" class="landing-hero__link-request">{{ 'LANDING.CTA_REQUEST' | translate }}</a>
+    <!-- Right column: decorative camera-grid visual -->
+    <div class="landing-hero__visual" aria-hidden="true">
+      <div class="landing-hero__visual-inner">
+        <div class="landing-cam-grid">
+          <div class="landing-cam-grid__header">
+            <span class="landing-cam-grid__title">IVAP Vision · Platform</span>
+            <span class="landing-cam-grid__live">&#9679; LIVE</span>
+          </div>
+
+          <div class="landing-cam-grid__feeds">
+            <!-- CAM 1: Face detection -->
+            <div class="landing-cam-cell">
+              <div class="landing-cam-cell__scan"></div>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--tl"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--tr"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--bl"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--br"></span>
+              <div class="landing-cam-cell__detect landing-cam-cell__detect--face"></div>
+              <span class="landing-cam-cell__label">CAM-01 · LOBBY</span>
+            </div>
+
+            <!-- CAM 2: PPE detection -->
+            <div class="landing-cam-cell">
+              <div class="landing-cam-cell__scan" style="animation-delay:-1.2s"></div>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--tl"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--tr"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--bl"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--br"></span>
+              <div class="landing-cam-cell__detect landing-cam-cell__detect--ppe"></div>
+              <span class="landing-cam-cell__label">CAM-02 · FACTORY</span>
+            </div>
+
+            <!-- CAM 3: Vehicle tracking -->
+            <div class="landing-cam-cell">
+              <div class="landing-cam-cell__scan" style="animation-delay:-2.4s"></div>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--tl"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--tr"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--bl"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--br"></span>
+              <div class="landing-cam-cell__detect landing-cam-cell__detect--vehicle"></div>
+              <span class="landing-cam-cell__label">CAM-03 · PARKING</span>
+            </div>
+
+            <!-- CAM 4: Intrusion alert -->
+            <div class="landing-cam-cell">
+              <div class="landing-cam-cell__scan" style="animation-delay:-0.6s"></div>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--tl"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--tr"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--bl"></span>
+              <span class="landing-cam-cell__corner landing-cam-cell__corner--br"></span>
+              <div class="landing-cam-cell__detect landing-cam-cell__detect--intrusion"></div>
+              <span class="landing-cam-cell__label">CAM-04 · ENTRANCE</span>
+            </div>
+          </div>
+
+          <div class="landing-cam-grid__footer">
+            <div class="landing-cam-metric">
+              <span class="landing-cam-metric__value">24</span>
+              <span class="landing-cam-metric__label">Feeds</span>
+            </div>
+            <div class="landing-cam-metric">
+              <span class="landing-cam-metric__value">3</span>
+              <span class="landing-cam-metric__label">Alerts</span>
+            </div>
+            <div class="landing-cam-metric">
+              <span class="landing-cam-metric__value">99.2%</span>
+              <span class="landing-cam-metric__label">Accuracy</span>
+            </div>
+            <div class="landing-cam-metric">
+              <span class="landing-cam-metric__value">119+</span>
+              <span class="landing-cam-metric__label">AI Models</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating alert chip -->
+        <div class="landing-cam-alert">
+          <span class="landing-cam-alert__dot"></span>
+          <div>
+            <strong class="landing-cam-alert__title">PPE Violation</strong>
+            <span class="landing-cam-alert__sub">Factory Floor · Just now</span>
+          </div>
+        </div>
+
+        <!-- Floating badge -->
+        <div class="landing-cam-badge">
+          <mat-icon>psychology</mat-icon>
+          <span>119+ AI Models</span>
+        </div>
+      </div>
     </div>
+
   </div>
 </section>

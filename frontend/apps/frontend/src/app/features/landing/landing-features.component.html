@@ -51,6 +51,11 @@
           <h3 class="landing-features__headline">{{ active.titleKey | translate }}</h3>
           <p class="landing-features__text">{{ active.subKey | translate }}</p>
         </div>
+
+        <div class="landing-features__progress" aria-hidden="true">
+          @let pk = progressKey();
+          <div class="landing-features__progress-fill" [attr.data-key]="pk"></div>
+        </div>
       </div>
     </div>
   </div>
