@@ -139,6 +139,119 @@
 }
 
 .landing-sol-card__tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ac) 15%, transparent);
+  color: var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--ac) 25%, transparent);
+}
+
+// ── Floating Cloud Shield Graphic ───────────────────────────────────────────
+.landing-sol-cloud {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  height: 250px;
+  margin: 2rem auto 4rem;
+  transform-style: preserve-3d;
+  perspective: 1000px;
+  
+  &__layer {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 200px;
+    height: 200px;
+    margin-left: -100px;
+    margin-top: -100px;
+    border-radius: 30px;
+    background: color-mix(in srgb, var(--glass-bg-strong) 40%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+    transform: rotateX(60deg) rotateZ(45deg);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--accent-cyan) 10%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    
+    &--top {
+      transform: rotateX(60deg) rotateZ(45deg) translateZ(40px);
+      border-color: rgba(0, 212, 255, 0.5);
+      background: color-mix(in srgb, var(--glass-bg-strong) 20%, transparent);
+      animation: cloud-float 4s ease-in-out infinite;
+    }
+    
+    &--mid {
+      transform: rotateX(60deg) rotateZ(45deg) translateZ(0px);
+      border-color: rgba(168, 85, 247, 0.3);
+      animation: cloud-float 4s ease-in-out infinite 0.2s;
+    }
+    
+    &--bot {
+      transform: rotateX(60deg) rotateZ(45deg) translateZ(-40px);
+      border-color: rgba(34, 197, 94, 0.2);
+      animation: cloud-float 4s ease-in-out infinite 0.4s;
+    }
+  }
+
+  &__core {
+    position: absolute;
+    left: 50%;
+    top: 35%;
+    transform: translate(-50%, -50%);
+    width: 60px;
+    height: 60px;
+    background: var(--accent-cyan);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 30px var(--accent-cyan), inset 0 0 20px #fff;
+    animation: core-pulse 2s ease-in-out infinite alternate;
+    z-index: 10;
+    
+    mat-icon {
+      color: #000;
+      font-size: 2rem;
+      width: 2rem;
+      height: 2rem;
+    }
+  }
+
+  &__data-stream {
+    position: absolute;
+    left: 50%;
+    width: 2px;
+    height: 80px;
+    background: linear-gradient(to top, transparent, var(--accent-cyan));
+    opacity: 0;
+    
+    &--1 { margin-left: -60px; top: 40%; animation: stream-up 2s linear infinite; }
+    &--2 { margin-left: 0; top: 50%; animation: stream-up 2.5s linear infinite 0.8s; }
+    &--3 { margin-left: 60px; top: 40%; animation: stream-up 2.2s linear infinite 1.2s; }
+  }
+}
+
+@keyframes cloud-float {
+  0%, 100% { margin-top: -100px; }
+  50% { margin-top: -110px; }
+}
+
+@keyframes core-pulse {
+  0% { transform: translate(-50%, -50%) scale(0.9); box-shadow: 0 0 20px var(--accent-cyan); }
+  100% { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 50px var(--accent-cyan); }
+}
+
+@keyframes stream-up {
+  0% { transform: translateY(60px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-40px); opacity: 0; }
+}
+
+.landing-sol-card__tag {
   display: inline-block;
   padding: 0.18rem 0.55rem;
   border-radius: 999px;

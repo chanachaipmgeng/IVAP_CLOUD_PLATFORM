@@ -1,9 +1,10 @@
 <section id="usecases" class="landing-section landing-uc landing-reveal" aria-labelledby="landing-uc-title">
-  <div class="landing-section__inner landing-section__panel">
+  <div class="landing-section__inner">
     <h2 id="landing-uc-title" class="landing-section__title">{{ 'LANDING.UC_TITLE' | translate }}</h2>
     <p class="landing-section__subtitle">{{ 'LANDING.UC_SUBTITLE' | translate }}</p>
 
     <!-- Concrete use cases -->
+    <div class="landing-uc-network"></div>
     <div class="landing-uc__grid">
       @for (uc of useCases; track uc.id; let i = $index) {
         <article class="landing-uc-card" [attr.data-accent]="uc.color" [style.--card-delay]="(i * 0.08) + 's'">

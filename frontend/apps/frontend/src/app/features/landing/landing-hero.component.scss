@@ -95,12 +95,12 @@
 
 // ── Title ─────────────────────────────────────────────────────────────────────
 .landing-hero__title {
-  font-size: clamp(2.25rem, 5.5vw, 3.75rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: var(--line-tight);
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   margin: 0 0 var(--space-4);
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .landing-hero__gradient {
@@ -207,6 +207,7 @@
 
 // ── Visual column ─────────────────────────────────────────────────────────────
 .landing-hero__visual {
+  perspective: 1200px;
   animation: hero-fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
 
   @media (max-width: 959px) {
@@ -217,23 +218,25 @@
 
 .landing-hero__visual-inner {
   position: relative;
-  animation: hero-float 9s ease-in-out infinite;
+  transform-style: preserve-3d;
+  animation: hero-float-3d 12s ease-in-out infinite;
 }
 
-@keyframes hero-float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
+@keyframes hero-float-3d {
+  0%, 100% { transform: translateY(0px) rotateX(2deg) rotateY(-3deg); }
+  50% { transform: translateY(-10px) rotateX(-1deg) rotateY(2deg); }
 }
 
 // ── Camera grid ───────────────────────────────────────────────────────────────
 .landing-cam-grid {
   border-radius: var(--radius-xl);
-  background: #070d1a;
-  border: 1px solid rgba(0, 212, 255, 0.16);
+  background: rgba(5, 5, 8, 0.85);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   box-shadow:
-    0 0 0 1px rgba(0, 212, 255, 0.04),
-    0 24px 64px rgba(0, 0, 0, 0.55),
-    0 0 80px rgba(0, 212, 255, 0.05);
+    0 0 0 1px rgba(255, 255, 255, 0.02),
+    0 32px 80px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(0, 212, 255, 0.03);
   overflow: hidden;
 }
 
@@ -287,20 +290,19 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent 0%, rgba(0, 212, 255, 0.85) 50%, transparent 100%);
-  box-shadow: 0 0 14px rgba(0, 212, 255, 0.55);
-  animation: cam-scan-v 3s linear infinite;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+  animation: cam-scan-v 4s ease-in-out infinite;
   z-index: 4;
   will-change: transform;
 }
 
 @keyframes cam-scan-v {
-  0% { transform: translateY(0px); opacity: 1; }
-  87% { transform: translateY(250px); opacity: 0.3; }
-  88% { transform: translateY(250px); opacity: 0; }
-  89% { transform: translateY(-2px); opacity: 0; }
-  100% { transform: translateY(0px); opacity: 0.9; }
+  0% { transform: translateY(0px); opacity: 0; }
+  20% { opacity: 0.8; }
+  80% { opacity: 0.8; }
+  100% { transform: translateY(250px); opacity: 0; }
 }
 
 // ── Corner brackets ───────────────────────────────────────────────────────────
@@ -544,8 +546,8 @@
 }
 
 @keyframes cam-chip-in {
-  from { opacity: 0; transform: scale(0.85) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: translateZ(40px) scale(0.85) translateY(8px); }
+  to { opacity: 1; transform: translateZ(40px) scale(1) translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

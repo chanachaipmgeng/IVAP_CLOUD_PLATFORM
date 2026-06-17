@@ -13,37 +13,10 @@
   --landing-panel-border: var(--glass-border);
   --landing-inset-bg: color-mix(in srgb, var(--glass-bg) 38%, transparent);
 
-  .landing-section__panel {
-    position: relative;
-    padding: clamp(var(--space-6), 4vw, var(--space-8));
-    border-radius: var(--radius-xl);
-    background: var(--landing-panel-bg);
-    border: 1px solid var(--landing-panel-border);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-
-    &::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: var(--space-6);
-      right: var(--space-6);
-      height: 1px;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        color-mix(in srgb, var(--accent-cyan) 55%, transparent),
-        color-mix(in srgb, var(--accent-purple) 45%, transparent),
-        transparent
-      );
-      pointer-events: none;
-    }
-  }
-
-  // One glass shell per section — inner cards are inset only
-  .landing-section__panel .glass-panel-strong,
-  .landing-section__panel .glass-panel,
-  .landing-section__panel .page-panel {
+  // Inner glass panels
+  .glass-panel-strong,
+  .glass-panel,
+  .page-panel {
     background: var(--landing-inset-bg) !important;
     border: 1px solid color-mix(in srgb, var(--glass-border) 85%, transparent) !important;
     box-shadow: none !important;
@@ -51,15 +24,15 @@
     -webkit-backdrop-filter: blur(8px);
   }
 
-  .landing-section__panel .page-panel::before {
+  .page-panel::before {
     display: none;
   }
 
   .landing-section__title {
     margin: 0 0 var(--space-2);
-    font-size: clamp(var(--text-h2), 3vw, 1.85rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-size: clamp(2rem, 3.5vw, 2.75rem);
+    font-weight: 500;
+    letter-spacing: -0.01em;
     line-height: var(--line-tight);
     text-align: center;
     background: linear-gradient(
@@ -90,6 +63,18 @@
   .landing-section {
     padding: clamp(var(--space-8), 8vw, var(--space-10)) clamp(var(--space-4), 4vw, var(--space-6));
     scroll-margin-top: 5.5rem;
+    animation: landing-fade-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes landing-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .landing-section--placeholder {
@@ -120,8 +105,8 @@
       background: linear-gradient(
         90deg,
         transparent,
-        color-mix(in srgb, var(--accent-cyan) 55%, transparent),
-        color-mix(in srgb, var(--accent-purple) 45%, transparent),
+        color-mix(in srgb, var(--accent-cyan) 30%, transparent),
+        color-mix(in srgb, var(--accent-purple) 30%, transparent),
         transparent
       );
       pointer-events: none;
@@ -130,55 +115,55 @@
 
   @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
     .landing-hero__content,
-    .landing-section__panel,
     .landing-footer__cta {
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
     }
   }
 
   .landing-page__vignette {
     background: radial-gradient(
-      ellipse at 50% 40%,
-      transparent 0%,
-      color-mix(in srgb, var(--bg-primary) 28%, transparent) 70%,
-      color-mix(in srgb, var(--bg-primary) 78%, transparent) 100%
+      circle at 50% 50%,
+      transparent 20%,
+      rgba(0, 0, 0, 0.6) 80%,
+      rgba(0, 0, 0, 0.95) 100%
     );
   }
 }
 
-// M3 marketing shell — opaque panels, subtle aurora
+// M3 marketing shell — rich glassmorphism panels (Smooth Premium)
 .landing-page.ivap-m3-native {
-  --aurora-strength: 0.55;
-  --aurora-orb-opacity: 0.35;
-  --aurora-grid-opacity: 0.22;
-  --landing-panel-bg: var(--mat-sys-surface-container);
-  --landing-panel-border: var(--mat-sys-outline-variant);
-  --landing-inset-bg: var(--mat-sys-surface-container-low);
+  --aurora-strength: 0.95;
+  --aurora-orb-opacity: 0.85;
+  --aurora-grid-opacity: 0.15;
+  --landing-panel-bg: rgba(10, 10, 12, 0.55);
+  --landing-panel-border: rgba(255, 255, 255, 0.08);
+  --landing-inset-bg: rgba(20, 20, 25, 0.4);
 
   .landing-page__scan {
-    display: none;
+    display: block;
+    opacity: 0.5;
   }
 
-  .landing-section__panel,
   .landing-hero__content,
   .landing-footer__cta {
-    box-shadow: var(--ivap-m3-elevation-0, none);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(24px) saturate(1.2);
+    -webkit-backdrop-filter: blur(24px) saturate(1.2);
 
     &::before {
-      display: none;
+      display: block;
+      opacity: 0.6;
     }
   }
 
-  .landing-section__panel .glass-panel-strong,
-  .landing-section__panel .glass-panel,
-  .landing-section__panel .page-panel {
-    background: var(--mat-sys-surface-container-low) !important;
-    border: 1px solid var(--mat-sys-outline-variant) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+  .glass-panel-strong,
+  .glass-panel,
+  .page-panel {
+    background: rgba(25, 25, 30, 0.4) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
   }
 
   .landing-section__title {
@@ -188,6 +173,9 @@
       var(--mat-sys-primary) 45%,
       var(--mat-sys-tertiary) 100%
     );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   .landing-hero__gradient {
@@ -198,6 +186,10 @@
       var(--mat-sys-primary)
     );
     background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
     filter: none;
     animation: hero-title-sheen 7s ease-in-out infinite;
   }

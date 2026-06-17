@@ -1,7 +1,19 @@
 <section id="solutions" class="landing-section landing-solutions landing-reveal" aria-labelledby="landing-solutions-title">
-  <div class="landing-section__inner landing-section__panel">
+  <div class="landing-section__inner">
     <h2 id="landing-solutions-title" class="landing-section__title">{{ 'LANDING.SOLUTIONS_TITLE' | translate }}</h2>
     <p class="landing-section__subtitle">{{ 'LANDING.SOLUTIONS_SUBTITLE' | translate }}</p>
+
+    <div class="landing-sol-cloud" aria-hidden="true">
+      <div class="landing-sol-cloud__layer landing-sol-cloud__layer--top"></div>
+      <div class="landing-sol-cloud__layer landing-sol-cloud__layer--mid"></div>
+      <div class="landing-sol-cloud__layer landing-sol-cloud__layer--bot"></div>
+      <div class="landing-sol-cloud__core">
+        <mat-icon>security</mat-icon>
+      </div>
+      <div class="landing-sol-cloud__data-stream landing-sol-cloud__data-stream--1"></div>
+      <div class="landing-sol-cloud__data-stream landing-sol-cloud__data-stream--2"></div>
+      <div class="landing-sol-cloud__data-stream landing-sol-cloud__data-stream--3"></div>
+    </div>
 
     <div class="landing-sol__grid">
       @for (sol of solutions; track sol.id; let i = $index) {
