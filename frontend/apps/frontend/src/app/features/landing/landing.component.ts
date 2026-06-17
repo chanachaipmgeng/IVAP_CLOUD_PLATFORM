@@ -7,6 +7,7 @@ import { LandingGalleryComponent } from './landing-gallery.component';
 import { LandingHowItWorksComponent } from './landing-how-it-works.component';
 import { LandingAboutComponent } from './landing-about.component';
 import { LandingSolutionsComponent } from './landing-solutions.component';
+import { LandingUsecasesComponent } from './landing-usecases.component';
 import { LandingFooterComponent } from './landing-footer.component';
 import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
 
@@ -22,6 +23,7 @@ import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop
     LandingHowItWorksComponent,
     LandingAboutComponent,
     LandingSolutionsComponent,
+    LandingUsecasesComponent,
     LandingFooterComponent,
   ],
   templateUrl: './landing.component.html',

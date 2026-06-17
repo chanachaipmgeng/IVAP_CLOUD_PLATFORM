@@ -29,6 +29,12 @@
     }
 
     @defer (on viewport) {
+      <app-landing-usecases />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
       <app-landing-how-it-works />
     } @placeholder {
       <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
