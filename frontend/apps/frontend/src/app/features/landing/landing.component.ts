@@ -1,4 +1,4 @@
-import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
+import { Component, HostListener, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { LandingHeaderComponent } from './landing-header.component';
 import { LandingHeroComponent } from './landing-hero.component';
@@ -34,6 +34,10 @@ import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop
   ],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.scss',
+  // No encapsulation so the landing chrome (`_landing-page.scss`, @use'd below)
+  // can style the child section components — but only when this lazy route is
+  // loaded, keeping the marketing CSS out of the global app bundle.
+  encapsulation: ViewEncapsulation.None,
 })
 export class LandingComponent implements OnInit {
   private title = inject(Title);
