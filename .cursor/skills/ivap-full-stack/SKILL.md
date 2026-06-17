@@ -101,7 +101,18 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 **Checklist หลังแก้หน้าจอ:**
 - [ ] อัปเดต `SCREENS` ใน Product Hub (สรุป 2–3 บรรทัด)
 - [ ] อัปเดต `docs/screens/{id}.md` ถ้าโครงสร้าง UI / API / interactions เปลี่ยน
-- [ ] รัน `.\scripts\capture-product-hub-screenshots.ps1` (หรือ `-Ids {id}`) เมื่อ layout เปลี่ยนชัดเจน
+- [ ] รัน `.\scripts\capture-product-hub-screenshots.ps1` เมื่อ layout เปลี่ยนชัดเจน (ค่าเริ่มต้น: content only + dark; ใช้ `-Light` ถ้าต้องการธีมสว่าง)
 - [ ] Toolbar หน้า list/dashboard: `ivap-filter-toolbar` + `ivapField="toolbar"`; ปุ่ม action → `ivap-page-toolbar` (ดู `docs/frontend-ui-chrome.md`)
+
+### แคป Snapshot (Playwright)
+
+| ตัวเลือก | คำสั่ง / env | ผลลัพธ์ |
+|----------|--------------|---------|
+| **ค่าเริ่มต้น** | `.\scripts\capture-product-hub-screenshots.ps1` | `#main-content` สำหรับ `/app/*`, `/superadmin/*` · viewport 1440×900 · ธีม **dark** |
+| ธีมสว่าง | `-Light` หรือ `IVAP_THEME=light` | ตั้ง `localStorage.ai_vision_theme` + `ivap-theme-light` |
+| App shell เต็ม | `-FullChrome` หรือ `IVAP_CONTENT_ONLY=0` | รวม sidebar + header |
+| ข้าม superadmin | `IVAP_SKIP_SUPER=1` | — |
+
+Public/auth/error: แคป viewport หรือ full-page (`landing`) — ไม่ใช้ `#main-content`
 
 Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/README.md`

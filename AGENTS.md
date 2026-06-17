@@ -20,7 +20,7 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | สิ่งที่ | Path |
 |--------|------|
 | คู่มือ Product Hub | `docs/product-hub/README.md` |
-| **แคป snapshot อัตโนมัติ** | `.\scripts\capture-product-hub-screenshots.ps1` → `docs/product-hub/screenshots/{id}.png` |
+| **แคป snapshot อัตโนมัติ** | `.\scripts\capture-product-hub-screenshots.ps1` → `docs/product-hub/screenshots/{id}.png` · ค่าเริ่มต้น: **content only** (`#main-content`, ไม่มี sidebar/header) · `-Light` / `-FullChrome` · ดู `docs/product-hub/README.md` |
 | Cursor rule Product Hub | `.cursor/rules/product-hub.mdc` |
 | คู่มือ Plan Hub | `docs/plan-hub/README.md` |
 

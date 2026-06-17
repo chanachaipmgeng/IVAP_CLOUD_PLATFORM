@@ -23,17 +23,23 @@
 
 ## มาตรฐาน Screenshot
 
-| ประเภทหน้า | วิธีแคป | ไฟล์ |
-|------------|---------|------|
-| **App shell** (tenant/superadmin) | Viewport 1440×900, ไม่ full-page | `{id}.png` |
-| **Landing** | Full-page scroll (hero → footer) | `landing.png` |
-| **Auth** (login/register/forgot) | Viewport 1440×900 | `login.png`, `register.png`, `forgot-password.png` |
-| **SSO complete** | Transient — แคปด้วยมือหรือ placeholder | `sso-complete.png` (optional) |
-| **ธีม** | Dark เป็นค่าเริ่มต้น IVAP | — |
+| ประเภทหน้า | วิธีแคป | ไฟล์ | ขนาดโดยประมาณ |
+|------------|---------|------|----------------|
+| **App shell** (tenant/superadmin) | `#main-content` เท่านั้น (ไม่มี sidebar/header) | `{id}.png` | ~1184×814 ใน viewport 1440×900 |
+| **Landing** | Full-page scroll (hero → footer) | `landing.png` | 1440×… |
+| **Auth** (login/register/forgot) | Viewport 1440×900 | `login.png`, … | 1440×900 |
+| **SSO complete** | Transient — แคปด้วยมือหรือ placeholder | `sso-complete.png` (optional) | — |
+| **ธีม** | สคริปต์ค่าเริ่มต้น **dark** · ชุดใน repo ปัจจุบัน **light** (`-Light`) | — | — |
 
 ```powershell
-# จาก repo root
+# จาก repo root — content only + dark (ค่าเริ่มต้นสคริปต์)
 .\scripts\capture-product-hub-screenshots.ps1
+
+# ธีมสว่าง
+.\scripts\capture-product-hub-screenshots.ps1 -Light
+
+# รวม sidebar + header
+.\scripts\capture-product-hub-screenshots.ps1 -FullChrome
 ```
 
 Public routes แคป **ก่อน** batch tenant — ไม่ต้อง login
