@@ -195,10 +195,10 @@ Chart labels ผ่าน `translateEventType`, `translateDetectionLabel`
 
 ## 13. Screenshots
 
-`dashboard.png` — 1440×900; แนะนำมี KPI + main grid + อย่างน้อย 1 chart
+`dashboard.png` — `#main-content` ~1184×814; แนะนำมี KPI + main grid + อย่างน้อย 1 chart
 
 ```powershell
-.\scripts\capture-product-hub-screenshots.ps1 -Ids dashboard
+.\scripts\capture-product-hub-screenshots.ps1 -Light
 ```
 
 ---

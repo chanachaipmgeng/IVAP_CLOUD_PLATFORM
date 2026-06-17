@@ -24,8 +24,14 @@ python -m http.server 8766 --directory docs/product-hub
 ต้องรัน **Frontend** (`:4200`) และ **API** (`:8000`) พร้อม seed (`python -m scripts.seed_mockup`)
 
 ```powershell
-# จาก repo root (Windows)
+# จาก repo root (Windows) — content only + dark (ค่าเริ่มต้น)
 .\scripts\capture-product-hub-screenshots.ps1
+
+# ธีมสว่าง
+.\scripts\capture-product-hub-screenshots.ps1 -Light
+
+# รวม sidebar + header (app shell เต็ม)
+.\scripts\capture-product-hub-screenshots.ps1 -FullChrome
 ```
 
 หรือ:
@@ -35,12 +41,21 @@ cd scripts/product-hub-screenshots
 npm install
 npx playwright install chromium
 IVAP_BASE_URL=http://localhost:4200 IVAP_API_URL=http://localhost:8000/api/v1 npm run capture
+IVAP_THEME=light IVAP_CONTENT_ONLY=1 node capture.mjs
 ```
+
+**พฤติกรรมแคป (ค่าเริ่มต้น):**
+
+| ประเภท route | วิธีแคป | ขนาดโดยประมาณ |
+|--------------|---------|----------------|
+| `/app/*`, `/superadmin/*` | Element `#main-content` (ไม่มี sidebar/header) | ~1184×814 (ภายใน viewport 1440×900) |
+| `/`, `/login`, error pages | Viewport เต็ม | 1440×900 |
+| `landing` | Full-page scroll | 1440×… (ความสูงตามเนื้อหา) |
 
 ตัวแปรสภาพแวดล้อม (ไม่บังคับ):
 
-| ตัวแปร | ค่าเริ่มต้น |
-|--------|-------------|
+| ตัวแปร / สวิตช์ | ค่าเริ่มต้น |
+|-----------------|-------------|
 | `IVAP_BASE_URL` | `http://localhost:4200` |
 | `IVAP_API_URL` | `http://localhost:8000/api/v1` |
 | `IVAP_TENANT_EMAIL` | `admin@acmemfg.com` |
@@ -48,6 +63,8 @@ IVAP_BASE_URL=http://localhost:4200 IVAP_API_URL=http://localhost:8000/api/v1 np
 | `IVAP_SUPER_EMAIL` | `admin@ivap.io` |
 | `IVAP_VIEWPORT_WIDTH` / `HEIGHT` | `1440` / `900` |
 | `IVAP_WAIT_MS` | `2800` |
+| `IVAP_CONTENT_ONLY` | `1` (content only) · `0` = full app shell · สวิตช์ `-FullChrome` |
+| `IVAP_THEME` | `dark` · `light` · สวิตช์ `-Light` |
 | `IVAP_SKIP_SUPER` | `1` = ข้าม superadmin |
 
 ผลลัพธ์: `docs/product-hub/screenshots/*.png` — รีเฟรช Product Hub

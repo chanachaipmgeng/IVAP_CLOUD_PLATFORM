@@ -116,7 +116,7 @@
 
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
-| `{id}.png` | 1440×900 | desktop dark (ค่าเริ่มต้น) |
+| `{id}.png` | ~1184×814 (content `#main-content`) หรือ 1440×900 (public) | ธีมตามสคริปต์ (`dark` default, `-Light` สำหรับ light) |
 | `{id}-mobile.png` | 390×844 | optional |
 
 **มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot)

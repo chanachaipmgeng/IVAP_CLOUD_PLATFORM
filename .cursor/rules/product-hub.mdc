@@ -14,5 +14,8 @@ globs: ["docs/product-hub/ivap-product-overview.html"]
 
 2. **อัปเดต Screenshot:**
    - หากมีการปรับเปลี่ยน UI อย่างมีนัยสำคัญ หรือเพิ่มหน้าจอใหม่ ให้รันสคริปต์เพื่อถ่ายภาพหน้าจอ (Snapshot) ใหม่
-   - คำสั่ง: `.\scripts\capture-product-hub-screenshots.ps1`
+   - คำสั่ง: `.\scripts\capture-product-hub-screenshots.ps1` (ต้องรัน frontend `:4200` + API `:8000` + seed)
+   - **ค่าเริ่มต้น:** แคปเฉพาะ `#main-content` (tenant/superadmin) — ไม่รวม sidebar/header · viewport browser 1440×900
+   - **ตัวเลือก:** `-Light` (ธีมสว่าง) · `-FullChrome` (รวม app shell เต็ม) · env `IVAP_THEME` / `IVAP_CONTENT_ONLY`
    - รูปภาพจะถูกบันทึกลงใน `docs/product-hub/screenshots/{id}.png` ตาม ID ที่ระบุไว้ในตัวแปร `SCREENS`
+   - มาตรฐานแคปเต็ม: `docs/screens/README.md` § มาตรฐาน Screenshot · `docs/product-hub/README.md`

@@ -15,7 +15,7 @@
 2. **รันแอป** (`nx serve frontend` + API :8000 หรือ Docker) + login ตาม [AGENTS.md](../AGENTS.md)
 3. **ไล่ตาม User Journey PPE** (ด้านล่าง) — ทำเครื่องหมาย P0 ใน checklist §7
 4. **บันทึกช่อง “หมายเหตุ audit”** ต่อหน้า — ใช้เป็นฐานก่อนเขียน [คู่มือลูกค้า-SaaS-PPE.md](./คู่มือลูกค้า-SaaS-PPE.md)
-5. **แคป snapshot:** `.\scripts\capture-product-hub-screenshots.ps1` → `docs/product-hub/screenshots/{id}.png`
+5. **แคป snapshot:** `.\scripts\capture-product-hub-screenshots.ps1` (ค่าเริ่มต้น: `#main-content` + dark; `-Light` สำหรับธีมสว่าง) → `docs/product-hub/screenshots/{id}.png`
 
 | สัญลักษณ์ | ความหมาย |
 |-----------|----------|

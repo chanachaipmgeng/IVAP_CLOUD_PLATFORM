@@ -176,7 +176,7 @@ Styles: `auth-shell.scss`, `auth-page.scss`, `auth-feature-panel.component.scss`
 
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
-| `login.png` | 1440×900 | desktop dark — form + feature panel |
+| `login.png` | 1440×900 | viewport เต็ม — form + feature panel (ธีมตาม `-Light` / `IVAP_THEME`) |
 | `login-mobile.png` | 390×844 | optional — form only |
 
 **มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot)
