@@ -2,10 +2,14 @@
 # Usage:
 #   .\scripts\capture-product-hub-screenshots.ps1
 #   .\scripts\capture-product-hub-screenshots.ps1 -BaseUrl "http://localhost:4200"
+#   .\scripts\capture-product-hub-screenshots.ps1 -FullChrome   # include sidebar + header
+#   .\scripts\capture-product-hub-screenshots.ps1 -Light         # light theme
 
 param(
     [string]$BaseUrl = $env:IVAP_BASE_URL,
-    [string]$ApiUrl = $env:IVAP_API_URL
+    [string]$ApiUrl = $env:IVAP_API_URL,
+    [switch]$FullChrome,
+    [switch]$Light
 )
 
 $ErrorActionPreference = "Stop"
@@ -39,6 +43,14 @@ try {
 
     $env:IVAP_BASE_URL = $BaseUrl
     $env:IVAP_API_URL = $ApiUrl
+    if ($FullChrome) {
+        $env:IVAP_CONTENT_ONLY = "0"
+    } elseif (-not $env:IVAP_CONTENT_ONLY) {
+        $env:IVAP_CONTENT_ONLY = "1"
+    }
+    if ($Light) {
+        $env:IVAP_THEME = "light"
+    }
     node capture.mjs
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }

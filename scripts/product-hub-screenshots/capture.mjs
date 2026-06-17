@@ -9,6 +9,8 @@
  * Usage:
  *   npm run capture
  *   IVAP_BASE_URL=http://localhost:4200 node capture.mjs
+ *   IVAP_CONTENT_ONLY=0 node capture.mjs   # include sidebar + header (full app shell)
+ *   IVAP_THEME=light node capture.mjs      # light mode (default: dark)
  */
 
 import { chromium } from 'playwright';
@@ -32,6 +34,9 @@ const VIEWPORT = {
 };
 const WAIT_MS = Number(process.env.IVAP_WAIT_MS || 2800);
 const SKIP_SUPER = process.env.IVAP_SKIP_SUPER === '1';
+/** When true (default), tenant/superadmin shots use #main-content (no sidebar/header). Set IVAP_CONTENT_ONLY=0 for full app shell. */
+const CONTENT_ONLY = process.env.IVAP_CONTENT_ONLY !== '0';
+const THEME = (process.env.IVAP_THEME || 'dark').toLowerCase() === 'light' ? 'light' : 'dark';
 
 const PUBLIC_SCREENS = [
   { id: 'landing', path: '/', fullPage: true },
@@ -175,18 +180,30 @@ function ensureOutDir() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 }
 
-async function createAuthenticatedContext(browser, token) {
+async function createBrowserContext(browser, { token = null } = {}) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     deviceScaleFactor: 1,
     locale: 'th-TH',
-    colorScheme: 'dark',
+    colorScheme: THEME,
   });
-  await context.addInitScript((accessToken) => {
-    localStorage.setItem('access_token', accessToken);
-    localStorage.setItem('lang', 'th');
-  }, token);
+  await context.addInitScript(({ accessToken, theme }) => {
+    if (accessToken) {
+      localStorage.setItem('access_token', accessToken);
+      localStorage.setItem('lang', 'th');
+    }
+    localStorage.setItem('ai_vision_theme', theme);
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.classList.remove('ivap-theme-dark', 'ivap-theme-light');
+    root.classList.add(theme === 'light' ? 'ivap-theme-light' : 'ivap-theme-dark');
+    root.style.colorScheme = theme;
+  }, { accessToken: token, theme: THEME });
   return context;
+}
+
+async function createAuthenticatedContext(browser, token) {
+  return createBrowserContext(browser, { token });
 }
 
 async function settlePage(page) {
@@ -201,6 +218,24 @@ async function settlePage(page) {
   await page.locator('.toast-container, #toast-container').evaluateAll((els) => {
     els.forEach((el) => { el.style.display = 'none'; });
   }).catch(() => {});
+}
+
+function shouldCaptureContentOnly(urlPath, { fullPage = false } = {}) {
+  if (!CONTENT_ONLY || fullPage) return false;
+  return urlPath.startsWith('/app/') || urlPath.startsWith('/superadmin/');
+}
+
+async function takeScreenshot(page, outPath, urlPath, options = {}) {
+  const { fullPage = false } = options;
+  if (shouldCaptureContentOnly(urlPath, { fullPage })) {
+    const main = page.locator('#main-content');
+    if (await main.count() > 0) {
+      await main.screenshot({ path: outPath, type: 'png' });
+      return 'content';
+    }
+  }
+  await page.screenshot({ path: outPath, type: 'png', fullPage });
+  return fullPage ? 'full-page' : 'viewport';
 }
 
 async function captureScreen(page, id, urlPath, options = {}) {
@@ -227,14 +262,15 @@ async function captureScreen(page, id, urlPath, options = {}) {
   }
   await settlePage(page);
   const outPath = path.join(OUT_DIR, `${id}.png`);
-  await page.screenshot({ path: outPath, type: 'png', fullPage });
-  console.log(`    ✓ ${path.relative(REPO_ROOT, outPath)}`);
+  const mode = await takeScreenshot(page, outPath, urlPath, { fullPage });
+  const modeLabel = mode === 'content' ? ' (content only)' : mode === 'full-page' ? ' (full page)' : '';
+  console.log(`    ✓ ${path.relative(REPO_ROOT, outPath)}${modeLabel}`);
   return true;
 }
 
 async function runPublicBatch(browser) {
   console.log('\n=== Public screens (no auth) ===');
-  const context = await browser.newContext({ viewport: VIEWPORT });
+  const context = await createBrowserContext(browser);
   const page = await context.newPage();
   let ok = 0;
   let skip = 0;
@@ -259,7 +295,7 @@ async function runPublicBatch(browser) {
 
 async function runPublicBatchErrors(browser) {
   console.log('\n=== Error pages (no auth) ===');
-  const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: 'dark' });
+  const context = await createBrowserContext(browser);
   const page = await context.newPage();
   let ok = 0;
   let skip = 0;
@@ -324,6 +360,8 @@ async function main() {
   console.log(`  API:      ${API_URL}`);
   console.log(`  Output:   ${OUT_DIR}`);
   console.log(`  Viewport: ${VIEWPORT.width}×${VIEWPORT.height}`);
+  console.log(`  Chrome:   ${CONTENT_ONLY ? 'hidden (#main-content)' : 'full app shell'}`);
+  console.log(`  Theme:    ${THEME}`);
 
   ensureOutDir();
 
