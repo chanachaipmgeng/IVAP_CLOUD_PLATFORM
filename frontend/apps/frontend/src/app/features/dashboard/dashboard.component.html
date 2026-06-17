@@ -96,11 +96,18 @@
         <app-skeleton-loader [count]="1" height="128px"></app-skeleton-loader>
       }
     </div>
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-      <app-skeleton-loader [count]="1" height="280px"></app-skeleton-loader>
-      <app-skeleton-loader [count]="1" height="280px"></app-skeleton-loader>
+    <div class="dashboard-body grid grid-cols-1 xl:grid-cols-12 gap-6 mt-6 items-start">
+      <div class="xl:col-span-7 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <app-skeleton-loader [count]="1" height="280px"></app-skeleton-loader>
+          <app-skeleton-loader [count]="1" height="280px"></app-skeleton-loader>
+        </div>
+        <app-skeleton-loader [count]="1" height="260px"></app-skeleton-loader>
+      </div>
+      <div class="xl:col-span-5">
+        <app-skeleton-loader [count]="1" height="360px"></app-skeleton-loader>
+      </div>
     </div>
-    <app-skeleton-loader class="block mt-6 max-w-3xl mx-auto" [count]="1" height="260px"></app-skeleton-loader>
   } @else {
     <app-kpi-grid [cols]="5">
       <app-statistics-card
@@ -168,6 +175,47 @@
       />
     </app-kpi-grid>
 
+    @if (cameras().length > 0) {
+      <section
+        class="dashboard-camera-strip"
+        [attr.aria-label]="'DASHBOARD.CAMERA_STATUS_TITLE' | translate"
+      >
+        <div class="dashboard-camera-strip__label shrink-0">
+          <mat-icon class="!text-base" aria-hidden="true">videocam</mat-icon>
+          <div class="min-w-0">
+            <p class="dashboard-camera-strip__title m-0">{{ 'DASHBOARD.CAMERA_STATUS_TITLE' | translate }}</p>
+            <p class="dashboard-camera-strip__meta m-0">
+              {{ 'DASHBOARD.CAMERA_STATUS_SUMMARY' | translate: { online: onlineCamerasCount(), total: cameras().length } }}
+            </p>
+          </div>
+        </div>
+
+        <div class="dashboard-camera-strip__scroll overflow-x-auto layout-scrollbar min-w-0 flex-1">
+          <div class="dashboard-camera-strip__row">
+            @for (cam of cameras(); track cam.id) {
+              <span
+                class="dashboard-camera-chip"
+                [class.dashboard-camera-chip--online]="cam.is_active"
+                [class.dashboard-camera-chip--offline]="!cam.is_active"
+                [matTooltip]="cam.is_active ? ('DASHBOARD.CAM_ONLINE' | translate) : ('DASHBOARD.CAM_OFFLINE' | translate)"
+              >
+                <span class="dashboard-camera-chip__dot" aria-hidden="true"></span>
+                <span class="dashboard-camera-chip__name">{{ cam.name }}</span>
+              </span>
+            }
+          </div>
+        </div>
+
+        <a
+          mat-stroked-button
+          routerLink="/app/cameras"
+          class="dashboard-camera-strip__action !rounded-lg !min-h-8 !text-xs shrink-0 !px-2.5"
+        >
+          {{ 'DASHBOARD.CAMERA_STATUS_VIEW_ALL' | translate }}
+        </a>
+      </section>
+    }
+
     <!-- Quick Actions (Empty State) -->
     @if (cameraCount() === 0) {
       <div class="mt-6 rounded-xl p-8 ivap-panel text-center">
@@ -183,171 +231,218 @@
       </div>
     }
 
-    <!-- Alarms + cameras -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-      <div class="ivap-panel rounded-xl p-5 flex flex-col min-h-[200px]">
-        <div class="flex items-start justify-between gap-3 mb-4">
-          <div class="min-w-0">
-            <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.ALARM_WALL_TITLE' | translate }}</h2>
-            <p class="text-xs m-0 mt-1 leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.ALARM_WALL_SUB' | translate }}</p>
+    <!-- Analytics (left) + live feed (right) -->
+    <div class="dashboard-body grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <!-- Left column: charts always visible without scrolling past events -->
+      <div class="xl:col-span-7 space-y-6 min-w-0">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="ivap-panel rounded-xl p-5 min-w-0">
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div class="min-w-0">
+                <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_EVENTS_TITLE' | translate }}</h2>
+                <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'DASHBOARD.CHART_EVENTS_SUB' | translate }}</p>
+              </div>
+              <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);">
+                <mat-icon class="!text-xs !w-3 !h-3">show_chart</mat-icon>
+                {{ 'DASHBOARD.CHART_EVENTS_BADGE' | translate }}
+              </div>
+            </div>
+            @defer (on viewport) {
+              <div echarts [options]="eventChartOptions()" class="w-full h-56 min-h-[14rem] sm:h-64 sm:min-h-[16rem]"></div>
+            } @placeholder {
+              <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
+            }
           </div>
+
+          <div class="ivap-panel rounded-xl p-5 min-w-0">
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div class="min-w-0">
+                <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_TYPES_TITLE' | translate }}</h2>
+                <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'DASHBOARD.CHART_TYPES_SUB' | translate }}</p>
+              </div>
+              <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(139, 92, 246, 0.12); color: var(--accent-purple);">
+                <mat-icon class="!text-xs !w-3 !h-3">donut_large</mat-icon>
+                {{ 'DASHBOARD.CHART_TYPES_BADGE' | translate }}
+              </div>
+            </div>
+            @defer (on viewport) {
+              <div echarts [options]="eventTypeChartOptions()" class="w-full h-56 min-h-[14rem] sm:h-64 sm:min-h-[16rem]"></div>
+            } @placeholder {
+              <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
+            }
+          </div>
+        </div>
+
+        <div class="ivap-panel rounded-xl p-5 min-w-0 md:max-w-md">
+          <div class="flex items-start justify-between gap-3 mb-4">
+            <div class="min-w-0">
+              <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_STATUS_TITLE' | translate }}</h2>
+              <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'DASHBOARD.CHART_STATUS_SUB' | translate }}</p>
+            </div>
+            <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-green);">
+              <mat-icon class="!text-xs !w-3 !h-3">pie_chart</mat-icon>
+              {{ 'DASHBOARD.CHART_STATUS_BADGE' | translate }}
+            </div>
+          </div>
+          @defer (on viewport) {
+            <div echarts [options]="pipelineChartOptions()" class="w-full h-56 min-h-[14rem] sm:h-64 sm:min-h-[16rem]"></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
+          }
+        </div>
+      </div>
+
+      <!-- Right column: scrollable events -->
+      <div class="xl:col-span-5 min-w-0">
+        <div class="dashboard-events-panel ivap-panel rounded-xl flex flex-col overflow-hidden">
+          <div class="flex items-start justify-between gap-3 p-5 pb-3 shrink-0">
+            <div class="min-w-0">
+              <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.ALARM_WALL_TITLE' | translate }}</h2>
+              <p class="text-xs m-0 mt-1 leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.ALARM_WALL_SUB' | translate }}</p>
+            </div>
+            @if (latestAlarms().length > 0) {
+              <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange);">
+                <mat-icon class="!text-xs !w-3 !h-3">collections</mat-icon>
+                {{ 'DASHBOARD.ALARM_WALL_COUNT' | translate: { count: latestAlarms().length } }}
+              </div>
+            }
+          </div>
+
           @if (latestAlarms().length > 0) {
-            <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange);">
-              <mat-icon class="!text-xs !w-3 !h-3">collections</mat-icon>
-              {{ 'DASHBOARD.ALARM_WALL_COUNT' | translate: { count: latestAlarms().length } }}
+            <div class="dashboard-events-scroll overflow-y-auto layout-scrollbar min-h-0 px-5 pb-3" (scroll)="hideAlarmPreview()">
+              <div class="flex flex-col gap-2">
+                @for (alarm of latestAlarms(); track alarm.id) {
+                  <div
+                    class="dashboard-alarm-tile flex items-stretch gap-2.5 p-2 rounded-xl overflow-hidden border cursor-pointer transition-colors"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-label]="alarmPrimaryLabel(alarm)"
+                    (click)="openEventDetail(alarm)"
+                    (keydown)="onAlarmCardKeydown($event, alarm)"
+                  >
+                    <div
+                      class="dashboard-alarm-tile__thumb relative shrink-0 rounded-lg overflow-hidden bg-stream-stage"
+                      (mouseenter)="showAlarmPreview($event, alarm)"
+                      (mouseleave)="hideAlarmPreview()"
+                    >
+                      @if (alarmListImageUrl(alarm); as imgUrl) {
+                        <img
+                          [src]="imgUrl"
+                          [alt]="'DASHBOARD.SNAPSHOT_ALT' | translate"
+                          class="w-full h-full object-cover"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      } @else {
+                        <span class="icon-tile icon-tile--lg" style="color: var(--text-muted);"><mat-icon>image_not_supported</mat-icon></span>
+                      }
+                      @if (alarmHasClip(alarm)) {
+                        <span
+                          class="absolute bottom-0.5 right-0.5 inline-flex items-center justify-center w-5 h-5 rounded-full"
+                          style="background: rgba(0, 0, 0, 0.6);"
+                          [matTooltip]="'EVENTS.HAS_CLIP' | translate"
+                        >
+                          <mat-icon class="!text-[11px] !w-[11px] !h-[11px] text-white">videocam</mat-icon>
+                        </span>
+                      }
+                    </div>
+
+                    <div class="dashboard-alarm-tile__body min-w-0 flex-1 flex flex-col gap-1 py-0.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                          <p
+                            class="text-xs font-semibold m-0 truncate leading-snug"
+                            style="color: var(--text-primary);"
+                            [matTooltip]="alarmPrimaryLabel(alarm)"
+                          >
+                            {{ alarmPrimaryLabel(alarm) }}
+                          </p>
+                          <p class="text-[10px] m-0 mt-0.5 truncate" style="color: var(--accent-orange);">
+                            {{ alarmEventTypeLabel(alarm) }}
+                          </p>
+                        </div>
+                        <app-badge
+                          class="shrink-0 scale-90 origin-top-right"
+                          [status]="alarmStatusBadge(alarm.status)"
+                          [pulse]="alarm.status === 'pending'"
+                        >
+                          {{ eventStatusLabel(alarm.status) }}
+                        </app-badge>
+                      </div>
+
+                      <div class="text-[10px] space-y-0.5 leading-tight" style="color: var(--text-muted);">
+                        <div class="flex items-center gap-1 min-w-0">
+                          <mat-icon class="!text-[13px] !w-[13px] !h-[13px] shrink-0" style="color: var(--accent-cyan);">account_tree</mat-icon>
+                          <span class="truncate" [matTooltip]="alarmPipelineLabel(alarm)">{{ alarmPipelineLabel(alarm) }}</span>
+                        </div>
+                        @if (alarmCameraLabel(alarm); as camName) {
+                          <div class="flex items-center gap-1 min-w-0">
+                            <mat-icon class="!text-[13px] !w-[13px] !h-[13px] shrink-0">videocam</mat-icon>
+                            <span class="truncate" [matTooltip]="camName">{{ camName }}</span>
+                          </div>
+                        }
+                      </div>
+
+                      @if (alarmConfidencePercent(alarm); as pct) {
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="text-[10px] font-mono font-semibold shrink-0 w-8" [style.color]="alarmConfidenceColor(alarm)">
+                            {{ pct | number: '1.0-0' }}%
+                          </span>
+                          <div class="dashboard-alarm-tile__confidence flex-1 min-w-0">
+                            <div class="h-1 rounded-full overflow-hidden" style="background: color-mix(in srgb, var(--text-muted) 16%, transparent);">
+                              <div class="h-full rounded-full" [style.width.%]="pct" [style.background]="alarmConfidenceColor(alarm)"></div>
+                            </div>
+                          </div>
+                        </div>
+                      }
+
+                      <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span style="color: var(--text-muted);">{{ alarmRelativeTime(alarm) }}</span>
+                        @if (alarmDetectionCount(alarm) > 0) {
+                          <span class="px-1 py-0.5 rounded" style="background: rgba(148, 163, 184, 0.12);">
+                            {{ 'EVENTS.DETECTION_COUNT' | translate: { count: alarmDetectionCount(alarm) } }}
+                          </span>
+                        }
+                        @if (alarmShowUnknownFace(alarm)) {
+                          <span class="px-1 py-0.5 rounded" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange);">
+                            {{ 'EVENTS.UNKNOWN_FACE' | translate }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+            <div class="px-5 py-3 border-t shrink-0 flex items-center justify-between gap-2" style="border-color: var(--mat-sys-outline-variant);">
+              <span class="text-[11px]" style="color: var(--text-muted);">{{ 'DASHBOARD.ALARM_WALL_SCROLL_HINT' | translate }}</span>
+              <a mat-stroked-button routerLink="/app/events" class="!rounded-lg !min-h-8 !text-xs shrink-0">
+                {{ 'DASHBOARD.ALARM_WALL_VIEW_ALL' | translate }}
+              </a>
+            </div>
+          } @else {
+            <div class="flex flex-col items-center justify-center text-center py-10 px-5 rounded-lg mx-5 mb-5 border border-dashed" style="border-color: var(--mat-sys-outline-variant); background: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);">
+              <span class="icon-tile icon-tile--2xl block mx-auto mb-2 opacity-40" style="color: var(--mat-sys-primary);"><mat-icon>photo_library</mat-icon></span>
+              <p class="text-sm font-medium m-0 mb-1" style="color: var(--mat-sys-on-surface);">{{ 'DASHBOARD.EMPTY_ALARMS_TITLE' | translate }}</p>
+              <p class="text-xs m-0 mb-4 max-w-xs leading-relaxed" style="color: var(--mat-sys-on-surface-variant);">{{ 'DASHBOARD.EMPTY_ALARMS_DESC' | translate }}</p>
+              <a mat-stroked-button routerLink="/app/events" class="!rounded-lg">
+                {{ 'DASHBOARD.EMPTY_ALARMS_CTA' | translate }}
+              </a>
             </div>
           }
         </div>
-        @if (latestAlarms().length > 0) {
-          <div class="grid grid-cols-2 sm:grid-cols-2 gap-3 flex-1">
-            @for (alarm of latestAlarms(); track alarm.id) {
-              <div
-                class="dashboard-alarm-tile rounded-lg overflow-hidden border cursor-pointer transition-transform hover:scale-[1.02]"
-                role="button"
-                tabindex="0"
-                [attr.aria-label]="'DASHBOARD.SNAPSHOT_ALT' | translate"
-                (click)="openEventDetail(alarm)"
-                (keydown)="onAlarmCardKeydown($event, alarm)"
-              >
-                <div class="aspect-video flex items-center justify-center relative bg-stream-stage">
-                  @if (snapshotUrl(alarm.snapshot_url)) {
-                    <img
-                      [src]="snapshotUrl(alarm.snapshot_url)!"
-                      [alt]="'DASHBOARD.SNAPSHOT_ALT' | translate"
-                      class="w-full h-full object-cover"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  } @else {
-                    <span class="icon-tile icon-tile--lg" style="color: var(--text-muted);"><mat-icon>image_not_supported</mat-icon></span>
-                  }
-                  <div class="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold max-w-[85%] truncate" style="background: rgba(239, 68, 68, 0.92); color: white;">
-                    {{ alarm.event_type | slice: 0 : 14 }}
-                  </div>
-                </div>
-                <div class="p-2">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="text-[10px] font-mono truncate" style="color: var(--mat-sys-primary);">{{ alarm.pipeline_id | slice: 0 : 8 }}</span>
-                    <span class="text-[10px] shrink-0 font-medium" [style.color]="alarm.status === 'pending' ? 'var(--accent-orange)' : 'var(--accent-green)'">
-                      {{ eventStatusLabel(alarm.status) }}
-                    </span>
-                  </div>
-                  @if (alarm.confidence != null) {
-                    <div class="mt-1.5 h-1 rounded-full overflow-hidden" style="background: rgba(255, 255, 255, 0.08);">
-                      <div
-                        class="h-full rounded-full transition-all"
-                        [style.width.%]="alarm.confidence * 100"
-                        [style.background]="
-                          alarm.confidence >= 0.8 ? 'var(--accent-green)' : alarm.confidence >= 0.5 ? 'var(--accent-orange)' : 'var(--accent-red)'
-                        "
-                      ></div>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="flex flex-col items-center justify-center text-center py-10 px-4 rounded-lg flex-1 border border-dashed" style="border-color: var(--mat-sys-outline-variant); background: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);">
-            <span class="icon-tile icon-tile--2xl block mx-auto mb-2 opacity-40" style="color: var(--mat-sys-primary);"><mat-icon>photo_library</mat-icon></span>
-            <p class="text-sm font-medium m-0 mb-1" style="color: var(--mat-sys-on-surface);">{{ 'DASHBOARD.EMPTY_ALARMS_TITLE' | translate }}</p>
-            <p class="text-xs m-0 mb-4 max-w-xs leading-relaxed" style="color: var(--mat-sys-on-surface-variant);">{{ 'DASHBOARD.EMPTY_ALARMS_DESC' | translate }}</p>
-            <a mat-stroked-button routerLink="/app/events" class="!rounded-lg">
-              {{ 'DASHBOARD.EMPTY_ALARMS_CTA' | translate }}
-            </a>
-          </div>
-        }
-      </div>
-
-      <div class="ivap-panel rounded-xl p-5 flex flex-col min-h-[200px]">
-        <div class="mb-4">
-          <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CAMERA_STATUS_TITLE' | translate }}</h2>
-          <p class="text-xs m-0 mt-1 leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.CAMERA_STATUS_SUB' | translate }}</p>
-        </div>
-        @if (cameras().length > 0) {
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 content-start">
-            @for (cam of cameras(); track cam.id) {
-              <div class="glass-inset-row rounded-lg px-3 py-2.5 flex items-center gap-3 min-w-0">
-                <span class="w-2 h-2 rounded-full shrink-0" [class.animate-pulse-glow]="cam.is_active" [style.background]="cam.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
-                <div class="min-w-0 flex-1">
-                  <p class="text-xs font-medium truncate m-0" style="color: var(--text-primary);">{{ cam.name }}</p>
-                  <p class="text-[10px] m-0 mt-0.5 font-medium" [style.color]="cam.is_active ? 'var(--accent-green)' : 'var(--accent-red)'">
-                    {{ cam.is_active ? ('DASHBOARD.CAM_ONLINE' | translate) : ('DASHBOARD.CAM_OFFLINE' | translate) }}
-                  </p>
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="flex flex-col items-center justify-center text-center py-10 px-4 rounded-lg flex-1 border border-dashed" style="border-color: rgba(59, 130, 246, 0.25); background: rgba(59, 130, 246, 0.05);">
-            <span class="icon-tile icon-tile--2xl block mx-auto mb-2 opacity-40" style="color: var(--accent-blue);"><mat-icon>videocam_off</mat-icon></span>
-            <p class="text-sm font-medium m-0 mb-1" style="color: var(--text-secondary);">{{ 'DASHBOARD.EMPTY_CAMERAS_TITLE' | translate }}</p>
-            <p class="text-xs m-0 mb-4 max-w-xs leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.EMPTY_CAMERAS_DESC' | translate }}</p>
-            <a mat-flat-button color="primary" routerLink="/app/cameras" class="!rounded-lg">
-              {{ 'DASHBOARD.EMPTY_CAMERAS_CTA' | translate }}
-            </a>
-          </div>
-        }
-      </div>
-    </div>
-
-    <!-- Charts -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="ivap-panel rounded-xl p-5">
-        <div class="flex items-start justify-between gap-3 mb-4">
-          <div class="min-w-0">
-            <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_EVENTS_TITLE' | translate }}</h2>
-            <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'DASHBOARD.CHART_EVENTS_SUB' | translate }}</p>
-          </div>
-          <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);">
-            <mat-icon class="!text-xs !w-3 !h-3">show_chart</mat-icon>
-            {{ 'DASHBOARD.CHART_EVENTS_BADGE' | translate }}
-          </div>
-        </div>
-        @defer (on viewport) {
-          <div echarts [options]="eventChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
-        } @placeholder {
-          <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
-        }
-      </div>
-
-      <div class="ivap-panel rounded-xl p-5">
-        <div class="flex items-start justify-between gap-3 mb-4">
-          <div class="min-w-0">
-            <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_TYPES_TITLE' | translate }}</h2>
-            <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'DASHBOARD.CHART_TYPES_SUB' | translate }}</p>
-          </div>
-          <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(139, 92, 246, 0.12); color: var(--accent-purple);">
-            <mat-icon class="!text-xs !w-3 !h-3">donut_large</mat-icon>
-            {{ 'DASHBOARD.CHART_TYPES_BADGE' | translate }}
-          </div>
-        </div>
-        @defer (on viewport) {
-          <div echarts [options]="eventTypeChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
-        } @placeholder {
-          <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
-        }
-      </div>
-    </div>
-
-    <div class="max-w-3xl mx-auto w-full">
-      <div class="ivap-panel rounded-xl p-5">
-        <div class="flex items-start justify-between gap-3 mb-4">
-          <div class="min-w-0">
-            <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.CHART_STATUS_TITLE' | translate }}</h2>
-            <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'DASHBOARD.CHART_STATUS_SUB' | translate }}</p>
-          </div>
-          <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(16, 185, 129, 0.12); color: var(--accent-green);">
-            <mat-icon class="!text-xs !w-3 !h-3">pie_chart</mat-icon>
-            {{ 'DASHBOARD.CHART_STATUS_BADGE' | translate }}
-          </div>
-        </div>
-        @defer (on viewport) {
-          <div echarts [options]="pipelineChartOptions()" class="w-full h-64 min-h-[16rem]"></div>
-        } @placeholder {
-          <app-skeleton-loader class="w-full" [count]="1" height="16rem"></app-skeleton-loader>
-        }
       </div>
     </div>
   }
 </div>
+
+@if (hoverPreview(); as preview) {
+  <div
+    class="dashboard-alarm-hover-preview pointer-events-none"
+    [style.left.px]="preview.x"
+    [style.top.px]="preview.y"
+    aria-hidden="true"
+  >
+    <img [src]="preview.url" [alt]="'DASHBOARD.SNAPSHOT_ALT' | translate" class="dashboard-alarm-hover-preview__img" />
+  </div>
+}
