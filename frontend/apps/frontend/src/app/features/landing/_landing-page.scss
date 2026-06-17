@@ -191,8 +191,15 @@
   }
 
   .landing-hero__gradient {
-    background: linear-gradient(135deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
+    background: linear-gradient(
+      110deg,
+      var(--mat-sys-primary),
+      var(--mat-sys-tertiary),
+      var(--mat-sys-primary)
+    );
+    background-size: 220% auto;
     filter: none;
+    animation: hero-title-sheen 7s ease-in-out infinite;
   }
 
   .landing-hero__badge {
@@ -357,4 +364,21 @@
 :root[data-theme='light'] .landing-page.ivap-m3-native {
   --landing-panel-bg: var(--mat-sys-surface-container);
   --landing-inset-bg: var(--mat-sys-surface-container-low);
+}
+
+// Flowing sheen across the hero gradient headline.
+@keyframes hero-title-sheen {
+  0%,
+  100% {
+    background-position: 0% center;
+  }
+  50% {
+    background-position: 100% center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page .landing-hero__gradient {
+    animation: none;
+  }
 }

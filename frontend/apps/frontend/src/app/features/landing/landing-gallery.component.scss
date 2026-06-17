@@ -23,25 +23,15 @@
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
   animation: gallery-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--card-delay, 0s) both;
 
-  &[data-accent='cyan']:hover {
-    border-color: color-mix(in srgb, var(--accent-cyan) 45%, transparent);
-    box-shadow: 0 18px 44px color-mix(in srgb, var(--accent-cyan) 14%, transparent);
-  }
-  &[data-accent='green']:hover {
-    border-color: color-mix(in srgb, var(--accent-green) 45%, transparent);
-    box-shadow: 0 18px 44px color-mix(in srgb, var(--accent-green) 14%, transparent);
-  }
-  &[data-accent='amber']:hover {
-    border-color: color-mix(in srgb, #f59e0b 45%, transparent);
-    box-shadow: 0 18px 44px color-mix(in srgb, #f59e0b 14%, transparent);
-  }
-  &[data-accent='purple']:hover {
-    border-color: color-mix(in srgb, var(--accent-purple) 45%, transparent);
-    box-shadow: 0 18px 44px color-mix(in srgb, var(--accent-purple) 14%, transparent);
-  }
+  &[data-accent='cyan'] { --ac: var(--accent-cyan); }
+  &[data-accent='green'] { --ac: var(--accent-green); }
+  &[data-accent='amber'] { --ac: #f59e0b; }
+  &[data-accent='purple'] { --ac: var(--accent-purple); }
 
   &:hover {
     transform: translateY(-6px);
+    border-color: color-mix(in srgb, var(--ac) 45%, transparent);
+    box-shadow: 0 18px 44px color-mix(in srgb, var(--ac) 14%, transparent);
   }
 }
 
@@ -56,6 +46,23 @@
   padding: 0.5rem 0.7rem;
   background: color-mix(in srgb, var(--bg-secondary) 80%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 60%, transparent);
+
+  // Blinking LIVE indicator pinned to the right of the window bar
+  &::after {
+    content: '● LIVE';
+    margin-left: auto;
+    font-size: 0.52rem;
+    font-weight: 700;
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.1em;
+    color: #ff5d5d;
+    animation: gal-blink 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes gal-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }
 
 .landing-gallery__dot {
@@ -71,6 +78,7 @@
 }
 
 .landing-gallery__shot {
+  position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background: var(--bg-primary);
@@ -84,9 +92,32 @@
     transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  // Periodic "live monitoring" scan line sweeping down the screenshot
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ac, var(--accent-cyan)) 85%, transparent), transparent);
+    box-shadow: 0 0 12px var(--ac, var(--accent-cyan));
+    opacity: 0;
+    pointer-events: none;
+    animation: gal-scan 5s ease-in-out infinite;
+    animation-delay: var(--card-delay, 0s);
+  }
+
   .landing-gallery__card:hover & img {
     transform: scale(1.04);
   }
+}
+
+@keyframes gal-scan {
+  0% { top: 0; opacity: 0; }
+  6% { opacity: 0.85; }
+  32% { top: 100%; opacity: 0.85; }
+  38%, 100% { top: 100%; opacity: 0; }
 }
 
 .landing-gallery__fallback {
@@ -156,6 +187,12 @@
       transform: none;
     }
   }
+
+  .landing-gallery__shot::after,
+  .landing-gallery__chrome::after {
+    animation: none;
+  }
+  .landing-gallery__shot::after { opacity: 0; }
 
   .landing-gallery__shot .landing-gallery__card:hover img {
     transform: none;
