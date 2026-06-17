@@ -6,6 +6,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SuperadminPlatformService } from '../../../core/services/superadmin-platform.service';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-feature-flags',
@@ -19,6 +20,7 @@ import { SuperadminPlatformService } from '../../../core/services/superadmin-pla
     MatButtonModule,
     MatProgressSpinnerModule,
     TranslateModule,
+    PageHeaderComponent,
   ],
   templateUrl: './feature-flags.component.html',
 })

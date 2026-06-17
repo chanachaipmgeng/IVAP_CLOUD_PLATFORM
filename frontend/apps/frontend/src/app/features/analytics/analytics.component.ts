@@ -66,6 +66,7 @@ import {
   buildStackedAreaChartOptions,
   buildTopPipelinesChartOptions,
 } from '../../core/utils/dashboard-chart-builders';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-analytics',
@@ -85,6 +86,7 @@ import {
     IvapChartPanelComponent,
     IvapChartScopeFilterPanelComponent,
     RouterLink,
+    PageHeaderComponent,
   ],
   providers: [DatePipe],
   templateUrl: './analytics.component.html',

@@ -1,10 +1,6 @@
 <div class="space-y-6">
-  <header class="page-header">
-    <div class="page-header-title">
-      <h1 class="page-title">{{ 'ANALYTICS.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'ANALYTICS.SUBTITLE' | translate }}</p>
-    </div>
-    <div class="page-header-actions">
+  <app-page-header titleKey="ANALYTICS.TITLE" subtitleKey="ANALYTICS.SUBTITLE">
+    <div actions>
       <button mat-stroked-button type="button" (click)="exportExcelReport()" [disabled]="loading()">
         <mat-icon class="mr-1 !text-lg">table_chart</mat-icon>
         {{ 'COMMON.EXPORT_EXCEL' | translate }}
@@ -18,7 +14,7 @@
         {{ 'ANALYTICS_PAGE.EXPORT_PNG' | translate }}
       </button>
     </div>
-  </header>
+  </app-page-header>
 
   <app-ivap-chart-scope-filter-panel
     [dateProfile]="analyticsDateProfile"

@@ -14,6 +14,7 @@ import { AIModelResponse } from '../../../core/models';
 import type { AIModelDialogPayload } from './ai-model-dialog.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-global-models',
@@ -28,6 +29,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
     MatChipsModule,
     MatTooltipModule,
     TranslateModule,
+    PageHeaderComponent,
     SkeletonLoaderComponent,
     EmptyStateComponent,
   ],

@@ -22,6 +22,7 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
 import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-company-management',
@@ -42,6 +43,7 @@ import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-pa
     SkeletonLoaderComponent,
     EmptyStateComponent,
     IvapPaginatorComponent,
+    PageHeaderComponent,
   ],
   templateUrl: './company-management.component.html',
 })
