@@ -12,6 +12,15 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 - Material 3: dialog ใส่ host class `ivap-m3-native`; ปุ่ม Cancel = `mat-stroked-button`; layout ใช้ `ivap-app-shell`/`.ivap-panel`
 - form field filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`)
 
+## Canonical shared components (อย่า hand-roll)
+ใช้ของกลางใน `shared/components/` เสมอ — อย่าเขียน markup ซ้ำเอง:
+- หัวหน้าจอ → `app-page-header` (ดูหัวข้อ Page header)
+- ว่างเปล่า/no-data → `app-empty-state` · loading placeholder ของ list/card → `app-skeleton-loader`
+- KPI/สถิติ → `app-kpi-grid` + `app-statistics-card` · toolbar คอลัมน์ตาราง → `app-data-table-toolbar`
+- แบ่งหน้า → `app-ivap-paginator` · สลับมุมมอง cards/table → `app-view-toggle` · ยืนยันลบ → `ConfirmDialogComponent` (เปิดผ่าน `MatDialog`)
+- **ข้อยกเว้นที่ถูกต้อง**: `mat-progress-spinner` ขนาดเล็กในปุ่ม/dialog/วิดีโอ (inline busy state) ใช้ได้ — `app-skeleton-loader` ไว้สำหรับ placeholder ของรายการ/การ์ดเท่านั้น
+- **Material modules**: import เฉพาะที่ component ใช้จริง (`MatIconModule`, `MatButtonModule`, …) — Angular tree-shake ให้แล้ว, ไม่มี barrel กลาง (กัน unused-import warning)
+
 ## Imports — module boundary
 - import ข้าม feature/ชั้น **ต้องใช้ path alias** `@app/core/*`, `@app/shared/*`, `@app/features/*` (ดู `tsconfig.base.json`)
 - relative path ข้าม feature = ESLint error `no-restricted-imports`. baseline เดิมมี ~536 errors (โค้ดเก่ายังไม่ย้าย) แต่ **ไฟล์/บรรทัดใหม่ต้องสะอาด** — ใช้ alias

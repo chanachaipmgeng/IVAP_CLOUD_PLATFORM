@@ -12,7 +12,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - **Layout:** ใช้ `ivap-app-shell` และ `.ivap-panel`
 - **Dialogs:** ใช้ Host class `ivap-m3-native` สำหรับ Dialog เสมอ และปุ่ม Cancel ใช้ `mat-stroked-button`
 - **Animation:** ห้ามใช้ Cyber-border ใน App Shell, ให้ใช้ Hybrid motion ผ่าน `html.ivap-brand-motion` และ `brand-motion.scss`
-- **Components:** ใช้ `app-view-toggle`, `app-ivap-paginator`, `app-statistics-card`
+- **Components (canonical — อย่า hand-roll):** หัวหน้าจอ `app-page-header`; ว่าง `app-empty-state`; loading list/card `app-skeleton-loader`; KPI `app-kpi-grid`/`app-statistics-card`; toolbar ตาราง `app-data-table-toolbar`; แบ่งหน้า `app-ivap-paginator`; สลับมุมมอง `app-view-toggle`; ยืนยันลบ `ConfirmDialogComponent`. (`mat-progress-spinner` เล็กในปุ่ม/dialog ใช้ได้). ดู `.cursor/rules/angular-frontend.mdc`
 - **Forms:** ฟิลด์ที่ใช้ Filter ให้ใช้ `IvapFormFieldDirective` หรือ `ivapField="toolbar"` (หลีกเลี่ยงการใช้ `<app-ivap-form-field>` ตรงๆ ใน Toolbar)
 
 ## 2. Navigation Hubs Checklist
