@@ -1,5 +1,6 @@
 import { Component, HostListener, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import * as AOS from 'aos';
 import { LandingHeaderComponent } from './landing-header.component';
 import { LandingHeroComponent } from './landing-hero.component';
 import { LandingFeaturesComponent } from './landing-features.component';
@@ -46,6 +47,13 @@ export class LandingComponent implements OnInit {
 
   ngOnInit(): void {
     this.title.setTitle('IVAP Vision');
+    if (typeof window !== 'undefined') {
+      AOS.init({
+        duration: 800,
+        once: true,
+        offset: 50,
+      });
+    }
   }
 
   @HostListener('window:scroll')
