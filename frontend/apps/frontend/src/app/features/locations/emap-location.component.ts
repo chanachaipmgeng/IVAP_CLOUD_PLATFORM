@@ -32,31 +32,28 @@ import { PipelineService } from '../../core/services/pipeline.service';
 import { WebSocketService } from '../../core/services/websocket.service';
 import { TokenService } from '../../core/services/token.service';
 import { environment } from '../../../environments/environment';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-emap-location',
   standalone: true,
   host: { class: 'ivap-m3-native block' },
-  imports: [MatButtonModule, MatIconModule, RouterLink, DragDropModule, TranslateModule],
+  imports: [MatButtonModule, MatIconModule, RouterLink, DragDropModule, TranslateModule, PageHeaderComponent],
   template: `
     <div class="space-y-4 h-full flex flex-col min-h-0">
-      <header class="page-header">
-        <div class="page-header-title min-w-0">
-          <h1 class="page-title m-0">{{ 'EMAP.TITLE' | translate }}</h1>
-          <p class="page-subtitle">{{ location()?.name }}</p>
-          @if (canDragMarkers()) {
-            <p class="text-xs mt-1" style="color: var(--accent-cyan);">
-              {{ 'EMAP.DRAG_HINT' | translate }}
-            </p>
-          }
-        </div>
-        <div class="page-header-actions">
+      <app-page-header titleKey="EMAP.TITLE" [subtitle]="location()?.name ?? ''">
+        @if (canDragMarkers()) {
+          <p meta class="text-xs mt-1" style="color: var(--accent-cyan);">
+            {{ 'EMAP.DRAG_HINT' | translate }}
+          </p>
+        }
+        <div actions>
           <a mat-stroked-button routerLink="/app/locations" class="!rounded-lg">
             <mat-icon class="!text-lg">arrow_back</mat-icon>
             {{ 'EMAP.BACK_LOCATIONS' | translate }}
           </a>
         </div>
-      </header>
+      </app-page-header>
 
       <div class="flex-1 flex gap-4 min-h-0 relative">
         <!-- Main E-Map Canvas -->
