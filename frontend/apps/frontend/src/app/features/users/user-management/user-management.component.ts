@@ -31,6 +31,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
 import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
 import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-user-management',
@@ -54,6 +55,7 @@ import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-fiel
     IvapPaginatorComponent,
     MatFormFieldModule,
     IvapFormFieldDirective,
+    PageHeaderComponent,
   ],
   templateUrl: './user-management.component.html',
 })

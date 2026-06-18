@@ -1,10 +1,6 @@
 <div class="space-y-4">
-  <header class="page-header">
-    <div class="page-header-title min-w-0 flex-1">
-      <h1 class="page-title m-0">{{ 'FACE_MONITOR.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'FACE_MONITOR.SUBTITLE' | translate }}</p>
-    </div>
-    <div class="page-header-actions items-end">
+  <app-page-header titleKey="FACE_MONITOR.TITLE" subtitleKey="FACE_MONITOR.SUBTITLE">
+    <div actions class="items-end">
       <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFaceMonitor">
         <mat-label>{{ 'FACE_MONITOR.SELECT_PIPELINE' | translate }}</mat-label>
         <mat-select [value]="selectedPipeline()" (selectionChange)="onFacePipelineSelection($event.value)">
@@ -34,7 +30,7 @@
         {{ 'LIVE_VIEW.SCREENSHOT' | translate }}
       </button>
     </div>
-  </header>
+  </app-page-header>
 
   @if (!facePipelines().length) {
     <div class="rounded-xl ivap-panel p-6 text-sm" style="color: var(--text-muted);">

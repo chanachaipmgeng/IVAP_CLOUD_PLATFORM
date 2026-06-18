@@ -1,28 +1,20 @@
 <div class="space-y-6">
   <!-- Header -->
-  <header class="page-header">
-    <div class="page-header-title">
-      <div class="flex items-center gap-2 flex-wrap">
-        <h1 class="page-title m-0">{{ 'EVENTS.TITLE' | translate }}</h1>
-        @if (pendingNewCount() > 0) {
-          <span
-            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
-            style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.3);"
-          >
-            <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-orange);"></span>
-            {{ 'EVENTS.LIVE_NEW_SHORT' | translate: { count: pendingNewCount() } }}
-          </span>
-        }
-      </div>
-      <p class="page-subtitle max-w-2xl">
-        @if (viewMode() === 'faces') {
-          {{ 'EVENTS.SUBTITLE_FACES' | translate }}
-        } @else {
-          {{ 'EVENTS.SUBTITLE_DEFAULT' | translate }}
-        }
-      </p>
-    </div>
-    <div class="page-header-actions">
+  <app-page-header
+    titleKey="EVENTS.TITLE"
+    [subtitleKey]="viewMode() === 'faces' ? 'EVENTS.SUBTITLE_FACES' : 'EVENTS.SUBTITLE_DEFAULT'"
+  >
+    @if (pendingNewCount() > 0) {
+      <span
+        live
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+        style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.3);"
+      >
+        <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-orange);"></span>
+        {{ 'EVENTS.LIVE_NEW_SHORT' | translate: { count: pendingNewCount() } }}
+      </span>
+    }
+    <div actions>
       @if (layoutMode() === 'table') {
         <app-data-table-toolbar
           [tableId]="tableId"
@@ -60,7 +52,7 @@
         </button>
       </mat-menu>
     </div>
-  </header>
+  </app-page-header>
 
   <!-- Summary stats -->
   @if (!loading() && total() > 0) {
