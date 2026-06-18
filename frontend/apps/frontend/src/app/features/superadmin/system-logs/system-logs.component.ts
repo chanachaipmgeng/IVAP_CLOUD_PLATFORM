@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 type ServiceKey = 'api' | 'database' | 'redis' | 'gpu' | 'metrics';
 
@@ -29,21 +30,17 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
   host: {
     class: 'ivap-m3-native block',
   },
-  imports: [MatIconModule, MatButtonModule, DatePipe, TranslateModule],
+  imports: [MatIconModule, MatButtonModule, DatePipe, TranslateModule, PageHeaderComponent],
   template: `
     <div class="space-y-6">
-      <header class="page-header">
-        <div class="page-header-title min-w-0">
-          <h1 class="page-title m-0">{{ 'SYSTEM_LOGS.TITLE' | translate }}</h1>
-          <p class="page-subtitle">{{ 'SYSTEM_LOGS.SUBTITLE' | translate }}</p>
+      <app-page-header titleKey="SYSTEM_LOGS.TITLE" subtitleKey="SYSTEM_LOGS.SUBTITLE">
+        <div actions>
+          <button mat-stroked-button class="shrink-0" (click)="refresh()">
+            <mat-icon class="mr-1 !text-lg" aria-hidden="true">refresh</mat-icon>
+            {{ 'SYSTEM_LOGS.REFRESH' | translate }}
+          </button>
         </div>
-        <div class="page-header-actions">
-        <button mat-stroked-button class="shrink-0" (click)="refresh()">
-          <mat-icon class="mr-1 !text-lg" aria-hidden="true">refresh</mat-icon>
-          {{ 'SYSTEM_LOGS.REFRESH' | translate }}
-        </button>
-        </div>
-      </header>
+      </app-page-header>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (svc of services(); track svc.key) {

@@ -9,6 +9,7 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 import { DatePipe } from '@angular/common';
 import { EnterpriseService } from '../../../core/services/enterprise.service';
 import { WorkerNodeResponse } from '../../../core/models';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-observability',
@@ -23,15 +24,11 @@ import { WorkerNodeResponse } from '../../../core/models';
     TranslateModule,
     SkeletonLoaderComponent,
     DatePipe,
+    PageHeaderComponent,
   ],
   template: `
     <div class="space-y-6 max-w-5xl px-1 sm:px-0">
-      <header class="page-header">
-        <div class="page-header-title min-w-0">
-          <h1 class="page-title m-0">{{ 'OBSERVABILITY.TITLE' | translate }}</h1>
-          <p class="page-subtitle">{{ 'OBSERVABILITY.SUBTITLE' | translate }}</p>
-        </div>
-      </header>
+      <app-page-header titleKey="OBSERVABILITY.TITLE" subtitleKey="OBSERVABILITY.SUBTITLE" />
 
       @if (loading()) {
         <app-skeleton-loader type="card" [count]="2" containerClass="grid grid-cols-1 sm:grid-cols-2 gap-4" />

@@ -1,19 +1,15 @@
 <div class="space-y-6">
   <app-setup-checklist></app-setup-checklist>
-  <header class="page-header">
-    <div class="page-header-title">
-      <div class="flex items-center gap-2">
-        <h1 class="page-title m-0">{{ 'PIPELINES.TITLE' | translate }}</h1>
-        <mat-icon
-          class="!text-lg !w-5 !h-5 cursor-help"
-          style="color: var(--mat-sys-on-surface-variant);"
-          [matTooltip]="'PIPELINES.ROW_CLICK_HINT' | translate"
-          aria-hidden="true"
-        >info_outline</mat-icon>
-      </div>
-      <p class="page-subtitle max-w-2xl">{{ 'PIPELINES.SUBTITLE_LIST' | translate }}</p>
-      @if (statusSummary().total > 0) {
-        <div class="flex flex-wrap items-center gap-3 mt-3 text-xs">
+  <app-page-header titleKey="PIPELINES.TITLE" subtitleKey="PIPELINES.SUBTITLE_LIST">
+    <mat-icon
+      live
+      class="!text-lg !w-5 !h-5 cursor-help"
+      style="color: var(--mat-sys-on-surface-variant);"
+      [matTooltip]="'PIPELINES.ROW_CLICK_HINT' | translate"
+      aria-hidden="true"
+    >info_outline</mat-icon>
+    @if (statusSummary().total > 0) {
+      <div meta class="flex flex-wrap items-center gap-3 mt-3 text-xs">
           <button
             type="button"
             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-shadow cursor-pointer border-0"
@@ -72,8 +68,7 @@
           }
         </div>
       }
-    </div>
-    <div class="page-header-actions flex flex-wrap gap-2 w-full sm:w-auto">
+    <div actions class="flex flex-wrap gap-2 w-full sm:w-auto">
       <button
         mat-flat-button
         color="primary"
@@ -108,7 +103,7 @@
         }
       </mat-menu>
     </div>
-  </header>
+  </app-page-header>
 
   <!-- Camera filter (from /app/cameras) -->
   @if (cameraFilterId()) {
