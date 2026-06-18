@@ -461,7 +461,11 @@
     "PAGE_TITLE": "Company information",
     "PAGE_SUBTITLE": "Manage your organization logo, display name, contacts, language, and timezone",
     "READ_ONLY_HINT": "You can view company information here. Contact a company administrator to change logo or profile fields.",
-    "LINK_NOTIFICATIONS": "Notification settings"
+    "LINK_NOTIFICATIONS": "Notification settings",
+    "DISCARD_CHANGES": "Discard changes",
+    "NAME_REQUIRED": "Display name is required",
+    "EMAIL_INVALID": "Enter a valid email address",
+    "SLUG_HINT": "Read-only tenant identifier used in URLs and integrations."
   },
   "COMMON": {
     "DONE": "Done",

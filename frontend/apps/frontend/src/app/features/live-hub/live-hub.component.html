@@ -114,32 +114,13 @@
         } @else {
           <div class="space-y-2 overflow-y-auto max-h-[min(60vh,640px)] pr-1">
             @for (ev of hubEvents(); track ev.id) {
-              <div
-                class="rounded-lg px-3 py-2 border text-xs transform transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_15px_rgba(6,182,212,0.15)] hover:border-cyan-500/40 animate-slide-in-right cursor-default"
-                class="bg-surface-inset"
-                style="border-color: var(--border-color); animation-fill-mode: both;"
-              >
-                <div class="flex flex-wrap justify-between gap-1 gap-y-1 items-center">
-                  <span class="font-semibold flex items-center gap-1.5" style="color: var(--accent-cyan);">
-                    <div class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></div>
-                    {{ ev.event_type }}
-                  </span>
-                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded" style="background: rgba(148, 163, 184, 0.1); color: var(--text-muted);">{{ ev.at | date: 'mediumTime' }}</span>
-                </div>
-                <div class="mt-1.5 font-mono text-[10px] break-all border-t pt-1.5" style="border-color: rgba(255,255,255,0.05); color: var(--text-secondary);">
-                  {{ 'LIVE_HUB.CAMERA' | translate }}:
-                  <span class="text-primary">{{ ev.camera_name || ('LIVE_HUB.UNKNOWN_CAMERA' | translate) }}</span>
-                  @if (ev.camera_id) {
-                    <span class="opacity-50">({{ ev.camera_id | slice: 0 : 8 }}…)</span>
-                  }
-                </div>
-                <div class="mt-0.5 font-mono text-[10px] opacity-80 flex justify-between" style="color: var(--text-muted);">
-                  <span>pipeline {{ ev.pipeline_id | slice: 0 : 8 }}…</span>
-                  @if (ev.confidence != null) {
-                    <span class="text-cyan-400 font-bold tracking-wider">{{ (ev.confidence * 100).toFixed(0) }}%</span>
-                  }
-                </div>
-              </div>
+              <app-event-tile
+                [event]="ev"
+                (cardClick)="openEventDetail(ev)"
+                (previewEnter)="showAlarmPreview($event, ev)"
+                (previewLeave)="hideAlarmPreview()"
+                (cardKeydown)="onAlarmCardKeydown($event, ev)"
+              />
             }
           </div>
         }
@@ -241,3 +222,14 @@
     </section>
   }
 </div>
+
+@if (hoverPreview(); as preview) {
+  <div
+    class="ivap-event-hover-preview pointer-events-none"
+    [style.left.px]="preview.x"
+    [style.top.px]="preview.y"
+    aria-hidden="true"
+  >
+    <img [src]="preview.url" [alt]="'EVENTS.SNAPSHOT_ALT' | translate" class="ivap-event-hover-preview__img" />
+  </div>
+}

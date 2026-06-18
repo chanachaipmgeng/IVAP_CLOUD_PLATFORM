@@ -72,15 +72,7 @@ import type {
   HourlyDistribution,
   TopPipeline,
 } from '../../core/services/dashboard.service';
-import {
-  eventCameraLabel,
-  eventConfidenceColor,
-  eventConfidencePercent,
-  eventDetectionCount,
-  eventListPrimaryLabel,
-  eventPipelineLabel,
-  eventRelativeTime,
-} from '../../core/utils/event-display';
+import { EventTileComponent } from '../../shared/components/event-tile/event-tile.component';
 import { hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
 import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -94,7 +86,6 @@ const DASH_CHART_FILTERS_KEY = 'ivap_dashboard_chart_filters';
   standalone: true,
   host: { class: 'ivap-m3-native block' },
   imports: [
-    DecimalPipe,
     RouterLink,
     MatCardModule,
     MatIconModule,
@@ -104,12 +95,12 @@ const DASH_CHART_FILTERS_KEY = 'ivap_dashboard_chart_filters';
     SkeletonLoaderComponent,
     StatisticsCardComponent,
     KpiGridComponent,
-    AppBadgeComponent,
     TranslateModule,
     SetupChecklistComponent,
     EmptyStateComponent,
     IvapChartPanelComponent,
     IvapChartScopeFilterPanelComponent,
+    EventTileComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -541,45 +532,7 @@ export class DashboardComponent implements OnInit {
     this.hoverPreview.set(null);
   }
 
-  alarmPrimaryLabel(alarm: EventResponse): string {
-    return eventListPrimaryLabel(alarm);
-  }
 
-  alarmPipelineLabel(alarm: EventResponse): string {
-    return eventPipelineLabel(alarm);
-  }
-
-  alarmCameraLabel(alarm: EventResponse): string | null {
-    return eventCameraLabel(alarm);
-  }
-
-  alarmDetectionCount(alarm: EventResponse): number {
-    return eventDetectionCount(alarm);
-  }
-
-  alarmConfidencePercent(alarm: EventResponse): number | null {
-    return eventConfidencePercent(alarm.confidence);
-  }
-
-  alarmConfidenceColor(alarm: EventResponse): string {
-    return eventConfidenceColor(alarm.confidence);
-  }
-
-  alarmRelativeTime(alarm: EventResponse): string {
-    return eventRelativeTime(this.translate, alarm.created_at);
-  }
-
-  alarmEventTypeLabel(alarm: EventResponse): string {
-    return translateEventType(this.translate, alarm.event_type);
-  }
-
-  alarmHasClip(alarm: EventResponse): boolean {
-    return !!alarm.clip_url?.trim();
-  }
-
-  alarmShowUnknownFace(alarm: EventResponse): boolean {
-    return alarm.event_type === 'face_recognition' && hasUnknownFaceDetection(alarm.payload);
-  }
 
   alarmStatusBadge(status: string): BadgeStatus {
     switch (status) {

@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 import { RbacService } from '../../core/services/rbac.service';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CompanyProfilePanelComponent } from './company-profile-panel.component';
 
 @Component({
@@ -15,6 +16,7 @@ import { CompanyProfilePanelComponent } from './company-profile-panel.component'
     MatButtonModule,
     MatIconModule,
     TranslateModule,
+    PageHeaderComponent,
     CompanyProfilePanelComponent,
   ],
   templateUrl: './company-general.component.html',
