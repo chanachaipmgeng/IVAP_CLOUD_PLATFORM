@@ -90,8 +90,7 @@
 
   @if (playbackQueryActive()) {
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
-      style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.25);"
+      class="ivap-banner ivap-banner--info"
     >
       <div class="flex items-start gap-2 min-w-0">
         <mat-icon class="shrink-0" style="color: var(--accent-cyan);">filter_alt</mat-icon>
@@ -110,8 +109,7 @@
 
   @if (pendingNewCount() > 0) {
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
-      style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);"
+      class="ivap-banner ivap-banner--warning"
     >
       <span style="color: var(--text-primary);">{{ 'EVENTS.LIVE_NEW_BANNER' | translate: { count: pendingNewCount() } }}</span>
       <div class="flex flex-wrap items-center gap-3">
@@ -238,8 +236,7 @@
 
   @if (selectedCount() > 0) {
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
-      style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.3);"
+      class="ivap-bulk-bar"
       role="region"
       [attr.aria-label]="'BULK.SELECTED_REGION' | translate"
     >

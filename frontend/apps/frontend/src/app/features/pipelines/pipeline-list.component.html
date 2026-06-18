@@ -12,54 +12,46 @@
       <div meta class="flex flex-wrap items-center gap-3 mt-3 text-xs">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-shadow cursor-pointer border-0"
-            style="background: rgba(34, 197, 94, 0.12); color: var(--accent-green);"
+            class="ivap-stat-chip ivap-stat-chip--success"
             [style.box-shadow]="isStatChipActive('running') ? '0 0 0 2px var(--accent-green)' : 'none'"
             [matTooltip]="'PIPELINES.STAT_FILTER_RUNNING' | translate"
             (click)="filterByStatusChip('running')"
           >
-            <mat-icon class="!text-base !w-4 !h-4">play_circle</mat-icon>
+            <mat-icon class="mat-icon--xs">play_circle</mat-icon>
             {{ 'PIPELINES.STAT_RUNNING' | translate: { n: runningCount() } }}
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-shadow cursor-pointer border-0"
-            style="background: rgba(148, 163, 184, 0.1); color: var(--text-muted);"
+            class="ivap-stat-chip ivap-stat-chip--muted"
             [style.box-shadow]="isStatChipActive('stopped') ? '0 0 0 2px var(--text-muted)' : 'none'"
             [matTooltip]="'PIPELINES.STAT_FILTER_STOPPED' | translate"
             (click)="filterByStatusChip('stopped')"
           >
-            <mat-icon class="!text-base !w-4 !h-4">pause_circle</mat-icon>
+            <mat-icon class="mat-icon--xs">pause_circle</mat-icon>
             {{ 'PIPELINES.STAT_STOPPED' | translate: { n: stoppedCount() } }}
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-shadow cursor-pointer border-0"
-            style="background: rgba(251, 113, 133, 0.12); color: var(--accent-red, #fb7185);"
+            class="ivap-stat-chip ivap-stat-chip--error"
             [style.box-shadow]="isStatChipActive('error') ? '0 0 0 2px var(--accent-red, #fb7185)' : 'none'"
             [matTooltip]="'PIPELINES.STAT_FILTER_ERROR' | translate"
             (click)="filterByStatusChip('error')"
           >
-            <mat-icon class="!text-base !w-4 !h-4">error_outline</mat-icon>
+            <mat-icon class="mat-icon--xs">error_outline</mat-icon>
             {{ 'PIPELINES.STAT_ERROR' | translate: { n: errorCount() } }}
           </button>
           <!-- Real-time WebSocket indicator -->
           @if (wsConnected()) {
             <span
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
-              style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);"
+              class="ivap-stat-chip ivap-stat-chip--info"
               [matTooltip]="'PIPELINES.WS_TOOLTIP_LIVE' | translate"
             >
-              <span
-                class="w-2 h-2 rounded-full animate-pulse"
-                style="background: var(--accent-cyan);"
-              ></span>
+              <span class="ivap-live-dot ivap-live-dot--cyan"></span>
               {{ 'PIPELINES.WS_LIVE' | translate }}
             </span>
           } @else {
             <span
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
-              style="background: rgba(148, 163, 184, 0.08); color: var(--text-muted); opacity: 0.6;"
+              class="ivap-stat-chip ivap-stat-chip--muted" style="opacity: 0.6;"
               [matTooltip]="'PIPELINES.WS_TOOLTIP_CONNECTING' | translate"
             >
               <span class="w-2 h-2 rounded-full" style="background: var(--text-muted);"></span>
@@ -165,8 +157,7 @@
 
   @if (selectedCount() > 0) {
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
-      style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.3);"
+      class="ivap-bulk-bar"
       role="region"
       [attr.aria-label]="'BULK.SELECTED_REGION' | translate"
     >
@@ -229,8 +220,7 @@
 
   @if (showSelectAllMatchingPrompt()) {
     <div
-      class="rounded-xl px-4 py-2.5 text-sm flex flex-wrap items-center gap-2"
-      style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.2);"
+      class="ivap-banner ivap-banner--info rounded-xl !py-2.5"
     >
       <span class="text-muted">
         {{ 'BULK.SELECTED_N' | translate: { n: pipelines().length, total: pipelines().length } }}
@@ -600,16 +590,14 @@
                 }
                 @if (roiKind(row) === 'rect') {
                   <span
-                    class="px-1.5 py-0.5 rounded text-[10px]"
-                    style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
+                    class="ivap-stat-chip ivap-stat-chip--info !text-[10px] !px-1.5 !py-0.5"
                     [matTooltip]="'PIPELINES.ROI_CHIP_rect' | translate"
                   >
                     ROI
                   </span>
                 } @else if (roiKind(row) === 'polygon') {
                   <span
-                    class="px-1.5 py-0.5 rounded text-[10px]"
-                    style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
+                    class="ivap-stat-chip ivap-stat-chip--info !text-[10px] !px-1.5 !py-0.5"
                     [matTooltip]="'PIPELINES.ROI_CHIP_polygon' | translate"
                   >
                     ROI
