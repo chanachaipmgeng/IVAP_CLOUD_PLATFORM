@@ -1,6 +1,6 @@
 export interface NotificationSettingsUpdate {
-  line_notify_token?: string;
-  webhook_url?: string;
+  line_notify_token?: string | null;
+  webhook_url?: string | null;
   notification_enabled?: boolean;
   notification_channels?: Record<string, unknown>;
 }
