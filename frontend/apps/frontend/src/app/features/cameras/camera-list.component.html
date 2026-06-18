@@ -1,10 +1,6 @@
 <div class="space-y-6">
-  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-    <p class="text-xs max-w-2xl leading-relaxed text-secondary m-0 sm:flex-1">
-      <mat-icon class="!text-sm align-middle mr-0.5 text-cyan" aria-hidden="true">info</mat-icon>
-      {{ 'CAMERAS.GRID_HINT' | translate }}
-    </p>
-    <div class="flex flex-wrap items-center gap-2 shrink-0 ivap-page-toolbar">
+  <app-page-header titleKey="CAMERAS.TITLE" subtitleKey="CAMERAS.SUBTITLE">
+    <div actions class="flex flex-wrap items-center gap-2 shrink-0 ivap-page-toolbar">
       <button
         mat-stroked-button
         class="!h-9 !min-h-9 !text-xs shrink-0"
@@ -46,6 +42,11 @@
         </button>
       </div>
     </div>
+  </app-page-header>
+
+  <div class="ivap-info-banner mb-2">
+    <mat-icon class="ivap-info-banner__icon">info</mat-icon>
+    <span class="ivap-info-banner__text">{{ 'CAMERAS.GRID_HINT' | translate }}</span>
   </div>
 
   <div class="flex flex-col md:flex-row flex-wrap gap-x-3 gap-y-2 ivap-filter-toolbar">
@@ -189,12 +190,12 @@
                 loading="lazy"
               />
               @if (!isCameraPreviewOffline(cam)) {
-                <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="background: rgba(10,14,23,0.45);">
+                <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="background: color-mix(in srgb, var(--bg-surface) 45%, transparent);">
                   <span class="icon-tile icon-tile--4xl text-cyan"><mat-icon>play_circle</mat-icon></span>
                 </div>
               }
               @if (isCameraPreviewOffline(cam)) {
-                <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 pointer-events-none" style="background: rgba(10, 14, 23, 0.42);">
+                <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 pointer-events-none" style="background: color-mix(in srgb, var(--bg-surface) 45%, transparent);">
                   <span class="icon-tile icon-tile--4xl" style="color: var(--text-muted);"><mat-icon>videocam_off</mat-icon></span>
                 </div>
               }
@@ -229,7 +230,7 @@
           }
 
           <div class="flex items-center gap-1 mb-1">
-            <span class="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold" style="background: rgba(139,92,246,0.15); color: var(--accent-purple);">{{ cam.protocol }}</span>
+            <span class="ivap-stat-chip ivap-stat-chip--purple !px-1.5 !py-0.5 !text-[9px] uppercase font-bold">{{ cam.protocol }}</span>
           </div>
           <div class="flex items-center gap-1 min-w-0">
             <span
@@ -289,7 +290,7 @@
           <th mat-header-cell *matHeaderCellDef>{{ 'CAMERAS.COL_CAMERA' | translate }}</th>
           <td mat-cell *matCellDef="let row">
             <div class="flex items-center gap-3">
-              <div class="icon-tile icon-tile--sm w-8 h-8 rounded-lg shrink-0" style="background: rgba(6, 182, 212, 0.1);">
+              <div class="icon-tile icon-tile--sm w-8 h-8 rounded-lg shrink-0" style="background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);">
                 <mat-icon style="color: var(--accent-cyan);">videocam</mat-icon>
               </div>
               <div class="min-w-0">

@@ -50,6 +50,7 @@ import {
   IVAP_FIELD_WIDTH_FILTER_SEARCH,
   IVAP_FIELD_WIDTH_FILTER_SM,
 } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 export interface CameraPipelineStats {
   total: number;
@@ -85,6 +86,7 @@ export interface CameraPipelineStats {
     IvapPaginatorComponent,
     MatFormFieldModule,
     IvapFormFieldDirective,
+    PageHeaderComponent,
   ],
   templateUrl: './camera-list.component.html',
 })

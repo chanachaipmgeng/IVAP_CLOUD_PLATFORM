@@ -97,8 +97,7 @@
         <td mat-cell *matCellDef="let row">
           @if (row.has_face_enrolled) {
             <div class="inline-flex flex-wrap items-center gap-1">
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                    style="background: rgba(34,197,94,0.1); color: var(--accent-green); border: 1px solid rgba(34,197,94,0.2);">
+              <span class="ivap-stat-chip ivap-stat-chip--green !px-2 !py-0.5 !text-xs font-medium">
                 <mat-icon class="!text-sm !w-4 !h-4">check_circle</mat-icon> {{ 'USERS.ENROLLED' | translate }}
               </span>
               <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">

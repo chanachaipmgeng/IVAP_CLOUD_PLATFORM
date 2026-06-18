@@ -2,7 +2,7 @@
   @if (superadminManagingCompany()) {
     <div
       class="rounded-lg px-4 py-3 text-sm ivap-panel"
-      style="background: rgba(139, 92, 246, 0.08); border-color: rgba(139, 92, 246, 0.35); color: var(--text-secondary);"
+      style="background: color-mix(in srgb, var(--accent-purple) 8%, transparent); border-color: color-mix(in srgb, var(--accent-purple) 35%, transparent); color: var(--text-secondary);"
       role="status"
     >
       <mat-icon class="!align-middle !text-lg mr-1" style="color: var(--accent-purple);" aria-hidden="true">admin_panel_settings</mat-icon>
@@ -129,8 +129,7 @@
         <td mat-cell *matCellDef="let row">
           @if (row.has_face_enrolled) {
             <div class="inline-flex flex-wrap items-center gap-1">
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                    style="background: rgba(34,197,94,0.1); color: var(--accent-green); border: 1px solid rgba(34,197,94,0.2);">
+              <span class="ivap-stat-chip ivap-stat-chip--green !px-2 !py-0.5 !text-xs font-medium">
                 <mat-icon class="!text-sm !w-4 !h-4" aria-hidden="true">check_circle</mat-icon>
                 {{ 'USERS.ENROLLED' | translate }}
               </span>
