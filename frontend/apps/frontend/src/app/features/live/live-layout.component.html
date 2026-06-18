@@ -1,9 +1,6 @@
 <div class="ivap-m3-native ivap-section-page space-y-4" [class.ivap-section-page--stream]="liveStreamLayout()">
   @if (!hideHubHeader()) {
-    <header class="page-header">
-      <h1 class="page-title">{{ 'LIVE.HUB_TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'LIVE.HUB_SUBTITLE' | translate }}</p>
-    </header>
+    <app-page-header titleKey="LIVE.HUB_TITLE" subtitleKey="LIVE.HUB_SUBTITLE" />
   }
 
   <div class="ivap-section-shell" [class.ivap-section-shell--stream]="liveStreamLayout()">

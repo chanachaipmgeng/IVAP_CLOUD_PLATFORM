@@ -75,6 +75,7 @@ import {
   IVAP_FIELD_WIDTH_SAVED_VIEW,
 } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { DateRangePreset, parseIsoDateRange } from '../../core/utils/date-range';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
 function pipelineSelectLabel(p: PipelineResponse): string {
@@ -118,6 +119,7 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     IvapPaginatorComponent,
     MatFormFieldModule,
     IvapFormFieldDirective,
+    PageHeaderComponent,
   ],
   templateUrl: './event-list.component.html',
   styleUrl: './event-list.component.scss',

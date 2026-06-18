@@ -27,6 +27,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FACE_MONITOR } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 import { ToastrService } from 'ngx-toastr';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 const FACE_MODEL_TYPES = new Set(['insightface', 'face_recognition', 'face']);
 
@@ -68,6 +69,7 @@ interface FaceEvent {
     FormsModule,
     DatePipe,
     TranslateModule,
+    PageHeaderComponent,
     InlineBrowserWebcamPushComponent,
     MediaPlayerComponent,
     StatisticsCardComponent,

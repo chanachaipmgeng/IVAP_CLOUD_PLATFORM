@@ -2,15 +2,15 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { TranslateModule } from '@ngx-translate/core';
 import { LiveNavComponent } from './live-nav.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 const LIVE_STATIC_SEGMENTS = new Set(['overview', 'wall', 'playback']);
 
 @Component({
   selector: 'app-live-layout',
   standalone: true,
-  imports: [RouterOutlet, TranslateModule, LiveNavComponent],
+  imports: [RouterOutlet, LiveNavComponent, PageHeaderComponent],
   templateUrl: './live-layout.component.html',
   styleUrl: './live-layout.component.scss',
 })
