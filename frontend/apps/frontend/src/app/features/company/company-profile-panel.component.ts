@@ -7,6 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { SettingsSectionHeaderComponent } from '@app/features/settings/settings-section-header.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
@@ -32,6 +34,8 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
     MatProgressSpinnerModule,
     TranslateModule,
     IvapFormFieldDirective,
+    SettingsSectionHeaderComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './company-profile-panel.component.html',
 })
@@ -52,7 +56,7 @@ export class CompanyProfilePanelComponent implements OnInit {
     name: ['', Validators.required],
     description: [''],
     legal_name: [''],
-    contact_email: [''],
+    contact_email: ['', Validators.email],
     contact_phone: [''],
     locale: ['th' as 'th' | 'en', Validators.required],
     default_timezone: ['Asia/Bangkok', Validators.required],
@@ -163,8 +167,15 @@ export class CompanyProfilePanelComponent implements OnInit {
       });
   }
 
+  discard(): void {
+    const profile = this.profileService.profile();
+    if (!profile) return;
+    this.patchForm(profile);
+    this.form.markAsPristine();
+  }
+
   save(): void {
-    if (!this.canEdit() || this.form.invalid) return;
+    if (!this.canEdit() || this.form.invalid || !this.form.dirty) return;
     this.saving.set(true);
     const raw = this.form.getRawValue();
     this.profileService

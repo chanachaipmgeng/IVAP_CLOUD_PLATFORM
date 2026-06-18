@@ -35,6 +35,10 @@ import { WallSlotPlayerComponent } from '../video-wall/wall-slot-player.componen
 import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FULL } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { EventTileComponent } from '../../shared/components/event-tile/event-tile.component';
+import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { eventResponseFromWsRecord } from '../events/event-detail-from-live';
+import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 
 const MAX_HUB_EVENTS = 40;
 const LIVE_HUB_QUICK_WALL_KEY = 'ivap_live_hub_quick_wall_slots';
@@ -45,15 +49,6 @@ export interface CameraPipelineGroup {
   pipelines: PipelineResponse[];
 }
 
-export interface LiveHubEventRow {
-  id: number;
-  event_type: string;
-  pipeline_id: string;
-  camera_id: string | null;
-  camera_name: string | null;
-  confidence: number | null;
-  at: Date;
-}
 
 @Component({
   selector: 'app-live-hub',
@@ -69,11 +64,12 @@ export interface LiveHubEventRow {
     MatFormFieldModule,
     IvapFormFieldDirective,
     TranslateModule,
-    DatePipe,
     SlicePipe,
     WallSlotPlayerComponent,
+    EventTileComponent,
   ],
   templateUrl: './live-hub.component.html',
+  styleUrl: './live-hub.component.scss',
 })
 export class LiveHubComponent implements OnInit {
   readonly fieldWidthFull = IVAP_FIELD_WIDTH_FULL;
@@ -128,8 +124,8 @@ export class LiveHubComponent implements OnInit {
     );
   });
 
-  hubEvents = signal<LiveHubEventRow[]>([]);
-  private nextEventId = 0;
+  hubEvents = signal<EventResponse[]>([]);
+  hoverPreview = signal<{ url: string; x: number; y: number } | null>(null);
 
   companyContextId(): string | undefined {
     const q = this.route.snapshot.queryParamMap.get('company_id')?.trim();
@@ -215,10 +211,7 @@ export class LiveHubComponent implements OnInit {
   private loadRecentEvents(companyId?: string): void {
     this.eventService.list({ limit: 25, skip: 0, company_id: companyId }).subscribe({
         next: (res) => {
-          const rows: LiveHubEventRow[] = (res.items ?? []).map((e: EventResponse) =>
-            this.eventResponseToRow(e),
-          );
-          rows.sort((a, b) => b.at.getTime() - a.at.getTime());
+          const rows: EventResponse[] = res.items ?? [];
           this.hubEvents.set(rows.slice(0, MAX_HUB_EVENTS));
         },
         error: () => {
@@ -227,41 +220,50 @@ export class LiveHubComponent implements OnInit {
       });
   }
 
-  private eventResponseToRow(e: EventResponse): LiveHubEventRow {
-    const camId = e.camera_id ?? null;
-    return {
-      id: ++this.nextEventId,
-      event_type: e.event_type,
-      pipeline_id: e.pipeline_id,
-      camera_id: camId,
-      camera_name: camId ? this.cameraNameById.get(camId) ?? null : null,
-      confidence: e.confidence,
-      at: new Date(e.created_at),
-    };
+  private onLiveEvent(ev: Record<string, unknown>): void {
+    const companyId = this.tokenService.getCompanyId() ?? '';
+    const row = eventResponseFromWsRecord(ev, companyId, (cameraId) =>
+      this.cameras().find((c) => c.id === cameraId)?.name,
+    );
+    if (!row) return;
+
+    this.hubEvents.update((list) => {
+      const withoutDup = list.filter((x) => x.id !== row.id);
+      return [row, ...withoutDup].slice(0, MAX_HUB_EVENTS);
+    });
   }
 
-  private onLiveEvent(ev: Record<string, unknown>): void {
-    const pid = String(ev['pipeline_id'] ?? '').trim();
-    if (!pid) return;
-    const eventType = String(ev['event_type'] ?? '');
-    if (eventType.startsWith('PIPELINE_')) return;
+  alarmPreviewImageUrl(alarm: EventResponse): string | null {
+    return resolveApiMediaUrl(alarm.snapshot_url ?? alarm.snapshot_thumbnail_url);
+  }
 
-    const camRaw = ev['camera_id'];
-    const camId = camRaw != null && String(camRaw).trim() !== '' ? String(camRaw) : null;
-    const conf = ev['confidence'];
-    const c =
-      typeof conf === 'number' ? conf : conf != null && !Number.isNaN(Number(conf)) ? Number(conf) : null;
+  showAlarmPreview(ev: MouseEvent, alarm: EventResponse): void {
+    const url = this.alarmPreviewImageUrl(alarm);
+    if (!url) return;
+    const rect = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    this.hoverPreview.set({
+      url,
+      x: rect.left - 8,
+      y: rect.top + rect.height / 2,
+    });
+  }
 
-    const row: LiveHubEventRow = {
-      id: ++this.nextEventId,
-      event_type: eventType || 'event',
-      pipeline_id: pid,
-      camera_id: camId,
-      camera_name: camId ? this.cameraNameById.get(camId) ?? null : null,
-      confidence: c,
-      at: new Date(),
-    };
-    this.hubEvents.update((list) => [row, ...list].slice(0, MAX_HUB_EVENTS));
+  hideAlarmPreview(): void {
+    this.hoverPreview.set(null);
+  }
+
+  openEventDetail(alarm: EventResponse): void {
+    this.dialog.open(EventDetailDialogComponent, {
+      ...APP_M3_DIALOG_DEFAULTS,
+      data: alarm,
+    });
+  }
+
+  onAlarmCardKeydown(ev: KeyboardEvent, alarm: EventResponse): void {
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      this.openEventDetail(alarm);
+    }
   }
 
   planUrl(loc: LocationResponse | null): string {

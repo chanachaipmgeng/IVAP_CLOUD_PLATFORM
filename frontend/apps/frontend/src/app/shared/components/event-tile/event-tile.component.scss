@@ -1,0 +1,22 @@
+.ivap-event-tile {
+  background: var(--mat-sys-surface-container);
+  border-color: var(--mat-sys-outline-variant);
+  position: relative;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 35%, var(--mat-sys-outline-variant));
+    background: color-mix(in srgb, var(--mat-sys-primary) 4%, var(--mat-sys-surface-container));
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+.ivap-event-tile__thumb {
+  width: 5.25rem;
+  min-width: 5.25rem;
+  align-self: stretch;
+  min-height: 4.5rem;
+}
