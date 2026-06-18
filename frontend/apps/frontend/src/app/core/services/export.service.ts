@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+
+// xlsx / jspdf are heavy (~hundreds of KB) and only needed when the user
+// actually triggers an export, so they are loaded on demand via dynamic
+// import() instead of being bundled into every page that injects this service.
 
 @Injectable({ providedIn: 'root' })
 export class ExportService {
@@ -28,19 +29,22 @@ export class ExportService {
     URL.revokeObjectURL(url);
   }
 
-  exportToExcel(data: Record<string, unknown>[], filename: string, sheetName = 'Sheet1'): void {
+  async exportToExcel(data: Record<string, unknown>[], filename: string, sheetName = 'Sheet1'): Promise<void> {
+    const XLSX = await import('xlsx');
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
     XLSX.writeFile(workbook, `${filename}.xlsx`);
   }
 
-  exportToPDF(
+  async exportToPDF(
     columns: string[],
     rows: (string | number)[][],
     filename: string,
     title: string,
-  ): void {
+  ): Promise<void> {
+    const { default: jsPDF } = await import('jspdf');
+    const { default: autoTable } = await import('jspdf-autotable');
     const doc = new jsPDF();
     doc.setFontSize(16);
     doc.text(title, 14, 20);
@@ -59,10 +63,11 @@ export class ExportService {
   }
 
   /** Multi-sheet workbook for executive analytics (one tab per dataset). */
-  exportAnalyticsWorkbook(
+  async exportAnalyticsWorkbook(
     sheets: { name: string; rows: Record<string, unknown>[] }[],
     filename: string,
-  ): void {
+  ): Promise<void> {
+    const XLSX = await import('xlsx');
     const workbook = XLSX.utils.book_new();
     for (const sheet of sheets) {
       const safe =
@@ -75,14 +80,16 @@ export class ExportService {
   }
 
   /** KPI table plus optional chart snapshots (PNG data URLs) on following pages. */
-  exportAnalyticsReportPdf(opts: {
+  async exportAnalyticsReportPdf(opts: {
     columns: string[];
     rows: (string | number)[][];
     filename: string;
     title: string;
     subtitleLines?: string[];
     chartSnapshots?: { label: string; dataUrl: string }[];
-  }): void {
+  }): Promise<void> {
+    const { default: jsPDF } = await import('jspdf');
+    const { default: autoTable } = await import('jspdf-autotable');
     const doc = new jsPDF();
     let y = 18;
     doc.setFontSize(16);
