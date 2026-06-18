@@ -1,280 +1,103 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  ElementRef,
-  HostListener,
-  input,
-  output,
-  ViewChild,
-  inject,
-  signal,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ViewChild, ElementRef, AfterViewInit, inject, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { MatIconModule } from '@angular/material/icon';
-import { TranslateModule } from '@ngx-translate/core';
-import { CameraService } from '../../../core/services/camera.service';
-import { PipelineService } from '../../../core/services/pipeline.service';
-import { LocationService } from '../../../core/services/location.service';
-import { TokenService } from '../../../core/services/token.service';
+import { TranslateService } from '@ngx-translate/core';
+import 'ninja-keys';
 
-export interface CommandItem {
-  id: string;
-  /** Translate key OR raw string for label */
-  labelKey?: string;
-  label?: string;
-  /** Translate key for the group header */
-  groupKey: string;
-  icon: string;
-  /** Either a router link or a custom run() handler */
-  link?: string | unknown[];
-  run?: () => void;
-  /** Optional kbd-style hint (e.g. "Ctrl+K") */
-  keys?: string;
-}
-
-/**
- * Global Cmd+K / Ctrl+K command palette mounted in the tenant layout.
- * Supports keyboard navigation, fuzzy substring search, grouped results,
- * and lazy-loads entity records (cameras / pipelines / locations) when shown.
- */
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TranslateModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
-    @if (open()) {
-      <div
-        class="ivap-m3-native fixed inset-0 z-[1000] flex items-start justify-center pt-[12vh] px-4"
-        style="background: var(--overlay-scrim);"
-        (click)="close.emit()"
-        aria-hidden="true"
-      >
-        <div
-          class="w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col ivap-panel"
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-label]="'CMD.TITLE' | translate"
-          (click)="$event.stopPropagation()"
-        >
-          <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--mat-sys-outline-variant);">
-            <mat-icon style="color: var(--mat-sys-primary);" aria-hidden="true">search</mat-icon>
-            <input
-              #search
-              type="search"
-              class="flex-1 bg-transparent outline-none text-base"
-              style="color: var(--mat-sys-on-surface);"
-              [placeholder]="'CMD.PLACEHOLDER' | translate"
-              [(ngModel)]="query"
-              (keydown)="onKey($event)"
-              autocomplete="off"
-            />
-            <kbd class="app-shell-kbd hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded font-mono">Esc</kbd>
-          </div>
-
-          <div class="max-h-[60vh] overflow-y-auto" #list>
-            @if (filtered().length === 0) {
-              <div class="px-4 py-6 text-center text-sm" style="color: var(--mat-sys-on-surface-variant);">
-                {{ 'CMD.EMPTY' | translate }}
-              </div>
-            } @else {
-              @for (group of grouped(); track group.key) {
-                <div class="px-3 pt-3 pb-1 text-[10px] uppercase tracking-wider font-semibold" style="color: var(--mat-sys-on-surface-variant);">
-                  {{ group.key | translate }}
-                </div>
-                @for (item of group.items; track item.id) {
-                  <button
-                    type="button"
-                    class="flex items-center gap-3 w-full px-3 py-2 text-left transition-colors rounded-lg mx-1"
-                    [class.is-active]="activeId() === item.id"
-                    [attr.aria-selected]="activeId() === item.id"
-                    [style.background]="activeId() === item.id ? 'color-mix(in srgb, var(--mat-sys-primary) 12%, transparent)' : 'transparent'"
-                    (mouseenter)="setActive(item.id)"
-                    (click)="select(item)"
-                  >
-                    <mat-icon class="!text-base" style="color: var(--mat-sys-primary);" aria-hidden="true">{{ item.icon }}</mat-icon>
-                    <span class="text-sm flex-1 truncate" style="color: var(--mat-sys-on-surface);">
-                      {{ item.labelKey ? (item.labelKey | translate) : item.label }}
-                    </span>
-                    @if (item.keys) {
-                      <kbd class="app-shell-kbd text-[10px] px-1.5 py-0.5 rounded border font-mono">{{ item.keys }}</kbd>
-                    }
-                  </button>
-                }
-              }
-            }
-          </div>
-
-          <div
-            class="px-4 py-2 text-[11px] border-t flex items-center justify-between"
-            style="border-color: var(--mat-sys-outline-variant); color: var(--mat-sys-on-surface-variant);"
-          >
-            <span>{{ 'CMD.HINT' | translate }}</span>
-          </div>
-        </div>
-      </div>
-    }
+    <ninja-keys #ninja class="ivap-m3-ninja dark" hideBreadcrumbs></ninja-keys>
   `,
+  styles: [`
+    .ivap-m3-ninja {
+      --ninja-width: 640px;
+      --ninja-modal-background: var(--mat-sys-surface-container-high);
+      --ninja-accent-color: var(--mat-sys-primary);
+      --ninja-text-color: var(--mat-sys-on-surface);
+      --ninja-secondary-text-color: var(--mat-sys-on-surface-variant);
+      --ninja-selected-background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+      --ninja-selected-text-color: var(--mat-sys-on-surface);
+      --ninja-icon-color: var(--mat-sys-on-surface-variant);
+      --ninja-placeholder-color: var(--mat-sys-on-surface-variant);
+      --ninja-actions-height: 300px;
+      --ninja-group-text-color: var(--mat-sys-on-surface-variant);
+      z-index: 9999;
+    }
+  `]
 })
-export class CommandPaletteComponent {
+export class CommandPaletteComponent implements AfterViewInit, OnChanges {
+  @Input() open = false;
+  @Output() close = new EventEmitter<void>();
+
+  @ViewChild('ninja') ninja!: ElementRef;
+
   private router = inject(Router);
-  private cameraService = inject(CameraService);
-  private pipelineService = inject(PipelineService);
-  private locationService = inject(LocationService);
-  private tokenService = inject(TokenService);
+  private translate = inject(TranslateService);
 
-  readonly open = input(false);
-  readonly close = output<void>();
-  @ViewChild('search') searchInput?: ElementRef<HTMLInputElement>;
+  ngAfterViewInit() {
+    if (this.ninja?.nativeElement) {
+      this.ninja.nativeElement.data = this.getActions();
+      
+      // Listen to ninja-keys closed event to sync state
+      this.ninja.nativeElement.addEventListener('closed', () => {
+        this.close.emit();
+      });
+    }
+  }
 
-  query = '';
-  protected activeId = signal<string>('');
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['open'] && this.ninja?.nativeElement) {
+      if (this.open) {
+        this.ninja.nativeElement.open();
+      } else {
+        this.ninja.nativeElement.close();
+      }
+    }
+  }
 
-  private staticActions: CommandItem[] = [
-    { id: 'nav.dashboard', labelKey: 'NAV.DASHBOARD', groupKey: 'CMD.GROUP_NAV', icon: 'dashboard', link: '/app/dashboard', keys: 'g d' },
-    { id: 'nav.cameras', labelKey: 'NAV.CAMERAS', groupKey: 'CMD.GROUP_NAV', icon: 'videocam', link: '/app/cameras', keys: 'g c' },
-    { id: 'nav.pipelines', labelKey: 'NAV.PIPELINES', groupKey: 'CMD.GROUP_NAV', icon: 'account_tree', link: '/app/pipelines' },
-    { id: 'nav.live', labelKey: 'NAV.LIVE_MONITOR', groupKey: 'CMD.GROUP_NAV', icon: 'live_tv', link: '/app/live' },
-    { id: 'nav.events', labelKey: 'NAV.EVENTS', groupKey: 'CMD.GROUP_NAV', icon: 'notifications', link: '/app/events', keys: 'g e' },
-    { id: 'nav.video-wall', labelKey: 'NAV.VIDEO_WALL', groupKey: 'CMD.GROUP_NAV', icon: 'grid_view', link: '/app/live/wall' },
-    { id: 'nav.playback', labelKey: 'NAV.PLAYBACK', groupKey: 'CMD.GROUP_NAV', icon: 'history', link: '/app/live/playback' },
-    { id: 'nav.analytics', labelKey: 'NAV.ANALYTICS', groupKey: 'CMD.GROUP_NAV', icon: 'insights', link: '/app/analytics' },
-    { id: 'nav.locations', labelKey: 'NAV.LOCATIONS', groupKey: 'CMD.GROUP_NAV', icon: 'location_on', link: '/app/locations' },
-    { id: 'nav.algorithms', labelKey: 'NAV.ALGORITHMS', groupKey: 'CMD.GROUP_NAV', icon: 'psychology', link: '/app/algorithms' },
-    { id: 'nav.users', labelKey: 'NAV.USERS', groupKey: 'CMD.GROUP_NAV', icon: 'people', link: '/app/users' },
-    { id: 'nav.settings', labelKey: 'NAV.SETTINGS', groupKey: 'CMD.GROUP_NAV', icon: 'settings', link: '/app/settings' },
-  ];
-
-  private entitiesLoaded = false;
-  private cameraItems = signal<CommandItem[]>([]);
-  private pipelineItems = signal<CommandItem[]>([]);
-  private locationItems = signal<CommandItem[]>([]);
-
-  protected filtered = computed<CommandItem[]>(() => {
-    const q = (this.query || '').trim().toLowerCase();
-    const all = [
-      ...this.staticActions,
-      ...this.cameraItems(),
-      ...this.pipelineItems(),
-      ...this.locationItems(),
+  private getActions() {
+    return [
+      {
+        id: 'Dashboard',
+        title: 'Dashboard',
+        hotkey: 'ctrl+d',
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
+        section: 'Navigation',
+        handler: () => {
+          this.router.navigate(['/app/dashboard']);
+        }
+      },
+      {
+        id: 'LiveHub',
+        title: 'Live Stream Hub',
+        hotkey: 'ctrl+l',
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-video"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>',
+        section: 'Navigation',
+        handler: () => {
+          this.router.navigate(['/app/live/overview']);
+        }
+      },
+      {
+        id: 'Cameras',
+        title: 'Manage Cameras',
+        hotkey: 'ctrl+c',
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-camera"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+        section: 'Navigation',
+        handler: () => {
+          this.router.navigate(['/app/cameras']);
+        }
+      },
+      {
+        id: 'Settings',
+        title: 'Platform Settings',
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+        section: 'System',
+        handler: () => {
+          this.router.navigate(['/app/settings']);
+        }
+      }
     ];
-    if (!q) return all.slice(0, 60);
-    return all
-      .filter((i) => {
-        const text = ((i.label || i.labelKey || '') + ' ' + i.groupKey).toLowerCase();
-        return text.includes(q);
-      })
-      .slice(0, 60);
-  });
-
-  protected grouped = computed(() => {
-    const map = new Map<string, CommandItem[]>();
-    for (const item of this.filtered()) {
-      const list = map.get(item.groupKey) ?? [];
-      list.push(item);
-      map.set(item.groupKey, list);
-    }
-    return Array.from(map.entries()).map(([key, items]) => ({ key, items }));
-  });
-
-  /** React to open() changes — focus search and lazy-load entities. */
-  private readonly openEffect = effect(() => {
-    if (this.open()) {
-      queueMicrotask(() => this.searchInput?.nativeElement?.focus());
-      this.activeId.set(this.staticActions[0]?.id ?? '');
-      if (!this.entitiesLoaded) this.loadEntities();
-    }
-  });
-
-  setActive(id: string): void {
-    this.activeId.set(id);
-  }
-
-  select(item: CommandItem): void {
-    this.close.emit();
-    if (item.run) {
-      item.run();
-    } else if (item.link) {
-      void this.router.navigate(Array.isArray(item.link) ? item.link : [item.link]);
-    }
-  }
-
-  onKey(ev: KeyboardEvent): void {
-    const items = this.filtered();
-    if (!items.length) return;
-    const currentIdx = items.findIndex((i) => i.id === this.activeId());
-    if (ev.key === 'ArrowDown') {
-      ev.preventDefault();
-      const next = items[(currentIdx + 1 + items.length) % items.length]!;
-      this.activeId.set(next.id);
-    } else if (ev.key === 'ArrowUp') {
-      ev.preventDefault();
-      const prev = items[(currentIdx - 1 + items.length) % items.length]!;
-      this.activeId.set(prev.id);
-    } else if (ev.key === 'Enter') {
-      ev.preventDefault();
-      const target = items.find((i) => i.id === this.activeId()) ?? items[0];
-      if (target) this.select(target);
-    } else if (ev.key === 'Escape') {
-      ev.preventDefault();
-      this.close.emit();
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.open()) this.close.emit();
-  }
-
-  private loadEntities(): void {
-    const companyId = this.tokenService.getCompanyId() ?? undefined;
-    this.entitiesLoaded = true;
-
-    this.cameraService.list(companyId).subscribe({
-      next: (rows) => {
-        this.cameraItems.set(
-          rows.slice(0, 30).map((r) => ({
-            id: `cam.${r.id}`,
-            label: r.name,
-            groupKey: 'CMD.GROUP_CAMERAS',
-            icon: 'videocam',
-            link: ['/app/cameras'],
-          })),
-        );
-      },
-      error: () => { /* ignore — palette stays usable */ },
-    });
-    this.pipelineService.list().subscribe({
-      next: (rows) => {
-        this.pipelineItems.set(
-          rows.slice(0, 30).map((p) => ({
-            id: `pipe.${p.id}`,
-            label: `${p.camera_name ?? 'Camera'} → ${p.model_name ?? p.model_type ?? 'Model'}`,
-            groupKey: 'CMD.GROUP_PIPELINES',
-            icon: 'account_tree',
-            link: p.status === 'running' ? ['/app/live', p.id] : ['/app/pipelines'],
-          })),
-        );
-      },
-      error: () => { /* ignore */ },
-    });
-    this.locationService.list(companyId).subscribe({
-      next: (rows) => {
-        this.locationItems.set(
-          rows.slice(0, 30).map((l) => ({
-            id: `loc.${l.id}`,
-            label: l.name,
-            groupKey: 'CMD.GROUP_LOCATIONS',
-            icon: 'location_on',
-            link: ['/app/locations'],
-          })),
-        );
-      },
-      error: () => { /* ignore */ },
-    });
   }
 }

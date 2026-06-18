@@ -255,20 +255,23 @@
     </div>
     <div
       #logContainer
-      class="font-mono text-xs whitespace-pre-wrap rounded-md p-3 h-64 overflow-y-auto bg-surface-inset"
-      style="color: var(--text-secondary);"
+      class="font-mono text-[11px] leading-relaxed whitespace-pre-wrap rounded-xl p-4 h-80 overflow-y-auto"
+      style="background: #0f111a; color: #a6accd; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); border: 1px solid #1f2335;"
     >
       @for (l of logs(); track $index) {
-        <div class="flex gap-3">
-          <span style="color: var(--text-muted);">{{ l.ts | date: 'HH:mm:ss' }}</span>
+        <div class="flex gap-3 hover:bg-[#1f2335] px-1 -mx-1 rounded transition-colors">
+          <span style="color: #4c566a; min-width: 60px;">{{ l.ts | date: 'HH:mm:ss' }}</span>
           <span
-            [style.color]="l.kind === 'failed' ? 'var(--accent-red)' : (l.kind === 'completed' ? 'var(--accent-green)' : 'var(--accent-cyan)')"
-            class="font-semibold uppercase"
+            [style.color]="l.kind === 'failed' ? '#f07178' : (l.kind === 'completed' ? '#c3e88d' : '#82aaff')"
+            class="font-semibold uppercase w-20 shrink-0"
           >{{ l.kind }}</span>
           <span class="flex-1 break-words">{{ l.message }}</span>
         </div>
       } @empty {
-        <div style="color: var(--text-muted);">{{ 'AI_STUDIO.WAITING_FOR_LOGS' | translate }}</div>
+        <div style="color: #4c566a;" class="flex items-center gap-2">
+           <mat-spinner diameter="14"></mat-spinner>
+           {{ 'AI_STUDIO.WAITING_FOR_LOGS' | translate }}
+        </div>
       }
     </div>
   </div>

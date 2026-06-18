@@ -63,12 +63,15 @@
       />
 
       <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
-        <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+        <mat-form-field
+          ivapField="form"
+          subscriptSizing="dynamic"
+          [ivapFieldWidth]="fieldWidthFull"
+          appearance="outline"
+          hideRequiredMarker
+        >
           <mat-label>{{ 'SETTINGS.COMPANY_NAME' | translate }}</mat-label>
-          <input matInput formControlName="name" autocomplete="organization" />
-          @if (form.controls['name'].hasError('required') && form.controls['name'].touched) {
-            <mat-error>{{ 'COMPANY.NAME_REQUIRED' | translate }}</mat-error>
-          }
+          <input matInput formControlName="name" />
         </mat-form-field>
 
         <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
@@ -86,9 +89,6 @@
             <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_EMAIL' | translate }}</mat-label>
             <mat-icon matPrefix style="color: var(--text-muted);" aria-hidden="true">mail</mat-icon>
             <input matInput type="email" formControlName="contact_email" autocomplete="email" />
-            @if (form.controls['contact_email'].hasError('email') && form.controls['contact_email'].touched) {
-              <mat-error>{{ 'COMPANY.EMAIL_INVALID' | translate }}</mat-error>
-            }
           </mat-form-field>
           <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
             <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_PHONE' | translate }}</mat-label>

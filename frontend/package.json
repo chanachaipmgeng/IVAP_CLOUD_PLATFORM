@@ -42,6 +42,7 @@
     "@ngx-translate/core": "^17.0.0",
     "@ngx-translate/http-loader": "^17.0.0",
     "@nx/devkit": "22.7.5",
+    "aos": "^2.3.4",
     "echarts": "^6.0.0",
     "hls.js": "^1.6.15",
     "jspdf": "^4.2.1",
@@ -52,6 +53,7 @@
     "ngx-markdown": "^22.0.0",
     "ngx-toastr": "^20.0.5",
     "ngx-webcam": "^0.4.1",
+    "ninja-keys": "^1.2.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "xlsx": "^0.18.5"
@@ -80,6 +82,7 @@
     "@swc/core": "~1.15.5",
     "@swc/helpers": "~0.5.18",
     "@tailwindcss/postcss": "^4.2.2",
+    "@types/aos": "^3.0.8",
     "@types/jest": "~30.0.0",
     "@types/luxon": "^3.7.1",
     "@types/marked": "^5.0.2",
