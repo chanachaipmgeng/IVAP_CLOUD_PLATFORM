@@ -22,6 +22,13 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 - ทุก key ต้องมีใน **ทั้ง** `src/assets/i18n/en.json` และ `th.json` (key set เท่ากัน, ห้าม dup top-level key)
 - gate: `npm run i18n:check` (`scripts/i18n-check.mjs`, auto-detect Nx layout) — รันก่อน commit
 
+## Page header (มาตรฐาน)
+หัวหน้าจอ list/hub ใช้ `app-page-header` ([[angular-frontend-core]] อยู่ใน `shared/components/page-header`) — **อย่าเขียน `<header class="page-header">` เอง**
+- inputs: `titleKey`/`title`, `subtitleKey`/`subtitle` (binding ค่า dynamic ได้), `icon`
+- slots: `[actions]` (ปุ่มขวา), `[live]` (badge ข้าง title), `[meta]` (แถวใต้ subtitle)
+- import ผ่าน `@app/shared/components/page-header/page-header.component`
+- **ข้อยกเว้น**: detail page ที่มีปุ่ม back ติดซ้าย title + `page-title--compact` แบบ dynamic (เช่น `dataset-detail`, `training-detail`, `annotation-editor`, `live-stream`) ยังคง bespoke — เป็น "detail-header pattern" (อนาคตอาจทำ `app-detail-header` แยก)
+
 ## Settings pattern
 หน้า `/app/settings/*`: ฟอร์ม + load/save รวมที่ `features/settings/settings-page.service.ts` (signal `settings`, `xxxForm`, `saveXxx()`, `canDeactivate()`); แต่ละแท็บเป็น component บางที่ `readonly page = inject(SettingsPageService)` + lazy child route + รายการใน `settings-nav.component.ts` (gate ด้วย permission)
 
