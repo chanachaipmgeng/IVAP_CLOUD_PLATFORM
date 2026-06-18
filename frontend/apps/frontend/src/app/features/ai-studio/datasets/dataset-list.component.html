@@ -6,8 +6,7 @@
     @if (hasActiveTraining()) {
       <span
         titleExtra=""
-        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
-        style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.3);"
+        class="ivap-stat-chip ivap-stat-chip--info !text-[11px] !px-2.5 !py-0.5"
       >
         <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-cyan);"></span>
         {{ 'AI_STUDIO.DATASET_TRAINING_NOW' | translate: { count: stats().trainingActive } }}
@@ -54,7 +53,7 @@
   <!-- Hint -->
   <div
     class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed flex gap-2"
-    style="border-color: var(--border-color); background: rgba(139, 92, 246, 0.06); color: var(--text-secondary);"
+    style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-purple) 6%, transparent); color: var(--text-secondary);"
   >
     <mat-icon class="shrink-0 !text-lg" style="color: var(--accent-purple);">info</mat-icon>
     <span>{{ 'AI_STUDIO.DATASETS_HINT' | translate }}</span>
@@ -63,7 +62,7 @@
   @if (!loading() && datasets().length > 0) {
     <div
       class="rounded-xl border border-dashed p-3 sm:p-4 flex items-center gap-3 text-xs sm:text-sm"
-      style="border-color: rgba(6, 182, 212, 0.35); background: rgba(6, 182, 212, 0.05); color: var(--text-secondary);"
+      style="border-color: color-mix(in srgb, var(--accent-cyan) 35%, transparent); background: color-mix(in srgb, var(--accent-cyan) 5%, transparent); color: var(--text-secondary);"
     >
       <span class="icon-tile icon-tile--lg shrink-0" style="color: var(--accent-cyan);">
         <mat-icon>cloud_upload</mat-icon>
@@ -192,21 +191,18 @@
             <div class="flex flex-wrap gap-2 text-xs">
               @if (row.category) {
                 <span
-                  class="px-2 py-0.5 rounded-full"
-                  style="background: rgba(139, 92, 246, 0.12); color: var(--accent-purple);"
+                  class="ivap-stat-chip ivap-stat-chip--purple !px-2 !py-0.5"
                 >{{ row.category }}</span>
               }
               <span
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium"
-                style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);"
+                class="ivap-stat-chip ivap-stat-chip--info !px-2 !py-0.5"
               >
                 <mat-icon class="!text-sm !w-4 !h-4">photo_library</mat-icon>
                 {{ row.image_count }}
               </span>
               @if ((row.versions_count ?? 0) > 0) {
                 <span
-                  class="px-2 py-0.5 rounded-full"
-                  style="background: rgba(148, 163, 184, 0.1); color: var(--text-secondary);"
+                  class="ivap-stat-chip ivap-stat-chip--muted !px-2 !py-0.5"
                   [matTooltip]="row.latest_version_label ?? ''"
                 >
                   {{ 'AI_STUDIO.DATASET_VERSIONS' | translate: { count: row.versions_count } }}

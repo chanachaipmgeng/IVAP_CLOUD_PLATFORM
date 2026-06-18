@@ -151,7 +151,7 @@
         @if (j.error_message) {
           <pre
             class="text-xs whitespace-pre-wrap rounded-md p-2 max-h-40 overflow-auto"
-            style="background: rgba(239, 68, 68, 0.1); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.3);"
+            style="background: color-mix(in srgb, var(--accent-red) 10%, transparent); color: var(--accent-red); border: 1px solid color-mix(in srgb, var(--accent-red) 30%, transparent);"
           >{{ j.error_message }}</pre>
         }
       } @else {

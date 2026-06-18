@@ -8,13 +8,14 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fastapi import HTTPException
+
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.models.tenant import Company
 from app.schemas.vision_schema import CompanyProfileResponse, CompanyProfileUpdate
 from app.services.superadmin_service import get_company
 from app.utils.runtime_paths import resolve_writable_dir
 
-COMPANY_LOGO_DIR = os.environ.get("COMPANY_LOGO_DIR", "/app/company_logos")
 _LOGO_MAX_BYTES = 2 * 1024 * 1024
 _ALLOWED_LOGO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg")
 
@@ -84,11 +85,22 @@ async def upload_company_logo(
 
     _unlink_logo_file(company.logo_url)
 
-    os.makedirs(_logo_dir(), exist_ok=True)
+    logo_dir = _logo_dir()
+    os.makedirs(logo_dir, exist_ok=True)
     fname = f"{company_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.png'}"
-    fpath = os.path.join(_logo_dir(), fname)
-    with open(fpath, "wb") as f:
-        f.write(file_content)
+    fpath = os.path.join(logo_dir, fname)
+    try:
+        with open(fpath, "wb") as f:
+            f.write(file_content)
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Cannot write company logo files under company_logos. "
+                "Rebuild the API image (entrypoint fixes volume permissions) or fix ownership of "
+                "/app/company_logos for the API process."
+            ),
+        ) from e
 
     company.logo_url = f"/company-logos/{fname}"
     await db.flush()

@@ -1,5 +1,6 @@
 """Company profile + logo upload (tenant Settings)."""
 
+import builtins
 import io
 
 import pytest
@@ -69,6 +70,38 @@ async def test_upload_and_delete_company_logo(
     rm = await client.delete("/api/v1/settings/company/logo", headers=headers)
     assert rm.status_code == 200
     assert rm.json().get("logo_url") is None
+
+
+@pytest.mark.asyncio
+async def test_upload_company_logo_write_permission_denied(
+    client: AsyncClient,
+    company_admin_user: User,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Unwritable logo dir returns 503 with actionable detail (not opaque 500)."""
+    real_open = builtins.open
+
+    def guarded_open(path, mode="r", *args, **kwargs):
+        if "w" in mode:
+            raise PermissionError("EACCES")
+        return real_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", guarded_open)
+
+    headers = get_auth_headers(company_admin_user)
+    png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01"
+        b"\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    files = {"file": ("logo.png", io.BytesIO(png), "image/png")}
+    response = await client.post(
+        "/api/v1/settings/company/logo",
+        headers=headers,
+        files=files,
+    )
+    assert response.status_code == 503
+    detail = response.json().get("detail", "")
+    assert "company_logos" in detail
 
 
 @pytest.mark.asyncio

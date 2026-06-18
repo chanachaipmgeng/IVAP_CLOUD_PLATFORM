@@ -6,7 +6,7 @@
 
   <div
     class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed flex gap-2"
-    style="border-color: var(--border-color); background: rgba(6, 182, 212, 0.06); color: var(--text-secondary);"
+    style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-cyan) 6%, transparent); color: var(--text-secondary);"
   >
     <mat-icon class="shrink-0 !text-lg" style="color: var(--accent-cyan);">info</mat-icon>
     <span>{{ 'PLAYGROUND.HINT' | translate }}</span>
@@ -15,7 +15,7 @@
   @if (modelPath()) {
     <div
       class="rounded-lg border px-3 py-2 text-xs flex items-center gap-2"
-      style="border-color: rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.08); color: var(--text-secondary);"
+      style="border-color: color-mix(in srgb, var(--accent-purple) 35%, transparent); background: color-mix(in srgb, var(--accent-purple) 8%, transparent); color: var(--text-secondary);"
     >
       <mat-icon class="!text-base shrink-0" style="color: var(--accent-purple);">model_training</mat-icon>
       <span>{{ 'PLAYGROUND.PRESET_MODEL' | translate: { name: displayModelName() } }}</span>
@@ -274,7 +274,7 @@
         @if (r.demo_mode) {
           <div
             class="rounded-lg px-3 py-2.5 text-sm flex items-start gap-2"
-            style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);"
+            style="background: color-mix(in srgb, var(--accent-orange) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent-orange) 35%, transparent);"
           >
             <mat-icon class="shrink-0 !text-lg" style="color: var(--accent-orange);">science</mat-icon>
             <div class="min-w-0">
@@ -391,8 +391,7 @@
                   </div>
                 </div>
                 <span
-                  class="text-xs font-mono tabular-nums px-2 py-0.5 rounded shrink-0"
-                  style="background: rgba(6,182,212,0.12); color: var(--accent-cyan);"
+                  class="ivap-stat-chip ivap-stat-chip--info !px-2 !py-0.5"
                 >
                   {{ ((det.confidence ?? 0) * 100) | number: '1.0-0' }}%
                 </span>
