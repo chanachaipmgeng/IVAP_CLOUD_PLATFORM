@@ -30,6 +30,10 @@ export class UserService {
     return this.http.put<UserResponse>(`${this.baseUrl}/${id}`, data);
   }
 
+  updateMe(data: { full_name: string }): Observable<UserResponse> {
+    return this.http.put<UserResponse>(`${this.baseUrl}/me`, data);
+  }
+
   deactivate(id: string): Observable<UserResponse> {
     return this.http.delete<UserResponse>(`${this.baseUrl}/${id}`);
   }

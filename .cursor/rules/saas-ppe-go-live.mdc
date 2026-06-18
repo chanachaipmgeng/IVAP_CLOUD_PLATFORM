@@ -79,6 +79,21 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 - ไม่เปิด `/app/live/:id` = log `No browser frames for 30s` — ไม่ใช่ bug worker
 - ทด site จริงแนะนำ RTSP จาก worker subnet
 
-## 8. Docs Hub iframe (Docker)
+## 8. Tenant UI form parity (PPE journey)
+
+หลัง audit ฟอร์ม tenant (มิ.ย. 2569) — ยืนยันกับโค้ดก่อนเชื่อ checklist:
+
+| Route | ตรวจ |
+|-------|------|
+| `/app/company` | P1 — โปรไฟล์ tenant + logo |
+| `/app/cameras/list` | create ส่ง `is_active` / `external_id` / `tags` |
+| `/app/settings/notifications` | เคลียร์ Telegram/Discord/email recipients แล้วไม่ส่งแจ้งเตือนช่องทางเก่า |
+| `/app/locations` | edit dialog มี `is_active` |
+| `/app/profile` | `PUT /users/me` แก้ชื่อ |
+| `/app/pipelines` | optional name + performance tuning panel |
+
+รายละเอียด: skill `ivap-full-stack` §8 · checklist § E.1 / D.5
+
+## 9. Docs Hub iframe (Docker)
 
 `frontend/nginx.conf` — `location ^~ /docs/` อนุญาต SAMEORIGIN สำหรับ iframe Plan/Product Hub ใน `/superadmin/docs/*`

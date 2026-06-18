@@ -273,31 +273,27 @@ export class SettingsPageService {
 
   saveNotifications(): void {
     const raw = this.notificationForm.getRawValue();
-    const cur = this.settings();
-    const prevCh = (cur?.notification_channels ?? {}) as Record<string, unknown>;
-    const prevEmail = (prevCh['email'] ?? {}) as Record<string, unknown>;
+    const telegramBotToken = raw.telegram_bot_token?.trim();
+    const telegramChatId = raw.telegram_chat_id?.trim();
+    const discordWebhookUrl = raw.discord_webhook_url?.trim();
     const recipients = String(raw.email_recipients ?? '')
       .split(/[,;\s]+/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const telegramBotToken = raw.telegram_bot_token?.trim();
-    const telegramChatId = raw.telegram_chat_id?.trim();
-    const discordWebhookUrl = raw.discord_webhook_url?.trim();
     const notification_channels: Record<string, unknown> = {
-      ...prevCh,
       email: {
-        ...prevEmail,
         enabled: !!raw.email_alerts_enabled,
-        recipients: recipients.length ? recipients : (prevEmail['recipients'] ?? []),
+        recipients,
       },
-      ...(telegramBotToken || telegramChatId
-        ? { telegram: { bot_token: telegramBotToken ?? '', chat_id: telegramChatId ?? '' } }
-        : {}),
-      ...(discordWebhookUrl ? { discord_webhook_url: discordWebhookUrl } : {}),
+      telegram:
+        telegramBotToken || telegramChatId
+          ? { bot_token: telegramBotToken ?? '', chat_id: telegramChatId ?? '' }
+          : null,
+      discord_webhook_url: discordWebhookUrl || null,
     };
     const data = {
-      line_notify_token: raw.line_notify_token || undefined,
-      webhook_url: raw.webhook_url || undefined,
+      line_notify_token: raw.line_notify_token?.trim() || null,
+      webhook_url: raw.webhook_url?.trim() || null,
       notification_enabled: raw.notification_enabled ?? undefined,
       notification_channels,
     };

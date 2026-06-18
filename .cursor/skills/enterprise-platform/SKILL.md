@@ -13,7 +13,7 @@ Checklist ปฏิบัติเมื่อทำงานหมวด enterp
 - [ ] scope ข้อมูลด้วย `resolve_tenant_company_id(user, company_id)` เสมอ
 
 ## 2. Audit (ตาราง append-only)
-- [ ] ทุก mutation ที่กระทบ tenant/security เรียก `audit_service.record(...)` (create/update/delete company, role, integration, api key, settings สำคัญ)
+- [ ] ทุก mutation ที่กระทบ tenant/security เรียก `audit_service.record(...)` (create/update/delete company, role, integration, api key, settings สำคัญ, **`user.update_self`** ที่ `PUT /users/me`)
 - [ ] **ห้าม** update/delete `audit_logs` (trigger ใน migration 038 บังคับ append-only) — ถ้าต้อง "ลบ" ให้ใช้ flag/export แทน
 
 ## 3. Quotas & retention

@@ -326,6 +326,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   /** Nested groups for linear ``mat-stepper`` (``[stepControl]`` per step). */
   form = this.fb.group({
     stream: this.fb.group({
+      name: [this.data?.name ?? ''],
       camera_id: [this.data?.camera_id ?? ''],
       model_id: [this.data?.model_id ?? ''],
       confidence_threshold: [Number(this.cfg()['confidence_threshold']) || 0.5],
@@ -372,6 +373,20 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         schedule_days: [this._cfgSchedule('days', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])],
         schedule_time_start: [this._cfgSchedule('time_start', '00:00')],
         schedule_time_end: [this._cfgSchedule('time_end', '23:59')],
+        motion_skip_inference: [!!this.cfg()['motion_skip_inference']],
+        motion_skip_threshold: [
+          this.cfg()['motion_skip_threshold'] != null
+            ? Number(this.cfg()['motion_skip_threshold'])
+            : 4,
+        ],
+        stream_jpeg_quality: [
+          this.cfg()['stream_jpeg_quality'] != null
+            ? Number(this.cfg()['stream_jpeg_quality'])
+            : 72,
+        ],
+        nms_threshold: [
+          this.cfg()['nms_threshold'] != null ? Number(this.cfg()['nms_threshold']) : 0.45,
+        ],
       },
       { validators: [advancedRoiRectCrossValidator] },
     ),
@@ -1711,14 +1726,22 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       clip_pre_seconds: clipPre,
       clip_post_seconds: clipPost,
       clip_fps: clipFps,
+      motion_skip_inference: !!raw['motion_skip_inference'],
+      motion_skip_threshold: Number(raw['motion_skip_threshold']),
+      stream_jpeg_quality: Math.round(Number(raw['stream_jpeg_quality'])),
+      nms_threshold: Number(raw['nms_threshold']),
     };
 
+    const pipelineName = String(raw['name'] ?? '').trim();
+    const namePayload = pipelineName ? { name: pipelineName } : {};
+
     const obs = this.data
-      ? this.pipelineService.update(this.data.id, { ai_config: aiConfig })
+      ? this.pipelineService.update(this.data.id, { ai_config: aiConfig, ...namePayload })
       : this.pipelineService.create({
           camera_id: String(raw['camera_id']),
           model_id: String(raw['model_id']),
           ai_config: aiConfig,
+          ...namePayload,
         });
 
     obs.subscribe({

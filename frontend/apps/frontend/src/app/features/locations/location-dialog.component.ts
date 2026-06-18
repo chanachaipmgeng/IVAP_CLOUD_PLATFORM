@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { switchMap, of } from 'rxjs';
@@ -17,7 +18,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
   selector: 'app-location-dialog',
   standalone: true,
   host: { class: 'ivap-m3-native block' },
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TranslateModule, IvapFormFieldDirective],
+  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatSlideToggleModule, TranslateModule, IvapFormFieldDirective],
   template: `
     <h2 mat-dialog-title class="text-primary">
       {{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'LOCATIONS.TITLE' | translate }}
@@ -32,6 +33,11 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
           <mat-label>{{ 'LOCATIONS.FIELD_ADDRESS' | translate }}</mat-label>
           <textarea matInput formControlName="address" rows="2"></textarea>
         </mat-form-field>
+        @if (data) {
+          <mat-slide-toggle formControlName="is_active" class="mt-1">
+            {{ 'LOCATIONS.FIELD_ACTIVE' | translate }}
+          </mat-slide-toggle>
+        }
         <!-- Floor plan upload -->
         <div class="mt-1">
           <p class="text-xs mb-2" style="color: var(--text-secondary);">{{ 'LOCATIONS.FLOOR_PLAN_LABEL' | translate }}</p>
@@ -81,6 +87,7 @@ export class LocationDialogComponent {
   form = this.fb.nonNullable.group({
     name: [this.data?.name ?? '', Validators.required],
     address: [this.data?.address ?? ''],
+    is_active: [this.data?.is_active ?? true],
   });
 
   onFileSelected(event: Event): void {
@@ -100,7 +107,11 @@ export class LocationDialogComponent {
     const file = this.floorPlanFile();
 
     const locationObs = this.data
-      ? this.locationService.update(this.data.id, { name: raw.name, address: raw.address })
+      ? this.locationService.update(this.data.id, {
+          name: raw.name,
+          address: raw.address,
+          is_active: raw.is_active,
+        })
       : this.locationService.create({ name: raw.name, address: raw.address, company_id: companyId });
 
     locationObs.pipe(

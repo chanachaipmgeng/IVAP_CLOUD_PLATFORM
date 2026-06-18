@@ -11,16 +11,17 @@
       <!-- Profile Info Card -->
       <div class="card p-6 rounded-xl ivap-panel">
         <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.USER_INFO' | translate }}</h2>
-        
+
         @if (currentUser()) {
-          <div class="space-y-4">
-            <div>
-              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.FULL_NAME' | translate }}</label>
-              <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
-                {{ currentUser()?.full_name }}
-              </div>
-            </div>
-            
+          <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="space-y-4">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+              <mat-label>{{ 'PROFILE.FULL_NAME' | translate }}</mat-label>
+              <input matInput formControlName="full_name" autocomplete="name" />
+              @if (profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched) {
+                <mat-error>{{ 'COMMON.ERROR' | translate }}</mat-error>
+              }
+            </mat-form-field>
+
             <div>
               <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</label>
               <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
@@ -36,7 +37,25 @@
                 </span>
               </div>
             </div>
-          </div>
+
+            <div class="flex justify-end pt-2">
+              <button
+                mat-flat-button
+                color="primary"
+                type="submit"
+                [disabled]="profileSaving() || profileForm.invalid || profileForm.pristine"
+              >
+                @if (profileSaving()) {
+                  <span class="inline-flex items-center gap-2">
+                    <span class="spinner" aria-hidden="true"></span>
+                    {{ 'PROFILE.SAVING' | translate }}
+                  </span>
+                } @else {
+                  {{ 'PROFILE.SAVE_PROFILE' | translate }}
+                }
+              </button>
+            </div>
+          </form>
         } @else {
           <div class="space-y-4">
             <div>
@@ -58,7 +77,7 @@
       <!-- Change Password Card -->
       <div class="card p-6 rounded-xl ivap-panel">
         <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.CHANGE_PASSWORD' | translate }}</h2>
-        
+
         <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" class="space-y-4">
           <app-auth-field
             name="oldPassword"
@@ -77,7 +96,7 @@
             prefixIcon="vpn_key"
             [errors]="{ required: 'COMMON.ERROR' | translate, minlength: 'AUTH.PASSWORD_MIN' | translate }"
           />
-          
+
           <app-password-strength-meter [password]="passwordForm.get('newPassword')?.value || ''" />
 
           <app-auth-field

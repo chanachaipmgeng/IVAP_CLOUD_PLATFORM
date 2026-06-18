@@ -7,7 +7,7 @@ from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_p
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
-from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserUpdate
+from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserSelfUpdate, UserUpdate
 from app.services import audit_service, user_service
 from app.services.user_service import FaceEnrollQueued
 
@@ -91,6 +91,34 @@ async def update_my_preferences(
     await db.flush()
     await db.refresh(current_user)
     return current_user.ui_preferences or {}
+
+
+@router.put("/me", response_model=UserResponse)
+async def update_my_profile(
+    request: Request,
+    data: UserSelfUpdate,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+) -> UserResponse:
+    user = await user_service.update_user(
+        db,
+        current_user.id,
+        UserUpdate(full_name=data.full_name),
+        current_user,
+        redis,
+    )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.update_self",
+        resource_type="user",
+        resource_id=str(current_user.id),
+        company_id=user.company_id,
+        detail={"full_name": data.full_name},
+    )
+    return await user_service.enrich_user_response(db, user)
 
 
 @router.get("/{user_id}", response_model=UserResponse)

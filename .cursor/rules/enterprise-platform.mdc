@@ -11,7 +11,7 @@ alwaysApply: false
 - เปิดด้วย `ENABLE_RBAC_AUTH` (strict, ไม่มี legacy fallback ใน prod)
 
 ## Audit (append-only)
-- ทุก mutation ที่กระทบ tenant/security เรียก `audit_service.record(...)` (เช่น create company, role change, integration, api key)
+- ทุก mutation ที่กระทบ tenant/security เรียก `audit_service.record(...)` (เช่น create company, role change, integration, api key, **`user.update_self`** ที่ `PUT /users/me`)
 - ตาราง `audit_logs` เป็น **append-only** (trigger ใน migration `038`) — ห้าม update/delete; มี export
 
 ## Quotas & retention

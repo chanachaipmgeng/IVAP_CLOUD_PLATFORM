@@ -692,6 +692,9 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
           ...(mapX !== undefined && !Number.isNaN(mapX) ? { map_pos_x: mapX } : {}),
           ...(mapY !== undefined && !Number.isNaN(mapY) ? { map_pos_y: mapY } : {}),
           force_hls: raw.force_hls,
+          is_active: raw.is_active,
+          external_id: raw.external_id?.trim() || null,
+          tags: this.parseTagsInput(raw.tags_text ?? ''),
         });
 
     obs.pipe(

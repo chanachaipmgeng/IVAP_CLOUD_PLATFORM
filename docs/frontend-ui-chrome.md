@@ -423,6 +423,19 @@ Material already signals focus via **`--mat-form-field-outlined-focus-outline-co
 
 **Opt-out elsewhere:** `data-no-ring` or class **`.no-focus-ring`** on any non–form-field control that should skip `--ring-focus`.
 
+### Tenant form save (UI ↔ DB)
+
+เมื่อฟอร์ม tenant มีฟิลด์ที่ API รองรับ ต้องส่งครบทั้ง **create** และ **update** (อย่าให้ create path สั้นกว่า update):
+
+| Pattern | ตัวอย่าง |
+|---------|----------|
+| Dialog create = update fields | Camera: `is_active`, `external_id`, `tags` ใน `POST /cameras` |
+| Explicit null ลบ JSONB key | Settings notifications: `telegram: null`, `discord_webhook_url: null` — backend pop key |
+| Self-service ไม่ใช้ admin permission | Profile `full_name` → **`PUT /users/me`** ไม่ใช่ `PUT /users/{id}` |
+| Edit-only fields | Location `is_active` — toggle เฉพาะ edit dialog |
+
+Shared settings state: `SettingsPageService.saveNotifications()` — **ห้าม** `...prevCh` merge ที่ทำให้เคลียร์ channel ใน UI ไม่ลบใน DB. ดู skill `ivap-full-stack` §8.
+
 **Migrated list/toolbar pages (reference):** events, pipelines, cameras, users, analytics, playback, algorithms, AI Studio lists, company AI models, face-monitor, live-hub, video-wall, superadmin audit/platform users, `date-range-filter`, `saved-views-bar`.
 
 **Legacy alias:** `IvapFormFieldComponent` re-exports the directive only — no template tag; prefer `IvapFormFieldDirective` in imports.

@@ -43,6 +43,14 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 ## Settings pattern
 หน้า `/app/settings/*`: ฟอร์ม + load/save รวมที่ `features/settings/settings-page.service.ts` (signal `settings`, `xxxForm`, `saveXxx()`, `canDeactivate()`); แต่ละแท็บเป็น component บางที่ `readonly page = inject(SettingsPageService)` + lazy child route + รายการใน `settings-nav.component.ts` (gate ด้วย permission)
 
+**`saveNotifications()`:** สร้าง `notification_channels` จากฟอร์มเต็มชุด — ส่ง `null` เพื่อลบ `telegram` / `discord_webhook_url`; `email.recipients` เป็น `[]` เมื่อเคลียร์ (ห้าม merge `prevCh` แบบ partial). ดู skill `ivap-full-stack` §8
+
+## Tenant dialogs — create vs update payload
+- **Camera dialog:** create ต้องส่งฟิลด์เดียวกับ update ที่ form มี (`is_active`, `external_id`, `tags`, …)
+- **Location dialog:** `is_active` เฉพาะ edit mode
+- **Pipeline dialog:** optional `name` + advanced `ai_config` tuning ใน mat-expansion-panel
+- **Profile (`/app/profile`):** แก้ `full_name` ผ่าน **`PUT /users/me`** (`UserService.updateMe`) — ไม่ใช้ `PUT /users/{id}`
+
 ## Browser camera (getUserMedia) — ต้อง secure context
 - ที่ใช้กล้องเบราว์เซอร์: `core/services/browser-ingest-coordinator.service.ts` (Live browser-ingest → Redis `ai_vision:browser_ingest:{uuid}` ฝั่ง [[ai-worker]]), `features/pipelines/pipeline-dialog.component.ts`, `features/users/face-enroll-dialog.component.ts`
 - `navigator.mediaDevices` มีเฉพาะบน **secure context**: `https://` หรือ `http://localhost`/`127.0.0.1` เท่านั้น — `http://<LAN-IP>` ทำให้ `mediaDevices` เป็น `undefined` (มือถือดู Live ไม่ได้แม้โน้ตบุ๊ก localhost ใช้ได้)

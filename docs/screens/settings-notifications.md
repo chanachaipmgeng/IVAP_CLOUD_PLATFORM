@@ -1,6 +1,6 @@
 # Settings — แจ้งเตือน — `settings-notifications`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-06-19  
 **Product Hub:** [`settings-notifications`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/settings-notifications.png`  
 **Route:** `/app/settings/notifications` · **PPE P0:** ขั้นที่ 6
 
@@ -51,7 +51,7 @@ Settings nav rail (ซ้าย) — รายการอื่นตาม RBA
 | องค์ประกอบ | การกระทำ | ผลลัพธ์ |
 |------------|----------|---------|
 | Master toggle | เปิด/ปิด | `notification_enabled` |
-| Save | submit | PATCH company settings |
+| Save | submit | PUT `/settings/notifications` |
 | Test LINE | คลิก | `POST /settings/test-notification` channel=line |
 | Test Email | คลิก | ต้องเปิด email + recipients |
 | Email toggle | ปิด | recipients readonly + hint |
@@ -85,13 +85,15 @@ Settings nav rail (ซ้าย) — รายการอื่นตาม RBA
 
 | Field | หมายเหตุ |
 |-------|----------|
-| line_notify_token | optional แต่ควรมีอย่างน้อย 1 channel |
-| webhook_url | optional |
+| line_notify_token | optional แต่ควรมีอย่างน้อย 1 channel; ว่าง → ส่ง `null` |
+| webhook_url | optional; ว่าง → ส่ง `null` |
 | notification_enabled | master |
 | email_alerts_enabled | toggle |
-| email_recipients | comma-separated, readonly เมื่อ email off |
+| email_recipients | comma-separated; ว่าง = `[]` ใน DB |
+| telegram_bot_token / telegram_chat_id | ว่างทั้งคู่ → ส่ง `telegram: null` |
+| discord_webhook_url | ว่าง → `discord_webhook_url: null` |
 
-Save รวม `notification_channels` object merge
+Save สร้าง `notification_channels` จากฟอร์ม — **ไม่** merge `prevCh` แบบ partial; backend pop key เมื่อ value เป็น `null`
 
 ---
 
@@ -100,7 +102,7 @@ Save รวม `notification_channels` object merge
 | การกระทำ | Endpoint | Service |
 |----------|----------|---------|
 | Load settings | GET `/api/v1/settings` | `SettingsPageService.load` |
-| Save | PATCH settings | `SettingsPageService.saveNotifications` |
+| Save | PUT `/api/v1/settings/notifications` | `SettingsPageService.saveNotifications` |
 | Test send | POST `/api/v1/settings/test-notification` | `SettingService.testNotification` |
 
 Body test: `{ channel: 'line' | 'webhook' | 'email' | ... }`
@@ -153,5 +155,5 @@ Form full width; test buttons wrap; settings rail collapse บนมือถื
 
 ## 14. Known gaps / backlog
 
-- Telegram/Discord ต้องตั้งค่าเพิ่มใน backend/env
-- Production checklist: LINE token ลูกค้า — ดู [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md)
+- Telegram/Discord ตั้งใน UI แล้ว — ทดสอบ `POST /settings/test-notification` หลัง save/เคลียร์
+- Production checklist: LINE token ลูกค้า — ดู [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) § D.5

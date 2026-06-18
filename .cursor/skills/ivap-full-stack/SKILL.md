@@ -117,3 +117,24 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 Public/auth/error: แคป viewport หรือ full-page (`landing`) — ไม่ใช้ `#main-content`
 
 Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/README.md`
+
+## 8. Tenant form fields (UI ↔ DB)
+
+เมื่อเพิ่ม/แก้ฟอร์ม tenant ให้เทียบ **schema ฝั่ง API** (`backend/app/schemas/`) กับ payload จริงใน dialog/service — **create path ต้องส่งฟิลด์เดียวกับ update** ถ้า form มีให้กรอก
+
+| หน้าจอ | สถานะ (มิ.ย. 2569) | หมายเหตุ |
+|--------|-------------------|----------|
+| `/app/company` | ครบ tenant-editable | `TenantCompanyProfileService`; `slug`/quotas read-only |
+| `/app/cameras/list` dialog | create + update สอดคล้อง | `POST /cameras` ส่ง `is_active`, `external_id`, `tags`, `force_hls` |
+| `/app/settings/notifications` | save ลบ channel ได้ | `saveNotifications()` ส่ง `telegram: null` / `discord_webhook_url: null` / `email.recipients: []` — backend `setting_service` **pop** key เมื่อ value เป็น `null` |
+| `/app/locations` dialog | edit: `is_active` toggle | create ใช้ default DB `true` |
+| `/app/profile` | แก้ `full_name` | **`PUT /users/me`** (ทุก role ที่ login) — ไม่ใช้ `PUT /users/{id}` (ต้อง `users:write`) |
+| `/app/pipelines` dialog | ชื่อ + performance tuning | optional `name`; collapsible `motion_skip_*`, `stream_jpeg_quality`, `nms_threshold` ใน advanced step |
+
+**Notifications save — อย่า:**
+- spread `...prevCh` แล้ว omit key เมื่อ user เคลียร์ฟิลด์ (channel เก่าค้างใน DB)
+- ใช้ `recipients.length ? recipients : prevEmail['recipients']` (เคลียร์อีเมลใน UI ไม่ลบใน DB)
+
+**Profile — อย่า:** เรียก `UserService.update(id, …)` จาก `/app/profile` สำหรับ role `user` (403) — ใช้ `UserService.updateMe()`.
+
+**Verify:** `npm run i18n:check` · smoke ตาม checklist D.5 (test send + เคลียร์ channel) · `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` § E.1
