@@ -49,6 +49,8 @@ For **tenant UI chrome** (M3 **`.ivap-app-shell`**, `.ivap-panel`, **`APP_M3_DIA
 
 For **Settings** (child routes `/app/settings/*`, left section rail, `SettingsPageService`), see **`docs/frontend-ui-chrome.md`** § Settings navigation and **Settings shell checklist** in **`ivap-full-stack/SKILL.md`**.
 
+For **tenant form field parity** (camera create = update fields, notifications channel clear, profile **`PUT /users/me`**, location `is_active`, pipeline optional name/tuning), see **`ivap-full-stack/SKILL.md`** §8 and **`docs/frontend-ui-chrome.md`** § Tenant form save.
+
 For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops, shared `ivap-section-rail`, pipeline stream sidebar → Pipelines), see **`docs/frontend-ui-chrome.md`** and **Navigation hubs checklist** in **`ivap-full-stack/SKILL.md`**.
 
 ## Cursor Cloud specific instructions

@@ -142,6 +142,9 @@ class CameraCreate(BaseModel):
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
     force_hls: bool = Field(default=False)
+    is_active: bool = Field(default=True)
+    external_id: str | None = Field(default=None, max_length=128)
+    tags: list[Any] | dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _validate_stream_url_for_protocol(self) -> Self:

@@ -50,6 +50,10 @@ class UserUpdate(BaseModel):
     is_active: bool | None = None
 
 
+class UserSelfUpdate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=255)
+
+
 class UserResponse(BaseModel):
     id: UUID
     email: str

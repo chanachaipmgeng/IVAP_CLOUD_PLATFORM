@@ -37,7 +37,11 @@ async def update_notification_settings(
     if "notification_channels" in update_data and update_data["notification_channels"] is not None:
         incoming = update_data.pop("notification_channels") or {}
         base = dict(settings.notification_channels or {})
-        base.update(incoming)
+        for key, value in incoming.items():
+            if value is None:
+                base.pop(key, None)
+            else:
+                base[key] = value
         settings.notification_channels = base
     for field, value in update_data.items():
         setattr(settings, field, value)

@@ -59,7 +59,36 @@ async def test_update_notifications_merges_notification_channels(
 
 
 @pytest.mark.asyncio
-async def test_update_ai_config(client: AsyncClient, company_admin_user: User):
+async def test_update_notifications_clears_telegram_channel(
+    client: AsyncClient, company_admin_user: User,
+):
+    headers = get_auth_headers(company_admin_user)
+    r1 = await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={
+            "notification_channels": {
+                "telegram": {"bot_token": "t", "chat_id": "c"},
+            },
+        },
+    )
+    assert r1.status_code == 200
+    r2 = await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={
+            "notification_channels": {
+                "telegram": None,
+                "discord_webhook_url": None,
+                "email": {"enabled": False, "recipients": []},
+            },
+        },
+    )
+    assert r2.status_code == 200
+    ch = r2.json().get("notification_channels") or {}
+    assert "telegram" not in ch
+    assert "discord_webhook_url" not in ch
+    assert ch.get("email", {}).get("recipients") == []
     headers = get_auth_headers(company_admin_user)
     response = await client.put("/api/v1/settings/ai-config", headers=headers, json={
         "ai_default_config": {"confidence_threshold": 0.7},

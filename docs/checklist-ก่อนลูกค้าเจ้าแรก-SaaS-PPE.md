@@ -182,6 +182,7 @@ Frontend อ่านผ่าน **`SystemFeaturesService`** — ตรวจ `
 | Handle / dismiss | อัปเดตสถานะทันที | Event detail |
 | Toastr + เสียง (tenant) | ไม่ซ้ำถล้ำ | Layout (ยกเว้น wall/dashboard) |
 | LINE / Webhook / Email | ทดสอบส่งจริง | `/app/settings/notifications` |
+| เคลียร์ Telegram / Discord / Email recipients | บันทึกแล้ว channel เก่าถูกลบใน DB | `/app/settings/notifications` |
 | `POST /settings/test-notification` | ส่งทดสอบสำเร็จ | Settings |
 
 ### D.6 Dashboard — P1 (แนะนำมี)
@@ -225,12 +226,14 @@ Frontend อ่านผ่าน **`SystemFeaturesService`** — ตรวจ `
 |---|-------|-----------|
 | P0 | `/login` | TH/EN, ผิดรหัสแสดงข้อความชัด |
 | P0 | `/app/dashboard` | โหลดได้; กราฟไม่ error เปล่า |
-| P0 | `/app/locations` | สร้างสถานที่ |
-| P0 | `/app/cameras/list` | เพิ่มกล้อง RTSP, ping, snapshot |
+| P0 | `/app/locations` | สร้างสถานที่; แก้ `is_active` ใน dialog (edit) |
+| P0 | `/app/cameras/list` | เพิ่มกล้อง RTSP, ping, snapshot; สร้างใหม่ส่ง `is_active`, `external_id`, `tags` ครบ |
 | P0 | `/app/pipelines` | สร้างจาก template, ROI, start |
 | P0 | `/app/live/:id` | มีภาพ + กรอบ |
 | P0 | `/app/events` | เห็น event PPE, รูป, เปลี่ยนสถานะ |
-| P0 | `/app/settings/notifications` | ตั้ง LINE/token หรือ webhook |
+| P0 | `/app/settings/notifications` | ตั้ง LINE/token หรือ webhook; ทดสอบเคลียร์ channel |
+| P1 | `/app/company` | โปรไฟล์ tenant — ชื่อ, ติดต่อ, โลโก้, locale/timezone |
+| P1 | `/app/profile` | แก้ชื่อ-นามสกุล (`full_name`) + เปลี่ยนรหัสผ่าน |
 | P1 | `/app/settings/ai` | default confidence บริษัท (ถ้าใช้) |
 | P1 | `/app/algorithms` | อ่านอย่างเดียว — อธิบาย PPE ได้ |
 | P1 | `/app/ai-models` | เห็นโมเดลพร้อมใช้ (ไม่ต้องอัปโหลด) |

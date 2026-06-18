@@ -31,5 +31,12 @@ alwaysApply: false
 - ใช้ `resolve_tenant_company_id(current_user, company_id)` / `..._strict(...)` — superadmin ระบุ `company_id` ได้, role อื่นบังคับ `user.company_id`
 - อย่า trust `company_id` จาก query โดยไม่ผ่าน resolver
 
+## Self-service profile
+- **`PUT /users/me`** — ผู้ใช้ที่ login แก้ `full_name` ของตัวเองได้ (ไม่ต้อง `users:write`); audit `user.update_self`
+- **`PUT /users/{user_id}`** — admin (`users:write`); ห้ามใช้จาก `/app/profile` สำหรับ role `user`
+
+## Settings notifications merge
+- `PUT /settings/notifications` + `notification_channels`: service **merge** key ที่ส่งมา; ค่า **`null` ลบ key** ออกจาก JSONB (เคลียร์ telegram/discord ได้) — ดู `setting_service.update_notification_settings`
+
 ## ตัวอย่างจริง
 `endpoints/settings.py` (deps + require_permission + service), `endpoints/superadmin.py` (require_role), `endpoints/system_features.py` (optional-auth)

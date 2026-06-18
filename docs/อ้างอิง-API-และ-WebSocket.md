@@ -44,8 +44,9 @@
 |--------|------|----------------|-----------|
 | GET | `/users` | `users:read` | รายการผู้ใช้ — **superadmin ต้องส่ง query `company_id`**; คืน **`assigned_role_code`** / **`assigned_role_name`** (RBAC assignment) นอกจาก legacy `role` |
 | GET | `/users/{user_id}` | ล็อกอินแล้ว | รายละเอียด — enrich role เหมือน list |
+| PUT | `/users/me` | ล็อกอินแล้ว | แก้ **`full_name`** ของตัวเอง — audit `user.update_self` (ไม่ต้อง `users:write`) |
 | POST | `/users` | `users:write` | สร้างผู้ใช้ (legacy `role` ใน body ยังใช้ได้) |
-| PUT | `/users/{user_id}` | `users:write` | แก้ไข profile — **role จริง** กำหนดผ่าน **`PUT /enterprise/rbac/users/{id}/assignment`** |
+| PUT | `/users/{user_id}` | `users:write` | แก้ผู้ใช้ (admin) — **role จริง** กำหนดผ่าน **`PUT /enterprise/rbac/users/{id}/assignment`** |
 | DELETE | `/users/{user_id}` | `users:write` | ลบแบบ soft — ตั้ง `is_active = false` |
 | POST | `/users/{user_id}/face` | `users:write` | อัปโหลดรูปลงทะเบียนใบหน้า (embedding) |
 | POST | `/users/{user_id}/face/enroll` | `users:write` | **alias** เดียวกับ `/face` |
@@ -166,7 +167,7 @@
 | Method | Path | คำอธิบาย |
 |--------|------|-----------|
 | GET | `/settings` | ตั้งค่าบริษัทรวม (รวม `notification_channels` JSONB — เช่น `telegram`, `email`, `discord_webhook_url`) |
-| PUT | `/settings/notifications` | เปิด/ปิดการแจ้งเตือน, LINE token, Webhook URL, และ **`notification_channels`** — ฟิลด์ **`notification_channels` merge กับของเดิมใน DB** — อีเมลอีเวนต์: `email: { "enabled": true, "recipients": ["a@x.com"] }` + SMTP ระดับแพลตฟอร์ม (`SMTP_*` ใน env ของ API — ดู `backend/.env.example`) |
+| PUT | `/settings/notifications` | เปิด/ปิดการแจ้งเตือน, LINE token, Webhook URL, และ **`notification_channels`** — merge key ที่ส่งมา; ค่า **`null` ลบ key** ใน JSONB (เคลียร์ telegram/discord ได้) — อีเมล: `email: { "enabled": true, "recipients": ["a@x.com"] }` + SMTP ระดับแพลตฟอร์ม (`SMTP_*` ใน env ของ API — ดู `backend/.env.example`) |
 | PUT | `/settings/ai-config` | ค่า default AI / JSONB |
 
 รายละเอียด **API Keys** (รวมแท็บใน `/app/settings`) ดู **§13** เท่านั้น

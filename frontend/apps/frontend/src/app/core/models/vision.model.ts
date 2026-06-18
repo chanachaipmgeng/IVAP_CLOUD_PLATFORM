@@ -38,6 +38,9 @@ export interface CameraCreate {
   map_pos_x?: number;
   map_pos_y?: number;
   force_hls?: boolean;
+  is_active?: boolean;
+  external_id?: string | null;
+  tags?: string[] | Record<string, unknown> | null;
 }
 
 export interface CameraUpdate {
@@ -181,10 +184,12 @@ export interface AIModelStatsResponse {
 export interface PipelineCreate {
   camera_id: string;
   model_id: string;
+  name?: string | null;
   ai_config?: Record<string, unknown>;
 }
 
 export interface PipelineUpdate {
+  name?: string | null;
   ai_config?: Record<string, unknown>;
   is_active?: boolean;
 }
@@ -193,6 +198,8 @@ export interface PipelineResponse {
   id: string;
   camera_id: string;
   model_id: string;
+  name?: string | null;
+  display_name?: string | null;
   ai_config: Record<string, unknown> | null;
   is_active: boolean;
   status: string;

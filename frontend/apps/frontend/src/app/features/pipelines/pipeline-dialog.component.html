@@ -206,6 +206,18 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1">
             <div class="sm:col-span-2">
               <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+                {{ 'PIPELINES.DIALOG.LABEL_PIPELINE_NAME' | translate }}
+              </label>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <input
+                  matInput
+                  formControlName="name"
+                  [placeholder]="'PIPELINES.DIALOG.PH_PIPELINE_NAME' | translate"
+                />
+              </mat-form-field>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
                 {{ 'PIPELINES.DIALOG.LABEL_INFERENCE_CONF' | translate }}
               </label>
               @if (defaultCompanyInferenceConfidence() != null) {
@@ -943,6 +955,44 @@
               </mat-form-field>
             </div>
           }
+            </mat-expansion-panel>
+
+            <mat-expansion-panel>
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <mat-icon class="!text-lg" style="color: var(--accent-green);">tune</mat-icon>
+                  {{ 'PIPELINES.DIALOG.SECTION_PERFORMANCE' | translate }}
+                </mat-panel-title>
+                <mat-panel-description>
+                  @if (advancedGroup.get('motion_skip_inference')?.value) {
+                    {{ 'PIPELINES.DIALOG.PANEL_ON' | translate }}
+                  } @else {
+                    {{ 'PIPELINES.DIALOG.PANEL_OFF' | translate }}
+                  }
+                </mat-panel-description>
+              </mat-expansion-panel-header>
+              <p class="text-xs leading-relaxed m-0 mb-4" style="color: var(--text-muted);">
+                {{ 'PIPELINES.DIALOG.PERFORMANCE_INTRO' | translate }}
+              </p>
+              <div class="flex flex-wrap items-center gap-3 mb-4">
+                <mat-slide-toggle formControlName="motion_skip_inference">
+                  {{ 'PIPELINES.DIALOG.LABEL_MOTION_SKIP' | translate }}
+                </mat-slide-toggle>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                  <mat-label>{{ 'PIPELINES.DIALOG.LABEL_MOTION_THRESHOLD' | translate }}</mat-label>
+                  <input matInput type="number" min="0" max="255" step="0.1" formControlName="motion_skip_threshold" />
+                </mat-form-field>
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                  <mat-label>{{ 'PIPELINES.DIALOG.LABEL_STREAM_JPEG' | translate }}</mat-label>
+                  <input matInput type="number" min="50" max="95" step="1" formControlName="stream_jpeg_quality" />
+                </mat-form-field>
+                <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                  <mat-label>{{ 'PIPELINES.DIALOG.LABEL_NMS_THRESHOLD' | translate }}</mat-label>
+                  <input matInput type="number" min="0" max="1" step="0.01" formControlName="nms_threshold" />
+                </mat-form-field>
+              </div>
             </mat-expansion-panel>
 
             <mat-expansion-panel>
