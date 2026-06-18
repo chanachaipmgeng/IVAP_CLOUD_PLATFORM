@@ -109,10 +109,7 @@
   <app-setup-checklist></app-setup-checklist>
 
   @if (pendingNewCount() > 0 && !loading()) {
-    <div
-      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl px-4 py-3 border"
-      style="background: rgba(6, 182, 212, 0.08); border-color: rgba(6, 182, 212, 0.35);"
-    >
+    <div class="ivap-banner ivap-banner--info">
       <p class="text-sm m-0 leading-relaxed" style="color: var(--text-secondary);">
         {{ 'DASHBOARD.LIVE_NEW_BANNER' | translate: { count: pendingNewCount() } }}
       </p>
@@ -130,10 +127,7 @@
   }
 
   @if (!loadOk()) {
-    <div
-      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl px-4 py-3 border"
-      style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.35);"
-    >
+    <div class="ivap-banner ivap-banner--warning">
       <p class="text-sm m-0 leading-relaxed" style="color: var(--text-secondary);">
         {{ 'DASHBOARD.BANNER_LOAD_FAIL' | translate }}
       </p>
