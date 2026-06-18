@@ -32,7 +32,7 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 - gate: `npm run i18n:check` (`scripts/i18n-check.mjs`, auto-detect Nx layout) — รันก่อน commit
 
 ## Page header (มาตรฐาน)
-หัวหน้าจอ list/hub ใช้ `app-page-header` ([[angular-frontend-core]] อยู่ใน `shared/components/page-header`) — **อย่าเขียน `<header class="page-header">` เอง**
+หัวหน้าจอ list/hub ใช้ `app-page-header` (`shared/components/page-header`) — **อย่าเขียน `<header class="page-header">` เอง**
 - inputs: `titleKey`/`title`, `subtitleKey`/`subtitle` (binding ค่า dynamic ได้), `icon`
 - slots: `[actions]` (ปุ่มขวา), `[live]` (badge ข้าง title), `[meta]` (แถวใต้ subtitle)
 - import ผ่าน `@app/shared/components/page-header/page-header.component`
