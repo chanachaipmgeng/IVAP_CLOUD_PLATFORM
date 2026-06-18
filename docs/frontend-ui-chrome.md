@@ -16,6 +16,7 @@ Angular Material **21 (MDC / M3)** is themed via [`frontend/src/app/core/theme/m
 **Rules for new UI:**
 
 - Prefer **`var(--mat-sys-*)`** / **`var(--mat-form-field-outlined-*)`** in shared SCSS — not hard-coded hex or per-page `.mat-mdc-*` overrides.
+- **Focus tokens:** `--ring-focus` lives in `app/core/theme/tokens.scss`; Material form-field inputs are excluded from the global ring (see § Form fields → Focus ring).
 - Inside **`.ivap-app-shell`**: **`mat-flat-button color="primary"`** / **`mat-stroked-button`**; dialogs → **`APP_M3_DIALOG_DEFAULTS`**; MatSnackBar → **`{ ...APP_M3_SNACKBAR_DEFAULTS, … }`**; toasts → **`APP_M3_TOASTR_DEFAULTS`** in **`provideToastr`** (`app.config.ts`).
 - Do **not** add feature-level Material skin overrides — extend `material-theme.scss`, `styles.scss` (`.ivap-app-shell` block), or `ivap-m3-native-zone` if a new surface type needs reset.
 - **`mat-table`** headers inside **`.ivap-app-shell`** use stock M3 typography (not legacy uppercase 11px).
@@ -223,7 +224,7 @@ Inside migrated zones: no `btn-cyber-*`, no manual `dense-field` on forms (toolb
 - [ ] Feature page: `host: { class: 'ivap-m3-native block' }` when panels/rails need zone mixin
 - [ ] Dialog component: **required** `host: { class: 'ivap-m3-native block' }` + `{ ...APP_M3_DIALOG_DEFAULTS, data }`
 - [ ] Primary → `mat-flat-button color="primary"`; secondary/cancel → `mat-stroked-button`; no `btn-cyber-*`; no inline gradient on actions
-- [ ] Form fields: `ivapField="form"` or `toolbar` in `.ivap-filter-toolbar` (every `mat-form-field`)
+- [ ] Form fields: `ivapField="form"` or `toolbar` in `.ivap-filter-toolbar` (every `mat-form-field`); inner input/select **must not** get global `--ring-focus` (see § Form fields → Focus ring)
 - [ ] Section shells: `.ivap-panel`; KPI row: `app-kpi-grid` + `app-statistics-card` (do not hand-roll mat-card KPIs)
 - [ ] Borders: `border` + `--mat-sys-outline-variant` — no `cyber-border` / `neon-border` in app shell
 - [ ] Snackbars → `{ ...APP_M3_SNACKBAR_DEFAULTS, duration: … }`; toasts use global **`m3-toast`** (do not reintroduce `cyber-toast`)
@@ -389,6 +390,38 @@ export class ExampleListComponent {
 Full list: `shared/components/ivap-form-field/ivap-form-field.constants.ts` — **do not** duplicate width strings in templates.
 
 **Reactive forms helper:** **`app-form-field`** (label + `FormControl`) uses `mat-form-field ivapField="form"` internally.
+
+### Focus ring vs Material outline (gotcha)
+
+Global keyboard focus in **`app/core/theme/tokens.scss`**:
+
+```scss
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+```
+
+On **`mat-form-field`** (outline via `ivapField`), keyboard focus on the inner `input`/`textarea`/`mat-select` trigger also gets `--ring-focus` → **double border (กรอบซ้อน)**: outer `mdc-notched-outline` + inner cyan ring. Usually visible **only while focused**, not at idle.
+
+**Repo fix (keep when touching focus styles):**
+
+```scss
+.mat-mdc-form-field .mat-mdc-input-element:focus-visible,
+.mat-mdc-form-field .mat-mdc-form-field-input-control:focus-visible {
+  box-shadow: none;
+  border-radius: 0;
+}
+```
+
+Material already signals focus via **`--mat-form-field-outlined-focus-outline-color`** on the notch. Suffix/prefix **`mat-icon-button`** controls still use the global ring.
+
+**Do not:**
+
+- Re-add `.mat-mdc-form-field .mdc-text-field { background-color: var(--mat-form-field-filled-container-color) }` for **all** fields in `styles.scss` — outlined fields must stay **transparent** (Material + **`ivap-m3-native-zone`** handle filled vs outline).
+- Add per-page `.mat-mdc-*` focus or background overrides — extend `tokens.scss` / `material-theme.scss` instead.
+
+**Opt-out elsewhere:** `data-no-ring` or class **`.no-focus-ring`** on any non–form-field control that should skip `--ring-focus`.
 
 **Migrated list/toolbar pages (reference):** events, pipelines, cameras, users, analytics, playback, algorithms, AI Studio lists, company AI models, face-monitor, live-hub, video-wall, superadmin audit/platform users, `date-range-filter`, `saved-views-bar`.
 

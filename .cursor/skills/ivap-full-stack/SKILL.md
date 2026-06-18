@@ -13,7 +13,8 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - **Dialogs:** ใช้ Host class `ivap-m3-native` สำหรับ Dialog เสมอ และปุ่ม Cancel ใช้ `mat-stroked-button`
 - **Animation:** ห้ามใช้ Cyber-border ใน App Shell, ให้ใช้ Hybrid motion ผ่าน `html.ivap-brand-motion` และ `brand-motion.scss`
 - **Components (canonical — อย่า hand-roll):** หัวหน้าจอ list/hub `app-page-header` (detail page: `app-detail-header`); ว่าง `app-empty-state`; loading list/card `app-skeleton-loader`; KPI `app-kpi-grid`/`app-statistics-card`; toolbar ตาราง `app-data-table-toolbar`; แบ่งหน้า `app-ivap-paginator`; สลับมุมมอง `app-view-toggle`; ยืนยันลบ `ConfirmDialogComponent`. (`mat-progress-spinner` เล็กในปุ่ม/dialog ใช้ได้). ดู `.cursor/rules/angular-frontend.mdc`
-- **Forms:** ฟิลด์ที่ใช้ Filter ให้ใช้ `IvapFormFieldDirective` หรือ `ivapField="toolbar"` (หลีกเลี่ยงการใช้ `<app-ivap-form-field>` ตรงๆ ใน Toolbar)
+- **Forms:** ฟิลด์ filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`) บน **`mat-form-field` โดยตรง** — หลีกเลี่ยง `<app-ivap-form-field>` wrapper ใน toolbar
+- **Form focus (กรอบซ้อน):** global `:focus-visible { box-shadow: var(--ring-focus) }` ใน `tokens.scss` **ห้าม** ไปซ้อน input ใน `mat-form-field` — Material ใช้ `mdc-notched-outline` อยู่แล้ว; exclusion อยู่ใน `tokens.scss` (ดู `docs/frontend-ui-chrome.md` § Form fields → Focus ring). **อย่า** override `background-color` ให้ทุก `.mdc-text-field` ใน `styles.scss` (outlined ต้องโปร่งใส)
 
 ## 2. Navigation Hubs Checklist
 

@@ -123,7 +123,7 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 - **Cross-feature imports**: always use path aliases `@app/core/*`, `@app/shared/*`, `@app/features/*` (defined in `tsconfig.base.json`). Relative paths across feature boundaries are ESLint errors. Relative paths *within* the same feature are fine.
 - **i18n is mandatory**: every user-visible string goes through `{{ 'KEY' | translate }}` or `.instant('KEY')`. Never hardcode text. All keys must exist in both `en.json` and `th.json` with identical key sets.
 - **Material 3**: dialogs use host class `ivap-m3-native`; Cancel buttons use `mat-stroked-button`; layout uses `ivap-app-shell` / `.ivap-panel`.
-- **Form fields**: filter/toolbar inputs use `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`).
+- **Form fields**: filter/toolbar inputs use `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`) on `mat-form-field` directly. Global `--ring-focus` in `tokens.scss` excludes Material field inputs (avoid double border with notched outline); do not set filled background on all `.mdc-text-field` in `styles.scss` — see `docs/frontend-ui-chrome.md` § Form fields.
 - **Settings page pattern**: `features/settings/settings-page.service.ts` holds the signal store (`settings`, form state, `saveXxx()`, `canDeactivate()`); each tab is a thin child route component injecting this service.
 - **Browser camera (`getUserMedia`)**: only works on secure contexts (`https://` or `http://localhost`). For LAN mobile testing, use `scripts/setup-https-cert.ps1` (mkcert) + `docker-compose.https.yml`.
 - **State**: NgRx SignalStore (`@ngrx/signals`) — see `AlarmStore`, `CompanyStore`, `PipelineStore` for patterns.

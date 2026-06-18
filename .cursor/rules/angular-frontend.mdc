@@ -10,7 +10,8 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 ## Components
 - **standalone components** เสมอ (`standalone: true`, `imports: [...]`); ใช้ **signals** (`signal`/`computed`/`inject`) ไม่ใช่ constructor DI แบบเก่า
 - Material 3: dialog ใส่ host class `ivap-m3-native`; ปุ่ม Cancel = `mat-stroked-button`; layout ใช้ `ivap-app-shell`/`.ivap-panel`
-- form field filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`)
+- form field filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`) บน `mat-form-field` โดยตรง
+- **Focus ring:** global `--ring-focus` (`tokens.scss`) ยกเว้น input/select ใน `.mat-mdc-form-field` แล้ว — อย่าใส่ `box-shadow`/`outline` focus ซ้ำบน `.mat-mdc-input-element`; อย่า set `background-color` ให้ทุก `.mdc-text-field` ใน `styles.scss` (outlined = transparent). ดู `docs/frontend-ui-chrome.md` § Form fields
 
 ## Canonical shared components (อย่า hand-roll)
 ใช้ของกลางใน `shared/components/` เสมอ — อย่าเขียน markup ซ้ำเอง:

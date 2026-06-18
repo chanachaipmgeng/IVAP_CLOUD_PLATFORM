@@ -191,6 +191,12 @@
   box-shadow: var(--ring-focus);
   border-radius: var(--radius-md);
 }
+// Material form fields — focus ring from notched-outline / container, not global --ring-focus
+.mat-mdc-form-field .mat-mdc-input-element:focus-visible,
+.mat-mdc-form-field .mat-mdc-form-field-input-control:focus-visible {
+  box-shadow: none;
+  border-radius: 0;
+}
 button:focus-visible,
 a:focus-visible,
 [role='button']:focus-visible,
