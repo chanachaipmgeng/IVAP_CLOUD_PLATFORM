@@ -28,7 +28,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '../../../core/services/ai-studio.service';
@@ -40,6 +40,7 @@ import {
 import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
 import { ChartThemeService } from '../../../core/services/chart-theme.service';
 import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { DetailHeaderComponent } from '@app/shared/components/detail-header/detail-header.component';
 
 interface EditorBox {
   id: number;
@@ -64,7 +65,6 @@ interface EditorBox {
   imports: [
     CommonModule,
     FormsModule,
-    RouterLink,
     TranslateModule,
     MatButtonModule,
     MatIconModule,
@@ -74,6 +74,7 @@ interface EditorBox {
     MatSelectModule,
     MatTooltipModule,
     MatProgressSpinnerModule,
+    DetailHeaderComponent,
   ],
   templateUrl: './annotation-editor.component.html',
 })

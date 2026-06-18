@@ -1,24 +1,15 @@
 <div class="space-y-4">
-  <header class="page-header">
-    <div class="page-header-title min-w-0 flex-1">
-      <div class="flex items-center gap-3 min-w-0">
-        <a mat-icon-button [routerLink]="['/app/ai-studio/datasets', datasetId()]" aria-label="back">
-          <mat-icon>arrow_back</mat-icon>
-        </a>
-        <div class="min-w-0">
-          <h1 class="page-title page-title--compact m-0 truncate">
-            {{ 'AI_STUDIO.ANNOTATE_TITLE' | translate }} {{ dataset()?.name ? '— ' + dataset()?.name : '' }}
-          </h1>
-          <p class="page-subtitle text-xs">
-            {{ imageCount() > 0 ? imageIndex() + 1 : 0 }} / {{ imageCount() }}
-            @if (currentImage()) {
-              <span class="ml-2">{{ currentImage()?.file_path }}</span>
-            }
-          </p>
-        </div>
-      </div>
-    </div>
-    <div class="page-header-actions">
+  <app-detail-header [backLink]="['/app/ai-studio/datasets', datasetId()]" backAriaLabel="back">
+    <span title>
+      {{ 'AI_STUDIO.ANNOTATE_TITLE' | translate }} {{ dataset()?.name ? '— ' + dataset()?.name : '' }}
+    </span>
+    <p subtitle class="page-subtitle text-xs">
+      {{ imageCount() > 0 ? imageIndex() + 1 : 0 }} / {{ imageCount() }}
+      @if (currentImage()) {
+        <span class="ml-2">{{ currentImage()?.file_path }}</span>
+      }
+    </p>
+    <div actions>
       <button mat-stroked-button (click)="prev()" [disabled]="imageIndex() <= 0">
         <mat-icon>chevron_left</mat-icon> {{ 'COMMON.PREV' | translate }}
       </button>
@@ -34,7 +25,7 @@
         {{ 'COMMON.SAVE' | translate }}
       </button>
     </div>
-  </header>
+  </app-detail-header>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
     <div class="rounded-xl ivap-panel p-3">

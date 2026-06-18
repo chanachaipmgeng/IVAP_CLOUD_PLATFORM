@@ -60,6 +60,7 @@ import {
   formatMetricPercent,
   hasTrainingScalars,
 } from '../../../core/utils/training-metrics';
+import { DetailHeaderComponent } from '@app/shared/components/detail-header/detail-header.component';
 
 interface LogEntry {
   ts: string;
@@ -176,6 +177,7 @@ export class TrainingDetailPromoteDialogComponent implements OnInit {
     MatChipsModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
+    DetailHeaderComponent,
   ],
   templateUrl: './training-detail.component.html',
 })

@@ -1,23 +1,14 @@
 <div class="space-y-4">
-  <header class="page-header">
-    <div class="page-header-title min-w-0 flex-1">
-      <div class="flex items-center gap-3 min-w-0">
-        <a mat-icon-button routerLink="/app/ai-studio/training" aria-label="back">
-          <mat-icon>arrow_back</mat-icon>
-        </a>
-        <div class="min-w-0">
-          <h1 class="page-title page-title--compact m-0 truncate">
-            {{ 'AI_STUDIO.TRAINING_JOB' | translate }} {{ job()?.id?.slice(0, 8) || id().slice(0, 8) }}
-          </h1>
-          <p class="page-subtitle text-xs">
-            <span [style.color]="statusColor()">●</span>
-            {{ job()?.status || '—' }}
-            @if (job()?.base_model) { · base: {{ job()?.base_model }} }
-          </p>
-        </div>
-      </div>
-    </div>
-    <div class="page-header-actions">
+  <app-detail-header backLink="/app/ai-studio/training" backAriaLabel="back">
+    <span title>
+      {{ 'AI_STUDIO.TRAINING_JOB' | translate }} {{ job()?.id?.slice(0, 8) || id().slice(0, 8) }}
+    </span>
+    <p subtitle class="page-subtitle text-xs">
+      <span [style.color]="statusColor()">●</span>
+      {{ job()?.status || '—' }}
+      @if (job()?.base_model) { · base: {{ job()?.base_model }} }
+    </p>
+    <div actions>
       @if (job()?.resume_available) {
         <button
           mat-flat-button
@@ -58,7 +49,7 @@
         </button>
       }
     </div>
-  </header>
+  </app-detail-header>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-4">
     <div class="rounded-xl ivap-panel p-4 space-y-3">
