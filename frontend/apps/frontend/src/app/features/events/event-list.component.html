@@ -320,17 +320,17 @@
             [class.is-selected]="isRowSelected(row.id)"
           >
             <!-- Snapshot -->
-            <div class="relative event-snapshot-wrap">
+            <div class="relative event-snapshot-wrap bg-black/50">
               @if (listImageUrl(row); as src) {
                 <button
                   type="button"
-                  class="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
+                  class="absolute inset-0 block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
                   (click)="viewDetail(row)"
                 >
-                  <img [src]="src" alt="" class="w-full h-full" loading="lazy" />
+                  <img [src]="src" alt="" class="w-full h-full object-contain" loading="lazy" />
                 </button>
               } @else {
-                <div class="w-full h-full flex items-center justify-center">
+                <div class="absolute inset-0 w-full h-full flex items-center justify-center">
                   <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>hide_image</mat-icon></span>
                 </div>
               }

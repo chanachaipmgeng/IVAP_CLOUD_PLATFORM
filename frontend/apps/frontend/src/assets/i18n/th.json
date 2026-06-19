@@ -616,7 +616,6 @@
     "MOCK_FACE": "ตัวอย่าง Face Monitor",
     "MOCK_ANALYTICS": "ตัวอย่าง Analytics",
     "MOCK_INTEGRATION": "ตัวอย่าง Data Integration",
-    "MOCK_PLAYBACK": "ตัวอย่าง Playback",
     "HOW_TITLE": "หลักการทำงาน",
     "HOW_SUBTITLE": "จากกล้องถึงการแจ้งเตือน 5 ขั้น — Worker GPU แยกจาก API",
     "STEP_1_TITLE": "เชื่อมกล้อง",

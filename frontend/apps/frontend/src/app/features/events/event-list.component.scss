@@ -22,8 +22,9 @@
 .event-snapshot-wrap {
   aspect-ratio: 16 / 10;
   background: var(--bg-input);
+  overflow: hidden;
 }
 
 .event-snapshot-wrap img {
-  object-fit: cover;
+  object-fit: contain;
 }
