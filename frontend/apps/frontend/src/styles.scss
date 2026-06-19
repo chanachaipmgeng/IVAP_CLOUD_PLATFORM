@@ -323,7 +323,11 @@ app-forgot-password {
   }
 
   .mat-mdc-dialog-content {
-    padding-top: var(--ivap-m3-space-page-block);
+    // !important: Angular Material M3 zeroes the content top padding via its own
+    // token rule, which clipped the first outline field's floating label
+    // (it sits ~7px above the field box). Force breathing room so the label
+    // (and content) clears the scroll container's top edge.
+    padding-top: var(--ivap-m3-space-panel) !important;
     max-height: min(78vh, 860px);
     color: var(--mat-sys-on-surface);
     font-size: var(--ivap-m3-type-body-size);
