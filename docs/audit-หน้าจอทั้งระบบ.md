@@ -530,6 +530,10 @@ Spec: [superadmin-docs.md](./screens/superadmin-docs.md)
 | H8 | ไม่ใช้ `window.confirm` — ใช้ `ConfirmDialogComponent` |
 | H9 | Media URL — `resolveApiMediaUrl()` สำหรับ snapshot/clip |
 | H10 | Toastr เหตุการณ์ — ไม่ซ้ำถล้ำ (ยกเว้น wall/dashboard ตาม design) |
+| H11 | Root ไม่ double-padding — `.ivap-page-stack` แทน `p-*` บน root |
+| H12 | Panel = `.ivap-panel` + `.ivap-panel-body` (token `--ivap-m3-space-panel`) |
+| H13 | Header = `app-page-header` / `app-detail-header` (whitelist ตาม ui-chrome) |
+| H14 | Layout OK — ผ่าน `node frontend/scripts/layout-audit.mjs` สำหรับหน้านั้น |
 
 ---
 

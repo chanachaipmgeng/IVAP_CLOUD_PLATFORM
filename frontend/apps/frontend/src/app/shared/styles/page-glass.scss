@@ -7,6 +7,29 @@
 // - .kpi-accent-card — KPI / stat tiles (M3 surface in statistics-card.component.scss)
 // - .ivap-media-stage — map / stream stage inside .ivap-panel (opaque viewport, hides top accent line)
 // - Drawers / command palette — .glass-panel-strong only (no .page-panel)
+//
+// Layout utilities (spacing audit — docs/frontend-ui-chrome.md § Layout utilities):
+// - .ivap-panel-body — panel inner padding via --ivap-m3-space-panel (20px)
+// - .ivap-page-stack — vertical rhythm between page sections (--ivap-m3-space-section)
+// - .ivap-page-narrow — max-width form column (42rem) inside .ivap-page-shell
+
+.ivap-panel-body {
+  padding: var(--ivap-m3-space-panel, 1.25rem);
+}
+
+.ivap-page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ivap-m3-space-section, 1.5rem);
+  width: 100%;
+  min-width: 0;
+}
+
+.ivap-page-narrow {
+  max-width: 42rem;
+  width: 100%;
+  min-width: 0;
+}
 
 .page-title-gradient {
   // Legacy Cyber Glass gradient title — overridden to solid M3 title inside `.ivap-m3-native`

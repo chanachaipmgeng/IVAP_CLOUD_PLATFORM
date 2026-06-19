@@ -1,4 +1,4 @@
-<div class="space-y-6">
+<div class="ivap-m3-native ivap-page-stack">
   <app-ai-studio-section-header
     titleKey="AI_STUDIO.TRAINING_TITLE"
     [subtitleKey]="'AI_STUDIO.TRAINING_SUBTITLE'"
@@ -129,7 +129,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         @for (row of filteredJobs(); track row.id) {
           <article
-            class="training-job-card rounded-xl ivap-panel p-4 flex flex-col gap-3 h-full"
+            class="training-job-card ivap-panel ivap-panel-body flex flex-col gap-3 h-full"
             [class.is-active]="row.status === 'running'"
           >
             <!-- Card header -->

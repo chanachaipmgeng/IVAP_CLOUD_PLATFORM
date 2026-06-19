@@ -38,7 +38,7 @@ import { JsonSchemaFormComponent } from '../../shared/components/json-schema-for
       </div>
 
       <mat-dialog-content>
-        <div class="space-y-4">
+        <div class="ivap-m3-native ivap-page-stack">
           <div>
             <p class="text-xs uppercase tracking-wider mb-1" style="color: var(--text-muted);">Description</p>
             <p class="text-sm" style="color: var(--text-secondary);">{{ data.description }}</p>

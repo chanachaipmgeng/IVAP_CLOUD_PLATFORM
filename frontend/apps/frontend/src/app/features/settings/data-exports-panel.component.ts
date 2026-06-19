@@ -24,7 +24,7 @@ import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
     AppBadgeComponent,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="ivap-m3-native ivap-page-stack">
       <div class="flex justify-between items-center gap-4 flex-wrap">
         <div>
           <h3 class="text-lg font-medium text-primary m-0">{{ 'DATA_EXPORTS.TITLE' | translate }}</h3>

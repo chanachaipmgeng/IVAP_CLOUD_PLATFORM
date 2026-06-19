@@ -1,4 +1,4 @@
-<div class="space-y-6">
+<div class="ivap-m3-native ivap-page-stack">
   <app-page-header titleKey="PLATFORM_USERS.TITLE" subtitleKey="PLATFORM_USERS.SUBTITLE">
     <div actions>
       <app-data-table-toolbar
@@ -39,7 +39,7 @@
   </form>
 
   @if (loading()) {
-    <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 rounded-xl ivap-panel p-4" />
+    <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 ivap-panel ivap-panel-body" />
   } @else if (loadError() && users().length === 0) {
     <div class="rounded-xl ivap-panel px-6">
       <app-empty-state

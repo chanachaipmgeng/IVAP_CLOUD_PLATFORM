@@ -54,7 +54,7 @@ import { PageHeaderComponent } from '@app/shared/components/page-header/page-hea
           </div>
         </div>
 
-        <div class="rounded-xl ivap-panel p-5 sm:p-6">
+        <div class="ivap-panel ivap-panel-body">
           <app-worker-model-reload-panel />
         </div>
 

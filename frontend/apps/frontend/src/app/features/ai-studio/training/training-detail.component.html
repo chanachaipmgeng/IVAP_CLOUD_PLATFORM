@@ -1,4 +1,4 @@
-<div class="space-y-4">
+<div class="ivap-m3-native ivap-page-stack">
   <app-detail-header backLink="/app/ai-studio/training" backAriaLabel="back">
     <span title>
       {{ 'AI_STUDIO.TRAINING_JOB' | translate }} {{ job()?.id?.slice(0, 8) || id().slice(0, 8) }}
@@ -52,7 +52,7 @@
   </app-detail-header>
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-4">
-    <div class="rounded-xl ivap-panel p-4 space-y-3">
+    <div class="ivap-panel ivap-panel-body space-y-3">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
         {{ 'AI_STUDIO.OVERVIEW' | translate }}
       </h2>
@@ -161,7 +161,7 @@
       }
     </div>
 
-    <div class="rounded-xl ivap-panel p-4">
+    <div class="ivap-panel ivap-panel-body">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
         {{ 'AI_STUDIO.LOSS_CURVE' | translate }}
       </h2>
@@ -185,7 +185,7 @@
   </div>
 
   @if (job()?.status === 'completed' || job()?.status === 'failed') {
-    <div class="rounded-xl ivap-panel p-4">
+    <div class="ivap-panel ivap-panel-body">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
         {{ 'AI_STUDIO.LOSS_FROM_RESULTS' | translate }}
       </h2>
@@ -200,7 +200,7 @@
       }
     </div>
 
-    <div class="rounded-xl ivap-panel p-4">
+    <div class="ivap-panel ivap-panel-body">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
         {{ 'AI_STUDIO.RUN_ARTIFACTS' | translate }}
       </h2>
@@ -246,7 +246,7 @@
     </div>
   }
 
-  <div class="rounded-xl ivap-panel p-4">
+  <div class="ivap-panel ivap-panel-body">
     <div class="flex items-center justify-between mb-2">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
         {{ 'AI_STUDIO.TRAINING_LOG' | translate }}

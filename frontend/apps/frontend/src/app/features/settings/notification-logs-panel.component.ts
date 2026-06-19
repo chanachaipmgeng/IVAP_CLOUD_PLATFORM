@@ -21,7 +21,7 @@ import { EnterpriseFeaturesService, NotificationDelivery } from '../../core/serv
     AppBadgeComponent,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="ivap-m3-native ivap-page-stack">
       <div>
         <h3 class="text-lg font-medium text-primary m-0">{{ 'NOTIFICATION_LOGS.TITLE' | translate }}</h3>
         <p class="text-sm text-secondary m-0">{{ 'NOTIFICATION_LOGS.SUBTITLE' | translate }}</p>
