@@ -11,6 +11,7 @@ import { UserService } from '../../core/services/user.service';
 import { UserResponse } from '../../core/models';
 import { AuthFieldComponent } from '../auth/auth-field.component';
 import { PasswordStrengthMeterComponent } from '../../shared/components/password-strength-meter/password-strength-meter.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { UnsavedChangesGuard, CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
 import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
@@ -30,6 +31,7 @@ import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/
     PasswordStrengthMeterComponent,
     SkeletonLoaderComponent,
     IvapFormFieldDirective,
+    PageHeaderComponent,
   ],
   templateUrl: './profile.component.html',
 })

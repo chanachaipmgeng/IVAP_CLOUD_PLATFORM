@@ -1,4 +1,4 @@
-<div class="space-y-6">
+<div class="ivap-m3-native ivap-page-stack">
   <app-ai-studio-section-header
     titleKey="PLAYGROUND.TITLE"
     [subtitleKey]="'PLAYGROUND.SUBTITLE'"
@@ -56,7 +56,7 @@
 
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
     <!-- Input column -->
-    <div class="rounded-xl p-4 sm:p-5 ivap-panel space-y-4">
+    <div class="ivap-panel ivap-panel-body space-y-4">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!text-lg" style="color: var(--accent-cyan);">input</mat-icon>
         {{ 'PLAYGROUND.INPUT_TITLE' | translate }}
@@ -252,7 +252,7 @@
     </div>
 
     <!-- Results column -->
-    <div class="rounded-xl p-4 sm:p-5 ivap-panel space-y-4 min-h-[320px]">
+    <div class="ivap-panel ivap-panel-body space-y-4 min-h-[320px]">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
           <mat-icon class="!text-lg" style="color: var(--accent-purple);">analytics</mat-icon>
@@ -418,7 +418,7 @@
   </div>
 
   @if (history().length > 0) {
-    <div class="rounded-xl p-4 sm:p-5 ivap-panel">
+    <div class="ivap-panel ivap-panel-body">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
         <mat-icon class="!text-lg" style="color: var(--accent-green);">history</mat-icon>
         {{ 'PLAYGROUND.RECENT_RUNS' | translate }}

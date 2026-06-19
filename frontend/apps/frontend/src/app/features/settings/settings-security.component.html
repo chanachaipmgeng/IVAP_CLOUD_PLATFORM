@@ -3,7 +3,7 @@
   [subtitleKey]="'SETTINGS.SECURITY_SUBTITLE'"
 />
 
-<div class="rounded-xl ivap-panel p-4 sm:p-6 md:p-8">
+<div class="ivap-panel ivap-panel-body">
   <form [formGroup]="page.sessionForm" (ngSubmit)="page.saveSessionPolicy()" class="flex flex-col gap-5 max-w-lg">
     <div class="p-4 rounded-xl text-xs space-y-1 glass-inset-row">
       <p class="m-0 font-medium" style="color: var(--text-primary);">{{ 'SETTINGS.ACCESS_TOKEN_TTL' | translate }}</p>

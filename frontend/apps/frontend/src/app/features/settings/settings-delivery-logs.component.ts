@@ -11,7 +11,7 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
   imports: [SettingsSectionHeaderComponent, NotificationLogsPanelComponent],
   template: `
     <app-settings-section-header titleKey="SETTINGS.DELIVERY_LOGS_TAB" />
-    <div class="rounded-xl ivap-panel p-6 sm:p-8">
+    <div class="ivap-panel ivap-panel-body">
       <app-notification-logs-panel />
     </div>
   `,

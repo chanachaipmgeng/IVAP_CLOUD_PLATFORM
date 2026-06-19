@@ -32,7 +32,7 @@ const SVC_NAME_KEYS: Record<ServiceKey, string> = {
   },
   imports: [MatIconModule, MatButtonModule, DatePipe, TranslateModule, PageHeaderComponent],
   template: `
-    <div class="space-y-6">
+    <div class="ivap-m3-native ivap-page-stack">
       <app-page-header titleKey="SYSTEM_LOGS.TITLE" subtitleKey="SYSTEM_LOGS.SUBTITLE">
         <div actions>
           <button mat-stroked-button class="shrink-0" (click)="refresh()">

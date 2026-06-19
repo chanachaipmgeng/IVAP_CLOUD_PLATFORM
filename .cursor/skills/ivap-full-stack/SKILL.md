@@ -16,6 +16,14 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - **Forms:** ฟิลด์ filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`) บน **`mat-form-field` โดยตรง** — หลีกเลี่ยง `<app-ivap-form-field>` wrapper ใน toolbar
 - **Form focus (กรอบซ้อน):** global `:focus-visible { box-shadow: var(--ring-focus) }` ใน `tokens.scss` **ห้าม** ไปซ้อน input ใน `mat-form-field` — Material ใช้ `mdc-notched-outline` อยู่แล้ว; exclusion อยู่ใน `tokens.scss` (ดู `docs/frontend-ui-chrome.md` § Form fields → Focus ring). **อย่า** override `background-color` ให้ทุก `.mdc-text-field` ใน `styles.scss` (outlined ต้องโปร่งใส)
 
+### Layout spacing (H11–H14)
+
+- Shell `#main-content` มี `p-6` + `.ivap-page-shell` แล้ว — **ห้าม** `p-4`/`p-6`/`p-8` ซ้ำที่ root หน้า
+- Panel: `.ivap-panel` + **`.ivap-panel-body`** (แทน `p-4 sm:p-6 md:p-8`)
+- Vertical rhythm: **`.ivap-page-stack`** บน root list/hub (แทน `space-y-6` ad-hoc)
+- Form แคบ: **`.ivap-page-narrow`** (Profile, enrollment)
+- Gate: `node frontend/scripts/layout-audit.mjs` · ดู `docs/frontend-ui-chrome.md` § Layout utilities
+
 ## 2. Navigation Hubs Checklist
 
 หน้าจอหลักที่มี Left Section Rail (เช่น Live, Cameras, AI Studio, Superadmin ops):

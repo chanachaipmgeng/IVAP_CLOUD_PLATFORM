@@ -1,10 +1,5 @@
-<div class="ivap-m3-native ivap-section-page space-y-4">
-  <div class="page-header">
-    <div class="page-header-title">
-      <h1 class="page-title">{{ 'SETTINGS.TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'SETTINGS.SUBTITLE' | translate }}</p>
-    </div>
-  </div>
+<div class="ivap-m3-native ivap-section-page ivap-page-stack">
+  <app-page-header titleKey="SETTINGS.TITLE" subtitleKey="SETTINGS.SUBTITLE" />
 
   @if (page.settingsLoading()) {
     <mat-progress-bar mode="indeterminate" class="mb-2" />

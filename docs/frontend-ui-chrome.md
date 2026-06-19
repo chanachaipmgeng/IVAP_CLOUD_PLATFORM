@@ -259,9 +259,35 @@ All routes render inside **`.ivap-page-shell`** in `tenant-layout` / `superadmin
 
 **Hub layouts** (`ivap-section-page` + section rail): no extra `max-w-*` / `mx-auto` on the layout root — the shell already constrains width. **Live stream** (`ivap-section-page--stream`) breaks out to full content width.
 
-Flat list pages (Pipelines, Events, …): use `space-y-*` only on the root `div` — do not add per-page `max-w-[1600px] mx-auto px-*`.
+Flat list pages (Pipelines, Events, …): root `div` ใช้ **`.ivap-page-stack`** (gap `--ivap-m3-space-section`) — อย่าใส่ `p-4`/`p-6`/`p-8` ซ้ำบน root (shell `#main-content` มี `p-6` แล้ว) · อย่าเพิ่ม `max-w-[1600px] mx-auto px-*` ต่อหน้า
+
+### Layout utilities
+
+| Class | Role |
+|-------|------|
+| **`.ivap-panel-body`** | Inner padding ของ panel/card/table shell — ใช้คู่ `.ivap-panel` แทน `p-4 sm:p-6 md:p-8` |
+| **`.ivap-page-stack`** | Vertical rhythm ระหว่าง header / filter / content บนหน้า list/hub |
+| **`.ivap-page-narrow`** | Form column แคบ (`max-width: 42rem`) — Profile, settings form, enrollment |
+
+```html
+<div class="ivap-m3-native ivap-page-stack">
+  <app-page-header titleKey="…" subtitleKey="…" />
+  <div class="ivap-panel ivap-panel-body">…</div>
+</div>
+```
 
 **Nested panels:** `.app-page-content .ivap-panel .ivap-panel` is de-emphasized (lighter glass, no double accent line).
+
+### Layout audit checklist (H11–H14)
+
+| # | Check |
+|---|--------|
+| H11 | Root ไม่มี `p-4`/`p-6`/`p-8` ซ้อน shell — ใช้ `.ivap-page-stack` |
+| H12 | Panel padding = `.ivap-panel-body` (ไม่ใช้ responsive `p-*` ad-hoc) |
+| H13 | List/hub header = `app-page-header` (ยกเว้น dashboard, live-stream compact, detail-header pages) |
+| H14 | ไม่ซ้อน `card` + `.ivap-panel` บน element เดียวกัน |
+
+Gate: `node frontend/scripts/layout-audit.mjs` (warnings สำหรับ anti-patterns)
 
 ## KPI row (standard)
 

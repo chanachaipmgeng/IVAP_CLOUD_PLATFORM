@@ -28,7 +28,7 @@ import {
     KpiGridComponent,
   ],
   template: `
-    <div class="space-y-6">
+    <div class="ivap-m3-native ivap-page-stack">
       @if (loading()) {
         <app-skeleton-loader type="card" [count]="3" containerClass="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" />
         <app-skeleton-loader type="table" [count]="5" />

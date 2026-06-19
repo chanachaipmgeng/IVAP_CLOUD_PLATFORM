@@ -155,6 +155,7 @@ Superadmin UI เหมือนกัน — ไม่แคปซ้ำ
 | ใช้งานได้ end-to-end | ☐ | |
 | Mobile layout ไม่แตก | ☐ | |
 | ไม่มี error ใน console ขณะใช้งานปกติ | ☐ | |
+| Layout OK (H11–H14) | ☑ | `app-page-header` + `ivap-page-narrow` + `ivap-panel-body` (2026-06-19) |
 
 ---
 

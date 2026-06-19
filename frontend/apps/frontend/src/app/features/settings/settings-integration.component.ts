@@ -11,7 +11,7 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
   imports: [SettingsSectionHeaderComponent, IntegrationRoutingPanelComponent],
   template: `
     <app-settings-section-header titleKey="SETTINGS.INTEGRATION_TAB" />
-    <div class="rounded-xl ivap-panel p-6 sm:p-8">
+    <div class="ivap-panel ivap-panel-body">
       <app-integration-routing-panel />
     </div>
   `,

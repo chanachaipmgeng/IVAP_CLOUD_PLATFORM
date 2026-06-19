@@ -132,6 +132,7 @@
 | ใช้งานได้ end-to-end | ☐ | |
 | Mobile layout ไม่แตก | ☐ | |
 | ไม่มี error ใน console ขณะใช้งานปกติ | ☐ | |
+| Layout OK (H11–H14 — `.ivap-page-stack`, `.ivap-panel-body`) | ☐ | `node frontend/scripts/layout-audit.mjs` |
 
 ---
 

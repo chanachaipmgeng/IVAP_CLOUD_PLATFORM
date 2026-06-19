@@ -11,7 +11,7 @@ import { SettingsSectionHeaderComponent } from './settings-section-header.compon
   imports: [SettingsSectionHeaderComponent, EnterpriseAdminPanelComponent],
   template: `
     <app-settings-section-header titleKey="ENTERPRISE.SETTINGS_TAB" />
-    <div class="rounded-xl ivap-panel p-6 sm:p-8">
+    <div class="ivap-panel ivap-panel-body">
       <app-enterprise-admin-panel />
     </div>
   `,

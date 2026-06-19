@@ -1,4 +1,4 @@
-<div class="space-y-6">
+<div class="ivap-m3-native ivap-page-stack">
   <app-page-header titleKey="GLOBAL_MODELS.TITLE" subtitleKey="GLOBAL_MODELS.SUBTITLE">
     <div actions>
       <button mat-flat-button color="primary" type="button" class="shrink-0" (click)="openDialog()">
@@ -9,7 +9,7 @@
   </app-page-header>
 
   @if (loading()) {
-    <app-skeleton-loader type="line" [count]="6" containerClass="space-y-2 rounded-xl ivap-panel p-4" />
+    <app-skeleton-loader type="line" [count]="6" containerClass="space-y-2 ivap-panel ivap-panel-body" />
   } @else if (loadError() && models().length === 0) {
     <div class="rounded-xl ivap-panel px-6">
       <app-empty-state

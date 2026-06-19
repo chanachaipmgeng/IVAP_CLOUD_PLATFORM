@@ -1,4 +1,4 @@
-<div class="space-y-4">
+<div class="ivap-m3-native ivap-page-stack">
   <app-page-header titleKey="FACE_MONITOR.TITLE" subtitleKey="FACE_MONITOR.SUBTITLE">
     <div actions class="items-end">
       <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFaceMonitor">
@@ -33,7 +33,7 @@
   </app-page-header>
 
   @if (!facePipelines().length) {
-    <div class="rounded-xl ivap-panel p-6 text-sm" style="color: var(--text-muted);">
+    <div class="ivap-panel ivap-panel-body text-sm" style="color: var(--text-muted);">
       <mat-icon class="!align-middle mr-2">info</mat-icon>
       {{ 'FACE_MONITOR.NO_FACE_PIPELINES' | translate }}
     </div>

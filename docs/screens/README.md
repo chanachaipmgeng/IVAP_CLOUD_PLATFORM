@@ -18,6 +18,7 @@
 4. แคป snapshot → `docs/product-hub/screenshots/{id}.png`
 5. สรุป 2–3 บรรทัดลง `SCREENS` ใน Product Hub (อย่า copy เนื้อหายาวซ้ำ)
 6. อัปเดตตารางด้านล่าง + audit checklist ถ้าเกี่ยวข้อง
+7. ตรวจ layout spacing (H11–H14): `node frontend/scripts/layout-audit.mjs` · ดู [`frontend-ui-chrome.md`](../frontend-ui-chrome.md) § Layout utilities
 
 ---
 

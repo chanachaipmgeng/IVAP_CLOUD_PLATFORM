@@ -54,11 +54,11 @@ import {
   ],
   template: `
     @if (!dataIntegrationEnabled()) {
-      <div class="rounded-xl ivap-panel p-6 text-sm text-secondary">
+      <div class="ivap-panel ivap-panel-body text-sm text-secondary">
         {{ 'INTEGRATION.DISABLED_FLAG' | translate }}
       </div>
     } @else {
-    <div class="space-y-6">
+    <div class="ivap-m3-native ivap-page-stack">
       <div class="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h3 class="text-lg font-medium text-primary m-0">{{ 'INTEGRATION.TITLE' | translate }}</h3>
@@ -117,7 +117,7 @@ import {
         </table>
       </div>
 
-      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4 rounded-xl ivap-panel p-4">
+      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4 ivap-panel ivap-panel-body">
         <div class="text-sm font-medium text-primary">
           {{ editingId() ? ('INTEGRATION.EDIT_TITLE' | translate) : ('INTEGRATION.CREATE_TITLE' | translate) }}
         </div>
@@ -206,7 +206,7 @@ import {
           </mat-form-field>
         </div>
 
-        <div class="rounded-xl ivap-panel p-4 space-y-3">
+        <div class="ivap-panel ivap-panel-body space-y-3">
           <div class="flex items-center justify-between gap-4 flex-wrap">
             <div>
               <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.BATCH_TITLE' | translate }}</div>
@@ -329,7 +329,7 @@ import {
           </div>
         }
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl ivap-panel p-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 ivap-panel ivap-panel-body">
           <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
             <mat-label>{{ 'INTEGRATION.COMPUTED_FIELDS' | translate }}</mat-label>
             <textarea
@@ -398,7 +398,7 @@ import {
       </form>
 
       @if (previewResult()) {
-        <div class="rounded-xl ivap-panel p-4 space-y-3">
+        <div class="ivap-panel ivap-panel-body space-y-3">
           <div class="text-sm font-medium text-primary">{{ 'INTEGRATION.PREVIEW_RESULT' | translate }}</div>
           <div>
             <div class="text-xs text-secondary mb-1">{{ 'INTEGRATION.PREVIEW_CANONICAL' | translate }}</div>
@@ -411,7 +411,7 @@ import {
         </div>
       }
 
-      <div class="space-y-3 rounded-xl ivap-panel p-4">
+      <div class="space-y-3 ivap-panel ivap-panel-body">
         <div class="flex items-center justify-between gap-4 flex-wrap">
           <div>
             <h4 class="text-sm font-semibold text-primary m-0">{{ 'INTEGRATION.LOGS_TITLE' | translate }}</h4>
