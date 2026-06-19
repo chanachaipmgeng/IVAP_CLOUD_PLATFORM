@@ -3,8 +3,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { AuthService } from '../../core/services/auth.service';
-import { TokenService } from '../../core/services/token.service';
+import { AuthService } from '@app/core/services/auth.service';
+import { TokenService } from '@app/core/services/token.service';
 
 @Component({
   selector: 'app-sso-complete',

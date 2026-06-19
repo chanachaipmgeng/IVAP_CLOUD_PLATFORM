@@ -11,7 +11,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { BrowserIngestCoordinatorService } from '../../core/services/browser-ingest-coordinator.service';
+import { BrowserIngestCoordinatorService } from '@app/core/services/browser-ingest-coordinator.service';
 
 /**
  * ส่งเฟรมเว็บแคมไป ``/ws/browser-ingest/{feedId}`` — ใช้ฝังในหน้า Face Monitor / Live / พรีวิวกล้อง

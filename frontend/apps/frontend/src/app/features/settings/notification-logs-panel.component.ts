@@ -5,8 +5,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
-import { EnterpriseFeaturesService, NotificationDelivery } from '../../core/services/enterprise-features.service';
+import { AppBadgeComponent } from '@app/shared/components/app-badge/app-badge.component';
+import { EnterpriseFeaturesService, NotificationDelivery } from '@app/core/services/enterprise-features.service';
 
 @Component({
   selector: 'app-notification-logs-panel',

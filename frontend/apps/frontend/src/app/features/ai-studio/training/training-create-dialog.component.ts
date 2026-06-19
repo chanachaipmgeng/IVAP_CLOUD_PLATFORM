@@ -7,9 +7,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
-import { DatasetResponse } from '../../../core/models';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
+import { DatasetResponse } from '@app/core/models';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 export interface TrainingCreateDialogData {
   datasetId?: string;

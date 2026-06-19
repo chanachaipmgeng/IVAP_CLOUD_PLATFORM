@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { ThemeService } from '../../core/services/theme.service';
-import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { ThemeService } from '@app/core/services/theme.service';
+import { LanguageSwitcherComponent } from '@app/shared/components/language-switcher/language-switcher.component';
 import { LANDING_NAV_GROUPS, landingAccentColor, type LandingNavGroup } from './landing.models';
 
 @Component({

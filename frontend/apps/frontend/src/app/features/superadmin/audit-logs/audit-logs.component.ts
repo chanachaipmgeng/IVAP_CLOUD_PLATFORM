@@ -13,19 +13,19 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   AuditLogEntry,
   SuperadminPlatformService,
-} from '../../../core/services/superadmin-platform.service';
-import { SideDrawerComponent } from '../../../shared/components/side-drawer/side-drawer.component';
+} from '@app/core/services/superadmin-platform.service';
+import { SideDrawerComponent } from '@app/shared/components/side-drawer/side-drawer.component';
 import {
   DataTableToolbarComponent,
   DataTableColumn,
-} from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
-import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
-import { IVAP_FIELD_WIDTH_FULL } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
-import { ExportService } from '../../../core/services/export.service';
+} from '@app/shared/components/data-table-toolbar/data-table-toolbar.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '@app/shared/components/ivap-paginator/ivap-paginator.constants';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
+import { IVAP_FIELD_WIDTH_FULL } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
+import { ExportService } from '@app/core/services/export.service';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({

@@ -23,28 +23,28 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import type { EChartsOption } from 'echarts';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, finalize, interval } from 'rxjs';
-import { CameraService } from '../../core/services/camera.service';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { CameraResponse, EventResponse, PipelineResponse } from '../../core/models';
-import { EventService } from '../../core/services/event.service';
-import { UserService } from '../../core/services/user.service';
-import { TokenService } from '../../core/services/token.service';
-import { DashboardService } from '../../core/services/dashboard.service';
-import { DetectionAlertService } from '../../core/services/detection-alert.service';
-import { WebSocketService } from '../../core/services/websocket.service';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { CameraService } from '@app/core/services/camera.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { CameraResponse, EventResponse, PipelineResponse } from '@app/core/models';
+import { EventService } from '@app/core/services/event.service';
+import { UserService } from '@app/core/services/user.service';
+import { TokenService } from '@app/core/services/token.service';
+import { DashboardService } from '@app/core/services/dashboard.service';
+import { DetectionAlertService } from '@app/core/services/detection-alert.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { eventResponseFromWsRecord } from '../events/event-detail-from-live';
-import { WelcomeWizardComponent } from '../../shared/components/welcome-wizard/welcome-wizard.component';
+import { WelcomeWizardComponent } from '@app/shared/components/welcome-wizard/welcome-wizard.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ChartThemeService } from '../../core/services/chart-theme.service';
-import { ThemeService } from '../../core/services/theme.service';
+import { ChartThemeService } from '@app/core/services/chart-theme.service';
+import { ThemeService } from '@app/core/services/theme.service';
 import { ToastrService } from 'ngx-toastr';
-import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
+import { translateEventStatus, translateEventType } from '@app/core/utils/event-type-label';
 import {
   buildDetectionLabelBarOptions,
   buildDowHourHeatmapOptions,
@@ -54,29 +54,29 @@ import {
   buildTopPipelinesChartOptions,
   topPipelineBarLabel as formatTopPipelineBarLabel,
   topPipelineTooltip as formatTopPipelineTooltip,
-} from '../../core/utils/dashboard-chart-builders';
-import { IvapChartPanelComponent } from '../../shared/components/ivap-chart-panel/ivap-chart-panel.component';
-import { IvapChartScopeFilterPanelComponent } from '../../shared/components/ivap-chart-scope-filter-panel/ivap-chart-scope-filter-panel.component';
-import { DASHBOARD_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+} from '@app/core/utils/dashboard-chart-builders';
+import { IvapChartPanelComponent } from '@app/shared/components/ivap-chart-panel/ivap-chart-panel.component';
+import { IvapChartScopeFilterPanelComponent } from '@app/shared/components/ivap-chart-scope-filter-panel/ivap-chart-scope-filter-panel.component';
+import { DASHBOARD_DATE_RANGE_PROFILE } from '@app/core/config/date-range-filter.config';
 import {
   buildDashboardFilterDates,
   DateRangePreset,
   inclusiveEndDate,
   resolvePresetBounds,
-} from '../../core/utils/date-range';
-import { DateRangeFilterChange } from '../../shared/components/date-range-filter/date-range-filter.component';
+} from '@app/core/utils/date-range';
+import { DateRangeFilterChange } from '@app/shared/components/date-range-filter/date-range-filter.component';
 import type {
   DetectionLabelCount,
   EventsByDayAndType,
   EventsByDowHour,
   HourlyDistribution,
   TopPipeline,
-} from '../../core/services/dashboard.service';
-import { EventTileComponent } from '../../shared/components/event-tile/event-tile.component';
-import { hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
-import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { SetupChecklistComponent } from '../../shared/components/setup-checklist/setup-checklist.component';
+} from '@app/core/services/dashboard.service';
+import { EventTileComponent } from '@app/shared/components/event-tile/event-tile.component';
+import { hasUnknownFaceDetection } from '@app/core/utils/face-matches-summary';
+import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { SetupChecklistComponent } from '@app/shared/components/setup-checklist/setup-checklist.component';
 
 const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
 const DASH_CHART_FILTERS_KEY = 'ivap_dashboard_chart_filters';

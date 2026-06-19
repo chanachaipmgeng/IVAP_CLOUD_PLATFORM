@@ -5,9 +5,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-dataset-create-dialog',

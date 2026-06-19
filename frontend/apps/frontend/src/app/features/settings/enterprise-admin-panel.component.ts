@@ -14,13 +14,13 @@ import { DatePipe } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
-import { EnterpriseService } from '../../core/services/enterprise.service';
-import { DataExportJobResponse, RbacMeResponse, SsoProviderResponse, TenantRoleResponse } from '../../core/models';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { EnterpriseService } from '@app/core/services/enterprise.service';
+import { DataExportJobResponse, RbacMeResponse, SsoProviderResponse, TenantRoleResponse } from '@app/core/models';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 // RbacRoleDialogComponent dynamically imported in openRoleDialog().
 
 @Component({

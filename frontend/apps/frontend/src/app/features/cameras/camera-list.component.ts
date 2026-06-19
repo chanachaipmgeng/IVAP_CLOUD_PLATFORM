@@ -18,39 +18,39 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { CameraService, CameraPingResult } from '../../core/services/camera.service';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { TokenService } from '../../core/services/token.service';
-import { AuthService } from '../../core/services/auth.service';
-import { CameraResponse, UserResponse } from '../../core/models';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { CameraService, CameraPingResult } from '@app/core/services/camera.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { TokenService } from '@app/core/services/token.service';
+import { AuthService } from '@app/core/services/auth.service';
+import { CameraResponse, UserResponse } from '@app/core/models';
 import { CameraDialogComponent } from './camera-dialog.component';
 import { CameraPreviewDialogComponent } from './camera-preview-dialog.component';
-import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
-import { PingIndicatorComponent, PingStatus } from '../../shared/components/ping-indicator/ping-indicator.component';
+import { isDirectHttpPlayableStream } from '@app/core/utils/camera-stream';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { AppBadgeComponent } from '@app/shared/components/app-badge/app-badge.component';
+import { PingIndicatorComponent, PingStatus } from '@app/shared/components/ping-indicator/ping-indicator.component';
 import {
   DataTableToolbarComponent,
   DataTableColumn,
-} from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
+} from '@app/shared/components/data-table-toolbar/data-table-toolbar.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
-} from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/saved-views-bar.component';
-import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
-import { IVAP_VIEW_LIST_GRID } from '../../shared/components/view-toggle/view-toggle.presets';
-import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+} from '@app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { SavedViewsBarComponent } from '@app/shared/components/saved-views-bar/saved-views-bar.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_LIST_GRID } from '@app/shared/components/view-toggle/view-toggle.presets';
+import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   IVAP_FIELD_WIDTH_FILTER_MD,
   IVAP_FIELD_WIDTH_FILTER_SEARCH,
   IVAP_FIELD_WIDTH_FILTER_SM,
-} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+} from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 export interface CameraPipelineStats {
   total: number;

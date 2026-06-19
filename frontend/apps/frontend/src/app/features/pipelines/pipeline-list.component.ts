@@ -21,45 +21,45 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { forkJoin, interval, Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs/operators';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { CameraService, CameraPingResult } from '../../core/services/camera.service';
-import { WebSocketService } from '../../core/services/websocket.service';
-import { ExportService } from '../../core/services/export.service';
-import { CameraResponse, PipelineListSummary, PipelineResponse } from '../../core/models';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { TokenService } from '../../core/services/token.service';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { CameraService, CameraPingResult } from '@app/core/services/camera.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { ExportService } from '@app/core/services/export.service';
+import { CameraResponse, PipelineListSummary, PipelineResponse } from '@app/core/models';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { TokenService } from '@app/core/services/token.service';
 // Type-only import — the heavy PipelineDialogComponent (1700+ lines, pulls in
 // DecisionFlow etc.) is dynamically imported in openDialog() so it lands in its
 // own lazy chunk instead of bloating the initial pipelines-page bundle.
 import type { PipelineDialogData } from './pipeline-dialog.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogComponent, ConfirmDialogData } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 import { PresetCameraSelectDialogComponent, PresetCameraSelectDialogData } from './preset-camera-select-dialog.component';
-import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { AppBadgeComponent } from '@app/shared/components/app-badge/app-badge.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import {
   DataTableColumn,
   DataTableToolbarComponent,
-} from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
-import { PingIndicatorComponent } from '../../shared/components/ping-indicator/ping-indicator.component';
+} from '@app/shared/components/data-table-toolbar/data-table-toolbar.component';
+import { PingIndicatorComponent } from '@app/shared/components/ping-indicator/ping-indicator.component';
 import { PipelineGridLiveThumbComponent } from './pipeline-grid-live-thumb.component';
-import { SavedViewsBarComponent } from '../../shared/components/saved-views-bar/saved-views-bar.component';
-import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
-import { IVAP_VIEW_TABLE_GRID } from '../../shared/components/view-toggle/view-toggle.presets';
-import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { SavedViewsBarComponent } from '@app/shared/components/saved-views-bar/saved-views-bar.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_TABLE_GRID } from '@app/shared/components/view-toggle/view-toggle.presets';
+import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   IVAP_FIELD_WIDTH_FILTER_SEARCH_SM_MAX,
   IVAP_FIELD_WIDTH_SORT,
-} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+} from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import {
   pipelineFpsLabel,
   pipelineHasSchedule,
   pipelineRoiKind,
   PipelineRoiKind,
 } from './pipeline-config-ui';
-import { SetupChecklistComponent } from '../../shared/components/setup-checklist/setup-checklist.component';
+import { SetupChecklistComponent } from '@app/shared/components/setup-checklist/setup-checklist.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({

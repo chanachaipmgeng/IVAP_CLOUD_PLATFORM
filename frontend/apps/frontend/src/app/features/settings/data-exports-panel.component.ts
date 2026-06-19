@@ -5,10 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
-import { EnterpriseFeaturesService } from '../../core/services/enterprise-features.service';
-import { DataExportJobResponse } from '../../core/models/enterprise.model';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { AppBadgeComponent } from '@app/shared/components/app-badge/app-badge.component';
+import { EnterpriseFeaturesService } from '@app/core/services/enterprise-features.service';
+import { DataExportJobResponse } from '@app/core/models/enterprise.model';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 
 @Component({
   selector: 'app-data-exports-panel',

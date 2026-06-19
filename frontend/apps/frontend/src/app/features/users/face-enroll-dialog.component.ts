@@ -7,12 +7,12 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { UserService } from '../../core/services/user.service';
-import { TokenService } from '../../core/services/token.service';
-import { UserResponse } from '../../core/models';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
-import { FileDropZoneDirective } from '../../shared/directives/file-drop-zone.directive';
+import { UserService } from '@app/core/services/user.service';
+import { TokenService } from '@app/core/services/token.service';
+import { UserResponse } from '@app/core/models';
+import { MediaStreamKind } from '@app/core/models/media-stream-kind';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
+import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-face-enroll-dialog',

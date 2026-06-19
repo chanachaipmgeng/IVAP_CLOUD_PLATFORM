@@ -42,24 +42,24 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import { ToastrService } from 'ngx-toastr';
 import { interval } from 'rxjs';
 
-import { AIStudioService } from '../../../core/services/ai-studio.service';
-import { AlgorithmService } from '../../../core/services/algorithm.service';
-import { ChartThemeService } from '../../../core/services/chart-theme.service';
-import { WebSocketService } from '../../../core/services/websocket.service';
-import { AlgorithmDefinition } from '../../../core/models';
-import { isPromotableAlgorithmType } from '../../../core/utils/algorithm-model-match';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
+import { AlgorithmService } from '@app/core/services/algorithm.service';
+import { ChartThemeService } from '@app/core/services/chart-theme.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { AlgorithmDefinition } from '@app/core/models';
+import { isPromotableAlgorithmType } from '@app/core/utils/algorithm-model-match';
 import {
   TrainingJobResponse,
   TrainingResultsCurve,
   TrainingRunArtifactsResponse,
-} from '../../../core/models';
-import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+} from '@app/core/models';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   extractTrainingScalars,
   formatMetricPercent,
   hasTrainingScalars,
-} from '../../../core/utils/training-metrics';
+} from '@app/core/utils/training-metrics';
 import { DetailHeaderComponent } from '@app/shared/components/detail-header/detail-header.component';
 
 interface LogEntry {

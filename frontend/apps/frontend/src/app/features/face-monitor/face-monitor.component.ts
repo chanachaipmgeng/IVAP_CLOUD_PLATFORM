@@ -7,24 +7,24 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { PipelineResponse } from '../../core/models';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { SystemFeaturesService } from '../../core/services/system-features.service';
-import { WebSocketService } from '../../core/services/websocket.service';
-import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { PipelineResponse } from '@app/core/models';
+import { MediaStreamKind } from '@app/core/models/media-stream-kind';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { SystemFeaturesService } from '@app/core/services/system-features.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { parseBrowserFeedId } from '@app/core/utils/browser-feed';
 import {
   pipelineBboxOverlayEnabled,
   webrtcOverlayDelayMs,
-} from '../../core/utils/pipeline-bbox-overlay';
-import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
-import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
-import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+} from '@app/core/utils/pipeline-bbox-overlay';
+import { pipelineSupportsWebRtcView } from '@app/core/utils/pipeline-webrtc-view';
+import { buildPipelineWhepUrl } from '@app/core/utils/whep-url';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { IVAP_FIELD_WIDTH_FACE_MONITOR } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { IVAP_FIELD_WIDTH_FACE_MONITOR } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 import { ToastrService } from 'ngx-toastr';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';

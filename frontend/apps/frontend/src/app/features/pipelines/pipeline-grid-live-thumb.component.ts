@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { MediaStreamKind } from '@app/core/models/media-stream-kind';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
 
 /** Lightweight WS JPEG thumb for pipeline grid cards (max concurrent slots enforced by parent). */
 @Component({

@@ -9,34 +9,34 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
-import { TrainingJobResponse } from '../../../core/models';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
+import { TrainingJobResponse } from '@app/core/models';
 // Dynamically imported in openCreateDialog() — keeps it out of the training-list chunk.
 import {
   TrainingDeleteDialogComponent,
   TrainingDeleteDialogData,
   TrainingDeleteDialogResult,
 } from './training-delete-dialog.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../../shared/components/kpi-grid/kpi-grid.component';
-import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
-import { ViewToggleComponent } from '../../../shared/components/view-toggle/view-toggle.component';
-import { IVAP_VIEW_CARDS_TABLE_TRAINING } from '../../../shared/components/view-toggle/view-toggle.presets';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_CARDS_TABLE_TRAINING } from '@app/shared/components/view-toggle/view-toggle.presets';
 import {
   extractTrainingScalars,
   formatMetricPercent,
   formatTrainingMetricsShort,
   hasTrainingScalars,
-} from '../../../core/utils/training-metrics';
+} from '@app/core/utils/training-metrics';
 import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
 
 export type TrainingStatusFilter = 'all' | 'running' | 'queued' | 'completed' | 'failed' | 'cancelled';

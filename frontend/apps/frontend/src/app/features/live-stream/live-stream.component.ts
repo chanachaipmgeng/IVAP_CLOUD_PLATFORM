@@ -18,22 +18,22 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Subject, Subscription, bufferTime, filter } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { WebSocketService } from '../../core/services/websocket.service';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { SystemFeaturesService } from '../../core/services/system-features.service';
-import { PipelineResponse } from '../../core/models';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { SystemFeaturesService } from '@app/core/services/system-features.service';
+import { PipelineResponse } from '@app/core/models';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
-import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { MediaStreamKind } from '@app/core/models/media-stream-kind';
+import { parseBrowserFeedId } from '@app/core/utils/browser-feed';
 import {
   pipelineBboxOverlayEnabled,
   webrtcOverlayDelayMs,
-} from '../../core/utils/pipeline-bbox-overlay';
-import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
-import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+} from '@app/core/utils/pipeline-bbox-overlay';
+import { pipelineSupportsWebRtcView } from '@app/core/utils/pipeline-webrtc-view';
+import { buildPipelineWhepUrl } from '@app/core/utils/whep-url';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
-import { APP_M3_SNACKBAR_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_SNACKBAR_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 
 @Component({
   selector: 'app-live-stream',

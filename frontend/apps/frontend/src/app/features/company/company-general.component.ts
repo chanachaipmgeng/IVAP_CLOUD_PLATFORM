@@ -3,9 +3,9 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { CanComponentDeactivate } from '../../core/guards/unsaved-changes.guard';
-import { RbacService } from '../../core/services/rbac.service';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { CanComponentDeactivate } from '@app/core/guards/unsaved-changes.guard';
+import { RbacService } from '@app/core/services/rbac.service';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 import { CompanyProfilePanelComponent } from './company-profile-panel.component';
 
 @Component({

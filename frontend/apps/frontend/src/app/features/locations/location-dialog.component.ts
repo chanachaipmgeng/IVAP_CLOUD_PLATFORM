@@ -9,10 +9,10 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { switchMap, of } from 'rxjs';
-import { LocationService } from '../../core/services/location.service';
-import { TokenService } from '../../core/services/token.service';
-import { LocationResponse } from '../../core/models';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { LocationService } from '@app/core/services/location.service';
+import { TokenService } from '@app/core/services/token.service';
+import { LocationResponse } from '@app/core/models';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-location-dialog',

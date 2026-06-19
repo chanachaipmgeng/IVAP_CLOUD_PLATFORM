@@ -6,8 +6,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { JsonPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AlgorithmDefinition } from '../../core/models';
-import { JsonSchemaFormComponent } from '../../shared/components/json-schema-form/json-schema-form.component';
+import { AlgorithmDefinition } from '@app/core/models';
+import { JsonSchemaFormComponent } from '@app/shared/components/json-schema-form/json-schema-form.component';
 
 @Component({
   selector: 'app-algorithm-detail-dialog',

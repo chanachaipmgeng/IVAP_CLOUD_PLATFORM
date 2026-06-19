@@ -13,7 +13,7 @@ import { LandingFooterComponent } from './landing-footer.component';
 import { LandingTrustedComponent } from './landing-trusted.component';
 import { LandingEnterpriseComponent } from './landing-enterprise.component';
 import { LandingCtaComponent } from './landing-cta.component';
-import { AuroraBackdropComponent } from '../../shared/components/aurora-backdrop/aurora-backdrop.component';
+import { AuroraBackdropComponent } from '@app/shared/components/aurora-backdrop/aurora-backdrop.component';
 
 @Component({
   selector: 'app-landing',

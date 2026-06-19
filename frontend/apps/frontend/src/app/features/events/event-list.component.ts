@@ -19,18 +19,18 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ToastrService } from 'ngx-toastr';
-import { EventService } from '../../core/services/event.service';
-import { ExportService } from '../../core/services/export.service';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { BulkDeleteEventsRequest, EventResponse, EventSummaryCounts, PipelineResponse } from '../../core/models';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { EventService } from '@app/core/services/event.service';
+import { ExportService } from '@app/core/services/export.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { BulkDeleteEventsRequest, EventResponse, EventSummaryCounts, PipelineResponse } from '@app/core/models';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import {
   eventDetectionLabels,
   eventListPrimaryLabel,
   eventListSecondaryHint,
-} from '../../core/utils/event-display';
-import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
-import { APP_M3_DIALOG_DEFAULTS, APP_M3_SNACKBAR_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+} from '@app/core/utils/event-display';
+import { faceMatchesSummary, hasUnknownFaceDetection } from '@app/core/utils/face-matches-summary';
+import { APP_M3_DIALOG_DEFAULTS, APP_M3_SNACKBAR_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 // EventDetailDialogComponent is dynamically imported in viewDetail() so the
 // event-detail bundle isn't part of the events-page chunk.
 import {
@@ -40,41 +40,41 @@ import {
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
-} from '../../shared/components/confirm-dialog/confirm-dialog.component';
+} from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { WebSocketService } from '../../core/services/websocket.service';
-import { TokenService } from '../../core/services/token.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { TokenService } from '@app/core/services/token.service';
 import {
   DataTableToolbarComponent,
   DataTableColumn,
-} from '../../shared/components/data-table-toolbar/data-table-toolbar.component';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
-import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
-import { UiPrefsService } from '../../core/services/ui-prefs.service';
+} from '@app/shared/components/data-table-toolbar/data-table-toolbar.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
+import { UiPrefsService } from '@app/core/services/ui-prefs.service';
 import {
   DateRangeFilterComponent,
   DateRangeFilterChange,
-} from '../../shared/components/date-range-filter/date-range-filter.component';
-import { EnterpriseService } from '../../core/services/enterprise.service';
+} from '@app/shared/components/date-range-filter/date-range-filter.component';
+import { EnterpriseService } from '@app/core/services/enterprise.service';
 // Component dynamically imported in saveCurrentView(); only the result type is
 // needed at compile time.
-import type { SavedViewNameDialogResult } from '../../shared/components/saved-view-name-dialog/saved-view-name-dialog.component';
-import { SavedViewResponse } from '../../core/models';
-import { EVENTS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
-import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
-import { IVAP_CARD_PAGE_SIZE_OPTIONS } from '../../shared/components/ivap-paginator/ivap-paginator.constants';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import type { SavedViewNameDialogResult } from '@app/shared/components/saved-view-name-dialog/saved-view-name-dialog.component';
+import { SavedViewResponse } from '@app/core/models';
+import { EVENTS_DATE_RANGE_PROFILE } from '@app/core/config/date-range-filter.config';
+import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_CARD_PAGE_SIZE_OPTIONS } from '@app/shared/components/ivap-paginator/ivap-paginator.constants';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   IVAP_FIELD_WIDTH_FILTER_LG,
   IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX,
   IVAP_FIELD_WIDTH_FILTER_XS,
   IVAP_FIELD_WIDTH_SAVED_VIEW,
-} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
-import { DateRangePreset, parseIsoDateRange } from '../../core/utils/date-range';
+} from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
+import { DateRangePreset, parseIsoDateRange } from '@app/core/utils/date-range';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
@@ -349,7 +349,7 @@ export class EventListComponent implements OnInit {
 
   async saveCurrentView(): Promise<void> {
     const { SavedViewNameDialogComponent } = await import(
-      '../../shared/components/saved-view-name-dialog/saved-view-name-dialog.component'
+      '@app/shared/components/saved-view-name-dialog/saved-view-name-dialog.component'
     );
     this.dialog
       .open(SavedViewNameDialogComponent, {

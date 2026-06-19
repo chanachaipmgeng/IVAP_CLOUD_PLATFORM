@@ -16,27 +16,27 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import {
   CameraResponse,
   EventResponse,
   LocationResponse,
   PipelineResponse,
-} from '../../core/models';
-import { CameraService } from '../../core/services/camera.service';
-import { EventService } from '../../core/services/event.service';
-import { LocationService } from '../../core/services/location.service';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { TokenService } from '../../core/services/token.service';
-import { WebSocketService } from '../../core/services/websocket.service';
-import { environment } from '../../../environments/environment';
+} from '@app/core/models';
+import { CameraService } from '@app/core/services/camera.service';
+import { EventService } from '@app/core/services/event.service';
+import { LocationService } from '@app/core/services/location.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { TokenService } from '@app/core/services/token.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { environment } from '@env/environment';
 import { CameraPreviewDialogComponent } from '../cameras/camera-preview-dialog.component';
 import { WallSlotPlayerComponent } from '../video-wall/wall-slot-player.component';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { IVAP_FIELD_WIDTH_FULL } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
-import { EventTileComponent } from '../../shared/components/event-tile/event-tile.component';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { IVAP_FIELD_WIDTH_FULL } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
+import { EventTileComponent } from '@app/shared/components/event-tile/event-tile.component';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { eventResponseFromWsRecord } from '../events/event-detail-from-live';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 

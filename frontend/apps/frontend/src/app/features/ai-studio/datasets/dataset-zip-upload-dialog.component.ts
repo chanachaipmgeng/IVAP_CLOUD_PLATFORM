@@ -8,11 +8,11 @@ import { ToastrService } from 'ngx-toastr';
 import {
   DATASET_YOLO_ZIP_MAX_BYTES,
   DATASET_YOLO_ZIP_MAX_LABEL,
-} from '../../../core/constants/ai-studio-upload';
-import { isDatasetZipFile, validateZipSize } from '../../../core/utils/dataset-file-drop';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
-import { DatasetResponse } from '../../../core/models';
-import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
+} from '@app/core/constants/ai-studio-upload';
+import { isDatasetZipFile, validateZipSize } from '@app/core/utils/dataset-file-drop';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
+import { DatasetResponse } from '@app/core/models';
+import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-dataset-zip-upload-dialog',

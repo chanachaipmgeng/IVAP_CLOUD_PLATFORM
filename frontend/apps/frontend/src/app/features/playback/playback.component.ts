@@ -20,37 +20,37 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
-import { CameraService, RecordingChunk } from '../../core/services/camera.service';
-import { EventService } from '../../core/services/event.service';
-import { TokenService } from '../../core/services/token.service';
-import { CameraResponse } from '../../core/models';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { CameraService, RecordingChunk } from '@app/core/services/camera.service';
+import { EventService } from '@app/core/services/event.service';
+import { TokenService } from '@app/core/services/token.service';
+import { CameraResponse } from '@app/core/models';
+import { MediaStreamKind } from '@app/core/models/media-stream-kind';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { PlaybackShortcutsDialogComponent } from './playback-shortcuts-dialog.component';
-import { AIStudioService } from '../../core/services/ai-studio.service';
-import { DatasetResponse } from '../../core/models';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
+import { DatasetResponse } from '@app/core/models';
 import {
   DateRangeFilterComponent,
   DateRangeFilterChange,
-} from '../../shared/components/date-range-filter/date-range-filter.component';
-import { PLAYBACK_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
-import { IvapPaginatorComponent } from '../../shared/components/ivap-paginator/ivap-paginator.component';
-import { IVAP_PLAYBACK_PAGE_SIZE_OPTIONS } from '../../shared/components/ivap-paginator/ivap-paginator.constants';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+} from '@app/shared/components/date-range-filter/date-range-filter.component';
+import { PLAYBACK_DATE_RANGE_PROFILE } from '@app/core/config/date-range-filter.config';
+import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_PLAYBACK_PAGE_SIZE_OPTIONS } from '@app/shared/components/ivap-paginator/ivap-paginator.constants';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import {
   IVAP_FIELD_WIDTH_FILTER_LG_ROW,
   IVAP_FIELD_WIDTH_FILTER_MD_ROW,
   IVAP_FIELD_WIDTH_FILTER_SEARCH_LG_FLEX,
-} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+} from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import {
   DateRangePreset,
   addDays,
@@ -60,7 +60,7 @@ import {
   resolveActiveBounds,
   resolvePresetBounds,
   startOfDay,
-} from '../../core/utils/date-range';
+} from '@app/core/utils/date-range';
 
 /** Max calendar span for one list request (matches API limit strategy). */
 const PLAYBACK_MAX_RANGE_DAYS = 31;

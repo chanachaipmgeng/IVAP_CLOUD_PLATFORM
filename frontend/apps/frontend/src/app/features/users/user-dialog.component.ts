@@ -10,11 +10,11 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { UserService } from '../../core/services/user.service';
-import { EnterpriseService } from '../../core/services/enterprise.service';
-import { TokenService } from '../../core/services/token.service';
-import { UserDialogData, UserResponse, TenantRoleResponse } from '../../core/models';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { UserService } from '@app/core/services/user.service';
+import { EnterpriseService } from '@app/core/services/enterprise.service';
+import { TokenService } from '@app/core/services/token.service';
+import { UserDialogData, UserResponse, TenantRoleResponse } from '@app/core/models';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-user-dialog',

@@ -5,9 +5,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
-import { DatasetResponse } from '../../../core/models';
-import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
+import { DatasetResponse } from '@app/core/models';
+import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-dataset-upload-dialog',

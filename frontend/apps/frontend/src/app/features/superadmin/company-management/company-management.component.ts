@@ -7,21 +7,21 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { CompanyService } from '../../../core/services/company.service';
-import { CompanyResponse } from '../../../core/models';
+import { CompanyService } from '@app/core/services/company.service';
+import { CompanyResponse } from '@app/core/models';
 // Dialogs dynamically imported at their open sites (kept out of the page chunk).
 import { DatePipe } from '@angular/common';
 import {
   DataTableToolbarComponent,
   DataTableColumn,
-} from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
-import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
+} from '@app/shared/components/data-table-toolbar/data-table-toolbar.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
+import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '@app/shared/components/ivap-paginator/ivap-paginator.constants';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({

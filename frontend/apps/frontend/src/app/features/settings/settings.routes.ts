@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { UnsavedChangesGuard } from '../../core/guards/unsaved-changes.guard';
+import { UnsavedChangesGuard } from '@app/core/guards/unsaved-changes.guard';
 import { SettingsLayoutComponent } from './settings-layout.component';
 import { settingsIntegrationGuard, settingsPermissionGuard } from './settings.guards';
 

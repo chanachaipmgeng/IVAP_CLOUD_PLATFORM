@@ -13,18 +13,18 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AIModelService } from '../../../core/services/ai-model.service';
-import { CompanyService } from '../../../core/services/company.service';
-import { TokenService } from '../../../core/services/token.service';
+import { AIModelService } from '@app/core/services/ai-model.service';
+import { CompanyService } from '@app/core/services/company.service';
+import { TokenService } from '@app/core/services/token.service';
 import {
   AIModelResponse,
   AIModelStatsResponse,
   AIModelVersionEntry,
   AIModelVersionsResponse,
   CompanyResponse,
-} from '../../../core/models';
-import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+} from '@app/core/models';
+import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 /** ส่งจาก Global Models (superadmin) หรือหน้าโมเดลของ tenant */
 export interface AIModelDialogPayload {

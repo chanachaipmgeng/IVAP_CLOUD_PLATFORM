@@ -5,15 +5,15 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 
-import { EVENT_DELETE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+import { EVENT_DELETE_RANGE_PROFILE } from '@app/core/config/date-range-filter.config';
 import {
   DateRangePreset,
   resolveActiveBounds,
-} from '../../core/utils/date-range';
+} from '@app/core/utils/date-range';
 import {
   DateRangeFilterChange,
   DateRangeFilterComponent,
-} from '../../shared/components/date-range-filter/date-range-filter.component';
+} from '@app/shared/components/date-range-filter/date-range-filter.component';
 
 export interface EventDeleteRangeDialogData {
   /** Shown so the user knows list filters still apply. */

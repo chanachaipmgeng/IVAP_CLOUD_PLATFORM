@@ -3,12 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { environment } from '../../../../environments/environment';
-import { WorkerModelReloadPanelComponent } from '../../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { environment } from '@env/environment';
+import { WorkerModelReloadPanelComponent } from '@app/shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
 import { DatePipe } from '@angular/common';
-import { EnterpriseService } from '../../../core/services/enterprise.service';
-import { WorkerNodeResponse } from '../../../core/models';
+import { EnterpriseService } from '@app/core/services/enterprise.service';
+import { WorkerNodeResponse } from '@app/core/models';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({

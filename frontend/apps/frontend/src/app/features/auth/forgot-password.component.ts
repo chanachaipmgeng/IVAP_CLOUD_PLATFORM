@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService } from '@app/core/services/auth.service';
 import { AuthFeaturePanelComponent } from './auth-feature-panel.component';
 import { AuthToolbarComponent } from './auth-toolbar.component';
 import { AuthFieldComponent } from './auth-field.component';
