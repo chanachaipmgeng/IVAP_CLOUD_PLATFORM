@@ -23,5 +23,10 @@ Paths are defined in `src/app/features/landing/landing.models.ts` (`imageUrl`).
 
 ## How to capture
 Use the running app and grab each screen, or adapt the existing helper:
-`scripts/capture-product-hub-screenshots.ps1`. Export/convert to `.webp` and place
-the files in this folder with the exact names above.
+`scripts/capture-product-hub-screenshots.ps1`. Then sync into this folder:
+
+```powershell
+.\scripts\sync-landing-screenshots.ps1
+```
+
+See `src/assets/landing/README.md` for the full filename mapping.
