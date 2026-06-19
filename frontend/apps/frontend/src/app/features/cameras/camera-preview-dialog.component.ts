@@ -2,7 +2,7 @@ import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
 import { take } from 'rxjs/operators';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
-import { CameraResponse } from '../../core/models';
+import { CameraResponse } from '@app/core/models';
 import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
 import { TranslateModule } from '@ngx-translate/core';
 

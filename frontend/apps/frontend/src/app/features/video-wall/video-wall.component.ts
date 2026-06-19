@@ -19,26 +19,26 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { DetectionAlertService } from '../../core/services/detection-alert.service';
-import { PipelineResponse } from '../../core/models';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { TokenService } from '../../core/services/token.service';
-import { UserPreferencesService } from '../../core/services/user-preferences.service';
-import { WebSocketService } from '../../core/services/websocket.service';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
+import { DetectionAlertService } from '@app/core/services/detection-alert.service';
+import { PipelineResponse } from '@app/core/models';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { TokenService } from '@app/core/services/token.service';
+import { UserPreferencesService } from '@app/core/services/user-preferences.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { WallSlotPlayerComponent } from './wall-slot-player.component';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '../events/event-detail-dialog.component';
 import { eventResponseFromLivePayload } from '../events/event-detail-from-live';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
-import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { IVAP_FIELD_WIDTH_FULL } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { IVAP_FIELD_WIDTH_FULL } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import {
   IVAP_VIDEO_WALL_EVENT_FILTER,
   IVAP_VIDEO_WALL_LAYOUT,
-} from '../../shared/components/view-toggle/view-toggle.presets';
+} from '@app/shared/components/view-toggle/view-toggle.presets';
 
 const MAX_EVENTS = 50;
 const WALL_STATE_KEY = 'ivap_video_wall_state';

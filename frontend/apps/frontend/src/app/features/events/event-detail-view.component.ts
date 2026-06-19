@@ -5,31 +5,31 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { EventResponse, NotificationDeliveryResponse } from '../../core/models';
-import { EventService } from '../../core/services/event.service';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
-import { TokenService } from '../../core/services/token.service';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { faceMatchesSummary, hasUnknownFaceDetection } from '../../core/utils/face-matches-summary';
+import { EventResponse, NotificationDeliveryResponse } from '@app/core/models';
+import { EventService } from '@app/core/services/event.service';
+import { MediaStreamKind } from '@app/core/models/media-stream-kind';
+import { TokenService } from '@app/core/services/token.service';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { faceMatchesSummary, hasUnknownFaceDetection } from '@app/core/utils/face-matches-summary';
 import {
   eventCameraLabel,
   eventDetectionLabels,
   eventListPrimaryLabel,
   eventListSecondaryHint,
   eventPipelineLabel,
-} from '../../core/utils/event-display';
-import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
-import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
-import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
-import type { ViewToggleOption } from '../../shared/components/view-toggle/view-toggle.model';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+} from '@app/core/utils/event-display';
+import { translateEventStatus, translateEventType } from '@app/core/utils/event-type-label';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
+import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import type { ViewToggleOption } from '@app/shared/components/view-toggle/view-toggle.model';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { EventFaceAssignDialogComponent } from './event-face-assign-dialog.component';
 import { isPersistedEventId } from './event-detail-from-live';
 import {
   SaveToDatasetDialogComponent,
   SaveToDatasetDialogData,
-} from '../../shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
+} from '@app/shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
 
 /**
  * เนื้อหารายละเอียดอีเวนต์ (snapshot, clip, metadata, payload) — ใช้ซ้ำใน dialog หรือหน้าอื่น

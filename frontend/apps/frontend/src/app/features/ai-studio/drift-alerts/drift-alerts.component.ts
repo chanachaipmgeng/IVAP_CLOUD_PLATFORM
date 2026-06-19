@@ -5,13 +5,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AppBadgeComponent } from '../../../shared/components/app-badge/app-badge.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { AppBadgeComponent } from '@app/shared/components/app-badge/app-badge.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import {
   EnterpriseFeaturesService,
   DriftAlert,
-} from '../../../core/services/enterprise-features.service';
+} from '@app/core/services/enterprise-features.service';
 import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
 
 @Component({

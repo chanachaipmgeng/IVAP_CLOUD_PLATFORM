@@ -4,19 +4,19 @@ import { finalize } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { SettingService } from '../../core/services/setting.service';
-import { SystemFeaturesService } from '../../core/services/system-features.service';
-import { SessionPolicyService } from '../../core/services/session-policy.service';
-import { RbacService } from '../../core/services/rbac.service';
-import { ApiKeyService, ApiKeyRow } from '../../core/services/api-key.service';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { SettingService } from '@app/core/services/setting.service';
+import { SystemFeaturesService } from '@app/core/services/system-features.service';
+import { SessionPolicyService } from '@app/core/services/session-policy.service';
+import { RbacService } from '@app/core/services/rbac.service';
+import { ApiKeyService, ApiKeyRow } from '@app/core/services/api-key.service';
 import {
   CompanySettingResponse,
   NotificationTestChannel,
   RetentionPolicyUpdate,
-} from '../../core/models';
+} from '@app/core/models';
 // ApiKeyCreatedDialogComponent dynamically imported where the key is created.
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 
 export type SettingsSectionId =
   | 'company'

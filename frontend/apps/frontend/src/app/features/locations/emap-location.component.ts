@@ -17,21 +17,21 @@ import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { forkJoin } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { CameraPreviewDialogComponent } from '../cameras/camera-preview-dialog.component';
 import {
   CameraResponse,
   LocationResponse,
   PipelineResponse,
   UserResponse,
-} from '../../core/models';
-import { LocationService } from '../../core/services/location.service';
-import { CameraService } from '../../core/services/camera.service';
-import { AuthService } from '../../core/services/auth.service';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { WebSocketService } from '../../core/services/websocket.service';
-import { TokenService } from '../../core/services/token.service';
-import { environment } from '../../../environments/environment';
+} from '@app/core/models';
+import { LocationService } from '@app/core/services/location.service';
+import { CameraService } from '@app/core/services/camera.service';
+import { AuthService } from '@app/core/services/auth.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
+import { TokenService } from '@app/core/services/token.service';
+import { environment } from '@env/environment';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({

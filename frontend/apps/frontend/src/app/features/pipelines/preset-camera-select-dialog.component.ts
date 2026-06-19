@@ -5,7 +5,7 @@ import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule } from '@ngx-translate/core';
-import { CameraResponse } from '../../core/models';
+import { CameraResponse } from '@app/core/models';
 
 export interface PresetCameraSelectDialogData {
   presetName: string;

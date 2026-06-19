@@ -8,8 +8,8 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { WebcamImage, WebcamModule } from 'ngx-webcam';
 import { Subject, Observable } from 'rxjs';
-import { UserService } from '../../../core/services/user.service';
-import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
+import { UserService } from '@app/core/services/user.service';
+import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
 
 @Component({
   selector: 'app-face-enrollment',

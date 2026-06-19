@@ -11,13 +11,13 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { EMPTY, from, of, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
-import { EventResponse, UserResponse } from '../../core/models';
-import { FaceEnrollApiResponse } from '../../core/models/user.model';
-import { TokenService } from '../../core/services/token.service';
-import { UserService } from '../../core/services/user.service';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { unknownFaceDetectionCount } from '../../core/utils/face-matches-summary';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { EventResponse, UserResponse } from '@app/core/models';
+import { FaceEnrollApiResponse } from '@app/core/models/user.model';
+import { TokenService } from '@app/core/services/token.service';
+import { UserService } from '@app/core/services/user.service';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { unknownFaceDetectionCount } from '@app/core/utils/face-matches-summary';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 export interface EventFaceAssignDialogData {
   event: EventResponse;

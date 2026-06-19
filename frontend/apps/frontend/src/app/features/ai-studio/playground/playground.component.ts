@@ -26,9 +26,9 @@ import { ToastrService } from 'ngx-toastr';
 import { forkJoin, Observable, Subject, Subscription, interval } from 'rxjs';
 import { WebcamImage, WebcamModule } from 'ngx-webcam';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
-import { AIModelService } from '../../../core/services/ai-model.service';
-import { AuthService } from '../../../core/services/auth.service';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
+import { AIModelService } from '@app/core/services/ai-model.service';
+import { AuthService } from '@app/core/services/auth.service';
 import {
   AIModelResponse,
   BBoxAnnotation,
@@ -38,19 +38,19 @@ import {
   PlaygroundModelPreview,
   PlaygroundResult,
   PlaygroundStatus,
-} from '../../../core/models';
-import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
-import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+} from '@app/core/models';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import {
   SaveToDatasetDialogComponent,
   SaveToDatasetDialogData,
-} from '../../../shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
-import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../../shared/components/kpi-grid/kpi-grid.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
+} from '@app/shared/components/save-to-dataset-dialog/save-to-dataset-dialog.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
 import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';
 

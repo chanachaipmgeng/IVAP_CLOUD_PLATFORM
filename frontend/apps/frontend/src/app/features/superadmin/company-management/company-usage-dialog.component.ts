@@ -5,8 +5,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { CompanyService } from '../../../core/services/company.service';
-import { CompanyUsageStats } from '../../../core/models';
+import { CompanyService } from '@app/core/services/company.service';
+import { CompanyUsageStats } from '@app/core/models';
 
 @Component({
   selector: 'app-company-usage-dialog',

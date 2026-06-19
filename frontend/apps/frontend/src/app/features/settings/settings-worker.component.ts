@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { WorkerModelReloadPanelComponent } from '../../shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
+import { WorkerModelReloadPanelComponent } from '@app/shared/components/worker-model-reload-panel/worker-model-reload-panel.component';
 import { SettingsSectionHeaderComponent } from './settings-section-header.component';
 
 @Component({

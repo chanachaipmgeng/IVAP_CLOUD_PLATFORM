@@ -31,15 +31,15 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
 import {
   BBoxAnnotation,
   DatasetDetailResponse,
   DatasetImageResponse,
-} from '../../../core/models';
-import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
-import { ChartThemeService } from '../../../core/services/chart-theme.service';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+} from '@app/core/models';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { ChartThemeService } from '@app/core/services/chart-theme.service';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { DetailHeaderComponent } from '@app/shared/components/detail-header/detail-header.component';
 
 interface EditorBox {

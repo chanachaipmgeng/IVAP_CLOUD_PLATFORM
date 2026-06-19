@@ -20,18 +20,18 @@ import {
   IntegrationEndpointResponse,
   IntegrationEndpointUpsert,
   PipelineResponse,
-} from '../../core/models';
-import { EnterpriseService } from '../../core/services/enterprise.service';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { SystemFeaturesService } from '../../core/services/system-features.service';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
-import { formatApiError } from '../../core/utils/format-api-error';
+} from '@app/core/models';
+import { EnterpriseService } from '@app/core/services/enterprise.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { SystemFeaturesService } from '@app/core/services/system-features.service';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
+import { formatApiError } from '@app/core/utils/format-api-error';
 import {
   INTEGRATION_CANONICAL_FIELDS,
   IntegrationCanonicalField,
-} from '../../core/constants/integration-canonical-fields';
+} from '@app/core/constants/integration-canonical-fields';
 
 @Component({
   selector: 'app-integration-routing-panel',

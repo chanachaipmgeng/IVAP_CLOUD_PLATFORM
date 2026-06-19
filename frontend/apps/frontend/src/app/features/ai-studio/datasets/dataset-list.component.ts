@@ -8,31 +8,31 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { ToastrService } from 'ngx-toastr';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { DatasetResponse } from '../../../core/models';
+import { DatasetResponse } from '@app/core/models';
 // Dataset/training dialogs are dynamically imported at their open sites so they
 // don't weigh down the dataset-list page chunk (only types stay at compile time).
 import type { TrainingCreateDialogData } from '../training/training-create-dialog.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../../shared/components/kpi-grid/kpi-grid.component';
-import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
-import { ViewToggleComponent } from '../../../shared/components/view-toggle/view-toggle.component';
-import { IVAP_VIEW_CARDS_TABLE_DATASET } from '../../../shared/components/view-toggle/view-toggle.presets';
-import { allowDatasetFileDrop } from '../../../core/utils/dataset-file-drop';
+import { ConfirmDialogComponent, ConfirmDialogData } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_CARDS_TABLE_DATASET } from '@app/shared/components/view-toggle/view-toggle.presets';
+import { allowDatasetFileDrop } from '@app/core/utils/dataset-file-drop';
 import {
   DatasetDropUploadError,
   uploadFilesToDataset,
 } from './dataset-drop-upload';
 import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD } from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
+import { IVAP_FIELD_WIDTH_FILTER_SEARCH_MAX_MD } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 
 export type DatasetStatusFilter = 'all' | 'ready' | 'uploading' | 'other';
 

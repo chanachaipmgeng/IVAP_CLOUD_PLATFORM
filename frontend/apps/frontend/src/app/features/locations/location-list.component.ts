@@ -9,16 +9,16 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { LocationService } from '../../core/services/location.service';
-import { LocationResponse } from '../../core/models';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { LocationService } from '@app/core/services/location.service';
+import { LocationResponse } from '@app/core/models';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
-} from '../../shared/components/confirm-dialog/confirm-dialog.component';
+} from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 import { LocationDialogComponent } from './location-dialog.component';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({

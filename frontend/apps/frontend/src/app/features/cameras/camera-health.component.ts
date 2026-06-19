@@ -3,14 +3,14 @@ import { DecimalPipe, SlicePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
 import {
   EnterpriseFeaturesService,
   CameraHealth,
-} from '../../core/services/enterprise-features.service';
+} from '@app/core/services/enterprise-features.service';
 
 @Component({
   selector: 'app-camera-health',

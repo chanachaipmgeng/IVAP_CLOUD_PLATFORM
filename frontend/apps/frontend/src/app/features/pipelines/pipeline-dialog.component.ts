@@ -37,13 +37,13 @@ import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { catchError, forkJoin, of } from 'rxjs';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { CameraService } from '../../core/services/camera.service';
-import { AIModelService } from '../../core/services/ai-model.service';
-import { AlgorithmService } from '../../core/services/algorithm.service';
-import { AuthService } from '../../core/services/auth.service';
-import { SettingService } from '../../core/services/setting.service';
-import { WebSocketService } from '../../core/services/websocket.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { CameraService } from '@app/core/services/camera.service';
+import { AIModelService } from '@app/core/services/ai-model.service';
+import { AlgorithmService } from '@app/core/services/algorithm.service';
+import { AuthService } from '@app/core/services/auth.service';
+import { SettingService } from '@app/core/services/setting.service';
+import { WebSocketService } from '@app/core/services/websocket.service';
 import { DecisionFlowComponent, DecisionFlowInput } from './decision-flow.component';
 import { Subscription, take, timer } from 'rxjs';
 import {
@@ -51,10 +51,10 @@ import {
   AIModelResponse,
   CameraResponse,
   PipelineResponse,
-} from '../../core/models';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+} from '@app/core/models';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { CameraDialogComponent } from '../cameras/camera-dialog.component';
 
 /** Dialog data: existing pipeline row, or wrapped payload for ROI shortcut / preselected camera. */

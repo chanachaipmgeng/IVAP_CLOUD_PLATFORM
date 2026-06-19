@@ -4,14 +4,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { EventResponse } from '../../core/models';
-import { EventService } from '../../core/services/event.service';
-import { TokenService } from '../../core/services/token.service';
-import { eventCameraLabel, eventListPrimaryLabel, eventPipelineLabel } from '../../core/utils/event-display';
-import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
+import { EventResponse } from '@app/core/models';
+import { EventService } from '@app/core/services/event.service';
+import { TokenService } from '@app/core/services/token.service';
+import { eventCameraLabel, eventListPrimaryLabel, eventPipelineLabel } from '@app/core/utils/event-display';
+import { translateEventStatus, translateEventType } from '@app/core/utils/event-type-label';
 import { isPersistedEventId } from './event-detail-from-live';
 import { EventDetailViewComponent } from './event-detail-view.component';
-import { AppBadgeComponent, BadgeStatus } from '../../shared/components/app-badge/app-badge.component';
+import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
 
 /** เปิดจาก `MatDialog` — ส่ง `EventResponse` เป็น `data` */
 @Component({

@@ -1,8 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs/operators';
-import { RbacService } from '../../core/services/rbac.service';
-import { SystemFeaturesService } from '../../core/services/system-features.service';
+import { RbacService } from '@app/core/services/rbac.service';
+import { SystemFeaturesService } from '@app/core/services/system-features.service';
 
 /** Redirect to settings overview when RBAC permission is missing. */
 export const settingsPermissionGuard =

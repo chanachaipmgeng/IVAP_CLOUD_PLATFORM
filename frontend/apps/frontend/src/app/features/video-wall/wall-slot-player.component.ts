@@ -7,17 +7,17 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
-import { PipelineResponse } from '../../core/models';
-import { parseBrowserFeedId } from '../../core/utils/browser-feed';
+import { MediaStreamKind } from '@app/core/models/media-stream-kind';
+import { PipelineResponse } from '@app/core/models';
+import { parseBrowserFeedId } from '@app/core/utils/browser-feed';
 import {
   pipelineBboxOverlayEnabled,
   webrtcOverlayDelayMs,
-} from '../../core/utils/pipeline-bbox-overlay';
-import { pipelineSupportsWebRtcView } from '../../core/utils/pipeline-webrtc-view';
-import { buildPipelineWhepUrl } from '../../core/utils/whep-url';
-import { SystemFeaturesService } from '../../core/services/system-features.service';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+} from '@app/core/utils/pipeline-bbox-overlay';
+import { pipelineSupportsWebRtcView } from '@app/core/utils/pipeline-webrtc-view';
+import { buildPipelineWhepUrl } from '@app/core/utils/whep-url';
+import { SystemFeaturesService } from '@app/core/services/system-features.service';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
 import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
 
 /**

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { aiStudioFeatureGuard } from '../../core/guards/ai-studio-feature.guard';
+import { aiStudioFeatureGuard } from '@app/core/guards/ai-studio-feature.guard';
 import { AiStudioLayoutComponent } from './ai-studio-layout.component';
 
 export const AI_STUDIO_ROUTES: Routes = [

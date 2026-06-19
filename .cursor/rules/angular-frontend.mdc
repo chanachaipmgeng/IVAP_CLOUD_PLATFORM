@@ -25,7 +25,8 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 
 ## Imports — module boundary
 - import ข้าม feature/ชั้น **ต้องใช้ path alias** `@app/core/*`, `@app/shared/*`, `@app/features/*` (ดู `tsconfig.base.json`)
-- relative path ข้าม feature = ESLint error `no-restricted-imports`. baseline เดิมมี ~536 errors (โค้ดเก่ายังไม่ย้าย) แต่ **ไฟล์/บรรทัดใหม่ต้องสะอาด** — ใช้ alias
+- rule `no-restricted-imports` แบน **ทุก `../*`** (relative ขึ้นบน) + `@app/features/*` ในไฟล์ใต้ `features/` → ใช้ `@app/core/*`,`@app/shared/*`,`@app/layouts/*`,`@env/*`
+- baseline เคลียร์แล้วเหลือ **~23** (จาก ~562): cross-feature จริง (feature import component ของอีก feature — ต้อง move ไป `shared/`) + same-feature ข้าม subdir (rule แบนทั้ง relative+alias). **ไฟล์/บรรทัดใหม่ต้องสะอาด**
 - import ภายใน feature เดียวกันใช้ relative (`./...`) ได้
 
 ## i18n (บังคับผ่าน gate)

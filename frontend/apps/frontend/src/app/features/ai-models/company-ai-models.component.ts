@@ -13,34 +13,34 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { AIModelService } from '../../core/services/ai-model.service';
-import { TokenService } from '../../core/services/token.service';
-import { AIModelListItem } from '../../core/models';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { AIModelService } from '@app/core/services/ai-model.service';
+import { TokenService } from '@app/core/services/token.service';
+import { AIModelListItem } from '@app/core/models';
 import {
   canTestModelInPlayground,
   formatModelMap50,
   modelReadinessBadge,
   playgroundAlgorithmForModel,
   weightFileLabel,
-} from '../../core/utils/ai-model-playground.util';
+} from '@app/core/utils/ai-model-playground.util';
 import {
   AIModelDialogComponent,
   AIModelDialogPayload,
 } from '../superadmin/global-models/ai-model-dialog.component';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
-import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
-import { ViewToggleComponent } from '../../shared/components/view-toggle/view-toggle.component';
-import { IVAP_VIEW_CARDS_TABLE } from '../../shared/components/view-toggle/view-toggle.presets';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { AppBadgeComponent } from '@app/shared/components/app-badge/app-badge.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_CARDS_TABLE } from '@app/shared/components/view-toggle/view-toggle.presets';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import {
   IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX,
   IVAP_FIELD_WIDTH_FILTER_SM_FIXED,
-} from '../../shared/components/ivap-form-field/ivap-form-field.constants';
+} from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 export type ModelStatusFilter = 'all' | 'active' | 'inactive';

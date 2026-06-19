@@ -1,10 +1,10 @@
 import { Observable, throwError } from 'rxjs';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
 import {
   classifyDatasetDropFiles,
   validateZipSize,
-} from '../../../core/utils/dataset-file-drop';
-import { DATASET_YOLO_ZIP_MAX_LABEL } from '../../../core/constants/ai-studio-upload';
+} from '@app/core/utils/dataset-file-drop';
+import { DATASET_YOLO_ZIP_MAX_LABEL } from '@app/core/constants/ai-studio-upload';
 
 export type DatasetDropUploadResult =
   | { kind: 'zip'; extracted_files: number; image_count: number }

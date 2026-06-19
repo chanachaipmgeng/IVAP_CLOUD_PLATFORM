@@ -8,17 +8,17 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SettingsSectionHeaderComponent } from '@app/features/settings/settings-section-header.component';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import { APP_M3_DIALOG_DEFAULTS } from '../../core/dialog/app-dialog-defaults';
-import { RbacService } from '../../core/services/rbac.service';
-import { TenantCompanyProfileService } from '../../core/services/tenant-company-profile.service';
-import { resolveApiMediaUrl } from '../../core/utils/api-media-url';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
-import { IVAP_FIELD_WIDTH_FULL } from '../../shared/components/ivap-form-field/ivap-form-field.constants';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { RbacService } from '@app/core/services/rbac.service';
+import { TenantCompanyProfileService } from '@app/core/services/tenant-company-profile.service';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
+import { IVAP_FIELD_WIDTH_FULL } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
+import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-company-profile-panel',

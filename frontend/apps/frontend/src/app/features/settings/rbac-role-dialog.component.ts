@@ -8,9 +8,9 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { EnterpriseService } from '../../core/services/enterprise.service';
-import { TenantRoleResponse } from '../../core/models';
-import { IvapFormFieldDirective } from '../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { EnterpriseService } from '@app/core/services/enterprise.service';
+import { TenantRoleResponse } from '@app/core/models';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 export interface RbacRoleDialogData {
   role: TenantRoleResponse | null;

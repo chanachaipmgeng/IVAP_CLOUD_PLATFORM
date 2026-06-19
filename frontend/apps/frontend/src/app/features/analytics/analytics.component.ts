@@ -35,37 +35,37 @@ import {
   SpatialHeatmapResponse,
   DwellTimeCamera,
   DwellTimeResponse,
-} from '../../core/services/dashboard.service';
-import { CameraService } from '../../core/services/camera.service';
-import { PipelineService } from '../../core/services/pipeline.service';
-import { ExportService } from '../../core/services/export.service';
-import { TokenService } from '../../core/services/token.service';
-import { CameraResponse, PipelineResponse } from '../../core/models';
-import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { StatisticsCardComponent } from '../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../shared/components/kpi-grid/kpi-grid.component';
-import { ChartThemeService } from '../../core/services/chart-theme.service';
-import { ThemeService } from '../../core/services/theme.service';
-import { translateEventStatus, translateEventType } from '../../core/utils/event-type-label';
-import { DateRangeFilterChange } from '../../shared/components/date-range-filter/date-range-filter.component';
-import { ANALYTICS_DATE_RANGE_PROFILE } from '../../core/config/date-range-filter.config';
+} from '@app/core/services/dashboard.service';
+import { CameraService } from '@app/core/services/camera.service';
+import { PipelineService } from '@app/core/services/pipeline.service';
+import { ExportService } from '@app/core/services/export.service';
+import { TokenService } from '@app/core/services/token.service';
+import { CameraResponse, PipelineResponse } from '@app/core/models';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { ChartThemeService } from '@app/core/services/chart-theme.service';
+import { ThemeService } from '@app/core/services/theme.service';
+import { translateEventStatus, translateEventType } from '@app/core/utils/event-type-label';
+import { DateRangeFilterChange } from '@app/shared/components/date-range-filter/date-range-filter.component';
+import { ANALYTICS_DATE_RANGE_PROFILE } from '@app/core/config/date-range-filter.config';
 import {
   DateRangePreset,
   buildDashboardFilterDates,
   inclusiveEndDate,
   resolveActiveBounds,
   resolvePresetBounds,
-} from '../../core/utils/date-range';
-import { IvapChartPanelComponent } from '../../shared/components/ivap-chart-panel/ivap-chart-panel.component';
-import { IvapChartScopeFilterPanelComponent } from '../../shared/components/ivap-chart-scope-filter-panel/ivap-chart-scope-filter-panel.component';
+} from '@app/core/utils/date-range';
+import { IvapChartPanelComponent } from '@app/shared/components/ivap-chart-panel/ivap-chart-panel.component';
+import { IvapChartScopeFilterPanelComponent } from '@app/shared/components/ivap-chart-scope-filter-panel/ivap-chart-scope-filter-panel.component';
 import {
   buildDowHourHeatmapOptions,
   buildEventTypeDonutOptions,
   buildHourlyChartOptions,
   buildStackedAreaChartOptions,
   buildTopPipelinesChartOptions,
-} from '../../core/utils/dashboard-chart-builders';
+} from '@app/core/utils/dashboard-chart-builders';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
@@ -326,7 +326,7 @@ export class AnalyticsComponent implements OnInit {
     const sum = this.summary();
     if (!sum) return;
 
-    const { echarts } = await import('../../core/echarts/register-echarts');
+    const { echarts } = await import('@app/core/echarts/register-echarts');
 
     const dataRows = [
       [this.translate.instant('ANALYTICS_EXPORT.TOTAL_EVENTS'), sum.total_events.toString()],
@@ -376,7 +376,7 @@ export class AnalyticsComponent implements OnInit {
   }
 
   async exportChartsPng(): Promise<void> {
-    const { echarts } = await import('../../core/echarts/register-echarts');
+    const { echarts } = await import('@app/core/echarts/register-echarts');
     const stamp = this.datePipe.transform(new Date(), 'yyyyMMdd_HHmm') ?? 'export';
     const targets: { label: string; host?: ElementRef<HTMLElement>; file: string }[] = [
       { label: 'stacked_area', host: this.chartStackedAreaEl, file: `analytics_stacked_area_${stamp}.png` },

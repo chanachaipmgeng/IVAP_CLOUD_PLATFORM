@@ -14,30 +14,30 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
-import { CompanyService } from '../../../core/services/company.service';
-import { SuperadminPlatformService } from '../../../core/services/superadmin-platform.service';
-import { UserService } from '../../../core/services/user.service';
-import { CompanyResponse, PlatformUserResponse, UserDialogData } from '../../../core/models';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { CompanyService } from '@app/core/services/company.service';
+import { SuperadminPlatformService } from '@app/core/services/superadmin-platform.service';
+import { UserService } from '@app/core/services/user.service';
+import { CompanyResponse, PlatformUserResponse, UserDialogData } from '@app/core/models';
 // UserDialog + FaceEnrollDialog dynamically imported at their open sites.
 import {
   DataTableToolbarComponent,
   DataTableColumn,
-} from '../../../shared/components/data-table-toolbar/data-table-toolbar.component';
+} from '@app/shared/components/data-table-toolbar/data-table-toolbar.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
-} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { IvapPaginatorComponent } from '../../../shared/components/ivap-paginator/ivap-paginator.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '../../../shared/components/ivap-paginator/ivap-paginator.constants';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+} from '@app/shared/components/confirm-dialog/confirm-dialog.component';
+import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
+import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '@app/shared/components/ivap-paginator/ivap-paginator.constants';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   IVAP_FIELD_WIDTH_PLATFORM_COMPANY,
   IVAP_FIELD_WIDTH_PLATFORM_ROLE,
   IVAP_FIELD_WIDTH_PLATFORM_SEARCH,
-} from '../../../shared/components/ivap-form-field/ivap-form-field.constants';
+} from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 @Component({

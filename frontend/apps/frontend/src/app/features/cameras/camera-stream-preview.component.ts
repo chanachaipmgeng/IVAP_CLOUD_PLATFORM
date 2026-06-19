@@ -11,15 +11,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, switchMap, take, timer } from 'rxjs';
-import { parseBrowserFeedId } from '../../core/utils/browser-feed';
-import { isDirectHttpPlayableStream } from '../../core/utils/camera-stream';
+import { parseBrowserFeedId } from '@app/core/utils/browser-feed';
+import { isDirectHttpPlayableStream } from '@app/core/utils/camera-stream';
 import { InlineBrowserWebcamPushComponent } from './inline-browser-webcam-push.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastrService } from 'ngx-toastr';
-import { CameraService } from '../../core/services/camera.service';
-import { MediaStreamKind } from '../../core/models/media-stream-kind';
-import { MediaPlayerComponent } from '../../shared/components/media-player/media-player.component';
+import { CameraService } from '@app/core/services/camera.service';
+import { MediaStreamKind } from '@app/core/models/media-stream-kind';
+import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 /** ทดสอบพรีวิวสตรีม (Worker + WS) — ใช้ใน Camera dialog และ Preview dialog */

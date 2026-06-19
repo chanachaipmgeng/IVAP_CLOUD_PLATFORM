@@ -26,31 +26,31 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin } from 'rxjs';
 
-import { APP_M3_DIALOG_DEFAULTS } from '../../../core/dialog/app-dialog-defaults';
-import { AIStudioService } from '../../../core/services/ai-studio.service';
-import { AIModelService } from '../../../core/services/ai-model.service';
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { AIStudioService } from '@app/core/services/ai-studio.service';
+import { AIModelService } from '@app/core/services/ai-model.service';
 import {
   DatasetDetailResponse,
   DatasetStatsResponse,
   DatasetVersionResponse,
   AIModelResponse,
   TrainingJobResponse,
-} from '../../../core/models';
-import { resolveApiMediaUrl } from '../../../core/utils/api-media-url';
-import { ChartThemeService } from '../../../core/services/chart-theme.service';
-import { AppBadgeComponent, BadgeStatus } from '../../../shared/components/app-badge/app-badge.component';
-import { StatisticsCardComponent } from '../../../shared/components/statistics-card/statistics-card.component';
-import { KpiGridComponent } from '../../../shared/components/kpi-grid/kpi-grid.component';
-import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+} from '@app/core/models';
+import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { ChartThemeService } from '@app/core/services/chart-theme.service';
+import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
+import { ConfirmDialogComponent, ConfirmDialogData } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 import { DatasetUploadDialogComponent } from './dataset-upload-dialog.component';
 import { DatasetZipUploadDialogComponent } from './dataset-zip-upload-dialog.component';
-import { IvapFormFieldDirective } from '../../../shared/components/ivap-form-field/ivap-form-field.directive';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import {
   TrainingCreateDialogComponent,
   TrainingCreateDialogData,
 } from '../training/training-create-dialog.component';
-import { FileDropZoneDirective } from '../../../shared/directives/file-drop-zone.directive';
+import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
 import {
   DatasetDropUploadError,
   uploadFilesToDataset,

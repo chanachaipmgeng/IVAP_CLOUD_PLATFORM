@@ -4,7 +4,7 @@ import { DatePipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { environment } from '../../../../environments/environment';
+import { environment } from '@env/environment';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 
 type ServiceKey = 'api' | 'database' | 'redis' | 'gpu' | 'metrics';
