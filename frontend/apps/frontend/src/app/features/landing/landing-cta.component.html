@@ -9,12 +9,12 @@
         <p class="landing-cta__subtitle">{{ 'LANDING.CTA_SECURE_SUBTITLE' | translate }}</p>
         
         <div class="landing-cta__actions">
-          <a routerLink="/auth/login" class="landing-btn landing-btn--primary">
+          <a routerLink="/register" class="landing-btn landing-btn--primary">
             <span>{{ 'LANDING.CTA_BOOK_DEMO' | translate }}</span>
           </a>
-          <a routerLink="/auth/login" class="landing-btn landing-btn--secondary">
+          <button type="button" class="landing-btn landing-btn--secondary" (click)="scrollToFeatures()">
             <span>{{ 'LANDING.CTA_VIEW_PRICING' | translate }}</span>
-          </a>
+          </button>
         </div>
       </div>
     </div>

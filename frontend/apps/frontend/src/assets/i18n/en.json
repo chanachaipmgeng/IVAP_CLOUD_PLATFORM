@@ -780,7 +780,11 @@
     "SOL_CITY_SUB": "Crowd density management, traffic flow monitoring, and real-time incident detection across public spaces.",
     "SOL_CITY_TAG1": "Crowd Management",
     "SOL_CITY_TAG2": "Traffic Analysis",
-    "SOL_CITY_TAG3": "Incident Detection"
+    "SOL_CITY_TAG3": "Incident Detection",
+    "HERO_METRIC_FEEDS": "Feeds",
+    "HERO_METRIC_ALERTS": "Alerts",
+    "HERO_METRIC_ACCURACY": "Accuracy",
+    "HERO_METRIC_AI_MODELS": "AI Models"
   },
   "BREADCRUMB": {
     "ARIA": "Breadcrumb",

@@ -779,7 +779,11 @@
     "SOL_CITY_SUB": "จัดการความหนาแน่นฝูงชน ติดตามการจราจร และตรวจจับเหตุการณ์แบบเรียลไทม์ในพื้นที่สาธารณะ",
     "SOL_CITY_TAG1": "จัดการฝูงชน",
     "SOL_CITY_TAG2": "วิเคราะห์การจราจร",
-    "SOL_CITY_TAG3": "ตรวจจับเหตุการณ์"
+    "SOL_CITY_TAG3": "ตรวจจับเหตุการณ์",
+    "HERO_METRIC_FEEDS": "ฟีด",
+    "HERO_METRIC_ALERTS": "การแจ้งเตือน",
+    "HERO_METRIC_ACCURACY": "ความแม่นยำ",
+    "HERO_METRIC_AI_MODELS": "โมเดล AI"
   },
   "BREADCRUMB": {
     "ARIA": "เส้นทางนำทาง",
