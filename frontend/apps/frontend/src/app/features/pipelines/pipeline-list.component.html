@@ -60,17 +60,40 @@
           }
         </div>
       }
-    <div actions class="flex flex-wrap gap-2 w-full sm:w-auto">
+    <div actions class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+      @if (viewMode() === 'table') {
+        <app-data-table-toolbar
+          [tableId]="tableId"
+          [columns]="tableColumns"
+          [visibleColumns]="visibleColumns()"
+          (visibleColumnsChange)="visibleColumns.set($event)"
+        />
+      }
       <button
-        mat-flat-button
-        color="primary"
+        mat-stroked-button
         type="button"
         class="shrink-0"
-        data-testid="pipeline-add-btn"
-        (click)="openDialog()"
+        [disabled]="exportLoading() || totalPipelines() === 0"
+        [matTooltip]="'PIPELINES.EXPORT_HINT' | translate"
+        [matMenuTriggerFor]="exportMenu"
       >
-        <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
+        @if (exportLoading()) {
+          <mat-icon class="!text-base mr-1 animate-spin">sync</mat-icon>
+        } @else {
+          <mat-icon class="!text-base mr-1">download</mat-icon>
+        }
+        {{ 'PIPELINES.EXPORT' | translate }}
       </button>
+      <mat-menu #exportMenu="matMenu">
+        <button mat-menu-item (click)="exportPipelinesCsv()">
+          <mat-icon>table_chart</mat-icon>
+          {{ 'PIPELINES.EXPORT_CSV' | translate }}
+        </button>
+        <button mat-menu-item (click)="exportPipelinesExcel()">
+          <mat-icon>grid_on</mat-icon>
+          {{ 'COMMON.EXPORT_EXCEL' | translate }}
+        </button>
+      </mat-menu>
 
       <button
         mat-stroked-button
@@ -94,6 +117,17 @@
           }
         }
       </mat-menu>
+
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="shrink-0"
+        data-testid="pipeline-add-btn"
+        (click)="openDialog()"
+      >
+        <mat-icon class="!text-lg mr-1">add_circle</mat-icon> {{ 'PIPELINES.ADD' | translate }}
+      </button>
     </div>
   </app-page-header>
 
@@ -239,84 +273,55 @@
 
   <!-- Search + Status filter bar -->
   @if (pipelines().length > 0 || searchQuery() || statusFilter() !== 'all' || cameraFilterId()) {
-    <div class="ivap-filter-toolbar flex flex-col sm:flex-row sm:items-center gap-3">
-      <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchSmMax">
-        <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
-        <input matInput
-               [placeholder]="'COMMON.SEARCH' | translate"
-               [value]="searchQuery()"
-               (input)="onSearchInput($event)" />
-      </mat-form-field>
-      <div class="flex flex-wrap items-center gap-2">
-        <app-view-toggle
-          [value]="viewMode()"
-          [options]="viewToggleOptions"
-          groupLabelKey="PIPELINES.VIEW_MODE"
-          (valueChange)="onViewModeChange($event)"
-        />
-        <button
-          mat-stroked-button
-          type="button"
-          class="!h-9 !min-h-9 !text-xs shrink-0"
-          [disabled]="exportLoading() || totalPipelines() === 0"
-          [matTooltip]="'PIPELINES.EXPORT_HINT' | translate"
-          [matMenuTriggerFor]="exportMenu"
-        >
-          @if (exportLoading()) {
-            <mat-icon class="!text-base mr-1 animate-spin">sync</mat-icon>
-          } @else {
-            <mat-icon class="!text-base mr-1">download</mat-icon>
-          }
-          {{ 'PIPELINES.EXPORT' | translate }}
-        </button>
-        <mat-menu #exportMenu="matMenu">
-          <button mat-menu-item (click)="exportPipelinesCsv()">
-            <mat-icon>table_chart</mat-icon>
-            {{ 'PIPELINES.EXPORT_CSV' | translate }}
-          </button>
-          <button mat-menu-item (click)="exportPipelinesExcel()">
-            <mat-icon>grid_on</mat-icon>
-            {{ 'COMMON.EXPORT_EXCEL' | translate }}
-          </button>
-        </mat-menu>
-        @if (viewMode() === 'table') {
-          <app-data-table-toolbar
-            [tableId]="tableId"
-            [columns]="tableColumns"
-            [visibleColumns]="visibleColumns()"
-            (visibleColumnsChange)="visibleColumns.set($event)"
-          />
-        } @else {
-          <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSort" [ivapFieldInline]="true">
-            <mat-label>{{ 'PIPELINES.SORT_BY' | translate }}</mat-label>
-            <mat-select [value]="gridSortField()" (selectionChange)="onGridSortFieldChange($event.value)">
-              @for (opt of sortOptions; track opt.id) {
-                <mat-option [value]="opt.id">{{ opt.labelKey | translate }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <button
-            mat-icon-button
-            type="button"
-            class="!w-9 !h-9"
-            [matTooltip]="'PIPELINES.SORT_TOGGLE_DIR' | translate"
-            [attr.aria-label]="'PIPELINES.SORT_TOGGLE_DIR' | translate"
-            (click)="toggleGridSortDirection()"
-          >
-            <mat-icon>{{ sortDirection() === 'desc' ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
-          </button>
-        }
-        <div class="overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
+    <div class="ivap-panel ivap-panel-body flex flex-col gap-4">
+      <div class="flex flex-col xl:flex-row xl:items-center gap-3 ivap-filter-toolbar">
         <mat-button-toggle-group
           [value]="statusFilter()"
           (change)="onStatusFilterChange($event.value)"
-          class="ivap-toggle-group !h-9"
+          class="ivap-toggle-group shrink-0"
         >
-          <mat-button-toggle value="all" class="!text-xs">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="running" class="!text-xs">{{ 'PIPELINES.RUNNING' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="stopped" class="!text-xs">{{ 'PIPELINES.STOPPED' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="error" class="!text-xs">{{ 'PIPELINES.ERROR' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="all" class="!px-3 !text-sm">{{ 'EVENTS.FILTER_ALL_PIPELINES' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="running" class="!px-3 !text-sm">{{ 'PIPELINES.RUNNING' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="stopped" class="!px-3 !text-sm">{{ 'PIPELINES.STOPPED' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="error" class="!px-3 !text-sm">{{ 'PIPELINES.ERROR' | translate }}</mat-button-toggle>
         </mat-button-toggle-group>
+
+        <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchSmMax">
+          <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+          <input matInput
+                 [placeholder]="'COMMON.SEARCH' | translate"
+                 [value]="searchQuery()"
+                 (input)="onSearchInput($event)" />
+        </mat-form-field>
+
+        <div class="flex items-center gap-2 xl:ml-auto shrink-0">
+          @if (viewMode() === 'grid') {
+            <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSort" [ivapFieldInline]="true">
+              <mat-label>{{ 'PIPELINES.SORT_BY' | translate }}</mat-label>
+              <mat-select [value]="gridSortField()" (selectionChange)="onGridSortFieldChange($event.value)">
+                @for (opt of sortOptions; track opt.id) {
+                  <mat-option [value]="opt.id">{{ opt.labelKey | translate }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button
+              mat-icon-button
+              type="button"
+              class="!w-9 !h-9 shrink-0"
+              [matTooltip]="'PIPELINES.SORT_TOGGLE_DIR' | translate"
+              [attr.aria-label]="'PIPELINES.SORT_TOGGLE_DIR' | translate"
+              (click)="toggleGridSortDirection()"
+            >
+              <mat-icon>{{ sortDirection() === 'desc' ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
+            </button>
+          }
+
+          <app-view-toggle
+            [value]="viewMode()"
+            [options]="viewToggleOptions"
+            groupLabelKey="PIPELINES.VIEW_MODE"
+            (valueChange)="onViewModeChange($event)"
+          />
         </div>
       </div>
       <app-saved-views-bar
@@ -397,7 +402,7 @@
     @if (viewMode() === 'grid') {
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (row of pipelines(); track row.id) {
-          <div class="rounded-xl p-5 ivap-panel pipeline-card flex flex-col relative transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg">
+          <div class="rounded-xl p-5 ivap-panel pipeline-card flex flex-col relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
             <div class="m3-chrome-bar -mx-5 -mt-5 mb-4 shrink-0 rounded-t-xl px-4 py-2 border-b" style="border-color: var(--border-color);">
               <span class="m3-chrome-dot"></span>
               <span class="m3-chrome-dot"></span>

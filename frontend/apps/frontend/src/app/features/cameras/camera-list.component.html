@@ -16,20 +16,6 @@
         }
         {{ 'CAMERAS.PING_ALL' | translate }}
       </button>
-      <app-view-toggle
-        [value]="viewMode()"
-        [options]="viewToggleOptions"
-        (valueChange)="onViewModeChange($event)"
-      />
-      @if (viewMode() === 'table') {
-        <app-data-table-toolbar
-          class="ivap-table-toolbar"
-          [tableId]="tableId"
-          [columns]="tableColumns"
-          [visibleColumns]="visibleColumns()"
-          (visibleColumnsChange)="visibleColumns.set($event)"
-        />
-      }
       <div class="flex items-center gap-2">
         @if (quotaText()) {
           <span class="text-xs font-medium px-2 py-1 rounded bg-black/5 dark:bg-white/5 text-muted border">
@@ -44,14 +30,14 @@
     </div>
   </app-page-header>
 
-  <div class="ivap-info-banner mb-2">
-    <mat-icon class="ivap-info-banner__icon">info</mat-icon>
-    <span class="ivap-info-banner__text">{{ 'CAMERAS.GRID_HINT' | translate }}</span>
+  <div class="ivap-banner ivap-banner--info rounded-xl mb-3">
+    <mat-icon class="!text-base mr-2">info</mat-icon>
+    <span class="text-sm">{{ 'CAMERAS.GRID_HINT' | translate }}</span>
   </div>
 
-  <div class="flex flex-col md:flex-row flex-wrap gap-x-3 gap-y-2 ivap-filter-toolbar">
+  <div class="ivap-filter-toolbar flex flex-col sm:flex-row sm:items-center gap-3 mb-3">
     <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearch">
-      <mat-label>{{ 'CAMERAS.FILTER_SEARCH' | translate }}</mat-label>
+      <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
       <input
         matInput
         type="search"
@@ -60,10 +46,10 @@
         [value]="cameraSearchQuery()"
         (input)="onCameraSearchInput($event)"
       />
-      <mat-icon matSuffix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
     </mat-form-field>
-    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm">
-      <mat-label>{{ 'CAMERAS.FILTER_PROTOCOL' | translate }}</mat-label>
+    
+    <div class="flex flex-wrap items-center gap-2">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm" subscriptSizing="dynamic">
       <mat-select [value]="cameraProtocolFilter()" (valueChange)="cameraProtocolFilter.set($event); onFilterChange()">
         <mat-option value="">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
         @for (pr of protocolOptions; track pr) {
@@ -71,29 +57,45 @@
         }
       </mat-select>
     </mat-form-field>
-    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd">
-      <mat-label>{{ 'CAMERAS.FILTER_ENABLED' | translate }}</mat-label>
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd" subscriptSizing="dynamic">
       <mat-select [value]="cameraStatusFilter()" (valueChange)="cameraStatusFilter.set($event); onFilterChange()">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
         <mat-option value="active">{{ 'CAMERAS.ENABLED' | translate }}</mat-option>
         <mat-option value="inactive">{{ 'CAMERAS.DISABLED' | translate }}</mat-option>
       </mat-select>
     </mat-form-field>
-    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd">
-      <mat-label>{{ 'CAMERAS.FILTER_CONNECTIVITY' | translate }}</mat-label>
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd" subscriptSizing="dynamic">
       <mat-select [value]="cameraConnectivityFilter()" (valueChange)="cameraConnectivityFilter.set($event)">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
         <mat-option value="online">{{ 'CAMERAS.STATUS_ONLINE' | translate }}</mat-option>
         <mat-option value="offline">{{ 'CAMERAS.STATUS_OFFLINE' | translate }}</mat-option>
       </mat-select>
     </mat-form-field>
-    <p class="text-xs m-0 self-center text-muted shrink-0">
+    
+    <!-- View Toggles inside filter toolbar like Pipeline List -->
+    <app-view-toggle
+      [value]="viewMode()"
+      [options]="viewToggleOptions"
+      (valueChange)="onViewModeChange($event)"
+    />
+    @if (viewMode() === 'table') {
+      <app-data-table-toolbar
+        class="ivap-table-toolbar"
+        [tableId]="tableId"
+        [columns]="tableColumns"
+        [visibleColumns]="visibleColumns()"
+        (visibleColumnsChange)="visibleColumns.set($event)"
+      />
+    }
+    
+    <p class="text-xs m-0 self-center text-muted shrink-0 hidden md:block">
       @if (cameraConnectivityFilter() !== 'all') {
         {{ 'CAMERAS.SHOWING_FILTERED' | translate: { count: filteredCameras().length, total: totalCameras() } }}
       } @else {
         {{ 'CAMERAS.SHOWING_COUNT' | translate: { count: cameras().length, total: totalCameras() } }}
       }
     </p>
+    </div>
   </div>
 
   <app-saved-views-bar
@@ -149,7 +151,7 @@
   @if (viewMode() === 'grid') {
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       @for (cam of filteredCameras(); track cam.id) {
-        <div class="rounded-xl p-5 ivap-panel flex flex-col transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg">
+        <div class="rounded-xl p-5 ivap-panel flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
           <div class="m3-chrome-bar -mx-5 -mt-5 mb-4 shrink-0 rounded-t-xl px-4 py-2 border-b" style="border-color: var(--border-color);">
             <span class="m3-chrome-dot"></span>
             <span class="m3-chrome-dot"></span>
