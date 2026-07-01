@@ -122,11 +122,14 @@
   }
 
   .landing-page__vignette {
-    background: radial-gradient(
-      circle at 50% 50%,
-      transparent 20%,
-      rgba(0, 0, 0, 0.6) 80%,
-      rgba(0, 0, 0, 0.95) 100%
+    background: var(
+      --landing-vignette,
+      radial-gradient(
+        circle at 50% 50%,
+        transparent 20%,
+        rgba(0, 0, 0, 0.6) 80%,
+        rgba(0, 0, 0, 0.95) 100%
+      )
     );
   }
 }
@@ -139,6 +142,11 @@
   --landing-panel-bg: rgba(10, 10, 12, 0.55);
   --landing-panel-border: rgba(255, 255, 255, 0.08);
   --landing-inset-bg: rgba(20, 20, 25, 0.4);
+  // Page + vignette are dark-mode defaults; the [data-theme='light'] block
+  // at the bottom of this file swaps them for light-surface equivalents.
+  --landing-page-bg: #05060a;
+  --landing-panel-strong-bg: rgba(25, 25, 30, 0.4);
+  --landing-panel-strong-border: rgba(255, 255, 255, 0.06);
 
   .landing-page__scan {
     display: block;
@@ -160,8 +168,8 @@
   .glass-panel-strong,
   .glass-panel,
   .page-panel {
-    background: rgba(25, 25, 30, 0.4) !important;
-    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    background: var(--landing-panel-strong-bg) !important;
+    border: 1px solid var(--landing-panel-strong-border) !important;
     backdrop-filter: blur(12px) !important;
     -webkit-backdrop-filter: blur(12px) !important;
   }
@@ -356,6 +364,18 @@
 :root[data-theme='light'] .landing-page.ivap-m3-native {
   --landing-panel-bg: var(--mat-sys-surface-container);
   --landing-inset-bg: var(--mat-sys-surface-container-low);
+  --landing-panel-border: var(--mat-sys-outline-variant);
+  // Light-surface equivalents so the marketing chrome is legible on a light page.
+  --landing-page-bg: var(--mat-sys-surface);
+  --landing-panel-strong-bg: var(--mat-sys-surface-container-low);
+  --landing-panel-strong-border: var(--mat-sys-outline-variant);
+  // Soften the vignette to a faint light wash — the dark radial would otherwise
+  // darken the whole viewport and defeat light mode.
+  --landing-vignette: radial-gradient(
+    circle at 50% 50%,
+    transparent 55%,
+    color-mix(in srgb, var(--mat-sys-surface) 40%, transparent) 100%
+  );
 }
 
 // Flowing sheen across the hero gradient headline.

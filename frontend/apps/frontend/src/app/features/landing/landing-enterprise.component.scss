@@ -81,7 +81,7 @@
 }
 
 .landing-ent-card {
-  background: var(--landing-card-bg, rgba(15, 23, 42, 0.4));
+  background: var(--landing-card-bg, color-mix(in srgb, var(--glass-bg) 35%, transparent));
   border: 1px solid color-mix(in srgb, var(--glass-border) 50%, transparent);
   border-radius: 1.5rem;
   padding: 3rem;

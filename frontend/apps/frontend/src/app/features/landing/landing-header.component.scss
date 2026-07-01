@@ -333,3 +333,37 @@
     background: rgba(6, 182, 212, 0.08);
   }
 }
+
+// Primary CTA surfaced inside the mobile dropdown (the header CTA button is
+// hidden on small phones — see below).
+.landing-header__mobile-cta {
+  margin-top: 0.35rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mat-sys-on-primary, #fff);
+  background: var(--mat-sys-primary, var(--accent-cyan));
+}
+
+// ── Small-phone compaction ────────────────────────────────────────────────────
+// At ≤~390px the row (brand + language + theme + CTA + hamburger) overflowed and
+// pushed the hamburger off the right edge, so the menu button was unreachable.
+// Tighten spacing and drop the header CTA (it lives in the dropdown instead).
+@media (max-width: 479px) {
+  .landing-header {
+    gap: 0.5rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .landing-header__actions {
+    gap: 0.375rem;
+  }
+
+  .landing-header__cta {
+    display: none;
+  }
+}
