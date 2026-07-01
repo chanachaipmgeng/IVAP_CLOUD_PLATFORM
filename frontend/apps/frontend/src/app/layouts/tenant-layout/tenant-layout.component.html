@@ -187,7 +187,7 @@
             [matTooltip]="'COMMON.THEME_TOGGLE' | translate"
             [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
           >
-            <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+            <mat-icon>{{ theme.theme() === 'dark' ? 'dark_mode' : 'light_mode' }}</mat-icon>
           </button>
 
           <!-- User menu (density / language already via i18n) -->
@@ -212,7 +212,7 @@
               <span>{{ 'COMMON.DENSITY' | translate }}: {{ (uiPrefs.density() === 'compact' ? 'COMMON.DENSITY_COMPACT' : 'COMMON.DENSITY_COMFORTABLE') | translate }}</span>
             </button>
             <button mat-menu-item type="button" (click)="theme.toggle()">
-              <mat-icon aria-hidden="true">{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+              <mat-icon aria-hidden="true">{{ theme.theme() === 'dark' ? 'dark_mode' : 'light_mode' }}</mat-icon>
               <span>{{ 'COMMON.THEME_TOGGLE' | translate }}</span>
             </button>
             <button mat-menu-item type="button" (click)="openCommandPalette()">

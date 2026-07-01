@@ -109,7 +109,9 @@
       "Bash(node scripts/i18n-check.mjs)",
       "Bash(npx eslint *)",
       "Bash(cd /d/Project/myProject/AI_VISION *)",
-      "Bash(curl -s -X POST http://localhost:4200/api/v1/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@acmemfg.com\",\"password\":\"password123\"}' -w \"\\\\nHTTP %{http_code}\\\\n\")"
+      "Bash(curl -s -X POST http://localhost:4200/api/v1/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@acmemfg.com\",\"password\":\"password123\"}' -w \"\\\\nHTTP %{http_code}\\\\n\")",
+      "Bash(npm run *)",
+      "mcp__visualize__read_me"
     ]
   }
 }
