@@ -89,7 +89,7 @@
       (click)="theme.toggle()"
       [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
     >
-      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">{{ theme.theme() === 'dark' ? 'dark_mode' : 'light_mode' }}</mat-icon>
     </button>
     <a routerLink="/login" mat-stroked-button class="!rounded-lg !hidden sm:!inline-flex landing-header__login">
       {{ 'LANDING.CTA_LOGIN' | translate }}
