@@ -1,45 +1,21 @@
-<section class="landing-section landing-trusted" aria-label="Trusted By">
+<section class="landing-trusted" aria-label="Industries served">
   <div class="landing-trusted__inner">
-    <p class="landing-trusted__label">{{ 'LANDING.TRUSTED_LABEL' | translate }}</p>
+    <p class="landing-trusted__label">{{ 'LANDING.INDUSTRIES_LABEL' | translate }}</p>
     <div class="landing-trusted__marquee">
       <div class="landing-trusted__track">
-        <!-- Logo 1: ACME -->
-        <div class="landing-trusted__logo">
-          <svg viewBox="0 0 100 30" width="100" height="30" fill="currentColor"><path d="M10,25 L25,5 L40,25 Z M20,15 L30,15"/><text x="45" y="22" font-weight="bold" font-family="sans-serif">ACME</text></svg>
-        </div>
-        <!-- Logo 2: TechVision -->
-        <div class="landing-trusted__logo">
-          <svg viewBox="0 0 130 30" width="130" height="30" fill="currentColor"><circle cx="15" cy="15" r="10"/><circle cx="25" cy="15" r="10" fill-opacity="0.5"/><text x="45" y="22" font-weight="bold" font-family="sans-serif">TechVision</text></svg>
-        </div>
-        <!-- Logo 3: SecureSys -->
-        <div class="landing-trusted__logo">
-          <svg viewBox="0 0 130 30" width="130" height="30" fill="currentColor"><rect x="5" y="5" width="20" height="20" rx="4"/><path d="M10,15 L15,20 L20,10" stroke="var(--glass-bg)" stroke-width="2" fill="none"/><text x="35" y="22" font-weight="bold" font-family="sans-serif">SecureSys</text></svg>
-        </div>
-        <!-- Logo 4: GlobalMfg -->
-        <div class="landing-trusted__logo">
-          <svg viewBox="0 0 130 30" width="130" height="30" fill="currentColor"><polygon points="5,25 15,5 25,25 5,12 25,12" fill-rule="evenodd"/><text x="35" y="22" font-weight="bold" font-family="sans-serif">GlobalMfg</text></svg>
-        </div>
-        <!-- Logo 5: BuildPro -->
-        <div class="landing-trusted__logo">
-          <svg viewBox="0 0 120 30" width="120" height="30" fill="currentColor"><rect x="5" y="10" width="8" height="15"/><rect x="15" y="5" width="8" height="20"/><rect x="25" y="15" width="8" height="10"/><text x="40" y="22" font-weight="bold" font-family="sans-serif">BuildPro</text></svg>
-        </div>
-
-        <!-- Duplicates -->
-        <div class="landing-trusted__logo" aria-hidden="true">
-          <svg viewBox="0 0 100 30" width="100" height="30" fill="currentColor"><path d="M10,25 L25,5 L40,25 Z M20,15 L30,15"/><text x="45" y="22" font-weight="bold" font-family="sans-serif">ACME</text></svg>
-        </div>
-        <div class="landing-trusted__logo" aria-hidden="true">
-          <svg viewBox="0 0 130 30" width="130" height="30" fill="currentColor"><circle cx="15" cy="15" r="10"/><circle cx="25" cy="15" r="10" fill-opacity="0.5"/><text x="45" y="22" font-weight="bold" font-family="sans-serif">TechVision</text></svg>
-        </div>
-        <div class="landing-trusted__logo" aria-hidden="true">
-          <svg viewBox="0 0 130 30" width="130" height="30" fill="currentColor"><rect x="5" y="5" width="20" height="20" rx="4"/><path d="M10,15 L15,20 L20,10" stroke="var(--glass-bg)" stroke-width="2" fill="none"/><text x="35" y="22" font-weight="bold" font-family="sans-serif">SecureSys</text></svg>
-        </div>
-        <div class="landing-trusted__logo" aria-hidden="true">
-          <svg viewBox="0 0 130 30" width="130" height="30" fill="currentColor"><polygon points="5,25 15,5 25,25 5,12 25,12" fill-rule="evenodd"/><text x="35" y="22" font-weight="bold" font-family="sans-serif">GlobalMfg</text></svg>
-        </div>
-        <div class="landing-trusted__logo" aria-hidden="true">
-          <svg viewBox="0 0 120 30" width="120" height="30" fill="currentColor"><rect x="5" y="10" width="8" height="15"/><rect x="15" y="5" width="8" height="20"/><rect x="25" y="15" width="8" height="10"/><text x="40" y="22" font-weight="bold" font-family="sans-serif">BuildPro</text></svg>
-        </div>
+        @for (ind of industries; track ind.labelKey) {
+          <div class="landing-trusted__chip">
+            <mat-icon aria-hidden="true">{{ ind.icon }}</mat-icon>
+            <span>{{ ind.labelKey | translate }}</span>
+          </div>
+        }
+        <!-- Duplicated for seamless marquee scroll -->
+        @for (ind of industries; track ind.labelKey) {
+          <div class="landing-trusted__chip" aria-hidden="true">
+            <mat-icon aria-hidden="true">{{ ind.icon }}</mat-icon>
+            <span>{{ ind.labelKey | translate }}</span>
+          </div>
+        }
       </div>
     </div>
   </div>
