@@ -65,16 +65,17 @@
         <td mat-cell *matCellDef="let row">
           <a
             mat-icon-button
-            class="hover:!bg-white/5"
+            class="ivap-icon-hover-muted"
             [routerLink]="['/app/locations', row.id, 'map']"
             [matTooltip]="'LOCATIONS.EMAP_TOOLTIP' | translate"
+            [attr.aria-label]="'LOCATIONS.EMAP_TOOLTIP' | translate"
           >
             <mat-icon style="color: var(--accent-purple);">map</mat-icon>
           </a>
-          <button mat-icon-button type="button" class="hover:!bg-white/5" (click)="openDialog(row)">
+          <button mat-icon-button type="button" class="ivap-icon-hover-muted" (click)="openDialog(row)" [matTooltip]="'COMMON.EDIT' | translate" [attr.aria-label]="'COMMON.EDIT' | translate">
             <mat-icon style="color: var(--accent-cyan);">edit</mat-icon>
           </button>
-          <button mat-icon-button type="button" class="hover:!bg-white/5" (click)="deleteLocation(row.id)">
+          <button mat-icon-button type="button" class="ivap-icon-hover-muted" (click)="deleteLocation(row.id)" [matTooltip]="'COMMON.DELETE' | translate" [attr.aria-label]="'COMMON.DELETE' | translate">
             <mat-icon style="color: var(--accent-red);">delete_outline</mat-icon>
           </button>
         </td>

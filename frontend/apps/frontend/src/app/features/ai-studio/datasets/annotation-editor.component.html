@@ -69,7 +69,7 @@
           <mat-label>{{ 'AI_STUDIO.ANNOTATE_NEW_CLASS' | translate }}</mat-label>
           <input matInput [ngModel]="newClassName()" (ngModelChange)="newClassName.set($event)" />
         </mat-form-field>
-        <button mat-icon-button (click)="addClass()" [matTooltip]="'AI_STUDIO.ANNOTATE_ADD_CLASS' | translate">
+        <button mat-icon-button (click)="addClass()" [matTooltip]="'AI_STUDIO.ANNOTATE_ADD_CLASS' | translate" [attr.aria-label]="'AI_STUDIO.ANNOTATE_ADD_CLASS' | translate">
           <mat-icon>add</mat-icon>
         </button>
       </div>

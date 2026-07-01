@@ -175,9 +175,10 @@
             @if (filteredFaceEvents().length > 0) {
               <button
                 mat-icon-button
-                class="!w-7 !h-7 hover:!bg-white/5"
+                class="!w-7 !h-7 ivap-icon-hover-muted"
                 (click)="clearEvents()"
-                [title]="'FACE_MONITOR.CLEAR_HISTORY' | translate"
+                [matTooltip]="'FACE_MONITOR.CLEAR_HISTORY' | translate"
+                [attr.aria-label]="'FACE_MONITOR.CLEAR_HISTORY' | translate"
               >
                 <mat-icon class="!text-sm" style="color: var(--text-muted);">delete_sweep</mat-icon>
               </button>

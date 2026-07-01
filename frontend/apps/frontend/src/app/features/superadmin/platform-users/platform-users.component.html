@@ -100,10 +100,10 @@
               <span class="ivap-stat-chip ivap-stat-chip--green !px-2 !py-0.5 !text-xs font-medium">
                 <mat-icon class="!text-sm !w-4 !h-4">check_circle</mat-icon> {{ 'USERS.ENROLLED' | translate }}
               </span>
-              <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">
+              <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">
                 <mat-icon class="!text-lg" style="color: var(--accent-cyan);">open_in_new</mat-icon>
               </button>
-              <button mat-icon-button class="!w-8 !h-8" (click)="clearFaceEmbedding(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_CLEAR_FACE' | translate">
+              <button mat-icon-button class="!w-8 !h-8" (click)="clearFaceEmbedding(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_CLEAR_FACE' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_CLEAR_FACE' | translate">
                 <mat-icon class="!text-lg" style="color: var(--accent-orange);">face_retouching_off</mat-icon>
               </button>
             </div>
@@ -113,7 +113,7 @@
                       (click)="openFaceEnroll(row)">
                 <mat-icon class="!text-sm !w-4 !h-4 mr-0.5">face</mat-icon> {{ 'PLATFORM_USERS.ENROLL_FACE' | translate }}
               </button>
-              <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">
+              <button mat-icon-button class="!w-8 !h-8" (click)="openFaceFullPage(row)" [matTooltip]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate" [attr.aria-label]="'PLATFORM_USERS.TOOLTIP_FULL_PAGE_ENROLL' | translate">
                 <mat-icon class="!text-lg" style="color: var(--accent-cyan);">open_in_new</mat-icon>
               </button>
             </div>

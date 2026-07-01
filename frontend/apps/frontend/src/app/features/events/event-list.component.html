@@ -227,7 +227,7 @@
         {{ 'ENTERPRISE.SAVED_VIEW_SAVE' | translate }}
       </button>
       @if (selectedSavedViewId()) {
-        <button mat-icon-button type="button" class="!w-10 !h-10" [matTooltip]="'ENTERPRISE.SAVED_VIEW_DELETE' | translate" (click)="deleteSelectedSavedView()">
+        <button mat-icon-button type="button" class="!w-10 !h-10" [matTooltip]="'ENTERPRISE.SAVED_VIEW_DELETE' | translate" [attr.aria-label]="'ENTERPRISE.SAVED_VIEW_DELETE' | translate" (click)="deleteSelectedSavedView()">
           <mat-icon style="color: var(--accent-red);">delete</mat-icon>
         </button>
       }
@@ -280,7 +280,7 @@
           <mat-icon class="!text-base mr-1">delete_forever</mat-icon>
           {{ 'EVENTS.DELETE_SELECTED_BTN' | translate }}
         </button>
-        <button mat-icon-button type="button" (click)="clearSelection()" [matTooltip]="'BULK.CLEAR' | translate">
+        <button mat-icon-button type="button" (click)="clearSelection()" [matTooltip]="'BULK.CLEAR' | translate" [attr.aria-label]="'BULK.CLEAR' | translate">
           <mat-icon style="color: var(--text-muted);">close</mat-icon>
         </button>
       </div>
@@ -443,17 +443,19 @@
                 @if (row.status === 'pending') {
                   <button
                     mat-icon-button
-                    class="hover:!bg-green-500/10 !w-8 !h-8"
+                    class="ivap-icon-hover-success !w-8 !h-8"
                     (click)="handleEvent(row.id, 'handled')"
                     [matTooltip]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
+                    [attr.aria-label]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate"
                   >
                     <mat-icon style="color: var(--accent-green); font-size: 18px;">check_circle</mat-icon>
                   </button>
                   <button
                     mat-icon-button
-                    class="hover:!bg-red-500/10 !w-8 !h-8"
+                    class="ivap-icon-hover-danger !w-8 !h-8"
                     (click)="handleEvent(row.id, 'dismissed')"
                     [matTooltip]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
+                    [attr.aria-label]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate"
                   >
                     <mat-icon style="color: var(--text-muted); font-size: 18px;">cancel</mat-icon>
                   </button>
@@ -577,14 +579,14 @@
                     }
                     @case ('actions') {
                       <div class="flex items-center gap-1">
-                        <button mat-icon-button (click)="viewDetail(row)" [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate">
+                        <button mat-icon-button (click)="viewDetail(row)" [matTooltip]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate" [attr.aria-label]="'EVENTS.OPEN_DETAIL_TOOLTIP' | translate">
                           <mat-icon style="color: var(--accent-cyan);">open_in_new</mat-icon>
                         </button>
                         @if (row.status === 'pending') {
-                          <button mat-icon-button class="hover:!bg-green-500/10" (click)="handleEvent(row.id, 'handled')">
+                          <button mat-icon-button class="ivap-icon-hover-success" (click)="handleEvent(row.id, 'handled')" [matTooltip]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate" [attr.aria-label]="'EVENTS.MARK_HANDLED_TOOLTIP' | translate">
                             <mat-icon style="color: var(--accent-green);">check_circle</mat-icon>
                           </button>
-                          <button mat-icon-button class="hover:!bg-red-500/10" (click)="handleEvent(row.id, 'dismissed')">
+                          <button mat-icon-button class="ivap-icon-hover-danger" (click)="handleEvent(row.id, 'dismissed')" [matTooltip]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate" [attr.aria-label]="'EVENTS.MARK_DISMISSED_TOOLTIP' | translate">
                             <mat-icon style="color: var(--text-muted);">cancel</mat-icon>
                           </button>
                         }

@@ -157,7 +157,7 @@
           <mat-icon class="!text-base shrink-0" style="color: var(--accent-cyan);">description</mat-icon>
           <span class="truncate flex-1 font-medium" style="color: var(--text-primary);">{{ meta.name }}</span>
           <span class="shrink-0 tabular-nums">{{ meta.sizeLabel }}</span>
-          <button mat-icon-button type="button" class="!w-7 !h-7" (click)="clearInput()" [matTooltip]="'PLAYGROUND.CLEAR_INPUT' | translate">
+          <button mat-icon-button type="button" class="!w-7 !h-7" (click)="clearInput()" [matTooltip]="'PLAYGROUND.CLEAR_INPUT' | translate" [attr.aria-label]="'PLAYGROUND.CLEAR_INPUT' | translate">
             <mat-icon class="!text-lg">close</mat-icon>
           </button>
         </div>

@@ -70,6 +70,7 @@
               type="button"
               (click)="page.revokeApiKey(k)"
               [matTooltip]="'SETTINGS.REVOKE_TOOLTIP' | translate"
+              [attr.aria-label]="'SETTINGS.REVOKE_TOOLTIP' | translate"
             >
               <mat-icon>block</mat-icon>
             </button>
