@@ -175,6 +175,9 @@ import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
           />
         }
         </div>
+        @if (showScanLine()) {
+          <div class="ivap-media-scanline" aria-hidden="true"></div>
+        }
         <ng-content select="[media-player-overlay]" />
       </div>
     </div>
@@ -199,6 +202,8 @@ export class MediaPlayerComponent {
   minHeight = input<string | undefined>(undefined);
   showFullscreenButton = input(false);
   isFullscreen = input(false);
+  /** Drifting "CCTV monitor" scan line — live surfaces only (not recorded playback). */
+  showScanLine = input(false);
 
   wsConnectionId = input('');
   wsType = input<WsBlobCanvasWsType>('pipeline');

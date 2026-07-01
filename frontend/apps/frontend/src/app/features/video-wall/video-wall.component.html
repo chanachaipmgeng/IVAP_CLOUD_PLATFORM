@@ -33,7 +33,7 @@
               </mat-select>
             </mat-form-field>
           </div>
-          <div class="aspect-video bg-stream-stage flex items-center justify-center relative">
+          <div class="aspect-video bg-stream-stage flex items-center justify-center relative ivap-media-frame ivap-media-frame--flush">
             @if (slotIds()[i]) {
               @defer (on viewport; prefetch on idle) {
                 <app-wall-slot-player
@@ -41,6 +41,8 @@
                   [pipeline]="pipelineById(slotIds()[i])"
                   (streamTimedOut)="onWallSlotStreamTimedOut()"
                 />
+                <div class="ivap-media-scanline" aria-hidden="true"></div>
+                <span class="ivap-live-badge">LIVE</span>
               } @placeholder {
                 <div class="flex flex-col items-center justify-center gap-2">
                   <span class="icon-tile icon-tile--xl" style="color: var(--accent-cyan);"><mat-icon>hourglass_empty</mat-icon></span>

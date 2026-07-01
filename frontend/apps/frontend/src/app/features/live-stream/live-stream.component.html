@@ -158,6 +158,7 @@
     [minHeight]="'min(72vh, 820px)'"
     [shellClass]="'rounded-xl overflow-hidden border relative flex flex-col shadow-lg'"
     [wsConnectionId]="pipelineId()"
+    [showScanLine]="hasLiveSignal()"
     [wsOverlayEnabled]="showBboxOverlay()"
     [wsSurfaceClass]="'relative w-full h-full flex-1 flex items-center justify-center'"
     (framesTick)="onStreamFrames($event)"
@@ -197,7 +198,7 @@
       } @else if (hasLiveSignal()) {
         <div class="absolute top-3 right-3 z-20 flex items-center gap-2 px-2 py-1 rounded" style="background: rgba(239, 68, 68, 0.85);">
           <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-          <span class="text-[10px] text-white font-bold tracking-wider">REC</span>
+          <span class="text-[10px] text-white font-bold tracking-wider">LIVE</span>
         </div>
       }
 
