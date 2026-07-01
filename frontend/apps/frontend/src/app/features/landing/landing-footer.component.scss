@@ -4,41 +4,6 @@
   margin: 0 auto;
 }
 
-.landing-footer__cta {
-  text-align: center;
-  padding: clamp(var(--space-7), 5vw, var(--space-8)) var(--space-5);
-  border-radius: var(--radius-xl);
-  margin-bottom: var(--space-7);
-  position: relative;
-  overflow: hidden;
-  background: var(--landing-panel-bg, var(--mat-sys-surface-container));
-  border: 1px solid var(--landing-panel-border, var(--mat-sys-outline-variant));
-  box-shadow: var(--ivap-m3-elevation-0, none);
-}
-
-.landing-footer__cta-title {
-  margin: 0 0 0.75rem;
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.landing-footer__cta-sub {
-  margin: 0 auto 1.5rem;
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  max-width: 32rem;
-}
-
-.landing-footer__cta-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
-  position: relative;
-  z-index: 1;
-}
-
 // ── Footer link columns ───────────────────────────────────────────────────────
 .landing-footer__main {
   display: grid;

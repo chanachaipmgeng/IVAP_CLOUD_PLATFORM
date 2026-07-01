@@ -1,0 +1,25 @@
+<section id="faq" class="landing-section landing-faq landing-reveal landing-reveal--visible" aria-labelledby="landing-faq-title">
+  <div class="landing-section__inner landing-faq__inner">
+    <div class="landing-faq__header">
+      <h2 id="landing-faq-title" class="landing-section__title">{{ 'LANDING.FAQ_TITLE' | translate }}</h2>
+      <p class="landing-section__subtitle">{{ 'LANDING.FAQ_SUBTITLE' | translate }}</p>
+    </div>
+
+    <div class="landing-faq__list">
+      @for (item of items; track $index) {
+        <div class="landing-faq-item" [class.landing-faq-item--open]="openIndex() === $index">
+          <button class="landing-faq-item__toggle" (click)="toggle($index)" [attr.aria-expanded]="openIndex() === $index">
+            <span class="landing-faq-item__question">{{ item.questionKey | translate }}</span>
+            <mat-icon class="landing-faq-item__icon" aria-hidden="true">expand_more</mat-icon>
+          </button>
+          
+          <div class="landing-faq-item__content" [@expandCollapse]="openIndex() === $index ? 'expanded' : 'collapsed'">
+            <div class="landing-faq-item__answer">
+              {{ item.answerKey | translate }}
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

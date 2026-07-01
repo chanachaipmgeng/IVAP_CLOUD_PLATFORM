@@ -113,9 +113,19 @@
     }
   }
 
+  // ── Trust lines (hero + CTA section) ─────────────────────────────────────────
+  .landing-hero__trust,
+  .landing-cta__trust {
+    margin-top: 1rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
+    text-align: center;
+    line-height: 1.6;
+  }
+
   @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .landing-hero__content,
-    .landing-footer__cta {
+    .landing-hero__content {
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
     }

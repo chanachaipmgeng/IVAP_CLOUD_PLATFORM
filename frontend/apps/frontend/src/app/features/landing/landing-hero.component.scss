@@ -61,6 +61,11 @@
   opacity: 0;
   transform: translateY(20px);
 }
+.landing-hero__trust {
+  animation: hero-fade-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.75s forwards;
+  opacity: 0;
+  transform: translateY(20px);
+}
 
 @keyframes hero-fade-up {
   0% { opacity: 0; transform: translateY(20px); }
