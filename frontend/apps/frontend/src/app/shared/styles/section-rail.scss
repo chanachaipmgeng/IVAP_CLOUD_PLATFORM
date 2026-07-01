@@ -1,4 +1,5 @@
 // Shared left section rail (Settings, AI Studio, Live, Cameras, Superadmin ops)
+// Includes a mobile horizontal-scroll edge-fade affordance (see bottom).
 // Agent doc: docs/frontend-ui-chrome.md
 // M3 styling: `.ivap-m3-native` on `<nav>` + overrides in `material-theme.scss` `@mixin ivap-m3-native-zone`
 // Rules below are legacy Cyber Glass fallback when the rail is not in an M3 zone.
@@ -129,6 +130,19 @@
     border-bottom: 2px solid var(--accent-cyan);
     background-color: color-mix(in srgb, var(--accent-cyan) 14%, transparent) !important;
     box-shadow: 0 0 14px color-mix(in srgb, var(--accent-cyan) 20%, transparent);
+  }
+
+  // Discoverability on mobile: the rail scrolls horizontally, so fade the right
+  // edge to signal there are more tabs off-screen, and snap tabs into place.
+  // (When the tabs already fit, the fade lands on empty space — harmless.)
+  .ivap-section-rail__list {
+    scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+
+  .ivap-section-rail__link {
+    scroll-snap-align: start;
   }
 }
 
