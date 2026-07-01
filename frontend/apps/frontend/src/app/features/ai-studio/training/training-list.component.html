@@ -282,8 +282,9 @@
               @if (row.status === 'running' || row.status === 'queued') {
                 <button
                   mat-icon-button
-                  class="hover:!bg-red-500/10 !w-8 !h-8"
+                  class="ivap-icon-hover-danger !w-8 !h-8"
                   [matTooltip]="'AI_STUDIO.TOOLTIP_CANCEL' | translate"
+                  [attr.aria-label]="'AI_STUDIO.TOOLTIP_CANCEL' | translate"
                   (click)="cancelJob(row.id, $event)"
                 >
                   <mat-icon style="color: var(--accent-red); font-size: 18px;">cancel</mat-icon>
@@ -292,9 +293,10 @@
               @if (canDeleteJob(row)) {
                 <button
                   mat-icon-button
-                  class="hover:!bg-red-500/10 !w-8 !h-8"
+                  class="ivap-icon-hover-danger !w-8 !h-8"
                   [disabled]="deleteBusyId() === row.id"
                   [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE_JOB' | translate"
+                  [attr.aria-label]="'AI_STUDIO.TOOLTIP_DELETE_JOB' | translate"
                   (click)="deleteJob(row, $event)"
                 >
                   <mat-icon style="color: var(--accent-red); font-size: 18px;">delete</mat-icon>
@@ -380,6 +382,7 @@
                   mat-icon-button
                   [disabled]="resumeBusyId() === row.id"
                   [matTooltip]="'AI_STUDIO.RESUME_BTN' | translate"
+                  [attr.aria-label]="'AI_STUDIO.RESUME_BTN' | translate"
                   (click)="resumeJob(row, $event)"
                 >
                   <mat-icon style="color: var(--accent-cyan);">restore</mat-icon>
@@ -388,9 +391,10 @@
               @if (row.status === 'running' || row.status === 'queued') {
                 <button
                   mat-icon-button
-                  class="hover:!bg-red-500/10"
+                  class="ivap-icon-hover-danger"
                   (click)="cancelJob(row.id, $event)"
                   [matTooltip]="'AI_STUDIO.TOOLTIP_CANCEL' | translate"
+                  [attr.aria-label]="'AI_STUDIO.TOOLTIP_CANCEL' | translate"
                 >
                   <mat-icon style="color: var(--accent-red);">cancel</mat-icon>
                 </button>
@@ -398,9 +402,10 @@
               @if (canDeleteJob(row)) {
                 <button
                   mat-icon-button
-                  class="hover:!bg-red-500/10"
+                  class="ivap-icon-hover-danger"
                   [disabled]="deleteBusyId() === row.id"
                   [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE_JOB' | translate"
+                  [attr.aria-label]="'AI_STUDIO.TOOLTIP_DELETE_JOB' | translate"
                   (click)="deleteJob(row, $event)"
                 >
                   <mat-icon style="color: var(--accent-red);">delete</mat-icon>
@@ -410,6 +415,7 @@
                 mat-icon-button
                 [routerLink]="['/app/ai-studio/training', row.id]"
                 [matTooltip]="'AI_STUDIO.TRAINING_OPEN_DETAIL' | translate"
+                [attr.aria-label]="'AI_STUDIO.TRAINING_OPEN_DETAIL' | translate"
               >
                 <mat-icon>chevron_right</mat-icon>
               </a>

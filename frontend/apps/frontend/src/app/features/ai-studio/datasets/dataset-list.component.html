@@ -241,25 +241,28 @@
               </button>
               <button
                 mat-icon-button
-                class="!w-8 !h-8 hover:!bg-cyan-500/10"
+                class="!w-8 !h-8 ivap-icon-hover-info"
                 (click)="openUploadDialog(row)"
                 [matTooltip]="'AI_STUDIO.TOOLTIP_IMAGES' | translate"
+                [attr.aria-label]="'AI_STUDIO.TOOLTIP_IMAGES' | translate"
               >
                 <mat-icon class="!text-lg" style="color: var(--accent-cyan);">add_photo_alternate</mat-icon>
               </button>
               <button
                 mat-icon-button
-                class="!w-8 !h-8 hover:!bg-purple-500/10"
+                class="!w-8 !h-8 ivap-icon-hover-accent"
                 (click)="openZipUploadDialog(row)"
                 [matTooltip]="'AI_STUDIO.TOOLTIP_ZIP' | translate"
+                [attr.aria-label]="'AI_STUDIO.TOOLTIP_ZIP' | translate"
               >
                 <mat-icon class="!text-lg" style="color: var(--accent-purple);">folder_zip</mat-icon>
               </button>
               <button
                 mat-icon-button
-                class="!w-8 !h-8 hover:!bg-red-500/10 ml-auto"
+                class="!w-8 !h-8 ivap-icon-hover-danger ml-auto"
                 (click)="deleteDataset(row.id, row.name)"
                 [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE' | translate"
+                [attr.aria-label]="'AI_STUDIO.TOOLTIP_DELETE' | translate"
               >
                 <mat-icon class="!text-lg" style="color: var(--accent-red);">delete</mat-icon>
               </button>
@@ -329,16 +332,17 @@
                 (click)="openTrainingDialog(row)"
                 [disabled]="!canTrain(row)"
                 [matTooltip]="'AI_STUDIO.DATASET_START_TRAIN' | translate"
+                [attr.aria-label]="'AI_STUDIO.DATASET_START_TRAIN' | translate"
               >
                 <mat-icon style="color: var(--accent-purple);">model_training</mat-icon>
               </button>
-              <button mat-icon-button (click)="openUploadDialog(row)" [matTooltip]="'AI_STUDIO.TOOLTIP_IMAGES' | translate">
+              <button mat-icon-button (click)="openUploadDialog(row)" [matTooltip]="'AI_STUDIO.TOOLTIP_IMAGES' | translate" [attr.aria-label]="'AI_STUDIO.TOOLTIP_IMAGES' | translate">
                 <mat-icon style="color: var(--accent-cyan);">add_photo_alternate</mat-icon>
               </button>
-              <button mat-icon-button (click)="openZipUploadDialog(row)" [matTooltip]="'AI_STUDIO.TOOLTIP_ZIP' | translate">
+              <button mat-icon-button (click)="openZipUploadDialog(row)" [matTooltip]="'AI_STUDIO.TOOLTIP_ZIP' | translate" [attr.aria-label]="'AI_STUDIO.TOOLTIP_ZIP' | translate">
                 <mat-icon style="color: var(--accent-purple);">folder_zip</mat-icon>
               </button>
-              <button mat-icon-button (click)="deleteDataset(row.id, row.name)" [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE' | translate">
+              <button mat-icon-button (click)="deleteDataset(row.id, row.name)" [matTooltip]="'AI_STUDIO.TOOLTIP_DELETE' | translate" [attr.aria-label]="'AI_STUDIO.TOOLTIP_DELETE' | translate">
                 <mat-icon style="color: var(--accent-red);">delete</mat-icon>
               </button>
             </td>

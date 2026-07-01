@@ -331,18 +331,20 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-center gap-1.5">
-              <button mat-icon-button type="button" [disabled]="!hasPrevChunk()" (click)="playPrevChunk()" matTooltip="P">
+              <button mat-icon-button type="button" [disabled]="!hasPrevChunk()" (click)="playPrevChunk()" [matTooltip]="'COMMON.PREV' | translate" [attr.aria-label]="'COMMON.PREV' | translate">
                 <mat-icon>skip_previous</mat-icon>
               </button>
               <button mat-stroked-button type="button" class="!min-h-8 !text-xs !rounded-lg" (click)="skipPlaybackSec(-10)">−10s</button>
               <button mat-stroked-button type="button" class="!min-h-8 !text-xs !rounded-lg" (click)="skipPlaybackSec(10)">+10s</button>
-              <button mat-icon-button type="button" [disabled]="!hasNextChunk()" (click)="playNextChunk()" matTooltip="N">
+              <button mat-icon-button type="button" [disabled]="!hasNextChunk()" (click)="playNextChunk()" [matTooltip]="'COMMON.NEXT' | translate" [attr.aria-label]="'COMMON.NEXT' | translate">
                 <mat-icon>skip_next</mat-icon>
               </button>
               <button
                 mat-icon-button
                 type="button"
                 (click)="toggleAutoPlayNext()"
+                [matTooltip]="'PLAYBACK.SC_CLIP_NEXT_PREV' | translate"
+                [attr.aria-label]="'PLAYBACK.SC_CLIP_NEXT_PREV' | translate"
                 [style.color]="autoPlayNext() ? 'var(--accent-cyan)' : 'var(--text-muted)'"
               >
                 <mat-icon>playlist_play</mat-icon>
@@ -358,7 +360,7 @@
                   {{ spd }}×
                 </button>
               }
-              <button mat-icon-button type="button" (click)="toggleFullscreen()">
+              <button mat-icon-button type="button" (click)="toggleFullscreen()" [matTooltip]="'PLAYBACK.SC_FULLSCREEN' | translate" [attr.aria-label]="'PLAYBACK.SC_FULLSCREEN' | translate">
                 <mat-icon>fullscreen</mat-icon>
               </button>
               <button mat-stroked-button type="button" class="!min-h-8 !text-xs !rounded-lg" (click)="openShortcutsDialog()">

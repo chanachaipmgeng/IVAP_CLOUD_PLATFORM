@@ -148,6 +148,7 @@
         type="button"
         class="!w-8 !h-8"
         [matTooltip]="'PIPELINES.CLEAR_CAMERA_FILTER' | translate"
+        [attr.aria-label]="'PIPELINES.CLEAR_CAMERA_FILTER' | translate"
         (click)="clearCameraFilter()"
       >
         <mat-icon class="!text-lg">close</mat-icon>
@@ -299,6 +300,7 @@
             type="button"
             class="!w-9 !h-9"
             [matTooltip]="'PIPELINES.SORT_TOGGLE_DIR' | translate"
+            [attr.aria-label]="'PIPELINES.SORT_TOGGLE_DIR' | translate"
             (click)="toggleGridSortDirection()"
           >
             <mat-icon>{{ sortDirection() === 'desc' ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
@@ -494,10 +496,10 @@
                   {{ 'PIPELINES.STOP' | translate }}
                 </button>
               }
-              <button mat-icon-button type="button" (click)="openDialog(row)" [matTooltip]="'COMMON.EDIT' | translate">
+              <button mat-icon-button type="button" (click)="openDialog(row)" [matTooltip]="'COMMON.EDIT' | translate" [attr.aria-label]="'COMMON.EDIT' | translate">
                 <mat-icon>edit</mat-icon>
               </button>
-              <button mat-icon-button type="button" [matMenuTriggerFor]="pipeGridMenu" [matTooltip]="'COMMON.MORE' | translate">
+              <button mat-icon-button type="button" [matMenuTriggerFor]="pipeGridMenu" [matTooltip]="'COMMON.MORE' | translate" [attr.aria-label]="'COMMON.MORE' | translate">
                 <mat-icon>more_vert</mat-icon>
               </button>
               <mat-menu #pipeGridMenu="matMenu">
@@ -648,6 +650,7 @@
                     type="button"
                     class="!w-7 !h-7 shrink-0"
                     [matTooltip]="'CAMERAS.COPY_STREAM_URL' | translate"
+                    [attr.aria-label]="'CAMERAS.COPY_STREAM_URL' | translate"
                     (click)="copyStreamUrl(row.camera_stream_url, $event)"
                   >
                     <mat-icon class="!text-base text-muted">content_copy</mat-icon>
@@ -712,8 +715,9 @@
               @if (row.status !== 'running') {
                 <button
                   mat-icon-button
-                  class="hover:!bg-green-500/10"
+                  class="ivap-icon-hover-success"
                   [matTooltip]="'PIPELINES.START' | translate"
+                  [attr.aria-label]="'PIPELINES.START' | translate"
                   (click)="startPipeline(row.id)"
                 >
                   <mat-icon style="color: var(--accent-green);">play_circle</mat-icon>
@@ -721,8 +725,9 @@
               } @else {
                 <button
                   mat-icon-button
-                  class="hover:!bg-red-500/10"
+                  class="ivap-icon-hover-danger"
                   [matTooltip]="'PIPELINES.STOP' | translate"
+                  [attr.aria-label]="'PIPELINES.STOP' | translate"
                   (click)="stopPipeline(row.id)"
                 >
                   <mat-icon style="color: var(--accent-red);">stop_circle</mat-icon>
@@ -731,24 +736,27 @@
                   mat-icon-button
                   [routerLink]="['/app/live', row.id]"
                   queryParamsHandling="merge"
-                  class="hover:!bg-cyan-500/10"
+                  class="ivap-icon-hover-info"
                   [matTooltip]="'PIPELINES.VIEW_LIVE' | translate"
+                  [attr.aria-label]="'PIPELINES.VIEW_LIVE' | translate"
                 >
                   <mat-icon style="color: var(--accent-cyan);">visibility</mat-icon>
                 </a>
               }
               <button
                 mat-icon-button
-                class="hover:!bg-purple-500/10"
+                class="ivap-icon-hover-accent"
                 [matTooltip]="'PIPELINES.SETUP_ROI' | translate"
+                [attr.aria-label]="'PIPELINES.SETUP_ROI' | translate"
                 (click)="openRoiDialog(row, $event)"
               >
                 <mat-icon style="color: var(--accent-purple);">crop_free</mat-icon>
               </button>
               <button
                 mat-icon-button
-                class="hover:!bg-white/5"
+                class="ivap-icon-hover-muted"
                 [matTooltip]="'COMMON.EDIT' | translate"
+                [attr.aria-label]="'COMMON.EDIT' | translate"
                 (click)="openDialog(row)"
               >
                 <mat-icon style="color: var(--text-muted);">edit</mat-icon>
@@ -757,6 +765,7 @@
                 mat-icon-button
                 [matMenuTriggerFor]="pipeMenu"
                 [matTooltip]="'COMMON.MORE' | translate"
+                [attr.aria-label]="'COMMON.MORE' | translate"
               >
                 <mat-icon>more_vert</mat-icon>
               </button>
@@ -789,8 +798,8 @@
           *matRowDef="let row; columns: displayedColumns()"
           class="transition-colors"
           [class.cursor-pointer]="row.status === 'running'"
-          [class.hover:!bg-cyan-500/8]="row.status === 'running'"
-          [class.hover:!bg-white/[0.02]]="row.status !== 'running'"
+          [class.ivap-icon-hover-info]="row.status === 'running'"
+          [class.ivap-icon-hover-muted]="row.status !== 'running'"
           [matTooltip]="'PIPELINES.ROW_LIVE_TOOLTIP' | translate"
           [matTooltipDisabled]="row.status !== 'running'"
           matTooltipPosition="above"

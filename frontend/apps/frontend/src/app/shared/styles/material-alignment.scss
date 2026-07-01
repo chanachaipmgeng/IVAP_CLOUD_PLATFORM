@@ -400,3 +400,24 @@ html body {
     height: $ivap-toolbar-h;
   }
 }
+
+// Icon button hover tints — use instead of hardcoded Tailwind palette (e.g. hover:!bg-green-500/10)
+.ivap-icon-hover-success:hover {
+  background: color-mix(in srgb, var(--accent-green) 10%, transparent);
+}
+
+.ivap-icon-hover-danger:hover {
+  background: color-mix(in srgb, var(--accent-red) 10%, transparent);
+}
+
+.ivap-icon-hover-info:hover {
+  background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
+}
+
+.ivap-icon-hover-accent:hover {
+  background: color-mix(in srgb, var(--accent-purple) 10%, transparent);
+}
+
+.ivap-icon-hover-muted:hover {
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
+}
