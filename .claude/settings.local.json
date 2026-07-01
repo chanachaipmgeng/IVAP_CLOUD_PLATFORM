@@ -118,7 +118,8 @@
       "Bash(python -c \"import app.main; print\\('main import OK \\(mount added\\)'\\)\")",
       "Bash(python -m pytest tests/test_settings.py --tb=short -q)",
       "Bash(python -c \"import yaml; yaml.safe_load\\(open\\('docker-compose.yml',encoding='utf-8'\\)\\); print\\('yaml OK \\(docker not available\\)'\\)\")",
-      "Bash(grep -vE \"^help:|^\\\\s|^$|Found|fixable|hidden\")"
+      "Bash(grep -vE \"^help:|^\\\\s|^$|Found|fixable|hidden\")",
+      "Bash(python -c \"import sys,json;print\\('registry reset ->',json.load\\(sys.stdin\\)\\)\")"
     ]
   }
 }
