@@ -48,6 +48,7 @@ Single standard for Angular Material inside **`.ivap-app-shell`** (root on tenan
 | Form field (toolbar) | `mat-form-field ivapField="toolbar"` in **`.ivap-filter-toolbar`** |
 | Dialog | `{ ...APP_M3_DIALOG_DEFAULTS, data }` |
 | Select / menu / autocomplete / datepicker | Opaque **`--ivap-mat-overlay-surface`** (token bridge) |
+| Media frame / Event Card | **`.ivap-panel`** + hover (`hover:-translate-y-1 hover:shadow-lg`) + **`.m3-chrome-bar`** (window dots) |
 | Table | `mat-table` in **`.ivap-panel`**; M3 header typography |
 | Card | `--mat-sys-surface-container` + `--mat-sys-outline-variant` |
 | Filter toggles | **`ivap-toggle-group`** — opaque track, no blur |

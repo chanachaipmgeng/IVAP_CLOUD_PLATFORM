@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 
 from app.core.dependencies import CurrentUser, DBSession, require_permission
 from app.models.user import User
@@ -8,6 +8,8 @@ from app.schemas.setting_schema import (
     NotificationSettingsUpdate,
     RetentionPolicyUpdate,
     SessionPolicyUpdate,
+    SoundRegistryResponse,
+    SoundRegistryUpdate,
     TestNotificationRequest,
     TestNotificationResponse,
 )
@@ -121,6 +123,55 @@ async def update_session_policy_settings(
     return await setting_service.update_session_policy(
         db, current_user.company_id, data
     )
+
+
+@router.get("/sound-registry", response_model=SoundRegistryResponse)
+async def get_sound_registry(
+    db: DBSession,
+    current_user: CurrentUser,
+):
+    """Tenant event-sound registry. Readable by any authenticated tenant user so
+    every operator's client resolves the same sounds."""
+    registry = await setting_service.get_sound_registry(db, current_user.company_id)
+    return SoundRegistryResponse.model_validate(registry)
+
+
+@router.put("/sound-registry", response_model=SoundRegistryResponse)
+async def update_sound_registry(
+    data: SoundRegistryUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    registry = await setting_service.update_sound_registry(
+        db, current_user.company_id, data
+    )
+    return SoundRegistryResponse.model_validate(registry)
+
+
+@router.post("/sound-registry/sounds", response_model=SoundRegistryResponse)
+async def upload_custom_sound(
+    db: DBSession,
+    file: UploadFile = File(...),
+    label: str | None = Form(default=None),
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    content = await file.read()
+    registry = await setting_service.add_custom_sound(
+        db, current_user.company_id, content, file.filename or "sound.mp3", label
+    )
+    return SoundRegistryResponse.model_validate(registry)
+
+
+@router.delete("/sound-registry/sounds/{sound_id}", response_model=SoundRegistryResponse)
+async def delete_custom_sound(
+    sound_id: str,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    registry = await setting_service.delete_custom_sound(
+        db, current_user.company_id, sound_id
+    )
+    return SoundRegistryResponse.model_validate(registry)
 
 
 @router.put("/retention", response_model=CompanySettingResponse)

@@ -37,12 +37,16 @@ import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { catchError, forkJoin, of } from 'rxjs';
+import { MatTimepickerModule } from '@angular/material/timepicker';
+import { DateTime } from 'luxon';
 import { PipelineService } from '@app/core/services/pipeline.service';
 import { CameraService } from '@app/core/services/camera.service';
 import { AIModelService } from '@app/core/services/ai-model.service';
 import { AlgorithmService } from '@app/core/services/algorithm.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { SettingService } from '@app/core/services/setting.service';
+import { AlertSoundService } from '@app/core/services/alert-sound.service';
+import { ALERT_SOUND_CATALOG } from '@app/core/config/alert-sound-catalog';
 import { WebSocketService } from '@app/core/services/websocket.service';
 import { DecisionFlowComponent, DecisionFlowInput } from './decision-flow.component';
 import { Subscription, take, timer } from 'rxjs';
@@ -181,6 +185,7 @@ function roundNorm(n: number): number {
     MatStepperModule,
     MatExpansionModule,
     MatSliderModule,
+    MatTimepickerModule,
     DragDropModule,
     TranslateModule,
     DecisionFlowComponent,
@@ -199,6 +204,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
   private algorithmService = inject(AlgorithmService);
   private authService = inject(AuthService);
   private settingService = inject(SettingService);
+  readonly alertSound = inject(AlertSoundService);
+  readonly soundCatalog = ALERT_SOUND_CATALOG;
   private wsService = inject(WebSocketService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
@@ -362,6 +369,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         notify_ch_email: [this._initialNotifyChannel('email')],
         notify_ch_telegram: [this._initialNotifyChannel('telegram')],
         notify_ch_discord: [this._initialNotifyChannel('discord')],
+        alert_sound: [this._initialAlertSound()],
         annotationMapRows: this.fb.array<FormGroup>([]),
         roi_enabled: [this._hasAnyRoi()],
         roi_kind: [this._initialRoiKind()],
@@ -371,8 +379,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         roi_h: [this._roiRectVal('h', 1)],
         schedule_enabled: [this._cfgSchedule('enabled', false)],
         schedule_days: [this._cfgSchedule('days', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])],
-        schedule_time_start: [this._cfgSchedule('time_start', '00:00')],
-        schedule_time_end: [this._cfgSchedule('time_end', '23:59')],
+        schedule_time_start: [this._parseTimeConfig(this._cfgSchedule('time_start', '00:00'))],
+        schedule_time_end: [this._parseTimeConfig(this._cfgSchedule('time_end', '23:59'))],
         motion_skip_inference: [!!this.cfg()['motion_skip_inference']],
         motion_skip_threshold: [
           this.cfg()['motion_skip_threshold'] != null
@@ -484,6 +492,26 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     return Number.isFinite(n) ? n : fallback;
   }
 
+  private _parseTimeConfig(timeStr: string): DateTime {
+    const parts = (timeStr || '00:00').split(':');
+    const h = Number(parts[0]) || 0;
+    const m = Number(parts[1]) || 0;
+    return DateTime.now().set({ hour: h, minute: m, second: 0, millisecond: 0 });
+  }
+
+  private _formatTimeConfig(val: unknown): string {
+    if (!val) return '00:00';
+    if (DateTime.isDateTime(val)) {
+      return val.toFormat('HH:mm');
+    }
+    if (val instanceof Date) {
+      const h = val.getHours().toString().padStart(2, '0');
+      const m = val.getMinutes().toString().padStart(2, '0');
+      return `${h}:${m}`;
+    }
+    return String(val);
+  }
+
   /** Approximate clip length shown in the dialog (pre + post seconds). */
   clipDurationHintSec(): number {
     const raw = this.advancedGroup.getRawValue() as Record<string, unknown>;
@@ -576,6 +604,19 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
     return cs
       .map((c) => String(c).toLowerCase().trim())
       .includes(ch);
+  }
+
+  /** Pipeline sound override default: ai_config.alert_sound.default ('' = inherit tenant). */
+  private _initialAlertSound(): string {
+    const a = this.cfg()['alert_sound'] as { default?: unknown } | null | undefined;
+    const v = a && typeof a === 'object' ? a['default'] : undefined;
+    return typeof v === 'string' ? v : '';
+  }
+
+  /** Preview the pipeline's selected sound (falls back to tenant default when inheriting). */
+  previewPipelineSound(): void {
+    const v = String(this.advancedGroup.get('alert_sound')?.value ?? '').trim();
+    this.alertSound.preview(v || this.alertSound.defaultSound());
   }
 
   private _parseEventTypesText(s: string): string[] {
@@ -1616,8 +1657,8 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
         base['schedule'] = {
           enabled: true,
           days: raw['schedule_days'] || [],
-          time_start: raw['schedule_time_start'] || '00:00',
-          time_end: raw['schedule_time_end'] || '23:59',
+          time_start: this._formatTimeConfig(raw['schedule_time_start']),
+          time_end: this._formatTimeConfig(raw['schedule_time_end']),
         };
       } else {
         delete base['schedule'];
@@ -1732,6 +1773,13 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
       nms_threshold: Number(raw['nms_threshold']),
     };
 
+    // Per-pipeline sound override — empty string means "inherit tenant registry",
+    // so we omit the key entirely (ai_config is replaced wholesale on save).
+    const alertSound = String(raw['alert_sound'] ?? '').trim();
+    if (alertSound) {
+      aiConfig['alert_sound'] = { default: alertSound };
+    }
+
     const pipelineName = String(raw['name'] ?? '').trim();
     const namePayload = pipelineName ? { name: pipelineName } : {};
 
@@ -1746,6 +1794,7 @@ export class PipelineDialogComponent implements OnInit, AfterViewInit {
 
     obs.subscribe({
       next: (result) => {
+        this.alertSound.setPipelineOverride(result);
         this.toastr.success(
           this.translate.instant('PIPELINES.DIALOG.TOAST_SAVED'),
           this.translate.instant('PIPELINES.DIALOG.TOAST_TITLE_OK'),

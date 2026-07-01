@@ -25,5 +25,7 @@ class CompanySetting(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     ai_default_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     retention_policy: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     session_policy: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    #: Tenant-wide event-sound registry: {"default_sound": str, "by_type": {event_type: sound_id}}
+    sound_registry: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="settings")  # noqa: F821

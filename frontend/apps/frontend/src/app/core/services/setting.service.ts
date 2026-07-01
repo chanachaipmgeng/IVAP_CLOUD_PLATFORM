@@ -8,6 +8,8 @@ import {
   NotificationSettingsUpdate,
   RetentionPolicyUpdate,
   SessionPolicyUpdate,
+  SoundRegistryResponse,
+  SoundRegistryUpdate,
   TestNotificationRequest,
   TestNotificationResponse,
 } from '../models';
@@ -39,5 +41,30 @@ export class SettingService {
 
   testNotification(body: TestNotificationRequest): Observable<TestNotificationResponse> {
     return this.http.post<TestNotificationResponse>(`${this.baseUrl}/test-notification`, body);
+  }
+
+  /** Tenant event-sound registry — readable by any authenticated tenant user. */
+  getSoundRegistry(): Observable<SoundRegistryResponse> {
+    return this.http.get<SoundRegistryResponse>(`${this.baseUrl}/sound-registry`);
+  }
+
+  /** Update the tenant event-sound registry (requires settings:write). */
+  updateSoundRegistry(data: SoundRegistryUpdate): Observable<SoundRegistryResponse> {
+    return this.http.put<SoundRegistryResponse>(`${this.baseUrl}/sound-registry`, data);
+  }
+
+  /** Upload a custom sound file (multipart; requires settings:write). */
+  uploadCustomSound(file: File, label?: string): Observable<SoundRegistryResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    if (label) form.append('label', label);
+    return this.http.post<SoundRegistryResponse>(`${this.baseUrl}/sound-registry/sounds`, form);
+  }
+
+  /** Delete a tenant custom sound (requires settings:write). */
+  deleteCustomSound(soundId: string): Observable<SoundRegistryResponse> {
+    return this.http.delete<SoundRegistryResponse>(
+      `${this.baseUrl}/sound-registry/sounds/${encodeURIComponent(soundId)}`,
+    );
   }
 }

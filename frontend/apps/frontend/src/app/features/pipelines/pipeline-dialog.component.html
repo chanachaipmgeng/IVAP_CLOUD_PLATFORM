@@ -856,6 +856,33 @@
                 'PIPELINES.DIALOG.CH_DISCORD' | translate
               }}</mat-checkbox>
             </div>
+            <p class="text-[10px] font-medium uppercase m-0 mt-3 mb-2" style="color: var(--text-muted);">
+              {{ 'PIPELINES.DIALOG.SOUND_OVERRIDE' | translate }}
+            </p>
+            <div class="flex items-center gap-2">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="flex-1">
+                <mat-label>{{ 'PIPELINES.DIALOG.SOUND_OVERRIDE' | translate }}</mat-label>
+                <mat-select formControlName="alert_sound">
+                  <mat-option value="">{{ 'PIPELINES.DIALOG.SOUND_INHERIT' | translate }}</mat-option>
+                  <mat-option value="none">{{ 'SETTINGS.SOUND_SILENT' | translate }}</mat-option>
+                  @for (opt of soundCatalog; track opt.id) {
+                    <mat-option [value]="opt.id">{{ opt.labelKey | translate }}</mat-option>
+                  }
+                  @for (c of alertSound.customSounds(); track c.id) {
+                    <mat-option [value]="c.id">{{ c.label }}</mat-option>
+                  }
+                </mat-select>
+                <mat-hint class="!text-xs">{{ 'PIPELINES.DIALOG.SOUND_OVERRIDE_HINT' | translate }}</mat-hint>
+              </mat-form-field>
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'SETTINGS.SOUND_PREVIEW' | translate"
+                (click)="previewPipelineSound()"
+              >
+                <mat-icon>play_arrow</mat-icon>
+              </button>
+            </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full lg:col-span-2">
@@ -947,11 +974,15 @@
               </mat-form-field>
               <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'PIPELINES.DIALOG.LABEL_TIME_START' | translate }}</mat-label>
-                <input matInput type="time" formControlName="schedule_time_start" />
+                <input matInput [matTimepicker]="pickerStart" formControlName="schedule_time_start" />
+                <mat-timepicker-toggle matIconSuffix [for]="pickerStart"></mat-timepicker-toggle>
+                <mat-timepicker #pickerStart></mat-timepicker>
               </mat-form-field>
               <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
                 <mat-label>{{ 'PIPELINES.DIALOG.LABEL_TIME_END' | translate }}</mat-label>
-                <input matInput type="time" formControlName="schedule_time_end" />
+                <input matInput [matTimepicker]="pickerEnd" formControlName="schedule_time_end" />
+                <mat-timepicker-toggle matIconSuffix [for]="pickerEnd"></mat-timepicker-toggle>
+                <mat-timepicker #pickerEnd></mat-timepicker>
               </mat-form-field>
             </div>
           }

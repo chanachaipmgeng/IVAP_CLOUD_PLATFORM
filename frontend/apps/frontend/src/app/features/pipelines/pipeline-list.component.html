@@ -397,7 +397,12 @@
     @if (viewMode() === 'grid') {
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (row of pipelines(); track row.id) {
-          <div class="rounded-xl p-5 ivap-panel pipeline-card flex flex-col relative">
+          <div class="rounded-xl p-5 ivap-panel pipeline-card flex flex-col relative transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg">
+            <div class="m3-chrome-bar -mx-5 -mt-5 mb-4 shrink-0 rounded-t-xl px-4 py-2 border-b" style="border-color: var(--border-color);">
+              <span class="m3-chrome-dot"></span>
+              <span class="m3-chrome-dot"></span>
+              <span class="m3-chrome-dot"></span>
+            </div>
             <mat-checkbox
               class="absolute top-3 right-3 z-10"
               [checked]="isRowSelected(row.id)"

@@ -90,6 +90,7 @@ services:
       - model_artifacts:/app/model_artifacts
       - exports:/app/exports
       - company_logos:/app/company_logos
+      - tenant_sounds:/app/tenant_sounds
     healthcheck:
       # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
       # /readyz = 200 เฉพาะเมื่อ DB + Redis พร้อม (503 ระหว่างยังไม่พร้อม) → ทำให้
@@ -594,6 +595,7 @@ volumes:
   mlflow_artifacts:
   exports:
   company_logos:
+  tenant_sounds:
 
 # ── Secrets (production) ──────────────────────────────────────────────────────
 # Dev uses backend/.env. For production, prefer Docker secrets so sensitive

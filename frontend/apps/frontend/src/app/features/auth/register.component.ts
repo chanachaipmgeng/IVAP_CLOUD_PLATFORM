@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '@app/core/services/auth.service';
@@ -20,6 +21,7 @@ import { AuthFieldComponent } from './auth-field.component';
     ReactiveFormsModule,
     MatButtonModule,
     MatIconModule,
+    MatCheckboxModule,
     TranslateModule,
     RouterLink,
     AuthFeaturePanelComponent,
@@ -46,6 +48,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     company_name: ['', [Validators.required, Validators.minLength(2)]],
     phone: [''],
     message: [''],
+    accept_terms: [false, Validators.requiredTrue],
   });
 
   ngOnInit(): void {

@@ -6,6 +6,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { WebSocketService } from './websocket.service';
 import { AlarmStore } from '../stores/alarm.store';
+import { AlertSoundService } from './alert-sound.service';
 import { EventDetailLauncherService } from './event-detail-launcher.service';
 import {
   EVENT_DETECTION_TOAST_CONFIG,
@@ -27,13 +28,12 @@ export class DetectionAlertService {
   private titleService = inject(Title);
   private liveAnnouncer = inject(LiveAnnouncer);
   private alarmStore = inject(AlarmStore);
+  private alertSound = inject(AlertSoundService);
   private eventDetail = inject(EventDetailLauncherService);
 
   pendingAlarmCount = computed(() => this.alarmStore.pendingCount());
-  private alertSound: HTMLAudioElement | null = null;
   private recentToastKeys: string[] = [];
   private recentToastMax = 10;
-  private isMuted = false;
 
   private blinkingInterval: ReturnType<typeof setInterval> | undefined;
   private isTitleBlinking = false;
@@ -41,16 +41,12 @@ export class DetectionAlertService {
 
   constructor() {
     this.originalTitle = this.titleService.getTitle();
-    try {
-      this.alertSound = new Audio('assets/sounds/alert.mp3');
-      this.alertSound.volume = 0.5;
-    } catch {
-      /* Audio not available */
-    }
   }
 
   init(): void {
     this.alarmStore.refreshPendingCount();
+    this.alertSound.loadRegistry();
+    this.alertSound.loadPipelineOverrides();
 
     this.wsService
       .connectEvents()
@@ -66,7 +62,7 @@ export class DetectionAlertService {
   }
 
   setMuted(muted: boolean): void {
-    this.isMuted = muted;
+    this.alertSound.setMuted(muted);
   }
 
   /** Floating detection toast (top-right). Used by layout WS handler and dashboard live row. */
@@ -110,7 +106,7 @@ export class DetectionAlertService {
     });
 
     if (options?.playSound !== false) {
-      this.playAlertSound();
+      this.alertSound.play(eventType, (event['pipeline_id'] as string | null) ?? null);
     }
     if (options?.announce !== false) {
       this.announceDetection(String(camName));
@@ -159,7 +155,7 @@ export class DetectionAlertService {
       url.includes('/app/video-wall') ||
       url.includes('/app/dashboard')
     ) {
-      this.playAlertSound();
+      this.alertSound.play(eventType, (event['pipeline_id'] as string | null) ?? null);
       this.announceDetection(
         String(event['camera_name'] || this.translate.instant('EVENTS.COL_CAMERA')),
       );
@@ -175,13 +171,6 @@ export class DetectionAlertService {
       this.liveAnnouncer.announce(msg, 'polite');
     } catch {
       /* announcer optional */
-    }
-  }
-
-  private playAlertSound(): void {
-    if (this.alertSound && !this.isMuted) {
-      this.alertSound.currentTime = 0;
-      this.alertSound.play().catch(() => {});
     }
   }
 

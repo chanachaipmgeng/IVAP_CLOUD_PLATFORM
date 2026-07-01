@@ -2,6 +2,7 @@
   background: var(--mat-sys-surface-container);
   border-color: var(--mat-sys-outline-variant);
   position: relative;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease, background 0.2s ease;
 
   &:hover {
     border-color: color-mix(in srgb, var(--mat-sys-primary) 35%, var(--mat-sys-outline-variant));
@@ -14,9 +15,40 @@
   }
 }
 
+.ivap-event-tile--horizontal {
+  align-items: stretch;
+  gap: 0.625rem; /* 10px */
+  padding: 0.5rem; /* 8px */
+}
+
+.ivap-event-tile--gallery {
+  flex-direction: column;
+  gap: 0.75rem; /* 12px */
+  padding: 0.75rem; /* 12px */
+  
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--ivap-m3-elevation-2, 0 12px 32px rgba(0, 0, 0, 0.12));
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 45%, var(--mat-sys-outline-variant));
+  }
+  
+  .ivap-event-tile__thumb {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    width: 100%;
+  }
+
+  .ivap-event-tile__body {
+    padding: 0 0.25rem; /* 4px padding on sides for text */
+  }
+}
+
 .ivap-event-tile__thumb {
+  align-self: stretch;
+}
+
+.ivap-event-tile--horizontal .ivap-event-tile__thumb {
   width: 5.25rem;
   min-width: 5.25rem;
-  align-self: stretch;
   min-height: 4.5rem;
 }

@@ -46,6 +46,24 @@ export interface CompanySettingResponse {
   updated_at: string;
 }
 
+export interface CustomSound {
+  id: string;
+  label: string;
+  url: string;
+}
+
+export interface SoundRegistryResponse {
+  default_sound: string;
+  by_type: Record<string, string>;
+  custom_sounds: CustomSound[];
+}
+
+export interface SoundRegistryUpdate {
+  default_sound?: string | null;
+  /** event_type -> sound id; null value clears that override. */
+  by_type?: Record<string, string | null> | null;
+}
+
 export type NotificationTestChannel = 'line' | 'webhook' | 'email' | 'telegram' | 'discord';
 
 export interface TestNotificationRequest {

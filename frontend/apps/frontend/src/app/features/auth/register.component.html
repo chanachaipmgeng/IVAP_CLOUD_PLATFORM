@@ -84,6 +84,14 @@
               [rows]="3"
             />
 
+            <div class="mb-4 mt-2">
+              <mat-checkbox formControlName="accept_terms" color="primary" class="text-xs">
+                <span class="text-[13px] leading-tight block" style="color: var(--text-primary);">
+                  {{ 'AUTH.ACCEPT_TERMS' | translate }}
+                </span>
+              </mat-checkbox>
+            </div>
+
             <p class="auth-footer-hint">{{ 'AUTH.REGISTER_HINT' | translate }}</p>
 
             <button

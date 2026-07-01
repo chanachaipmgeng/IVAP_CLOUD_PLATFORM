@@ -20,6 +20,7 @@ _ENV_DEFAULTS: dict[str, str] = {
     "DATASETS_DIR": "/app/datasets",
     "EXPORTS_DIR": "/app/exports",
     "COMPANY_LOGO_DIR": "/app/company_logos",
+    "TENANT_SOUND_DIR": "/app/tenant_sounds",
 }
 
 
@@ -64,4 +65,5 @@ def media_directories() -> dict[str, str]:
         "model_artifacts": resolve_writable_dir("MODEL_ARTIFACTS_DIR"),
         "exports": resolve_writable_dir("EXPORTS_DIR"),
         "company_logos": resolve_writable_dir("COMPANY_LOGO_DIR"),
+        "tenant_sounds": resolve_writable_dir("TENANT_SOUND_DIR"),
     }
