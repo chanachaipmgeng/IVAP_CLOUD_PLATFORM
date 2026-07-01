@@ -9,4 +9,8 @@ import { TranslateModule } from '@ngx-translate/core';
   templateUrl: './landing-cta.component.html',
   styleUrl: './landing-cta.component.scss',
 })
-export class LandingCtaComponent {}
+export class LandingCtaComponent {
+  scrollToFeatures(): void {
+    document.getElementById('features')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
