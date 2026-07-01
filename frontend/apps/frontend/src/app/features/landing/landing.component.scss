@@ -9,7 +9,9 @@
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  background: #000000;
+  // Theme-aware base — dark by default, light surface under [data-theme='light']
+  // (see _landing-page.scss). Keeps the marketing chrome legible in both modes.
+  background: var(--landing-page-bg, #000000);
   color: var(--text-primary);
   overflow-x: hidden;
 }
