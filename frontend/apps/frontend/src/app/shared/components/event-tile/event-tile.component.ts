@@ -39,6 +39,7 @@ export class EventTileComponent {
   private translate = inject(TranslateService);
 
   @Input({ required: true }) event!: EventResponse;
+  @Input() layout: 'horizontal' | 'gallery' = 'horizontal';
   
   @Output() cardClick = new EventEmitter<void>();
   @Output() previewEnter = new EventEmitter<MouseEvent>();

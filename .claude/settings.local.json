@@ -111,7 +111,14 @@
       "Bash(cd /d/Project/myProject/AI_VISION *)",
       "Bash(curl -s -X POST http://localhost:4200/api/v1/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@acmemfg.com\",\"password\":\"password123\"}' -w \"\\\\nHTTP %{http_code}\\\\n\")",
       "Bash(npm run *)",
-      "mcp__visualize__read_me"
+      "mcp__visualize__read_me",
+      "Bash(ruff check *)",
+      "Bash(timeout 90 python -m pytest tests/test_settings.py -k \"sound_registry\" --tb=short -q)",
+      "Bash(python -c \"import json,re; s=open\\('apps/frontend/src/assets/i18n/en.json',encoding='utf-8'\\).read\\(\\); d=json.loads\\(s\\); print\\('COMMON.DELETE =', d.get\\('COMMON',{}\\).get\\('DELETE'\\)\\)\")",
+      "Bash(python -c \"import app.main; print\\('main import OK \\(mount added\\)'\\)\")",
+      "Bash(python -m pytest tests/test_settings.py --tb=short -q)",
+      "Bash(python -c \"import yaml; yaml.safe_load\\(open\\('docker-compose.yml',encoding='utf-8'\\)\\); print\\('yaml OK \\(docker not available\\)'\\)\")",
+      "Bash(grep -vE \"^help:|^\\\\s|^$|Found|fixable|hidden\")"
     ]
   }
 }

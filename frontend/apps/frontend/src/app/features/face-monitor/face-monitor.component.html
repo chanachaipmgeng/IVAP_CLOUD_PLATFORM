@@ -77,23 +77,29 @@
     <!-- Video Stream -->
     <div class="lg:col-span-2 space-y-3">
       @if (showStreamCanvas()) {
-        <app-media-player
-          #faceMedia
-          [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
-          [kinds]="faceStreamKinds()"
-          [webrtcUrl]="webrtcUrl()"
-          [webrtcOverlayDelayMs]="webrtcOverlayDelayMs()"
-          [html5Controls]="false"
-          [minHeight]="'min(72vh, 820px)'"
-          [shellClass]="'rounded-xl overflow-hidden border relative flex flex-col shadow-lg'"
-          [hostBg]="'var(--media-viewport-bg)'"
-          [wsConnectionId]="faceStreamConnectionId()"
-          [wsOverlayEnabled]="showBboxOverlay()"
-          [wsSurfaceClass]="'relative w-full h-full flex-1 flex items-center justify-center'"
-          [wsCanvasClass]="'w-full h-full object-contain'"
-          (framesTick)="onStreamFrames($event)"
-          (webrtcError)="onWebrtcError($event)"
-        >
+        <div class="rounded-xl overflow-hidden border transition-transform duration-300 hover:-translate-y-1 hover:shadow-2xl flex flex-col" style="border-color: var(--glass-border); box-shadow: var(--ivap-m3-elevation-2);">
+          <div class="m3-chrome-bar px-3 py-2 border-b glass-inset-row shrink-0" style="border-color: var(--border-color);">
+            <span class="m3-chrome-dot"></span>
+            <span class="m3-chrome-dot"></span>
+            <span class="m3-chrome-dot"></span>
+          </div>
+          <app-media-player
+            #faceMedia
+            [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
+            [kinds]="faceStreamKinds()"
+            [webrtcUrl]="webrtcUrl()"
+            [webrtcOverlayDelayMs]="webrtcOverlayDelayMs()"
+            [html5Controls]="false"
+            [minHeight]="'min(72vh, 820px)'"
+            [shellClass]="'relative flex flex-col w-full bg-stream-stage'"
+            [hostBg]="'var(--media-viewport-bg)'"
+            [wsConnectionId]="faceStreamConnectionId()"
+            [wsOverlayEnabled]="showBboxOverlay()"
+            [wsSurfaceClass]="'relative w-full h-full flex-1 flex items-center justify-center'"
+            [wsCanvasClass]="'w-full h-full object-contain'"
+            (framesTick)="onStreamFrames($event)"
+            (webrtcError)="onWebrtcError($event)"
+          >
           @if (browserIngestFeedId(); as feedId) {
             <div media-player-browser-ingest class="px-2 py-2 border-b border-white/10">
               <canvas
@@ -144,6 +150,7 @@
             </div>
           </div>
         </app-media-player>
+        </div>
       } @else {
         <div class="rounded-xl overflow-hidden ivap-panel">
           <div class="aspect-video bg-stream-stage flex items-center justify-center relative">

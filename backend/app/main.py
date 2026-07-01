@@ -33,7 +33,6 @@ from app.services.event_consumer import (
     start_event_background_tasks,
     start_event_background_tasks_kafka,
 )
-from app.services.data_cleanup import start_data_cleanup_task
 from app.services.events_partition_maintenance import start_events_partition_maintenance
 from app.services.heatmap_mv_refresh import start_heatmap_mv_refresh
 from app.services.kafka_broker import close_producer as close_kafka_producer
@@ -89,7 +88,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.redis,
             "ivap:leader:maintenance",
             [
-                start_data_cleanup_task,
                 start_events_partition_maintenance,
                 start_heatmap_mv_refresh,
                 lambda: start_pipeline_health_monitor(app.state.redis),
@@ -191,6 +189,7 @@ def create_app() -> FastAPI:
     model_artifacts_dir = media_dirs["model_artifacts"]
     exports_dir = media_dirs["exports"]
     company_logos_dir = media_dirs["company_logos"]
+    tenant_sounds_dir = media_dirs["tenant_sounds"]
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
@@ -207,6 +206,11 @@ def create_app() -> FastAPI:
         "/company-logos",
         StaticFiles(directory=company_logos_dir),
         name="company_logos",
+    )
+    app.mount(
+        "/tenant-sounds",
+        StaticFiles(directory=tenant_sounds_dir),
+        name="tenant_sounds",
     )
 
     @app.get("/health", tags=["Health"])

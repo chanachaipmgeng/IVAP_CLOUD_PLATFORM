@@ -16,6 +16,45 @@ class AIDefaultConfigUpdate(BaseModel):
     ai_default_config: dict[str, Any] | None = None
 
 
+class SoundRegistryUpdate(BaseModel):
+    """Tenant-wide event-sound registry update. Merge semantics for ``by_type``:
+    a ``null`` value removes that event-type override (falls back to default).
+    Sound ids are validated against built-ins + the tenant's custom sounds in the
+    service layer (which has the registry context)."""
+
+    default_sound: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Sound id used when an event type has no specific override",
+    )
+    by_type: dict[str, str | None] | None = Field(
+        default=None,
+        description="Map of event_type -> sound id; null value clears the override",
+    )
+
+
+class CustomSound(BaseModel):
+    id: str
+    label: str
+    url: str
+
+
+class SoundRegistryResponse(BaseModel):
+    default_sound: str = Field(description="Tenant default alert sound id")
+    by_type: dict[str, str] = Field(
+        default_factory=dict,
+        description="Per-event-type sound overrides",
+    )
+    custom_sounds: list[CustomSound] = Field(
+        default_factory=list,
+        description="Tenant-uploaded custom sounds",
+    )
+
+
+class CustomSoundLabel(BaseModel):
+    label: str | None = Field(default=None, max_length=80)
+
+
 class SessionPolicyUpdate(BaseModel):
     idle_timeout_minutes: int | None = Field(
         default=None,
@@ -63,6 +102,7 @@ class CompanySettingResponse(BaseModel):
     ai_default_config: dict[str, Any] | None
     session_policy: dict[str, Any] | None = None
     retention_policy: dict[str, Any] | None = None
+    sound_registry: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 

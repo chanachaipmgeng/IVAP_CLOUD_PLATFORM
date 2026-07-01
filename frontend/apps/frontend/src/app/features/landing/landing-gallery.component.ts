@@ -7,10 +7,12 @@ import {
   type LandingGalleryShot,
 } from './landing.models';
 
+import { CarouselComponent } from '@app/shared/components/carousel/carousel.component';
+
 @Component({
   selector: 'app-landing-gallery',
   standalone: true,
-  imports: [MatIconModule, TranslateModule],
+  imports: [MatIconModule, TranslateModule, CarouselComponent],
   templateUrl: './landing-gallery.component.html',
   styleUrl: './landing-gallery.component.scss',
 })

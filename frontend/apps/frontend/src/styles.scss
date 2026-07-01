@@ -1016,3 +1016,41 @@ app-forgot-password {
 
 @import 'aos/dist/aos.css';
 
+/* Global M3 Chrome Styles for Video/Event Cards */
+.m3-chrome-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--mat-sys-surface-container-high);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  &::after {
+    content: '● LIVE';
+    margin-left: auto;
+    font-size: 0.52rem;
+    font-weight: 700;
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.1em;
+    color: var(--accent-red, #ff5d5d);
+    animation: tile-gal-blink 1.8s ease-in-out infinite;
+  }
+}
+
+.m3-chrome-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.55;
+  display: inline-block;
+
+  &:first-child { background: var(--accent-red, #ef4444); opacity: 0.8; }
+  &:nth-child(2) { background: #f59e0b; opacity: 0.8; }
+  &:nth-child(3) { background: var(--accent-green); opacity: 0.8; }
+}
+
+@keyframes tile-gal-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}

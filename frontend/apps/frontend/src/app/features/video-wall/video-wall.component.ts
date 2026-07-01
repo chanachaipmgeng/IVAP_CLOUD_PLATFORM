@@ -35,6 +35,7 @@ import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-tog
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FULL } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
+import { CarouselComponent } from '@app/shared/components/carousel/carousel.component';
 import {
   IVAP_VIDEO_WALL_EVENT_FILTER,
   IVAP_VIDEO_WALL_LAYOUT,
@@ -83,7 +84,10 @@ export interface VideoWallEventItem {
     MatTooltipModule,
     ScrollingModule,
     WallSlotPlayerComponent,
+    MediaPlayerComponent,
     ViewToggleComponent,
+    IvapFormFieldDirective,
+    CarouselComponent,
   ],
   templateUrl: './video-wall.component.html',
 })

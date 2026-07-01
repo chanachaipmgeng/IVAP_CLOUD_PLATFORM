@@ -77,6 +77,7 @@ import { hasUnknownFaceDetection } from '@app/core/utils/face-matches-summary';
 import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { SetupChecklistComponent } from '@app/shared/components/setup-checklist/setup-checklist.component';
+import { CarouselComponent } from '../../shared/components/carousel/carousel.component';
 
 const DASH_DETECTION_ALERTS_KEY = 'ivap_dashboard_detection_alerts';
 const DASH_CHART_FILTERS_KEY = 'ivap_dashboard_chart_filters';
@@ -101,6 +102,7 @@ const DASH_CHART_FILTERS_KEY = 'ivap_dashboard_chart_filters';
     IvapChartPanelComponent,
     IvapChartScopeFilterPanelComponent,
     EventTileComponent,
+    CarouselComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -123,10 +125,7 @@ export class DashboardComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly platformId = inject(PLATFORM_ID);
 
-  /** Left charts column — observed so the events panel matches its height on xl+. */
-  chartsColumnRef = viewChild<ElementRef<HTMLElement>>('chartsColumn');
-  chartsColumnHeight = signal<number | null>(null);
-  private chartsColumnHeightObserver: ResizeObserver | null = null;
+
 
   /** Toasts + sound on new detection events (persisted). */
   detectionAlertsEnabled = signal(true);
@@ -165,7 +164,6 @@ export class DashboardComponent implements OnInit {
   /** จำนวนกล้องทั้งหมดในระบบ (ใช้เปรียบกับ active_cameras เพื่อ progress bar) */
   totalCameras = signal(0);
   latestAlarms = signal<EventResponse[]>([]);
-  hoverPreview = signal<{ url: string; x: number; y: number } | null>(null);
   activePipelines = signal(0);
   eventsToday = signal(0);
   pendingEvents = signal(0);
@@ -230,14 +228,7 @@ export class DashboardComponent implements OnInit {
     this.rebuildChartsFromCachedSources();
   });
 
-  private readonly syncChartsColumnHeight = effect(() => {
-    if (this.loading()) {
-      this.chartsColumnHeight.set(null);
-      this.disconnectChartsColumnHeightObserver();
-      return;
-    }
-    afterNextRender(() => this.connectChartsColumnHeightObserver(), { injector: this.injector });
-  });
+
 
   ngOnInit(): void {
     try {
@@ -267,7 +258,7 @@ export class DashboardComponent implements OnInit {
       error: () => this.pipelines.set([]),
     });
 
-    this.destroyRef.onDestroy(() => this.disconnectChartsColumnHeightObserver());
+
 
     this.loadData(true);
     interval(60_000)
@@ -517,20 +508,7 @@ export class DashboardComponent implements OnInit {
     return this.snapshotUrl(alarm.snapshot_url ?? alarm.snapshot_thumbnail_url);
   }
 
-  showAlarmPreview(ev: MouseEvent, alarm: EventResponse): void {
-    const url = this.alarmPreviewImageUrl(alarm);
-    if (!url) return;
-    const rect = (ev.currentTarget as HTMLElement).getBoundingClientRect();
-    this.hoverPreview.set({
-      url,
-      x: rect.left - 8,
-      y: rect.top + rect.height / 2,
-    });
-  }
 
-  hideAlarmPreview(): void {
-    this.hoverPreview.set(null);
-  }
 
 
 
@@ -653,21 +631,4 @@ export class DashboardComponent implements OnInit {
     );
   }
 
-  private connectChartsColumnHeightObserver(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-    const el = this.chartsColumnRef()?.nativeElement;
-    if (!el) return;
-
-    this.disconnectChartsColumnHeightObserver();
-    this.chartsColumnHeightObserver = new ResizeObserver(([entry]) => {
-      const h = Math.round(entry.contentRect.height);
-      if (h > 0) this.chartsColumnHeight.set(h);
-    });
-    this.chartsColumnHeightObserver.observe(el);
-  }
-
-  private disconnectChartsColumnHeightObserver(): void {
-    this.chartsColumnHeightObserver?.disconnect();
-    this.chartsColumnHeightObserver = null;
-  }
 }

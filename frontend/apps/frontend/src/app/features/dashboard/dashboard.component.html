@@ -244,10 +244,82 @@
       </div>
     }
 
-    <!-- Analytics (left) + live feed (right) -->
-    <div class="dashboard-body grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-      <!-- Left column: trend on top, labels + types side by side -->
-      <div #chartsColumn class="xl:col-span-7 flex flex-col gap-6 min-w-0">
+    <!-- Recent Detections (Alarm Wall) -->
+    <div class="dashboard-events-panel ivap-panel rounded-xl flex flex-col overflow-hidden mb-6">
+      <div class="dashboard-events-panel__header p-5 pb-3 shrink-0 space-y-2">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.ALARM_WALL_TITLE' | translate }}</h2>
+            <p class="text-xs m-0 mt-1 leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.ALARM_WALL_SUB' | translate }}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0 justify-end">
+            @if (pendingEvents() > 0) {
+              <a
+                mat-stroked-button
+                routerLink="/app/events"
+                [queryParams]="{ status: 'pending' }"
+                class="!rounded-lg !min-h-8 !text-[10px] !leading-tight !px-2 !py-1 !border-[var(--accent-orange)] !text-[var(--accent-orange)]"
+              >
+                <mat-icon class="!text-sm align-middle">pending_actions</mat-icon>
+                {{ 'DASHBOARD.PENDING_SHORTCUT' | translate: { count: pendingEvents() } }}
+              </a>
+            }
+            @if (latestAlarms().length > 0) {
+              <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange);">
+                <mat-icon class="!text-xs !w-3 !h-3">collections</mat-icon>
+                {{ 'DASHBOARD.ALARM_WALL_COUNT' | translate: { count: latestAlarms().length } }}
+              </div>
+            }
+            @if (wsLive()) {
+              <div
+                class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0"
+                style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
+                [matTooltip]="'DASHBOARD.LIVE_CONNECTED_HINT' | translate"
+              >
+                <span class="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse" style="background: var(--accent-cyan);"></span>
+                {{ 'DASHBOARD.LIVE_CONNECTED' | translate }}
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (latestAlarms().length > 0) {
+        <div class="dashboard-events-scroll px-5 pb-3">
+          <app-carousel layout="uncontained" gap="12px">
+            @for (alarm of latestAlarms(); track alarm.id) {
+              <div style="width: 300px;">
+                <app-event-tile
+                  [event]="alarm"
+                  layout="gallery"
+                  (cardClick)="openEventDetail(alarm)"
+                  (cardKeydown)="onAlarmCardKeydown($event, alarm)"
+                />
+              </div>
+            }
+          </app-carousel>
+        </div>
+        <div class="px-5 py-3 border-t shrink-0 flex items-center justify-between gap-2" style="border-color: var(--mat-sys-outline-variant);">
+          <span class="text-[11px]" style="color: var(--text-muted);">{{ 'DASHBOARD.ALARM_WALL_SCROLL_HINT' | translate }}</span>
+          <a mat-stroked-button routerLink="/app/events" class="!rounded-lg !min-h-8 !text-xs shrink-0">
+            {{ 'DASHBOARD.ALARM_WALL_VIEW_ALL' | translate }}
+          </a>
+        </div>
+      } @else {
+        <div class="flex flex-col items-center justify-center text-center py-10 px-5 rounded-lg mx-5 mb-5 border border-dashed" style="border-color: var(--mat-sys-outline-variant); background: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);">
+          <span class="icon-tile icon-tile--2xl block mx-auto mb-2 opacity-40" style="color: var(--mat-sys-primary);"><mat-icon>photo_library</mat-icon></span>
+          <p class="text-sm font-medium m-0 mb-1" style="color: var(--mat-sys-on-surface);">{{ 'DASHBOARD.EMPTY_ALARMS_TITLE' | translate }}</p>
+          <p class="text-xs m-0 mb-4 max-w-xs leading-relaxed" style="color: var(--mat-sys-on-surface-variant);">{{ 'DASHBOARD.EMPTY_ALARMS_DESC' | translate }}</p>
+          <a mat-stroked-button routerLink="/app/events" class="!rounded-lg">
+            {{ 'DASHBOARD.EMPTY_ALARMS_CTA' | translate }}
+          </a>
+        </div>
+      }
+    </div>
+
+    <!-- Analytics charts -->
+    <div class="dashboard-body flex flex-col gap-6 min-w-0">
+      <div #chartsColumn class="flex flex-col gap-6 min-w-0">
         @if (cameras().length > 0) {
           <section
             class="dashboard-camera-strip dashboard-camera-strip--column shrink-0"
@@ -355,82 +427,6 @@
         </div>
       </div>
 
-      <!-- Right column: height synced to left charts column on xl+ -->
-      <div
-        class="dashboard-events-col xl:col-span-5 min-w-0 flex flex-col min-h-0"
-        [style.--dashboard-charts-h.px]="chartsColumnHeight()"
-      >
-        <div class="dashboard-events-panel ivap-panel rounded-xl flex flex-col overflow-hidden flex-1 min-h-0">
-          <div class="dashboard-events-panel__header p-5 pb-3 shrink-0 space-y-2">
-            <div class="flex items-start justify-between gap-3 flex-wrap">
-              <div class="min-w-0 flex-1">
-                <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">{{ 'DASHBOARD.ALARM_WALL_TITLE' | translate }}</h2>
-                <p class="text-xs m-0 mt-1 leading-relaxed" style="color: var(--text-muted);">{{ 'DASHBOARD.ALARM_WALL_SUB' | translate }}</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 shrink-0 justify-end">
-                @if (pendingEvents() > 0) {
-                  <a
-                    mat-stroked-button
-                    routerLink="/app/events"
-                    [queryParams]="{ status: 'pending' }"
-                    class="!rounded-lg !min-h-8 !text-[10px] !leading-tight !px-2 !py-1 !border-[var(--accent-orange)] !text-[var(--accent-orange)]"
-                  >
-                    <mat-icon class="!text-sm align-middle">pending_actions</mat-icon>
-                    {{ 'DASHBOARD.PENDING_SHORTCUT' | translate: { count: pendingEvents() } }}
-                  </a>
-                }
-                @if (latestAlarms().length > 0) {
-                  <div class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0" style="background: rgba(245, 158, 11, 0.12); color: var(--accent-orange);">
-                    <mat-icon class="!text-xs !w-3 !h-3">collections</mat-icon>
-                    {{ 'DASHBOARD.ALARM_WALL_COUNT' | translate: { count: latestAlarms().length } }}
-                  </div>
-                }
-                @if (wsLive()) {
-                  <div
-                    class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium shrink-0"
-                    style="background: rgba(6, 182, 212, 0.12); color: var(--accent-cyan);"
-                    [matTooltip]="'DASHBOARD.LIVE_CONNECTED_HINT' | translate"
-                  >
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse" style="background: var(--accent-cyan);"></span>
-                    {{ 'DASHBOARD.LIVE_CONNECTED' | translate }}
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-
-          @if (latestAlarms().length > 0) {
-            <div class="dashboard-events-scroll flex-1 overflow-y-auto layout-scrollbar min-h-0 px-5 pb-3" (scroll)="hideAlarmPreview()">
-              <div class="flex flex-col gap-2">
-                @for (alarm of latestAlarms(); track alarm.id) {
-                  <app-event-tile
-                    [event]="alarm"
-                    (cardClick)="openEventDetail(alarm)"
-                    (previewEnter)="showAlarmPreview($event, alarm)"
-                    (previewLeave)="hideAlarmPreview()"
-                    (cardKeydown)="onAlarmCardKeydown($event, alarm)"
-                  />
-                }
-              </div>
-            </div>
-            <div class="px-5 py-3 border-t shrink-0 flex items-center justify-between gap-2" style="border-color: var(--mat-sys-outline-variant);">
-              <span class="text-[11px]" style="color: var(--text-muted);">{{ 'DASHBOARD.ALARM_WALL_SCROLL_HINT' | translate }}</span>
-              <a mat-stroked-button routerLink="/app/events" class="!rounded-lg !min-h-8 !text-xs shrink-0">
-                {{ 'DASHBOARD.ALARM_WALL_VIEW_ALL' | translate }}
-              </a>
-            </div>
-          } @else {
-            <div class="flex flex-col items-center justify-center text-center py-10 px-5 rounded-lg mx-5 mb-5 border border-dashed" style="border-color: var(--mat-sys-outline-variant); background: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);">
-              <span class="icon-tile icon-tile--2xl block mx-auto mb-2 opacity-40" style="color: var(--mat-sys-primary);"><mat-icon>photo_library</mat-icon></span>
-              <p class="text-sm font-medium m-0 mb-1" style="color: var(--mat-sys-on-surface);">{{ 'DASHBOARD.EMPTY_ALARMS_TITLE' | translate }}</p>
-              <p class="text-xs m-0 mb-4 max-w-xs leading-relaxed" style="color: var(--mat-sys-on-surface-variant);">{{ 'DASHBOARD.EMPTY_ALARMS_DESC' | translate }}</p>
-              <a mat-stroked-button routerLink="/app/events" class="!rounded-lg">
-                {{ 'DASHBOARD.EMPTY_ALARMS_CTA' | translate }}
-              </a>
-            </div>
-          }
-        </div>
-      </div>
     </div>
 
     <!-- Activity patterns (lower priority — full width below main grid) -->
@@ -520,14 +516,3 @@
     </section>
   }
 </div>
-
-@if (hoverPreview(); as preview) {
-  <div
-    class="dashboard-alarm-hover-preview pointer-events-none"
-    [style.left.px]="preview.x"
-    [style.top.px]="preview.y"
-    aria-hidden="true"
-  >
-    <img [src]="preview.url" [alt]="'DASHBOARD.SNAPSHOT_ALT' | translate" class="dashboard-alarm-hover-preview__img" />
-  </div>
-}

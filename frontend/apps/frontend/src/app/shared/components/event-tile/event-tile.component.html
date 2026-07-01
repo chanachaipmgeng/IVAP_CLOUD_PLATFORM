@@ -1,16 +1,32 @@
 <div
-  class="ivap-event-tile flex items-stretch gap-2.5 p-2 rounded-xl overflow-hidden border cursor-pointer transition-colors"
+  class="ivap-event-tile flex rounded-xl overflow-hidden border cursor-pointer transition-colors"
+  [class.ivap-event-tile--horizontal]="layout === 'horizontal'"
+  [class.ivap-event-tile--gallery]="layout === 'gallery'"
   role="button"
   tabindex="0"
   [attr.aria-label]="primaryLabel"
   (click)="onCardClick()"
   (keydown)="onCardKeydown($event)"
 >
-  <div
-    class="ivap-event-tile__thumb relative shrink-0 rounded-lg overflow-hidden bg-stream-stage"
-    (mouseenter)="onPreviewEnter($event)"
-    (mouseleave)="onPreviewLeave()"
-  >
+  <div class="ivap-event-tile__frame relative flex flex-col shrink-0 overflow-hidden" 
+       [class.rounded-lg]="layout === 'horizontal'"
+       [class.rounded-xl]="layout === 'gallery'"
+       [class.border]="layout === 'gallery'"
+       style="border-color: var(--mat-sys-outline-variant);">
+    
+    @if (layout === 'gallery') {
+      <div class="m3-chrome-bar">
+        <span class="m3-chrome-dot"></span>
+        <span class="m3-chrome-dot"></span>
+        <span class="m3-chrome-dot"></span>
+      </div>
+    }
+
+    <div
+      class="ivap-event-tile__thumb relative bg-stream-stage"
+      (mouseenter)="onPreviewEnter($event)"
+      (mouseleave)="onPreviewLeave()"
+    >
     @if (listImageUrl; as imgUrl) {
       <img
         [src]="imgUrl"
@@ -31,6 +47,7 @@
         <mat-icon class="!text-[11px] !w-[11px] !h-[11px] text-white">videocam</mat-icon>
       </span>
     }
+    </div>
   </div>
 
   <div class="ivap-event-tile__body min-w-0 flex-1 flex flex-col gap-1 py-0.5">

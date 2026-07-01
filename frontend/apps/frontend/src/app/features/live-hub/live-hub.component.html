@@ -148,10 +148,18 @@
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         @for (i of quickWallSlotIndices(); track i) {
-          <div class="rounded-xl overflow-hidden border" style="border-color: var(--glass-border);">
-            <div class="p-2 border-b" style="border-color: var(--border-color);">
+          <div class="rounded-xl overflow-hidden border transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg" style="border-color: var(--glass-border); box-shadow: var(--ivap-m3-elevation-1);">
+            <div class="m3-chrome-bar px-2 py-1.5 border-b glass-inset-row">
+              <span class="m3-chrome-dot"></span>
+              <span class="m3-chrome-dot"></span>
+              <span class="m3-chrome-dot"></span>
+              <div class="text-[10px] uppercase font-semibold tracking-wide ml-3" style="color: var(--text-muted);">
+                {{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}
+              </div>
+            </div>
+            <div class="p-2 border-b glass-inset-row" style="border-color: var(--border-color);">
               <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFull">
-                <mat-label>{{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}</mat-label>
+                <mat-label>{{ 'VIDEO_WALL.SELECT_SOURCE' | translate }}</mat-label>
                 <mat-select [value]="quickWallSlots()[i]" (valueChange)="setQuickWallSlot(i, $event)">
                   <mat-option value="">— {{ 'VIDEO_WALL.OFF' | translate }} —</mat-option>
                   @for (p of pipelines(); track p.id) {

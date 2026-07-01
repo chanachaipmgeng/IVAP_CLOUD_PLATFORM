@@ -149,7 +149,12 @@
   @if (viewMode() === 'grid') {
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       @for (cam of filteredCameras(); track cam.id) {
-        <div class="rounded-xl p-5 ivap-panel flex flex-col">
+        <div class="rounded-xl p-5 ivap-panel flex flex-col transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg">
+          <div class="m3-chrome-bar -mx-5 -mt-5 mb-4 shrink-0 rounded-t-xl px-4 py-2 border-b" style="border-color: var(--border-color);">
+            <span class="m3-chrome-dot"></span>
+            <span class="m3-chrome-dot"></span>
+            <span class="m3-chrome-dot"></span>
+          </div>
           <div class="flex items-start justify-between mb-3">
             <div class="flex items-center gap-3 min-w-0">
               <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg bg-cyan-500/10 shrink-0">

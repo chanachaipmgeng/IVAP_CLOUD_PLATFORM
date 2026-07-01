@@ -148,24 +148,30 @@
     }
   }
 
-  <app-media-player
-    #videoContainer
-    [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
-    [webrtcUrl]="webrtcUrl()"
-    [webrtcOverlayDelayMs]="webrtcOverlayDelayMs()"
-    [kinds]="liveStreamKinds()"
-    [html5Controls]="false"
-    [minHeight]="'min(72vh, 820px)'"
-    [shellClass]="'rounded-xl overflow-hidden border relative flex flex-col shadow-lg'"
-    [wsConnectionId]="pipelineId()"
-    [showScanLine]="hasLiveSignal()"
-    [wsOverlayEnabled]="showBboxOverlay()"
-    [wsSurfaceClass]="'relative w-full h-full flex-1 flex items-center justify-center'"
-    (framesTick)="onStreamFrames($event)"
-    (streamError)="streamPending.set(false)"
-    (webrtcError)="onWebrtcError($event)"
-    (webrtcConnected)="streamPending.set(false); framesReceived.set(1); lastFrameAt.set(null)"
-  >
+  <div class="rounded-xl overflow-hidden border transition-transform duration-300 hover:-translate-y-1 hover:shadow-2xl flex flex-col" style="border-color: var(--glass-border); box-shadow: var(--ivap-m3-elevation-2);">
+    <div class="m3-chrome-bar px-3 py-2 border-b glass-inset-row shrink-0" style="border-color: var(--border-color);">
+      <span class="m3-chrome-dot"></span>
+      <span class="m3-chrome-dot"></span>
+      <span class="m3-chrome-dot"></span>
+    </div>
+    <app-media-player
+      #videoContainer
+      [variant]="streamMode() === 'webrtc' ? 'webrtc' : 'ws_canvas'"
+      [webrtcUrl]="webrtcUrl()"
+      [webrtcOverlayDelayMs]="webrtcOverlayDelayMs()"
+      [kinds]="liveStreamKinds()"
+      [html5Controls]="false"
+      [minHeight]="'min(72vh, 820px)'"
+      [shellClass]="'relative flex flex-col w-full bg-stream-stage'"
+      [wsConnectionId]="pipelineId()"
+      [showScanLine]="hasLiveSignal()"
+      [wsOverlayEnabled]="showBboxOverlay()"
+      [wsSurfaceClass]="'relative w-full h-full flex-1 flex items-center justify-center'"
+      (framesTick)="onStreamFrames($event)"
+      (streamError)="streamPending.set(false)"
+      (webrtcError)="onWebrtcError($event)"
+      (webrtcConnected)="streamPending.set(false); framesReceived.set(1); lastFrameAt.set(null)"
+    >
     @if (browserIngestFeedId()) {
       <div media-player-browser-ingest class="px-2 py-2 border-b border-white/10">
         <!-- canvas ซ่อน: วาดเฟรมส่ง ingest — ไม่ทับ canvas สตรีม pipeline ด้านล่าง -->
@@ -214,6 +220,7 @@
       </div>
     </div>
   </app-media-player>
+  </div>
 
   <!-- Stats row -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

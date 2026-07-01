@@ -10,6 +10,7 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 ## Components
 - **standalone components** เสมอ (`standalone: true`, `imports: [...]`); ใช้ **signals** (`signal`/`computed`/`inject`) ไม่ใช่ constructor DI แบบเก่า
 - Material 3: dialog ใส่ host class `ivap-m3-native`; ปุ่ม Cancel = `mat-stroked-button`; layout ใช้ `ivap-app-shell`/`.ivap-panel`
+- **Media/Video Cards & Event Cards:** กล่องครอบวิดีโอสตรีม (Live Stream, Face Monitor, Video Wall) หรือการ์ดเหตุการณ์ ให้ใช้กรอบลอย `.ivap-panel` ควบคู่กับ hover effects (`transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg` หรือ `shadow-2xl`) และต้องมีแถบ Chrome bar ด้านบนด้วยคลาส `.m3-chrome-bar` พร้อมจุด `.m3-chrome-dot` 3 จุด
 - **Layout spacing:** shell `#main-content` มี `p-6` แล้ว — **ห้าม** `p-4`/`p-6`/`p-8` ซ้ำที่ root หน้า · panel ใช้ `.ivap-panel` + **`.ivap-panel-body`** · rhythm ใช้ **`.ivap-page-stack`** · form แคบ **`.ivap-page-narrow`** (ดู `docs/frontend-ui-chrome.md` § Layout utilities, H11–H14)
 - form field filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`) บน `mat-form-field` โดยตรง
 - **Focus ring:** global `--ring-focus` (`tokens.scss`) ยกเว้น input/select ใน `.mat-mdc-form-field` แล้ว — อย่าใส่ `box-shadow`/`outline` focus ซ้ำบน `.mat-mdc-input-element`; อย่า set `background-color` ให้ทุก `.mdc-text-field` ใน `styles.scss` (outlined = transparent). ดู `docs/frontend-ui-chrome.md` § Form fields

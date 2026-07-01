@@ -16,22 +16,38 @@
     <div [class]="gridClass()">
       @for (i of wallSlotIndices(); track i) {
         <div
-          class="rounded-xl overflow-hidden border"
-          style="border-color: var(--glass-border);"
+          class="rounded-xl overflow-hidden border transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg"
+          style="border-color: var(--glass-border); box-shadow: var(--ivap-m3-elevation-1);"
           [style.background]="layoutMode() === '3x3' && !slotIds()[i] ? 'var(--video-wall-slot-empty)' : 'transparent'"
         >
-          <div class="p-2 border-b glass-inset-row ivap-filter-toolbar">
-            <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthFull">
-              <mat-label>{{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}</mat-label>
-              <mat-select [value]="slotIds()[i]" (valueChange)="setSlot(i, $event)">
-                <mat-option value="">— {{ 'VIDEO_WALL.OFF' | translate }} —</mat-option>
-                @for (p of pipelines(); track p.id) {
-                  <mat-option [value]="p.id" [disabled]="p.status !== 'running'">
-                    {{ slotPipelineLabel(p) }}
-                  </mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+          <div class="m3-chrome-bar px-2 py-1.5 border-b glass-inset-row">
+            <span class="m3-chrome-dot"></span>
+            <span class="m3-chrome-dot"></span>
+            <span class="m3-chrome-dot"></span>
+            <div class="text-[10px] uppercase font-semibold tracking-wide ml-3" style="color: var(--text-muted);">
+              {{ 'VIDEO_WALL.SLOT' | translate:{ n: i + 1 } }}
+            </div>
+          </div>
+          <div class="p-2 border-b glass-inset-row">
+            <app-carousel layout="uncontained" gap="8px" [showArrows]="false">
+              <button mat-stroked-button 
+                      class="!rounded-full !h-7 !text-[10px] !px-3 shrink-0" 
+                      [style.background]="!slotIds()[i] ? 'color-mix(in srgb, var(--mat-sys-primary) 12%, transparent)' : 'transparent'"
+                      [style.color]="!slotIds()[i] ? 'var(--mat-sys-primary)' : 'var(--text-muted)'"
+                      (click)="setSlot(i, '')">
+                {{ 'VIDEO_WALL.OFF' | translate }}
+              </button>
+              @for (p of pipelines(); track p.id) {
+                <button mat-stroked-button 
+                        class="!rounded-full !h-7 !text-[10px] !px-3 shrink-0"
+                        [style.background]="slotIds()[i] === p.id ? 'color-mix(in srgb, var(--mat-sys-primary) 12%, transparent)' : 'transparent'"
+                        [style.color]="slotIds()[i] === p.id ? 'var(--mat-sys-primary)' : 'var(--text-secondary)'"
+                        [disabled]="p.status !== 'running'"
+                        (click)="setSlot(i, p.id)">
+                  {{ slotPipelineLabel(p) }}
+                </button>
+              }
+            </app-carousel>
           </div>
           <div class="aspect-video bg-stream-stage flex items-center justify-center relative ivap-media-frame ivap-media-frame--flush">
             @if (slotIds()[i]) {

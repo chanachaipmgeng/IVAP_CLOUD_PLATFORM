@@ -3,7 +3,7 @@
     <h2 id="landing-gallery-title" class="landing-section__title">{{ 'LANDING.GALLERY_TITLE' | translate }}</h2>
     <p class="landing-section__subtitle">{{ 'LANDING.GALLERY_SUBTITLE' | translate }}</p>
 
-    <div class="landing-gallery__grid">
+    <app-carousel layout="multi-browse" itemWidth="400px" gap="24px">
       @for (shot of shots; track shot.id; let i = $index) {
         <figure class="landing-gallery__card" [attr.data-accent]="shot.color" [style.--card-delay]="(i * 0.07) + 's'">
           <div class="landing-gallery__frame">
@@ -39,6 +39,6 @@
           </figcaption>
         </figure>
       }
-    </div>
+    </app-carousel>
   </div>
 </section>

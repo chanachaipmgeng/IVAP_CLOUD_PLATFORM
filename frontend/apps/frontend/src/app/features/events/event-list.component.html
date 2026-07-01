@@ -319,6 +319,13 @@
             [class.is-pending]="row.status === 'pending'"
             [class.is-selected]="isRowSelected(row.id)"
           >
+            <!-- Chrome Bar -->
+            <div class="m3-chrome-bar shrink-0">
+              <span class="m3-chrome-dot"></span>
+              <span class="m3-chrome-dot"></span>
+              <span class="m3-chrome-dot"></span>
+            </div>
+            
             <!-- Snapshot -->
             <div class="relative event-snapshot-wrap bg-black/50 ivap-media-frame ivap-media-frame--flush ivap-media-frame--contain ivap-media-frame--zoom">
               @if (listImageUrl(row); as src) {
