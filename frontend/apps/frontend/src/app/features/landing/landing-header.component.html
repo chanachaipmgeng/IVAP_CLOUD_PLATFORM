@@ -104,7 +104,7 @@
       (click)="toggleMenu()"
       [attr.aria-expanded]="menuOpen()"
       aria-controls="landing-mobile-menu"
-      [attr.aria-label]="'LANDING.NAV_FEATURES' | translate"
+      [attr.aria-label]="(menuOpen() ? 'LANDING.MENU_CLOSE' : 'LANDING.MENU_OPEN') | translate"
     >
       <mat-icon class="!text-[16px] !w-4 !h-4">{{ menuOpen() ? 'close' : 'menu' }}</mat-icon>
     </button>

@@ -484,3 +484,117 @@ export function landingAccentColor(color: LandingAccent): string {
   };
   return map[color];
 }
+
+export interface LandingTestimonial {
+  id: string;
+  nameKey: string;
+  roleKey: string;
+  companyKey: string;
+  industryIcon: string;
+  quoteKey: string;
+  color: LandingAccent;
+}
+
+export interface LandingPricingTier {
+  id: 'starter' | 'business' | 'enterprise';
+  nameKey: string;
+  priceKey: string;
+  subKey: string;
+  features: string[];
+  ctaKey: string;
+  highlighted: boolean;
+}
+
+export interface LandingFaqItem {
+  questionKey: string;
+  answerKey: string;
+}
+
+export const LANDING_TESTIMONIALS: LandingTestimonial[] = [
+  {
+    id: 't1',
+    nameKey: 'LANDING.T1_NAME',
+    roleKey: 'LANDING.T1_ROLE',
+    companyKey: 'LANDING.T1_COMPANY',
+    industryIcon: 'precision_manufacturing',
+    quoteKey: 'LANDING.T1_QUOTE',
+    color: 'amber',
+  },
+  {
+    id: 't2',
+    nameKey: 'LANDING.T2_NAME',
+    roleKey: 'LANDING.T2_ROLE',
+    companyKey: 'LANDING.T2_COMPANY',
+    industryIcon: 'local_shipping',
+    quoteKey: 'LANDING.T2_QUOTE',
+    color: 'cyan',
+  },
+  {
+    id: 't3',
+    nameKey: 'LANDING.T3_NAME',
+    roleKey: 'LANDING.T3_ROLE',
+    companyKey: 'LANDING.T3_COMPANY',
+    industryIcon: 'storefront',
+    quoteKey: 'LANDING.T3_QUOTE',
+    color: 'purple',
+  },
+];
+
+export const LANDING_PRICING_TIERS: LandingPricingTier[] = [
+  {
+    id: 'starter',
+    nameKey: 'LANDING.PRICING_STARTER_NAME',
+    priceKey: 'LANDING.PRICING_STARTER_PRICE',
+    subKey: 'LANDING.PRICING_STARTER_SUB',
+    features: [
+      'LANDING.PRICING_STARTER_F1',
+      'LANDING.PRICING_STARTER_F2',
+      'LANDING.PRICING_STARTER_F3',
+      'LANDING.PRICING_STARTER_F4',
+      'LANDING.PRICING_STARTER_F5',
+    ],
+    ctaKey: 'LANDING.PRICING_START_FREE',
+    highlighted: false,
+  },
+  {
+    id: 'business',
+    nameKey: 'LANDING.PRICING_BUSINESS_NAME',
+    priceKey: 'LANDING.PRICING_BUSINESS_PRICE',
+    subKey: 'LANDING.PRICING_BUSINESS_SUB',
+    features: [
+      'LANDING.PRICING_BUSINESS_F1',
+      'LANDING.PRICING_BUSINESS_F2',
+      'LANDING.PRICING_BUSINESS_F3',
+      'LANDING.PRICING_BUSINESS_F4',
+      'LANDING.PRICING_BUSINESS_F5',
+      'LANDING.PRICING_BUSINESS_F6',
+    ],
+    ctaKey: 'LANDING.PRICING_GET_STARTED',
+    highlighted: true,
+  },
+  {
+    id: 'enterprise',
+    nameKey: 'LANDING.PRICING_ENTERPRISE_NAME',
+    priceKey: 'LANDING.PRICING_ENTERPRISE_PRICE',
+    subKey: 'LANDING.PRICING_ENTERPRISE_SUB',
+    features: [
+      'LANDING.PRICING_ENTERPRISE_F1',
+      'LANDING.PRICING_ENTERPRISE_F2',
+      'LANDING.PRICING_ENTERPRISE_F3',
+      'LANDING.PRICING_ENTERPRISE_F4',
+      'LANDING.PRICING_ENTERPRISE_F5',
+      'LANDING.PRICING_ENTERPRISE_F6',
+    ],
+    ctaKey: 'LANDING.PRICING_CONTACT_US',
+    highlighted: false,
+  },
+];
+
+export const LANDING_FAQ_ITEMS: LandingFaqItem[] = [
+  { questionKey: 'LANDING.FAQ_Q1', answerKey: 'LANDING.FAQ_A1' },
+  { questionKey: 'LANDING.FAQ_Q2', answerKey: 'LANDING.FAQ_A2' },
+  { questionKey: 'LANDING.FAQ_Q3', answerKey: 'LANDING.FAQ_A3' },
+  { questionKey: 'LANDING.FAQ_Q4', answerKey: 'LANDING.FAQ_A4' },
+  { questionKey: 'LANDING.FAQ_Q5', answerKey: 'LANDING.FAQ_A5' },
+  { questionKey: 'LANDING.FAQ_Q6', answerKey: 'LANDING.FAQ_A6' },
+];

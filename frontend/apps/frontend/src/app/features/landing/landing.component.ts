@@ -13,6 +13,9 @@ import { LandingUsecasesComponent } from './landing-usecases.component';
 import { LandingFooterComponent } from './landing-footer.component';
 import { LandingTrustedComponent } from './landing-trusted.component';
 import { LandingEnterpriseComponent } from './landing-enterprise.component';
+import { LandingTestimonialsComponent } from './landing-testimonials.component';
+import { LandingPricingComponent } from './landing-pricing.component';
+import { LandingFaqComponent } from './landing-faq.component';
 import { LandingCtaComponent } from './landing-cta.component';
 import { AuroraBackdropComponent } from '@app/shared/components/aurora-backdrop/aurora-backdrop.component';
 
@@ -31,6 +34,9 @@ import { AuroraBackdropComponent } from '@app/shared/components/aurora-backdrop/
     LandingUsecasesComponent,
     LandingTrustedComponent,
     LandingEnterpriseComponent,
+    LandingTestimonialsComponent,
+    LandingPricingComponent,
+    LandingFaqComponent,
     LandingCtaComponent,
     LandingFooterComponent,
   ],

@@ -43,6 +43,12 @@
     }
 
     @defer (on viewport) {
+      <app-landing-testimonials data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
       <app-landing-about data-aos="fade-up" />
     } @placeholder {
       <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
@@ -50,6 +56,18 @@
 
     @defer (on viewport) {
       <app-landing-enterprise data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-pricing data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-faq data-aos="fade-up" />
     } @placeholder {
       <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
     }

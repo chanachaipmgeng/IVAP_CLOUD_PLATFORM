@@ -1,0 +1,86 @@
+.landing-faq__inner {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.landing-faq__header {
+  text-align: center;
+  margin-bottom: var(--space-8);
+}
+
+.landing-faq__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.landing-faq-item {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-surface) 40%, transparent);
+  overflow: hidden;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+  
+  &:hover {
+    border-color: color-mix(in srgb, var(--glass-border) 80%, transparent);
+    background: color-mix(in srgb, var(--bg-surface) 60%, transparent);
+  }
+  
+  &--open {
+    border-color: rgba(0, 212, 255, 0.3);
+    background: color-mix(in srgb, var(--bg-surface-elevated) 60%, transparent);
+  }
+}
+
+.landing-faq-item__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-5);
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  
+  &:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: -2px;
+  }
+}
+
+.landing-faq-item__question {
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.4;
+  padding-right: var(--space-4);
+}
+
+.landing-faq-item__icon {
+  color: var(--text-secondary);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+  
+  .landing-faq-item--open & {
+    transform: rotate(180deg);
+    color: var(--accent-cyan);
+  }
+}
+
+.landing-faq-item__content {
+  /* Animation handled by Angular, but we set border-top if open */
+  border-top: 1px solid transparent;
+  
+  .landing-faq-item--open & {
+    border-top-color: color-mix(in srgb, var(--glass-border) 50%, transparent);
+  }
+}
+
+.landing-faq-item__answer {
+  padding: 0 var(--space-5) var(--space-5) var(--space-5);
+  padding-top: var(--space-4);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
