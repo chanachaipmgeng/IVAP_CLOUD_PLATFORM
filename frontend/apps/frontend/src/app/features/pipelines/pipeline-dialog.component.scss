@@ -8,11 +8,11 @@
   border-radius: 0.75rem;
   background: linear-gradient(
     135deg,
-    rgba(6, 182, 212, 0.12) 0%,
-    rgba(59, 130, 246, 0.08) 45%,
+    color-mix(in srgb, var(--accent-cyan) 12%, transparent) 0%,
+    color-mix(in srgb, var(--accent-blue) 8%, transparent) 45%,
     var(--bg-secondary) 100%
   );
-  border: 1px solid rgba(6, 182, 212, 0.2);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 20%, transparent);
 }
 
 .pd-step-nav {
@@ -31,7 +31,7 @@
   gap: 0.5rem;
   padding: 0.55rem 0.75rem;
   border-radius: 0.75rem;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--mat-sys-outline-variant);
   background: var(--surface-muted);
   color: var(--text-muted);
   cursor: pointer;
@@ -43,8 +43,8 @@
   text-align: left;
 
   &:hover:not(:disabled) {
-    border-color: rgba(6, 182, 212, 0.35);
-    background: rgba(6, 182, 212, 0.08);
+    border-color: color-mix(in srgb, var(--accent-cyan) 35%, transparent);
+    background: color-mix(in srgb, var(--accent-cyan) 8%, transparent);
     color: var(--text-primary);
   }
 
@@ -54,16 +54,16 @@
   }
 
   &.active {
-    border-color: rgba(6, 182, 212, 0.55);
-    background: rgba(6, 182, 212, 0.14);
+    border-color: color-mix(in srgb, var(--accent-cyan) 55%, transparent);
+    background: color-mix(in srgb, var(--accent-cyan) 14%, transparent);
     color: var(--text-primary);
-    box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.15);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-cyan) 15%, transparent);
   }
 
   &.done:not(.active) {
-    border-color: rgba(16, 185, 129, 0.25);
+    border-color: color-mix(in srgb, var(--accent-green) 25%, transparent);
     .pd-step-pill-num {
-      background: rgba(16, 185, 129, 0.2);
+      background: color-mix(in srgb, var(--accent-green) 20%, transparent);
       color: var(--accent-green);
     }
   }
@@ -117,7 +117,7 @@
   gap: 0.5rem;
   padding-top: 1rem;
   margin-top: 1rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.15);
+  border-top: 1px solid var(--mat-sys-outline-variant);
 }
 
 .pd-btn-next {
@@ -142,32 +142,36 @@
   border-radius: 9999px;
   overflow: hidden;
   margin: 0.75rem 0 0.5rem;
-  background: rgba(148, 163, 184, 0.15);
+  background: color-mix(in srgb, var(--mat-sys-outline-variant) 55%, transparent);
 }
 
 .pd-clip-seg-pre,
 .pd-clip-seg-post {
-  background: rgba(6, 182, 212, 0.45);
+  background: color-mix(in srgb, var(--accent-cyan) 45%, transparent);
   transition: flex-grow 0.2s;
 }
 
 .pd-clip-seg-event {
   flex: 0 0 4px;
   background: var(--accent-orange);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-orange) 60%, transparent);
 }
 
 .pd-cascade-card {
   border-radius: 0.75rem;
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  border: 1px solid var(--mat-sys-outline-variant);
   border-left: 3px solid var(--accent-cyan);
-  background: linear-gradient(105deg, rgba(6, 182, 212, 0.07) 0%, rgba(255, 255, 255, 0.02) 55%);
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--accent-cyan) 7%, transparent) 0%,
+    transparent 55%
+  );
   padding: 0.85rem 0.9rem 0.85rem 1rem;
 }
 
 .pd-empty-cascade {
-  border: 1px dashed rgba(6, 182, 212, 0.3);
-  background: rgba(6, 182, 212, 0.04);
+  border: 1px dashed color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+  background: color-mix(in srgb, var(--accent-cyan) 4%, transparent);
   border-radius: 0.75rem;
   padding: 2rem 1rem;
   text-align: center;
@@ -180,18 +184,39 @@
   margin: 0 -0.5rem;
   padding: 0.75rem 1.5rem 1rem !important;
   background: linear-gradient(to top, var(--glass-bg-strong) 70%, transparent);
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  border-top: 1px solid var(--mat-sys-outline-variant);
 }
 
 .pd-flow-rail {
   border-radius: 0.75rem;
-  border: 1px solid rgba(6, 182, 212, 0.2);
-  background: rgba(6, 182, 212, 0.04);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 20%, transparent);
+  background: color-mix(in srgb, var(--accent-cyan) 4%, transparent);
   padding: 0.75rem;
 }
 
 :host ::ng-deep .mat-mdc-form-field-infix {
   width: 100%;
+  min-width: 0;
+}
+
+// Long select values (e.g. a full model/camera name) must truncate with an
+// ellipsis rather than hard-clip or push past the dialog edge on narrow widths.
+// text-overflow needs a block-level box, so make the value text inline-block and
+// bound it to its (already overflow-hidden) parent value container.
+:host ::ng-deep .mat-mdc-select-value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .mat-mdc-select-value-text {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
 :host ::ng-deep .pipeline-vertical-stepper.mat-stepper-vertical {
