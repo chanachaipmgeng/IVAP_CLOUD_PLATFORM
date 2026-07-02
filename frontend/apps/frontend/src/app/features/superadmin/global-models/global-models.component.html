@@ -37,8 +37,34 @@
       </app-empty-state>
     </div>
   } @else {
+  <div class="ivap-filter-toolbar flex flex-col sm:flex-row sm:items-center gap-3">
+    <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearch">
+      <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
+      <input
+        matInput
+        type="search"
+        [placeholder]="'GLOBAL_MODELS.FILTER_SEARCH' | translate"
+        autocomplete="off"
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+      />
+    </mat-form-field>
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd" subscriptSizing="dynamic">
+      <mat-label>{{ 'GLOBAL_MODELS.FILTER_COMPANY' | translate }}</mat-label>
+      <mat-select [value]="companyFilter()" (valueChange)="companyFilter.set($event)">
+        <mat-option value="">{{ 'COMMON.ALL' | translate }}</mat-option>
+        @for (name of companyOptions(); track name) {
+          <mat-option [value]="name">{{ name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <p class="text-xs m-0 self-center text-muted shrink-0 hidden md:block">
+      {{ filteredModels().length }} / {{ models().length }}
+    </p>
+  </div>
+
   <div class="rounded-xl overflow-x-auto ivap-panel">
-    <table mat-table [dataSource]="models()" class="w-full min-w-[600px]">
+    <table mat-table [dataSource]="filteredModels()" class="w-full min-w-[600px]">
       <ng-container matColumnDef="name">
         <th mat-header-cell *matHeaderCellDef>{{ 'GLOBAL_MODELS.COL_NAME' | translate }}</th>
         <td mat-cell *matCellDef="let row">
@@ -51,6 +77,12 @@
             </div>
             <span class="font-medium" style="color: var(--text-primary);">{{ row.name }}</span>
           </div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="company">
+        <th mat-header-cell *matHeaderCellDef>{{ 'GLOBAL_MODELS.COL_COMPANY' | translate }}</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="text-sm" style="color: var(--text-secondary);">{{ row.company_name || '—' }}</span>
         </td>
       </ng-container>
       <ng-container matColumnDef="model_type">

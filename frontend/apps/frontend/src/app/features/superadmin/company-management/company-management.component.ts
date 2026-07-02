@@ -23,6 +23,8 @@ import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-st
 import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
 import { IVAP_ADMIN_PAGE_SIZE_OPTIONS } from '@app/shared/components/ivap-paginator/ivap-paginator.constants';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
 
 @Component({
   selector: 'app-company-management',
@@ -44,6 +46,8 @@ import { PageHeaderComponent } from '@app/shared/components/page-header/page-hea
     EmptyStateComponent,
     IvapPaginatorComponent,
     PageHeaderComponent,
+    KpiGridComponent,
+    StatisticsCardComponent,
   ],
   templateUrl: './company-management.component.html',
 })

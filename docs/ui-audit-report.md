@@ -1,13 +1,13 @@
 # รายงาน UI Audit (อัตโนมัติ)
 
-**วันที่:** 2026-06-16
+**วันที่:** 2026-07-02
 **Viewport:** 1440×900 · **Base:** http://localhost:4200
 
 ## สรุป
 
 | หมวด | จำนวนหน้า | error | warn | info |
 |------|-----------|-------|------|------|
-| tenant | 27 | 0 | 0 | 43 |
+| tenant | 27 | 0 | 0 | 45 |
 | superadmin | 6 | 0 | 0 | 5 |
 
 ## หน้าที่ควรปรับ (เรียงตามความรุนแรง)
@@ -56,21 +56,25 @@
 - **info** `disabled-cta`: add เพิ่มปลายทางใหม่
 - **info** `disabled-cta`: save บันทึก
 
-### live-stream **P0** — `/app/live/70434ca5-a234-47e8-a1a8-f095a79633e1`
-![live-stream](docs/ui-audit-screenshots/live-stream.png)
-
-- **info** `disabled-cta`: play_arrow เริ่ม
-- **info** `disabled-cta`: play_arrow เริ่มส่งภาพ
-
 ### login **P0** — `/login`
 ![login](docs/ui-audit-screenshots/login.png)
 
 - **info** `disabled-cta`: login เข้าสู่ระบบ
 
+### dashboard — `/app/dashboard`
+![dashboard](docs/ui-audit-screenshots/dashboard.png)
+
+- **info** `disabled-cta`: chevron_right
+
 ### analytics — `/app/analytics`
 ![analytics](docs/ui-audit-screenshots/analytics.png)
 
 - **info** `disabled-cta`: picture_as_pdf ส่งออก PDF
+
+### face-monitor — `/app/face-monitor`
+![face-monitor](docs/ui-audit-screenshots/face-monitor.png)
+
+- **info** `disabled-cta`: play_arrow เริ่มส่งภาพ
 
 ### cameras-list **P0** — `/app/cameras/list`
 ![cameras-list](docs/ui-audit-screenshots/cameras-list.png)
@@ -81,6 +85,11 @@
 ![locations](docs/ui-audit-screenshots/locations.png)
 
 - **info** `disabled-cta`: add_location เพิ่มพื้นที่
+
+### algorithms — `/app/algorithms`
+![algorithms](docs/ui-audit-screenshots/algorithms.png)
+
+- **info** `disabled-cta`: chevron_right
 
 ### users — `/app/users`
 ![users](docs/ui-audit-screenshots/users.png)
@@ -132,6 +141,11 @@
 
 - **info** `disabled-cta`: add สร้าง
 
+### live-stream **P0** — `/app/live/b454db3f-dec9-40de-bc31-8171b4a6bf74`
+![live-stream](docs/ui-audit-screenshots/live-stream.png)
+
+- **info** `disabled-cta`: play_arrow เริ่มส่งภาพ
+
 ### superadmin-companies **P0** — `/superadmin/companies`
 ![superadmin-companies](docs/ui-audit-screenshots/superadmin-companies.png)
 
@@ -159,13 +173,10 @@
 
 ## หน้าที่ไม่พบปัญหา (automated checks)
 
-- dashboard (`/app/dashboard`)
 - events (`/app/events`)
 - live-overview (`/app/live/overview`)
 - live-wall (`/app/live/wall`)
 - playback (`/app/live/playback`)
-- face-monitor (`/app/face-monitor`)
 - cameras-health (`/app/cameras/health`)
-- algorithms (`/app/algorithms`)
 - emap (`/app/locations/e84d4d27-92b3-496a-821d-48f130232ced/map`)
 - superadmin-flags (`/superadmin/feature-flags`)

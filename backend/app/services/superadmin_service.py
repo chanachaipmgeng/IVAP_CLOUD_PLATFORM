@@ -15,6 +15,7 @@ from app.models.vision import AIModel, Camera, Pipeline
 from app.utils.model_files import MODEL_WEIGHT_SUFFIXES, get_models_store_dir, is_ai_model_visible_in_ui
 from app.schemas.vision_schema import (
     AIModelCreate,
+    AIModelSuperadminListItem,
     AIModelUpdate,
     AIModelUploadWeightResponse,
     AIModelVersionsResponse,
@@ -174,12 +175,23 @@ async def list_all_ai_models(
     db: AsyncSession,
     skip: int = 0,
     limit: int = 50,
-) -> list[AIModel]:
+) -> list[AIModelSuperadminListItem]:
     result = await db.execute(
-        select(AIModel).order_by(AIModel.created_at.desc())
+        select(AIModel, Company.name.label("company_name"))
+        .outerjoin(Company, AIModel.company_id == Company.id)
+        .order_by(AIModel.created_at.desc())
     )
-    all_visible = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
-    return all_visible[skip : skip + limit]
+    all_visible = [
+        (m, company_name)
+        for m, company_name in result.all()
+        if is_ai_model_visible_in_ui(m.model_type, m.file_path)
+    ]
+    items = []
+    for model, company_name in all_visible[skip : skip + limit]:
+        item = AIModelSuperadminListItem.model_validate(model)
+        item.company_name = company_name
+        items.append(item)
+    return items
 
 
 async def update_global_ai_model(
@@ -320,7 +332,7 @@ async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUI
     # 1. Clone Cameras
     stmt_cameras = select(Camera).where(Camera.company_id == template_company_id)
     template_cameras = (await db.execute(stmt_cameras)).scalars().all()
-    
+
     camera_map = {}
     for cam in template_cameras:
         new_cam = Camera(
@@ -345,7 +357,7 @@ async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUI
 
     if not template_pipelines:
         return 0
-        
+
     # 3. Get all AIModels from target company to map model_id
     stmt_target_models = select(AIModel).where(AIModel.company_id == target_company_id)
     target_models_result = await db.execute(stmt_target_models)
@@ -367,7 +379,7 @@ async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUI
             matched = target_models_by_path.get(tpl_model.file_path)
             if matched:
                 target_model_id = matched.id
-        
+
         if not target_model_id:
             raise BadRequestException(f"Cannot clone pipeline '{p.name}': Target company is missing AI Model with path '{tpl_model.file_path if tpl_model else 'unknown'}'")
 
@@ -382,6 +394,6 @@ async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUI
         )
         db.add(new_p)
         cloned_count += 1
-    
+
     await db.commit()
     return cloned_count

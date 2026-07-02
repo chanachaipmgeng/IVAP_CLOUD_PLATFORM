@@ -3,7 +3,7 @@
     <div actions>
       <div class="ivap-stat-chip ivap-stat-chip--purple !px-3 !py-1.5">
         <mat-icon class="!text-sm !w-4 !h-4" aria-hidden="true">psychology</mat-icon>
-        {{ algorithms().length }} Algorithms Available
+        {{ 'ALGORITHMS.AVAILABLE_COUNT' | translate: { n: algorithms().length } }}
       </div>
     </div>
   </app-page-header>
@@ -29,7 +29,7 @@
   <!-- Featured Algorithms Carousel -->
   @if (algorithms().length > 0) {
     <div class="mb-2">
-      <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">Featured Algorithms</h3>
+      <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">{{ 'ALGORITHMS.FEATURED' | translate }}</h3>
       <app-carousel layout="multi-browse" itemWidth="280px" gap="16px">
         @for (algo of algorithms().slice(0, 6); track algo.id) {
           <div class="rounded-xl p-4 ivap-panel cursor-pointer group flex flex-col h-full"

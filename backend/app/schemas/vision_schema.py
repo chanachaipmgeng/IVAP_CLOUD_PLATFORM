@@ -332,6 +332,13 @@ class AIModelResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AIModelSuperadminListItem(AIModelResponse):
+    """Superadmin global list row — carries the owning tenant's name so
+    duplicate model names across companies are distinguishable."""
+
+    company_name: str | None = None
+
+
 class AIModelListItemResponse(AIModelResponse):
     """Tenant list row — pipeline usage + validation metrics from ``config``."""
 

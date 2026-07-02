@@ -300,6 +300,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-[1fr_1.2fr_auto] gap-2 items-center">
             <span class="text-sm truncate" style="color: var(--text-primary);">{{ ('EVENT_TYPES.' + et) | translate }}</span>
             <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ 'SETTINGS.SOUND_LABEL' | translate }}</mat-label>
               <mat-select
                 [value]="soundForType(et)"
                 (selectionChange)="saveTypeSound(et, $event.value)"

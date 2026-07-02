@@ -234,6 +234,16 @@ html body {
 
   .ivap-filter-toolbar {
     align-items: center;
+    flex-wrap: wrap;
+
+    // Guard: text/search fields must never collapse to 0px. Tailwind `min-w-*`
+    // utilities live in @layer utilities and LOSE to Material's unlayered
+    // `.mat-mdc-form-field { min-width: 0 }`, so the guard has to be unlayered
+    // too. Mobile (<640px) still stacks full-width via mobile-layout.scss
+    // (`min-width: 0 !important` wins there).
+    .mat-mdc-form-field-type-mat-input.dense-field {
+      min-width: min(12.5rem, 100%);
+    }
 
     .mat-mdc-form-field.dense-field {
       margin-bottom: 0 !important;
