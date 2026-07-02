@@ -40,6 +40,9 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
       q?: string;
       status?: string;
       camera_id?: string;
+      location_id?: string;
+      has_roi?: boolean;
+      has_schedule?: boolean;
       sort_by?: string;
       sort_dir?: string;
     },
@@ -50,6 +53,9 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
     if (opts?.q) params = params.set('q', opts.q);
     if (opts?.status) params = params.set('status', opts.status);
     if (opts?.camera_id) params = params.set('camera_id', opts.camera_id);
+    if (opts?.location_id) params = params.set('location_id', opts.location_id);
+    if (opts?.has_roi != null) params = params.set('has_roi', String(opts.has_roi));
+    if (opts?.has_schedule != null) params = params.set('has_schedule', String(opts.has_schedule));
     if (opts?.sort_by) params = params.set('sort_by', opts.sort_by);
     if (opts?.sort_dir) params = params.set('sort_dir', opts.sort_dir);
     return this.http.get<PipelineListResponse>(`${this.baseUrl}${this.endpoint}`, { params });

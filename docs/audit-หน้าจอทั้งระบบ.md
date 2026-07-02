@@ -254,7 +254,7 @@ Spec: [pipelines.md](./screens/pipelines.md)
 | หัวข้อ | รายละเอียด |
 |--------|-------------|
 | **วัตถุประสงค์** | ผูกกล้อง + โมเดล + ai_config; start/stop worker |
-| **ฟังก์ชันรายการ** | Stat chips (Running/Stopped/Error จาก API summary); table/grid; bulk start/stop/delete (สูงสุด 500 id); duplicate; export CSV; saved views; grid live thumb (4 running); health batch badge |
+| **ฟังก์ชันรายการ** | KPI grid (`app-kpi-grid` + clickable Running/Stopped/Error); table/grid; filters: search, location, ROI, schedule, saved views; bulk start/stop/**duplicate**/delete (สูงสุด 500 id); export CSV/Excel; grid live thumb (4 running, badge LIVE/Snapshot); health batch; start health poll 3s×120s; **`last_error_message`** + Restart; preset dialog → ROI; **`#sharedPipeMenu`** |
 | **Dialog 3 ขั้น** | (1) กล้อง+โมเดล+cascade `ai_config.models[]` (2) Alerts — `event_label_mode`, `event_labels`, schedule (3) ROI rect/polygon บน snapshot |
 | **Preset PPE** | `POST /pipelines/from-preset` → `th_ppe_core`: person_detection → safety_helmet + `run_only_if_person_detected` |
 | **ROI** | ตั้งที่ Pipelines **เท่านั้น** — ไม่มีปุ่ม ROI หน้ากล้อง |

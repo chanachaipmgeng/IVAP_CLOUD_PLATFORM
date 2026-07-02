@@ -42,9 +42,19 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 ## 4. AI Pipelines Checklist (ROI & Bulk Actions)
 
 เมื่อทำ UX เกี่ยวกับ Cameras และ Pipelines:
-- [ ] เน้นการวัด ROI (Return on Investment) ที่ฝั่ง Pipelines
-- [ ] ต้องรองรับ Bulk Action / Duplicate / Export
-- [ ] อ่านรายละเอียดเพิ่มเติมที่ `docs/ไปป์ไลน์-UX-และ-ROI.md`
+- [ ] **ROI (Region of Interest)** ตั้งที่หน้า Pipelines / dialog ขั้น 3 เท่านั้น — ไม่มีปุ่ม ROI หน้ากล้อง
+- [ ] หน้ารายการ `/app/pipelines`: **`app-kpi-grid`** + **`app-statistics-card`** — KPI Running/Stopped/Error คลิกกรอง (`ivap-kpi-filter-btn`); อย่า hand-roll stat chips แบบเก่า
+- [ ] Toolbar แยก **`ivap-filter-toolbar`** (search, location, ROI, schedule, saved views) กับ **`ivap-page-toolbar`** (columns, export, preset, view toggle)
+- [ ] Start: **ไม่** optimistic `running` — poll **`GET /pipelines/{id}/health`** ทุก 3s สูงสุด 120s; toast `WORKER_READY` / timeout
+- [ ] แถว error: แสดง **`last_error_message`** + ปุ่ม **Restart**; Live click เฉพาะ **`isRowLiveReady()`**
+- [ ] Preset: **`PresetCameraSelectDialogComponent`** → `POST /from-preset` → **`openDialog(..., { focusRoi: true })`** — ห้าม `prompt()`
+- [ ] Bulk: start/stop/**duplicate**/delete — ปุ่ม **`ivap-bulk-action--success|muted|danger`**; select-all-by-filter สูงสุด 500 id
+- [ ] Grid: live WS thumb สูงสุด **4** running/หน้า; badge LIVE vs Snapshot + tooltip
+- [ ] Row menu: **`#sharedPipeMenu`** + **`rowMenuContext`** signal (หนึ่ง mat-menu — แก้ ref collision ใน `@for`)
+- [ ] List API filters: `location_id`, `has_roi`, `has_schedule` (+ saved views)
+- [ ] Mobile ≤639px: default grid ถ้าไม่มี `localStorage` `pipeline_view_mode`
+- [ ] ต้องรองรับ Bulk / Duplicate / Export CSV+Excel
+- [ ] อ่านรายละเอียดเพิ่มเติมที่ `docs/ไปป์ไลน์-UX-และ-ROI.md` และ `docs/screens/pipelines.md`
 - [ ] **กล้องเบราว์เซอร์ (getUserMedia)** ใช้ได้เฉพาะ secure context (`https://` หรือ localhost) — บนมือถือผ่าน LAN ต้องเปิด HTTPS ก่อน (`docker-compose.https.yml` + `scripts/setup-https-cert.ps1`); ดู [[angular-frontend]]
 
 ## 5. Runtime Feature Flags & Per-tenant Overrides

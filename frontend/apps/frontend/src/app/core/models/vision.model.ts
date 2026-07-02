@@ -203,6 +203,10 @@ export interface PipelineResponse {
   ai_config: Record<string, unknown> | null;
   is_active: boolean;
   status: string;
+  last_error_message?: string | null;
+  last_error_at?: string | null;
+  last_started_at?: string | null;
+  last_stopped_at?: string | null;
   created_at: string;
   updated_at: string;
   /** Primary AIModel.model_type from API (face monitor filter). */

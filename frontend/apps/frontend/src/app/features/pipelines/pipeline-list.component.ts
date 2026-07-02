@@ -19,6 +19,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { forkJoin, interval, Observable, of, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs/operators';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
@@ -26,15 +27,16 @@ import { PipelineService } from '@app/core/services/pipeline.service';
 import { CameraService, CameraPingResult } from '@app/core/services/camera.service';
 import { WebSocketService } from '@app/core/services/websocket.service';
 import { ExportService } from '@app/core/services/export.service';
-import { CameraResponse, PipelineListSummary, PipelineResponse } from '@app/core/models';
+import { CameraResponse, LocationResponse, PipelineListSummary, PipelineResponse } from '@app/core/models';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { TokenService } from '@app/core/services/token.service';
+import { LocationService } from '@app/core/services/location.service';
 // Type-only import — the heavy PipelineDialogComponent (1700+ lines, pulls in
 // DecisionFlow etc.) is dynamically imported in openDialog() so it lands in its
 // own lazy chunk instead of bloating the initial pipelines-page bundle.
 import type { PipelineDialogData } from './pipeline-dialog.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
-import { PresetCameraSelectDialogComponent, PresetCameraSelectDialogData } from './preset-camera-select-dialog.component';
+import { PresetCameraSelectDialogComponent, PresetCameraSelectDialogData, PresetCameraSelectDialogResult } from './preset-camera-select-dialog.component';
 import { AppBadgeComponent } from '@app/shared/components/app-badge/app-badge.component';
 import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
@@ -50,7 +52,9 @@ import { IVAP_VIEW_TABLE_GRID } from '@app/shared/components/view-toggle/view-to
 import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/ivap-paginator.component';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import {
+  IVAP_FIELD_WIDTH_FILTER_MD,
   IVAP_FIELD_WIDTH_FILTER_SEARCH_SM_MAX,
+  IVAP_FIELD_WIDTH_FILTER_SM,
   IVAP_FIELD_WIDTH_SORT,
 } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import {
@@ -61,6 +65,10 @@ import {
 } from './pipeline-config-ui';
 import { SetupChecklistComponent } from '@app/shared/components/setup-checklist/setup-checklist.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+
+type PipelineTriFilter = 'all' | 'yes' | 'no';
 
 @Component({
   selector: 'app-pipeline-list',
@@ -83,6 +91,7 @@ import { PageHeaderComponent } from '@app/shared/components/page-header/page-hea
     MatMenuModule,
     MatSelectModule,
     MatCheckboxModule,
+    MatProgressSpinnerModule,
     TranslateModule,
     MatProgressBarModule,
     AppBadgeComponent,
@@ -98,12 +107,16 @@ import { PageHeaderComponent } from '@app/shared/components/page-header/page-hea
     IvapFormFieldDirective,
     SetupChecklistComponent,
     PageHeaderComponent,
+    KpiGridComponent,
+    StatisticsCardComponent,
   ],
   templateUrl: './pipeline-list.component.html',
 })
 export class PipelineListComponent implements OnInit {
   readonly fieldWidthSearchSmMax = IVAP_FIELD_WIDTH_FILTER_SEARCH_SM_MAX;
   readonly fieldWidthSort = IVAP_FIELD_WIDTH_SORT;
+  readonly fieldWidthFilterMd = IVAP_FIELD_WIDTH_FILTER_MD;
+  readonly fieldWidthFilterSm = IVAP_FIELD_WIDTH_FILTER_SM;
   readonly viewToggleOptions = IVAP_VIEW_TABLE_GRID;
 
   private pipelineService = inject(PipelineService);
@@ -115,6 +128,7 @@ export class PipelineListComponent implements OnInit {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private tokenService = inject(TokenService);
+  private locationService = inject(LocationService);
   private translate = inject(TranslateService);
   private exportService = inject(ExportService);
 
@@ -177,6 +191,13 @@ export class PipelineListComponent implements OnInit {
   private static readonly GRID_LIVE_PREVIEW_LIMIT = 4;
   private static readonly EXPORT_MAX = 500;
   private static readonly BULK_CHUNK = 100;
+  private static readonly START_HEALTH_POLL_MS = 3000;
+  private static readonly START_HEALTH_TIMEOUT_MS = 120_000;
+
+  /** Local UI transitions while start/stop API + worker health settle. */
+  transitionById = signal<Record<string, 'starting' | 'stopping'>>({});
+  private startPollTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private startPollStartedAt = new Map<string, number>();
 
   readonly sortOptions: { id: string; labelKey: string }[] = [
     { id: 'camera_name', labelKey: 'PIPELINES.SORT_CAMERA' },
@@ -198,6 +219,11 @@ export class PipelineListComponent implements OnInit {
 
   searchQuery = signal('');
   statusFilter = signal<'all' | 'running' | 'stopped' | 'error'>('all');
+  locationFilterId = signal<string | null>(null);
+  roiFilter = signal<PipelineTriFilter>('all');
+  scheduleFilter = signal<PipelineTriFilter>('all');
+  locations = signal<LocationResponse[]>([]);
+  rowMenuContext = signal<PipelineResponse | null>(null);
   presets = signal<any[]>([]);
   cameraFilterId = signal<string | null>(null);
   cameraFilterName = signal<string | null>(null);
@@ -209,9 +235,7 @@ export class PipelineListComponent implements OnInit {
   sortActive = signal('');
   sortDirection = signal<'asc' | 'desc' | ''>('');
 
-  viewMode = signal<'table' | 'grid'>(
-    (localStorage.getItem('pipeline_view_mode') as 'table' | 'grid') || 'table',
-  );
+  viewMode = signal<'table' | 'grid'>(PipelineListComponent.resolveInitialViewMode());
   cameraPreviewById = signal<Record<string, string | null>>({});
 
   runningCount = computed(() => this.statusSummary().running);
@@ -222,13 +246,19 @@ export class PipelineListComponent implements OnInit {
     () =>
       Boolean(this.searchQuery().trim()) ||
       this.statusFilter() !== 'all' ||
-      Boolean(this.cameraFilterId()),
+      Boolean(this.cameraFilterId()) ||
+      Boolean(this.locationFilterId()) ||
+      this.roiFilter() !== 'all' ||
+      this.scheduleFilter() !== 'all',
   );
 
   savedViewFilters = computed(() => ({
     searchQuery: this.searchQuery(),
     statusFilter: this.statusFilter(),
     cameraFilterId: this.cameraFilterId() ?? '',
+    locationFilterId: this.locationFilterId() ?? '',
+    roiFilter: this.roiFilter(),
+    scheduleFilter: this.scheduleFilter(),
     sortActive: this.sortActive(),
     sortDirection: this.sortDirection(),
     viewMode: this.viewMode(),
@@ -248,12 +278,39 @@ export class PipelineListComponent implements OnInit {
   gridSortField = computed(() => this.sortActive() || 'camera_name');
 
   primaryLabel(row: PipelineResponse): string {
+    if (row.display_name?.trim()) return row.display_name.trim();
+    if (row.name?.trim()) return row.name.trim();
     if (row.camera_name && row.model_name) {
       return `${row.camera_name} → ${row.model_name}`;
     }
     if (row.camera_name) return row.camera_name;
     if (row.model_name) return row.model_name;
     return row.id;
+  }
+
+  gridPreviewMode(row: PipelineResponse): 'live' | 'snapshot' | 'none' {
+    if (row.status !== 'running') return 'none';
+    if (this.showGridLivePreview(row)) return 'live';
+    return 'snapshot';
+  }
+
+  openRowMenu(row: PipelineResponse): void {
+    this.rowMenuContext.set(row);
+  }
+
+  private static resolveInitialViewMode(): 'table' | 'grid' {
+    const saved = localStorage.getItem('pipeline_view_mode');
+    if (saved === 'table' || saved === 'grid') return saved;
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches) {
+      return 'grid';
+    }
+    return 'table';
+  }
+
+  private triFilterParam(value: PipelineTriFilter): boolean | undefined {
+    if (value === 'yes') return true;
+    if (value === 'no') return false;
+    return undefined;
   }
 
   truncateUrl(url: string | null | undefined, max = 44): string {
@@ -287,7 +344,116 @@ export class PipelineListComponent implements OnInit {
   }
 
   showGridLivePreview(row: PipelineResponse): boolean {
-    return row.status === 'running' && this.gridLivePreviewIds().includes(row.id);
+    return (
+      row.status === 'running' &&
+      !this.transitionKind(row.id) &&
+      this.gridLivePreviewIds().includes(row.id)
+    );
+  }
+
+  transitionKind(id: string): 'starting' | 'stopping' | null {
+    return this.transitionById()[id] ?? null;
+  }
+
+  isRowBusy(id: string): boolean {
+    return !!this.transitionById()[id];
+  }
+
+  isRowLiveReady(row: PipelineResponse): boolean {
+    return row.status === 'running' && !this.isRowBusy(row.id);
+  }
+
+  errorDetail(row: PipelineResponse): string {
+    const msg = row.last_error_message?.trim();
+    return msg || this.translate.instant('PIPELINES.ERROR_HINT');
+  }
+
+  private setTransition(id: string, kind: 'starting' | 'stopping' | null): void {
+    this.transitionById.update((m) => {
+      const next = { ...m };
+      if (kind) next[id] = kind;
+      else delete next[id];
+      return next;
+    });
+  }
+
+  private clearStartPoll(id: string): void {
+    const timer = this.startPollTimers.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      this.startPollTimers.delete(id);
+    }
+    this.startPollStartedAt.delete(id);
+  }
+
+  private finishStartPoll(id: string, healthy: boolean): void {
+    this.clearStartPoll(id);
+    this.setTransition(id, null);
+    this.loadPipelines();
+    if (healthy) {
+      this.toastr.success(
+        this.translate.instant('PIPELINES.WORKER_READY'),
+        this.translate.instant('TOAST.SUCCESS'),
+      );
+    } else {
+      this.toastr.warning(
+        this.translate.instant('PIPELINES.START_WORKER_TIMEOUT'),
+        this.translate.instant('PIPELINES.TITLE'),
+      );
+    }
+  }
+
+  private pollUntilWorkerReady(id: string): void {
+    this.clearStartPoll(id);
+    this.startPollStartedAt.set(id, Date.now());
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+
+    const pollOnce = (): void => {
+      const startedAt = this.startPollStartedAt.get(id) ?? Date.now();
+      if (Date.now() - startedAt >= PipelineListComponent.START_HEALTH_TIMEOUT_MS) {
+        this.finishStartPoll(id, false);
+        return;
+      }
+      this.pipelineService.getHealth(id, companyId).subscribe({
+        next: (h) => {
+          if (h.healthy) {
+            this.healthById.update((m) => ({ ...m, [id]: true }));
+            this.finishStartPoll(id, true);
+          } else {
+            const timer = setTimeout(pollOnce, PipelineListComponent.START_HEALTH_POLL_MS);
+            this.startPollTimers.set(id, timer);
+          }
+        },
+        error: () => this.finishStartPoll(id, false),
+      });
+    };
+
+    const timer = setTimeout(pollOnce, PipelineListComponent.START_HEALTH_POLL_MS);
+    this.startPollTimers.set(id, timer);
+  }
+
+  private beginStart(id: string): void {
+    if (this.isRowBusy(id)) return;
+    this.setTransition(id, 'starting');
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    this.pipelineService.start(id, companyId).subscribe({
+      next: (updated) => {
+        this.pipelines.update((list) => list.map((p) => (p.id === id ? updated : p)));
+        this.toastr.info(
+          this.translate.instant('TOAST.PIPELINE_START_SENT'),
+          this.translate.instant('PIPELINES.TITLE'),
+        );
+        this.pollUntilWorkerReady(id);
+      },
+      error: (err) => {
+        this.setTransition(id, null);
+        this.loadPipelines();
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_FAIL'),
+          this.translate.instant('TOAST.ERROR'),
+        );
+      },
+    });
   }
 
   canPingFilterCamera(cam: CameraResponse | null): boolean {
@@ -320,6 +486,14 @@ export class PipelineListComponent implements OnInit {
     });
   }
 
+  private loadLocations(): void {
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    this.locationService.list(companyId).subscribe({
+      next: (items) => this.locations.set(items),
+      error: () => this.locations.set([]),
+    });
+  }
+
   private loadCameraPreviews(): void {
     this.cameraService.list().subscribe({
       next: (cams) => {
@@ -334,6 +508,14 @@ export class PipelineListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      for (const timer of this.startPollTimers.values()) {
+        clearTimeout(timer);
+      }
+      this.startPollTimers.clear();
+      this.startPollStartedAt.clear();
+    });
+
     const camId = this.route.snapshot.queryParamMap.get('camera_id')?.trim();
     if (camId) {
       this.cameraFilterId.set(camId);
@@ -341,6 +523,7 @@ export class PipelineListComponent implements OnInit {
     }
     this.loadPipelines();
     this.loadPresets();
+    this.loadLocations();
     this.loadCameraPreviews();
     this._subscribeRealtimeStatus();
     this.missedPipelineStatus$
@@ -412,8 +595,22 @@ export class PipelineListComponent implements OnInit {
     this.searchSubject.next((event.target as HTMLInputElement).value);
   }
 
-  onStatusFilterChange(value: string): void {
-    this.statusFilter.set(value as 'all' | 'running' | 'stopped' | 'error');
+  onLocationFilterChange(value: string): void {
+    this.locationFilterId.set(value || null);
+    this.selectAllMatching.set(false);
+    this.pageIndex.set(0);
+    this.loadPipelines();
+  }
+
+  onRoiFilterChange(value: PipelineTriFilter): void {
+    this.roiFilter.set(value);
+    this.selectAllMatching.set(false);
+    this.pageIndex.set(0);
+    this.loadPipelines();
+  }
+
+  onScheduleFilterChange(value: PipelineTriFilter): void {
+    this.scheduleFilter.set(value);
     this.selectAllMatching.set(false);
     this.pageIndex.set(0);
     this.loadPipelines();
@@ -525,25 +722,28 @@ export class PipelineListComponent implements OnInit {
           return;
         }
 
-        const ref = this.dialog.open<PresetCameraSelectDialogComponent, PresetCameraSelectDialogData, string | null>(
+        const ref = this.dialog.open<
           PresetCameraSelectDialogComponent,
-          {
-            ...APP_M3_DIALOG_DEFAULTS,
-            data: { presetName: preset.name, cameras: camerasList },
-          },
-        );
-        ref.afterClosed().subscribe((cameraId) => {
-          if (!cameraId) return;
+          PresetCameraSelectDialogData,
+          PresetCameraSelectDialogResult | null
+        >(PresetCameraSelectDialogComponent, {
+          ...APP_M3_DIALOG_DEFAULTS,
+          data: { presetName: preset.name, cameras: camerasList },
+        });
+        ref.afterClosed().subscribe((result) => {
+          if (!result?.cameraId) return;
           this.pipelineService.createFromPreset({
             preset_code: preset.preset_code,
-            camera_id: cameraId,
+            camera_id: result.cameraId,
+            name: result.name ?? undefined,
           }).subscribe({
-            next: () => {
+            next: (created) => {
               this.toastr.success(
-                this.translate.instant('PIPELINES.PRESET_CREATED', { name: preset.name }),
+                this.translate.instant('PIPELINES.PRESET_CREATED_OPEN_ROI'),
                 this.translate.instant('TOAST.SUCCESS'),
               );
               this.loadPipelines();
+              void this.openDialog(created, { focusRoi: true });
             },
             error: () => this.toastr.error(
               this.translate.instant('PIPELINES.PRESET_CREATE_FAIL'),
@@ -567,6 +767,9 @@ export class PipelineListComponent implements OnInit {
       q: this.searchQuery().trim() || undefined,
       status: this.statusFilter() === 'all' ? undefined : this.statusFilter(),
       camera_id: this.cameraFilterId() ?? undefined,
+      location_id: this.locationFilterId() ?? undefined,
+      has_roi: this.triFilterParam(this.roiFilter()),
+      has_schedule: this.triFilterParam(this.scheduleFilter()),
       sort_by: sortBy,
       sort_dir: this.sortDirection() || undefined,
     };
@@ -645,6 +848,37 @@ export class PipelineListComponent implements OnInit {
           return;
         }
         this.runBulkApi('stop', targets.map((p) => p.id));
+      },
+      error: () => this.bulkLoading.set(false),
+    });
+  }
+
+  bulkDuplicateSelected(): void {
+    this.bulkLoading.set(true);
+    this.getBulkTargetRows().subscribe({
+      next: (rows) => {
+        if (!rows.length) {
+          this.bulkLoading.set(false);
+          return;
+        }
+        forkJoin(rows.map((row) => this.pipelineService.duplicate(row.id))).subscribe({
+          next: (created) => {
+            this.bulkLoading.set(false);
+            this.clearSelection();
+            this.loadPipelines();
+            this.toastr.success(
+              this.translate.instant('PIPELINES.BULK_DUPLICATE_DONE', { n: created.length }),
+              this.translate.instant('TOAST.SUCCESS'),
+            );
+          },
+          error: (err) => {
+            this.bulkLoading.set(false);
+            this.toastr.error(
+              err.error?.detail || this.translate.instant('PIPELINES.DUPLICATE_FAIL'),
+              this.translate.instant('TOAST.ERROR'),
+            );
+          },
+        });
       },
       error: () => this.bulkLoading.set(false),
     });
@@ -902,12 +1136,20 @@ export class PipelineListComponent implements OnInit {
     this.loadPipelines();
   }
 
-  clearSearchAndStatus(): void {
+  clearAllFilters(): void {
     this.searchQuery.set('');
     this.statusFilter.set('all');
+    this.locationFilterId.set(null);
+    this.roiFilter.set('all');
+    this.scheduleFilter.set('all');
     this.selectAllMatching.set(false);
     this.pageIndex.set(0);
     this.loadPipelines();
+  }
+
+  /** @deprecated alias — use clearAllFilters */
+  clearSearchAndStatus(): void {
+    this.clearAllFilters();
   }
 
   applySavedViewFilters(f: Record<string, unknown>): void {
@@ -925,6 +1167,18 @@ export class PipelineListComponent implements OnInit {
       this.cameraFilterDetail.set(null);
       this.cameraFilterName.set(null);
       this.cameraFilterPing.set(null);
+    }
+    const locRaw = f['locationFilterId'];
+    this.locationFilterId.set(
+      typeof locRaw === 'string' && locRaw.trim() ? locRaw.trim() : null,
+    );
+    const roi = f['roiFilter'];
+    if (roi === 'all' || roi === 'yes' || roi === 'no') {
+      this.roiFilter.set(roi);
+    }
+    const sched = f['scheduleFilter'];
+    if (sched === 'all' || sched === 'yes' || sched === 'no') {
+      this.scheduleFilter.set(sched);
     }
     if (typeof f['sortActive'] === 'string') {
       this.sortActive.set(f['sortActive']);
@@ -1055,7 +1309,7 @@ export class PipelineListComponent implements OnInit {
   }
 
   onPipelineRowClick(row: PipelineResponse): void {
-    if (row.status !== 'running') return;
+    if (!this.isRowLiveReady(row)) return;
     void this.router.navigate(['/app', 'live', row.id], { queryParamsHandling: 'merge' });
   }
 
@@ -1084,37 +1338,43 @@ export class PipelineListComponent implements OnInit {
   }
 
   startPipeline(id: string): void {
-    const previous = this.pipelines().find((p) => p.id === id)?.status ?? 'stopped';
-    this.pipelines.update((list) =>
-      list.map((p) => (p.id === id ? { ...p, status: 'running' } : p)),
-    );
-    this.pipelineService.start(id).subscribe({
-      next: () => {
-        this.toastr.success(
-          this.translate.instant('TOAST.PIPELINE_STARTED'),
-          this.translate.instant('TOAST.SUCCESS'),
-        );
-        this.loadPipelines();
-      },
-      error: (err) => {
-        this.pipelines.update((list) =>
-          list.map((p) => (p.id === id ? { ...p, status: previous } : p)),
-        );
-        this.toastr.error(
-          err.error?.detail || this.translate.instant('TOAST.PIPELINE_START_FAIL'),
-          this.translate.instant('TOAST.ERROR'),
-        );
-      },
-    });
+    this.beginStart(id);
+  }
+
+  restartPipeline(row: PipelineResponse, ev?: Event): void {
+    ev?.stopPropagation();
+    if (this.isRowBusy(row.id)) return;
+    if (row.status === 'running') {
+      this.clearStartPoll(row.id);
+      this.setTransition(row.id, 'stopping');
+      const companyId = this.tokenService.getCompanyId() ?? undefined;
+      this.pipelineService.stop(row.id, companyId).subscribe({
+        next: () => {
+          this.setTransition(row.id, null);
+          this.beginStart(row.id);
+        },
+        error: (err) => {
+          this.setTransition(row.id, null);
+          this.loadPipelines();
+          this.toastr.error(
+            err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_FAIL'),
+            this.translate.instant('TOAST.ERROR'),
+          );
+        },
+      });
+      return;
+    }
+    this.beginStart(row.id);
   }
 
   stopPipeline(id: string): void {
-    const previous = this.pipelines().find((p) => p.id === id)?.status ?? 'running';
-    this.pipelines.update((list) =>
-      list.map((p) => (p.id === id ? { ...p, status: 'stopped' } : p)),
-    );
-    this.pipelineService.stop(id).subscribe({
+    if (this.isRowBusy(id)) return;
+    this.clearStartPoll(id);
+    this.setTransition(id, 'stopping');
+    const companyId = this.tokenService.getCompanyId() ?? undefined;
+    this.pipelineService.stop(id, companyId).subscribe({
       next: () => {
+        this.setTransition(id, null);
         this.toastr.success(
           this.translate.instant('TOAST.PIPELINE_STOPPED'),
           this.translate.instant('TOAST.SUCCESS'),
@@ -1122,9 +1382,8 @@ export class PipelineListComponent implements OnInit {
         this.loadPipelines();
       },
       error: (err) => {
-        this.pipelines.update((list) =>
-          list.map((p) => (p.id === id ? { ...p, status: previous } : p)),
-        );
+        this.setTransition(id, null);
+        this.loadPipelines();
         this.toastr.error(
           err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_FAIL'),
           this.translate.instant('TOAST.ERROR'),

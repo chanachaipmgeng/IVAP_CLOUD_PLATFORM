@@ -16,6 +16,13 @@
 # ค่าเริ่มต้น: content only + dark
 .\scripts\capture-product-hub-screenshots.ps1
 
+# แคป id เดียว (หลังแก้ layout) — ใช้ dev server ที่มีโค้ดล่าสุด
+cd scripts\product-hub-screenshots
+$env:IVAP_RETRY_IDS='pipelines'
+$env:IVAP_BASE_URL='http://127.0.0.1:4203'
+$env:IVAP_CHROME_CHANNEL='chrome'
+node retry-screens.mjs
+
 # ธีมสว่าง (ชุด snapshot ปัจจุบันใน repo)
 .\scripts\capture-product-hub-screenshots.ps1 -Light
 ```
