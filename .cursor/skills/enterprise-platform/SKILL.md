@@ -31,7 +31,7 @@ Checklist ปฏิบัติเมื่อทำงานหมวด enterp
 - [ ] webhook ต้องลงลายเซ็น **HMAC**; บันทึก delivery log + รองรับ retry
 
 ## 6. Migration (Alembic)
-- [ ] เพิ่มไฟล์ใหม่ต่อท้าย head ปัจจุบัน (`038_audit_logs_immutable`) — `down_revision` ชี้ head เดิม, **ห้ามแก้** migration ที่ apply แล้ว
+- [ ] เพิ่มไฟล์ใหม่ต่อท้าย head ปัจจุบัน (`040_company_sound_registry` — ตรวจ `ls backend/alembic/versions/` ก่อนเสมอ) — `down_revision` ชี้ head เดิม, **ห้ามแก้** migration ที่ apply แล้ว
 - [ ] model ใหม่ใช้ mixins + `company_id` FK CASCADE + index (ดู `.cursor/rules/database-models.mdc`)
 
 ## 7. Idempotency & SSO

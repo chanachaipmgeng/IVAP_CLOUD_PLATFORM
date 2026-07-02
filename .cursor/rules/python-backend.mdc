@@ -31,6 +31,9 @@ FastAPI (async) ทั้งหมด — ดูภาพรวมที่ [[pr
 - logging ผ่าน `logging.getLogger(__name__)` — ไม่ใช้ `print`
 - mutation ที่กระทบ tenant/security → บันทึก audit ([[enterprise-platform]])
 
+## Media files (write-once, unique name)
+ไฟล์สื่อใต้ `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds` ต้องตั้งชื่อ **uuid-unique และห้ามเขียนทับชื่อเดิม** — nginx (`frontend/nginx.conf`) proxy-cache และให้เบราว์เซอร์ cache แบบ `immutable`; จะ "เปลี่ยน" ไฟล์ให้เขียนชื่อใหม่ + อัปเดต URL ใน DB (ดูแพทเทิร์น `upload_preview_image` ใน `camera_service.py`)
+
 ## Pipeline presets (SaaS PPE)
 - Preset JSON: `backend/app/data/pipeline_presets/*.json` — โหลดด้วย `pipeline_preset_service.get_all_presets()`
 - `POST /api/v1/pipelines/from-preset` → สร้าง pipeline + **`ai_config.models[]`** สำหรับ worker (ดู [[saas-ppe-go-live]])

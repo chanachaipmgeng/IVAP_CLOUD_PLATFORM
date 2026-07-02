@@ -14,7 +14,7 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 
 | Hub | Path | ใช้เมื่อ |
 |-----|------|----------|
-| **Product Hub** | `docs/product-hub/ivap-product-overview.html` | Overview, Architecture, Tech Stack, **29 หน้าจอ** + snapshot + hover (purpose/usage) |
+| **Product Hub** | `docs/product-hub/ivap-product-overview.html` | Overview, Architecture, Tech Stack, **หน้าจอทั้งระบบ (~50 รายการใน `SCREENS`)** + snapshot + hover (purpose/usage) |
 | **Plan Hub** | `docs/plan-hub/ivap-plan-kanban.html` | Kanban งาน go-live / แผนพัฒนา (localStorage) |
 
 | สิ่งที่ | Path |

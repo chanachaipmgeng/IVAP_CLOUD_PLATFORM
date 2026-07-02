@@ -94,6 +94,9 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 
 รายละเอียด: skill `ivap-full-stack` §8 · checklist § E.1 / D.5
 
-## 9. Docs Hub iframe (Docker)
+## 9. nginx (Docker) — Docs Hub iframe + media cache
 
-`frontend/nginx.conf` — `location ^~ /docs/` อนุญาต SAMEORIGIN สำหรับ iframe Plan/Product Hub ใน `/superadmin/docs/*`
+`frontend/nginx.conf`:
+- `location ^~ /docs/` อนุญาต SAMEORIGIN สำหรับ iframe Plan/Product Hub ใน `/superadmin/docs/*`
+- media (`/snapshots/`, `/camera-previews/`, `/floor-plans/`, `/company-logos/`, `/tenant-sounds/`) ถูก **proxy_cache** (zone `ivap_media`, 7d) + browser cache `immutable` — ตั้งอยู่บนสมมติฐานว่าไฟล์สื่อชื่อ unique ไม่เขียนทับ ([[python-backend]] § Media files); `/clips/` browser cache อย่างเดียว (Range/206)
+- แก้ nginx.conf แล้วต้อง **rebuild frontend image**; ตรวจ cache ด้วย response header `X-Cache-Status` (MISS→HIT)

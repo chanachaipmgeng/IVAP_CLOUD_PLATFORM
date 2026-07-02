@@ -17,8 +17,9 @@ alwaysApply: false
 ## Guards (`core/guards/`)
 `auth.guard`, `permission.guard` (factory ตาม permission), `superadmin.guard`, `tenant.guard`, `company-admin.guard`, `ai-studio-feature.guard` — guard ที่ผูก RBAC เรียก `rbac.ensureLoaded()` ก่อนตัดสิน
 
-## Interceptors
-แนบ Authorization header + จัดการ error/refresh กลาง (อย่าใส่ token เองในแต่ละ service)
+## HttpClient & Interceptors
+- `provideHttpClient(withFetch(), withInterceptors([cacheInterceptor, authInterceptor, errorInterceptor]))` ใน `app.config.ts` — ใช้ **fetch backend**: อย่าพึ่งฟีเจอร์เฉพาะ XHR เช่น `reportProgress` (upload progress)
+- interceptor แนบ Authorization header + จัดการ error/refresh กลาง (อย่าใส่ token เองในแต่ละ service)
 
 ## Models (`core/models/`)
 interface ทั้งหมด re-export ผ่าน `core/models/index.ts` — import จาก `@app/core/models`. เพิ่ม field ใหม่ใน interface ให้ตรงกับ Pydantic response ฝั่ง backend
