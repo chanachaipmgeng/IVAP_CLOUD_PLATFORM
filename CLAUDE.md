@@ -8,7 +8,7 @@ IVAP (Intelligent Video Analytics Platform) is a multi-tenant SaaS for AI camera
 
 ## Architecture
 
-Four main components, orchestrated by `docker-compose.yml` (~16 services):
+Four main components, orchestrated by `docker-compose.yml` (~15 services):
 
 - **Backend API** — FastAPI (async), `backend/app/` — REST `/api/v1/*`, WebSocket, background tasks
 - **AI Worker** — asyncio process, `backend/worker/` — RTSP capture → inference → events/streams. Same `Dockerfile.worker` builds the training worker too.
@@ -19,7 +19,7 @@ Four main components, orchestrated by `docker-compose.yml` (~16 services):
 
 ```
 api/v1/endpoints/   ← HTTP/WS routing only; no business logic
-services/           ← business logic (~66 files); receives db: AsyncSession as first arg
+services/           ← business logic (~64 files); receives db: AsyncSession as first arg
 models/             ← SQLAlchemy ORM
 schemas/            ← Pydantic request/response
 core/               ← config, dependencies, security, exceptions
@@ -116,6 +116,7 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 - **RBAC**: gate endpoints with `require_permission("resource:action")`. Enabled via `ENABLE_RBAC_AUTH=1`.
 - **Logging**: `logging.getLogger(__name__)` — no `print`.
 - **Type hints**: full coverage required (`X | None`, `list[...]`).
+- **Media files are write-once with unique names**: files under `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds` use uuid-suffixed filenames and are never overwritten in place — nginx proxy-caches them and browsers cache them as `immutable` (see `frontend/nginx.conf`). To "replace" a media file, write a new filename and update the URL; never reuse an existing name.
 
 ### Frontend
 
@@ -127,10 +128,11 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 - **Settings page pattern**: `features/settings/settings-page.service.ts` holds the signal store (`settings`, form state, `saveXxx()`, `canDeactivate()`); each tab is a thin child route component injecting this service.
 - **Browser camera (`getUserMedia`)**: only works on secure contexts (`https://` or `http://localhost`). For LAN mobile testing, use `scripts/setup-https-cert.ps1` (mkcert) + `docker-compose.https.yml`.
 - **State**: NgRx SignalStore (`@ngrx/signals`) — see `AlarmStore`, `CompanyStore`, `PipelineStore` for patterns.
+- **HttpClient uses the fetch backend** (`withFetch()` in `app.config.ts`) — do not rely on XHR-only features such as `reportProgress` upload progress events.
 
 ## Database
 
-PostgreSQL 16 + pgvector. 38 numbered Alembic migrations; current head is `038_audit_logs_immutable`.
+PostgreSQL 16 + pgvector. 40 numbered Alembic migrations; current head is `040_company_sound_registry`.
 
 Key design points:
 - `events` table is range-partitioned by `created_at` (monthly); `events_heatmap_daily` is a materialized view refreshed every 5 min.

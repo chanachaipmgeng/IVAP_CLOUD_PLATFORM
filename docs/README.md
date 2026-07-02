@@ -40,7 +40,7 @@
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | snapshot grid, ping, `pipelines_stopped`, browser / RTSP / HLS |
 | [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | **`/app/pipelines`** — summary, bulk, duplicate, export CSV **+ Excel**, ROI canvas, saved views |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, nginx, component map |
-| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 038**, Alembic head **`038_audit_logs_immutable`** |
+| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 040**, Alembic head **`040_company_sound_registry`** |
 | [**data-integration-blueprint.md**](./data-integration-blueprint.md) | **Data Integration** Phases 1–6 — webhooks, Kafka, batch, multipart/S3 media |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, feature flags, Redis keys, volumes |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, backup, upgrade |

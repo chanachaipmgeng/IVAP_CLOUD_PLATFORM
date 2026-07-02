@@ -6,7 +6,7 @@ import {
   ErrorHandler,
 } from '@angular/core';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideToastr } from 'ngx-toastr';
 import { provideEchartsCore } from 'ngx-echarts';
@@ -43,7 +43,10 @@ export const appConfig: ApplicationConfig = {
         anchorScrolling: 'enabled',
       }),
     ),
-    provideHttpClient(withInterceptors([cacheInterceptor, authInterceptor, errorInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([cacheInterceptor, authInterceptor, errorInterceptor]),
+    ),
     provideAnimations(),
     provideLuxonDateAdapter(),
     { provide: MAT_DATE_FORMATS, useValue: IVAP_LUXON_DATE_FORMATS },

@@ -11,10 +11,10 @@ IVAP = multi-tenant SaaS สำหรับ AI camera-vision (PPE / safety analy
 - **Backend API** — FastAPI (async), `backend/app/` — REST `/api/v1/*`, WebSocket, background tasks
 - **AI Worker** — asyncio process, `backend/worker/` — อ่านกล้อง (RTSP/HW decode) → inference → events/streams (build เดียวกับ training-worker, `Dockerfile.worker`)
 - **Frontend** — Angular (Nx monorepo) `frontend/apps/frontend/` + Material 3 + ngx-translate
-- **Infra** — Postgres(+pgbouncer), Redis, Kafka(+Schema Registry), MediaMTX, Loki/Promtail, Prometheus/Alertmanager, Grafana, Jaeger (ดู `docker-compose.yml`, ~16 services)
+- **Infra** — Postgres(+pgbouncer), Redis, Kafka(+Schema Registry), MediaMTX, Loki/Promtail, Prometheus/Alertmanager, Grafana, Jaeger (ดู `docker-compose.yml`, ~15 services รวม profile `init`)
 
 ## โครงสร้าง backend/app
-`api/v1/endpoints/` (routers) · `services/` (business logic, ~66 ไฟล์) · `models/` (SQLAlchemy) · `schemas/` (Pydantic) · `core/` (config, dependencies, security, exceptions, platform_models) · `middlewares/` · `tasks/` · `db/`
+`api/v1/endpoints/` (routers, ~20 ไฟล์) · `services/` (business logic, ~64 ไฟล์) · `models/` (SQLAlchemy) · `schemas/` (Pydantic) · `core/` (config, dependencies, security, exceptions, platform_models) · `middlewares/` · `tasks/` · `db/`
 
 ## Multi-tenancy
 ทุก tenant = `companies` row; ข้อมูลผูก `company_id` (FK CASCADE) เสมอ ใช้ `resolve_tenant_company_id(user, company_id)` แยก superadmin (ระบุ company ได้) vs tenant (บังคับ `user.company_id`)
