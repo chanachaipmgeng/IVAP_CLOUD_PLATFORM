@@ -1,5 +1,5 @@
 {
-  "_version": 1781607200000,
+  "_version": 1783027200000,
   "cards": [
     {
       "id": "c-1-1",
@@ -554,8 +554,8 @@
     {
       "id": "ex-3",
       "system": true,
-      "title": "✓ Pipeline duplicate + ROI dialog",
-      "desc": "duplicate + ROI + preset API",
+      "title": "✓ Pipelines UX (KPI, poll, preset→ROI)",
+      "desc": "KPI grid, health poll, filters, bulk duplicate, docs/rules/skills",
       "track": "code",
       "priority": "P1",
       "week": "",

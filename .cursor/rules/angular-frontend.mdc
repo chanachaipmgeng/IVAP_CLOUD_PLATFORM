@@ -54,6 +54,15 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 - **Pipeline dialog:** optional `name` + advanced `ai_config` tuning ใน mat-expansion-panel
 - **Profile (`/app/profile`):** แก้ `full_name` ผ่าน **`PUT /users/me`** (`UserService.updateMe`) — ไม่ใช้ `PUT /users/{id}`
 
+## Pipelines list (`/app/pipelines`)
+- **KPI:** `app-kpi-grid` + `app-statistics-card` — Running/Stopped/Error คลิกกรอง (`ivap-kpi-filter-btn`); Total ไม่ toggle
+- **Toolbar:** แยก `ivap-filter-toolbar` กับ `ivap-page-toolbar` (export/preset/columns ไม่ปน filter fields)
+- **Start feedback:** ไม่ set `status: running` ก่อน worker พร้อม — poll `GET /pipelines/{id}/health` 3s×120s; `transitionById` สำหรับ starting/stopping
+- **Row menu:** หนึ่ง `#sharedPipeMenu` + `rowMenuContext` signal (อย่า bind `mat-menu` ต่อแถวใน `@for`)
+- **Preset:** `PresetCameraSelectDialogComponent` → `createFromPreset` → `openDialog(..., { focusRoi: true })`
+- **List filters (API):** `location_id`, `has_roi`, `has_schedule` — ส่งผ่าน `PipelineService.list`
+- เอกสาร: `docs/ไปป์ไลน์-UX-และ-ROI.md` · skill `ivap-full-stack` §4
+
 ## Browser camera (getUserMedia) — ต้อง secure context
 - ที่ใช้กล้องเบราว์เซอร์: `core/services/browser-ingest-coordinator.service.ts` (Live browser-ingest → Redis `ai_vision:browser_ingest:{uuid}` ฝั่ง [[ai-worker]]), `features/pipelines/pipeline-dialog.component.ts`, `features/users/face-enroll-dialog.component.ts`
 - `navigator.mediaDevices` มีเฉพาะบน **secure context**: `https://` หรือ `http://localhost`/`127.0.0.1` เท่านั้น — `http://<LAN-IP>` ทำให้ `mediaDevices` เป็น `undefined` (มือถือดู Live ไม่ได้แม้โน้ตบุ๊ก localhost ใช้ได้)

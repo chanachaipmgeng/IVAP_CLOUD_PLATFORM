@@ -179,7 +179,7 @@ Fixed square tiles (KPI, empty state, brand): **`icon-tile`** / **`brand-mark`**
 
 **Migrated pages (AI Models):** `CompanyAiModelsComponent` (`/app/ai-models`) — `ivap-m3-native` + filter toolbar + cards/table view; edit dialog → **`APP_M3_DIALOG_DEFAULTS`** + **`AIModelDialogComponent`** forms use **`ivapField="form"`**.
 
-**Migrated pages (Pipelines):** `PipelineListComponent` (`/app/pipelines`) — `ivap-m3-native` + **`.ivap-filter-toolbar`** + cards/table view; primary **`mat-flat-button color="primary"`**; create/edit/confirm dialogs → **`APP_M3_DIALOG_DEFAULTS`** + **`PipelineDialogComponent`** (`ivap-m3-native` host, stepper forms **`ivapField="form"`**, **`subscriptSizing="dynamic"`**); camera quick-edit from dialog opens **`CameraDialogComponent`** with M3 pane defaults.
+**Migrated pages (Pipelines):** `PipelineListComponent` (`/app/pipelines`) — `ivap-m3-native` + **`.ivap-page-stack`**; **KPI row** `app-kpi-grid` + clickable status cards (`ivap-kpi-filter-btn`); **`.ivap-filter-toolbar`** (search, location, ROI, schedule, saved views) + **`.ivap-page-toolbar`** (columns, export CSV/Excel, preset, view toggle); bulk bar **`ivap-bulk-action--*`**; table/grid + **`#sharedPipeMenu`** / `rowMenuContext`; **`PresetCameraSelectDialogComponent`**; primary **`mat-flat-button color="primary"`**; create/edit/confirm → **`APP_M3_DIALOG_DEFAULTS`** + **`PipelineDialogComponent`** (`ivap-m3-native`, stepper **`ivapField="form"`**, **`subscriptSizing="dynamic"`**); camera quick-edit opens **`CameraDialogComponent`** with M3 defaults.
 
 **Migrated pages (Tenant hubs):** Hub layouts use M3 section rails; route sections use `ivap-m3-native` + **`APP_M3_DIALOG_DEFAULTS`**:
 
@@ -317,6 +317,10 @@ Use **`app-kpi-grid`** + **`app-statistics-card`** on every page that shows summ
 | `[kpi-header]` | Projected badge row (e.g. pipeline LIVE) |
 
 Components: `shared/components/kpi-grid/`, `shared/components/statistics-card/`. **`app-statistics-card`** shell: `kpi-accent-card kpi-accent-card--{tone}` + **`--mat-sys-surface-container`** / **`--mat-sys-outline-variant`** in `statistics-card.component.scss`. Tone accents: `page-glass.scss`.
+
+**Clickable KPI filters (Pipelines, Events):** wrap card ด้วย **`<button type="button" class="ivap-kpi-filter-btn">`** — คลิก toggle status filter; focus ring ใน `ivap-banners.scss`. อย่าใส่ `routerLink` บนการ์ดที่ใช้เป็นตัวกรอง
+
+**Bulk selection bar (Pipelines):** ปุ่ม Start/Stop/Duplicate/Delete ใช้ **`ivap-bulk-action`** + modifier **`--success` / `--muted` / `--danger`** (`shared/styles/ivap-banners.scss`)
 
 ## Pagination (`app-ivap-paginator`)
 

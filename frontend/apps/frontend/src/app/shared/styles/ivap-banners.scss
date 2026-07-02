@@ -108,6 +108,52 @@
   border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
 }
 
+.ivap-bulk-action {
+  border-radius: var(--ivap-m3-shape-sm, 0.5rem) !important;
+  min-height: 2rem !important;
+  font-size: 0.75rem !important;
+}
+
+.ivap-bulk-action--success {
+  background: color-mix(in srgb, var(--accent-green) 15%, transparent) !important;
+  color: var(--accent-green) !important;
+  border: 1px solid color-mix(in srgb, var(--accent-green) 30%, transparent) !important;
+}
+
+.ivap-bulk-action--muted {
+  background: color-mix(in srgb, var(--text-muted) 15%, transparent) !important;
+  color: var(--text-muted) !important;
+  border: 1px solid color-mix(in srgb, var(--text-muted) 30%, transparent) !important;
+}
+
+.ivap-bulk-action--danger {
+  background: color-mix(in srgb, var(--accent-red) 12%, transparent) !important;
+  color: var(--accent-red) !important;
+  border: 1px solid color-mix(in srgb, var(--accent-red) 30%, transparent) !important;
+}
+
+// Clickable KPI filter wrapper (pipelines/events status cards)
+.ivap-kpi-filter-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  border-radius: var(--ivap-m3-shape-md, 0.75rem);
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] .kpi-accent-card {
+    box-shadow: 0 0 0 2px var(--accent-cyan);
+  }
+}
+
 // ─── Live indicator dot ───
 // Usage: <span class="ivap-live-dot"></span>
 .ivap-live-dot {

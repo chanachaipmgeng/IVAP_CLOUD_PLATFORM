@@ -27,6 +27,13 @@ python -m http.server 8766 --directory docs/product-hub
 # จาก repo root (Windows) — content only + dark (ค่าเริ่มต้น)
 .\scripts\capture-product-hub-screenshots.ps1
 
+# แคปเฉพาะบาง id (เช่น หลังแก้ /app/pipelines)
+cd scripts\product-hub-screenshots
+$env:IVAP_RETRY_IDS='pipelines'
+$env:IVAP_BASE_URL='http://127.0.0.1:4203'   # nx serve บนพอร์ตว่าง — 4200 docker อาจเป็น build เก่า
+$env:IVAP_CHROME_CHANNEL='chrome'             # ถ้าดิสก์เต็ม ติดตั้ง Playwright Chromium ไม่ได้
+node retry-screens.mjs
+
 # ธีมสว่าง
 .\scripts\capture-product-hub-screenshots.ps1 -Light
 
@@ -66,6 +73,8 @@ IVAP_THEME=light IVAP_CONTENT_ONLY=1 node capture.mjs
 | `IVAP_CONTENT_ONLY` | `1` (content only) · `0` = full app shell · สวิตช์ `-FullChrome` |
 | `IVAP_THEME` | `dark` · `light` · สวิตช์ `-Light` |
 | `IVAP_SKIP_SUPER` | `1` = ข้าม superadmin |
+| `IVAP_RETRY_IDS` | (เฉพาะ `retry-screens.mjs`) รายการ id คั่นจุล — เช่น `pipelines,events` |
+| `IVAP_CHROME_CHANNEL` | `chrome` = ใช้ Google Chrome ที่ติดตั้งแล้ว (เมื่อ `playwright install` ล้มจาก ENOSPC) |
 
 ผลลัพธ์: `docs/product-hub/screenshots/*.png` — รีเฟรช Product Hub
 

@@ -115,7 +115,7 @@
 | Method | Path |
 |--------|------|
 | POST | `/pipelines` |
-| GET | `/pipelines` | รายการแบบ paginate — query: `q`, `status`, **`camera_id`** (UUID — กรอง pipeline ตามกล้อง), `sort_by`, `sort_dir`, `skip`, `limit` |
+| GET | `/pipelines` | รายการแบบ paginate — query: `q`, `status`, **`camera_id`**, **`location_id`**, **`has_roi`**, **`has_schedule`** (bool), `sort_by`, `sort_dir`, `skip`, `limit`; response รวม **`summary`** (running/stopped/error/total) และ **`last_error_message`** ต่อแถว |
 | GET | `/pipelines/{pipeline_id}` |
 | PUT | `/pipelines/{pipeline_id}` |
 | POST | `/pipelines/{pipeline_id}/start` | ตรวจทรัพยากรแล้ว enqueue ไป worker |

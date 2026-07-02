@@ -87,6 +87,18 @@ async def list_pipelines(
         default=None,
         description="Filter pipelines bound to this camera",
     ),
+    location_id: UUID | None = Query(
+        default=None,
+        description="Filter by camera location",
+    ),
+    has_roi: bool | None = Query(
+        default=None,
+        description="True = ROI configured; false = no ROI",
+    ),
+    has_schedule: bool | None = Query(
+        default=None,
+        description="True = schedule enabled in ai_config",
+    ),
     sort_by: str | None = Query(
         default=None,
         description="created_at | camera_name | status | model_name | stream_url",
@@ -103,11 +115,17 @@ async def list_pipelines(
         q=q,
         status=status,
         camera_id=camera_id,
+        location_id=location_id,
+        has_roi=has_roi,
+        has_schedule=has_schedule,
         sort_by=sort_by,
         sort_dir=sort_dir,
     )
     summary = await vision_service.pipeline_list_status_summary(
         db, cid, q=q, camera_id=camera_id,
+        location_id=location_id,
+        has_roi=has_roi,
+        has_schedule=has_schedule,
     )
     return PipelineListResponse(
         items=items,

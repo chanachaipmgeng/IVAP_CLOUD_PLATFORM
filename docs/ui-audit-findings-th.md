@@ -137,7 +137,7 @@ node ui-audit.mjs
 | คอลัมน์ Stream URL | **ยาวเกิน** | URL `browser://...` ดันแถว — ใช้ truncate + copy เท่านั้น (มี copy แล้ว แต่ความกว้างคอลัมน์ยังกินพื้นที่) |
 | ชื่อกล้องในแถว (ลิงก์เล็ก) | **คลิกเล็ก** | ขยาย hit area ของลิงก์ชื่อกล้อง / chip |
 | ปุ่มสร้างไปป์ไลน์ | ใช้ได้ | automation ไม่จับ dialog — ตรวจด้วยมือ: เปิด dialog 3 ขั้นได้ปกติ (ปุ่มไม่ disabled) |
-| Stat chips Running/Stopped | ดี | — |
+| KPI grid Running/Stopped/Error (clickable filter) | ดี | — |
 
 ### `/app/live/:pipelineId`
 
