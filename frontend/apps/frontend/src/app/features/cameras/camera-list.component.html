@@ -50,6 +50,7 @@
     
     <div class="flex flex-wrap items-center gap-2">
     <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm" subscriptSizing="dynamic">
+      <mat-label>{{ 'CAMERAS.FILTER_PROTOCOL' | translate }}</mat-label>
       <mat-select [value]="cameraProtocolFilter()" (valueChange)="cameraProtocolFilter.set($event); onFilterChange()">
         <mat-option value="">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
         @for (pr of protocolOptions; track pr) {
@@ -58,6 +59,7 @@
       </mat-select>
     </mat-form-field>
     <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd" subscriptSizing="dynamic">
+      <mat-label>{{ 'CAMERAS.FILTER_ENABLED' | translate }}</mat-label>
       <mat-select [value]="cameraStatusFilter()" (valueChange)="cameraStatusFilter.set($event); onFilterChange()">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
         <mat-option value="active">{{ 'CAMERAS.ENABLED' | translate }}</mat-option>
@@ -65,6 +67,7 @@
       </mat-select>
     </mat-form-field>
     <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd" subscriptSizing="dynamic">
+      <mat-label>{{ 'CAMERAS.FILTER_CONNECTIVITY' | translate }}</mat-label>
       <mat-select [value]="cameraConnectivityFilter()" (valueChange)="cameraConnectivityFilter.set($event)">
         <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
         <mat-option value="online">{{ 'CAMERAS.STATUS_ONLINE' | translate }}</mat-option>

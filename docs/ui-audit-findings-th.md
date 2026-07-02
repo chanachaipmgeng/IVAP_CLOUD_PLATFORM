@@ -1,6 +1,6 @@
 # ผลตรวจ UI บนเว็บจริง (IVAP)
 
-**วันที่ตรวจ:** 16 มิ.ย. 2569  
+**วันที่ตรวจ:** 16 มิ.ย. 2569 (รอบ 1–3) · **2 ก.ค. 2569 (รอบ 4 — ล่าสุด, ดู § ผลตรวจรอบ 4)**  
 **สภาพแวดล้อม:** `http://localhost:4200` + API `:8000` · viewport **1440×900** · ธีม dark · login `admin@acmemfg.com`  
 **วิธีตรวจ:** Playwright เปิดทุก route + แคปภาพ + heuristic (overflow, label, ปุ่ม disabled, click target) + ตรวจภาพด้วยตา  
 **ไฟล์แนบ:** [ui-audit-report.md](./ui-audit-report.md) · [ui-audit-report.json](./ui-audit-report.json) · ภาพใน [ui-audit-screenshots/](./ui-audit-screenshots/)
@@ -60,6 +60,80 @@ node ui-audit.mjs
 | 5 | Audit มือถือ: `npm run audit:mobile` (390×844) | `package.json`, `ui-audit.mjs` |
 
 **ผล audit มือถือ:** **0/34 warn/error** · Desktop 1440×900 ยัง **0/34**
+
+---
+
+## ผลตรวจรอบ 4 (2 ก.ค. 2569) — มาตรฐานเดียวกัน · ลดความซ้ำซ้อน · ความสวยงาม
+
+**วิธีตรวจ:** `node ui-audit.mjs` (desktop 1440×900, dark, TH) + ตรวจภาพทั้ง 34 หน้าด้วยตา + static scan การใช้ shared components ในโค้ด
+**ผล heuristic:** **2/34 หน้ามี warn** (จาก 0/34 ในรอบ 3 — regression ใหม่ทั้งคู่) · ภาพทั้งหมดใน [ui-audit-screenshots/](./ui-audit-screenshots/) · รายงานดิบ [ui-audit-report.md](./ui-audit-report.md)
+
+### 4.1 บั๊ก/regression ที่ต้องแก้ (พบจาก heuristic + ยืนยันด้วยภาพ)
+
+| ลำดับ | หน้า | อาการ | ไฟล์หลัก |
+|------|------|-------|----------|
+| 1 | `/app/cameras/list` | **ช่องค้นหากว้าง 0px** — เห็นแค่ไอคอนแว่นขยาย ริม toolbar ซ้าย พิมพ์ค้นหาไม่ได้ (`toolbar-cramped: narrow field 0px`) | `camera-list.component.html` |
+| 2 | `/app/cameras/list` | select ตัวกรอง 3 ช่องแสดงแค่ค่า «ทั้งหมด» **ไม่มี `mat-label`** — ผู้ใช้ไม่รู้ว่ากรองอะไร (เทียบหน้า Events ที่มี label «Pipeline / สถานะ» ครบ) | `camera-list.component.html` |
+| 3 | `/app/settings/notifications` | select «เสียงต่อชนิดเหตุการณ์» 7 ช่อง (sound registry) **ไม่มี `mat-label`** — จาก selector ใน report ยืนยันว่าเป็น `mat-select` ทั้งหมด (ฟิลด์ text Telegram/Discord มี label ครบอยู่แล้ว — ที่เห็นในภาพคือ label ในสถานะฟิลด์ว่าง) | `settings-notifications.component.html` |
+| 4 | ~~`/app/company` placeholder-only~~ | **ตรวจโค้ดแล้วไม่ใช่ปัญหา** — ทุกฟิลด์มี `mat-label` ครบ (ภาพหลอกจาก label ในสถานะว่าง) | — |
+
+**มาตรฐานที่เสนอ (กันเกิดซ้ำ):** ทุก `mat-form-field` ต้องมี `<mat-label>` เสมอ (placeholder ใช้เสริมตัวอย่างค่าได้ แต่ห้ามแทน label) — เพิ่มเป็นข้อบังคับใน `frontend-ui-chrome.md` § Form fields และถ้าเป็นไปได้เพิ่ม ESLint template rule / heuristic นี้อยู่ใน `ui-audit.mjs` แล้ว (`field-no-label`)
+
+### 4.2 ความไม่เป็นมาตรฐานเดียวกัน (consistency)
+
+| ลำดับ | ประเด็น | หลักฐาน | ข้อเสนอ |
+|------|---------|---------|---------|
+| 1 | **KPI cards ฝั่ง superadmin ไม่ใช้ `app-statistics-card`** — การ์ดเปล่าไม่มี icon tile/แถบสีใต้การ์ด ต่างจาก tenant ทุกหน้า | ภาพ `superadmin-companies.png` เทียบ `events.png` · static scan: superadmin ทุกหน้า `kpi:0` | ใช้ `app-kpi-grid` + `app-statistics-card` ชุดเดียวกัน |
+| 2 | **`ivap-filter-toolbar` ไม่ครบทุกหน้า list** — users ใช้ search box ลอยใน header, locations/company-management/global-models ไม่มีเลย | adoption matrix: filter-toolbar 11 หน้า จาก list ~16 หน้า | หน้า list ที่มี search/filter ≥1 ช่องให้ย้ายเข้า `ivap-filter-toolbar` เสมอ (ตำแหน่ง/สไตล์เดียวกัน) |
+| 3 | **ภาษาปนหน้า Algorithms** — «Featured Algorithms», badge «119 Algorithms Available» เป็น EN บน UI ไทย | ภาพ `algorithms.png` | เพิ่ม i18n key `ALGORITHMS.FEATURED`, `ALGORITHMS.AVAILABLE_COUNT` (มี interpolation `{{n}}`) |
+| 4 | หัวข้อหน้า «ดูสดและ Playback» ปนไทย-อังกฤษ ขณะหน้าอื่นเป็นไทยล้วน («บันทึกเหตุการณ์», «วิเคราะห์ขั้นสูง») | ภาพ `live-overview.png` | ตกลง convention: ชื่อฟีเจอร์ที่เป็น brand term (Playback, AI Studio) คงอังกฤษได้ แต่ให้ระบุรายการคำอนุญาตใน `frontend-ui-chrome.md` |
+| 5 | ปุ่ม view-toggle ตำแหน่งไม่ตรงกัน — pipelines อยู่แถว header actions, cameras อยู่ใน filter row, events อยู่มุมขวาของ filter panel | ภาพ 3 หน้า | มาตรฐาน: view toggle อยู่ **ขวาสุดของ filter toolbar** เสมอ (แบบ events) |
+
+### 4.3 ความซ้ำซ้อน (โค้ด + ข้อมูลบนจอ)
+
+| ลำดับ | ประเด็น | ข้อเสนอ |
+|------|---------|---------|
+| 1 | `/superadmin/models` — แถวชื่อซ้ำกันมาก (IVAP TH PPE Core v1 ×4, InsightFace ×2, YOLOv8 Person ×2) **โดยไม่มีคอลัมน์บริษัท** ผู้ดูแลแยกไม่ออกว่าแถวไหนของ tenant ใด และไม่มี search/กรอง | เพิ่มคอลัมน์ «บริษัท» + filter ตามบริษัท/ประเภท + search; พิจารณา group-by บริษัท |
+| 2 | `/app/algorithms` — แถบ «Featured» ซ้ำกับการ์ด 4 ใบแรกใน grid ด้านล่างแบบเห็นพร้อมกันในจอเดียว | ให้ Featured คัดจากหมวดยอดใช้จริง หรือซ่อน Featured เมื่อผลกรอง < 12 รายการ |
+| 3 | Component ยักษ์ (แนวโน้มโค้ดซ้ำภายใน): `pipeline-dialog` **1,813** บรรทัด · `pipeline-list` **1,429** · `integration-routing-panel` **1,109** · `event-list` **1,026** · `playback` 860 | แตกเป็น sub-components ตาม pattern settings (`settings-page.service`) — เริ่มจาก pipeline-dialog (แยก step ละ component) |
+| 4 | แถบช่วงเวลา (ทั้งหมด/24 ชม./7 วัน/30 วัน/90 วัน/เดือนนี้/กำหนดเอง) เขียนซ้ำอย่างน้อย 2 ที่ (Events, Analytics) | สกัดเป็น `app-time-range-chips` ใน `shared/components/` |
+
+### 4.4 ความสวยงาม / รายละเอียดภาพ
+
+| ลำดับ | หน้า | ประเด็น |
+|------|------|---------|
+| 1 | `/app/cameras/list` | แบนเนอร์ข้อมูล: ข้อความชิดขวา เหลือช่องว่างยาวหลังไอคอน — จัด `justify-content: flex-start` |
+| 2 | `/app/pipelines` | chip «กำลังเชื่อมต่อ…» ลอยเดี่ยวมุมขวาบนแถว KPI ดูหลุด — ย้ายเข้า header `[live]` slot ของ `app-page-header` |
+| 3 | `/app/ai-studio/datasets` | ชื่อการ์ด truncate «People D…» ไม่มี tooltip — เพิ่ม `matTooltip` ชื่อเต็ม |
+| 4 | `/app/analytics` | กราฟ stacked area มีจุดข้อมูลเดียวลอยกลางกราฟ (ข้อมูลน้อย) — เมื่อ datapoint < 3 ให้แสดง empty-state ในการ์ดกราฟ («ข้อมูลยังไม่พอสรุปแนวโน้ม») แทนแกนเปล่า |
+| 5 | `/app/users` | คอลัมน์ «ลงทะเบียนใบหน้า» มี 3 ไอคอน action ปนสถานะ (ลิงก์, ยกเลิก) — ควรแยก action ออกจาก status chip ให้อ่านง่าย |
+
+### 4.5 สิ่งที่ตรวจแล้ว **ดีอยู่แล้ว** (คงมาตรฐานไว้)
+
+- ไม่มีข้อความไทย hardcode ใน template แม้แต่ไฟล์เดียว (ตรวจด้วย PCRE `[\x{0E01}-\x{0E5B}]` — 0 ไฟล์) ✅
+- ทุก dialog ที่มี `MatDialogRef` ใส่ host class `ivap-m3-native` ครบ ✅
+- ไม่มี `mat-paginator` ตรง (ใช้ `app-ivap-paginator` หมด) ✅ · ไม่มี hardcode สี tailwind (`bg-blue-*` ฯลฯ) ✅
+- `app-page-header` 24 หน้า / `app-empty-state` 18 หน้า / skeleton ครบหน้า list หลัก ✅
+- Superadmin/tenant ใช้ dark theme + gradient title + chrome-bar เดียวกันทั่วระบบ — ภาพรวมสวยสม่ำเสมอ ✅
+
+### ดำเนินการแล้ว (รอบ 4 — 2 ก.ค. 2569) ✅
+
+| ลำดับ | รายการ | ไฟล์หลัก | ผลยืนยัน |
+|------|--------|----------|----------|
+| 1 | ช่องค้นหา 0px หน้ากล้อง — **root cause: Tailwind `min-w-*` (@layer utilities) แพ้ `.mat-mdc-form-field{min-width:0}` ของ Material (unlayered)** → เพิ่ม guard unlayered + `flex-wrap` บน `.ivap-filter-toolbar` | `material-alignment.scss` | ช่องค้นหากลับมาเต็มความกว้าง (ภาพรอบยืนยัน) |
+| 2 | `mat-label` ตัวกรอง 3 ช่องหน้ากล้อง (โปรโตคอล/เปิดใช้งาน/การเชื่อมต่อ — ใช้ key เดิมที่มีอยู่แล้ว) | `camera-list.component.html` | `field-no-label` = 0 |
+| 3 | `mat-label` select เสียงต่อชนิดเหตุการณ์ 7 ช่อง + key ใหม่ `SETTINGS.SOUND_LABEL` | `settings-notifications.component.html`, i18n | `field-no-label` = 0 |
+| 4 | superadmin/models: **คอลัมน์บริษัท + filter บริษัท + ช่องค้นหา** — backend เพิ่ม `AIModelSuperadminListItem.company_name` (outerjoin Company) | `superadmin_service.py`, `vision_schema.py`, `superadmin.py`, `global-models.component.*` | API คืน `company_name` จริง + ภาพยืนยันคอลัมน์/ตัวกรอง |
+| 5 | i18n หน้า algorithms: `ALGORITHMS.FEATURED` + `ALGORITHMS.AVAILABLE_COUNT` («อัลกอริทึมแนะนำ», «อัลกอริทึมพร้อมใช้ {n} แบบ») | `algorithm-store.component.html`, i18n | ภาพยืนยันเป็นไทย |
+| 6 | KPI superadmin-companies → `app-kpi-grid` + `app-statistics-card` (สไตล์เดียวกับ tenant) | `company-management.component.*` | ภาพยืนยัน icon tile + แถบสี |
+| 7 | บันทึกกติกา **«ทุก mat-form-field ต้องมี `<mat-label>`»** + gotcha «Tailwind `min-w-*` ใช้กับ mat-form-field ไม่ได้» | `docs/frontend-ui-chrome.md` § Form fields | — |
+
+**ผล audit หลังแก้:** **0/34 หน้ามี warn/error** (จาก 2/34) · gates: prod build ✅ · vitest ✅ · i18n:check ✅ (2,782 keys) · ruff ✅ · ESLint ไฟล์ที่แก้ 0 errors
+
+**ยังไม่ทำในรอบนี้ (รอบถัดไป):**
+- ตำแหน่ง view-toggle มาตรฐานเดียว (pipelines อยู่ header actions ต่างจาก cameras/events — ต้องตัดสินใจ UX ก่อนย้าย)
+- Refactor `pipeline-dialog` (1,813 บรรทัด) / สกัด `app-time-range-chips` / Featured ซ้ำกับ grid หน้า algorithms
+- Empty-state ในกราฟ analytics เมื่อ datapoint < 3
 
 ---
 

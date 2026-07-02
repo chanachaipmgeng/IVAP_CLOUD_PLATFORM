@@ -373,6 +373,10 @@ Apply **`ivapField`** on **`mat-form-field`** directly. **Do not** use `<app-iva
 
 The directive (`selector: mat-form-field[ivapField]`) sets **`appearance="outline"`**, **`subscriptSizing="dynamic"`**, host classes (`dense-field`, `!mb-0` for toolbar), and optional width Tailwind via **`[ivapFieldWidth]`**.
 
+**Labels are mandatory (audit rule `field-no-label`):** every `mat-form-field` must contain a **`<mat-label>`** — for `mat-select` there is no placeholder fallback, so a label-less select shows only its value and the user cannot tell what it filters. Text inputs may additionally use `placeholder` for an example value, but never *instead of* the label (search boxes with an icon + placeholder are the one accepted exception). `ui-audit.mjs` flags violations as `field-no-label`.
+
+**Tailwind `min-w-*` does not work on `mat-form-field` (gotcha):** Tailwind utilities live in `@layer utilities` and lose to Material's unlayered `.mat-mdc-form-field { min-width: 0 }` — a field guarded only by `sm:min-w-[200px]` collapses to 0px in a tight toolbar (bug found on `/app/cameras/list`). The unlayered guard in `material-alignment.scss` (`.ivap-filter-toolbar .mat-mdc-form-field-type-mat-input.dense-field { min-width: min(12.5rem, 100%) }`) keeps toolbar text fields usable; rely on it plus `flex-wrap` on the toolbar instead of Tailwind `min-w-*`.
+
 ```html
 <div class="ivap-filter-toolbar">
   <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm">

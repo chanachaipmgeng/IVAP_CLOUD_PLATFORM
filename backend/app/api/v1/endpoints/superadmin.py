@@ -11,6 +11,7 @@ from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelResponse,
     AIModelRollbackRequest,
+    AIModelSuperadminListItem,
     AIModelUpdate,
     AIModelUploadWeightResponse,
     AIModelVersionsResponse,
@@ -151,7 +152,7 @@ async def create_global_ai_model(
     return await superadmin_service.create_global_ai_model(db, data)
 
 
-@router.get("/models", response_model=list[AIModelResponse])
+@router.get("/models", response_model=list[AIModelSuperadminListItem])
 async def list_all_ai_models(
     db: DBSession,
     _: User = Depends(require_role("superadmin")),
