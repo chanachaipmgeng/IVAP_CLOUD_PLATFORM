@@ -9,8 +9,8 @@ import { ToastrService } from 'ngx-toastr';
 import { of, switchMap } from 'rxjs';
 import { AuthService } from '@app/core/services/auth.service';
 import { UserService } from '@app/core/services/user.service';
-import { UserEmployeeProfile, UserResponse } from '@app/core/models';
-import { AuthFieldComponent } from '../auth/auth-field.component';
+import { MfaSetupResponse, UserEmployeeProfile, UserResponse } from '@app/core/models';
+import { AuthFieldComponent } from '@app/features/auth/auth-field.component';
 import { PasswordStrengthMeterComponent } from '@app/shared/components/password-strength-meter/password-strength-meter.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
@@ -73,6 +73,13 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
     oldPassword: ['', Validators.required],
     newPassword: ['', [Validators.required, Validators.minLength(8)]],
     confirmPassword: ['', Validators.required],
+  });
+
+  // ── MFA (TOTP) ──
+  mfaBusy = signal(false);
+  mfaSetup = signal<MfaSetupResponse | null>(null);
+  mfaForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(8)]],
   });
 
   ngOnInit(): void {
@@ -161,6 +168,81 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
         const msg = err.error?.detail || err.error?.message || this.translate.instant('PROFILE.PASSWORD_CHANGE_FAIL');
         this.toastr.error(msg, this.translate.instant('COMMON.ERROR'));
       },
+    });
+  }
+
+  startMfaSetup(): void {
+    this.mfaBusy.set(true);
+    this.authService.mfaSetup().subscribe({
+      next: (res) => {
+        this.mfaBusy.set(false);
+        this.mfaSetup.set(res);
+        this.mfaForm.reset();
+      },
+      error: (err) => {
+        this.mfaBusy.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('COMMON.ERROR'));
+      },
+    });
+  }
+
+  cancelMfaSetup(): void {
+    this.mfaSetup.set(null);
+    this.mfaForm.reset();
+  }
+
+  confirmMfaEnable(): void {
+    if (this.mfaForm.invalid) {
+      this.mfaForm.markAllAsTouched();
+      return;
+    }
+    this.mfaBusy.set(true);
+    this.authService.mfaEnable(this.mfaForm.getRawValue().code.trim()).subscribe({
+      next: (user) => {
+        this.mfaBusy.set(false);
+        this.mfaSetup.set(null);
+        this.mfaForm.reset();
+        this.currentUser.set(user);
+        this.toastr.success(this.translate.instant('PROFILE.MFA_ENABLED_OK'));
+      },
+      error: (err) => {
+        this.mfaBusy.set(false);
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('PROFILE.MFA_CODE_INVALID'),
+          this.translate.instant('COMMON.ERROR'),
+        );
+      },
+    });
+  }
+
+  disableMfa(): void {
+    if (this.mfaForm.invalid) {
+      this.mfaForm.markAllAsTouched();
+      return;
+    }
+    this.mfaBusy.set(true);
+    this.authService.mfaDisable(this.mfaForm.getRawValue().code.trim()).subscribe({
+      next: (user) => {
+        this.mfaBusy.set(false);
+        this.mfaForm.reset();
+        this.currentUser.set(user);
+        this.toastr.success(this.translate.instant('PROFILE.MFA_DISABLED_OK'));
+      },
+      error: (err) => {
+        this.mfaBusy.set(false);
+        this.toastr.error(
+          err.error?.detail || this.translate.instant('PROFILE.MFA_CODE_INVALID'),
+          this.translate.instant('COMMON.ERROR'),
+        );
+      },
+    });
+  }
+
+  copyMfaSecret(): void {
+    const secret = this.mfaSetup()?.secret;
+    if (!secret) return;
+    void navigator.clipboard?.writeText(secret).then(() => {
+      this.toastr.success(this.translate.instant('PROFILE.MFA_SECRET_COPIED'));
     });
   }
 

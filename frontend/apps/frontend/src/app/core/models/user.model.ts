@@ -16,6 +16,13 @@ export interface TokenPayload {
 export interface UserLogin {
   email: string;
   password: string;
+  /** TOTP code — backend answers 401 "MFA code required" when the account has MFA on. */
+  otp_code?: string;
+}
+
+export interface MfaSetupResponse {
+  secret: string;
+  otpauth_url: string;
 }
 
 export interface AccessRequest {
@@ -81,6 +88,7 @@ export interface UserResponse {
   plan_tier?: string | null;
   max_cameras?: number | null;
   is_active: boolean;
+  mfa_enabled?: boolean;
   has_face_enrolled: boolean;
   avatar_url?: string | null;
   phone?: string | null;

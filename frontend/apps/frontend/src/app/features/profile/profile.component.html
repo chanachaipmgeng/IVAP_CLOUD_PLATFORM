@@ -126,6 +126,72 @@
       }
     </div>
 
+    <!-- MFA (TOTP) Card -->
+    <div class="ivap-panel ivap-panel-body">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xl font-bold m-0" style="color: var(--text-primary);">{{ 'PROFILE.MFA_TITLE' | translate }}</h2>
+        @if (currentUser()?.mfa_enabled) {
+          <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-green); color: white;">
+            {{ 'PROFILE.MFA_STATUS_ENABLED' | translate }}
+          </span>
+        } @else {
+          <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--bg-secondary); color: var(--text-muted);">
+            {{ 'PROFILE.MFA_STATUS_DISABLED' | translate }}
+          </span>
+        }
+      </div>
+      <p class="text-sm mb-4" style="color: var(--text-secondary);">{{ 'PROFILE.MFA_DESCRIPTION' | translate }}</p>
+
+      @if (currentUser()?.mfa_enabled) {
+        <!-- Enabled → disable with a valid current code -->
+        <form [formGroup]="mfaForm" (ngSubmit)="disableMfa()" class="flex flex-col sm:flex-row gap-3 sm:items-start">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:max-w-xs">
+            <mat-label>{{ 'PROFILE.MFA_CODE_LABEL' | translate }}</mat-label>
+            <input matInput formControlName="code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" />
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="mfaBusy() || mfaForm.invalid">
+            {{ 'PROFILE.MFA_DISABLE' | translate }}
+          </button>
+        </form>
+      } @else if (mfaSetup(); as setup) {
+        <!-- Pending setup → show secret + verify first code -->
+        <div class="space-y-4">
+          <div class="p-3 rounded-lg" style="background: var(--bg-secondary);">
+            <p class="text-xs uppercase tracking-wider mb-1 m-0" style="color: var(--text-muted);">
+              {{ 'PROFILE.MFA_SECRET_LABEL' | translate }}
+            </p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <code class="text-sm font-mono break-all" style="color: var(--text-primary);">{{ setup.secret }}</code>
+              <button mat-icon-button type="button" (click)="copyMfaSecret()" [attr.aria-label]="'COMMON.COPY' | translate">
+                <mat-icon class="!text-base">content_copy</mat-icon>
+              </button>
+            </div>
+            <p class="text-xs m-0 mt-2" style="color: var(--text-muted);">{{ 'PROFILE.MFA_SECRET_HINT' | translate }}</p>
+          </div>
+
+          <form [formGroup]="mfaForm" (ngSubmit)="confirmMfaEnable()" class="flex flex-col sm:flex-row gap-3 sm:items-start">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:max-w-xs">
+              <mat-label>{{ 'PROFILE.MFA_CODE_LABEL' | translate }}</mat-label>
+              <input matInput formControlName="code" autocomplete="one-time-code" inputmode="numeric" maxlength="8" />
+            </mat-form-field>
+            <div class="flex gap-2">
+              <button mat-flat-button color="primary" type="submit" [disabled]="mfaBusy() || mfaForm.invalid">
+                {{ 'PROFILE.MFA_ACTIVATE' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="cancelMfaSetup()" [disabled]="mfaBusy()">
+                {{ 'COMMON.CANCEL' | translate }}
+              </button>
+            </div>
+          </form>
+        </div>
+      } @else {
+        <button mat-flat-button color="primary" type="button" (click)="startMfaSetup()" [disabled]="mfaBusy() || !currentUser()">
+          <mat-icon class="!text-base mr-1">phonelink_lock</mat-icon>
+          {{ 'PROFILE.MFA_SETUP_BUTTON' | translate }}
+        </button>
+      }
+    </div>
+
     <!-- Change Password Card -->
     <div class="ivap-panel ivap-panel-body">
       <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.CHANGE_PASSWORD' | translate }}</h2>

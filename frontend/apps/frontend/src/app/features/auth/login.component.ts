@@ -49,6 +49,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   loading = signal(false);
   ssoDiscovering = signal(false);
   ssoProviders = signal<SsoDiscoverOption[]>([]);
+  /** Password was accepted but the account requires a TOTP code. */
+  mfaRequired = signal(false);
   currentTime = signal('');
   private timeInterval: ReturnType<typeof setInterval> | null = null;
   private emailSub: Subscription | null = null;
@@ -56,6 +58,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
+    otp: [''],
     remember: [false],
   });
 
@@ -114,8 +117,9 @@ export class LoginComponent implements OnInit, OnDestroy {
       return;
     }
     this.loading.set(true);
-    const { email, password, remember } = this.form.getRawValue();
-    this.authService.login({ email, password }, remember).subscribe({
+    const { email, password, otp, remember } = this.form.getRawValue();
+    const payload = { email, password, ...(this.mfaRequired() && otp.trim() ? { otp_code: otp.trim() } : {}) };
+    this.authService.login(payload, remember).subscribe({
       next: () => {
         this.toastr.success(
           this.translate.instant('TOAST.LOGIN_SUCCESS'),
@@ -130,6 +134,28 @@ export class LoginComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading.set(false);
+        const detail = typeof err.error?.detail === 'string' ? err.error.detail : '';
+
+        // Correct password, MFA-enabled account: switch to the OTP step.
+        if (err.status === 401 && detail.toLowerCase().includes('mfa code required')) {
+          this.mfaRequired.set(true);
+          this.form.controls.otp.addValidators([Validators.required, Validators.minLength(6)]);
+          this.form.controls.otp.updateValueAndValidity();
+          this.toastr.info(
+            this.translate.instant('AUTH.MFA_REQUIRED_PROMPT'),
+            this.translate.instant('AUTH.MFA_TITLE'),
+          );
+          return;
+        }
+        if (err.status === 401 && detail.toLowerCase().includes('invalid mfa')) {
+          this.form.controls.otp.setValue('');
+          this.toastr.error(
+            this.translate.instant('AUTH.MFA_INVALID'),
+            this.translate.instant('AUTH.MFA_TITLE'),
+          );
+          return;
+        }
+
         let errorMsg = this.translate.instant('TOAST.LOGIN_FAIL_DEFAULT');
         if (err.error && typeof err.error === 'object' && err.error.detail) {
           errorMsg = err.error.detail;

@@ -8,6 +8,7 @@ import {
   AccessRequest,
   AuthPublicMessage,
   ForgotPasswordRequest,
+  MfaSetupResponse,
   SsoDiscoverOption,
   Token,
   UserCreate,
@@ -69,6 +70,18 @@ export class AuthService {
     return this.http.get<UserResponse>(`${this.baseUrl}/me`);
   }
 
+  mfaSetup(): Observable<MfaSetupResponse> {
+    return this.http.post<MfaSetupResponse>(`${this.baseUrl}/mfa/setup`, {});
+  }
+
+  mfaEnable(code: string): Observable<UserResponse> {
+    return this.http.post<UserResponse>(`${this.baseUrl}/mfa/enable`, { code });
+  }
+
+  mfaDisable(code: string): Observable<UserResponse> {
+    return this.http.post<UserResponse>(`${this.baseUrl}/mfa/disable`, { code });
+  }
+
   discoverSsoProviders(email: string): Observable<SsoDiscoverOption[]> {
     return this.http.get<SsoDiscoverOption[]>(`${this.baseUrl}/sso/discover`, {
       params: { email },
@@ -104,6 +117,14 @@ export class AuthService {
   }
 
   logout(redirectTo = '/login'): void {
+    // Best-effort server-side revocation of both tokens (fire before local
+    // cleanup so the interceptor still attaches the Authorization header).
+    if (this.tokenService.getToken()) {
+      this.http
+        .post(`${this.baseUrl}/logout`, { refresh_token: this.tokenService.getRefreshToken() })
+        .pipe(catchError(() => of(null)))
+        .subscribe();
+    }
     this.injector.get(TokenRefreshService).stop();
     this.wsService.resetSharedEventsConnection();
     this.featureFlags.clear();
