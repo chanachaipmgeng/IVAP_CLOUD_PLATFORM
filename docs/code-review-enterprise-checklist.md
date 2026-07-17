@@ -82,7 +82,7 @@
 - [x] **P0** — ✅ 2026-07-17: บังคับ `typ == "access"` เข้มงวดแล้ว (`security.py`)
 - [x] **P0** — ✅ 2026-07-17: เพิ่ม `jti`+`iat` ในทุก token, Redis denylist (`token_revocation_service.py`), refresh rotation แบบ single-use + reuse detection (revoke ทุก session + audit), endpoint `POST /auth/logout`, revoke-all เมื่อเปลี่ยนรหัสผ่าน/deactivate user — ครอบทั้ง REST และ WebSocket
 - [x] **P0** — ✅ 2026-07-17: Account lockout (5 ครั้ง/15 นาที → ล็อก 15 นาที, ปรับได้ผ่าน `LOGIN_MAX_FAILED_ATTEMPTS` ฯลฯ) + audit event `auth.account_locked`
-- [x] **P1** — ✅ 2026-07-17: MFA (TOTP, stdlib ไม่เพิ่ม dependency) — `/auth/mfa/setup|enable|disable`, login บังคับ `otp_code` เมื่อเปิดใช้, migration 041, audit events — **เหลือ**: UI ฝั่ง frontend + นโยบายบังคับเปิดสำหรับ admin
+- [x] **P1** — ✅ 2026-07-17: MFA (TOTP, stdlib ไม่เพิ่ม dependency) — `/auth/mfa/setup|enable|disable`, login บังคับ `otp_code` เมื่อเปิดใช้, migration 041, audit events + **UI ครบ** (ช่อง OTP ตอน login, การ์ด MFA ในหน้าโปรไฟล์) ทดสอบ E2E กับ stack จริงผ่านทั้งวงจร — **เหลือ**: นโยบายบังคับเปิดสำหรับ admin, QR code (ตอนนี้ใช้ setup key)
 - [ ] **P1** — รองรับ key rotation: ใส่ `kid` ใน header, decode ยอมรับกุญแจเก่า+ใหม่ชั่วคราว (หรือย้ายเป็น RS256/EdDSA)
 - [x] **P1** — ✅ 2026-07-17: Password policy ตาม NIST 800-63B (`app/core/password_policy.py` — length + common-password blocklist บังคับที่ schema ทุก path ตั้งรหัสใหม่) — ขยาย list เป็น HIBP top-10k ได้ภายหลัง
 - [ ] **P2** — Penetration test ภายนอกอย่างน้อยปีละครั้ง + เก็บรายงานไว้ตอบ security questionnaire
@@ -162,7 +162,7 @@
 
 ### เช็คลิสต์
 - [ ] **P1** — ตั้งเป้า spec ต่อ store/service ใหม่ทุกตัว (test ตาม logic ไม่ใช่ตาม coverage %) + เพิ่ม test ให้ store หลักที่มีอยู่ (AlarmStore, PipelineStore, CompanyStore)
-- [ ] **P1** — แผน burn-down ESLint warnings: กำหนดกฎ 1 ตัว/สัปดาห์ที่จะ re-promote เป็น error พร้อมเจ้าของ
+- [x] **P1** (ส่วนแรก) — ✅ 2026-07-17: ล้าง ESLint **errors เหลือ 0** — แก้กติกา module boundary ให้ตรงนโยบาย (feature import ตัวเองผ่าน alias ได้), แปลง relative import 21 ไฟล์เป็น alias, สร้าง `CROSS_FEATURE_DEBT` burn-down list (11 รายการ) ใน eslint.config.js — **เหลือ**: burn-down warnings 176 ตัว + ย้าย component ใน debt list ไป shared
 - [ ] **P1** — E2E เพิ่ม critical business flow: create camera → create pipeline → เห็น event → acknowledge alarm (mock RTSP ได้)
 - [ ] **P2** — Bundle size budget ใน `angular.json` + ตรวจใน CI กัน regression
 - [ ] **P2** — Accessibility audit (WCAG AA) อย่างน้อยหน้า login, dashboard, live — ลูกค้า enterprise บางรายบังคับ
