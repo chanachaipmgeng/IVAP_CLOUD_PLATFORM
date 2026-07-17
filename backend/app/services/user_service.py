@@ -175,6 +175,7 @@ async def authenticate_user(
     password: str,
     redis=None,
     request=None,
+    otp_code: str | None = None,
 ) -> Token:
     email_key = email.strip().lower()
 
@@ -199,6 +200,17 @@ async def authenticate_user(
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
 
+    if user.mfa_enabled and user.mfa_secret:
+        from app.core.totp import verify_totp
+
+        if not otp_code:
+            # Password was correct — tell the client to prompt for the code.
+            raise UnauthorizedException(detail="MFA code required")
+        if not verify_totp(user.mfa_secret, otp_code):
+            if redis is not None:
+                await _record_failed_login(db, email_key, redis, request)
+            raise UnauthorizedException(detail="Invalid MFA code")
+
     if redis is not None:
         try:
             await redis.delete(_LOGIN_FAIL_KEY.format(email=email_key))
@@ -206,6 +218,62 @@ async def authenticate_user(
             pass
 
     return await issue_auth_tokens(db, user)
+
+
+# ── MFA (TOTP) ──
+
+
+async def setup_mfa(db: AsyncSession, user_id: UUID) -> tuple[str, str]:
+    """Generate + store a pending TOTP secret; MFA activates only on enable_mfa.
+
+    Returns ``(secret, otpauth_url)`` for the authenticator-app QR code."""
+    from app.core.totp import generate_secret, otpauth_url
+
+    user = await get_user_by_id(db, user_id)
+    if user.mfa_enabled:
+        raise BadRequestException(detail="MFA is already enabled — disable it first")
+
+    secret = generate_secret()
+    user.mfa_secret = secret
+    await db.flush()
+    return secret, otpauth_url(secret, user.email)
+
+
+async def enable_mfa(db: AsyncSession, user_id: UUID, code: str, redis=None) -> User:
+    """Verify the first code against the pending secret and switch MFA on."""
+    from app.core.totp import verify_totp
+
+    user = await get_user_by_id(db, user_id)
+    if not user.mfa_secret:
+        raise BadRequestException(detail="Run MFA setup first")
+    if user.mfa_enabled:
+        raise BadRequestException(detail="MFA is already enabled")
+    if not verify_totp(user.mfa_secret, code):
+        raise BadRequestException(detail="Invalid MFA code")
+
+    user.mfa_enabled = True
+    await db.flush()
+    await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
+    return user
+
+
+async def disable_mfa(db: AsyncSession, user_id: UUID, code: str, redis=None) -> User:
+    """Self-service disable — requires a currently valid code."""
+    from app.core.totp import verify_totp
+
+    user = await get_user_by_id(db, user_id)
+    if not user.mfa_enabled or not user.mfa_secret:
+        raise BadRequestException(detail="MFA is not enabled")
+    if not verify_totp(user.mfa_secret, code):
+        raise BadRequestException(detail="Invalid MFA code")
+
+    user.mfa_enabled = False
+    user.mfa_secret = None
+    await db.flush()
+    await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
+    return user
 
 
 async def refresh_access_token(

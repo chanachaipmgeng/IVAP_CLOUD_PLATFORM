@@ -31,6 +31,12 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(20), nullable=False, default=UserRole.USER.value
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # TOTP MFA — secret is set at setup time; enabled only after the user
+    # verifies a first code (see auth /mfa endpoints).
+    mfa_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mfa_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="false"
+    )
     face_embedding = mapped_column(
         Vector(512), nullable=True
     )
