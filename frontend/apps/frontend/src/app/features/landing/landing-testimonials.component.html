@@ -1,0 +1,25 @@
+<section id="testimonials" class="landing-section landing-testimonials landing-reveal landing-reveal--visible" aria-labelledby="landing-testimonials-title">
+  <div class="landing-section__inner">
+    <h2 id="landing-testimonials-title" class="landing-section__title">{{ 'LANDING.TESTIMONIALS_TITLE' | translate }}</h2>
+    <p class="landing-section__subtitle">{{ 'LANDING.TESTIMONIALS_SUBTITLE' | translate }}</p>
+
+    <div class="landing-testimonials__grid">
+      @for (t of testimonials; track t.id) {
+        <div class="landing-testimonial-card" [attr.data-accent]="t.color">
+          <mat-icon class="landing-testimonial-card__quote-icon" aria-hidden="true">format_quote</mat-icon>
+          <p class="landing-testimonial-card__quote">"{{ t.quoteKey | translate }}"</p>
+          
+          <div class="landing-testimonial-card__author">
+            <div class="landing-testimonial-card__avatar">
+              <mat-icon aria-hidden="true">{{ t.industryIcon }}</mat-icon>
+            </div>
+            <div class="landing-testimonial-card__meta">
+              <strong>{{ t.nameKey | translate }}</strong>
+              <span>{{ t.roleKey | translate }}, {{ t.companyKey | translate }}</span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

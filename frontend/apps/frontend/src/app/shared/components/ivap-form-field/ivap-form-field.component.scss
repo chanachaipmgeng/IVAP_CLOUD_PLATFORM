@@ -1,0 +1,17 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+:host(.ivap-form-field-host--inline) {
+  display: inline-block;
+  width: auto;
+}
+
+.ivap-form-field {
+  width: 100%;
+
+  &--dialog {
+    margin-bottom: 0.25rem;
+  }
+}

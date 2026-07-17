@@ -16,6 +16,45 @@ class AIDefaultConfigUpdate(BaseModel):
     ai_default_config: dict[str, Any] | None = None
 
 
+class SoundRegistryUpdate(BaseModel):
+    """Tenant-wide event-sound registry update. Merge semantics for ``by_type``:
+    a ``null`` value removes that event-type override (falls back to default).
+    Sound ids are validated against built-ins + the tenant's custom sounds in the
+    service layer (which has the registry context)."""
+
+    default_sound: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Sound id used when an event type has no specific override",
+    )
+    by_type: dict[str, str | None] | None = Field(
+        default=None,
+        description="Map of event_type -> sound id; null value clears the override",
+    )
+
+
+class CustomSound(BaseModel):
+    id: str
+    label: str
+    url: str
+
+
+class SoundRegistryResponse(BaseModel):
+    default_sound: str = Field(description="Tenant default alert sound id")
+    by_type: dict[str, str] = Field(
+        default_factory=dict,
+        description="Per-event-type sound overrides",
+    )
+    custom_sounds: list[CustomSound] = Field(
+        default_factory=list,
+        description="Tenant-uploaded custom sounds",
+    )
+
+
+class CustomSoundLabel(BaseModel):
+    label: str | None = Field(default=None, max_length=80)
+
+
 class SessionPolicyUpdate(BaseModel):
     idle_timeout_minutes: int | None = Field(
         default=None,
@@ -38,6 +77,21 @@ class SessionPolicyResponse(BaseModel):
     refresh_token_enabled: bool = Field(description="Whether refresh tokens are issued")
 
 
+class RetentionPolicyUpdate(BaseModel):
+    """Per-tenant data retention (days) — keys match
+    ``company_quota_service.get_effective_retention_days``. Only fields sent are
+    updated (merge); omit to leave a kind on the global default."""
+
+    events_days: int | None = Field(default=None, ge=0, le=3650)
+    recordings_days: int | None = Field(default=None, ge=0, le=3650)
+    clips_days: int | None = Field(default=None, ge=0, le=3650)
+    snapshots_days: int | None = Field(default=None, ge=0, le=3650)
+    playground_days: int | None = Field(default=None, ge=0, le=3650)
+    exports_days: int | None = Field(default=None, ge=0, le=3650)
+    camera_streams_days: int | None = Field(default=None, ge=0, le=3650)
+    floor_plans_days: int | None = Field(default=None, ge=0, le=3650)
+
+
 class CompanySettingResponse(BaseModel):
     id: UUID
     company_id: UUID
@@ -47,6 +101,8 @@ class CompanySettingResponse(BaseModel):
     notification_channels: dict[str, Any] | None
     ai_default_config: dict[str, Any] | None
     session_policy: dict[str, Any] | None = None
+    retention_policy: dict[str, Any] | None = None
+    sound_registry: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 

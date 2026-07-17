@@ -1,0 +1,142 @@
+// M3 surfaces + IVAP Cyber motion layer (Scope B — whole app).
+// Enabled via `document.documentElement.classList.add('ivap-brand-motion')` in `app.ts`.
+// Surfaces stay `--mat-sys-*`; glow / scan / pulse / aurora orbs are decorative only.
+
+html.ivap-brand-motion {
+  --ivap-brand-aurora-strength: 0.92;
+  --ivap-brand-aurora-orb-opacity: 0.62;
+  --ivap-brand-aurora-grid-opacity: 0.48;
+}
+
+// ── App shell ambience ──
+html.ivap-brand-motion .ivap-app-shell {
+  --aurora-strength: var(--ivap-brand-aurora-strength);
+  --aurora-orb-opacity: var(--ivap-brand-aurora-orb-opacity);
+  --aurora-grid-opacity: var(--ivap-brand-aurora-grid-opacity);
+}
+
+// ── KPI tiles (statistics-card + kpi-strip) ──
+html.ivap-brand-motion .kpi-accent-card:hover,
+html.ivap-brand-motion .kpi-card-shell:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--kpi-accent, var(--accent-cyan)) 48%,
+    var(--mat-sys-outline-variant)
+  ) !important;
+  box-shadow:
+    var(--kpi-glow, var(--glow-cyan)),
+    var(--shadow-card),
+    var(--glass-highlight) !important;
+}
+
+// ── Interactive panels — subtle accent lift ──
+html.ivap-brand-motion .ivap-panel:not(.ivap-media-stage):hover {
+  border-color: color-mix(in srgb, var(--mat-sys-primary) 28%, var(--mat-sys-outline-variant));
+  box-shadow:
+    var(--ivap-m3-elevation-hover-ring),
+    0 0 20px color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+}
+
+// ── Toasts (render on body — needs html ancestor) ──
+html.ivap-brand-motion #toast-container > .m3-toast:not(.m3-toast--event):hover {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  transform: translateX(-3px);
+}
+
+html.ivap-brand-motion #toast-container > .m3-toast.toast-success:hover {
+  box-shadow: var(--glow-green), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+html.ivap-brand-motion #toast-container > .m3-toast.toast-warning:hover {
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.2), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+html.ivap-brand-motion #toast-container > .m3-toast.toast-error:hover {
+  box-shadow: var(--glow-red), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+html.ivap-brand-motion #toast-container > .m3-toast.toast-info:hover {
+  box-shadow: var(--glow-cyan), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+html.ivap-brand-motion #toast-container > .m3-toast--event::before {
+  animation: toastIconPulse 2.2s ease-in-out infinite;
+}
+
+html.ivap-brand-motion #toast-container > .m3-toast--event:hover {
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--mat-sys-primary) 22%, transparent),
+    0 18px 44px rgba(0, 0, 0, 0.48);
+  transform: translateX(-3px);
+}
+
+// ── Landing (M3 panels + marketing motion) ──
+html.ivap-brand-motion .landing-page.ivap-m3-native {
+  --aurora-strength: 1.1;
+  --aurora-orb-opacity: 0.88;
+  --aurora-grid-opacity: 0.72;
+
+  .landing-page__scan {
+    display: block;
+  }
+
+  .landing-section__panel,
+  .landing-hero__content,
+  .landing-footer__cta {
+    &::before {
+      display: block;
+    }
+  }
+
+  .landing-hero__badge {
+    box-shadow: 0 0 20px color-mix(in srgb, var(--accent-green) 18%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .landing-hero__dot {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  .landing-hero__stat:hover {
+    border-color: color-mix(in srgb, var(--accent-cyan) 40%, transparent);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--accent-cyan) 12%, transparent);
+    transform: translateY(-2px);
+  }
+
+  .landing-hero__gradient {
+    filter: drop-shadow(0 2px 12px color-mix(in srgb, var(--accent-cyan) 20%, transparent));
+  }
+
+  .landing-features__tab--active {
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--accent-cyan) 14%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .landing-mock-frame:hover {
+    border-color: color-mix(in srgb, var(--accent-cyan) 45%, transparent);
+    box-shadow: var(--glow-cyan), var(--shadow-card);
+  }
+
+  .landing-header__link:hover,
+  .landing-header__mobile-link:hover {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent-cyan) 12%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ivap-brand-motion {
+    --ivap-brand-aurora-strength: 0.35;
+    --ivap-brand-aurora-orb-opacity: 0;
+    --ivap-brand-aurora-grid-opacity: 0.15;
+  }
+
+  html.ivap-brand-motion .landing-page.ivap-m3-native .landing-page__scan {
+    display: none;
+  }
+
+  html.ivap-brand-motion #toast-container > .m3-toast--event::before {
+    animation: none !important;
+  }
+}

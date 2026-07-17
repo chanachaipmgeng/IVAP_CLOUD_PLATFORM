@@ -1,0 +1,265 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { superadminGuard } from './core/guards/superadmin.guard';
+import { tenantGuard } from './core/guards/tenant.guard';
+import { companyAdminGuard } from './core/guards/company-admin.guard';
+import { landingRedirectGuard } from './core/guards/landing-redirect.guard';
+import { UnsavedChangesGuard } from './core/guards/unsaved-changes.guard';
+import { superadminOpsChild } from './features/superadmin/superadmin-ops.routes';
+
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/landing/landing.component').then((m) => m.LandingComponent),
+    canActivate: [landingRedirectGuard],
+  },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'auth/sso-complete',
+    loadComponent: () =>
+      import('./features/auth/sso-complete.component').then((m) => m.SsoCompleteComponent),
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/auth/register.component').then((m) => m.RegisterComponent),
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./features/auth/forgot-password.component').then((m) => m.ForgotPasswordComponent),
+  },
+
+  {
+    path: 'superadmin',
+    loadComponent: () =>
+      import('./layouts/superadmin-layout/superadmin-layout.component').then(
+        (m) => m.SuperadminLayoutComponent
+      ),
+    canActivate: [authGuard, superadminGuard],
+    children: [
+      { path: '', redirectTo: 'companies', pathMatch: 'full' },
+      {
+        path: 'companies',
+        loadComponent: () =>
+          import('./features/superadmin/company-management/company-management.component').then(
+            (m) => m.CompanyManagementComponent
+          ),
+      },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/superadmin/platform-users/platform-users.component').then(
+            (m) => m.PlatformUsersComponent
+          ),
+      },
+      {
+        path: 'models',
+        loadComponent: () =>
+          import('./features/superadmin/global-models/global-models.component').then(
+            (m) => m.GlobalModelsComponent
+          ),
+      },
+      superadminOpsChild('observability', () =>
+        import('./features/superadmin/observability/observability.component').then(
+          (m) => m.ObservabilityComponent,
+        ),
+      ),
+      superadminOpsChild('logs', () =>
+        import('./features/superadmin/system-logs/system-logs.component').then(
+          (m) => m.SystemLogsComponent,
+        ),
+      ),
+      superadminOpsChild('audit-logs', () =>
+        import('./features/superadmin/audit-logs/audit-logs.component').then(
+          (m) => m.AuditLogsComponent,
+        ),
+      ),
+      superadminOpsChild('feature-flags', () =>
+        import('./features/superadmin/feature-flags/feature-flags.component').then(
+          (m) => m.FeatureFlagsComponent,
+        ),
+      ),
+      {
+        path: 'docs',
+        loadChildren: () =>
+          import('./features/superadmin/docs/docs.routes').then((m) => m.DOCS_ROUTES),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/profile/profile.component').then(
+            (m) => m.ProfileComponent
+          ),
+      },
+    ],
+  },
+
+  {
+    path: 'app',
+    loadComponent: () =>
+      import('./layouts/tenant-layout/tenant-layout.component').then(
+        (m) => m.TenantLayoutComponent
+      ),
+    canActivate: [authGuard, tenantGuard],
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then(
+            (m) => m.DashboardComponent
+          ),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/profile/profile.component').then(
+            (m) => m.ProfileComponent
+          ),
+      },
+      {
+        path: 'analytics',
+        loadComponent: () =>
+          import('./features/analytics/analytics.component').then(
+            (m) => m.AnalyticsComponent
+          ),
+      },
+      {
+        path: 'locations',
+        loadComponent: () =>
+          import('./features/locations/location-list.component').then(
+            (m) => m.LocationListComponent
+          ),
+      },
+      {
+        path: 'locations/:locationId/map',
+        loadComponent: () =>
+          import('./features/locations/emap-location.component').then(
+            (m) => m.EmapLocationComponent
+          ),
+      },
+      {
+        path: 'playback',
+        redirectTo: 'live/playback',
+        pathMatch: 'full',
+      },
+      {
+        path: 'video-wall',
+        redirectTo: 'live/wall',
+        pathMatch: 'full',
+      },
+      {
+        path: 'cameras',
+        loadChildren: () =>
+          import('./features/cameras/cameras.routes').then((m) => m.CAMERAS_ROUTES),
+      },
+      {
+        path: 'pipelines',
+        loadComponent: () =>
+          import('./features/pipelines/pipeline-list.component').then(
+            (m) => m.PipelineListComponent
+          ),
+      },
+      {
+        path: 'ai-models',
+        canActivate: [companyAdminGuard],
+        loadComponent: () =>
+          import('./features/ai-models/company-ai-models.component').then(
+            (m) => m.CompanyAiModelsComponent,
+          ),
+      },
+      {
+        path: 'algorithms',
+        loadComponent: () =>
+          import('./features/algorithms/algorithm-store.component').then(
+            (m) => m.AlgorithmStoreComponent
+          ),
+      },
+      {
+        path: 'events',
+        loadComponent: () =>
+          import('./features/events/event-list.component').then(
+            (m) => m.EventListComponent
+          ),
+      },
+      {
+        path: 'company',
+        loadComponent: () =>
+          import('./features/company/company-general.component').then(
+            (m) => m.CompanyGeneralComponent
+          ),
+        canDeactivate: [UnsavedChangesGuard],
+      },
+      {
+        path: 'settings/company',
+        redirectTo: 'company',
+        pathMatch: 'full',
+      },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/users/user-management/user-management.component').then(
+            (m) => m.UserManagementComponent
+          ),
+      },
+      {
+        path: 'users/:id/face',
+        loadComponent: () =>
+          import('./features/users/face-enrollment/face-enrollment.component').then(
+            (m) => m.FaceEnrollmentComponent
+          ),
+      },
+      {
+        path: 'settings',
+        loadChildren: () =>
+          import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
+      },
+      {
+        path: 'live',
+        loadChildren: () => import('./features/live/live.routes').then((m) => m.LIVE_ROUTES),
+      },
+      {
+        path: 'face-monitor',
+        loadComponent: () =>
+          import('./features/face-monitor/face-monitor.component').then(
+            (m) => m.FaceMonitorComponent
+          ),
+      },
+      {
+        path: 'ai-studio',
+        loadChildren: () =>
+          import('./features/ai-studio/ai-studio.routes').then((m) => m.AI_STUDIO_ROUTES),
+      },
+    ],
+  },
+
+  {
+    path: 'error/500',
+    loadComponent: () =>
+      import('./shared/components/error-pages/server-error.component').then(
+        (m) => m.ServerErrorComponent
+      ),
+  },
+  {
+    path: 'error/403',
+    loadComponent: () =>
+      import('./shared/components/error-pages/forbidden.component').then(
+        (m) => m.ForbiddenComponent
+      ),
+  },
+
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./shared/components/error-pages/not-found.component').then(
+        (m) => m.NotFoundComponent
+      ),
+  },
+];

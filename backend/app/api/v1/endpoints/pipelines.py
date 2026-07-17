@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission, resolve_tenant_company_id_strict as _resolve
 from app.models.user import User
@@ -14,21 +14,61 @@ from app.schemas.vision_schema import (
     PipelineListSummary,
     PipelineResponse,
     PipelineUpdate,
+    PipelinePresetResponse,
+    PipelineFromPresetCreate,
 )
 
-from app.services import shadow_model_service, vision_service
+from app.services import audit_service, shadow_model_service, vision_service, pipeline_preset_service
 from app.services.redis_service import RedisService
 
 router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
 
 
+@router.get("/presets", response_model=list[PipelinePresetResponse])
+async def list_pipeline_presets():
+    return pipeline_preset_service.get_all_presets()
+
+
+@router.post("/from-preset", response_model=PipelineResponse, status_code=201)
+async def create_pipeline_from_preset(
+    request: Request,
+    data: PipelineFromPresetCreate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("pipelines:write")),
+    company_id: UUID | None = None,
+):
+    cid = _resolve(current_user, company_id)
+    pipeline = await pipeline_preset_service.create_pipeline_from_preset(db, data, cid, current_user)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.create_from_preset",
+        resource_type="pipeline",
+        resource_id=str(pipeline.id),
+        after_state={"name": pipeline.name, "preset_code": data.preset_code},
+    )
+    return pipeline
+
+
 @router.post("", response_model=PipelineResponse, status_code=201)
 async def create_pipeline(
+    request: Request,
     data: PipelineCreate,
     db: DBSession,
     current_user: User = Depends(require_permission("pipelines:write")),
 ):
-    return await vision_service.create_pipeline(db, data, current_user)
+    pipeline = await vision_service.create_pipeline(db, data, current_user)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.create",
+        resource_type="pipeline",
+        resource_id=str(pipeline.id),
+        after_state={"name": pipeline.name},
+    )
+    return pipeline
 
 
 @router.get("", response_model=PipelineListResponse)
@@ -47,6 +87,18 @@ async def list_pipelines(
         default=None,
         description="Filter pipelines bound to this camera",
     ),
+    location_id: UUID | None = Query(
+        default=None,
+        description="Filter by camera location",
+    ),
+    has_roi: bool | None = Query(
+        default=None,
+        description="True = ROI configured; false = no ROI",
+    ),
+    has_schedule: bool | None = Query(
+        default=None,
+        description="True = schedule enabled in ai_config",
+    ),
     sort_by: str | None = Query(
         default=None,
         description="created_at | camera_name | status | model_name | stream_url",
@@ -63,11 +115,17 @@ async def list_pipelines(
         q=q,
         status=status,
         camera_id=camera_id,
+        location_id=location_id,
+        has_roi=has_roi,
+        has_schedule=has_schedule,
         sort_by=sort_by,
         sort_dir=sort_dir,
     )
     summary = await vision_service.pipeline_list_status_summary(
         db, cid, q=q, camera_id=camera_id,
+        location_id=location_id,
+        has_roi=has_roi,
+        has_schedule=has_schedule,
     )
     return PipelineListResponse(
         items=items,
@@ -261,6 +319,7 @@ async def update_pipeline(
 
 @router.post("/{pipeline_id}/start", response_model=PipelineResponse)
 async def start_pipeline(
+    request: Request,
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
@@ -268,13 +327,23 @@ async def start_pipeline(
     company_id: UUID | None = None,
 ):
     redis_svc = RedisService(redis_client)
-    return await vision_service.start_pipeline(
+    result = await vision_service.start_pipeline(
         db, pipeline_id, _resolve(current_user, company_id), redis_svc, user=current_user,
     )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.start",
+        resource_type="pipeline",
+        resource_id=str(pipeline_id),
+    )
+    return result
 
 
 @router.post("/{pipeline_id}/stop", response_model=PipelineResponse)
 async def stop_pipeline(
+    request: Request,
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
@@ -282,9 +351,18 @@ async def stop_pipeline(
     company_id: UUID | None = None,
 ):
     redis_svc = RedisService(redis_client)
-    return await vision_service.stop_pipeline(
+    result = await vision_service.stop_pipeline(
         db, pipeline_id, _resolve(current_user, company_id), redis_svc, user=current_user,
     )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.stop",
+        resource_type="pipeline",
+        resource_id=str(pipeline_id),
+    )
+    return result
 
 
 @router.post("/{pipeline_id}/duplicate", response_model=PipelineResponse, status_code=201)
@@ -330,6 +408,7 @@ async def promote_shadow(
 
 @router.delete("/{pipeline_id}", status_code=204)
 async def delete_pipeline(
+    request: Request,
     pipeline_id: UUID,
     db: DBSession,
     redis_client: RedisClient,
@@ -341,7 +420,15 @@ async def delete_pipeline(
     ผ่าน Redis ก่อน จากนั้นจึงลบ record ออกจาก DB (cascade ลบ events ด้วย).
     """
     redis_svc = RedisService(redis_client)
-    await vision_service.delete_pipeline(
-        db, pipeline_id, _resolve(current_user, company_id), redis_svc
+    cid = _resolve(current_user, company_id)
+    await vision_service.delete_pipeline(db, pipeline_id, cid, redis_svc)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="pipeline.delete",
+        resource_type="pipeline",
+        resource_id=str(pipeline_id),
+        company_id=cid,
     )
 

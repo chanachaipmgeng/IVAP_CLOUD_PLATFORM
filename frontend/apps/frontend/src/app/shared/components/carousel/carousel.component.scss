@@ -1,0 +1,84 @@
+:host {
+  display: block;
+  position: relative;
+  width: 100%;
+}
+
+.app-carousel-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.app-carousel-scroll-container {
+  display: flex;
+  gap: var(--carousel-gap, 16px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  width: 100%;
+  padding: 8px 0; /* Allow space for box-shadows on items */
+  
+  /* Hide scrollbar by default (handled by layout-scrollbar-hidden utility) */
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Material 3 Layout Specifics */
+
+:host(.app-carousel--uncontained) .app-carousel-scroll-container ::ng-deep > * {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+}
+
+:host(.app-carousel--multi-browse) .app-carousel-scroll-container ::ng-deep > * {
+  scroll-snap-align: start;
+  flex: 0 0 var(--carousel-item-width, 320px);
+  max-width: 80vw; /* Responsive constraint */
+}
+
+:host(.app-carousel--hero) .app-carousel-scroll-container ::ng-deep > * {
+  scroll-snap-align: center;
+  /* Hero items are typically wider */
+  flex: 0 0 calc(100% - var(--carousel-gap, 16px) * 2 - 40px);
+  
+  &:first-child {
+    scroll-snap-align: start;
+  }
+  &:last-child {
+    scroll-snap-align: end;
+  }
+}
+
+/* Navigation Arrows */
+
+.app-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  
+  /* Semi-transparent Material 3 button */
+  ::ng-deep .mat-mdc-mini-fab {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15) !important;
+    background-color: var(--sys-surface-container-high, #eaddff);
+    color: var(--sys-on-surface, #1d1b20);
+    
+    html.dark & {
+      background-color: var(--sys-surface-container-highest, #36343b);
+      color: var(--sys-on-surface, #e6e0e9);
+    }
+  }
+
+  &--prev {
+    left: 8px;
+  }
+
+  &--next {
+    right: 8px;
+  }
+}

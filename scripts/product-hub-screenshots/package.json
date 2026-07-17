@@ -1,0 +1,15 @@
+{
+  "name": "ivap-product-hub-screenshots",
+  "private": true,
+  "type": "module",
+  "description": "Capture IVAP UI screenshots for docs/product-hub",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "audit": "node ui-audit.mjs",
+    "audit:mobile": "node audit-mobile.mjs",
+    "install-browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "^1.51.0"
+  }
+}

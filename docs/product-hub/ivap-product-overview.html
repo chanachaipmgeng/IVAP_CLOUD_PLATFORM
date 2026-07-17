@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IVAP Product Hub — ภาพรวมระบบปัจจุบัน</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --bg-card: #111827;
+      --bg-inset: #0f1628;
+      --border: rgba(6, 182, 212, 0.22);
+      --cyan: #22d3ee;
+      --purple: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --radius: 10px;
+      --nav-w: 220px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Sarabun", "Tahoma", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: var(--nav-w) 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      nav.side { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    nav.side {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: rgba(10, 14, 23, 0.96);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px 24px;
+    }
+    nav.side .brand {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    nav.side .brand-sub { font-size: 0.7rem; color: var(--muted); margin-bottom: 14px; }
+    nav.side a {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+    }
+    nav.side a:hover, nav.side a.active { color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    nav.side .nav-group {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--purple);
+      margin: 12px 10px 4px;
+    }
+    .content { min-width: 0; }
+    header.hero {
+      padding: 24px 28px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(99, 102, 241, 0.06));
+    }
+    header.hero h1 { margin: 0; font-size: 1.6rem; color: var(--cyan); }
+    header.hero p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 720px; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .meta-row a, .meta-row span {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--purple);
+      text-decoration: none;
+    }
+    .meta-row a:hover { background: rgba(167, 139, 250, 0.12); }
+    .meta-row span { color: var(--muted); border-color: rgba(148, 163, 184, 0.3); }
+    section {
+      padding: 28px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    section h2 {
+      margin: 0 0 16px;
+      font-size: 1.25rem;
+      color: var(--cyan);
+    }
+    section h3 { margin: 20px 0 10px; font-size: 1rem; color: var(--text); }
+    .lead { color: var(--muted); font-size: 0.9rem; max-width: 800px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .card h4 { margin: 0 0 8px; font-size: 0.9rem; color: var(--cyan); }
+    .card p, .card li { margin: 0; font-size: 0.82rem; color: var(--muted); }
+    .card ul { margin: 8px 0 0; padding-left: 18px; }
+    .kpi-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      flex: 1;
+      min-width: 140px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .kpi strong { display: block; font-size: 1.4rem; color: var(--green); }
+    .kpi span { font-size: 0.75rem; color: var(--muted); }
+    pre.diagram {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      color: #cbd5e1;
+      margin: 0;
+    }
+    .mermaid-wrap {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 14px;
+      overflow-x: auto;
+    }
+    table.stack {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    table.stack th, table.stack td {
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    table.stack th { background: var(--bg-inset); color: var(--cyan); font-weight: 600; }
+    table.stack td { color: var(--muted); }
+    .feature-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-right: 4px;
+      margin-top: 4px;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .feature-tag.optional {
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    .screens-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .screens-toolbar input, .screens-toolbar select {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+    .screens-toolbar input { flex: 1; min-width: 160px; }
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .screen-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .screen-card .shot {
+      aspect-ratio: 16/10;
+      background: var(--bg-inset);
+      position: relative;
+      overflow: hidden;
+    }
+    .screen-card .shot--ready {
+      cursor: zoom-in;
+    }
+    .screen-card .shot--ready img {
+      transition: transform 0.22s ease, filter 0.22s ease;
+    }
+    @media (hover: hover) {
+      .screen-card .shot--ready:hover img {
+        transform: scale(1.04);
+        filter: brightness(1.06);
+      }
+      .screen-card .shot--ready:hover .shot-zoom-hint {
+        opacity: 1;
+      }
+    }
+    .shot-zoom-hint {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 2;
+      font-size: 0.65rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(10, 14, 23, 0.82);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .screen-card .shot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    /* Hover preview (large) — docked right on wide screens */
+    .shot-preview {
+      position: fixed;
+      z-index: 2000;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%) translateX(12px);
+      width: min(52vw, 720px);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(17, 24, 39, 0.97);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+    }
+    .shot-preview.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(-50%) translateX(0);
+    }
+    .shot-preview img {
+      display: block;
+      width: 100%;
+      max-height: min(48vh, 420px);
+      object-fit: contain;
+      object-position: top center;
+      border-radius: 6px;
+      background: var(--bg-inset);
+      flex-shrink: 0;
+    }
+    .shot-preview__cap {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text);
+      line-height: 1.4;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .shot-preview__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .shot-preview__title { font-size: 0.95rem; color: var(--cyan); }
+    .shot-preview__route {
+      font-family: Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--purple);
+      margin-bottom: 10px;
+    }
+    .shot-preview__meta {
+      margin: 0;
+    }
+    .shot-preview__meta dt {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      margin: 10px 0 4px;
+    }
+    .shot-preview__meta dt:first-child { margin-top: 0; }
+    .shot-preview__meta dd {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .shot-preview__meta ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+    .shot-preview__meta li { margin-bottom: 4px; }
+    @media (max-width: 1200px) {
+      .shot-preview {
+        right: 12px;
+        width: min(58vw, 520px);
+      }
+    }
+    @media (max-width: 900px), (hover: none) {
+      .shot-preview { display: none !important; }
+      .screen-card .shot--ready:active img,
+      .screen-card .shot--ready:focus-within img {
+        transform: scale(1.06);
+      }
+    }
+    .screen-card .placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      background: linear-gradient(145deg, #0f1628 0%, #1a2235 50%, #0f1628 100%);
+    }
+    .screen-card .placeholder .mock-ui {
+      width: 88%;
+      height: 70%;
+      border: 1px dashed rgba(34, 211, 238, 0.35);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .screen-card .placeholder small {
+      margin-top: 8px;
+      font-size: 0.68rem;
+      color: var(--amber);
+    }
+    .screen-card .body { padding: 12px 14px; }
+    .screen-card .body h4 { margin: 0 0 4px; font-size: 0.88rem; }
+    .screen-card .route {
+      font-family: Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--purple);
+    }
+    .screen-card .desc { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+    .badge {
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-right: 4px;
+    }
+    .badge-tenant { background: rgba(34, 211, 238, 0.15); color: var(--cyan); }
+    .badge-super { background: rgba(167, 139, 250, 0.15); color: var(--purple); }
+    .badge-public { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .flow-list { font-size: 0.85rem; color: var(--muted); }
+    .flow-list li { margin-bottom: 6px; }
+    footer.page-foot {
+      padding: 20px 28px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="side" id="sideNav">
+      <div class="brand">IVAP Product Hub</div>
+      <div class="brand-sub">สถานะระบบปัจจุบัน · มิ.ย. 2569</div>
+      <div class="nav-group">เนื้อหา</div>
+      <a href="#overview">ภาพรวม</a>
+      <a href="#architecture">สถาปัตยกรรม</a>
+      <a href="#tech-stack">Tech Stack</a>
+      <a href="#core-features">ฟีเจอร์หลัก</a>
+      <a href="#data-flow">การไหลข้อมูล</a>
+      <a href="#screens">หน้าจอ (Snapshots)</a>
+      <div class="nav-group">ลิงก์</div>
+      <a href="../README.md" target="_blank" rel="noopener">ดัชนี docs</a>
+      <a href="../plan-hub/ivap-plan-kanban.html">Plan Kanban</a>
+      <a href="screenshots/README.md" target="_blank" rel="noopener">วิธีใส่ภาพ</a>
+    </nav>
+
+    <div class="content">
+      <header class="hero">
+        <h1>IVAP Cloud Platform</h1>
+        <p>
+          Intelligent Video Analytics Platform — แพลตฟอร์ม SaaS หลายผู้เช่าสำหรับวิเคราะห์กล้อง CCTV ด้วย AI แบบ 24/7
+          เอกสาร HTML นี้รวมศูนย์ <strong>Overview · Architecture · Tech Stack · ฟีเจอร์หลัก · หน้าจอที่มีในระบบ</strong>
+          พร้อมช่องแสดง snapshot จากการใช้งานจริง
+        </p>
+        <div class="meta-row">
+          <span>อัปเดต: มิ.ย. 2569</span>
+          <a href="../../README.md" target="_blank" rel="noopener">README (EN)</a>
+          <a href="../สถาปัตยกรรมระบบ.md" target="_blank" rel="noopener">สถาปัตยกรรม.md</a>
+          <a href="../อ้างอิง-หน้า-Frontend-และโครงสร้าง.md" target="_blank" rel="noopener">Routes ฉบับเต็ม</a>
+          <a href="../../gap_analysis.md" target="_blank" rel="noopener">gap_analysis</a>
+        </div>
+      </header>
+
+      <section id="overview">
+        <h2>ภาพรวม (Overview)</h2>
+        <p class="lead">
+          ระบบรวมเว็บ Angular 21 (Nx Monorepo) สำหรับผู้ดูแล, FastAPI เป็น API Gateway + WebSocket, Worker แยกสำหรับ inference และ training,
+          PostgreSQL + pgvector, Redis สำหรับคิวและ Pub/Sub — แยกข้อมูลทุกตารางด้วย <code>company_id</code>
+        </p>
+        <div class="kpi-row">
+          <div class="kpi"><strong>Multi-Tenant</strong><span>SaaS หลายบริษัท</span></div>
+          <div class="kpi"><strong>119</strong><span>Algorithm definitions</span></div>
+          <div class="kpi"><strong>24/7</strong><span>Pipeline + แจ้งเตือน</span></div>
+          <div class="kpi"><strong>389</strong><span>pytest (backend)</span></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h4>คุณค่าหลัก</h4>
+            <ul>
+              <li>ตั้งกล้อง → Pipeline → รับแจ้งเตือน (LINE, Email, Webhook, Telegram, Discord)</li>
+              <li>จดจำใบหน้า (InsightFace + pgvector) และ Face Monitor</li>
+              <li>Live / Video Wall / Playback + Analytics export</li>
+              <li>AI Studio — Dataset, Training YOLO, Promote โมเดล</li>
+              <li>Enterprise — RBAC, Data Integration, Recording, E-Map</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>บทบาทผู้ใช้</h4>
+            <ul>
+              <li><strong>superadmin</strong> — บริษัททั้งแพลตฟอร์ม, global models, observability</li>
+              <li><strong>company_admin</strong> — จัดการใน tenant ของตน</li>
+              <li><strong>user</strong> — อ่านอย่างเดียวใน tenant (ตาม RBAC เมื่อเปิด)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="architecture">
+        <h2>สถาปัตยกรรม (Architecture)</h2>
+        <p class="lead">ชั้นบริการหลักและบริการเสริม (เปิดด้วย feature flag)</p>
+        <pre class="diagram">┌─────────────────┐     ┌──────────────────────────────┐
+│  Angular 21 (Nx) │────▶│  FastAPI Backend              │
+│  Zoneless+Signals│◀────│  REST + WebSocket             │
+│  Nginx :4200     │     └──────┬──────────┬────────────┘
+└─────────────────┘            │          │
+                    ┌──────────▼──┐  ┌────▼────────────┐
+                    │ PgBouncer    │  │ Redis 7          │
+                    │ PostgreSQL   │  │ Queue + Pub/Sub  │
+                    │ + pgvector   │  └────┬────────────┘
+                    └──────────────┘       │
+                              ┌────────────▼────────────┐
+                              │ Inference Worker (GPU)   │
+                              │ Training Worker (GPU)    │
+                              └─────────────────────────┘
+        Optional: Kafka · ClickHouse · Triton · MediaMTX</pre>
+        <div class="mermaid-wrap">
+          <pre class="mermaid">
+flowchart TB
+  Browser[เบราว์เซอร์ Angular (Nx)]
+  Nginx[Nginx Frontend]
+  API[FastAPI API]
+  PG[(PostgreSQL pgvector)]
+  RD[(Redis)]
+  IW[Inference Worker]
+  TW[Training Worker]
+  Browser --> Nginx --> API
+  API --> PG
+  API --> RD
+  RD --> IW
+  RD --> TW
+  IW --> RD
+  API -->|WS events stream| Browser
+          </pre>
+        </div>
+        <h3>โปรเซสแยก — ทำไมไม่รวมใน API</h3>
+        <div class="grid-3">
+          <div class="card"><h4>Frontend</h4><p>UI, Live canvas, ไม่รัน AI บนเบราว์เซอร์ (ยกเว้น ingest browser camera)</p></div>
+          <div class="card"><h4>API</h4><p>Auth, CRUD, event_consumer, integration worker, scale แนวนอน</p></div>
+          <div class="card"><h4>Workers</h4><p>GPU inference + training คิวแยก — ไม่บล็อก HTTP</p></div>
+        </div>
+      </section>
+
+      <section id="tech-stack">
+        <h2>Tech Stack</h2>
+        <table class="stack">
+          <thead>
+            <tr><th>ชั้น</th><th>เทคโนโลยี</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Frontend</td><td>Angular 21 (Nx Workspace), Material, TailwindCSS v4, Storybook, Playwright E2E, ngx-translate (TH/EN), ECharts, HLS.js, ngx-webcam</td></tr>
+            <tr><td>State / Build</td><td>Signals + Zoneless; NgRx SignalStore; Custom Nx Plugin Generator; Nx affected builds</td></tr>
+            <tr><td>Backend</td><td>FastAPI Python 3.12 async, SQLAlchemy 2 + asyncpg, Pydantic v2, Alembic head 036</td></tr>
+            <tr><td>Database</td><td>PostgreSQL 16 + pgvector, PgBouncer, events partition รายเดือน, MV heatmap</td></tr>
+            <tr><td>Cache / Queue</td><td>Redis 7 — task queue, Pub/Sub, cache (current_user, dashboard aggregates)</td></tr>
+            <tr><td>AI Runtime</td><td>PyTorch CUDA 12.8, Ultralytics YOLO, InsightFace; optional Triton gRPC</td></tr>
+            <tr><td>Video</td><td>RTSP/RTMP/HTTP/HLS/file/browser; PyAV+NVDEC; MediaMTX optional</td></tr>
+            <tr><td>Broker / OLAP</td><td>Kafka KRaft, ClickHouse — optional flags</td></tr>
+            <tr><td>Deploy / CI</td><td>Docker Compose, GitHub Actions (Nx affected), NVIDIA GPU worker, Prometheus + Grafana</td></tr>
+            <tr><td>Security</td><td>JWT, bcrypt, RBAC (ENABLE_RBAC_AUTH), rate limiting, integration URL guard</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="core-features">
+        <h2>ฟีเจอร์หลัก (Core Features)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h4>กล้อง &amp; สตรีม</h4>
+            <p>RTSP, RTMP, HTTP, HLS, file VOD, browser webcam ingest</p>
+            <span class="feature-tag">Preview grid</span>
+            <span class="feature-tag">Ping reachability</span>
+            <span class="feature-tag">Camera health NOC</span>
+            <span class="feature-tag">E-Map floor plan</span>
+          </div>
+          <div class="card">
+            <h4>Pipeline &amp; AI</h4>
+            <p>Cascade models, ROI polygon, schedule, event_label filter (PPE)</p>
+            <span class="feature-tag">bbox overlay WS</span>
+            <span class="feature-tag">Bulk start/stop</span>
+            <span class="feature-tag">Duplicate / export</span>
+            <span class="feature-tag">119 algorithms</span>
+          </div>
+          <div class="card">
+            <h4>เหตุการณ์ &amp; แจ้งเตือน</h4>
+            <p>Real-time WS, snapshot + clip, spatial heatmap, dwell time</p>
+            <span class="feature-tag">Face recognition</span>
+            <span class="feature-tag">LINE / Email / Webhook</span>
+            <span class="feature-tag">Data Integration</span>
+            <span class="feature-tag optional">Kafka mirror</span>
+          </div>
+          <div class="card">
+            <h4>Live &amp; Playback</h4>
+            <p>Hub /app/live — overview, wall, playback, single pipeline stream</p>
+            <span class="feature-tag">Video wall</span>
+            <span class="feature-tag">Enterprise recordings</span>
+            <span class="feature-tag">Face monitor</span>
+          </div>
+          <div class="card">
+            <h4>AI Studio</h4>
+            <p>Playground (worker queue), datasets, YOLO training + resume</p>
+            <span class="feature-tag">Model versioning</span>
+            <span class="feature-tag">Rollback API</span>
+          </div>
+          <div class="card">
+            <h4>Enterprise &amp; Platform</h4>
+            <p>Custom roles, API keys, audit logs, superadmin ops</p>
+            <span class="feature-tag">RBAC permissions</span>
+            <span class="feature-tag">Retention policy</span>
+            <span class="feature-tag">Feature flags UI</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="data-flow">
+        <h2>การไหลข้อมูล (สรุป)</h2>
+        <ol class="flow-list">
+          <li>สร้าง <strong>Pipeline</strong> (กล้อง + ai_config + โมเดล) → Start → enqueue Redis <code>ai_vision:task_queue</code></li>
+          <li><strong>Inference Worker</strong> อ่านสตรีม → AI → publish <code>ai_vision:events</code> (+ optional Kafka)</li>
+          <li><strong>event_consumer</strong> ใน API บันทึก DB + แจ้งเตือน + Data Integration queue</li>
+          <li><strong>Frontend</strong> — WebSocket เดียวสำหรับ events; Live ใช้ WS binary JPEG + metadata overlay</li>
+          <li><strong>Face</strong> — enroll embedding ที่ User; worker จับคู่ pgvector ต่อ company</li>
+        </ol>
+      </section>
+
+      <section id="screens">
+        <h2>หน้าจอระบบ (Snapshots)</h2>
+        <p class="lead">
+          ภาพจาก <code>screenshots/{id}.png</code> (รัน
+          <code>.\scripts\capture-product-hub-screenshots.ps1</code>).
+          เปิดไฟล์นี้จากโฟลเดอร์ <code>docs/product-hub/</code> หรือใช้ local server — ดู
+          <a href="README.md" target="_blank" rel="noopener">คู่มือ</a>.
+          <strong>ชี้เมาส์ที่รูป</strong> เพื่อ preview ขนาดใหญ่ พร้อมวัตถุประสงค์และการใช้งาน (จอกว้าง ≥ 901px)
+        </p>
+        <p id="shotLoadHint" class="lead" style="display:none;color:var(--amber);"></p>
+        <div class="screens-toolbar">
+          <input type="search" id="screenSearch" placeholder="ค้นหาชื่อหรือ route…" />
+          <select id="screenRole">
+            <option value="">ทุกบทบาท</option>
+            <option value="public">Public</option>
+            <option value="tenant">Tenant</option>
+            <option value="superadmin">Superadmin</option>
+          </select>
+          <select id="screenGroup">
+            <option value="">ทุกกลุ่ม</option>
+            <option value="public">Public / Auth</option>
+            <option value="ops">ปฏิบัติการ</option>
+            <option value="config">ตั้งค่า</option>
+            <option value="ai">AI Studio</option>
+            <option value="settings">Settings</option>
+            <option value="platform">แพลตฟอร์ม</option>
+            <option value="system">ระบบ / Error</option>
+          </select>
+          <span id="screenCount" style="font-size:0.8rem;color:var(--muted)"></span>
+        </div>
+        <div class="screen-grid" id="screenGrid"></div>
+      </section>
+
+      <div id="shotPreview" class="shot-preview" aria-hidden="true">
+        <img alt="" />
+        <div class="shot-preview__cap">
+          <div class="shot-preview__head">
+            <strong class="shot-preview__title"></strong>
+            <span class="shot-preview__role badge badge-tenant"></span>
+          </div>
+          <div class="shot-preview__route"></div>
+          <dl class="shot-preview__meta"></dl>
+        </div>
+      </div>
+
+      <footer class="page-foot">
+        IVAP Product Hub · สร้างจากเอกสาร repo — แก้รายการหน้าจอใน <code>SCREENS</code> ภายในไฟล์ HTML นี้
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });
+
+    // Hide sidebar if in iframe
+    if (window !== window.top) {
+      document.getElementById('sideNav').style.display = 'none';
+      document.querySelector('.layout').style.gridTemplateColumns = '1fr';
+    }
+
+    const SCREENS = [
+      { id: "landing", title: "Landing", route: "/", role: "public", group: "public",
+        desc: "Marketing — hero, features, how-it-works, CTA login/register",
+        purpose: "หน้าแรกสาธารณะ — แนะนำ IVAP Vision และนำผู้ใช้ไป login หรือขอสิทธิ์",
+        usage: ["ดูฟีเจอร์หลัก 6 ด้าน (Live, Face, Dashboard, Analytics, AI Studio, Models)", "scroll How it works 5 ขั้น", "คลิกเข้าสู่ระบบ → /login หรือขอสิทธิ์ → /register"] },
+      { id: "login", title: "เข้าสู่ระบบ", route: "/login", role: "public", group: "public",
+        desc: "Email/password, remember me, SSO (ถ้าเปิด), TH/EN",
+        purpose: "จุดยืนยันตัวตน — tenant ไป dashboard, superadmin ไป companies",
+        usage: ["กรอกอีเมล + รหัส (min 8)", "เลือกจดจำการเข้าใช้งาน", "SSO discover จากอีเมล (feature flag)", "ลิงก์ลืมรหัส / ขอสิทธิ์"] },
+      { id: "register", title: "ขอสิทธิ์ใช้งาน", route: "/register", role: "public", group: "public",
+        desc: "Access request — ชื่อ, อีเมล, บริษัท, โทร/ข้อความ (optional)",
+        purpose: "ส่งคำขอเปิด tenant ใหม่ — รอ platform admin (ไม่สร้างบัญชีทันที)",
+        usage: ["กรอกข้อมูลองค์กรและผู้ติดต่อ", "ส่งคำขอ → success panel", "กลับ login หรือรอ admin ติดต่อ"] },
+      { id: "forgot-password", title: "ลืมรหัสผ่าน", route: "/forgot-password", role: "public", group: "public",
+        desc: "ขอ reset ด้วยอีเมล — ข้อความ generic",
+        purpose: "ช่วยผู้ใช้ที่ลืมรหัส — ไม่เปิดเผยว่ามีอีเมลในระบบ",
+        usage: ["กรอกอีเมลที่ลงทะเบียน", "รับข้อความยืนยัน (ไม่ว่ามี user หรือไม่)", "กลับ login"] },
+      { id: "sso-complete", title: "SSO Callback", route: "/auth/sso-complete", role: "public", group: "public",
+        desc: "Transition หลัง IdP — รับ token จาก query แล้ว redirect",
+        purpose: "แลก access_token จาก OIDC callback เป็น session ในแอป",
+        usage: ["ไม่เข้าด้วยมือ — redirect จาก IdP", "บันทึก token + refresh features", "ไป dashboard ตาม role"] },
+      { id: "dashboard", title: "แดชบอร์ด", route: "/app/dashboard", role: "tenant", group: "ops",
+        desc: "KPI, กราฟแนวโน้ม, ป้ายตรวจจับ, เหตุการณ์ล่าสุด, insights",
+        purpose: "ศูนย์บัญชาการ (Command Center) — สรุปสถานการณ์ความปลอดภัยของบริษัทในหน้าเดียว",
+        usage: ["ดู KPI และกรองช่วงวัน/กล้อง/pipeline", "กราฟ stacked bar + ป้าย label + ประเภทเหตุการณ์; รายการล่าสุดพร้อม snapshot", "เลื่อนลง insights (hourly, top pipelines, heatmap) → Analytics เต็มรูปแบบ"] },
+      { id: "analytics", title: "Analytics", route: "/app/analytics", role: "tenant", group: "ops",
+        desc: "4 sections: overview, patterns (shared), breakdown, spatial — export PDF/Excel/PNG",
+        purpose: "วิเคราะห์เชิงลึกและรายงานผู้บริหาร — layout สอดคล้อง Dashboard + spatial/dwell เฉพาะหน้านี้",
+        usage: ["เลือกช่วงวัน (7/30/90/กำหนดเอง) และกรอง pipeline / กล้อง", "§ overview: stacked area + type/status · § patterns: hourly + top pipelines + heatmap (builder ร่วม Dashboard)", "§ breakdown: bar/radar + ตาราง pipeline · § spatial heatmap + dwell · ส่งออก PDF/Excel/PNG"] },
+      { id: "events", title: "บันทึกเหตุการณ์", route: "/app/events", role: "tenant", group: "ops",
+        desc: "การ์ด/ตาราง, bulk handle, face mode, thumbnail",
+        purpose: "คลังเหตุการณ์ย้อนหลัง — ตรวจสอบ จัดการสถานะ และสืบค้นหลักฐานภาพ",
+        usage: ["กรองตาม pipeline, สถานะ, กล้อง, คำค้นหา และโหมด Face", "สลับมุมมองการ์ด/ตาราง พร้อม thumbnail", "Bulk handle / dismiss / delete และเปิดรายละเอียด snapshot"] },
+      { id: "live-overview", title: "Live — ศูนย์ดูสด", route: "/app/live/overview", role: "tenant", group: "ops",
+        desc: "Hub overview, pipelines สรุป",
+        purpose: "จุดรวมการดูสด — เข้าถึง pipeline ที่รันอยู่ วอลล์ และ playback อย่างรวดเร็ว",
+        usage: ["ดูภาพรวม pipeline / เหตุการณ์ล่าสุด", "ทางลัดไป Video Wall หรือสตรีม pipeline เดียว", "ใช้เป็นเมนูหลักกลุ่ม Live monitor"] },
+      { id: "live-wall", title: "Video Wall", route: "/app/live/wall", role: "tenant", group: "ops",
+        desc: "Layout 1×1 / 2×2 / 3×3, WS ต่อช่อง",
+        purpose: "มอนิเตอร์หลายช่องพร้อมกันแบบ NOC — ดูหลาย pipeline ในจอเดียว",
+        usage: ["เลือก layout 1×1, 2×2 หรือ 3×3", "กำหนด pipeline ต่อช่อง — สตรีมผ่าน WebSocket", "แจ้งเตือน/เสียงจัดการในเพจ (ไม่ซ้ำกับ layout หลัก)"] },
+      { id: "playback", title: "Playback", route: "/app/live/playback", role: "tenant", group: "ops",
+        desc: "Enterprise recordings, scrubber, ลิงก์ events",
+        purpose: "ดูวิดีโอบันทึกย้อนหลัง (Enterprise Recording) และเชื่อมโยงกับเหตุการณ์",
+        usage: ["เลือกกล้องและช่วงเวลา — รายการจากตาราง video_recordings", "เล่นคลิป, seek, scrubber heatmap", "ลิงก์ไป /app/events ตามช่วงเวลาและกล้อง"] },
+      { id: "live-stream", title: "Live Stream (Pipeline)", route: "/app/live/:pipelineId", role: "tenant", group: "ops",
+        desc: "WS canvas + bbox overlay + browser ingest",
+        purpose: "ดูสตรีมสดของ pipeline เดียว พร้อมกรอบ AI และ metadata แบบเรียลไทม์",
+        usage: ["เปิดจาก Pipelines หรือ Live overview ขณะ pipeline running", "ดู bbox overlay บน canvas (WS JPEG + metadata)", "กล้อง browser: ส่งภาพผ่าน ingest strip; เต็มจอได้"] },
+      { id: "face-monitor", title: "Face Monitor", route: "/app/face-monitor", role: "tenant", group: "ops",
+        desc: "สตรีม + log face_recognition",
+        purpose: "มอนิเตอร์เฉพาะเหตุการณ์ใบหน้า — สตรีม + บันทึก face_recognition",
+        usage: ["เลือก pipeline ที่ใช้ InsightFace / face", "ดูสตรีมและ log เหตุการณ์ใบหน้าแบบเรียลไทม์", "ใช้โซนรับแขก / จุดคัดกรองบุคคล"] },
+      { id: "cameras-list", title: "กล้อง — รายการ", route: "/app/cameras/list", role: "tenant", group: "config",
+        desc: "Grid/table, preview snapshot, ping, HLS",
+        purpose: "จัดการแหล่งวิดีโอทั้งหมดของ tenant — ลงทะเบียน ทดสอบ และเชื่อมกับ pipeline",
+        usage: ["เพิ่ม/แก้กล้อง RTSP, HTTP, HLS, file, browser", "ดู preview snapshot บนการ์ด, ping สถานะสตรีม", "ลิงก์ไป Pipelines ที่ผูกกับกล้อง"] },
+      { id: "cameras-health", title: "กล้อง — Health", route: "/app/cameras/health", role: "tenant", group: "config",
+        desc: "NOC heatmap สถานะกล้อง",
+        purpose: "มุมมอง NOC สุขภาพกล้อง — เห็นทั้งระบบว่าออนไลน์/มีปัญหา",
+        usage: ["ดู heatmap / สรุปสถานะ reachability", "ระบุกล้องที่ต้องแก้ URL หรือเครือข่าย", "ใช้คู่กับหน้ารายการกล้อง"] },
+      { id: "pipelines", title: "Pipelines", route: "/app/pipelines", role: "tenant", group: "config",
+        desc: "KPI grid, ROI, cascade, bulk, health poll, preset→ROI",
+        purpose: "หัวใจการตั้งค่า AI — ผูกกล้อง + โมเดล + ai_config แล้ว start/stop worker",
+        usage: ["KPI กรอง Running/Stopped/Error · กรอง location/ROI/schedule", "Preset → dialog กล้อง → ROI อัตโนมัติ · Start poll health จน worker ready", "Bulk start/stop/duplicate/delete, export CSV/Excel · Restart แถว error · Live (≤4 WS thumb บน grid)"] },
+      { id: "locations", title: "สถานที่", route: "/app/locations", role: "tenant", group: "config",
+        desc: "จัดการ location",
+        purpose: "จัดกลุ่มกล้องตามอาคาร/โซน — รองรับ E-Map และรายงานตามสถานที่",
+        usage: ["สร้าง location และผูกกล้อง", "อัปโหลดแผนชั้นเพื่อใช้บน E-Map", "กรองรายงานตามพื้นที่ในอนาคต"] },
+      { id: "emap", title: "E-Map", route: "/app/locations/:id/map", role: "tenant", group: "config",
+        desc: "แผนชั้น + ตำแหน่งกล้อง",
+        purpose: "แผนที่เชิงพื้นที่ — วางตำแหน่งกล้องบน floor plan และเปิดพรีวิว",
+        usage: ["อัปโหลด/อัปเดตแผนชั้น (POST floor-plan)", "ลากจุดกล้องบนแผนที่", "คลิกจุดเพื่อพรีวิวสตรีมหรือไป pipeline"] },
+      { id: "algorithms", title: "Algorithm Store", route: "/app/algorithms", role: "tenant", group: "config",
+        desc: "119 algorithms marketplace",
+        purpose: "คลังพฤติกรรม AI สำเร็จรูป — เลือก algorithm ไปใส่ใน pipeline",
+        usage: ["ค้นหาตามหมวด (PPE, ไฟ, ใบหน้า ฯลฯ)", "ดู config schema และคำอธิบาย", "นำ algorithm_code ไปตั้งใน ai_config"] },
+      { id: "ai-models", title: "โมเดล AI", route: "/app/ai-models", role: "tenant", group: "config",
+        desc: "อัปโหลด, version history, rollback",
+        purpose: "จัดการน้ำหนักโมเดล (.pt) ระดับบริษัท — อัปโหลด เวอร์ชัน และ rollback",
+        usage: ["อัปโหลดน้ำหนักใหม่ (ไม่ทับไฟล์เดิม)", "ดูประวัติเวอร์ชันและ rollback", "เลือกโมเดลตอนสร้าง pipeline"] },
+      { id: "users", title: "ผู้ใช้", route: "/app/users", role: "tenant", group: "config",
+        desc: "RBAC assignment, has_face_enrolled",
+        purpose: "จัดการบัญชีผู้ใช้ใน tenant — สิทธิ์ บทบาท และสถานะใบหน้า",
+        usage: ["เพิ่ม/แก้ผู้ใช้และกำหนด custom role (RBAC)", "ดู has_face_enrolled และไปหน้าลงทะเบียนใบหน้า", "Superadmin เปิดด้วย ?company_id="] },
+      { id: "face-enroll", title: "ลงทะเบียนใบหน้า", route: "/app/users/:id/face", role: "tenant", group: "config",
+        desc: "ngx-webcam enroll",
+        purpose: "เก็บ embedding ใบหน้าของผู้ใช้สำหรับจดจำแบบเรียลไทม์",
+        usage: ["ถ่ายจาก webcam หรืออัปโหลดภาพหน้าตรง", "ระบบสร้าง Vector 512 บน users.face_embedding", "ใช้กับ pipeline InsightFace / face_recognition"] },
+      { id: "company", title: "ข้อมูลบริษัท", route: "/app/company", role: "tenant", group: "config",
+        desc: "โปรไฟล์ tenant — ชื่อ, โลโก้, ข้อมูลติดต่อ",
+        purpose: "Company admin ดู/แก้ข้อมูลองค์กรของตน (redirect จาก /app/settings/company)",
+        usage: ["แก้ชื่อบริษัทและข้อมูลติดต่อ", "อัปโหลดโลโก้", "ตั้ง locale / timezone", "อ่านโควตา/แพ็ก (read-only ตาม backend)"] },
+      { id: "camera-ingest", title: "Browser Ingest", route: "/app/cameras/ingest/:feedId", role: "tenant", group: "config",
+        desc: "ส่งเว็บแคมผ่าน WS browser-ingest",
+        purpose: "หน้าเต็มจอสำหรับ push เฟรมจาก browser camera — คู่กับกล้อง protocol browser",
+        usage: ["เปิดจาก dialog กล้อง browser หรือ ?feedId=", "Start webcam → ส่ง JPEG ไป /ws/browser-ingest/{feedId}", "ใช้ทดสอบก่อนผูก pipeline"] },
+      { id: "ai-studio-playground", title: "AI Studio — Playground", route: "/app/ai-studio/playground", role: "tenant", group: "ai",
+        desc: "ทดสอบภาพ/วิดีโอ ผ่าน worker queue",
+        purpose: "ทดลองโมเดลก่อนนำขึ้น production — ไม่ต้องสร้าง pipeline",
+        usage: ["อัปโหลดภาพหรือคลิปสั้น", "เลือกโมเดล YOLO / InsightFace — คิว worker", "ดูผล annotate บน volume playground"] },
+      { id: "ai-studio-datasets", title: "AI Studio — Datasets", route: "/app/ai-studio/datasets", role: "tenant", group: "ai",
+        desc: "ชุดข้อมูล + annotate",
+        purpose: "จัดการชุดภาพสำหรับเทรน — เวอร์ชันและ annotation",
+        usage: ["สร้าง dataset และอัปโหลดภาพ", "เข้า annotate editor ต่อภาพ", "ผูกกับงาน Training"] },
+      { id: "ai-studio-training", title: "AI Studio — Training", route: "/app/ai-studio/training", role: "tenant", group: "ai",
+        desc: "YOLO jobs, resume, metrics",
+        purpose: "ฝึก fine-tune โมเดล YOLO บน GPU worker แยกจาก inference",
+        usage: ["สร้างงานเทรนจาก dataset snapshot", "ติดตาม metrics / สถานะ, resume จาก last.pt", "Promote เป็น AIModel ใช้ใน pipeline", "รายละเอียด job → /training/:id (spec แยก)"] },
+      { id: "ai-studio-drift-alerts", title: "AI Studio — Drift Alerts", route: "/app/ai-studio/drift-alerts", role: "tenant", group: "ai",
+        desc: "แจ้งเตือน model drift",
+        purpose: "ติดตาม anomaly/drift ต่อ pipeline — acknowledge และ resolve",
+        usage: ["ดู alert open/acknowledged", "Acknowledge แล้ว Resolve หลังตรวจสอบ", "ใช้คู่ enterprise MLOps"] },
+      { id: "settings-notifications", title: "Settings — แจ้งเตือน", route: "/app/settings/notifications", role: "tenant", group: "settings",
+        desc: "LINE, webhook, email, test send",
+        purpose: "ตั้งค่าช่องทางแจ้งเตือนเมื่อมีเหตุการณ์ใหม่",
+        usage: ["เปิด/ปิด LINE, Webhook, Telegram, Discord, Email", "กำหนดผู้รับอีเมลต่อ tenant", "ทดสอบส่ง (test-notification)"] },
+      { id: "settings-integration", title: "Settings — Data Integration", route: "/app/settings/integration", role: "tenant", group: "settings",
+        desc: "Outbound webhooks, delivery logs",
+        purpose: "ส่งข้อมูลเหตุการณ์ออกระบบ (SIEM, ลูกค้า, Kafka) แบบมี delivery log",
+        usage: ["สร้าง integration endpoint + mapping", "เลือก transport (HTTP / Kafka) และ media mode", "ดู delivery logs และ retry"] },
+      { id: "settings-enterprise", title: "Settings — Enterprise", route: "/app/settings/enterprise", role: "tenant", group: "settings",
+        desc: "RBAC roles, quotas, SSO",
+        purpose: "ฟีเจอร์ระดับองค์กร — บทบาท โควตา SSO และนโยบาย",
+        usage: ["สร้าง custom roles และกำหนด permissions", "ตั้งค่า SSO / session policy (ตามที่เปิด)", "จัดการโควตาและฟีเจอร์ enterprise"] },
+      { id: "settings-retention", title: "Settings — Retention", route: "/app/settings/retention", role: "tenant", group: "settings",
+        desc: "นโยบายเก็บข้อมูลต่อ tenant",
+        purpose: "กำหนดจำนวนวันที่เก็บข้อมูลแต่ละชนิดก่อนลบอัตโนมัติ (เขียนลง CompanySetting.retention_policy)",
+        usage: ["ตั้งวันเก็บ events / recordings / clips / snapshots", "ตั้งวันเก็บ playground / exports / camera_streams / floor_plans", "ค่าว่าง = ใช้ค่าเริ่มต้นของแพลตฟอร์ม (ต้องสิทธิ์ settings:write)"] },
+      { id: "settings-ai", title: "Settings — AI Thresholds", route: "/app/settings/ai", role: "tenant", group: "settings",
+        desc: "confidence, NMS, face threshold",
+        purpose: "ค่า default inference ระดับบริษัท — pipeline ใหม่ inherit",
+        usage: ["ปรับ confidence / NMS / face threshold (0–1)", "Save → PUT /settings/ai-config", "ใช้หลังทดสอบ false positive บนสนาม"] },
+      { id: "settings-security", title: "Settings — Security", route: "/app/settings/security", role: "tenant", group: "settings",
+        desc: "session idle timeout",
+        purpose: "นโยบาย session ต่อ tenant — idle logout + warning lead",
+        usage: ["ตั้ง idle_timeout_minutes (5–480)", "ตั้ง idle_warning_lead_minutes", "ดู platform JWT TTL (read-only)"] },
+      { id: "settings-worker", title: "Settings — Worker", route: "/app/settings/worker", role: "tenant", group: "settings",
+        desc: "reload model weights",
+        purpose: "สั่ง reload inference worker หลังอัปโหลด .pt",
+        usage: ["ดู worker heartbeat table", "Reload all / per worker", "ต้อง models:write"] },
+      { id: "settings-api-keys", title: "Settings — API Keys", route: "/app/settings/api-keys", role: "tenant", group: "settings",
+        desc: "สร้าง/ revoke API key",
+        purpose: "คีย์สำหรับ integration ภายนอก",
+        usage: ["สร้าง key + scopes", "Secret แสดงครั้งเดียวใน dialog", "Revoke key เก่าเมื่อ rotate"] },
+      { id: "settings-data-exports", title: "Settings — Data Exports", route: "/app/settings/data-exports", role: "tenant", group: "settings",
+        desc: "GDPR export jobs",
+        purpose: "ขอ export ข้อมูล tenant แบบ batch",
+        usage: ["New export (gdpr_full)", "ดาวน์โหลดเมื่อ completed", "enterprise pack"] },
+      { id: "settings-delivery-logs", title: "Settings — Delivery Logs", route: "/app/settings/delivery-logs", role: "tenant", group: "settings",
+        desc: "ประวัติส่งแจ้งเตือน outbound",
+        purpose: "debug LINE/webhook/email delivery",
+        usage: ["ดู channel + status + latency/error", "คู่กับ notifications test และ integration"] },
+      { id: "superadmin-companies", title: "Superadmin — บริษัท", route: "/superadmin/companies", role: "superadmin", group: "platform",
+        desc: "จัดการ tenant + feature overrides",
+        purpose: "บริหารผู้เช่า (tenant) ทั้งแพลตฟอร์ม — สร้างบริษัท จัดการสมาชิก และเปิด/ปิดฟีเจอร์เฉพาะบริษัท",
+        usage: ["สร้าง/แก้ company", "Manage members → /app/users?company_id=", "เปิดโมเดล AI ของบริษัท", "Feature overrides แบบ Inherit/On/Off (client_bbox_overlay, data_integration, integration_s3_media, sso_login) → merge เข้า /system/features"] },
+      { id: "superadmin-users", title: "Superadmin — ผู้ใช้ทั้งระบบ", route: "/superadmin/users", role: "superadmin", group: "platform",
+        desc: "Platform user directory",
+        purpose: "ดูผู้ใช้ข้ามทุกบริษัท — ค้นหาและกรองระดับแพลตฟอร์ม",
+        usage: ["กรองตามบริษัท / role / ค้นหา", "ไปจัดการรายละเอียดใน tenant", "ใช้สำหรับ support และ audit"] },
+      { id: "superadmin-models", title: "Superadmin — Global Models", route: "/superadmin/models", role: "superadmin", group: "platform",
+        desc: "โมเดลข้ามบริษัท",
+        purpose: "แจกจ่ายน้ำหนักโมเดลให้หลาย tenant (เช่น PPE Starter pack)",
+        usage: ["สร้าง global model — ทุกบริษัทหรือรายเดียว", "อัปโหลด .pt และดู versions", "สนับสนุน SaaS model catalog"] },
+      { id: "superadmin-observability", title: "Superadmin — Observability", route: "/superadmin/observability", role: "superadmin", group: "platform",
+        desc: "คิว Redis, สุขภาพระบบ",
+        purpose: "มอนิเตอร์สุขภาพแพลตฟอร์ม — คิว worker และ Redis",
+        usage: ["ดูความยาวคิว inference / training", "ตรวจสอบก่อน incident", "คู่กับ Prometheus/Grafana"] },
+      { id: "superadmin-audit", title: "Superadmin — Audit Logs", route: "/superadmin/audit-logs", role: "superadmin", group: "platform",
+        desc: "audit trail",
+        purpose: "ตรวจสอบการกระทำของผู้ใช้ระดับแพลตฟอร์ม",
+        usage: ["กรอง action / ผู้ใช้ / ช่วงเวลา", "สืบค้นการเปลี่ยนแปลงสำคัญ", "รองรับ compliance"] },
+      { id: "superadmin-flags", title: "Superadmin — Feature Flags", route: "/superadmin/feature-flags", role: "superadmin", group: "platform",
+        desc: "สลับ ENABLE_* runtime",
+        purpose: "เปิด/ปิดฟีเจอร์ระดับระบบโดยไม่ deploy ใหม่",
+        usage: ["สลับ Kafka, ClickHouse, Triton, RBAC ฯลฯ", "สอดคล้อง env ENABLE_* และ /system/features", "ทดสอบ rollout ฟีเจอร์"] },
+      { id: "superadmin-logs", title: "Superadmin — System Health", route: "/superadmin/logs", role: "superadmin", group: "platform",
+        desc: "health/detailed + metrics",
+        purpose: "แดชบอร์ดสุขภาพ API, DB, Redis, GPU, Prometheus",
+        usage: ["Refresh ดูสถานะ 5 services", "ใช้ก่อน incident / go-live smoke", "คู่ Observability (คิว Redis)"] },
+      { id: "superadmin-docs", title: "Superadmin — Docs Hub", route: "/superadmin/docs/product-overview", role: "superadmin", group: "platform",
+        desc: "iframe + markdown docs",
+        purpose: "อ่านเอกสาร repo ในแอป — Product Hub, architecture, runbooks",
+        usage: ["left nav 6 กลุ่มเอกสาร", "HTML hubs ใน iframe, .md ใน ngx-markdown", "default → product-overview"] },
+      { id: "profile", title: "โปรไฟล์", route: "/app/profile", role: "tenant", group: "system",
+        desc: "ข้อมูลผู้ใช้ + เปลี่ยนรหัสผ่าน",
+        purpose: "self-service บัญชี — ดู email/role และเปลี่ยน password",
+        usage: ["ดู email / role", "แก้ชื่อ-นามสกุล (PUT /users/me)", "เปลี่ยนรหัส (old + new + confirm)", "Superadmin ใช้ /superadmin/profile (UI เดียวกัน)"] },
+      { id: "error-404", title: "404 Not Found", route: "**", role: "public", group: "system",
+        desc: "wildcard not found",
+        purpose: "แจ้ง URL ไม่พบ — ทางกลับ dashboard",
+        usage: ["auto-redirect 10s", "ปุ่มกลับ dashboard / history back", "ไม่มี app shell"] },
+      { id: "error-403", title: "403 Forbidden", route: "/error/403", role: "public", group: "system",
+        desc: "ไม่มีสิทธิ์",
+        purpose: "แจ้ง forbidden — RBAC หรือ guard block",
+        usage: ["ลิงก์กลับ dashboard", "full-page centered"] },
+      { id: "error-500", title: "500 Server Error", route: "/error/500", role: "public", group: "system",
+        desc: "ข้อผิดพลาดเซิร์ฟเวอร์",
+        purpose: "แจ้ง server error — retry หรือติดต่อ support",
+        usage: ["ปุ่ม retry / กลับหน้าหลัก", "ใช้เมื่อ global error handler navigate"] },
+    ];
+
+    const screenById = Object.fromEntries(SCREENS.map((s) => [s.id, s]));
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderPreviewMeta(meta) {
+      if (!meta) return "";
+      const usageItems = Array.isArray(meta.usage) ? meta.usage : [meta.usage];
+      const usageHtml = usageItems
+        .filter(Boolean)
+        .map((u) => `<li>${escapeHtml(u)}</li>`)
+        .join("");
+      return `
+        <dt>วัตถุประสงค์</dt>
+        <dd>${escapeHtml(meta.purpose)}</dd>
+        <dt>การใช้งาน</dt>
+        <dd><ul>${usageHtml}</ul></dd>
+        <dt>ฟีเจอร์เด่น</dt>
+        <dd>${escapeHtml(meta.desc)}</dd>`;
+    }
+
+    const EXTS = ["png", "webp", "jpg", "jpeg"];
+
+    function shotSrc(id) {
+      return EXTS.map((e) => `screenshots/${id}.${e}`);
+    }
+
+    /** Resolve image URL relative to this HTML file (works file:// and http server). */
+    function shotUrl(relativePath) {
+      try {
+        return new URL(relativePath, document.baseURI || window.location.href).href;
+      } catch {
+        return relativePath;
+      }
+    }
+
+    let previewHideTimer = null;
+    const shotPreview = document.getElementById("shotPreview");
+    const shotPreviewImg = shotPreview?.querySelector("img");
+    const shotPreviewTitle = shotPreview?.querySelector(".shot-preview__title");
+    const shotPreviewRoute = shotPreview?.querySelector(".shot-preview__route");
+    const shotPreviewRole = shotPreview?.querySelector(".shot-preview__role");
+    const shotPreviewMeta = shotPreview?.querySelector(".shot-preview__meta");
+    const canHoverPreview = window.matchMedia("(hover: hover) and (min-width: 901px)").matches;
+
+    function hideShotPreview(delayMs = 80) {
+      clearTimeout(previewHideTimer);
+      previewHideTimer = setTimeout(() => {
+        shotPreview?.classList.remove("is-visible");
+        shotPreview?.setAttribute("aria-hidden", "true");
+      }, delayMs);
+    }
+
+    function showShotPreview(shotEl) {
+      if (!canHoverPreview || !shotPreview || !shotPreviewImg) return;
+      const thumb = shotEl.querySelector("img");
+      if (!thumb?.src || thumb.style.display === "none") return;
+      const screenId = thumb.dataset.screenId || shotEl.id?.replace(/^shot-/, "");
+      const meta = screenById[screenId];
+      clearTimeout(previewHideTimer);
+      shotPreviewImg.src = thumb.src;
+      shotPreviewImg.alt = meta?.title || shotEl.dataset.title || "";
+      if (shotPreviewTitle) shotPreviewTitle.textContent = meta?.title || shotEl.dataset.title || "";
+      if (shotPreviewRoute) shotPreviewRoute.textContent = meta?.route || shotEl.dataset.route || "";
+      if (shotPreviewRole && meta) {
+        shotPreviewRole.textContent = meta.role === "superadmin" ? "superadmin" : meta.role === "public" ? "public" : "tenant";
+        shotPreviewRole.className = `shot-preview__role badge ${meta.role === "superadmin" ? "badge-super" : meta.role === "public" ? "badge-public" : "badge-tenant"}`;
+      }
+      if (shotPreviewMeta) shotPreviewMeta.innerHTML = meta ? renderPreviewMeta(meta) : "";
+      shotPreview.classList.add("is-visible");
+      shotPreview.setAttribute("aria-hidden", "false");
+    }
+
+    function renderScreens() {
+      hideShotPreview(0);
+      const q = (document.getElementById("screenSearch").value || "").toLowerCase();
+      const role = document.getElementById("screenRole").value;
+      const group = document.getElementById("screenGroup").value;
+      const grid = document.getElementById("screenGrid");
+      const filtered = SCREENS.filter((s) => {
+        if (role && s.role !== role) return false;
+        if (group && s.group !== group) return false;
+        if (q) {
+          const usageHay = Array.isArray(s.usage) ? s.usage.join(" ") : "";
+          const hay = (s.title + s.route + s.desc + s.purpose + usageHay + s.id).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      loadedShotCount = 0;
+      document.getElementById("screenCount").textContent = `แสดง ${filtered.length} / ${SCREENS.length} หน้า · โหลดภาพ …`;
+      grid.innerHTML = filtered.map((s) => {
+        const badge = s.role === "superadmin"
+          ? '<span class="badge badge-super">superadmin</span>'
+          : s.role === "public"
+          ? '<span class="badge badge-public">public</span>'
+          : '<span class="badge badge-tenant">tenant</span>';
+        return `
+          <article class="screen-card" data-id="${s.id}">
+            <div class="shot" id="shot-${s.id}" data-screen-id="${s.id}" data-title="${s.title.replace(/"/g, "&quot;")}" data-route="${s.route}">
+              <img alt="${s.title}" data-screen-id="${s.id}" style="display:none" />
+              <span class="shot-zoom-hint" aria-hidden="true">ขยายเมื่อชี้</span>
+              <div class="placeholder" id="ph-${s.id}">
+                <div class="mock-ui">${s.title}</div>
+                <small>วาง screenshots/${s.id}.png</small>
+              </div>
+            </div>
+            <div class="body">
+              ${badge}
+              <h4>${s.title}</h4>
+              <div class="route">${s.route}</div>
+              <div class="desc">${escapeHtml(s.purpose)}</div>
+            </div>
+          </article>`;
+      }).join("");
+      filtered.forEach((s) => tryLoadShot(s.id));
+    }
+
+    let loadedShotCount = 0;
+
+    function tryLoadShot(id) {
+      const img = document.querySelector(`#shot-${id} img`);
+      const ph = document.getElementById(`ph-${id}`);
+      if (!img || !ph) return;
+      const paths = shotSrc(id).map(shotUrl);
+      let i = 0;
+      function next() {
+        if (i >= paths.length) return;
+        img.onload = () => {
+          img.style.display = "block";
+          ph.style.display = "none";
+          img.closest(".shot")?.classList.add("shot--ready");
+          loadedShotCount += 1;
+          updateShotStats();
+        };
+        img.onerror = () => { i++; next(); };
+        img.src = paths[i++];
+      }
+      next();
+    }
+
+    function updateShotStats() {
+      const el = document.getElementById("screenCount");
+      if (!el) return;
+      const base = el.textContent.replace(/ · โหลดภาพ \d+.*/, "");
+      el.textContent = `${base} · โหลดภาพ ${loadedShotCount}`;
+    }
+
+    ["screenSearch", "screenRole", "screenGroup"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderScreens);
+      document.getElementById(id).addEventListener("change", renderScreens);
+    });
+
+    const screenGrid = document.getElementById("screenGrid");
+    if (screenGrid && canHoverPreview) {
+      screenGrid.addEventListener("mouseover", (e) => {
+        const shot = e.target.closest(".shot--ready");
+        if (shot && screenGrid.contains(shot)) showShotPreview(shot);
+      });
+      screenGrid.addEventListener("mouseout", (e) => {
+        const from = e.target.closest(".shot--ready");
+        const to = e.relatedTarget?.closest?.(".shot--ready");
+        if (from && from !== to) hideShotPreview(60);
+      });
+      shotPreview?.addEventListener("mouseenter", () => clearTimeout(previewHideTimer));
+      shotPreview?.addEventListener("mouseleave", () => hideShotPreview(0));
+    }
+
+    const sections = document.querySelectorAll("section[id]");
+    const navLinks = document.querySelectorAll("nav.side a[href^='#']");
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            navLinks.forEach((a) => {
+              a.classList.toggle("active", a.getAttribute("href") === `#${e.target.id}`);
+            });
+          }
+        });
+      },
+      { rootMargin: "-20% 0px -70% 0px" }
+    );
+    sections.forEach((s) => obs.observe(s));
+
+    renderScreens();
+
+    setTimeout(() => {
+      const hint = document.getElementById("shotLoadHint");
+      if (!hint || loadedShotCount > 0) return;
+      hint.style.display = "block";
+      hint.textContent =
+        "ยังโหลดภาพไม่ได้ — ตรวจว่ามีไฟล์ใน docs/product-hub/screenshots/ แล้วรีเฟรช (Ctrl+F5). " +
+        "หรือเปิดผ่าน: python -m http.server 8766 --directory docs/product-hub";
+    }, 4000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<section id="features" class="landing-section landing-features landing-reveal landing-reveal--visible" aria-labelledby="landing-features-title">
+  <div class="landing-section__inner">
+    <h2 id="landing-features-title" class="landing-section__title">{{ 'LANDING.FEATURES_TITLE' | translate }}</h2>
+    <p class="landing-section__subtitle">{{ 'LANDING.FEATURES_SUBTITLE' | translate }}</p>
+
+    <div class="landing-features__grid">
+      <div class="landing-features__tabs" role="tablist">
+        @for (feat of features; track feat.id; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            class="landing-features__tab"
+            [class.landing-features__tab--active]="activeIndex() === i"
+            [attr.aria-selected]="activeIndex() === i"
+            (click)="setActive(i)"
+          >
+            <mat-icon [style.color]="iconColor(feat)" aria-hidden="true">{{ feat.icon }}</mat-icon>
+            <span>{{ feat.titleKey | translate }}</span>
+          </button>
+        }
+      </div>
+
+      @let active = activeFeature();
+      <div class="landing-features__preview" role="tabpanel">
+        <div class="landing-mock-frame">
+          <div class="landing-mock-frame__chrome">
+            <span class="landing-mock-frame__dot"></span>
+            <span class="landing-mock-frame__dot"></span>
+            <span class="landing-mock-frame__dot"></span>
+            <span class="landing-mock-frame__url">ivap.local / {{ active.id }}</span>
+          </div>
+          <div class="landing-mock-frame__body">
+            @if (active.imageUrl && !useMock(active.id)) {
+              <img
+                class="landing-mock-frame__img"
+                [src]="active.imageUrl"
+                [alt]="active.titleKey | translate"
+                (error)="onImageError(active.id)"
+                (load)="onImageLoad(active.id)"
+              />
+            } @else {
+              <div class="landing-ai-scanner" [attr.data-accent]="active.color">
+                <div class="landing-ai-scanner__grid"></div>
+                <div class="landing-ai-scanner__laser"></div>
+                <div class="landing-ai-scanner__box landing-ai-scanner__box--1"><span>98%</span></div>
+                <div class="landing-ai-scanner__box landing-ai-scanner__box--2"><span>92%</span></div>
+                
+                <div class="landing-ai-scanner__center">
+                  <mat-icon aria-hidden="true">{{ active.icon }}</mat-icon>
+                  <span>{{ active.mockLabelKey | translate }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="landing-features__copy">
+          <h3 class="landing-features__headline">{{ active.titleKey | translate }}</h3>
+          <p class="landing-features__text">{{ active.subKey | translate }}</p>
+        </div>
+
+        <div class="landing-features__progress" aria-hidden="true">
+          @let pk = progressKey();
+          <div class="landing-features__progress-fill" [attr.data-key]="pk"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

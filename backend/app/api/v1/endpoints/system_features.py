@@ -13,14 +13,35 @@ configuration. Frontend may cache the response for the session.
 
 from __future__ import annotations
 
+import logging
 import os
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from app.core.config import get_settings
+from app.core.dependencies import DBSession, get_current_user_optional
+from app.models.tenant import Company
+from app.models.user import User
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/system", tags=["System"])
+
+#: Boolean feature flags a superadmin may override **per tenant** via
+#: ``Company.feature_overrides``. Restricted to tenant-meaningful UX/capability
+#: toggles — infra flags (kafka, hw_decode, partition maintenance, …) and
+#: security flags (rbac_auth, refresh_token_enabled) are intentionally excluded
+#: so an override can never break the deployment or weaken auth.
+OVERRIDABLE_FEATURE_KEYS: frozenset[str] = frozenset(
+    {
+        "client_bbox_overlay",
+        "data_integration",
+        "integration_s3_media",
+        "sso_login",
+    }
+)
 
 
 def _env_truthy(name: str, default: str = "0") -> bool:
@@ -99,16 +120,32 @@ class SystemFeaturesResponse(BaseModel):
     """Minutes before idle timeout to show the warning dialog."""
 
 
-@router.get("/features", response_model=SystemFeaturesResponse)
-def get_system_features() -> SystemFeaturesResponse:
-    """Return the live runtime feature flag snapshot.
+def _apply_overrides(
+    base: SystemFeaturesResponse, overrides: dict | None
+) -> SystemFeaturesResponse:
+    """Return ``base`` with whitelisted boolean ``overrides`` applied.
 
-    The values reflect the API process's view of the environment. The worker
-    runs as a separate process and may read its own env vars, but in our
-    docker-compose setup the same flags are propagated to both services so
-    the snapshot is accurate for UX defaults.
+    Non-whitelisted keys and non-boolean values are ignored so a malformed or
+    over-broad ``feature_overrides`` blob can never inject arbitrary fields or
+    break the response shape."""
+    if not overrides:
+        return base
+    applied = {
+        key: value
+        for key, value in overrides.items()
+        if key in OVERRIDABLE_FEATURE_KEYS and isinstance(value, bool)
+    }
+    if not applied:
+        return base
+    return base.model_copy(update=applied)
+
+
+def build_system_features() -> SystemFeaturesResponse:
+    """Compute the environment-derived feature snapshot (no tenant overrides).
+
+    Pure + synchronous so it can be unit-tested directly by toggling env vars;
+    the HTTP endpoint wraps this and layers per-tenant overrides on top.
     """
-
     cfg = get_settings()
     return SystemFeaturesResponse(
         mediamtx_publish=_env_truthy("ENABLE_MEDIAMTX_PUBLISH", "0"),
@@ -133,3 +170,33 @@ def get_system_features() -> SystemFeaturesResponse:
             1, min(60, cfg.SESSION_IDLE_WARNING_LEAD_MINUTES)
         ),
     )
+
+
+@router.get("/features", response_model=SystemFeaturesResponse)
+async def get_system_features(
+    db: DBSession,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> SystemFeaturesResponse:
+    """Return the live runtime feature flag snapshot.
+
+    The values reflect the API process's view of the environment. The worker
+    runs as a separate process and may read its own env vars, but in our
+    docker-compose setup the same flags are propagated to both services so
+    the snapshot is accurate for UX defaults.
+
+    When the caller is authenticated, their tenant's
+    ``Company.feature_overrides`` (whitelisted boolean keys only) are merged on
+    top of the environment-derived values, letting a superadmin enable/disable
+    tenant-facing features per company. Anonymous callers always receive the
+    platform defaults.
+    """
+
+    base = build_system_features()
+
+    if current_user is None or current_user.company_id is None:
+        return base
+
+    overrides = await db.scalar(
+        select(Company.feature_overrides).where(Company.id == current_user.company_id)
+    )
+    return _apply_overrides(base, overrides)

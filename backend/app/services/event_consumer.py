@@ -10,6 +10,7 @@ import redis.asyncio as aioredis
 
 from app.db.session import AsyncSessionLocal
 from app.models.vision import Pipeline
+from app.schemas.event_envelope import validate_event_envelope
 from app.schemas.event_schema import EventCreate
 from app.services.event_service import create_event
 from app.services.integration_service import (
@@ -175,6 +176,11 @@ async def _try_persist_and_notify(
         event_data: dict[str, Any] = json.loads(payload_str)
     except json.JSONDecodeError:
         logger.warning("Invalid JSON in event payload (DLQ or channel)")
+        return "skip"
+
+    ok, schema_err = validate_event_envelope(event_data)
+    if not ok:
+        logger.warning("Event envelope failed schema validation (%s) — skipping", schema_err)
         return "skip"
 
     ingest_id = event_data.get("ingest_id")

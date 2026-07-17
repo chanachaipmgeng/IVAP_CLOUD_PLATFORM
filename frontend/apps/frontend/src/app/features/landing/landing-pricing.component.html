@@ -1,0 +1,50 @@
+<section id="pricing" class="landing-section landing-pricing landing-reveal landing-reveal--visible" aria-labelledby="landing-pricing-title">
+  <div class="landing-section__inner">
+    <h2 id="landing-pricing-title" class="landing-section__title">{{ 'LANDING.PRICING_TITLE' | translate }}</h2>
+    <p class="landing-section__subtitle">{{ 'LANDING.PRICING_SUBTITLE' | translate }}</p>
+
+    <div class="landing-pricing__grid">
+      @for (tier of tiers; track tier.id) {
+        <div class="landing-pricing-card" 
+             [class.landing-pricing-card--highlighted]="tier.highlighted"
+             (mouseenter)="hoveredTier.set(tier.id)"
+             (mouseleave)="hoveredTier.set(null)">
+             
+          @if (tier.highlighted) {
+            <div class="landing-pricing-card__badge">{{ 'LANDING.PRICING_RECOMMENDED' | translate }}</div>
+          }
+          
+          <div class="landing-pricing-card__header">
+            <h3 class="landing-pricing-card__name">{{ tier.nameKey | translate }}</h3>
+            <div class="landing-pricing-card__price">
+              <span class="value">{{ tier.priceKey | translate }}</span>
+              @if (tier.priceKey !== 'LANDING.PRICING_ENTERPRISE_PRICE') {
+                <span class="period">{{ 'LANDING.PRICING_PER_MONTH' | translate }}</span>
+              }
+            </div>
+            <p class="landing-pricing-card__sub">{{ tier.subKey | translate }}</p>
+          </div>
+          
+          <div class="landing-pricing-card__body">
+            <ul class="landing-pricing-card__features">
+              @for (feat of tier.features; track feat) {
+                <li>
+                  <mat-icon aria-hidden="true">check_circle</mat-icon>
+                  <span>{{ feat | translate }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+          
+          <div class="landing-pricing-card__footer">
+            <a routerLink="/register" class="ivap-btn" [class.ivap-btn--primary]="tier.highlighted" [class.ivap-btn--outline]="!tier.highlighted">
+              {{ tier.ctaKey | translate }}
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+    
+    <p class="landing-pricing__note">{{ 'LANDING.PRICING_CONTACT_NOTE' | translate }}</p>
+  </div>
+</section>

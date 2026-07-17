@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
 import redis.asyncio as aioredis
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
+
+from app.core.dependencies import DBSession, RedisClient
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -18,18 +20,19 @@ from fastapi_cache.backends.redis import RedisBackend
 from app.api.v1.api import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
+from app.core.leader_lock import run_leader_gated
 from app.core.limiter import limiter
 from app.middlewares import (
     RequestIDMiddleware,
     StructuredLoggingMiddleware,
     APIHeadersMiddleware,
     SecurityHeadersMiddleware,
+    IdempotencyMiddleware,
 )
 from app.services.event_consumer import (
     start_event_background_tasks,
     start_event_background_tasks_kafka,
 )
-from app.services.data_cleanup import start_data_cleanup_task
 from app.services.events_partition_maintenance import start_events_partition_maintenance
 from app.services.heatmap_mv_refresh import start_heatmap_mv_refresh
 from app.services.kafka_broker import close_producer as close_kafka_producer
@@ -59,33 +62,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     consumer_task, event_dlq_task = await start_event_background_tasks(app.state.redis)
     logger.info("Event consumer + DLQ background tasks started")
 
-    cleanup_task = await start_data_cleanup_task()
-    logger.info("Data cleanup background task started")
-
-    health_task = await start_pipeline_health_monitor(app.state.redis)
-    logger.info("Pipeline health monitor background task started")
-
-    partition_task = await start_events_partition_maintenance()
-    logger.info("Events partition maintenance background task started")
-
-    heatmap_mv_task = await start_heatmap_mv_refresh()
-    logger.info("Heatmap MV refresh background task started")
-
     kafka_consumer_task = await start_event_background_tasks_kafka()
     if kafka_consumer_task is not None:
         logger.info("Kafka event consumer background task started")
+        # Register the event-envelope schema with Schema Registry (no-op unless
+        # SCHEMA_REGISTRY_URL is set; fail-soft).
+        from app.services.schema_registry import register_event_schema
 
-    feedback_curator_task = await start_feedback_curator()
-    if feedback_curator_task is not None:
-        logger.info("Feedback curator (active-learning) background task started")
-
-    drift_detector_task = await start_drift_detector()
-    if drift_detector_task is not None:
-        logger.info("Drift detector background task started")
-
-    silent_failure_task = await start_silent_failure_detector(app.state.redis)
-    if silent_failure_task is not None:
-        logger.info("Silent failure detector background task started")
+        await register_event_schema()
 
     export_worker_task = await start_export_worker(app.state.redis)
     if export_worker_task is not None:
@@ -95,43 +79,41 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if integration_worker_task is not None:
         logger.info("Data integration worker background task started")
 
+    # Singleton periodic maintenance — gated by a Redis leader lock so a
+    # horizontally-scaled API runs each on exactly one replica (failover within
+    # one TTL). The queue consumers above coordinate themselves (pub/sub dedup,
+    # Kafka consumer group, BLPOP) and stay ungated.
+    leader_task = asyncio.create_task(
+        run_leader_gated(
+            app.state.redis,
+            "ivap:leader:maintenance",
+            [
+                start_events_partition_maintenance,
+                start_heatmap_mv_refresh,
+                lambda: start_pipeline_health_monitor(app.state.redis),
+                start_feedback_curator,
+                start_drift_detector,
+                lambda: start_silent_failure_detector(app.state.redis),
+            ],
+        )
+    )
+    logger.info("Leader-gated singleton maintenance supervisor started")
+
     yield
 
     consumer_task.cancel()
     event_dlq_task.cancel()
-    cleanup_task.cancel()
-    health_task.cancel()
-    partition_task.cancel()
-    heatmap_mv_task.cancel()
+    leader_task.cancel()
     if kafka_consumer_task is not None:
         kafka_consumer_task.cancel()
-    if feedback_curator_task is not None:
-        feedback_curator_task.cancel()
-    if drift_detector_task is not None:
-        drift_detector_task.cancel()
-    if silent_failure_task is not None:
-        silent_failure_task.cancel()
     if export_worker_task is not None:
         export_worker_task.cancel()
     if integration_worker_task is not None:
         integration_worker_task.cancel()
     try:
-        tasks = [
-            consumer_task,
-            event_dlq_task,
-            cleanup_task,
-            health_task,
-            partition_task,
-            heatmap_mv_task,
-        ]
+        tasks = [consumer_task, event_dlq_task, leader_task]
         if kafka_consumer_task is not None:
             tasks.append(kafka_consumer_task)
-        if feedback_curator_task is not None:
-            tasks.append(feedback_curator_task)
-        if drift_detector_task is not None:
-            tasks.append(drift_detector_task)
-        if silent_failure_task is not None:
-            tasks.append(silent_failure_task)
         if export_worker_task is not None:
             tasks.append(export_worker_task)
         if integration_worker_task is not None:
@@ -147,11 +129,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
 
+    # Disable interactive API docs + the OpenAPI schema in production so the
+    # surface and schema aren't exposed publicly.
+    is_production = settings.ENVIRONMENT.strip().lower() == "production"
     app = FastAPI(
         title=settings.APP_NAME,
         version="1.0.0",
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url=None if is_production else "/docs",
+        redoc_url=None if is_production else "/redoc",
+        openapi_url=None if is_production else "/openapi.json",
         lifespan=lifespan,
     )
 
@@ -160,6 +146,9 @@ def create_app() -> FastAPI:
 
     # Middleware stack (outermost → innermost, added in reverse order)
     app.add_middleware(SecurityHeadersMiddleware)
+    # Innermost (added first → wraps the router): replays cached responses for
+    # repeated Idempotency-Key requests, with outer layers still adding headers.
+    app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(APIHeadersMiddleware, api_version="1.0.0", server_name="ai-vision-platform")
     app.add_middleware(StructuredLoggingMiddleware)
     app.add_middleware(RequestIDMiddleware)
@@ -170,9 +159,23 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization", "X-Request-ID", "Accept"],
+        expose_headers=[
+            "X-Request-ID",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+            "Retry-After",
+        ],
     )
 
     register_exception_handlers(app)
+
+    # Distributed tracing — no-op unless OTEL_ENABLED (see app/core/tracing.py).
+    from app.core.tracing import setup_tracing
+    from app.db.session import engine as db_engine
+
+    setup_tracing(app, engine=db_engine)
+
     app.include_router(api_router)
 
     from app.utils.runtime_paths import media_directories
@@ -185,6 +188,8 @@ def create_app() -> FastAPI:
     camera_previews_dir = media_dirs["camera_previews"]
     model_artifacts_dir = media_dirs["model_artifacts"]
     exports_dir = media_dirs["exports"]
+    company_logos_dir = media_dirs["company_logos"]
+    tenant_sounds_dir = media_dirs["tenant_sounds"]
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
@@ -197,10 +202,52 @@ def create_app() -> FastAPI:
     app.mount("/training-runs", StaticFiles(directory=model_artifacts_dir), name="training_runs")
     app.mount("/model-artifacts", StaticFiles(directory=model_artifacts_dir), name="model_artifacts")
     app.mount("/exports", StaticFiles(directory=exports_dir), name="exports")
+    app.mount(
+        "/company-logos",
+        StaticFiles(directory=company_logos_dir),
+        name="company_logos",
+    )
+    app.mount(
+        "/tenant-sounds",
+        StaticFiles(directory=tenant_sounds_dir),
+        name="tenant_sounds",
+    )
 
     @app.get("/health", tags=["Health"])
     async def health_check():
         return {"status": "ok", "service": settings.APP_NAME}
+
+    @app.get("/livez", tags=["Health"], include_in_schema=False)
+    async def liveness_probe():
+        # Liveness: the process is up and the event loop is responsive. No I/O,
+        # so a transient DB/Redis blip never triggers a pod restart.
+        return {"status": "alive"}
+
+    @app.get("/readyz", tags=["Health"], include_in_schema=False)
+    async def readiness_probe(
+        response: Response, db: DBSession, redis: RedisClient
+    ):
+        # Readiness: serve traffic only once the core dependencies (DB + Redis)
+        # are reachable. Returns 503 until ready so the LB / K8s holds traffic.
+        from sqlalchemy import text
+
+        checks: dict[str, str] = {}
+        ready = True
+        try:
+            await db.execute(text("SELECT 1"))
+            checks["database"] = "ok"
+        except Exception:
+            checks["database"] = "error"
+            ready = False
+        try:
+            await redis.ping()
+            checks["redis"] = "ok"
+        except Exception:
+            checks["redis"] = "error"
+            ready = False
+        if not ready:
+            response.status_code = 503
+        return {"status": "ready" if ready else "not_ready", "checks": checks}
 
     @app.get("/health/detailed", tags=["Health"])
     async def detailed_health_check():
@@ -210,7 +257,7 @@ def create_app() -> FastAPI:
             svc = HealthService(db=db, redis=getattr(app.state, "redis", None))
             return await svc.comprehensive()
 
-    Instrumentator().instrument(app).expose(app, endpoint="/metrics")
+    Instrumentator().instrument(app).expose(app, endpoint="/metrics", tags=["Monitoring"])
 
     return app
 

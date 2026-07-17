@@ -1,86 +1,42 @@
 ---
-description: REST API endpoint conventions and patterns
-globs: backend/app/api/**/*.py
+description: แพทเทิร์น FastAPI endpoint (router, dependencies, auth, schemas, tenant scope)
+globs: ["backend/app/api/v1/endpoints/**/*.py", "backend/app/api/v1/api.py"]
 alwaysApply: false
 ---
-
 # API Endpoint Conventions
 
-## URL Structure
+ดูชั้นบน [[python-backend]] · auth/RBAC ละเอียด [[enterprise-platform]]
 
-All endpoints versioned under `/api/v1/`. Use plural nouns for resources.
+## Router
+- ทุกไฟล์ใน `endpoints/` สร้าง `router = APIRouter(prefix="/xxx", tags=["Xxx"])`
+- register ใน `app/api/v1/api.py` ด้วย `api_router.include_router(xxx.router)` (ทั้งชุดติด prefix `/api/v1`)
 
-```
-POST   /api/v1/cameras          -- Create
-GET    /api/v1/cameras          -- List
-GET    /api/v1/cameras/{id}     -- Detail
-PUT    /api/v1/cameras/{id}     -- Update
-DELETE /api/v1/cameras/{id}     -- Delete
-```
+## Dependencies (จาก `app/core/dependencies.py`)
+ใช้ type-alias สั้น ไม่ประกาศ `Depends(get_db)` เอง:
+- `db: DBSession` — async session (commit/rollback อัตโนมัติต่อ request)
+- `current_user: CurrentUser` — บังคับ login
+- `get_current_user_optional` — public แต่ปรับผลลัพธ์ถ้ามี token (เช่น `/system/features`)
 
-## Router Files (14 under `api/v1/endpoints/`, excluding `__init__.py`)
+## Auth gate
+- permission: `_: User = Depends(require_permission("settings:write"))`
+- role: `_: User = Depends(require_role("superadmin"))`
+- เลือก permission-based เป็นหลัก (RBAC), role-based เฉพาะ superadmin/แพลตฟอร์ม
 
-- `auth.py` -- Login, register (superadmin only), `/me` (uses `UserResponse.from_user()` for `has_face_enrolled`)
-- **`ai_models.py`** -- **`GET /ai-models`** — list `AIModel` ฝั่ง tenant (`company_admin` ใช้ `company_id` ของตน; **`superadmin` ต้องส่ง `company_id` query**). รายการที่ส่งออก**กรอง**ด้วย **`app.utils.model_files.is_ai_model_visible_in_ui`** (น้ำหนัก yolov8 ฯลฯ ต้องมีไฟล์บน `models/` หรือ mount **`MODELS_STORE_DIR`** / `/app/models_store`; insightface/face แสดง `buffalo_l` ตามเดิม). **`PUT /ai-models/{model_id}`** — อัปเดตเมตา/น้ำหนัก (**`ai_model_versioning`** — ไฟล์ใหม่ไม่ทับของเดิม). **`POST /ai-models/upload-weight`** — multipart อัปโหลดน้ำหนัก + อัปเดต `file_path` แบบมี UUID. **`GET /ai-models/{model_id}/versions`**. **`GET /ai-models/{model_id}/stats`** — aggregates (**`superadmin` ส่ง `company_id`**). **`list_ai_models`** อาจ **auto-insert InsightFace** เมื่อบริษัทนั้นไม่มี face-type. Pipeline dialog + Playground
-- `superadmin.py` -- `POST /superadmin/models` — **`AIModelCreate`**: `company_id` **optional**; `null` / ไม่ส่ง / สตริงว่าง = สร้าง**หลายแถว** (1 รายดูแล**ทุก `Company`**) ผ่าน `superadmin_service.create_global_ai_model` → **201 + `list[AIModelResponse]`**; ถ้าใส่ `company_id` = แถวเดียว, list ยาว 1. **`file_path`**: โหมด normalize แปลง prefix **`/models/`** เป็น **`/app/models_store/`** (`vision_schema.AIModelCreate`) — ให้ worker mount สอดคล้อง; **`GET /superadmin/models`** กรอง**เหมือน** `GET /ai-models` แล้วค่อย `skip`/`limit`. **`PUT /superadmin/models/{model_id}`** + **`POST /superadmin/models/upload-weight`** + **`GET /superadmin/models/{model_id}/versions`** (global / ข้ามบริษัทตามแถว). อื่น ๆ: `/superadmin/companies`, **`GET /.../usage`**, **`GET /superadmin/users`**, **observability**, **feature-flags**, **audit-logs**
-- `dashboard.py` -- **`GET /dashboard/aggregates`** — รวม `summary` + `events_by_day` + `events_by_type` + `events_by_status` + **`events_by_dow_hour`** (heatmap วัน×ชั่วโมง) + **`top_cameras`** + **`top_pipelines`** + **`hourly_distribution`** ในคำขอเดียว; query: `days`, **`type_days`**, `start_date`, `end_date`, `pipeline_id`, `camera_id`, **`heatmap_timezone`** (IANA — ฝั่ง PG ใช้ `timezone(tz, created_at)` ก่อน extract; SQLite เทสใช้เวลาเก็บโดยตรง), `company_id` (superadmin); ผลรวม **`events_heatmap_timezone`**; **แคช Redis สั้น** (`DASHBOARD_AGGREGATES_CACHE_TTL_SECONDS`, คีย์ `ai_vision:dashboard_agg:*` รวม tz). **`GET /dashboard/spatial-heatmap`** และ **`GET /dashboard/dwell-time`** เป็น Endpoint แยกสำหรับ **Spatial Analytics** — inject `RedisClient` แล้วส่งต่อให้ **`spatial_analytics_service`** ซึ่งห่อ Redis cache (TTL `SPATIAL_HEATMAP_CACHE_TTL_SECONDS`) + route range > 7 วัน → ClickHouse, > 24 ชม. → PG MV `events_heatmap_daily`, ระยะสั้น → on-the-fly `JSONB_ARRAY_ELEMENTS` กริด 20×20 / Session clustering. Endpoint ขาลงยังมี: `/dashboard/summary`, `/events-by-day`, `/events-by-type`, `/events-by-status` (delegate ไป `dashboard_service`)
-- `users.py` -- `/users` CRUD; **`GET /users`** — superadmin must pass `company_id`; list/detail/mutations return **`UserResponse`** enriched with **`assigned_role_code`** / **`assigned_role_name`** via `user_service.enrich_user_responses`; face enroll/clear; mutations invalidate **`current_user_cache`**
-- `enterprise.py` -- **`/enterprise/rbac/*`** (me, roles CRUD, permissions catalog, user role assignment), export jobs, SSO, saved views, worker nodes — mostly **`require_permission("settings:write")`** or **`users:read|write`**
-- `api_keys.py` -- `/api-keys` CRUD (POST create, GET list, DELETE revoke) for company_admin+
-- `locations.py` -- `/locations` CRUD + **`POST /locations/{id}/floor-plan`** (multipart floor-plan image → `map_image_url` + static `/floor-plans/...`)
-- `cameras.py` -- **`GET /cameras`** — คืน **`CameraListResponse`** (`items` + `total`, ไม่ใช่ array ดิบ); query filters ตาม router. **`POST/PUT/DELETE /cameras`** CRUD (+ batch import; **create/update/delete require `RedisClient`** so **`protocol=browser`** can write/cleanup **`ai_vision:browser_feed_meta`** + ingest queue); **`PUT /cameras/{id}`** คืน **`CameraResponse`** พร้อม **`pipelines_stopped`** (จำนวน pipeline ที่ stop เมื่อเปลี่ยน stream หรือปิดกล้อง); **`GET /cameras/{camera_id}/ping`** — **`check_stream_reachability`** (RTSP DESCRIBE / HTTP HEAD) → `{ online, latency_ms, check?, error? }`; **`POST /cameras/{camera_id}/preview-image`** (multipart JPEG/PNG → **`preview_image_url`**, volume **`camera_previews`**); **`POST /cameras/{camera_id}/stream-upload`** (multipart VOD → `camera_streams`, `protocol=file`); **`POST /cameras/preview/start`** (body **`protocol=browser`** → **400** — Worker preview uses OpenCV only; use browser ingest + pipeline), **`POST /cameras/preview/{session_id}/stop`**; **`GET /cameras/{camera_id}/recordings`** — คืน **`RecordingListResponse`** (`items` + `total`); query `date`, optional `start_date`/`end_date` (ISO, คู่กัน = กรอง event clips ตามช่วงเวลา client), `skip`, `limit` (1–500); ข้อมูลดึงจากตาราง **`video_recordings`** ด้วย SQL Pagination (ไม่สแกนโฟลเดอร์อีกต่อไป `source=all` ถูกถอดออก); Redis แคชต่อหน้ารวม `source`.
-- `pipelines.py` -- `/pipelines` CRUD + **`POST /{id}/start|stop|duplicate`** + **`POST /bulk-start`**, **`/bulk-stop`**, **`/bulk-delete`** (body **`pipeline_ids`** max 100; response **`{ ok, failed, errors[] }`** per-id failures ไม่ abort batch). **`GET /pipelines`** คืน **`PipelineListResponse`**: `items`, `total`, **`summary`** (`PipelineListSummary` — counts ตาม filter ยกเว้น `status`); query **`camera_id`**, `status`, `q`, `sort_by`, `sort_dir`, paginate (`limit` max 500). create/update runs **`validate_pipeline_ai_config()`** on `ai_config`: **`schedule`**, ROI, cascade **`models[]`**, **`event_label_mode`** + **`event_labels`**. **`GET /pipelines/{id}/health`** + **`GET /pipelines/health/batch?ids=`** (max 100) — Redis **`ai_vision:pipeline_heartbeat:{id}`** + DB status. **`duplicate`** — clone `camera_id`, `model_id`, `ai_config` → แถวใหม่ **stopped** (`vision_service.duplicate_pipeline`).
-- `events.py` -- `/events` + `/events/faces` — filters รวม **`camera_id`**, **`q`** (`payload_text` + migration **007**); list ตอบ **`summary`** (pending/handled/dismissed ตาม filter); **`EventResponse`** enriched: `camera_name`, `pipeline_label`, `handled_by_name`, `snapshot_thumbnail_url`; **`POST /events/bulk-handle`**, **`POST /events/bulk-delete`**
-- `algorithms.py` -- Algorithm catalog (storehouse)
-- `settings.py` -- **`GET /settings`** (tenant `CompanySetting`), **`PUT /settings/notifications`**, **`PUT /settings/ai-config`** — **`PUT /settings/notifications`** รับ `notification_channels` (JSONB) และ **merge** กับค่าเดิมใน DB (ไม่ทับช่องทางอื่น); ใช้เก็บ `email: { enabled, recipients[] }` คู่กับ SMTP ระดับแพลตฟอร์ม (`SMTP_*` env บน API — ดู `backend/.env.example`). **`POST /settings/test-notification`** — body **`{ "channel": "line"|"webhook"|"email"|"telegram"|"discord" }`**; ส่งข้อความทดสอบผ่าน `notification_service.test_notification_channel()` และคืน latency (`TestNotificationResponse`)
-- `ai_studio.py` -- Playground (คิว `ai_vision:playground_queue` + volume **`playground`**). Datasets + training: **`GET /ai-studio/train`** รวม `dataset_name` / `resume_available`; **`POST /ai-studio/train/{job_id}/resume`**; **`POST /ai-studio/train/{job_id}/promote`** → `AIModel` + **`model_evaluations`** snapshot (per-class, confusion matrix); cancel ตามเดิม
-- `websockets.py` -- **`/api/v1/ws/stream/{pipeline_id}`** — multiplex binary JPEG (`ai_vision:stream:{id}`) + JSON metadata (`ai_vision:stream_meta:{id}`); **`forward_frames` coalesces** ให้ส่ง JPEG ล่าสุด; **`/ws/camera-preview/{session_id}`**, **`/ws/browser-ingest/{feed_id}`** (JPEG → Redis list), **`/ws/events`**
+## Schemas & response
+- ทุก route ระบุ `response_model=...` (Pydantic จาก `app/schemas/`)
+- request body = Pydantic model; partial update ใช้ `model_dump(exclude_unset=True)` ใน service
+- validation (ge/le/max_length/pattern) อยู่ใน schema ไม่ใช่ใน handler
 
-## Root (not under `/api/v1`)
+## Tenant scope
+- ใช้ `resolve_tenant_company_id(current_user, company_id)` / `..._strict(...)` — superadmin ระบุ `company_id` ได้, role อื่นบังคับ `user.company_id`
+- อย่า trust `company_id` จาก query โดยไม่ผ่าน resolver
 
-- `GET /health` -- liveness
-- `GET /health/detailed` -- DB + Redis + GPU (via `HealthService`)
-- `GET /metrics` -- Prometheus (instrumentator)
+## Self-service profile
+- **`PUT /users/me`** — ผู้ใช้ที่ login แก้ `full_name` ของตัวเองได้ (ไม่ต้อง `users:write`); audit `user.update_self`
+- **`PUT /users/{user_id}`** — admin (`users:write`); ห้ามใช้จาก `/app/profile` สำหรับ role `user`
 
-## Authentication
+## Settings notifications merge
+- `PUT /settings/notifications` + `notification_channels`: service **merge** key ที่ส่งมา; ค่า **`null` ลบ key** ออกจาก JSONB (เคลียร์ telegram/discord ได้) — ดู `setting_service.update_notification_settings`
 
-Use dependency injection. Prefer **`require_permission("resource:action")`** for
-tenant modules when **`ENABLE_RBAC_AUTH=1`** (default). Keep **`require_role(...)`**
-for platform superadmin-only routes. **`CurrentUser`** for read paths that any
-authenticated tenant user may access.
-
-```python
-async def list_cameras(current_user: CurrentUser): ...
-async def create_camera(
-    current_user: User = Depends(require_permission("cameras:write"))
-): ...
-async def list_tenant_roles(
-    _: User = Depends(require_permission("settings:write")),
-): ...
-```
-
-Runtime permissions: **`GET /enterprise/rbac/me`**. Frontend:
-**`RbacService.hasPermission()`** + **`permissionGuard`**.
-
-## Response Models
-
-Always specify `response_model`. Use `status_code=201` for creation, `204` for deletes with no body (camera preview **stop** uses **200 + JSON** for clearer client feedback).
-
-## WebSocket
-
-Authenticate via `?token=` query parameter (JWT). Validate pipeline tenant ownership before subscribing via `_verify_pipeline_access(pipeline_id, company_id, role)` — only `role="superadmin"` bypasses company check; users without `company_id` are denied. **`/stream/{pipeline_id}`** ส่งเฟรมจาก Redis pub/sub ช่อง **`ai_vision:stream:{pipeline_id}`** + metadata จาก **`ai_vision:stream_meta:{pipeline_id}`** (worker publish เฉพาะ AI frames ใน bbox_overlay mode). Coalesce JPEG ฝั่ง API ก่อนส่ง client. Handle `WebSocketDisconnect` gracefully.
-
-**`/ws/events`:** URL **`?token=`** เท่านั้น (ไม่ส่ง `pipeline_id` query) — ฝั่ง **Angular `WebSocketService`** ใช้ **Observable เดียว** (`shareReplay` + `connectEvents(optionalPipelineId)` กรอง `pipeline_id` ที่ client) เพื่อไม่เปิด WebSocket ซ้ำระหว่าง layout กับ Live/หน้าอื่น. **`ai_vision:pipeline_status`** channel เป็น dedicated channel สำหรับสถานะ pipeline (`connectPipelineStatus`). **`resetSharedEventsConnection()`** เรียกจาก **`AuthService.logout()`**
-
-## Background Tasks (lifespan)
-
-`backend/app/main.py` `lifespan()` start/cancel หลาย background task (ทุกตัวมี feature flag เพื่อ rollback ได้):
-
-1. **`event_consumer.consume_events`** — Redis pub/sub `ai_vision:events` (always on)
-2. **`event_consumer.consume_pipeline_status`** — Redis pub/sub `ai_vision:pipeline_status`
-3. **`event_consumer.consume_events_kafka`** — เมื่อ `ENABLE_KAFKA_BROKER=1` (consumer group `event_consumer_kafka`)
-4. **`events_partition_maintenance.start_events_partition_maintenance`** — เมื่อ `ENABLE_EVENTS_PARTITION_MAINTENANCE=1` (default `1`); สร้าง partition `events_YYYY_MM` ของเดือนปัจจุบัน + ล่วงหน้า `EVENTS_PARTITION_LOOKAHEAD_MONTHS` (default `3`); วน `EVENTS_PARTITION_CHECK_INTERVAL_SECONDS` (default 6 ชม.)
-5. **`heatmap_mv_refresh.start_heatmap_mv_refresh`** — เมื่อ `ENABLE_HEATMAP_MV_REFRESH=1` (default `1`); `REFRESH MATERIALIZED VIEW CONCURRENTLY events_heatmap_daily` ทุก `HEATMAP_MV_REFRESH_INTERVAL_SECONDS` (default 300s)
-6. **`kafka_broker.close_producer`** ถูกเรียกใน shutdown เพื่อปิด aiokafka producer
-
-ทุกตัวรองรับการ short-circuit ออกแบบเงียบเมื่อ DB ยังไม่มี partition / MV / Kafka unreachable — ไม่ throw ใส่ lifespan
+## ตัวอย่างจริง
+`endpoints/settings.py` (deps + require_permission + service), `endpoints/superadmin.py` (require_role), `endpoints/system_features.py` (optional-auth)

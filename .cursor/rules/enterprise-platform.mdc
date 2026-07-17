@@ -1,162 +1,30 @@
 ---
-description: Enforces Phase 1-4 + enterprise governance conventions on the IVAP platform — feature flags via /system/features, worker plug-in registries (adapters + custom_logic), dataset/model versioning dual-write, RBAC (ENABLE_RBAC_AUTH), and Alembic chain hygiene.
-alwaysApply: true
+description: Enterprise conventions — RBAC, audit, quotas, feature overrides, integrations, idempotency, SSO
+globs: ["backend/app/services/rbac_service.py", "backend/app/services/audit_service.py", "backend/app/services/company_quota_service.py", "backend/app/services/integration_*.py", "backend/app/services/sso_service.py", "backend/app/api/v1/endpoints/enterprise.py", "backend/app/api/v1/endpoints/superadmin.py", "backend/app/api/v1/endpoints/api_keys.py"]
+alwaysApply: false
 ---
+# Enterprise Platform Conventions
 
-# Enterprise platform conventions
+## RBAC
+- authorization ผ่าน `require_permission("resource:action")` (หลัก) / `require_role(...)` (superadmin) — [[api-endpoints]]
+- custom roles + `role_permissions` (`rbac_service.py`); JWT พก `permissions[]` + role; FE mirror ด้วย `RbacService` ([[angular-frontend-core]])
+- เปิดด้วย `ENABLE_RBAC_AUTH` (strict, ไม่มี legacy fallback ใน prod)
 
-## Feature flags
+## Audit (append-only)
+- ทุก mutation ที่กระทบ tenant/security เรียก `audit_service.record(...)` (เช่น create company, role change, integration, api key, **`user.update_self`** ที่ `PUT /users/me`)
+- ตาราง `audit_logs` เป็น **append-only** (trigger ใน migration `038`) — ห้าม update/delete; มี export
 
-- Read flags with `_env_truthy("ENABLE_*")` in Python; expose every new
-  flag in `app/api/v1/endpoints/system_features.py` (both the response
-  model AND the `get_system_features()` body).
-- Propagate the same env var to **both `api` and `worker`** blocks in
-  `docker-compose.yml` using `${ENABLE_*:-<safe_default>}`.
-- Frontend MUST read flags via `SystemFeaturesService` — never via
-  `environment.ts` constants — so the default UX matches the live deploy.
-- **Data Integration convention:** `ENABLE_DATA_INTEGRATION` is shipped
-  **default ON** (`${ENABLE_DATA_INTEGRATION:-1}`) and still configurable
-  from `.env`; expose runtime field as `data_integration`.
-- **S3 integration media:** `ENABLE_INTEGRATION_S3_MEDIA` default **OFF**
-  (`${ENABLE_INTEGRATION_S3_MEDIA:-0}`); requires `INTEGRATION_S3_BUCKET`;
-  expose as `integration_s3_media` in `/system/features` (API-only env is OK —
-  worker reads local files; S3 upload runs in API `integration_media`).
+## Quotas & retention
+- `company_quota_service.py` บังคับโควตา (cameras/pipelines/storage) ตอนสร้าง
+- `get_effective_retention_days(db, company_id, *, kind, global_default)` อ่าน `CompanySetting.retention_policy` (ตั้งผ่าน `PUT /settings/retention`)
 
-```ts
-// ✅ Good — auto-pick from runtime
-this.systemFeatures.refresh().subscribe((feat) => {
-  if (feat.mediamtx_publish && this.streamMode() === 'websocket') {
-    this.streamMode.set('webrtc');
-  }
-});
+## Per-tenant feature overrides
+`Company.feature_overrides` (JSONB) merge เข้า `GET /system/features` เมื่อ authenticated — whitelist **`OVERRIDABLE_FEATURE_KEYS`** ใน `app/api/v1/endpoints/system_features.py` (bool-only: client_bbox_overlay / data_integration / integration_s3_media / sso_login). เพิ่ม flag ที่ override ได้ ต้องแก้ทั้ง whitelist + UI superadmin company dialog
 
-// ❌ Bad — hard-coded at build time
-streamMode = signal<'websocket' | 'webrtc'>('webrtc');
-```
+## Integrations (outbound)
+`integration_service` + `integration_mapper` + `integration_transports` (HTTP/Kafka) + `integration_media` (multipart/S3); webhook ลงลายเซ็น **HMAC**; มี delivery logs + retry; flag `ENABLE_DATA_INTEGRATION`, perm `integrations:*`
 
-## Worker plug-ins (no `if/elif` switches)
-
-- New inference model_type → subclass `BaseInferenceAdapter` under
-  `backend/worker/adapters/` and decorate with
-  `@register_adapter("alias", descriptors=(...))`. Import in
-  `worker/adapters/__init__.py` `ensure_adapters_loaded()`.
-- New behavior algorithm → `@register_custom_logic("code", signature)`
-  under `backend/worker/custom_logic/`. Pair with an
-  `AlgorithmDefinition` row that carries a JSON Schema in `config_schema`
-  so the form renders automatically.
-- The pipeline_runner dispatches through `get_adapter_class()` and
-  `custom_logic.evaluate(code, ...)` — NEVER add a new `if model_type ==`
-  branch to `pipeline_runner` or `pipeline_ai_config`.
-
-## Dataset + model versioning dual-write
-
-- Any write that mutates `AIModel.file_path` MUST call
-  `ai_model_versioning.record_version_row(...)` so the change lands in
-  `ai_model_versions` (Phase 3.7 rollback depends on it).
-- Any new "training-job-like" table that references a dataset MUST add
-  `dataset_version_id` (FK to `dataset_versions`) — not just `dataset_id`.
-- New large uploads should land under `versions/v_<timestamp>/` and use
-  `_refresh_root_from_version` to mirror to the legacy root (Phase 3.6).
-
-## Multi-tenancy
-
-- Every query MUST filter by `company_id` (directly or via
-  `cameras.company_id` JOIN). Superadmin endpoints accept
-  `?company_id=` and use the `companyAdminGuard` or `tenantGuard` chain
-  on the frontend.
-
-## Alembic chain hygiene
-
-- The current head is **`036_integration_media_delivery`**. New migrations:
-  - Filename `NNN_<snake_case>.py` (next integer).
-  - `down_revision = "<previous_id>"` (the revision string, not filename).
-  - Use `use_alter=True` for FKs that close a cycle (precedent:
-    `TrainingSweep.best_job_id`).
-  - Guard column additions on legacy installs (`has_column(...)`).
-
-## RBAC (`ENABLE_RBAC_AUTH`)
-
-- Default **ON** (`ENABLE_RBAC_AUTH=1` in compose); exposed as **`rbac_auth`** in
-  `GET /system/features` — frontend reads via `SystemFeaturesService`, not env.
-- Authorization: prefer **`require_permission("resource:action")`** over
-  **`require_role(...)`** on tenant modules. Logic lives in
-  `app/services/rbac_service.py` (`get_user_permissions`, custom roles in
-  `roles` / `role_permissions` / `user_role_assignments`).
-- Custom roles: create via **`POST /enterprise/rbac/roles`**; assign via
-  **`PUT /enterprise/rbac/users/{id}/assignment`**. System role codes are
-  reserved — cannot edit/delete.
-- Frontend: **`RbacService`** (`GET /enterprise/rbac/me`), **`permissionGuard`**,
-  nav/settings gated by permissions. JWT carries **`assigned_role_code`** +
-  **`permissions[]`** at login — **`RbacService.hasPermission()`** may use JWT
-  snapshot before `/rbac/me` refresh. User lists show **`assigned_role_name`**
-  (enriched in `user_service.enrich_user_responses`).
-- After deploy / new company: run **`python -m scripts.backfill_rbac`** (also in
-  API Docker entrypoint).
-- Tests: `test_enterprise_rbac_auth.py` (JWT claims, saved-view page_key RBAC),
-  `test_retention_policy.py`, `test_users.py`
-  (`test_list_users_includes_assigned_role`).
-
-## Data integration (Settings Enterprise)
-
-- Integration endpoints live under enterprise routes and are tenant-scoped:
-  list/create/update/delete + **`GET /{id}`** + preview/test-send + delivery logs.
-- **Transports** (`transport_type` on `integration_endpoints`):
-  `http_webhook` (default) and `kafka_topic` (requires `ENABLE_KAFKA_BROKER=1`).
-  Dispatch via `integration_transports.py` registry — do not add `if transport`
-  branches in `integration_worker`.
-- **Media delivery** (`media_delivery_mode`): `url` (default) |
-  `http_multipart` (HTTP webhook only, no batch) | `s3_presigned`
-  (requires `ENABLE_INTEGRATION_S3_MEDIA=1` + bucket). Logic in
-  `integration_media.py`; worker/API call `prepare_outbound_media()` before send.
-- Delivery retries support:
-  - per-row retry: `POST /enterprise/integrations/deliveries/{delivery_id}/retry`
-  - filtered bulk retry: `POST /enterprise/integrations/deliveries/retry-bulk`
-- Event routing filter supports `pipeline_ids` (plus existing type/severity filters).
-- Keep retries idempotent at queue level: reset delivery state to `pending`,
-  clear transient error/response fields, enqueue delivery id back to Redis.
-- UI in Settings uses confirm dialog for bulk retry actions; no browser-native
-  confirm/alert usage.
-- Outbound URL safety: `app/utils/integration_url_guard.validate_integration_endpoint_url`
-  on create/update (http/https only; block localhost/private/reserved IPs).
-
-## Backend defaults
-
-- All endpoints are async + use `Depends(get_db)` for the session.
-- Use Pydantic v2 `Field(...)` with descriptive `description=` for OpenAPI.
-- Routes group by capability under `app/api/v1/endpoints/`, registered in
-  `app/api/v1/api.py`. Tag with the same prefix label as the existing
-  endpoints (e.g. `tags=["System"]`).
-
-## Frontend defaults
-
-- Standalone components with `signal()` / `computed()` only (no zone.js).
-- Use `@if` / `@for` / `@switch` instead of `*ngIf` / `*ngFor`.
-- Material dialogs go through `APP_DIALOG_DEFAULTS`.
-- Lists / dropdowns of model_type, dataset format, etc. come from API
-  services (e.g. `ModelTypeService`), not from frontend constants.
-
-## Testing
-
-- Add coverage for new feature flags in
-  `backend/tests/test_enterprise_phases.py` (one or two safe-default
-  assertions is enough — assert documented default and override behavior).
-- Tests run against in-memory SQLite, so model definitions must not rely
-  on Postgres-only features at import time.
-- For Data Integration changes, add/adjust:
-  - `backend/tests/test_integration_service.py` (mapping/auth/filter/retry state reset)
-  - `backend/tests/test_integration_media.py` (multipart collect, S3 URL replace, transport)
-  - `backend/tests/test_enterprise_integrations.py` (CRUD, transports, media modes)
-  - `backend/tests/test_enterprise_phases.py` (`data_integration`, `integration_s3_media`)
-  - Blueprint: `docs/data-integration-blueprint.md`
-
-## Anti-patterns to reject
-
-- `if model_type == 'yolov8': ... elif ...:` in `pipeline_runner` or
-  `pipeline_ai_config`.
-- `window.confirm(...)` / `window.alert(...)` in any Angular component
-  (use `ConfirmDialogComponent`).
-- Hard-coding `apiUrl` or transport choices when a flag exists.
-- Writing AIModel weights without a sha256 + size dual-write.
-- Gating admin UI with **`user.role`** alone when **`ENABLE_RBAC_AUTH=1`** — use
-  **`RbacService.hasPermission()`** or **`permissionGuard`**.
-- Assigning permissions outside **`rbac_service.KNOWN_PERMISSIONS`** for custom roles.
+## อื่นๆ
+- **Idempotency**: `middlewares/idempotency.py` (Idempotency-Key) — mutation สำคัญรองรับ retry ปลอดภัย
+- **SSO**: `sso_service.py`, flag `ENABLE_SSO_LOGIN` (OIDC discover/callback)
+- **API keys**: `endpoints/api_keys.py` (perm-gated)

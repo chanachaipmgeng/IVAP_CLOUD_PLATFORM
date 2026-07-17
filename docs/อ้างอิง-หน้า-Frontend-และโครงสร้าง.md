@@ -2,6 +2,8 @@
 
 เทคโนโลยี: **Angular 21** (standalone, zoneless, Signals), **Angular Material**, **TailwindCSS v4**, **ngx-translate** (TH/EN)
 
+**UI ร่วม (list/table):** แถบเปลี่ยนหน้า **`app-ivap-paginator`**; ช่องค้นหา/ตัวกรอง — **`mat-form-field ivapField="toolbar"`** + **`IvapFormFieldDirective`** + `[ivapFieldWidth]` จาก `ivap-form-field.constants.ts` ใน `.ivap-filter-toolbar` (ห้ามใช้ `<app-ivap-form-field>` ห่อ control) — ดู **`docs/frontend-ui-chrome.md`** § Pagination / Form fields
+
 ---
 
 ## 1. เส้นทาง (Routes) และ Guard
@@ -10,38 +12,48 @@
 |------|-------|-----------|
 | `/login` | — | เข้าสู่ระบบ |
 | `/superadmin/companies` | auth + superadmin | จัดการบริษัท — เมนูแถว **Manage members / face data** เรียก **`Router.navigate`** ไป **`/app/users?company_id=`**; **เปิดโมเดล AI ของบริษัท** → **`/app/ai-models?company_id=`** (หลีกเลี่ยงปัญหา `routerLink` ใน `mat-menu` เมื่อจำเป็น) |
-| `/superadmin/users` | auth + superadmin | **ผู้ใช้ทั้งระบบ** — ตาราง + กรองบริษัท / role / ค้นหา + paginator; เรียก **`GET /superadmin/users`** ผ่าน **`SuperadminPlatformService.listPlatformUsers`**; เปิดจัดการต่อใน tenant ได้ที่ **`/app/users?company_id=`** |
+| `/superadmin/users` | auth + superadmin | **ผู้ใช้ทั้งระบบ** — ตาราง + กรองบริษัท / role / ค้นหา + **`app-ivap-paginator`**; เรียก **`GET /superadmin/users`** ผ่าน **`SuperadminPlatformService.listPlatformUsers`**; เปิดจัดการต่อใน tenant ได้ที่ **`/app/users?company_id=`** |
 | `/superadmin/models` | auth + superadmin | **Global models** — `GlobalModelsComponent` + `AIModelDialogComponent`; สร้าง/แก้ไข; เลือก *ทุกบริษัท* หรือ company เดียว (สอดคล้อง `POST /superadmin/models`) |
 | `/superadmin/logs` | auth + superadmin | System Health (รวม proxy `/health/detailed`) |
-| `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + pagination |
+| `/superadmin/audit-logs` | auth + superadmin | Audit logs — ตาราง + ตัวกรอง + **`app-ivap-paginator`** |
 | `/superadmin/feature-flags` | auth + superadmin | สลับ feature flags แพลตฟอร์ม |
 | `/superadmin/observability` | auth + superadmin | สรุปคิว/Redis (เรียก `GET /superadmin/observability`) |
-| `/app/dashboard` | auth + tenant | แดชบอร์ด — Alarm picture wall ใช้ **`resolveApiMediaUrl(snapshot_url)`**; การ์ดสรุป **face events 24h** (`listFaces` + `start_date`); คลิกการ์ด → **`EventDetailDialogComponent`** (snapshot + clip + payload); กราฟ ECharts ใช้ **`ChartThemeService`** (สี/แกน/tooltip ร่วมกับ Analytics) |
+| `/app/dashboard` | auth + tenant | **แดชบอร์ด** — KPI 5 การ์ด; toolbar `ivap-filter-toolbar` (ช่วง 7/14/30 วัน + `RANGE_PERIOD`, กรองกล้อง/pipeline) + `ivap-page-toolbar` (แจ้งเตือน, รีเฟรช); กริดหลัก: stacked bar + ป้าย label / ประเภท (donut) + **เหตุการณ์ล่าสุด** (12 รายการ scroll); **insights** (hourly, top cameras, DOW×hour heatmap, top pipelines); WS live + `pendingNewCount` banner; aggregates รวม **`detections_by_label`**; คลิกการ์ด → **`EventDetailDialogComponent`**; ECharts **`ChartThemeService`** |
 | `/app/analytics` | auth + tenant | **Advanced Analytics** — ตัวกรองวันที่ (7/30/90/กำหนดเอง) + Pipeline/Camera; โหลดสรุป **`DashboardService.getAggregates()`** → **`GET /dashboard/aggregates`** พร้อม **`heatmap_timezone`** (IANA จากเบราว์เซอร์) และแสดง heatmap ตาม **`events_heatmap_timezone`**; กราฟ ECharts แบบ **tree-shake** (`core/echarts/register-echarts.ts` รวม Heatmap/VisualMap + **`provideEchartsCore`** lazy import); ธีมจาก **`ChartThemeService`** — **Export Excel** และ **Export PDF** (snapshot กราฟรวม heatmap เมื่อ export) |
-| `/app/playback` | auth + tenant | **Playback** — โหลดรายการจาก **`GET /cameras/{id}/recordings`** (`RecordingListResponse`: `items` + `total`); ส่ง **`start_date` / `end_date` (ISO)** + **`source`** (`all` / **`db`** / `filesystem`) + **`skip`/`limit`** + **`mat-paginator`**; คลิปเล่นผ่าน **`app-media-player`** + URL จาก **`resolveApiMediaUrl(path)`**; ป้าย **`source`** (event / filesystem), ลิงก์ **ดาวน์โหลด / แท็บใหม่** และ **`/app/events`** พร้อม query (`camera_id`, `start_date`, `end_date`); ข้อความ i18n คีย์ **`PLAYBACK.*`** |
+| `/app/playback` | auth + tenant | **redirect** → `/app/live/playback` |
+| `/app/live` | auth + tenant | **Live hub** — `loadChildren` → `live.routes.ts`; default `overview`; section rail: overview / wall / playback |
+| `/app/live/overview` | auth + tenant | ศูนย์ดูสด (pipelines, events, quick wall) — `LiveHubComponent` |
+| `/app/live/wall` | auth + tenant | **วิดีโอวอลล์** — `VideoWallComponent`; toast/เสียงในเพจ (layout ไม่ซ้ำ) |
+| `/app/live/playback` | auth + tenant | **Playback** — `GET /cameras/{id}/recordings`; **`PLAYBACK.*`** i18n |
+| `/app/video-wall` | auth + tenant | **redirect** → `/app/live/wall` |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
-| `/app/cameras` | auth + tenant | กล้อง — **default ตาราง**; grid แสดง **`preview_image_url`** snapshot (คลิก thumbnail → dialog พรีวิว); badge **เปิด/ปิดใช้งาน** (`is_active`) แยกจาก **ping ออนไลน์/ออฟไลน์** (RTSP DESCRIBE, auto หลังโหลด); ตัวกรอง **connectivity** (client-side); chip/ปุ่ม **ไปป์ไลน์** → `/app/pipelines?camera_id=`; grid: Play+Edit หลัก, Ping/Pipelines/Delete ในเมนู; dialog แก้ไข: **`is_active`**, snapshot, toast **`pipelines_stopped`**; **file** / **browser** |
-| `/app/cameras/ingest/:feedId` | auth + tenant | **ส่งภาพจากกล้องเบราว์เซอร์** — `getUserMedia` + JPEG ทาง WebSocket ไป `/ws/browser-ingest/{feedId}` (`BrowserCameraIngestComponent`) |
-| `/app/video-wall` | auth + tenant | **วิดีโอวอลล์** — กริดสตรีมหลาย pipeline + **สปินเนอร์โหลดต่อช่อง** จนได้เฟรมแรก; sidebar อีเวนต์เรียลไทม์; คลิกแถวไป **`/app/live/{pipelineId}`**; ปุ่ม **info** เปิด **`EventDetailDialogComponent`**; toast + เสียงในเพจ (layout ไม่ซ้ำบน path นี้) |
-| `/app/pipelines` | auth + tenant | **Pipeline** — table/grid (`pipeline_view_mode`); **`summary`** stat chips; กรอง **`camera_id`** + แบนเนอร์ ping; bulk start/stop/delete + เลือกทั้งหมดตามตัวกรอง (500); duplicate → dialog; export CSV; ROI บนแถว; grid live thumb (4 running/หน้า); legacy **`openRoi=1`**, **`newPipelineCamera`**, **`prefill_algorithm`** — ดู [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) |
+| `/app/cameras` | auth + tenant | **redirect** → `/app/cameras/list` |
+| `/app/cameras/list` | auth + tenant | กล้อง — hub layout + section rail; ตาราง/grid, **`preview_image_url`**, ping, chip → `/app/pipelines?camera_id=` |
+| `/app/cameras/health` | auth + tenant | NOC camera health heatmap |
+| `/app/cameras/ingest/:feedId` | auth + tenant | **ส่งภาพจากกล้องเบราว์เซอร์** — ไม่มี hub chrome (`BrowserCameraIngestComponent`) |
+| `/app/pipelines` | auth + tenant | **Pipeline** — KPI grid (clickable status); table/grid (`pipeline_view_mode`, mobile default grid ≤639px); filters: search, **`location_id`**, **`has_roi`**, **`has_schedule`**, saved views; start poll health 3s×120s; **`last_error_message`** + Restart; bulk start/stop/**duplicate**/delete (500); preset dialog → ROI; export CSV/Excel; **`#sharedPipeMenu`**; grid live thumb (4 WS + Snapshot badge); legacy **`openRoi=1`**, **`newPipelineCamera`**, **`prefill_algorithm`** — ดู [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) |
 | `/app/algorithms` | auth + tenant | ร้านอัลกอริทึม |
 | `/app/events` | auth + tenant | **บันทึกเหตุการณ์** — สรุปสถิติ (`summary` จาก API), มุมมอง **การ์ด/ตาราง**, กรอง pipeline/status/ค้นหา, โหมด All / Face; แถบ live + bulk handle/dismiss/delete; รูป list ใช้ **`snapshot_thumbnail_url`**; แสดง **`camera_name`**, **`pipeline_label`**, **`handled_by_name`**; query จาก Playback (`camera_id`, ช่วงเวลา); **`EventDetailDialogComponent`** |
 | `/app/ai-models` | auth + tenant + permission | **โมเดล AI ต่อบริษัท** — ต้อง **`models:read`** (route guard); อัปโหลด/แก้ไขต้อง **`models:write`** |
 | `/app/users` | auth + tenant | จัดการผู้ใช้ — คอลัมน์ role แสดง **`assigned_role_name`** (custom role = chip cyan); dialog เลือก tenant role แล้ว **`PUT /enterprise/rbac/users/{id}/assignment`** |
 | `/app/users/:id/face` | auth + tenant | ลงทะเบียนใบหน้า (หน้าเต็ม ngx-webcam) — superadmin ควรมี **`?company_id=`** เหมือนกัน |
 | `/app/face-monitor` | auth + tenant | มอนิเตอร์ใบหน้า — **`app-media-player`** (`ws_canvas`) โครง overlay เดียวกับหน้า Live (มุม cyan, REC, เวลาเฟรมล่าสุด/นับเฟรม, เต็มจอ/แคป); log `face_recognition`; กล้อง browser ใช้ canvas ซ่อน + `drawTarget` สำหรับ ingest |
-| `/app/settings` | auth + tenant | ตั้งค่าบริษัท — Notifications, AI Thresholds, **API Keys**, **Enterprise** (RBAC roles, export, SSO — ต้อง `settings:write`); แท็บ/API Keys กรองด้วย **`RbacService.hasPermission()`** |
-| `/app/live/:pipelineId` | auth + tenant | สตรีมสด — **`app-media-player`** + WS; ตั้ง **`pipelineId` จาก `route.snapshot`** เพื่อต่อสตรีมเร็วขึ้น; กล้อง **browser**: canvas ซ่อน + **`drawTarget`** ให้ inline ingest (ไม่ซ้อนสองวิดีโอ) |
-| `/app/ai-studio/playground` | auth + tenant | **Playground** — สถานะ worker/คิว, ประวัติรัน 7 วัน, แท็บรูป/วิดีโอ/เว็บแคม, เมตริก mAP จาก promote/eval, จับคู่ใบหน้า, ขนาดภาพ/เฟรมวิดีโอ, โมเดลที่ใช้จริง + queue wait |
-| `/app/ai-studio/datasets` | auth + tenant | **ชุดข้อมูล** — สรุปสถิติ, การ์ด/ตาราง, ค้นหา/กรองสถานะ+หมวด, แสดงจำนวนรูป/งานเทรน/สแนปช็อต, ปุ่มเทรนจากการ์ด |
-| `/app/ai-studio/datasets/:id` | auth + tenant | **รายละเอียดชุดข้อมูล** — health/split/class charts, สแนปช็อต, งานเทรนล่าสุด, auto-label, แกลเลอรี+annotate |
-| `/app/ai-studio/datasets/:id/annotate/:imageIndex` | auth + tenant | แก้ไข annotation รูปในชุด |
-| `/app/ai-studio/training` | auth + tenant | **ศูนย์ฝึก** — สรุปงาน, การ์ด/ตาราง, ชื่อชุดข้อมูลจาก API, ปุ่ม **Resume** เมื่อ `resume_available`, ความคืบหน้า + metrics |
+| `/app/settings` | auth + tenant | **redirect** → `/app/settings/notifications`; hub + section rail (ไม่มี `mat-tab-group`) |
+| `/app/settings/notifications` … `/integration` | auth + tenant | หน้าย่อยตั้งค่า — ดู `settings.routes.ts` + `SettingsPageService` |
+| `/app/live/:pipelineId` | auth + tenant | สตรีมไปป์ไลน์เดียว — ซ่อน hub header/rail; sidebar ไฮไลต์ **ไปป์ไลน์**; **`app-media-player`** + WS; browser: ingest strip + canvas ซ่อน |
+| `/app/ai-studio` | auth + tenant | **redirect** → `playground`; hub + `aiStudioFeatureGuard` |
+| `/app/ai-studio/playground` | auth + tenant | **Playground** |
+| `/app/ai-studio/datasets` | auth + tenant | **ชุดข้อมูล** |
+| `/app/ai-studio/datasets/:id` | auth + tenant | รายละเอียดชุดข้อมูล |
+| `/app/ai-studio/datasets/:id/annotate/:imageIndex` | auth + tenant | annotation editor |
+| `/app/ai-studio/training` | auth + tenant | **ศูนย์ฝึก** |
+| `/app/ai-studio/training/:id` | auth + tenant | รายละเอียดงานเทรน |
+| `/app/ai-studio/drift-alerts` | auth + tenant | drift alerts |
 | `/error/500` | — | หน้า error เซิร์ฟเวอร์ |
 | `**` | — | 404 |
 
-Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — preload **`RbacService.refresh()`** ใน tenant layout; เมนู sidebar กรองด้วย **`hasPermission()`** (ไม่ hard-code `user.role` เมื่อ `rbac_auth` เปิด); อีเวนต์เรียลไทม์ผ่าน **`WebSocketService.connectEvents()`**
+Layout: **`SuperadminLayoutComponent`** / **`TenantLayoutComponent`** — preload **`RbacService.refresh()`**; sidebar กรอง **`hasPermission()`**; กลุ่ม **ไปป์ไลน์ & ดูสด** (Pipelines → Live → Events); **`isNavItemActive()`** + **`live-route-url.ts`**; route animation ผ่าน **`injectRouteAnimationState()`**; อีเวนต์ **`WebSocketService.connectEvents()`**
 
 ---
 

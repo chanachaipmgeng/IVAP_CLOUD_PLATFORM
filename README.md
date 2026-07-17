@@ -8,6 +8,8 @@
 
 **เอกสารภาษาไทย (ชุดครบ):** [docs/README.md](docs/README.md) — สถาปัตยกรรม ติดตั้ง/ดีพลอย คู่มือผู้ดูแล แก้ปัญหา **+ อ้างอิง API/WebSocket ฉบับเต็ม หน้า Frontend ฐานข้อมูล Env/Redis Worker ความปลอดภัย/Ops และแผนที่ repo**
 
+**Product Hub (HTML):** [docs/product-hub/ivap-product-overview.html](docs/product-hub/ivap-product-overview.html) — Overview, Architecture, Tech Stack, 29 หน้าจอ + hover (purpose/usage); แคป `scripts/capture-product-hub-screenshots.ps1` · [Plan Kanban](docs/plan-hub/ivap-plan-kanban.html)
+
 **Sync กับโค้ดล่าสุด (EN/สรุป roadmap):** [gap_analysis.md](gap_analysis.md) — สถานะฟีเจอร์ที่ทำแล้ว / ช่องว่าง / priority matrix (อัปเดตเดียวกับ `.cursor/rules/project-overview.mdc` + `angular-frontend.mdc`)
 
 ## Architecture
@@ -37,7 +39,7 @@
 | Frontend    | Angular 21 + Angular Material + TailwindCSS v4 |
 | Reactivity  | Angular Signals + Zoneless Change Detection (no zone.js) |
 | State       | **NgRx SignalStore** (`@ngrx/signals`) — `AlarmStore` / `CompanyStore` / `PipelineStore` |
-| UX/UI       | Cyber Dark (SOC-style), Route Animations, Skeleton Loaders, **`@defer (on viewport)`** + **`cdk-virtual-scroll`** |
+| UX/UI       | **M3 app shell** (`.ivap-app-shell`) + **hybrid brand motion** (`ivap-brand-motion`); dark/light via `ThemeService`; skeleton loaders, **`@defer (on viewport)`** + **`cdk-virtual-scroll`** — ดู [`docs/frontend-ui-chrome.md`](docs/frontend-ui-chrome.md) |
 | Charts      | ECharts (ngx-echarts)                          |
 | Video       | **HLS.js** ใน `Html5VideoSurface` (`.m3u8` + `html5HlsMode`) + WebSocket binary JPEG (pipeline / camera preview; auto-reconnect) + optional **MediaMTX WebRTC/WHEP** |
 | Export      | xlsx (Excel) + jsPDF (PDF reports)             |
@@ -55,7 +57,7 @@
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
 | Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
-| Migration   | Alembic (Async) — head **`036_integration_media_delivery`** (001–036; integrations 031–036) |
+| Migration   | Alembic (Async) — head **`038_audit_logs_immutable`** (001–038; `037` company profile, `038` audit append-only) |
 | Monitoring  | Prometheus + Grafana (docker-compose)          |
 | Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 
@@ -421,26 +423,23 @@ Full CRUD endpoints -- see `http://localhost:8000/docs` for interactive API docs
 - **AI Studio: Training Center** -- Launch YOLO fine-tuning jobs with progress tracking, cancel support, and auto-deployment of trained models
 - **Event clip files** -- Worker writes pre/post-buffer MP4s for detections (`clip_pre_seconds` / `clip_post_seconds`); paths stored on **`events.clip_url`**; listed on **Playback** together with any manual/VOD files under the per-day folder
 
-## UI Design System (Cyber Dark SOC)
+## UI Design System (M3 + hybrid brand motion)
 
-The frontend uses a unified dark theme inspired by Security Operation Centers:
+Tenant/superadmin chrome uses **Angular Material 3** inside **`.ivap-app-shell`** (opaque `--mat-sys-*` surfaces). **Landing** and **auth** use **`ivap-m3-native`** panels. Decorative motion (KPI glow, aurora orbs, scan lines) is gated by **`html.ivap-brand-motion`** — see [`docs/frontend-ui-chrome.md`](docs/frontend-ui-chrome.md).
 
 | Element             | Pattern                                                    |
 |---------------------|------------------------------------------------------------|
-| Page headers        | Title (text-primary) + subtitle (text-muted)               |
-| Tables              | `cyber-border` wrapper, `hover:!bg-white/[0.02]` rows     |
-| Status badges       | `status-live` (green glow pulse) / `status-offline` (red)  |
-| Action buttons      | Gradient `cyan->blue` or `purple->blue`, `!rounded-xl`     |
-| Icon circles        | `rgba(accent, 0.1)` background in `rounded-lg`            |
-| ID/code values      | `font-mono` in dark `bg-input` badge                       |
-| Confidence bars     | Progress bar colored by level (green/orange/red)           |
-| Form labels         | `text-xs font-semibold uppercase tracking-wider`           |
-| Cards               | `var(--bg-card)` + `cyber-border` (glow on hover)         |
-| Login               | Split-screen: animated orbs left + form right              |
-| Live stream         | Corner brackets, REC badge, timestamp overlay, metadata panel |
-| CRUD dialogs        | MatDialog with labeled fields, save/cancel, toastr feedback |
-| Event detail        | Snapshot image viewer + JSON payload display in dialog     |
-| Camera grid         | Grid: **พรีวิวทุกการ์ด** — http(s)/HLS เล่นพร้อมกันใน `<video>`; RTSP แตะกรอบเพื่อ worker preview + หยุด; table: preview dialog; Add/Edit: `CameraStreamPreviewComponent` |
+| Section shells      | **`.ivap-panel`** — one per block; no stacked glass/cyber borders |
+| Toolbars            | **`.ivap-filter-toolbar`** / **`.ivap-page-toolbar`** (40px) |
+| Primary actions     | **`mat-flat-button color="primary"`** (no gradient CTAs in app shell) |
+| Secondary actions   | **`mat-stroked-button`**; icon-only → **`mat-icon-button`** |
+| Tables              | `mat-table` in `.ivap-panel`; **`hover-row`**; M3 header typography |
+| Form fields         | **`mat-form-field ivapField="toolbar"`** / **`ivapField="form"`** |
+| Dialogs / toasts    | **`APP_M3_DIALOG_DEFAULTS`**, **`APP_M3_SNACKBAR_DEFAULTS`**, **`APP_M3_TOASTR_DEFAULTS`** |
+| Theme               | Dark default + light via `ThemeService` → `data-theme='light'` |
+| Brand accent        | **`brand-mark`** gradient logo tiles; semantic tokens `--accent-cyan` / `--accent-purple` |
+| Live stream         | `app-media-player` WS canvas + client bbox overlay; stream stage tokens |
+| CRUD dialogs        | MatDialog + `ivap-m3-native` host; confirm via **`ConfirmDialogComponent`** |
 
 Color accents by context: cyan (general), purple (admin/AI), green (active/success), orange (warnings), red (errors/stop).
 

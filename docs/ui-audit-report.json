@@ -1,0 +1,752 @@
+{
+  "generatedAt": "2026-07-02T03:53:48.400Z",
+  "baseUrl": "http://localhost:4200",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "results": [
+    {
+      "id": "login",
+      "path": "/login",
+      "auth": false,
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/login",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "login เข้าสู่ระบบ",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\login.png",
+      "batch": "auth"
+    },
+    {
+      "id": "dashboard",
+      "path": "/app/dashboard",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/dashboard",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "chevron_right",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\dashboard.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "analytics",
+      "path": "/app/analytics",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/analytics",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "picture_as_pdf ส่งออก PDF",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\analytics.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "events",
+      "path": "/app/events",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/events",
+      "issueCount": 0,
+      "issues": [],
+      "screenshot": "docs\\ui-audit-screenshots\\events.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "live-overview",
+      "path": "/app/live/overview",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/live/overview",
+      "issueCount": 0,
+      "issues": [],
+      "screenshot": "docs\\ui-audit-screenshots\\live-overview.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "live-wall",
+      "path": "/app/live/wall",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/live/wall",
+      "issueCount": 0,
+      "issues": [],
+      "screenshot": "docs\\ui-audit-screenshots\\live-wall.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "playback",
+      "path": "/app/live/playback",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/live/playback",
+      "issueCount": 0,
+      "issues": [],
+      "screenshot": "docs\\ui-audit-screenshots\\playback.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "face-monitor",
+      "path": "/app/face-monitor",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/face-monitor",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "play_arrow เริ่มส่งภาพ",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\face-monitor.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "cameras-list",
+      "path": "/app/cameras/list",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/cameras/list",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "videocam เพิ่มกล้อง",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\cameras-list.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "cameras-health",
+      "path": "/app/cameras/health",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/cameras/health",
+      "issueCount": 0,
+      "issues": [],
+      "screenshot": "docs\\ui-audit-screenshots\\cameras-health.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "pipelines",
+      "path": "/app/pipelines",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/pipelines",
+      "issueCount": 2,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "add_circle สร้างไปป์ไลน์ใหม่",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "dialog-disabled",
+          "detail": "saveบันทึกไปป์ไลน์"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\pipelines.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "locations",
+      "path": "/app/locations",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/locations",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "add_location เพิ่มพื้นที่",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\locations.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "algorithms",
+      "path": "/app/algorithms",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/algorithms",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "chevron_right",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\algorithms.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "ai-models",
+      "path": "/app/ai-models",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/ai-models",
+      "issueCount": 21,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "science ทดสอบโมเดล",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\ai-models.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "users",
+      "path": "/app/users",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/users",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "person_add เพิ่มผู้ใช้",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\users.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "company",
+      "path": "/app/company",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/company",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "save บันทึกข้อมูลบริษัท",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\company.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "ai-studio-playground",
+      "path": "/app/ai-studio/playground",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/ai-studio/playground",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "play_arrowรัน inference",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\ai-studio-playground.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "ai-studio-datasets",
+      "path": "/app/ai-studio/datasets",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/ai-studio/datasets",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "create_new_folder สร้างชุดข้อมูล",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\ai-studio-datasets.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "ai-studio-training",
+      "path": "/app/ai-studio/training",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/ai-studio/training",
+      "issueCount": 3,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "model_training เริ่มงานเทรน",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "restore",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "restore",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\ai-studio-training.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "settings-notifications",
+      "path": "/app/settings/notifications",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/settings/notifications",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "save บันทึกการแจ้งเตือน",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\settings-notifications.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "settings-ai",
+      "path": "/app/settings/ai",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/settings/ai",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "save บันทึกค่า AI",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\settings-ai.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "settings-security",
+      "path": "/app/settings/security",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/settings/security",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "save บันทึกนโยบายเซสชัน",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\settings-security.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "settings-retention",
+      "path": "/app/settings/retention",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/settings/retention",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "save บันทึกการเก็บข้อมูล",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\settings-retention.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "settings-enterprise",
+      "path": "/app/settings/enterprise",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/settings/enterprise",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "ขอส่งออก",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\settings-enterprise.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "settings-api-keys",
+      "path": "/app/settings/api-keys",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/settings/api-keys",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "add สร้าง",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\settings-api-keys.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "settings-integration",
+      "path": "/app/settings/integration",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/settings/integration",
+      "issueCount": 2,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "add เพิ่มปลายทางใหม่",
+          "selector": "BUTTON"
+        },
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "save บันทึก",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\settings-integration.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "live-stream",
+      "path": "/app/live/b454db3f-dec9-40de-bc31-8171b4a6bf74",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/live/b454db3f-dec9-40de-bc31-8171b4a6bf74",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "play_arrow เริ่มส่งภาพ",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\live-stream.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "emap",
+      "path": "/app/locations/e84d4d27-92b3-496a-821d-48f130232ced/map",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/app/locations/e84d4d27-92b3-496a-821d-48f130232ced/map",
+      "issueCount": 0,
+      "issues": [],
+      "screenshot": "docs\\ui-audit-screenshots\\emap.png",
+      "batch": "tenant"
+    },
+    {
+      "id": "superadmin-companies",
+      "path": "/superadmin/companies",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/superadmin/companies",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "add_business เพิ่มบริษัท",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\superadmin-companies.png",
+      "batch": "superadmin"
+    },
+    {
+      "id": "superadmin-users",
+      "path": "/superadmin/users",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/superadmin/users",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "person_add เพิ่มผู้ใช้",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\superadmin-users.png",
+      "batch": "superadmin"
+    },
+    {
+      "id": "superadmin-models",
+      "path": "/superadmin/models",
+      "priority": "P0",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/superadmin/models",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "upload อัปโหลดโมเดล",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\superadmin-models.png",
+      "batch": "superadmin"
+    },
+    {
+      "id": "superadmin-observability",
+      "path": "/superadmin/observability",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/superadmin/observability",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "memory รีโหลดโมเดล",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\superadmin-observability.png",
+      "batch": "superadmin"
+    },
+    {
+      "id": "superadmin-audit",
+      "path": "/superadmin/audit-logs",
+      "priority": "P1",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/superadmin/audit-logs",
+      "issueCount": 1,
+      "issues": [
+        {
+          "severity": "info",
+          "type": "disabled-cta",
+          "detail": "filter_alt ใช้ตัวกรอง",
+          "selector": "BUTTON"
+        }
+      ],
+      "screenshot": "docs\\ui-audit-screenshots\\superadmin-audit.png",
+      "batch": "superadmin"
+    },
+    {
+      "id": "superadmin-flags",
+      "path": "/superadmin/feature-flags",
+      "priority": "P2",
+      "ok": true,
+      "httpStatus": 200,
+      "finalUrl": "http://localhost:4200/superadmin/feature-flags",
+      "issueCount": 0,
+      "issues": [],
+      "screenshot": "docs\\ui-audit-screenshots\\superadmin-flags.png",
+      "batch": "superadmin"
+    }
+  ],
+  "consoleErrorCount": 4
+}

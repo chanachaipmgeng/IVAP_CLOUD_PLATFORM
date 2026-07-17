@@ -1,0 +1,17 @@
+# Optional: distributed tracing (OpenTelemetry).
+# Install in addition to requirements.txt only when OTEL_ENABLED=true.
+#   pip install -r requirements.txt -r requirements.otel.txt
+# Configure exporter via standard env vars, e.g.:
+#   OTEL_ENABLED=true
+#   OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+#   OTEL_SERVICE_NAME=ivap-api
+# opentelemetry-instrumentation 0.48b0 imports `pkg_resources`, which is NOT
+# bundled in python:3.12-slim. setuptools provides it — but setuptools >= 81
+# removed pkg_resources, so we must pin below that. Without this the
+# instrumentors fail to import and tracing silently no-ops in the container.
+setuptools>=70,<81
+opentelemetry-sdk==1.27.0
+opentelemetry-exporter-otlp-proto-http==1.27.0
+opentelemetry-instrumentation-fastapi==0.48b0
+opentelemetry-instrumentation-sqlalchemy==0.48b0
+opentelemetry-instrumentation-redis==0.48b0

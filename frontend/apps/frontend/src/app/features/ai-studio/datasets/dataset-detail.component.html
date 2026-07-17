@@ -1,0 +1,421 @@
+<div class="ivap-m3-native ivap-page-stack">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="page-header-title min-w-0 flex-1">
+      <div class="flex items-start gap-3 min-w-0">
+      <a
+        mat-icon-button
+        routerLink="/app/ai-studio/datasets"
+        class="shrink-0 mt-0.5"
+        [attr.aria-label]="'AI_STUDIO.DATASET_DETAIL_BACK' | translate"
+      >
+        <mat-icon>arrow_back</mat-icon>
+      </a>
+      @if (loading()) {
+        <div class="min-w-0 flex-1 pt-1">
+          <div class="h-7 w-48 rounded bg-white/5 animate-pulse"></div>
+        </div>
+      } @else if (dataset(); as d) {
+        <div
+          class="icon-tile icon-tile--xl dataset-hero-icon w-14 h-14 rounded-xl shrink-0"
+        >
+          <mat-icon style="color: var(--accent-cyan);">folder</mat-icon>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="page-title page-title--compact m-0 truncate">
+              {{ d.name }}
+            </h1>
+            @let st = statusBadge(d.status);
+            <app-badge [status]="st.badge" [text]="st.key | translate" />
+            @if ((d.active_training_jobs_count ?? 0) > 0) {
+              <span
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px]"
+                style="background: rgba(6,182,212,0.12); color: var(--accent-cyan); border: 1px solid rgba(6,182,212,0.25);"
+              >
+                <span class="w-1.5 h-1.5 rounded-full animate-pulse-glow" style="background: var(--accent-cyan);"></span>
+                {{ 'AI_STUDIO.DATASET_DETAIL_TRAINING_ACTIVE' | translate }}
+              </span>
+            }
+          </div>
+          @if (d.description) {
+            <p class="page-subtitle max-w-2xl">{{ d.description }}</p>
+          }
+          <div class="flex flex-wrap gap-2 mt-2 text-xs" style="color: var(--text-secondary);">
+            @if (d.category) {
+              <span class="px-2 py-0.5 rounded-full" style="background: rgba(139,92,246,0.12); color: var(--accent-purple);">
+                {{ d.category }}
+              </span>
+            }
+            <span>{{ 'AI_STUDIO.COL_CREATED' | translate }}: {{ d.created_at | date: 'medium' }}</span>
+            @if (d.updated_at) {
+              <span>{{ 'AI_STUDIO.DATASET_UPDATED' | translate }}: {{ d.updated_at | date: 'medium' }}</span>
+            }
+            @if (d.latest_version_label) {
+              <span [matTooltip]="'AI_STUDIO.DATASET_DETAIL_VERSION_HINT' | translate">
+                {{ 'AI_STUDIO.DATASET_DETAIL_LATEST_VERSION' | translate }}: {{ d.latest_version_label }}
+              </span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    </div>
+
+    @if (!loading() && dataset()) {
+      <div class="page-header-actions">
+        <button mat-stroked-button class="!text-xs" (click)="openUploadDialog()">
+          <mat-icon>add_photo_alternate</mat-icon>
+          {{ 'AI_STUDIO.TOOLTIP_IMAGES' | translate }}
+        </button>
+        <button mat-stroked-button class="!text-xs" (click)="openZipDialog()">
+          <mat-icon>folder_zip</mat-icon>
+          {{ 'AI_STUDIO.TOOLTIP_ZIP' | translate }}
+        </button>
+        <button
+          mat-flat-button
+          color="primary"
+          class="!text-xs"
+          (click)="openTrainingDialog()"
+          [disabled]="!canTrain()"
+          [matTooltip]="!canTrain() ? ('AI_STUDIO.DATASET_TRAIN_DISABLED' | translate) : ''"
+        >
+          <mat-icon>model_training</mat-icon>
+          {{ 'AI_STUDIO.DATASET_START_TRAIN' | translate }}
+        </button>
+        <button mat-stroked-button class="!text-xs" color="warn" (click)="deleteDataset()">
+          <mat-icon>delete</mat-icon>
+          {{ 'COMMON.DELETE' | translate }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (loading()) {
+    <app-skeleton-loader type="card" [count]="4" containerClass="grid grid-cols-2 lg:grid-cols-4 gap-3" />
+    <app-skeleton-loader type="card" [count]="2" containerClass="grid grid-cols-1 lg:grid-cols-2 gap-4" />
+  } @else if (dataset(); as d) {
+    <!-- Quick stats -->
+    <app-kpi-grid [cols]="4">
+      <app-statistics-card
+        tone="cyan"
+        icon="photo_library"
+        [label]="'AI_STUDIO.STAT_TOTAL' | translate"
+        [value]="stats()?.total_images ?? d.image_count"
+      />
+      <app-statistics-card
+        tone="green"
+        icon="label"
+        [label]="'AI_STUDIO.STAT_LABELED' | translate"
+        [value]="stats()?.labeled_images ?? 0"
+        [hint]="('AI_STUDIO.LABEL_PROGRESS' | translate) + ': ' + labelPercent() + '%'"
+        valueColor="var(--accent-green)"
+      />
+      <app-statistics-card
+        tone="orange"
+        icon="help_outline"
+        [label]="'AI_STUDIO.STAT_UNLABELED' | translate"
+        [value]="stats()?.unlabeled_images ?? 0"
+        valueColor="var(--accent-orange)"
+      />
+      <app-statistics-card
+        tone="purple"
+        icon="model_training"
+        [label]="'AI_STUDIO.DATASET_DETAIL_JOBS' | translate"
+        [value]="d.training_jobs_count ?? 0"
+        [hint]="(d.completed_training_jobs_count ?? 0) + ' ' + ('AI_STUDIO.DATASET_DETAIL_JOBS_DONE' | translate)"
+      />
+    </app-kpi-grid>
+
+    @if (stats(); as s) {
+      <!-- Label progress -->
+      <div class="ivap-panel ivap-panel-body">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-sm font-medium" style="color: var(--text-primary);">
+            {{ 'AI_STUDIO.LABEL_PROGRESS' | translate }}
+          </span>
+          <span class="text-sm font-mono tabular-nums" style="color: var(--accent-cyan);">{{ labelPercent() }}%</span>
+        </div>
+        <div class="label-progress-track">
+          <div class="label-progress-fill" [style.width.%]="labelPercent()"></div>
+        </div>
+      </div>
+
+      <!-- Analytics row -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="ivap-panel ivap-panel-body xl:col-span-1 space-y-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+            {{ 'AI_STUDIO.DATASET_DETAIL_SPLIT' | translate }}
+          </h2>
+          @if (splitChartOptions(); as splitOpts) {
+            <div echarts [options]="splitOpts" class="h-52 w-full"></div>
+          } @else {
+            <p class="text-xs py-8 text-center m-0" style="color: var(--text-muted);">
+              {{ 'AI_STUDIO.DATASET_DETAIL_NO_SPLIT' | translate }}
+            </p>
+          }
+          <div class="grid grid-cols-3 gap-2 text-center text-xs pt-2 border-t" style="border-color: var(--border-color);">
+            <div>
+              <div class="font-bold" style="color: var(--accent-cyan);">{{ s.train_count }}</div>
+              <div style="color: var(--text-muted);">train</div>
+            </div>
+            <div>
+              <div class="font-bold" style="color: var(--accent-purple);">{{ s.val_count }}</div>
+              <div style="color: var(--text-muted);">val</div>
+            </div>
+            <div>
+              <div class="font-bold" style="color: var(--accent-green);">{{ s.test_count }}</div>
+              <div style="color: var(--text-muted);">test</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ivap-panel ivap-panel-body xl:col-span-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
+            {{ 'AI_STUDIO.CLASS_DISTRIBUTION' | translate }}
+          </h2>
+          @if (s.class_distribution.length === 0) {
+            <p class="text-sm py-16 text-center m-0" style="color: var(--text-muted);">
+              {{ 'AI_STUDIO.NO_LABELS_YET' | translate }}
+            </p>
+          } @else if (classChartOptions(); as opts) {
+            <div echarts [options]="opts" class="h-64 w-full"></div>
+          }
+        </div>
+      </div>
+
+      @if (s.warnings.length > 0) {
+        <div
+          class="rounded-xl border p-4 space-y-2"
+          style="border-color: color-mix(in srgb, var(--accent-orange) 35%, transparent); background: color-mix(in srgb, var(--accent-orange) 6%, transparent);"
+        >
+          <h3 class="text-sm font-semibold m-0 flex items-center gap-2" style="color: var(--accent-orange);">
+            <mat-icon class="!text-lg">warning</mat-icon>
+            {{ 'AI_STUDIO.DATASET_DETAIL_WARNINGS' | translate }}
+          </h3>
+          @for (w of s.warnings; track w) {
+            <p class="text-xs m-0" style="color: var(--text-secondary);">{{ w }}</p>
+          }
+        </div>
+      }
+    }
+
+    <!-- Versions + training sidebar row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      @if (versions().length > 0) {
+        <div class="ivap-panel ivap-panel-body">
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
+            {{ 'AI_STUDIO.DATASET_DETAIL_VERSIONS' | translate }} ({{ versions().length }})
+          </h2>
+          <ul class="space-y-2 m-0 p-0 list-none">
+            @for (v of versions(); track v.id) {
+              <li
+                class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs border"
+                style="border-color: var(--border-color); background: var(--bg-input);"
+              >
+                <span class="font-mono truncate" style="color: var(--accent-purple);">{{ v.version_label }}</span>
+                <span class="shrink-0 tabular-nums" style="color: var(--text-muted);">
+                  {{ v.image_count }} {{ 'AI_STUDIO.COL_IMAGES' | translate }}
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="ivap-panel ivap-panel-body">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+            {{ 'AI_STUDIO.DATASET_DETAIL_RECENT_JOBS' | translate }}
+          </h2>
+          <a mat-stroked-button routerLink="/app/ai-studio/training" class="!min-h-8 !text-xs">
+            {{ 'AI_STUDIO.LINK_TRAINING' | translate }}
+          </a>
+        </div>
+        @if (recentTrainingJobs().length === 0) {
+          <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.DATASET_DETAIL_NO_JOBS' | translate }}</p>
+        } @else {
+          <ul class="space-y-2 m-0 p-0 list-none">
+            @for (j of recentTrainingJobs(); track j.id) {
+              <li>
+                <a
+                  [routerLink]="['/app/ai-studio/training', j.id]"
+                  class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs border hover:border-cyan-500/40 transition-colors"
+                  style="border-color: var(--border-color); background: var(--bg-input); color: var(--text-primary);"
+                >
+                  <span class="truncate font-medium">{{ j.base_model }} · {{ j.status }}</span>
+                  <span class="shrink-0 tabular-nums" style="color: var(--accent-cyan);">{{ j.progress }}%</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    <!-- Auto-label -->
+    @if (stats(); as s) {
+      <div class="ivap-panel ivap-panel-body space-y-4">
+        <div>
+          <h2 class="text-sm font-semibold uppercase tracking-wider m-0 flex items-center gap-2" style="color: var(--text-secondary);">
+            <mat-icon class="!text-lg" style="color: var(--accent-purple);">auto_awesome</mat-icon>
+            {{ 'AI_STUDIO.AUTOLABEL_TITLE' | translate }}
+          </h2>
+          <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.AUTOLABEL_HINT' | translate }}</p>
+        </div>
+        <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-end">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="flex-1 !mb-0">
+            <mat-label>{{ 'AI_STUDIO.AUTOLABEL_MODEL' | translate }}</mat-label>
+            <mat-select [ngModel]="selectedModelId()" (ngModelChange)="selectedModelId.set($event)">
+              @for (m of aiModels(); track m.id) {
+                <mat-option [value]="m.id">{{ m.name }} ({{ m.model_type }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="!w-28 !mb-0">
+            <mat-label>conf</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0.1"
+              max="0.95"
+              step="0.05"
+              [ngModel]="autoLabelConf()"
+              (ngModelChange)="autoLabelConf.set($event)"
+            />
+          </mat-form-field>
+          <button
+            mat-flat-button
+            color="primary"
+            class="!h-12 shrink-0"
+            [disabled]="!selectedModelId() || autoLabelBusy() || s.unlabeled_images === 0"
+            (click)="queueAutoLabel()"
+          >
+            @if (autoLabelBusy()) {
+              <mat-spinner diameter="18" class="inline-block mr-2"></mat-spinner>
+            } @else {
+              <mat-icon class="mr-1">auto_awesome</mat-icon>
+            }
+            {{ 'AI_STUDIO.AUTOLABEL_RUN' | translate }} ({{ s.unlabeled_images }})
+          </button>
+        </div>
+      </div>
+    }
+
+    <div
+      class="rounded-xl border border-dashed p-3 sm:p-4 flex items-center gap-3 text-xs sm:text-sm mb-4"
+      style="border-color: color-mix(in srgb, var(--accent-cyan) 35%, transparent); background: color-mix(in srgb, var(--accent-cyan) 5%, transparent); color: var(--text-secondary);"
+    >
+      <mat-icon class="shrink-0 !text-xl" style="color: var(--accent-cyan);">cloud_upload</mat-icon>
+      <span>{{ 'AI_STUDIO.DATASET_PAGE_DROP_HINT' | translate }}</span>
+    </div>
+
+    <!-- Gallery -->
+    <div
+      class="ivap-panel ivap-panel-body file-drop-zone"
+      appFileDropZone
+      accept="image/*,.zip,application/zip"
+      [multiple]="true"
+      [dropDisabled]="dropUploading()"
+      (filesDropped)="onDetailFilesDropped($event)"
+    >
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wider m-0" style="color: var(--text-secondary);">
+          {{ 'AI_STUDIO.IMAGE_GALLERY' | translate }}
+          <span class="font-normal normal-case ml-1" style="color: var(--text-muted);">
+            ({{ filteredImages().length }} / {{ d.images.length }})
+          </span>
+        </h2>
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" appearance="outline" class="!min-w-[180px] !mb-0">
+            <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);">search</mat-icon>
+            <input
+              matInput
+              [placeholder]="'AI_STUDIO.DATASET_DETAIL_GALLERY_SEARCH' | translate"
+              [value]="gallerySearch()"
+              (input)="onGallerySearch($event)"
+            />
+          </mat-form-field>
+          <mat-button-toggle-group
+            [value]="galleryFilter()"
+            (change)="galleryFilter.set($event.value)"
+            class="ivap-toggle-group !h-9 shrink-0"
+          >
+            <mat-button-toggle value="all" class="!text-xs">{{ 'AI_STUDIO.DATASET_DETAIL_GALLERY_ALL' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="labeled" class="!text-xs">{{ 'AI_STUDIO.DATASET_DETAIL_GALLERY_LABELED' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="unlabeled" class="!text-xs">{{ 'AI_STUDIO.DATASET_DETAIL_GALLERY_UNLABELED' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+      </div>
+
+      @if (dropUploading()) {
+        <mat-progress-bar mode="indeterminate" class="mb-4"></mat-progress-bar>
+      }
+      @if (d.images.length === 0) {
+        <div
+          class="py-16 text-center file-drop-zone border-2 border-dashed rounded-xl"
+          style="border-color: var(--border-color);"
+        >
+          <span class="icon-tile icon-tile--4xl block mx-auto mb-2 opacity-40"><mat-icon>photo_library</mat-icon></span>
+          <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.EMPTY_SUBTITLE' | translate }}</p>
+          <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.DATASET_PAGE_DROP_HINT' | translate }}</p>
+          <div class="flex flex-wrap gap-2 justify-center mt-4">
+            <button mat-stroked-button (click)="openUploadDialog()">
+              <mat-icon>add_photo_alternate</mat-icon>
+              {{ 'AI_STUDIO.TOOLTIP_IMAGES' | translate }}
+            </button>
+            <button mat-stroked-button (click)="openZipDialog()">
+              <mat-icon>folder_zip</mat-icon>
+              {{ 'AI_STUDIO.TOOLTIP_ZIP' | translate }}
+            </button>
+          </div>
+        </div>
+      } @else if (filteredImages().length === 0) {
+        <p class="text-sm text-center py-12 m-0" style="color: var(--text-muted);">
+          {{ 'AI_STUDIO.DATASET_NO_MATCH' | translate }}
+        </p>
+      } @else {
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+          @for (img of filteredImages(); track img.id) {
+            <a
+              [routerLink]="['/app/ai-studio/datasets', id(), 'annotate', imageIndex(img.id)]"
+              class="gallery-tile relative block aspect-square overflow-hidden rounded-lg border group"
+              style="border-color: var(--border-color); background: var(--bg-input);"
+              [matTooltip]="img.file_path"
+            >
+              <img
+                [src]="resolveMediaUrl(img.file_path)"
+                [alt]="img.label || ''"
+                class="w-full h-full object-cover"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+              @if (img.annotations) {
+                <span
+                  class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                  style="background: color-mix(in srgb, var(--accent-green) 90%, transparent); color: #fff;"
+                >
+                  {{ 'AI_STUDIO.DATASET_DETAIL_LABELED_BADGE' | translate }}
+                </span>
+              } @else {
+                <span
+                  class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                  style="background: color-mix(in srgb, var(--accent-orange) 90%, transparent); color: #000;"
+                >
+                  {{ 'AI_STUDIO.DATASET_DETAIL_UNLABELED_BADGE' | translate }}
+                </span>
+              }
+              <div
+                class="absolute inset-x-0 bottom-0 px-2 py-1.5 text-[10px] truncate opacity-0 group-hover:opacity-100 transition-opacity"
+                style="background: linear-gradient(transparent, rgba(0,0,0,0.75)); color: #fff;"
+              >
+                #{{ imageIndex(img.id) + 1 }}
+                @if (img.label) { · {{ img.label }} }
+              </div>
+            </a>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

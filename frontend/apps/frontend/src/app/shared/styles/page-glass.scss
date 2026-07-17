@@ -1,0 +1,274 @@
+// Shared glass / neon page chrome (Phase 4)
+// Agent doc: docs/frontend-ui-chrome.md
+//
+// Surface tiers (tenant / superadmin app chrome):
+// - .ivap-panel — one outer shell per section/card/table wrapper (replaces glass-panel-strong + cyber-border-hover + page-panel)
+// - .glass-inset-row — nested rows inside an .ivap-panel (sidebar items, sub-blocks)
+// - .kpi-accent-card — KPI / stat tiles (M3 surface in statistics-card.component.scss)
+// - .ivap-media-stage — map / stream stage inside .ivap-panel (opaque viewport, hides top accent line)
+// - Drawers / command palette — .glass-panel-strong only (no .page-panel)
+//
+// Layout utilities (spacing audit — docs/frontend-ui-chrome.md § Layout utilities):
+// - .ivap-panel-body — panel inner padding via --ivap-m3-space-panel (20px)
+// - .ivap-page-stack — vertical rhythm between page sections (--ivap-m3-space-section)
+// - .ivap-page-narrow — max-width form column (42rem) inside .ivap-page-shell
+
+.ivap-panel-body {
+  padding: var(--ivap-m3-space-panel, 1.25rem);
+}
+
+.ivap-page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ivap-m3-space-section, 1.5rem);
+  width: 100%;
+  min-width: 0;
+}
+
+.ivap-page-narrow {
+  max-width: 42rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.page-title-gradient {
+  // Legacy Cyber Glass gradient title — overridden to solid M3 title inside `.ivap-m3-native`
+  background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-cyan) 45%, var(--accent-purple) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.page-panel {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 1.25rem;
+    right: 1.25rem;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--accent-cyan) 55%, transparent),
+      color-mix(in srgb, var(--accent-purple) 45%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
+}
+
+.kpi-accent-card {
+  --kpi-accent: var(--accent-cyan);
+  --kpi-glow: var(--glow-cyan);
+  position: relative;
+  overflow: hidden;
+  color: inherit;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--kpi-accent), transparent);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--kpi-accent) 48%, transparent) !important;
+    box-shadow: var(--kpi-glow), var(--shadow-card), var(--glass-highlight) !important;
+  }
+}
+
+.kpi-accent-card--cyan {
+  --kpi-accent: var(--accent-cyan);
+  --kpi-glow: var(--glow-cyan);
+}
+
+.kpi-accent-card--green {
+  --kpi-accent: var(--accent-green);
+  --kpi-glow: var(--glow-green);
+}
+
+.kpi-accent-card--orange {
+  --kpi-accent: var(--accent-orange);
+  --kpi-glow: 0 0 18px rgba(245, 158, 11, 0.28);
+}
+
+.kpi-accent-card--purple {
+  --kpi-accent: var(--accent-purple);
+  --kpi-glow: var(--glow-purple);
+}
+
+.kpi-accent-card--blue {
+  --kpi-accent: var(--accent-blue);
+  --kpi-glow: 0 0 18px rgba(59, 130, 246, 0.28);
+}
+
+.kpi-accent-card--magenta {
+  --kpi-accent: var(--accent-magenta);
+  --kpi-glow: var(--glow-magenta);
+}
+
+.kpi-accent-card--red {
+  --kpi-accent: var(--accent-red);
+  --kpi-glow: 0 0 18px rgba(239, 68, 68, 0.28);
+}
+
+.glass-inset-row {
+  background: color-mix(in srgb, var(--glass-bg) 70%, transparent);
+  border: 1px solid var(--glass-border);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--accent-cyan) 35%, transparent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent-cyan) 18%, transparent);
+  }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass-inset-row {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+// Frosted glass app sidebar (tenant + superadmin)
+// Position comes from Tailwind: `fixed` on mobile + `md:relative` on desktop — do not set `position` here.
+.app-sidebar {
+  background: var(--glass-sidebar-bg);
+  border-color: var(--glass-sidebar-border) !important;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.04),
+    4px 0 28px rgba(0, 0, 0, 0.22);
+  transition:
+    background-color var(--duration-normal) var(--ease-soft),
+    border-color var(--duration-normal) var(--ease-soft);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 8%;
+    right: 0;
+    bottom: 8%;
+    width: 1px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--accent-cyan) 55%, transparent) 35%,
+      color-mix(in srgb, var(--accent-purple) 45%, transparent) 65%,
+      transparent 100%
+    );
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: 1;
+  }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .app-sidebar {
+    backdrop-filter: blur(var(--glass-sidebar-blur));
+    -webkit-backdrop-filter: blur(var(--glass-sidebar-blur));
+  }
+}
+
+.app-sidebar__header,
+.app-sidebar__footer {
+  position: relative;
+  z-index: 2;
+  background: color-mix(in srgb, var(--glass-sidebar-bg) 88%, transparent);
+  border-color: var(--glass-sidebar-border) !important;
+}
+
+.app-sidebar__tenant-card {
+  background: color-mix(in srgb, var(--accent-purple) 10%, var(--glass-sidebar-bg));
+  border: 1px solid color-mix(in srgb, var(--accent-purple) 28%, transparent);
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.08);
+}
+
+:root[data-theme='light'] .app-sidebar__tenant-card {
+  background: color-mix(in srgb, var(--accent-purple) 6%, var(--glass-sidebar-bg));
+  box-shadow: 0 0 12px rgba(124, 58, 237, 0.06);
+}
+
+// Active nav on glass sidebar — slightly stronger glow
+.app-sidebar .nav-active {
+  background-color: color-mix(in srgb, var(--accent-cyan) 14%, transparent) !important;
+  box-shadow: inset 0 0 20px rgba(6, 182, 212, 0.06), var(--glow-cyan);
+}
+
+// Enterprise / Settings tables on glass panels — light theme readability
+:root[data-theme='light'] .glass-panel-strong:has(.mat-mdc-table),
+:root[data-theme='light'] .ivap-panel:has(.mat-mdc-table) {
+  .mat-mdc-header-row,
+  thead tr {
+    background: color-mix(in srgb, var(--bg-secondary) 50%, var(--glass-bg-strong)) !important;
+  }
+
+  .mat-mdc-header-cell,
+  thead th {
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: 600;
+  }
+
+  .mat-mdc-row:hover,
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--glass-bg-strong));
+  }
+
+  .mat-mdc-cell,
+  tbody td {
+    border-bottom-color: color-mix(in srgb, var(--glass-border) 80%, var(--mat-sys-outline));
+  }
+}
+
+:root[data-theme='light'] .glass-panel-strong table:not(.mat-mdc-table),
+:root[data-theme='light'] .ivap-panel table:not(.mat-mdc-table) {
+  thead tr {
+    background: color-mix(in srgb, var(--bg-secondary) 45%, var(--glass-bg-strong));
+  }
+
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--accent-cyan) 6%, transparent);
+  }
+}
+
+// Opaque media / floor-plan canvas inside a glass shell
+.ivap-media-stage {
+  background: var(--media-viewport-bg) !important;
+
+  &::before {
+    display: none;
+  }
+}
+
+// Avoid double frosted stacks when a panel wraps another panel
+.app-page-content,
+.landing-page {
+  .ivap-panel .ivap-panel,
+  .glass-panel-strong.page-panel .glass-panel-strong.page-panel {
+    background: color-mix(in srgb, var(--glass-bg) 70%, transparent) !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow: none !important;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .app-page-content,
+  .landing-page {
+    .ivap-panel .ivap-panel,
+    .glass-panel-strong.page-panel .glass-panel-strong.page-panel {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+  }
+}

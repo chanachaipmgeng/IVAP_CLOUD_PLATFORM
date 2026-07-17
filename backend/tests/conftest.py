@@ -19,6 +19,7 @@ for _subdir in (
     "model_artifacts",
     "models_store",
     "datasets",
+    "company_logos",
 ):
     (_pytest_media_root / _subdir).mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("SNAPSHOTS_DIR", str(_pytest_media_root / "snapshots"))
@@ -30,6 +31,9 @@ os.environ.setdefault("CAMERA_STREAMS_DIR", str(_pytest_media_root / "camera_str
 os.environ.setdefault("MODEL_ARTIFACTS_DIR", str(_pytest_media_root / "model_artifacts"))
 os.environ.setdefault("MODELS_DIR", str(_pytest_media_root / "models_store"))
 os.environ.setdefault("DATASETS_DIR", str(_pytest_media_root / "datasets"))
+os.environ.setdefault("COMPANY_LOGO_DIR", str(_pytest_media_root / "company_logos"))
+# Keep the rate limiter in-process during tests (no live Redis to share counters).
+os.environ.setdefault("RATELIMIT_STORAGE_URI", "memory://")
 
 import pytest
 import pytest_asyncio
@@ -188,8 +192,13 @@ class _FakeRedis:
     async def get(self, key):
         return self._data.get(key)
 
-    async def set(self, key, value, **kw):
+    async def set(self, key, value, nx=False, ex=None, px=None, **kw):
+        # Mirror real redis: SET ... NX returns None if the key already exists,
+        # True otherwise. Needed by idempotency/leader-lock style callers.
+        if nx and key in self._data:
+            return None
         self._data[key] = value
+        return True
 
     async def delete(self, *keys):
         for k in keys:

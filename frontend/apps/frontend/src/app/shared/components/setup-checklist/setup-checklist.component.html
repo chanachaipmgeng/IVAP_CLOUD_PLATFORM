@@ -1,0 +1,75 @@
+@if (visible()) {
+<mat-card class="mb-6 setup-checklist-card mat-elevation-z1 border border-primary/20">
+  <mat-card-header class="pb-2">
+    <div mat-card-avatar class="bg-primary/10 text-primary flex items-center justify-center rounded-full w-10 h-10">
+      <mat-icon>checklist</mat-icon>
+    </div>
+    <mat-card-title class="text-lg">{{ 'SETUP_CHECKLIST.TITLE' | translate }}</mat-card-title>
+    <mat-card-subtitle>
+      {{ 'SETUP_CHECKLIST.SUBTITLE' | translate: { done: stepsComplete() } }}
+    </mat-card-subtitle>
+    <button
+      mat-icon-button
+      type="button"
+      class="!ml-auto shrink-0"
+      [matTooltip]="'SETUP_CHECKLIST.DISMISS' | translate"
+      [attr.aria-label]="'SETUP_CHECKLIST.DISMISS' | translate"
+      (click)="dismiss()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </mat-card-header>
+
+  <mat-card-content>
+    <div class="flex flex-col md:flex-row gap-4 mt-2">
+      <a routerLink="/app/locations" class="step-item flex-1 p-3 rounded-lg border transition-colors hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer no-underline text-inherit" [class.completed]="hasLocation()">
+        <div class="flex items-start gap-3">
+          <mat-icon [class.text-green-500]="hasLocation()" [class.text-gray-400]="!hasLocation()">
+            {{ hasLocation() ? 'check_circle' : 'radio_button_unchecked' }}
+          </mat-icon>
+          <div>
+            <h4 class="m-0 font-medium">{{ 'SETUP_CHECKLIST.STEP1_TITLE' | translate }}</h4>
+            <p class="text-xs text-muted m-0 mt-1">{{ 'SETUP_CHECKLIST.STEP1_DESC' | translate }}</p>
+          </div>
+        </div>
+      </a>
+
+      <a routerLink="/app/cameras/list" class="step-item flex-1 p-3 rounded-lg border transition-colors hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer no-underline text-inherit" [class.completed]="hasCamera()">
+        <div class="flex items-start gap-3">
+          <mat-icon [class.text-green-500]="hasCamera()" [class.text-gray-400]="!hasCamera()">
+            {{ hasCamera() ? 'check_circle' : 'radio_button_unchecked' }}
+          </mat-icon>
+          <div>
+            <h4 class="m-0 font-medium">{{ 'SETUP_CHECKLIST.STEP2_TITLE' | translate }}</h4>
+            <p class="text-xs text-muted m-0 mt-1">{{ 'SETUP_CHECKLIST.STEP2_DESC' | translate }}</p>
+          </div>
+        </div>
+      </a>
+
+      <a routerLink="/app/pipelines" class="step-item flex-1 p-3 rounded-lg border transition-colors hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer no-underline text-inherit" [class.completed]="hasRunningPipeline()">
+        <div class="flex items-start gap-3">
+          <mat-icon [class.text-green-500]="hasRunningPipeline()" [class.text-gray-400]="!hasRunningPipeline()">
+            {{ hasRunningPipeline() ? 'check_circle' : 'radio_button_unchecked' }}
+          </mat-icon>
+          <div>
+            <h4 class="m-0 font-medium">{{ 'SETUP_CHECKLIST.STEP3_TITLE' | translate }}</h4>
+            <p class="text-xs text-muted m-0 mt-1">{{ 'SETUP_CHECKLIST.STEP3_DESC' | translate }}</p>
+          </div>
+        </div>
+      </a>
+
+      <a routerLink="/app/settings/notifications" class="step-item flex-1 p-3 rounded-lg border transition-colors hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer no-underline text-inherit" [class.completed]="hasTestedNotification()">
+        <div class="flex items-start gap-3">
+          <mat-icon [class.text-green-500]="hasTestedNotification()" [class.text-gray-400]="!hasTestedNotification()">
+            {{ hasTestedNotification() ? 'check_circle' : 'radio_button_unchecked' }}
+          </mat-icon>
+          <div>
+            <h4 class="m-0 font-medium">{{ 'SETUP_CHECKLIST.STEP4_TITLE' | translate }}</h4>
+            <p class="text-xs text-muted m-0 mt-1">{{ 'SETUP_CHECKLIST.STEP4_DESC' | translate }}</p>
+          </div>
+        </div>
+      </a>
+    </div>
+  </mat-card-content>
+</mat-card>
+}

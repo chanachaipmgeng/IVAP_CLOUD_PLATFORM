@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
 
 from app.core.dependencies import (
@@ -42,6 +42,7 @@ from app.schemas.enterprise_governance_schema import (
     IntegrationBulkRetryResponse,
 )
 from app.services import (
+    audit_service,
     data_export_service,
     integration_media,
     rbac_service,
@@ -141,6 +142,7 @@ async def list_rbac_permissions(
 
 @router.post("/rbac/roles", response_model=TenantRoleResponse, status_code=201)
 async def create_tenant_rbac_role(
+    request: Request,
     data: TenantRoleCreate,
     db: DBSession,
     current_user: User = Depends(require_permission("settings:write")),
@@ -158,11 +160,22 @@ async def create_tenant_rbac_role(
         )
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="rbac_role.create",
+        resource_type="rbac_role",
+        resource_id=str(role.id),
+        company_id=cid,
+        after_state={"code": data.code, "name": data.name, "permissions": list(data.permissions or [])},
+    )
     return _role_response(role, perms)
 
 
 @router.put("/rbac/roles/{role_id}", response_model=TenantRoleResponse)
 async def update_tenant_rbac_role(
+    request: Request,
     role_id: UUID,
     data: TenantRoleUpdate,
     db: DBSession,
@@ -183,11 +196,22 @@ async def update_tenant_rbac_role(
         raise NotFoundException(detail=str(exc)) from exc
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="rbac_role.update",
+        resource_type="rbac_role",
+        resource_id=str(role_id),
+        company_id=cid,
+        detail=data.model_dump(exclude_unset=True, mode="json"),
+    )
     return _role_response(role, perms)
 
 
 @router.delete("/rbac/roles/{role_id}", status_code=204)
 async def delete_tenant_rbac_role(
+    request: Request,
     role_id: UUID,
     db: DBSession,
     current_user: User = Depends(require_permission("settings:write")),
@@ -200,6 +224,15 @@ async def delete_tenant_rbac_role(
         raise NotFoundException(detail=str(exc)) from exc
     except ValueError as exc:
         raise BadRequestException(detail=str(exc)) from exc
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="rbac_role.delete",
+        resource_type="rbac_role",
+        resource_id=str(role_id),
+        company_id=cid,
+    )
 
 
 @router.get("/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse)
@@ -233,6 +266,7 @@ async def get_user_tenant_role_assignment(
 
 @router.put("/rbac/users/{user_id}/assignment", response_model=UserRoleAssignmentResponse)
 async def assign_user_tenant_role(
+    request: Request,
     user_id: UUID,
     data: UserRoleAssignmentUpdate,
     db: DBSession,
@@ -249,6 +283,16 @@ async def assign_user_tenant_role(
         )
     except LookupError as exc:
         raise NotFoundException(detail=str(exc)) from exc
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="rbac_role.assign",
+        resource_type="user",
+        resource_id=str(user_id),
+        company_id=cid,
+        after_state={"role_id": str(data.role_id)},
+    )
     from app.services import current_user_cache
 
     await current_user_cache.invalidate_cached_user(redis, user.id)
@@ -439,6 +483,102 @@ async def list_integrations(
     )
 
 
+# NOTE: /integrations/deliveries* routes MUST be registered before
+# /integrations/{integration_id} so FastAPI does not swallow "deliveries"
+# as a UUID path parameter.
+@router.get(
+    "/integrations/deliveries",
+    response_model=list[IntegrationDeliveryResponse],
+)
+async def list_integration_deliveries(
+    db: DBSession,
+    current_user: User = Depends(
+        require_permission(
+            "integrations:deliveries:read",
+            "integrations:read",
+            "settings:read",
+        )
+    ),
+    company_id: UUID | None = Query(default=None),
+    integration_id: UUID | None = Query(default=None),
+    status: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+):
+    _assert_data_integration_enabled()
+    cid = _tenant_id(current_user, company_id)
+    return await integration_service.list_deliveries(
+        db,
+        cid,
+        endpoint_id=integration_id,
+        status=status,
+        limit=limit,
+    )
+
+
+@router.post(
+    "/integrations/deliveries/retry-bulk",
+    response_model=IntegrationBulkRetryResponse,
+)
+async def retry_integration_deliveries_bulk(
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(
+        require_permission("integrations:write", "settings:write")
+    ),
+    company_id: UUID | None = Query(default=None),
+    integration_id: UUID | None = Query(default=None),
+    status: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+):
+    _assert_data_integration_enabled()
+    cid = _tenant_id(current_user, company_id)
+    rows = await integration_service.list_deliveries(
+        db,
+        cid,
+        endpoint_id=integration_id,
+        status=status,
+        limit=limit,
+    )
+    retried = 0
+    retried_rows = []
+    for row in rows:
+        if str(row.status or "").strip().lower() not in {"failed", "dead_letter"}:
+            continue
+        await integration_service.retry_delivery(db, row)
+        retried += 1
+        retried_rows.append(row)
+    await db.commit()
+    for row in retried_rows:
+        await integration_service.enqueue_delivery(db, redis, row)
+    return IntegrationBulkRetryResponse(
+        retried_count=retried,
+        considered_count=len(rows),
+    )
+
+
+@router.post(
+    "/integrations/deliveries/{delivery_id}/retry",
+    response_model=IntegrationDeliveryResponse,
+)
+async def retry_integration_delivery(
+    delivery_id: UUID,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(
+        require_permission("integrations:write", "settings:write")
+    ),
+    company_id: UUID | None = Query(default=None),
+):
+    _assert_data_integration_enabled()
+    cid = _tenant_id(current_user, company_id)
+    delivery = await integration_service.get_delivery(db, cid, delivery_id)
+    row = await integration_service.retry_delivery(db, delivery)
+    await db.commit()
+    await db.refresh(row)
+    await integration_service.enqueue_delivery(db, redis, row)
+    return row
+
+
 @router.get("/integrations/{integration_id}", response_model=IntegrationEndpointResponse)
 async def get_integration(
     integration_id: UUID,
@@ -557,35 +697,6 @@ async def delete_integration(
     await db.commit()
 
 
-@router.get(
-    "/integrations/deliveries",
-    response_model=list[IntegrationDeliveryResponse],
-)
-async def list_integration_deliveries(
-    db: DBSession,
-    current_user: User = Depends(
-        require_permission(
-            "integrations:deliveries:read",
-            "integrations:read",
-            "settings:read",
-        )
-    ),
-    company_id: UUID | None = Query(default=None),
-    integration_id: UUID | None = Query(default=None),
-    status: str | None = Query(default=None),
-    limit: int = Query(default=100, ge=1, le=500),
-):
-    _assert_data_integration_enabled()
-    cid = _tenant_id(current_user, company_id)
-    return await integration_service.list_deliveries(
-        db,
-        cid,
-        endpoint_id=integration_id,
-        status=status,
-        limit=limit,
-    )
-
-
 @router.post(
     "/integrations/{integration_id}/preview",
     response_model=IntegrationPreviewResponse,
@@ -655,65 +766,3 @@ async def send_test_integration_payload(
     )
 
 
-@router.post(
-    "/integrations/deliveries/{delivery_id}/retry",
-    response_model=IntegrationDeliveryResponse,
-)
-async def retry_integration_delivery(
-    delivery_id: UUID,
-    db: DBSession,
-    redis: RedisClient,
-    current_user: User = Depends(
-        require_permission("integrations:write", "settings:write")
-    ),
-    company_id: UUID | None = Query(default=None),
-):
-    _assert_data_integration_enabled()
-    cid = _tenant_id(current_user, company_id)
-    delivery = await integration_service.get_delivery(db, cid, delivery_id)
-    row = await integration_service.retry_delivery(db, delivery)
-    await db.commit()
-    await db.refresh(row)
-    await integration_service.enqueue_delivery(db, redis, row)
-    return row
-
-
-@router.post(
-    "/integrations/deliveries/retry-bulk",
-    response_model=IntegrationBulkRetryResponse,
-)
-async def retry_integration_deliveries_bulk(
-    db: DBSession,
-    redis: RedisClient,
-    current_user: User = Depends(
-        require_permission("integrations:write", "settings:write")
-    ),
-    company_id: UUID | None = Query(default=None),
-    integration_id: UUID | None = Query(default=None),
-    status: str | None = Query(default=None),
-    limit: int = Query(default=100, ge=1, le=500),
-):
-    _assert_data_integration_enabled()
-    cid = _tenant_id(current_user, company_id)
-    rows = await integration_service.list_deliveries(
-        db,
-        cid,
-        endpoint_id=integration_id,
-        status=status,
-        limit=limit,
-    )
-    retried = 0
-    retried_rows = []
-    for row in rows:
-        if str(row.status or "").strip().lower() not in {"failed", "dead_letter"}:
-            continue
-        await integration_service.retry_delivery(db, row)
-        retried += 1
-        retried_rows.append(row)
-    await db.commit()
-    for row in retried_rows:
-        await integration_service.enqueue_delivery(db, redis, row)
-    return IntegrationBulkRetryResponse(
-        retried_count=retried,
-        considered_count=len(rows),
-    )

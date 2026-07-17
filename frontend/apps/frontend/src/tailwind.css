@@ -1,0 +1,768 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+
+  --color-background: var(--bg-primary);
+  --color-surface: var(--glass-bg-strong);
+  --color-surface-hover: var(--bg-card-hover);
+  --color-card: var(--glass-bg-strong);
+  --color-input: var(--bg-input);
+  --color-sidebar: var(--bg-sidebar);
+
+  --color-border: var(--border-color);
+
+  --color-cyan: var(--accent-cyan);
+  --color-green: var(--accent-green);
+  --color-purple: var(--accent-purple);
+  --color-orange: var(--accent-orange);
+  --color-red: var(--accent-red);
+  --color-blue: var(--accent-blue);
+  --color-magenta: var(--accent-magenta);
+
+  /* Typography bridge */
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  /* Radius bridge */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+
+  /* M3 app shell bridge (prefer in `.ivap-app-shell`) */
+  --radius-m3-xs: var(--ivap-m3-shape-xs);
+  --radius-m3-sm: var(--ivap-m3-shape-sm);
+  --radius-m3-md: var(--ivap-m3-shape-md);
+  --radius-m3-lg: var(--ivap-m3-shape-lg);
+  --radius-m3-xl: var(--ivap-m3-shape-xl);
+  --radius-m3-full: var(--ivap-m3-shape-full);
+
+  /* Shadow bridge */
+  --shadow-card: var(--shadow-card);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-elevated: var(--shadow-elevated);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COMPONENT LAYER — Standardized UI Patterns
+   All components use CSS variables from tokens.scss + styles.scss
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@layer components {
+
+  /* ─── Buttons (legacy Cyber — sidebar/auth hero only; do not use in .ivap-m3-native) ── */
+
+  .btn-cyber-primary {
+    @apply rounded-xl px-5 min-h-10 inline-flex items-center justify-center font-medium transition-all gap-2 text-sm;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)) !important;
+    color: white !important;
+    border: none;
+  }
+  .mat-mdc-button.btn-cyber-primary,
+  .mat-mdc-unelevated-button.btn-cyber-primary,
+  .mat-mdc-raised-button.btn-cyber-primary {
+    @apply inline-flex items-center justify-center;
+  }
+  .btn-cyber-primary:hover:not(:disabled) {
+    box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+    opacity: 0.95;
+  }
+  .btn-cyber-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: grayscale(0.3);
+  }
+
+  .btn-cyber-secondary {
+    @apply rounded-xl px-5 min-h-10 inline-flex items-center justify-center font-medium transition-all border border-solid gap-2 text-sm;
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+    color: var(--mat-sys-primary);
+    background: transparent;
+  }
+  .mat-mdc-button.btn-cyber-secondary,
+  .mat-mdc-outlined-button.btn-cyber-secondary,
+  .mat-mdc-unelevated-button.btn-cyber-secondary {
+    @apply inline-flex items-center justify-center;
+  }
+  .btn-cyber-secondary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+    border-color: var(--mat-sys-primary);
+  }
+  .btn-cyber-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-cyber-danger {
+    @apply rounded-xl px-5 min-h-10 inline-flex items-center justify-center font-medium transition-all gap-2 text-sm;
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+    border: 1px solid color-mix(in srgb, var(--mat-sys-error) 35%, transparent);
+  }
+  .btn-cyber-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--mat-sys-error) 28%, var(--mat-sys-error-container));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--mat-sys-error) 22%, transparent);
+  }
+  .btn-cyber-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-cyber-ghost {
+    @apply rounded-xl px-4 min-h-10 inline-flex items-center justify-center font-medium transition-all gap-2 text-sm;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+  }
+  .btn-cyber-ghost:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+  }
+
+  .btn-cyber-icon {
+    @apply rounded-xl inline-flex items-center justify-center transition-all shrink-0;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+  }
+  .btn-cyber-icon:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+    color: var(--accent-cyan);
+  }
+
+  .btn-cyber-success {
+    @apply rounded-xl px-5 min-h-10 inline-flex items-center justify-center font-medium transition-all gap-2 text-sm;
+    background: rgba(16, 185, 129, 0.15) !important;
+    color: var(--accent-green) !important;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  .btn-cyber-success:hover:not(:disabled) {
+    background: rgba(16, 185, 129, 0.25) !important;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);
+  }
+
+  /* Smaller button variant for compact UIs */
+  .btn-cyber-sm {
+    @apply !min-h-8 !px-3 !text-xs !rounded-lg !gap-1.5;
+  }
+
+  /* ─── Cards ──────────────────────────────────────────────────────────── */
+
+  .card-cyber {
+    @apply rounded-2xl p-5;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card-cyber {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+  }
+
+  .card-cyber-interactive {
+    @apply rounded-2xl p-5 cursor-pointer;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card-cyber-interactive {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+  }
+
+  .card-cyber-interactive:hover {
+    border-color: var(--accent-cyan);
+    box-shadow: var(--glow-cyan), var(--shadow-card), var(--glass-highlight);
+  }
+
+  .card-cyber-flat {
+    @apply rounded-2xl p-5;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    transition: border-color 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card-cyber-flat {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+  }
+
+  .card-cyber-glow {
+    @apply rounded-2xl p-5;
+    background: var(--glass-bg);
+    border: 1px solid var(--neon-border-cyan);
+    box-shadow: var(--glow-cyan), var(--glass-highlight);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card-cyber-glow {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+  }
+
+  .card-cyber-sm {
+    @apply !rounded-xl !p-3;
+  }
+
+  .card-cyber-compact {
+    @apply !rounded-xl !p-4;
+  }
+
+
+
+
+  /* ─── Page Layout ────────────────────────────────────────────────────── */
+
+  /* Standard page container with max width */
+  .page-container {
+    @apply mx-auto w-full;
+    max-width: 1600px;
+  }
+
+  .page-container-narrow {
+    @apply mx-auto w-full;
+    max-width: 1200px;
+  }
+
+  /* Page header with title + actions */
+  .page-header {
+    @apply flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mb-6;
+  }
+
+  .page-header-title {
+    @apply flex-1 min-w-0;
+  }
+
+  .page-header-title h1,
+  .page-header-title .page-title {
+    @apply m-0 truncate;
+    /* Display size + brand gradient: `material-theme.scss` (`.ivap-m3-native`) */
+  }
+
+  .page-header-title p,
+  .page-header-title .page-subtitle {
+    @apply text-sm m-0 mt-0.5;
+  }
+
+  .page-header-actions {
+    @apply flex items-center gap-2 flex-wrap shrink-0;
+  }
+
+  /* Section panels within a page */
+  .section-panel {
+    @apply rounded-2xl p-5 mb-6;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .section-panel {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+  }
+
+  .section-panel-header {
+    @apply flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 pb-4 mb-4;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .section-panel-title {
+    @apply text-base font-semibold m-0;
+    color: var(--text-primary);
+  }
+
+  /* ─── Data Grid / Cards ──────────────────────────────────────────────── */
+
+  /* Auto-responsive grid that works great from mobile to 4K */
+  .data-grid {
+    @apply grid gap-4;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  }
+
+  .data-grid-sm {
+    @apply grid gap-3;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  }
+
+  .data-grid-lg {
+    @apply grid gap-5;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  }
+
+  /* Stats grid — 1 column on mobile, 2 on sm, 4 on lg */
+  .stats-grid {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4;
+  }
+
+  .stats-grid-3 {
+    @apply grid grid-cols-1 sm:grid-cols-3 gap-4;
+  }
+
+  /* ─── Icon tile — mat-icon inside fixed flex boxes (KPI, empty states, cards) ──
+     Use with w-* h-* container; pick --sm|--md|--lg|--xl|--2xl for glyph size. */
+
+  .icon-tile {
+    @apply shrink-0 inline-flex items-center justify-center;
+  }
+
+  .icon-tile mat-icon {
+    @apply leading-none;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .icon-tile--xs mat-icon {
+    font-size: 0.875rem;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .icon-tile--sm mat-icon {
+    font-size: 1.125rem;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .icon-tile--md mat-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .icon-tile--lg mat-icon {
+    font-size: 1.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .icon-tile--xl mat-icon {
+    font-size: 1.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .icon-tile--2xl mat-icon {
+    font-size: 2rem;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .icon-tile--3xl mat-icon {
+    font-size: 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .icon-tile--4xl mat-icon {
+    font-size: 3rem;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  /* ─── Brand mark (gradient tile + centered Material icon) ────────────── */
+
+  .brand-mark {
+    @apply shrink-0 inline-flex items-center justify-center;
+  }
+
+  .brand-mark mat-icon {
+    @apply text-white;
+  }
+
+  .brand-mark--sm {
+    @apply w-8 h-8 rounded-lg;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+  }
+  .brand-mark--sm mat-icon {
+    font-size: 1.125rem;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .brand-mark--md {
+    @apply w-10 h-10 rounded-xl;
+  }
+  .brand-mark--md mat-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .brand-mark--lg {
+    @apply w-14 h-14 rounded-2xl;
+  }
+  .brand-mark--lg mat-icon {
+    font-size: 1.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  /* ─── M3 avatar / accent tiles (app shell — not brand-mark) ─────────── */
+
+  .ivap-avatar-initial {
+    @apply flex items-center justify-center font-bold shrink-0;
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  .ivap-avatar-initial--tertiary {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
+  .ivap-icon-tile-accent {
+    background: color-mix(in srgb, var(--mat-sys-primary) 14%, var(--mat-sys-surface-container-high));
+    color: var(--mat-sys-primary);
+  }
+
+  .ivap-icon-tile-accent mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .ivap-icon-tile-accent--tertiary {
+    background: color-mix(in srgb, var(--mat-sys-tertiary) 14%, var(--mat-sys-surface-container-high));
+    color: var(--mat-sys-tertiary);
+  }
+
+  .ivap-icon-tile-accent--tertiary mat-icon {
+    color: var(--mat-sys-tertiary);
+  }
+
+  /* ─── Stat Card ──────────────────────────────────────────────────────── */
+
+  .stat-card {
+    @apply rounded-xl p-4 flex items-start gap-3;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
+    transition: border-color 0.3s ease;
+  }
+
+  .stat-card-icon {
+    @apply shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl;
+  }
+
+  .stat-card-icon mat-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .stat-card-value {
+    @apply text-2xl font-bold;
+    color: var(--text-primary);
+  }
+
+  .stat-card-label {
+    @apply text-xs uppercase tracking-wider font-semibold;
+    color: var(--text-muted);
+  }
+
+  /* ─── Responsive Table → Card ────────────────────────────────────────── */
+
+  /* Desktop table wrapper */
+  .table-responsive {
+    @apply w-full overflow-x-auto;
+  }
+
+  /* On mobile, show as stacked cards instead of table */
+  .mobile-card-view {
+    @apply hidden;
+  }
+
+  @media (max-width: 767.98px) {
+    .desktop-table-view {
+      display: none !important;
+    }
+    .mobile-card-view {
+      @apply block;
+    }
+  }
+  @media (min-width: 768px) {
+    .desktop-table-view {
+      display: block;
+    }
+    .mobile-card-view {
+      display: none !important;
+    }
+  }
+
+  /* Mobile card item used within .mobile-card-view */
+  .mobile-data-card {
+    @apply rounded-xl p-4 mb-3;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card), var(--glass-highlight);
+    transition: border-color 0.3s ease;
+  }
+
+  .mobile-data-card-row {
+    @apply flex items-center justify-between py-1.5 gap-2;
+    min-height: 32px;
+  }
+
+  .mobile-data-card-label {
+    @apply text-xs font-semibold uppercase tracking-wider shrink-0;
+    color: var(--text-muted);
+  }
+
+  .mobile-data-card-value {
+    @apply text-sm text-right;
+    color: var(--text-primary);
+  }
+
+  .mobile-data-card-header {
+    @apply flex items-center justify-between pb-2 mb-2;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  /* ─── Filter / Toolbar ───────────────────────────────────────────────── */
+
+  .filter-bar {
+    @apply flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-4;
+  }
+
+  .filter-bar-search {
+    @apply flex-1 min-w-0;
+  }
+
+  .filter-bar-actions {
+    @apply flex items-center gap-2 flex-wrap;
+  }
+
+  /* ─── Tabs (mobile-friendly) ─────────────────────────────────────────── */
+
+  .tabs-responsive {
+    @apply flex gap-1 overflow-x-auto pb-1 -mx-1 px-1;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .tabs-responsive::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-item {
+    @apply px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all shrink-0;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .tab-item:hover {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+  }
+  .tab-item-active {
+    background: rgba(6, 182, 212, 0.1) !important;
+    color: var(--accent-cyan) !important;
+    border-color: rgba(6, 182, 212, 0.3) !important;
+  }
+
+  /* ─── Form Helpers ───────────────────────────────────────────────────── */
+
+  .form-grid {
+    @apply grid grid-cols-1 md:grid-cols-2 gap-4;
+  }
+
+  .form-grid-3 {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4;
+  }
+
+  .form-full-width {
+    @apply col-span-full;
+  }
+
+  .form-section {
+    @apply mb-6;
+  }
+
+  .form-section-title {
+    @apply text-sm font-semibold uppercase tracking-wider mb-3;
+    color: var(--accent-cyan);
+  }
+
+  .form-actions {
+    @apply flex items-center justify-end gap-3 pt-4 mt-4;
+    border-top: 1px solid var(--border-color);
+  }
+
+  /* ─── Empty State ────────────────────────────────────────────────────── */
+
+  .empty-state {
+    @apply flex flex-col items-center justify-center py-16 px-6 text-center;
+  }
+
+  .empty-state-icon {
+    @apply text-5xl mb-4;
+    color: var(--text-muted);
+    opacity: 0.5;
+  }
+
+  .empty-state-title {
+    @apply text-lg font-semibold mb-1;
+    color: var(--text-primary);
+  }
+
+  .empty-state-desc {
+    @apply text-sm max-w-md;
+    color: var(--text-muted);
+  }
+
+  /* ─── Sidebar / Panel Responsive ─────────────────────────────────────── */
+
+  /* Content + sidebar layout that stacks on mobile */
+  .layout-with-sidebar {
+    @apply flex flex-col xl:flex-row gap-4;
+  }
+
+  .layout-main-content {
+    @apply flex-1 min-w-0;
+  }
+
+  .layout-sidebar {
+    @apply w-full xl:w-80 xl:shrink-0;
+  }
+
+  .layout-sidebar-lg {
+    @apply w-full xl:w-96 xl:shrink-0;
+  }
+
+  /* ─── Skeleton / Loading ─────────────────────────────────────────────── */
+
+  .skeleton-line {
+    @apply rounded-lg animate-pulse;
+    background: var(--bg-card-hover);
+  }
+
+  .skeleton-card {
+    @apply rounded-2xl p-5 animate-pulse;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card);
+    min-height: 120px;
+  }
+
+  /* ─── Divider ────────────────────────────────────────────────────────── */
+
+  .divider-cyber {
+    @apply border-0 h-px;
+    background: var(--border-color);
+  }
+
+  /* ─── Avatar ─────────────────────────────────────────────────────────── */
+
+  .avatar {
+    @apply rounded-xl flex items-center justify-center font-bold shrink-0;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+    color: white;
+  }
+  .avatar-sm { @apply w-8 h-8 text-xs; }
+  .avatar-md { @apply w-10 h-10 text-sm; }
+  .avatar-lg { @apply w-12 h-12 text-base; }
+
+  /* ─── Two-Column Auth Layout ─────────────────────────────────────────── */
+
+  .auth-layout {
+    @apply flex min-h-screen;
+  }
+
+  .auth-brand-panel {
+    @apply hidden lg:flex flex-col items-center justify-center flex-1 relative overflow-hidden;
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(59, 130, 246, 0.08));
+  }
+
+  .auth-form-panel {
+    @apply flex items-center justify-center w-full lg:w-[480px] xl:w-[520px] p-6 sm:p-10;
+    background: var(--bg-primary);
+  }
+
+  .auth-form-card {
+    @apply w-full max-w-md;
+  }
+
+  /* ─── Touch-Friendly Helpers ─────────────────────────────────────────── */
+
+  .touch-target {
+    @apply min-w-[44px] min-h-[44px];
+  }
+
+  /* ─── Scrollable Area (themed) ───────────────────────────────────────── */
+
+  .scroll-cyber {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+  }
+  .scroll-cyber::-webkit-scrollbar { width: 4px; height: 4px; }
+  .scroll-cyber::-webkit-scrollbar-track { background: transparent; }
+  .scroll-cyber::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 2px; }
+
+  /* ─── Video / Stream ─────────────────────────────────────────────────── */
+
+  .video-viewport {
+    @apply relative rounded-xl overflow-hidden;
+    background: var(--media-viewport-bg);
+    aspect-ratio: 16 / 9;
+  }
+
+  .video-overlay-badge {
+    @apply absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+  }
+
+  /* ─── Animations ─────────────────────────────────────────────────────── */
+
+  .animate-fade-in {
+    animation: fadeIn var(--duration-normal) var(--ease-soft) forwards;
+  }
+
+  .animate-slide-up {
+    animation: slideUp var(--duration-normal) var(--ease-soft) forwards;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn var(--duration-fast) var(--ease-snap) forwards;
+  }
+}
+
+/* ─── Keyframes ──────────────────────────────────────────────────────────── */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}

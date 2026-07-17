@@ -1,309 +1,72 @@
 ---
-description: Angular 21 frontend deep reference (streaming, stores, feature pages)
-globs: frontend/src/**/*
+description: ข้อตกลง Angular frontend (Nx, standalone + signals, Material 3, i18n gate, import aliases)
+globs: ["frontend/apps/frontend/src/app/features/**/*.ts", "frontend/apps/frontend/src/app/features/**/*.html", "frontend/apps/frontend/src/**/*.scss"]
 alwaysApply: false
 ---
-
-# Angular Frontend Standards
-
-> Always-on checklist: **`angular-frontend-core.mdc`**. This file adds detail when working under `frontend/src/`.
-
-## Framework
-
-Angular 21 standalone components + Zoneless Change Detection + Signals + TailwindCSS v4 + Angular Material + Cyber Dark theme + **`ngx-translate`** (`en.json` / `th.json`; **default language `th`** in `app.config.ts` + `app.ts`, optional `localStorage` key `lang`) + **`@ngrx/signals`** SignalStore สำหรับ shared state.
-
-## Zoneless + Signals (Critical)
-
-- **No zone.js** -- `provideZonelessChangeDetection()` is configured in `app.config.ts`
-- **All mutable state MUST use `signal()`** -- otherwise change detection won't trigger after async operations
-- **Derived state uses `computed()`** -- e.g. `activeCount = computed(() => this.companies().filter(c => c.is_active).length)`
-- **Subscribe handlers use `.set()` / `.update()`** -- never assign directly to class properties
-- **Templates read signals with `()`** -- `{{ count() }}`, `@if (items().length)`, `[dataSource]="items()"`
-- **FormGroup/FormBuilder are NOT signals** -- keep as regular properties
-- **MAT_DIALOG_DATA injection is NOT a signal** -- keep as regular property; **`PipelineDialogComponent`** อาจได้รับ **`PipelineDialogData`**: `PipelineResponse | null | { pipeline, focusRoi?, defaultCameraId? }` (deep-link `openRoi=1` / preselect กล้องตอนสร้าง — **ไม่** auto-open เมื่อมีแค่ `?camera_id=` บน pipeline list)
-
-### Signal Pattern Example
-
-```typescript
-// Component
-companies = signal<CompanyResponse[]>([]);
-activeCount = computed(() => this.companies().filter(c => c.is_active).length);
-
-loadData(): void {
-  this.service.list().subscribe({
-    next: (data) => this.companies.set(data),
-    error: (err) => this.toastr.error(err.error?.detail || 'Failed', 'Error'),
-  });
-}
-```
-
-```html
-<!-- Template -->
-<p>{{ companies().length }}</p>
-<p>{{ activeCount() }}</p>
-@if (companies().length > 0) {
-  @for (item of companies(); track item.id) { ... }
-}
-```
-
-## TailwindCSS v4 Setup (Critical)
-
-- **Config**: `.postcssrc.json` at project root with `@tailwindcss/postcss` plugin
-- **Import**: `@import "tailwindcss"` in `src/tailwind.css` (separate CSS file, NOT in `.scss`)
-- **Styles array**: `angular.json` lists `["src/tailwind.css", "src/styles.scss"]` — Tailwind BEFORE SCSS
-- **No `postcss.config.js`** — use `.postcssrc.json` format for Angular compatibility
-- **No `tailwind.config.js`** — TailwindCSS v4 uses CSS-based configuration
-- **Shared icon utilities** live in `src/tailwind.css` under `@layer components`: **`.icon-tile`**, **`.brand-mark`**, **`.stat-card-icon`** — see also **`angular-frontend-core.mdc`** (always-on summary)
-
-### mat-icon centering in fixed boxes (Critical)
-
-Angular Material icons render in a **24×24px** box by default. IVAP uses many **fixed-size flex squares** (KPI tiles, empty states, card headers, stream overlays). Changing only `font-size` via `!text-*` or partial inline `width`/`height` **does not center the glyph** — this was the root cause of “sidebar/icon looks shifted” bugs.
-
-**Always wrap** `mat-icon` when it sits in a sized container:
-
-```html
-<!-- Card / KPI -->
-<div class="icon-tile icon-tile--md w-10 h-10 rounded-lg shrink-0"
-     style="background: rgba(139, 92, 246, 0.1);">
-  <mat-icon style="color: var(--accent-purple);">psychology</mat-icon>
-</div>
-
-<!-- Empty state (centered, no background box) -->
-<span class="icon-tile icon-tile--3xl block mx-auto" style="color: var(--text-muted);">
-  <mat-icon>search_off</mat-icon>
-</span>
-
-<!-- Auth / landing / sidebar logo -->
-<div class="brand-mark brand-mark--lg">
-  <mat-icon>visibility</mat-icon>
-</div>
-```
-
-| Class | Glyph size | Pair with container |
-|-------|------------|---------------------|
-| `icon-tile--xs` | 14px | `w-7 h-7` |
-| `icon-tile--sm` | 18px | `w-8 h-8` |
-| `icon-tile--md` | 20px | `w-10 h-10` |
-| `icon-tile--lg` | 24px | `w-12 h-12` |
-| `icon-tile--xl` | 28px | `w-14 h-14` |
-| `icon-tile--2xl` | 32px | `w-16 h-16` |
-| `icon-tile--3xl` | 40px | large empty states |
-| `icon-tile--4xl` | 48px | hero / no-signal overlay |
-| `brand-mark--sm` | 18px in gradient tile | sidebar, landing header |
-| `brand-mark--md` | 20px | compact auth |
-| `brand-mark--lg` | 28px in gradient tile | login/register hero |
-
-**Anti-patterns:**
-
-```html
-<!-- ❌ font-size only — glyph drifts in w-10 h-10 box -->
-<div class="w-10 h-10 flex items-center justify-center">
-  <mat-icon class="!text-xl">videocam</mat-icon>
-</div>
-
-<!-- ❌ mismatched sizes -->
-<mat-icon class="!text-4xl !w-10 !h-10">layers_clear</mat-icon>
-
-<!-- ❌ icon-tile classes on mat-icon itself -->
-<mat-icon class="icon-tile icon-tile--2xl">search_off</mat-icon>
-
-<!-- ❌ @apply icon-tile in component SCSS (Tailwind v4 build error) -->
-.my-tile { @apply icon-tile icon-tile--md; }
-```
-
-**OK without wrapper:** icons inline with labels in buttons (`<mat-icon class="!text-lg mr-1">`), `mat-icon-button`, form field prefixes, and **text avatars** (initial letter in `w-8 h-8`, no mat-icon).
-
-Reusable building blocks already using this pattern: **`app-empty-state`**, **`app-statistics-card`**, **`app-kpi-strip`**, dashboard KPI tiles, pipeline list empty card.
-
-## Reliability & UX Standards
-
-- **Global Error Handling**: `GlobalErrorHandler` implements `ErrorHandler` to catch unhandled exceptions and show Toastr notifications. Registered in `app.config.ts`.
-- **WebSocket Auto-Reconnect**: `WebSocketService` uses RxJS `retry` with exponential backoff (1s, 2s, 4s... up to 30s) to automatically reconnect if the connection drops.
-- **Route Animations**: `routeFadeAnimation` provides smooth fade+slide transitions between pages. Applied to `<router-outlet>` wrapper in layouts.
-- **Skeleton Loaders**: `<app-skeleton-loader>` is used to show a pulsing placeholder during API calls. ALWAYS use `[count]="number"` instead of `count="string"`. Supports `[type]="'line' | 'card'"` where `'card'` provides a 120px height preset.
-- **Advanced Analytics**: `/app/analytics` — `ngx-echarts` (**tree-shake** จาก `core/echarts/register-echarts.ts` + lazy `import()` ใน `provideEchartsCore` รวม **Heatmap + VisualMap** / export PDF + **per-chart PNG** จาก `echarts.getInstanceByDom().getDataURL()`), ตัวกรองวัน/pipeline/camera — โหลดสรุป **`DashboardService.getAggregates()`** พร้อมส่ง **`heatmap_timezone`** (IANA จากเบราว์เซอร์) และแสดง heatmap ตาม **`events_heatmap_timezone`** ใน response. **Spatial Analytics**: Spatial Heatmap (Grid 20x20) และ Dwell Time Analysis ถูกเพิ่มเข้ามาดึง API แบบ Parallel; ปุ่ม **Export Excel** + **Export PDF** + **Export charts (PNG)** (`ExportService` / dynamic import `register-echarts`)
-- **Playback**: `/app/playback` — Camera/Date + **`CameraService.getRecordings`** (`RecordingListResponse`, `skip`/`limit`, **`start_date`/`end_date`** ISO); **ข้อมูลดึงจาก `video_recordings` table ไม่สแกนดิสก์ (SQL LIMIT/OFFSET ล้วน)**; **`app-media-player`** (`html5`) + **`resolveApiMediaUrl(chunk.path)`** — HLS ใช้ **`Html5VideoSurfaceComponent`** (`hlsMode` / `MediaPlayerComponent.html5HlsMode`); **`mat-paginator`**; i18n **`PLAYBACK.*`** + เลือกลิงก์; RouterLink to **`/app/events`** with query; download / new-tab anchors; **seek** (`input type="range"`) + ±5s / ±10s (`ViewChild` / `nativeVideo()`); **heatmap-style bar** ใต้ seek bar จาก events ในวันเดียวกัน
-- **Video Streaming / MJPEG Rendering (Critical)**: สตรีม pipeline / พรีวิว worker ใช้ **`app-media-player`** + **`app-ws-blob-canvas`** — ถอด JPEG ด้วย **`drawBlobToCanvas()`** (`createImageBitmap` + fallback `Image`; coalesce latest blob ขณะ decode ใน flight); API **`/ws/stream/{id}`** coalesce JPEG เป็นเฟรมล่าสุด (reader/writer). **`app-bbox-overlay`**: rAF interpolation, deadzone, กรอง metadata ตาม `pipeline_id`; เปิดเมื่อ **`pipelineBboxOverlayEnabled()`** + WS mode. กล้อง **browser** บน **Live** / **Face Monitor** / **Video wall**: canvas ซ่อน + **`[drawTarget]`** ให้ **`app-inline-browser-webcam-push`** + **`BrowserIngestCoordinatorService`** (ingest WS ต่อ feed ต่อแท็บ; fixed-interval pacing ~15 fps)
-- **HTML5 + HLS**: **`shared/components/html5-video-surface`** — `src` + `hlsMode` (`auto` = ใช้ **hls.js** เมื่อ URL ลงท้าย **`.m3u8`**; `force` / `off`); จัดการ `src` ใน `effect` (ไม่ bind `src` ที่ template เมื่อใช้ hls.js). **`MediaPlayerComponent`** ส่งต่อ **`html5HlsMode`** (ค่าเริ่ม `auto`) + **`showKindBadge`** (เช่น video wall ปิด). **`core/utils/hls-url.ts`** — `isHlsManifestUrl()`
-- **Backend media URLs (`/snapshots`, `/clips`, `/playground`)**: Use **`resolveApiMediaUrl()`** from **`core/utils/api-media-url.ts`** for `<img>` / `<video>` bindings (dashboard, event detail, **playback**, playground).
-
-## File Organization
-
-- `core/models/` -- TypeScript interfaces (incl. `user.model` with `has_face_enrolled`, algorithm, ai-studio)
-- `core/services/` -- API + token + websocket + export + algorithm + ai-studio + user; **`dashboard.service`** — **`getAggregates()`** → **`GET /dashboard/aggregates`** (query **`heatmap_timezone`**, response **`events_heatmap_timezone`**); **`ai-model.service`** — tenant vs superadmin (`company_id` / upload / versions); **`core/echarts/register-echarts.ts`** — modular ECharts + lazy chunk
-- `core/base/base.component.ts` -- Optional base for shared lifecycle/helpers
-- `core/services/base-crud.service.ts` -- Generic list/get/create/update/delete patterns
-- `core/services/error-handler.service.ts` -- Centralized HTTP/toast error handling
-- `shared/components/` -- Reusable UI: skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500); **`html5-video-surface`** (progressive + **HLS**); **`media-player`**, **`ws-blob-canvas`**, **`bbox-overlay`**; util **`draw-blob-to-canvas`**, **`pipeline-bbox-overlay`**
-- `core/guards/` -- `authGuard`, `superadminGuard`, **`tenantGuard`** — superadmin may enter **`/app/**`** only when the URL has a valid **`company_id`** query (UUID); otherwise redirect to **`/superadmin/companies`**. Tenant **Users** / **face enroll** / **`/app/ai-models`** flows pass **`company_id`** for superadmin (`UserDialogData`, full-page enroll route). **`companyAdminGuard`** — จำกัด **`/app/ai-models`** ให้ **`company_admin`** (และ superadmin เมื่อมี `company_id` ผ่าน tenant guard).
-- `core/interceptors/` -- `authInterceptor` (skips 401 redirect for `/auth/login` requests)
-- `layouts/` -- `superadmin-layout` (purple), `tenant-layout` (cyan + signal-based alerts)
-- `features/` -- Lazy-loaded features with CRUD dialogs (all use Signals)
-- `assets/i18n/` -- en.json, th.json
-- `assets/sounds/` -- alert.mp3 for detection alerts
-
-## Environment Handling
-
-- `environment.ts` -- Dev: **`apiUrl: '/api/v1'`**, `staticUrl: ''`, optional `apiMediaOrigin: ''`; **`wsUrl`** เป็น getter → `ws(s)://<current-host>/api/v1/ws` (same-origin กับ `ng serve` + proxy)
-- `environment.prod.ts` -- Prod: `apiUrl: '/api/v1'`, `staticUrl: ''`, optional `apiMediaOrigin: ''` (empty = same origin; Nginx proxies `/snapshots/`, `/clips/`, `/api/`)
-- **`angular.json` `serve.options.proxyConfig`** -- `proxy.conf.json` forwards **`/api`** (รวม **WebSocket upgrade**), **`/snapshots`**, **`/clips`**, **`/playground`** to `http://localhost:8000` during `ng serve`
-- `staticUrl` remains useful for health/metrics/floor-plan style URLs where the codebase still prefixes manually (`system-logs`, `emap-location`)
-- `angular.json` production config has `fileReplacements` to swap environments
-- `wsUrl` in prod uses `globalThis.location` getter for dynamic ws/wss protocol
-
-## Service Map (representative)
-
-- `event.service` -- list, getById, handle(id, status), getPendingCount(); use list response as array or `{ items }` when backend paginates
-- `camera.service` -- CRUD with `stream_url` + `protocol` (รวม **`file`**, **`browser`**); **`uploadStreamFile`** → **`POST /cameras/{id}/stream-upload`**; **`uploadPreviewImage`** → **`POST /cameras/{id}/preview-image`**; **`ping(id)`** → **`GET /cameras/{id}/ping`**; **`startPreview` / `stopPreview`** (**`protocol=browser`** rejected by API with **400** — UI must not call for browser cameras); ingest page **`BrowserCameraIngestComponent`** opens raw **`WebSocket`** to **`/ws/browser-ingest/{feedId}`** + `encodeURIComponent(token)` (no `WebSocketService` retry)
-- `websocket.service` -- `connectStream` + **`connectEvents(optionalPipelineId?)`** — **สาย `/events` เดียว** (`shareReplay` + URL ไม่มี `pipeline_id`; กรอง pipeline ที่ client); auto-reconnect; **`resetSharedEventsConnection()`** (logout); **`connectCameraPreview(sessionId)`** — single WS, **no retry**
-- **`browser-ingest-coordinator.service`** -- แชร์ ingest WebSocket ต่อ `feed_id` ต่อแท็บ (Live / wall / face-monitor); ใช้จาก **`InlineBrowserWebcamPushComponent`**
-- `export.service` -- **`exportToExcel` / `exportToPDF`** (generic); **`exportAnalyticsWorkbook`** (multi-sheet xlsx); **`exportAnalyticsReportPdf`** (KPI table + optional ECharts PNG snapshots)
-- `algorithm.service` -- list, getByCode, getCategories (119 algorithms)
-- `ai-studio.service` -- Playground (`playgroundImage` / **`playgroundVideo`** + optional **`model_path`** — backend queues to worker; same `PlaygroundResult` JSON), Datasets (CRUD + uploadImages), Training (CRUD + cancel)
-- **`chart-theme.service`** -- Shared ECharts colors/tooltip/axes for **Dashboard** + **Analytics**
-- **`ai-model.service`** -- **`list()`** → `GET /superadmin/models` (global, superadmin; **รายการกรอง**คล้าย `GET /ai-models` ฝั่ง backend); **`listForCompany(companyId?)`** → **`GET /ai-models`** (pipeline dialog + Playground + หน้า **`/app/ai-models`**; superadmin ส่ง `company_id` query). **`create()`** — ไม่ส่ง `company_id` ใน body เมื่อเลือก *ทุกบริษัท*; **`update()`** / **`uploadWeight()`** / **`getVersions()`** / **`rollbackVersion()`** — แยก path tenant (`/ai-models/...`) vs superadmin; รองรับ **`POST` 201 + `AIModel[]`**. UI โมเดลบริษัท: **`CompanyAiModelsComponent`** — reactive **`company_id`** (เช่น **`toSignal(ActivatedRoute.queryParamMap)`**) + **History Panel** เพื่อ Rollback.
-- **`api-key.service`** -- `GET/POST /api-keys`, `DELETE /api-keys/{id}`; used by Settings **API Keys** tab (company_admin / superadmin with `company_id`)
-- **`superadmin-platform.service`** -- **`listPlatformUsers()`** → **`GET /superadmin/users`**; `GET/PUT /superadmin/feature-flags`, `GET /superadmin/audit-logs`; **`ObservabilityComponent`** เรียก **`GET /superadmin/observability`** ผ่าน `HttpClient` โดยตรง
-- **`setting.service`** — **`get()`**, **`testNotification()`** → **`POST /settings/test-notification`**
-- Others: auth, token, user, company, ai-model, location, **`pipeline.service`** (`listPaged` + **`summary`**; `start`/`stop`; **`duplicate(id)`** → `POST .../duplicate`; **`bulkStart|bulkStop|bulkDelete`** → `POST .../bulk-*`; **`getHealthBatch`**), setting, **event** (`list` / `listFaces` with optional **`q`**; video wall); **`export.service`** — **`exportToCsv`** + Excel/PDF (analytics)
-
-## Real-time Alerts (Tenant Layout)
-
-`TenantLayoutComponent` uses Signals + `takeUntilDestroyed(destroyRef)` (delegates global state ไป **`DetectionAlertService` → `AlarmStore`**):
-1. `currentUser = signal<UserResponse | null>(null)` — loaded via `authService.getMe()`
-2. `detectionAlert.pendingAlarmCount` = `computed(() => alarmStore.pendingCount())` — incremented on WebSocket messages that pass filters below; refresh ครั้งแรกผ่าน `alarmStore.refreshPendingCount()`
-3. **Ignore** `event_type` values starting with **`PIPELINE_`** (lifecycle noise on same Redis channel as detections)
-4. **Dedupe** recent keys `pipeline_id|timestamp|event_type` (bounded queue) เพื่อลด toast ซ้ำ
-5. Shows `ToastrService.warning()` + `alert.mp3` **ยกเว้น**เมื่อ URL มี **`/app/video-wall`** หรือ **`/app/dashboard`** (dashboard มี alarm wall ของตัวเอง)
-6. Badge via `[matBadge]="detectionAlert.pendingAlarmCount()"`; เมื่อ live event เข้ามายัง `alarmStore.pushLive()` ด้วย เพื่อให้ dashboard/video-wall consume ได้ตรง store เดียวกัน
-
-## Dashboard page (`/app/dashboard`)
-
-- **`DashboardComponent`** — subscribe **`WebSocketService.connectEvents()`**; **toastr + เสียง** (`HTMLAudioElement` / `alert.mp3`) ตาม **`detectionAlertsEnabled()`** + **`localStorage`**; ปุ่ม bell ใน header (i18n **`DASHBOARD.TOOLTIP_*`**)
-
-## Control Flow Syntax
-
-All templates use built-in control flow (NOT `*ngIf`/`*ngFor`):
-- `@if (condition) { ... } @else { ... }`
-- `@for (item of items(); track item.id) { ... } @empty { ... }`
-- `@switch (value()) { @case ('x') { ... } @default { ... } }`
-- **`@defer`** สำหรับชะลอ component หนัก / WebRTC connection — ตัวอย่าง **Video Wall slot** (3×3 = 9 ช่อง):
-  ```html
-  @defer (on viewport; prefetch on idle) {
-    <app-wall-slot-player [pipelineId]="slotIds()[i]" />
-  } @placeholder {
-    <div class="loading-slot">…</div>
-  } @loading (minimum 200ms) {
-    <mat-spinner diameter="28"></mat-spinner>
-  }
-  ```
-  i18n key `VIDEO_WALL.LOADING_SLOT` สำหรับ placeholder
-
-## Virtual Scrolling (`@angular/cdk/scrolling`)
-
-- ใช้ **`<cdk-virtual-scroll-viewport>`** สำหรับ list ที่อาจยาวมากและไม่ paginate (event sidebar video-wall): import `ScrollingModule` ใน standalone component, ตั้ง `itemSize` (พิกเซลต่อ row), `minBufferPx`/`maxBufferPx`; ผูก `*cdkVirtualFor` + **`trackBy`** ที่คืน id เสมอ (เช่น `trackEventById = (_: number, e) => e.id`) เพื่อกัน DOM thrash เมื่อ prepend event ใหม่
-- หน้า **events**, pipelines, cameras ใช้ `mat-paginator` อยู่แล้ว — ไม่ต้องใช้ virtual scroll ซ้ำ
-
-## NgRx SignalStore (Shared State)
-
-ใต้ `frontend/src/app/core/stores/`:
-
-- **`alarm.store.ts`** -- `AlarmStore` (`{ providedIn: 'root' }`): `pendingCount`, `liveEvents`, methods `refreshPendingCount()`, `incrementPending(by)`, `pushLive(event)`, `markHandled(id)`, `hydrateFromList(events)`. **`DetectionAlertService.pendingAlarmCount`** เป็น `computed()` proxy ของ `alarmStore.pendingCount` (เก็บ API เดิมไว้ — navbar badge ใน `TenantLayoutComponent` ไม่ต้องแก้)
-- **`company.store.ts`** -- `CompanyStore`: cached company list + `currentCompanyId`; methods `load(force)`, `setCurrent(id)`, `upsert(c)`, `remove(id)`, `invalidate()`. ใช้ใน superadmin views ที่สลับบริษัทบ่อย
-- **`pipeline.store.ts`** -- `PipelineStore`: cached pipelines + health map; methods `load(companyId, force)`, `refreshHealth(ids, companyId)` (batch via `forkJoin`), `setStatus(id, status)`, `upsert(p)`, `remove(id)`
-- ใช้ stores **อย่ายิง API ซ้ำกัน**ในแต่ละหน้า — โหลดผ่าน store แล้ว components subscribe `store.x()` (signal)
-- ทั้งสามใช้ pattern `signalStore(withState, withComputed, withMethods)` — ไม่มี effects/reducers แบบ NgRx classic
-
-## CRUD Dialog Pattern
-
-Each entity has a dialog via `MatDialog` + `MAT_DIALOG_DATA`. Dialogs use `saving = signal(false)` for button state. **`EventDetailViewComponent`** — reusable event body (snapshot + **`<video>` clip** + metadata + payload via **`resolveApiMediaUrl()`**); opened via **`EventDetailDialogComponent`** from **event list**, **dashboard** (Alarm wall card click), and **video wall** (sidebar info button; uses **`eventResponseFromLivePayload()`** in **`event-detail-from-live.ts`** when the row came from WebSocket). CompanyDialog, **`CompanyUsageDialogComponent`** (superadmin tenant usage from **`CompanyService.getUsage()`**), LocationDialog, CameraDialog (embeds **`CameraStreamPreviewComponent`** except when protocol **`browser`**; **file/VOD** + **`browser`** hint + copy ingest link; **`core/utils/browser-feed`**), **`CameraPreviewDialogComponent`** (also opened from **`EmapLocationComponent`** marker click), **`PipelineDialogComponent`** (inference confidence **`MatSliderModule`** + optional company default from **`SettingService.get()`** `ai_default_config`; **Target FPS** + **AI FPS** (defaults 12/6); **`bbox_overlay` บังคับ ON** (ไม่มี toggle UI — normalize ใน validation); cascade editor: **`FormArray`** for `ai_config.models[]`, per-row algorithm + optional `model_path` + `event_threshold` + condition/interval + **smart crop**; **ROI** สี่เหลี่ยม + **polygon canvas**; **ขั้น 3 alerts:** `face_alert_mode`, **`event_label_mode`** / **`event_labels`** (PPE หลาย class ฝั่ง object), schedule, cooldown; loads algorithms + **`AIModelService.listForCompany()`**; **`TranslateModule`** + keys under **`PIPELINES.DIALOG.*`**; wide dialog from list `min(800px, 96vw)`; cyber-border cards), UserDialog, **FaceEnrollDialogComponent** (**`USERS.FACE_ENROLL_SCOPE_HINT`**; webcam or file upload for face enrollment).
-
-## Cameras page (`/app/cameras`)
-
-- **`CameraListComponent`** — default view **table** (`localStorage` `camera_view_mode`); **search** + **protocol** + **enabled/disabled** (`is_active`) + **connectivity** filter (client-side จากผล ping ในหน้าปัจจุบัน)
-- **`CameraListComponent`** — **badges แยก 2 ชั้น**: **`app-badge` `info`** = เปิด/ปิดใช้งาน (`is_active`); **`app-ping-indicator`** = ออนไลน์/ออฟไลน์ (RTSP DESCRIBE / HTTP HEAD จาก API); **auto-ping** หลังโหลด/บันทึก (`canPingCamera` ข้าม `browser`/`file`)
-- **`CameraListComponent`** — **grid**: แสดง **`preview_image_url`** snapshot (`resolveApiMediaUrl`) — **ไม่ฝัง live preview**; **คลิก thumbnail** → **`CameraPreviewDialogComponent`**; blur + `videocam_off` เมื่อ `!is_active` หรือ ping offline; ปุ่มหลัก **Play + Edit**; Ping / Pipelines / Delete ใน **`mat-menu`**
-- **`CameraListComponent`** — **chip ไปป์ไลน์** (`pipelineStatsByCamera` จาก `PipelineService.list()`) → `Router.navigate(['/app/pipelines'], { queryParams: { camera_id } })` — **ไม่มี**ปุ่ม ROI (`crop_free`) บนหน้านี้; **table**: คอลัมน์ **`COL_STATUS_PING`** + ไอคอน **account_tree** (Pipelines)
-- **`CameraListComponent`** — **Stream URL** ตัดข้อความ + ปุ่มคัดลอก; column toolbar แสดงเฉพาะโหมดตาราง; skeleton แยก table/grid
-- **`CameraDialogComponent`** — embed **`CameraStreamPreviewComponent`** (RTSP/browser live test); **`is_active`** slide toggle; จับภาพ/อัปโหลด snapshot; toast **`PIPELINES_STOPPED_ON_SAVE`** เมื่อ `pipelines_stopped > 0`
-- **`CameraStreamPreviewComponent`** — `capturePreviewFrame()` สำหรับ snapshot; **`protocol=browser`**: `chromeless` ใน dialog + **`InlineBrowserWebcamPushComponent.captureFrame()`**; **RTSP**: `ws_canvas` + worker preview session
-- **`CameraPreviewDialogComponent`** — full-screen live preview (RTSP worker / browser ingest); เปิดจาก list play หรือ E-Map
-- **`BrowserCameraIngestComponent`** — route **`/app/cameras/ingest/:feedId`**; `getUserMedia` + canvas JPEG; i18n keys **`BROWSER_INGEST.*`**
-- **`InlineBrowserWebcamPushComponent`** — `input()` **`chromeless`** (video wall / preview dialog); **`captureFrame()`** คืน JPEG blob
-
-## Pipelines page (`/app/pipelines`)
-
-**Journey จากกล้อง:** `/app/cameras` chip **ไปป์ไลน์** → `?camera_id=` (กรอง + แบนเนอร์) — **ROI อยู่ที่นี่เท่านั้น** ไม่ใช่หน้ากล้อง. Legacy deep-link: `?camera_id=&openRoi=1` เปิด dialog step 3.
-
-### `PipelineListComponent`
-
-| ด้าน | รายละเอียด |
-|------|-------------|
-| **List API** | `GET /pipelines` — `items`, `total`, **`summary`** `{ running, stopped, error, total }` (นับทั้ง tenant ตาม filter ยกเว้น status); query `camera_id`, `status`, `q`, `sort_by`, `sort_dir`, paginate |
-| **Views** | Table / grid (`localStorage` **`pipeline_view_mode`**); skeleton แยก table vs grid |
-| **Stat chips** | คลิกกรอง running/stopped/error; คลิกซ้ำ → All; ring highlight เมื่อ active |
-| **Camera banner** | `?camera_id=` — ชื่อกล้อง, protocol, **ping** (`PingIndicatorComponent`), ลิงก์กล้อง, เพิ่ม pipeline, ล้าง filter |
-| **Filters / empty** | Search + status toggle; **`app-empty-state`** สำหรับ no data / no match / no pipeline for camera |
-| **Table** | `app-data-table-toolbar` (`tableId=pipelines`); คอลัมน์ ROI/schedule/FPS chips; stream URL truncate + copy; แถว running คลิก → Live; **`mat-menu` ⋮** (ROI, filter camera, duplicate, delete) |
-| **Grid** | Snapshot จาก `cameras.preview_image_url`; **`PipelineGridLiveThumbComponent`** (WS JPEG, สูงสุด **4** running/หน้า); sort dropdown + asc/desc |
-| **Bulk** | Checkbox + แถบ Start/Stop/Delete; **เลือกทั้งหมดตามตัวกรอง** (สูงสุด **500** id); API **`POST /pipelines/bulk-{start\|stop\|delete}`** (chunk **100** id/request); **`ConfirmDialogComponent`** ก่อน bulk delete |
-| **Duplicate** | เมนู ⋮ → **`POST /pipelines/{id}/duplicate`** → เปิด **`PipelineDialogComponent`** แก้ไขทันที |
-| **Export** | ปุ่ม toolbar → **`ExportService.exportToCsv`** (แถวตาม filter, สูงสุด 500) |
-| **WS** | `connectEvents` + `connectPipelineStatus`; worker health badge + **`GET /pipelines/health/batch`** |
-
-Helpers: **`pipeline-config-ui.ts`** (`pipelineRoiKind`, `pipelineHasSchedule`, `pipelineFpsLabel`).
-
-### `PipelineDialogComponent` (ROI / stepper)
-
-- Stepper 3 ขั้น; step 1 แถบกล้อง (protocol, มี snapshot, เปิดใช้งาน) + ปุ่มเปิด **`CameraDialogComponent`** จับ snapshot
-- **ROI canvas ร่วม** rect + polygon; auto-load **`preview_image_url`**; capture worker preview / **browser getUserMedia**
-- Rect: drag วาด/ย้าย/resize; polygon: คลิกเพิ่มจุด + **ลาก vertex**
-- ปุ่ม **`crop_free`** บน list → `{ pipeline, focusRoi: true }`
-
-**ห้าม** `window.confirm` — ใช้ **`ConfirmDialogComponent`** เท่านั้น.
-
-## Design System
-
-Use CSS variables for colors. `cyber-border` for cards. `status-live/offline` badges. `nav-active` for active sidebar item. Gradient buttons. Icon circles. Font-mono ID chips. See `styles.scss` for all variables.
-
-## Algorithm Store Page
-
-`/app/algorithms` -- Marketplace grid with category chip filters, search bar, 119 algorithm cards. `AlgorithmDetailDialogComponent` shows supported events, default config JSON. Nav item "AI Algorithms" with psychology icon.
-
-## AI Studio Pages
-
-3 new feature pages under `/app/ai-studio/`:
-- **Playground** (`/app/ai-studio/playground`) -- Upload image/video/webcam frame + algorithm + optional **model path**; API returns **`PlaygroundResult`** after worker completes (`demo_mode` / `demo_message` only if backend includes them — normally false/null)
-- **Dataset Manager** (`/app/ai-studio/datasets`) -- CRUD table for datasets. Create dialog + multi-file upload dialog. Delete with confirmation.
-- **Training Center** (`/app/ai-studio/training`) -- Table of training jobs with real-time progress bars (polls every 5s). Create dialog selects dataset + base model + epochs. Cancel running/queued jobs.
-
-## Live stream + Face Monitor
-
-- **`LiveStreamComponent`** (`/app/live/:pipelineId`): **`app-media-player`** `variant="ws_canvas"`, **`[wsConnectionId]="pipelineId()"`**, **`[wsOverlayEnabled]="showBboxOverlay()`** — overlay เปิดอัตโนมัติเมื่อ WS + `ENABLE_CLIENT_BBOX_OVERLAY`; banner **`LIVE_VIEW.OVERLAY_RESTART_*`** เมื่อ worker ยังส่ง JPEG แบบฝังกรอบ (pipeline เก่า — Stop→Start); banner **`LIVE_VIEW.SIBLING_*`** เมื่อ pipeline **running** อื่นบน `camera_id` เดียวกัน
-- **`FaceMonitorComponent`** (`/app/face-monitor`): เลือก pipeline ด้วย **`mat-select`** `[value]` + **`(selectionChange)`** (รีเซ็ตตัวนับเฟรมเมื่อเปลี่ยน pipeline); สตรีมผ่าน **`app-media-player`** เช่นเดียวกับ Live (มุมมองมอนิเตอร์ + REC + สถิติเฟรม + known/unknown); Events: **`connectEvents()`** แบบไม่กรอง pipeline ใน service — กรอง `face_recognition` + `pipeline_id` ใน component; ไม่เปิด raw `WebSocket` สำหรับสตรีม (ใช้ media player ภายใน)
-
-## Video wall (`/app/video-wall`)
-
-- **`VideoWallComponent`** — layout + grid; ช่องละ **`WallSlotPlayerComponent`**: **`app-media-player`** `ws_canvas` + `wsType` `pipeline` + **`[showKindBadge]="false"`**; พื้นที่วิดีโอ **`object-cover`**; browser pipeline: `media-player-browser-ingest` ซ่อน + **`inline-browser-webcam-push`** **`[chromeless]="true"`** + canvas encode 1px (เหมือน Live แต่ไม่มีปุ่ม/คำอธิบาย)
-- **`@defer (on viewport; prefetch on idle)`** ครอบ `<app-wall-slot-player>` ในแต่ละช่อง (3×3 = 9 ช่อง) — ลด initial WebRTC/WS connection แบบ stagger; `@placeholder` แสดง icon + i18n `VIDEO_WALL.LOADING_SLOT`; `@loading (minimum 200ms)` แสดง `mat-spinner` ขนาดเล็ก
-- **Event sidebar** ใช้ **`<cdk-virtual-scroll-viewport itemSize="92" minBufferPx="200" maxBufferPx="400">`** + `*cdkVirtualFor` + `trackEventById` กัน DOM thrash ตอน prepend event ใหม่; ต้อง import `ScrollingModule` ใน `VideoWallComponent.imports`
-
-## Routing
-
-Lazy-loaded via `loadComponent`. Guards at layout level. Superadmin `/superadmin/`, tenant `/app/`. Includes **`/app/video-wall`**, **`/app/locations/:locationId/map`** (E-Map), `/app/algorithms`, `/app/ai-studio/*`, **`/app/face-monitor`**, **`/app/live/:pipelineId`**, and **`/app/users/:id/face`** in addition to **FaceEnrollDialog** from User Management.
-
-## Superadmin ops UI
-
-- **`/superadmin/users`** -- `PlatformUsersComponent`: cross-tenant user table + filters + `mat-paginator`; **`SuperadminPlatformService.listPlatformUsers()`**; **Companies** menu **Manage members** uses **`Router.navigate(['/app','users'], { queryParams: { company_id } })`** (not `routerLink` inside `mat-menu`)
-- **`/superadmin/models`** (Global models) -- **`GlobalModelsComponent`** + **`AIModelDialogComponent`**: สร้าง/แก้ไข; เลือก *All companies* หรือ company เดียว — สอดคล้อง `POST` superadmin (หลายแถว vs แถวเดียว)
-- **`/superadmin/audit-logs`** -- `AuditLogsComponent`: filters + `mat-table` + `mat-paginator`; calls `superadmin-platform.service.listAuditLogs()`
-- **`/superadmin/feature-flags`** -- `FeatureFlagsComponent`: `mat-slide-toggle` per flag; `PUT` with body `{ enabled }`
-- Sidebar nav in `SuperadminLayoutComponent.navItems` includes Companies, AI Models, System Logs, **Observability**, Audit Logs, Feature Flags
-
-## Settings — API Keys
-
-- **`SettingsComponent`**: third **mat-tab** (inside `@if (canManageApiKeys())`) for API key list + create form; `ApiKeyCreatedDialogComponent` shows raw key once with copy button; revoke uses **`ConfirmDialogComponent`**
-
-## Settings — Notifications (tenant)
-
-- แท็บ **Notifications**: LINE token, Webhook, **สลับอีเมล** + ช่อง **Email recipients** (หลายที่อยู่คั่นด้วย comma) — บันทึกผ่าน **`PUT /settings/notifications`** โดยรวม **`notification_channels`** (merge ฝั่ง backend); การส่งอีเมลจริงต้องตั้ง **`SMTP_*`** บน API (ดู `backend/.env.example`)
+# Angular Frontend Conventions
+
+Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.json`) — build/test/lint ผ่าน `npx nx <target> frontend`. core services/guards → [[angular-frontend-core]]
+
+## Components
+- **standalone components** เสมอ (`standalone: true`, `imports: [...]`); ใช้ **signals** (`signal`/`computed`/`inject`) ไม่ใช่ constructor DI แบบเก่า
+- Material 3: dialog ใส่ host class `ivap-m3-native`; ปุ่ม Cancel = `mat-stroked-button`; layout ใช้ `ivap-app-shell`/`.ivap-panel`
+- **Media/Video Cards & Event Cards:** กล่องครอบวิดีโอสตรีม (Live Stream, Face Monitor, Video Wall) หรือการ์ดเหตุการณ์ ให้ใช้กรอบลอย `.ivap-panel` ควบคู่กับ hover effects (`transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg` หรือ `shadow-2xl`) และต้องมีแถบ Chrome bar ด้านบนด้วยคลาส `.m3-chrome-bar` พร้อมจุด `.m3-chrome-dot` 3 จุด
+- **Layout spacing:** shell `#main-content` มี `p-6` แล้ว — **ห้าม** `p-4`/`p-6`/`p-8` ซ้ำที่ root หน้า · panel ใช้ `.ivap-panel` + **`.ivap-panel-body`** · rhythm ใช้ **`.ivap-page-stack`** · form แคบ **`.ivap-page-narrow`** (ดู `docs/frontend-ui-chrome.md` § Layout utilities, H11–H14)
+- form field filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`) บน `mat-form-field` โดยตรง
+- **Focus ring:** global `--ring-focus` (`tokens.scss`) ยกเว้น input/select ใน `.mat-mdc-form-field` แล้ว — อย่าใส่ `box-shadow`/`outline` focus ซ้ำบน `.mat-mdc-input-element`; อย่า set `background-color` ให้ทุก `.mdc-text-field` ใน `styles.scss` (outlined = transparent). ดู `docs/frontend-ui-chrome.md` § Form fields
+
+## Canonical shared components (อย่า hand-roll)
+ใช้ของกลางใน `shared/components/` เสมอ — อย่าเขียน markup ซ้ำเอง:
+- หัวหน้าจอ → `app-page-header` (ดูหัวข้อ Page header)
+- ว่างเปล่า/no-data → `app-empty-state` · loading placeholder ของ list/card → `app-skeleton-loader`
+- KPI/สถิติ → `app-kpi-grid` + `app-statistics-card` · toolbar คอลัมน์ตาราง → `app-data-table-toolbar`
+- แบ่งหน้า → `app-ivap-paginator` · สลับมุมมอง cards/table → `app-view-toggle` · ยืนยันลบ → `ConfirmDialogComponent` (เปิดผ่าน `MatDialog`)
+- **ข้อยกเว้นที่ถูกต้อง**: `mat-progress-spinner` ขนาดเล็กในปุ่ม/dialog/วิดีโอ (inline busy state) ใช้ได้ — `app-skeleton-loader` ไว้สำหรับ placeholder ของรายการ/การ์ดเท่านั้น
+- **Material modules**: import เฉพาะที่ component ใช้จริง (`MatIconModule`, `MatButtonModule`, …) — Angular tree-shake ให้แล้ว, ไม่มี barrel กลาง (กัน unused-import warning)
+
+## Imports — module boundary
+- import ข้าม feature/ชั้น **ต้องใช้ path alias** `@app/core/*`, `@app/shared/*`, `@app/features/*` (ดู `tsconfig.base.json`)
+- rule `no-restricted-imports` แบน **ทุก `../*`** (relative ขึ้นบน) + `@app/features/*` ในไฟล์ใต้ `features/` → ใช้ `@app/core/*`,`@app/shared/*`,`@app/layouts/*`,`@env/*`
+- baseline เคลียร์แล้วเหลือ **~23** (จาก ~562): cross-feature จริง (feature import component ของอีก feature — ต้อง move ไป `shared/`) + same-feature ข้าม subdir (rule แบนทั้ง relative+alias). **ไฟล์/บรรทัดใหม่ต้องสะอาด**
+- import ภายใน feature เดียวกันใช้ relative (`./...`) ได้
+
+## i18n (บังคับผ่าน gate)
+- ทุกข้อความผู้ใช้ผ่าน `{{ 'KEY' | translate }}` / `.instant('KEY')` — ห้าม hardcode
+- ทุก key ต้องมีใน **ทั้ง** `src/assets/i18n/en.json` และ `th.json` (key set เท่ากัน, ห้าม dup top-level key)
+- gate: `npm run i18n:check` (`scripts/i18n-check.mjs`, auto-detect Nx layout) — รันก่อน commit
+
+## Page header (มาตรฐาน)
+หัวหน้าจอ list/hub ใช้ `app-page-header` (`shared/components/page-header`) — **อย่าเขียน `<header class="page-header">` เอง**
+- inputs: `titleKey`/`title`, `subtitleKey`/`subtitle` (binding ค่า dynamic ได้), `icon`
+- slots: `[actions]` (ปุ่มขวา), `[live]` (badge ข้าง title), `[meta]` (แถวใต้ subtitle)
+- import ผ่าน `@app/shared/components/page-header/page-header.component`
+- **detail page** (back + compact title) ใช้ `app-detail-header` แทน — inputs `backLink` (path/array) + `backAriaLabel`, slots `[title]`/`[subtitle]`/`[actions]` (เช่น `training-detail`, `annotation-editor`)
+- ยังคง bespoke เฉพาะหัวที่ต่างจริง: `dataset-detail` (hero icon+badges+skeleton), `live-stream` (stroked back + live pill), `face-enrollment` (back link เหนือ title), `browser-camera-ingest` (embedded)
+
+## Settings pattern
+หน้า `/app/settings/*`: ฟอร์ม + load/save รวมที่ `features/settings/settings-page.service.ts` (signal `settings`, `xxxForm`, `saveXxx()`, `canDeactivate()`); แต่ละแท็บเป็น component บางที่ `readonly page = inject(SettingsPageService)` + lazy child route + รายการใน `settings-nav.component.ts` (gate ด้วย permission)
+
+**`saveNotifications()`:** สร้าง `notification_channels` จากฟอร์มเต็มชุด — ส่ง `null` เพื่อลบ `telegram` / `discord_webhook_url`; `email.recipients` เป็น `[]` เมื่อเคลียร์ (ห้าม merge `prevCh` แบบ partial). ดู skill `ivap-full-stack` §8
+
+## Tenant dialogs — create vs update payload
+- **Camera dialog:** create ต้องส่งฟิลด์เดียวกับ update ที่ form มี (`is_active`, `external_id`, `tags`, …)
+- **Location dialog:** `is_active` เฉพาะ edit mode
+- **Pipeline dialog:** optional `name` + advanced `ai_config` tuning ใน mat-expansion-panel
+- **Profile (`/app/profile`):** แก้ `full_name` ผ่าน **`PUT /users/me`** (`UserService.updateMe`) — ไม่ใช้ `PUT /users/{id}`
+
+## Pipelines list (`/app/pipelines`)
+- **KPI:** `app-kpi-grid` + `app-statistics-card` — Running/Stopped/Error คลิกกรอง (`ivap-kpi-filter-btn`); Total ไม่ toggle
+- **Toolbar:** แยก `ivap-filter-toolbar` กับ `ivap-page-toolbar` (export/preset/columns ไม่ปน filter fields)
+- **Start feedback:** ไม่ set `status: running` ก่อน worker พร้อม — poll `GET /pipelines/{id}/health` 3s×120s; `transitionById` สำหรับ starting/stopping
+- **Row menu:** หนึ่ง `#sharedPipeMenu` + `rowMenuContext` signal (อย่า bind `mat-menu` ต่อแถวใน `@for`)
+- **Preset:** `PresetCameraSelectDialogComponent` → `createFromPreset` → `openDialog(..., { focusRoi: true })`
+- **List filters (API):** `location_id`, `has_roi`, `has_schedule` — ส่งผ่าน `PipelineService.list`
+- เอกสาร: `docs/ไปป์ไลน์-UX-และ-ROI.md` · skill `ivap-full-stack` §4
+
+## Browser camera (getUserMedia) — ต้อง secure context
+- ที่ใช้กล้องเบราว์เซอร์: `core/services/browser-ingest-coordinator.service.ts` (Live browser-ingest → Redis `ai_vision:browser_ingest:{uuid}` ฝั่ง [[ai-worker]]), `features/pipelines/pipeline-dialog.component.ts`, `features/users/face-enroll-dialog.component.ts`
+- `navigator.mediaDevices` มีเฉพาะบน **secure context**: `https://` หรือ `http://localhost`/`127.0.0.1` เท่านั้น — `http://<LAN-IP>` ทำให้ `mediaDevices` เป็น `undefined` (มือถือดู Live ไม่ได้แม้โน้ตบุ๊ก localhost ใช้ได้)
+- ทดสอบ/ใช้บนมือถือใน LAN: รัน `scripts/setup-https-cert.ps1` (mkcert) แล้ว `docker compose -f docker-compose.yml -f docker-compose.https.yml up -d frontend` → เปิด `https://<LAN-IP>:8443` (โหลด CA ที่ `/rootCA.pem`); prod TLS อยู่ที่ ingress ใน `deploy/`
+
+## Verify หลังแก้ FE
+`npm run i18n:check` · `npx nx build frontend --configuration=production` · `npx nx test frontend --watch=false` · lint ไฟล์ที่แตะ

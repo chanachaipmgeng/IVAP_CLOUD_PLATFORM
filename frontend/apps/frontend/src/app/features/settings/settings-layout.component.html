@@ -1,0 +1,16 @@
+<div class="ivap-m3-native ivap-section-page ivap-page-stack">
+  <app-page-header titleKey="SETTINGS.TITLE" subtitleKey="SETTINGS.SUBTITLE" />
+
+  @if (page.settingsLoading()) {
+    <mat-progress-bar mode="indeterminate" class="mb-2" />
+  }
+
+  <div class="ivap-section-shell">
+    <aside class="ivap-section-shell__nav shrink-0">
+      <app-settings-nav />
+    </aside>
+    <main class="ivap-section-shell__content min-w-0">
+      <router-outlet />
+    </main>
+  </div>
+</div>

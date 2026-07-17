@@ -1,0 +1,93 @@
+<div class="ivap-m3-native ivap-page-stack">
+  <div class="ivap-page-narrow ivap-page-stack">
+  <header class="page-header">
+    <div class="page-header-title min-w-0">
+      <a routerLink="/app/users" class="inline-flex items-center gap-1 text-xs font-medium mb-2 hover:underline" style="color: var(--accent-cyan);">
+        <mat-icon class="!text-base !w-4 !h-4">arrow_back</mat-icon>
+        {{ 'FACE_ENROLL.BACK_USERS' | translate }}
+      </a>
+      <h1 class="page-title m-0">{{ 'FACE_ENROLL.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'FACE_ENROLL.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  <div class="rounded-xl ivap-panel overflow-hidden">
+    <mat-tab-group>
+      <!-- Upload Tab -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <div class="flex items-center gap-2">
+            <mat-icon style="font-size: 18px; width: 18px; height: 18px;">upload_file</mat-icon>
+            <span>{{ 'FACE_ENROLL.TAB_UPLOAD' | translate }}</span>
+          </div>
+        </ng-template>
+        <div class="flex flex-col items-center gap-6 p-10">
+          <div class="icon-tile icon-tile--3xl w-24 h-24 rounded-2xl" style="background: color-mix(in srgb, var(--accent-purple) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent-purple) 20%, transparent);">
+            <mat-icon style="color: var(--accent-purple);">face</mat-icon>
+          </div>
+          <div
+            class="file-drop-zone w-full max-w-md border-2 border-dashed rounded-xl p-8 text-center cursor-pointer"
+            style="border-color: var(--border-color);"
+            appFileDropZone
+            accept="image/jpeg,image/png,image/webp"
+            [dropDisabled]="uploading()"
+            (filesDropped)="onFilesDropped($event)"
+            (click)="fileInput.click()"
+          >
+            <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
+            <span class="icon-tile icon-tile--4xl block mx-auto mb-2 opacity-50" style="color: var(--text-muted);"><mat-icon>cloud_upload</mat-icon></span>
+            <p class="text-sm m-0" style="color: var(--text-muted);">{{ 'FACE_ENROLL.DROP_HINT' | translate }}</p>
+            <p class="text-xs mt-2 m-0" style="color: var(--text-muted);">{{ 'FACE_ENROLL.FILE_TYPES' | translate }}</p>
+            @if (selectedFile() && !webcamImage()) {
+              <span class="inline-block text-xs px-3 py-1 rounded-lg mt-3" style="background: var(--bg-input); color: var(--accent-cyan); border: 1px solid var(--border-color);">
+                {{ selectedFile()!.name }}
+              </span>
+            }
+          </div>
+        </div>
+      </mat-tab>
+
+      <!-- Webcam Tab -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <div class="flex items-center gap-2">
+            <mat-icon style="font-size: 18px; width: 18px; height: 18px;">camera_alt</mat-icon>
+            <span>{{ 'FACE_ENROLL.TAB_CAMERA' | translate }}</span>
+          </div>
+        </ng-template>
+        <div class="flex flex-col items-center gap-4 p-10">
+          <div class="w-80 h-60 rounded-xl overflow-hidden border bg-stream-stage" style="border-color: var(--mat-sys-outline-variant);">
+            <webcam [trigger]="triggerObservable" (imageCapture)="onImageCaptured($event)" [width]="320" [height]="240"></webcam>
+          </div>
+          <button mat-flat-button color="primary" (click)="captureImage()" class="!rounded-xl">
+            <mat-icon class="mr-1">camera</mat-icon> {{ 'FACE_ENROLL.CAPTURE' | translate }}
+          </button>
+          @if (webcamImage()) {
+            <div class="flex flex-col items-center gap-2">
+              <span class="text-xs" style="color: var(--accent-green);">{{ 'FACE_ENROLL.CAPTURED' | translate }}</span>
+              <img [src]="webcamImage()!.imageAsDataUrl" alt="Captured" class="w-32 h-32 object-cover rounded-xl border" style="border-color: var(--mat-sys-outline-variant);" />
+            </div>
+          }
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+
+    <!-- Upload Button -->
+    <div class="flex justify-center p-6" style="border-top: 1px solid var(--border-color);">
+      <button mat-flat-button color="primary" (click)="upload()" [disabled]="!selectedFile() || uploading()" class="!rounded-xl !px-8 !h-11">
+        @if (uploading()) {
+          <div class="flex items-center gap-2">
+            <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+            {{ 'FACE_ENROLL.UPLOADING' | translate }}
+          </div>
+        } @else {
+          <div class="flex items-center gap-2">
+            <mat-icon>cloud_upload</mat-icon>
+            {{ 'FACE_ENROLL.UPLOAD_BTN' | translate }}
+          </div>
+        }
+      </button>
+    </div>
+  </div>
+  </div>
+</div>

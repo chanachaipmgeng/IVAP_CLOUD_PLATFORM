@@ -1,0 +1,125 @@
+<div class="ivap-m3-native ivap-page-stack">
+  <app-page-header titleKey="PROFILE.TITLE" subtitleKey="PROFILE.SUBTITLE" />
+
+  <div class="ivap-page-narrow ivap-page-stack">
+    <!-- Profile Info Card -->
+    <div class="ivap-panel ivap-panel-body">
+      <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.USER_INFO' | translate }}</h2>
+
+      @if (currentUser()) {
+        <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="space-y-4">
+          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+            <mat-label>{{ 'PROFILE.FULL_NAME' | translate }}</mat-label>
+            <input matInput formControlName="full_name" autocomplete="name" />
+            @if (profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched) {
+              <mat-error>{{ 'COMMON.ERROR' | translate }}</mat-error>
+            }
+          </mat-form-field>
+
+          <div>
+            <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</label>
+            <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
+              {{ currentUser()?.email }}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.ROLE' | translate }}</label>
+            <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
+              <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-purple); color: white;">
+                {{ currentUser()?.role }}
+              </span>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              [disabled]="profileSaving() || profileForm.invalid || profileForm.pristine"
+            >
+              @if (profileSaving()) {
+                <span class="inline-flex items-center gap-2">
+                  <span class="spinner" aria-hidden="true"></span>
+                  {{ 'PROFILE.SAVING' | translate }}
+                </span>
+              } @else {
+                {{ 'PROFILE.SAVE_PROFILE' | translate }}
+              }
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="space-y-4">
+          <div>
+            <app-skeleton-loader type="text" width="100px" height="14px" class="mb-2 block" />
+            <app-skeleton-loader type="text" width="100%" height="48px" />
+          </div>
+          <div>
+            <app-skeleton-loader type="text" width="100px" height="14px" class="mb-2 block" />
+            <app-skeleton-loader type="text" width="100%" height="48px" />
+          </div>
+          <div>
+            <app-skeleton-loader type="text" width="100px" height="14px" class="mb-2 block" />
+            <app-skeleton-loader type="text" width="100%" height="48px" />
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Change Password Card -->
+    <div class="ivap-panel ivap-panel-body">
+      <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.CHANGE_PASSWORD' | translate }}</h2>
+
+      <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" class="space-y-4">
+        <app-auth-field
+          name="oldPassword"
+          inputId="profile-old-pwd"
+          [label]="'PROFILE.CURRENT_PASSWORD' | translate"
+          type="password"
+          prefixIcon="lock_outline"
+          [errors]="{ required: 'COMMON.ERROR' | translate }"
+        />
+
+        <app-auth-field
+          name="newPassword"
+          inputId="profile-new-pwd"
+          [label]="'PROFILE.NEW_PASSWORD' | translate"
+          type="password"
+          prefixIcon="vpn_key"
+          [errors]="{ required: 'COMMON.ERROR' | translate, minlength: 'AUTH.PASSWORD_MIN' | translate }"
+        />
+
+        <app-password-strength-meter [password]="passwordForm.get('newPassword')?.value || ''" />
+
+        <app-auth-field
+          name="confirmPassword"
+          inputId="profile-confirm-pwd"
+          [label]="'PROFILE.CONFIRM_PASSWORD' | translate"
+          type="password"
+          prefixIcon="vpn_key"
+          [errors]="{ required: 'COMMON.ERROR' | translate }"
+        />
+
+        <div class="flex justify-end pt-4">
+          <button
+            mat-flat-button
+            color="primary"
+            type="submit"
+            [disabled]="loading() || passwordForm.invalid"
+          >
+            @if (loading()) {
+              <span class="inline-flex items-center gap-2">
+                <span class="spinner" aria-hidden="true"></span>
+                {{ 'PROFILE.SAVING' | translate }}
+              </span>
+            } @else {
+              {{ 'PROFILE.UPDATE_PASSWORD' | translate }}
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

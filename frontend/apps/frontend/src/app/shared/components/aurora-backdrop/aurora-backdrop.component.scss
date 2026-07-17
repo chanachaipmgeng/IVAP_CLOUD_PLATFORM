@@ -1,0 +1,197 @@
+:host {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.aurora-backdrop__bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 18% 0%,
+      color-mix(in srgb, var(--accent-cyan) calc(var(--aurora-strength) * 18%), transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 82% 100%,
+      color-mix(in srgb, var(--accent-purple) calc(var(--aurora-strength) * 18%), transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 55% 42%,
+      color-mix(in srgb, var(--accent-magenta) calc(var(--aurora-strength) * 14%), transparent) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse at 50% 50%,
+      color-mix(in srgb, var(--bg-card) calc(var(--aurora-strength) * 55%), transparent) 0%,
+      transparent 100%
+    );
+}
+
+.aurora-backdrop__grid {
+  position: absolute;
+  inset: 0;
+  opacity: var(--aurora-grid-opacity);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--accent-cyan) 4%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent-cyan) 4%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse at center, black 18%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 18%, transparent 78%);
+}
+
+.aurora-backdrop__orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: var(--aurora-orb-opacity);
+  animation: aurora-float 11s ease-in-out infinite alternate;
+  will-change: transform;
+
+  &--1 {
+    width: min(420px, 55vw);
+    height: min(420px, 55vw);
+    background: color-mix(in srgb, var(--accent-cyan) 22%, transparent);
+    top: -12%;
+    left: -6%;
+  }
+
+  &--2 {
+    width: min(360px, 48vw);
+    height: min(360px, 48vw);
+    background: color-mix(in srgb, var(--accent-purple) 20%, transparent);
+    bottom: 2%;
+    right: -4%;
+    animation-delay: -3s;
+    animation-duration: 13s;
+  }
+
+  &--3 {
+    width: min(280px, 38vw);
+    height: min(280px, 38vw);
+    background: color-mix(in srgb, var(--accent-magenta) 16%, transparent);
+    top: 38%;
+    left: 18%;
+    animation-delay: -6s;
+    animation-duration: 15s;
+  }
+}
+
+@keyframes aurora-float {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(24px, -32px) scale(1.08);
+  }
+  100% {
+    transform: translate(-16px, 24px) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-backdrop__orb {
+    animation: none !important;
+  }
+}
+
+:host-context(html.ivap-brand-motion) .aurora-backdrop--m3 {
+  .aurora-backdrop__bg {
+    background:
+      radial-gradient(
+        ellipse at 18% 0%,
+        color-mix(in srgb, var(--mat-sys-primary) calc(var(--aurora-strength, 0.92) * 12%), transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        ellipse at 82% 100%,
+        color-mix(in srgb, var(--mat-sys-tertiary) calc(var(--aurora-strength, 0.92) * 11%), transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        ellipse at 55% 42%,
+        color-mix(in srgb, var(--accent-magenta) calc(var(--aurora-strength, 0.92) * 8%), transparent) 0%,
+        transparent 52%
+      );
+  }
+
+  .aurora-backdrop__grid {
+    opacity: var(--aurora-grid-opacity, 0.48);
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--accent-cyan) 4%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--accent-cyan) 4%, transparent) 1px,
+        transparent 1px
+      );
+  }
+
+  .aurora-backdrop__orb {
+    display: block;
+    opacity: var(--aurora-orb-opacity, 0.62);
+  }
+}
+
+.aurora-backdrop--m3 {
+  // Slightly richer atmosphere behind app content so panels read as floating
+  // over depth rather than sitting on a flat wash — still restrained for a
+  // data-dense workspace.
+  .aurora-backdrop__bg {
+    background:
+      radial-gradient(
+        ellipse at 20% 0%,
+        color-mix(in srgb, var(--mat-sys-primary) 8%, transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        ellipse at 80% 100%,
+        color-mix(in srgb, var(--mat-sys-tertiary) 7%, transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        ellipse at 60% 45%,
+        color-mix(in srgb, var(--accent-magenta) 4%, transparent) 0%,
+        transparent 55%
+      );
+  }
+
+  .aurora-backdrop__grid {
+    opacity: 0.16;
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--mat-sys-outline-variant) 35%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--mat-sys-outline-variant) 35%, transparent) 1px,
+        transparent 1px
+      );
+  }
+
+  // Two faint drifting orbs add gentle depth without competing with content.
+  .aurora-backdrop__orb {
+    display: block;
+    opacity: 0.14;
+    filter: blur(90px);
+  }
+
+  .aurora-backdrop__orb--3 {
+    display: none;
+  }
+}

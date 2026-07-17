@@ -1,0 +1,436 @@
+<div class="ivap-m3-native ivap-page-stack">
+  <app-page-header titleKey="ANALYTICS.TITLE" subtitleKey="ANALYTICS.SUBTITLE">
+    <div actions>
+      <button mat-stroked-button type="button" (click)="exportExcelReport()" [disabled]="loading()">
+        <mat-icon class="mr-1 !text-lg">table_chart</mat-icon>
+        {{ 'COMMON.EXPORT_EXCEL' | translate }}
+      </button>
+      <button mat-flat-button type="button" (click)="exportPdfReport()" [disabled]="loading()" color="primary">
+        <mat-icon class="mr-1 !text-lg">picture_as_pdf</mat-icon>
+        {{ 'COMMON.EXPORT_PDF' | translate }}
+      </button>
+      <button mat-stroked-button type="button" (click)="exportChartsPng()" [disabled]="loading()">
+        <mat-icon class="mr-1 !text-lg">image</mat-icon>
+        {{ 'ANALYTICS_PAGE.EXPORT_PNG' | translate }}
+      </button>
+    </div>
+  </app-page-header>
+
+  <app-ivap-chart-scope-filter-panel
+    [dateProfile]="analyticsDateProfile"
+    [datePreset]="datePreset()"
+    [dateStart]="dateStart()"
+    [dateEnd]="dateEnd()"
+    dateHintKey="ANALYTICS.DATE_RANGE_HINT"
+    [showMetaRow]="false"
+    [scopeLoading]="loading()"
+    [cameras]="cameras()"
+    [pipelines]="pipelines()"
+    [cameraId]="filterForm.get('cameraId')?.value ?? ''"
+    [pipelineId]="filterForm.get('pipelineId')?.value ?? ''"
+    cameraLabelKey="ANALYTICS.FILTER_CAMERA"
+    pipelineLabelKey="ANALYTICS.FILTER_PIPELINE"
+    allCamerasKey="ANALYTICS.FILTER_ALL_CAMERAS"
+    allPipelinesKey="ANALYTICS.FILTER_ALL_PIPELINES"
+    [showClearScope]="false"
+    (dateRangeChange)="onDateRangeChange($event)"
+    (cameraChange)="onScopeCameraChange($event)"
+    (pipelineChange)="onScopePipelineChange($event)"
+  />
+
+  @if (loading()) {
+    <app-skeleton-loader [type]="'card'" [count]="4" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" />
+    <app-skeleton-loader [type]="'card'" [count]="1" class="w-full h-80 block" />
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <app-skeleton-loader [type]="'card'" [count]="1" height="280px" />
+      <app-skeleton-loader [type]="'card'" [count]="1" height="280px" />
+    </div>
+  } @else if (loadError()) {
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="cloud_off"
+        [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
+        [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
+      >
+        <button mat-stroked-button type="button" (click)="loadAnalyticsData()">
+          <mat-icon class="!text-lg mr-1">refresh</mat-icon>
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else {
+    @if (summary(); as s) {
+      <app-kpi-grid [cols]="4">
+        <app-statistics-card
+          tone="cyan"
+          icon="troubleshoot"
+          [label]="'ANALYTICS.STAT_TOTAL_EVENTS' | translate"
+          [value]="s.total_events"
+        />
+        <app-statistics-card
+          tone="orange"
+          icon="notification_important"
+          [label]="'ANALYTICS.STAT_PENDING' | translate"
+          [value]="s.pending_events"
+        />
+        <app-statistics-card
+          tone="purple"
+          icon="videocam"
+          [label]="'ANALYTICS.STAT_ACTIVE_CAMERAS' | translate"
+          [value]="s.active_cameras"
+        />
+        <app-statistics-card
+          tone="green"
+          icon="memory"
+          [label]="'ANALYTICS.STAT_RUNNING_PIPELINES' | translate"
+          [value]="s.running_pipelines"
+        />
+      </app-kpi-grid>
+    }
+
+    <!-- Overview: main trend + type/status pair (Dashboard-style) -->
+    <section class="analytics-section">
+      <div>
+        <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">
+          {{ 'ANALYTICS.OVERVIEW_TITLE' | translate }}
+        </h2>
+        <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'ANALYTICS.OVERVIEW_SUB' | translate }}</p>
+      </div>
+
+      <app-ivap-chart-panel
+        [title]="'ANALYTICS.STACKED_AREA_TITLE' | translate"
+        [subtitle]="'ANALYTICS.STACKED_AREA_SUB' | translate"
+        badgeIcon="stacked_line_chart"
+        [badgeLabel]="'ANALYTICS.STACKED_AREA_BADGE' | translate"
+        badgeTone="blue"
+      >
+        @defer (on viewport) {
+          <div
+            #chartStackedAreaEl
+            echarts
+            [options]="stackedAreaOptions()"
+            class="ivap-chart-area ivap-chart-area--tall w-full"
+          ></div>
+        } @placeholder {
+          <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+        }
+      </app-ivap-chart-panel>
+
+      <div class="ivap-charts-pair">
+        <app-ivap-chart-panel
+          [pairLayout]="true"
+          [title]="'DASHBOARD.CHART_TYPES_TITLE' | translate"
+          [subtitle]="'DASHBOARD.CHART_TYPES_SUB' | translate"
+          badgeIcon="donut_large"
+          [badgeLabel]="'DASHBOARD.CHART_TYPES_BADGE' | translate"
+          badgeTone="purple"
+        >
+          @defer (on viewport) {
+            <div
+              #chartTypeEl
+              echarts
+              [options]="eventTypeChartOptions()"
+              class="ivap-chart-area flex-1 min-h-[12rem] w-full"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full flex-1" [count]="1" height="12rem" />
+          }
+        </app-ivap-chart-panel>
+
+        <app-ivap-chart-panel
+          [pairLayout]="true"
+          [title]="'DASHBOARD.CHART_STATUS_TITLE' | translate"
+          [subtitle]="'DASHBOARD.CHART_STATUS_SUB' | translate"
+          badgeIcon="donut_large"
+          [badgeLabel]="'DASHBOARD.CHART_STATUS_BADGE' | translate"
+          badgeTone="green"
+        >
+          @defer (on viewport) {
+            <div
+              #chartStatusEl
+              echarts
+              [options]="eventStatusChartOptions()"
+              class="ivap-chart-area flex-1 min-h-[12rem] w-full"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full flex-1" [count]="1" height="12rem" />
+          }
+        </app-ivap-chart-panel>
+      </div>
+    </section>
+
+    <!-- Activity patterns (shared with Dashboard insights) -->
+    <section class="analytics-section">
+      <div>
+        <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">
+          {{ 'DASHBOARD.INSIGHTS_TITLE' | translate }}
+        </h2>
+        <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'ANALYTICS.PATTERNS_SUB' | translate }}</p>
+      </div>
+
+      <div class="ivap-charts-pair">
+        <app-ivap-chart-panel
+          [title]="'DASHBOARD.CHART_HOURLY_TITLE' | translate"
+          [subtitle]="'DASHBOARD.CHART_HOURLY_SUB' | translate"
+          badgeIcon="schedule"
+          [badgeLabel]="'DASHBOARD.CHART_HOURLY_BADGE' | translate"
+          badgeTone="orange"
+        >
+          @defer (on viewport) {
+            <div
+              #chartHourlyEl
+              echarts
+              [options]="hourlyChartOptions()"
+              class="w-full h-56 min-h-[14rem] sm:h-64 sm:min-h-[16rem]"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full" [count]="1" height="16rem" />
+          }
+        </app-ivap-chart-panel>
+
+        <app-ivap-chart-panel
+          [title]="'DASHBOARD.CHART_TOP_PIPELINES_TITLE' | translate"
+          [subtitle]="'DASHBOARD.CHART_TOP_PIPELINES_SUB' | translate"
+          badgeIcon="account_tree"
+          [badgeLabel]="'DASHBOARD.CHART_TOP_PIPELINES_BADGE' | translate"
+          badgeTone="cyan"
+        >
+          <a
+            chartPanelActions
+            mat-stroked-button
+            routerLink="/app/pipelines"
+            class="!rounded-lg !min-h-8 !text-xs !px-2.5"
+          >
+            {{ 'DASHBOARD.CHART_TOP_PIPELINES_CTA' | translate }}
+          </a>
+          @if (topPipelinesData().length) {
+            @defer (on viewport) {
+              <div
+                #chartTopPipelinesEl
+                echarts
+                [options]="topPipelinesChartOptions()"
+                class="w-full h-56 min-h-[14rem] sm:h-64 sm:min-h-[16rem]"
+              ></div>
+            } @placeholder {
+              <app-skeleton-loader class="w-full" [count]="1" height="16rem" />
+            }
+          } @else {
+            <div class="ivap-chart-empty flex flex-col min-h-[14rem] justify-center">
+              <app-empty-state
+                [compact]="true"
+                icon="account_tree"
+                [title]="'DASHBOARD.CHART_TOP_PIPELINES_EMPTY_TITLE' | translate"
+                [subtitle]="'DASHBOARD.CHART_TOP_PIPELINES_EMPTY_SUB' | translate"
+              />
+            </div>
+          }
+        </app-ivap-chart-panel>
+      </div>
+
+      <app-ivap-chart-panel
+        [title]="'ANALYTICS_PAGE.HEATMAP_TITLE' | translate: { tz: heatmapTz() }"
+        [subtitle]="'DASHBOARD.CHART_HEATMAP_SUB' | translate"
+        badgeIcon="grid_on"
+        [badgeLabel]="'DASHBOARD.CHART_HEATMAP_BADGE' | translate"
+        badgeTone="purple"
+      >
+        @defer (on viewport) {
+          <div
+            #chartHeatmapEl
+            echarts
+            [options]="dowHourHeatmapOptions()"
+            class="w-full h-72 min-h-[18rem] sm:h-80 sm:min-h-[20rem]"
+          ></div>
+        } @placeholder {
+          <app-skeleton-loader class="w-full" [count]="1" height="20rem" />
+        }
+      </app-ivap-chart-panel>
+    </section>
+
+    <!-- Analytics-only breakdown -->
+    <section class="analytics-section">
+      <div>
+        <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">
+          {{ 'ANALYTICS.BREAKDOWN_TITLE' | translate }}
+        </h2>
+        <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'ANALYTICS.BREAKDOWN_SUB' | translate }}</p>
+      </div>
+
+      <div class="ivap-charts-pair">
+        <app-ivap-chart-panel
+          [title]="'ANALYTICS.TYPE_BAR_TITLE' | translate"
+          [subtitle]="'ANALYTICS.TYPE_BAR_SUB' | translate"
+          badgeIcon="bar_chart"
+          [badgeLabel]="'ANALYTICS.TYPE_BAR_BADGE' | translate"
+          badgeTone="orange"
+        >
+          @defer (on viewport) {
+            <div
+              #chartTypeBarEl
+              echarts
+              [options]="eventTypeBarOptions()"
+              class="ivap-chart-area ivap-chart-area--tall w-full"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+          }
+        </app-ivap-chart-panel>
+
+        <app-ivap-chart-panel
+          [title]="'ANALYTICS.RADAR_TITLE' | translate"
+          [subtitle]="'ANALYTICS.RADAR_SUB' | translate"
+          badgeIcon="radar"
+          [badgeLabel]="'ANALYTICS.RADAR_BADGE' | translate"
+          badgeTone="cyan"
+        >
+          @defer (on viewport) {
+            <div
+              #chartRadarEl
+              echarts
+              [options]="eventTypeRadarOptions()"
+              class="ivap-chart-area ivap-chart-area--tall w-full max-w-2xl mx-auto"
+            ></div>
+          } @placeholder {
+            <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+          }
+        </app-ivap-chart-panel>
+      </div>
+
+      <app-ivap-chart-panel
+        [title]="'ANALYTICS.PIPELINE_TABLE_TITLE' | translate"
+        [subtitle]="'ANALYTICS.PIPELINE_TABLE_SUB' | translate"
+        badgeIcon="leaderboard"
+        [badgeLabel]="'DASHBOARD.CHART_TOP_PIPELINES_BADGE' | translate"
+        badgeTone="purple"
+      >
+        @if (topPipelinesData().length) {
+          <div class="overflow-x-auto">
+            <table class="analytics-pipelines-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{{ 'ANALYTICS.PIPELINE_TABLE_COL_CAMERA' | translate }}</th>
+                  <th>{{ 'ANALYTICS.PIPELINE_TABLE_COL_PIPELINE' | translate }}</th>
+                  <th class="text-right">{{ 'ANALYTICS_EXPORT.COUNT' | translate }}</th>
+                  <th class="text-right">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of topPipelinesData(); track row.pipeline_id; let i = $index) {
+                  <tr>
+                    <td>
+                      <span
+                        class="analytics-pipelines-table__rank"
+                        [class.analytics-pipelines-table__rank--top]="i < 3"
+                        [class.analytics-pipelines-table__rank--rest]="i >= 3"
+                      >
+                        {{ i + 1 }}
+                      </span>
+                    </td>
+                    <td style="color: var(--text-primary);">{{ row.camera_name }}</td>
+                    <td style="color: var(--text-muted);">
+                      {{ row.pipeline_name || row.model_name || ('DASHBOARD.CHART_TOP_PIPELINES_FALLBACK' | translate) }}
+                    </td>
+                    <td class="text-right font-mono tabular-nums" style="color: var(--text-primary);">
+                      {{ row.count | number }}
+                    </td>
+                    <td class="text-right">
+                      @if (summary()) {
+                        <span
+                          class="ivap-stat-chip ivap-stat-chip--info !text-xs"
+                        >
+                          {{ (row.count / (summary()!.total_events || 1) * 100).toFixed(1) }}%
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="ivap-chart-empty flex flex-col min-h-[10rem] justify-center">
+            <app-empty-state
+              [compact]="true"
+              icon="leaderboard"
+              [title]="'DASHBOARD.CHART_TOP_PIPELINES_EMPTY_TITLE' | translate"
+              [subtitle]="'DASHBOARD.CHART_TOP_PIPELINES_EMPTY_SUB' | translate"
+            />
+          </div>
+        }
+      </app-ivap-chart-panel>
+    </section>
+
+    <!-- Spatial analytics (Analytics exclusive) -->
+    <section class="analytics-section">
+      <div>
+        <h2 class="text-sm font-semibold m-0" style="color: var(--text-primary);">
+          {{ 'ANALYTICS.SPATIAL_TITLE' | translate }}
+        </h2>
+        <p class="text-xs m-0 mt-1" style="color: var(--text-muted);">{{ 'ANALYTICS.SPATIAL_SUB' | translate }}</p>
+      </div>
+
+      <div class="ivap-charts-pair">
+        <app-ivap-chart-panel
+          [title]="'ANALYTICS.SPATIAL_HEATMAP_TITLE' | translate"
+          [subtitle]="'ANALYTICS.SPATIAL_HEATMAP_SUB' | translate"
+          badgeIcon="grid_view"
+          [badgeLabel]="'ANALYTICS.SPATIAL_BADGE' | translate"
+          badgeTone="orange"
+        >
+          @if (spatialHeatmapData()?.cells?.length) {
+            @defer (on viewport) {
+              <div
+                #chartSpatialEl
+                echarts
+                [options]="spatialHeatmapOptions()"
+                class="ivap-chart-area ivap-chart-area--tall w-full"
+              ></div>
+            } @placeholder {
+              <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+            }
+          } @else {
+            <div class="ivap-chart-empty flex flex-col min-h-[18rem] justify-center">
+              <app-empty-state
+                [compact]="true"
+                icon="grid_off"
+                [title]="'ANALYTICS.SPATIAL_EMPTY_TITLE' | translate"
+                [subtitle]="'ANALYTICS.SPATIAL_EMPTY_SUB' | translate"
+              />
+            </div>
+          }
+        </app-ivap-chart-panel>
+
+        <app-ivap-chart-panel
+          [title]="'ANALYTICS.DWELL_TITLE' | translate"
+          [subtitle]="'ANALYTICS.DWELL_SUB' | translate"
+          badgeIcon="timer"
+          [badgeLabel]="'ANALYTICS.DWELL_BADGE' | translate"
+          badgeTone="purple"
+        >
+          @if (dwellTimeData().length) {
+            @defer (on viewport) {
+              <div
+                #chartDwellEl
+                echarts
+                [options]="dwellTimeChartOptions()"
+                class="ivap-chart-area ivap-chart-area--tall w-full"
+              ></div>
+            } @placeholder {
+              <app-skeleton-loader class="w-full" [count]="1" height="18rem" />
+            }
+          } @else {
+            <div class="ivap-chart-empty flex flex-col min-h-[18rem] justify-center">
+              <app-empty-state
+                [compact]="true"
+                icon="hourglass_empty"
+                [title]="'ANALYTICS.DWELL_EMPTY_TITLE' | translate"
+                [subtitle]="'ANALYTICS.DWELL_EMPTY_SUB' | translate"
+              />
+            </div>
+          }
+        </app-ivap-chart-panel>
+      </div>
+    </section>
+  }
+</div>

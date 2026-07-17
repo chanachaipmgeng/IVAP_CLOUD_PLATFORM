@@ -20,6 +20,7 @@ from app.schemas.vision_schema import (
 )
 from app.services import company_quota_service
 from app.services.redis_service import RedisService
+from app.utils.runtime_paths import resolve_writable_dir
 from app.utils.browser_feed import (
     format_browser_stream_url,
     is_browser_protocol,
@@ -85,6 +86,10 @@ async def create_camera(
         description=data.description,
         map_pos_x=data.map_pos_x,
         map_pos_y=data.map_pos_y,
+        force_hls=data.force_hls,
+        is_active=data.is_active,
+        external_id=data.external_id,
+        tags=data.tags,
     )
     db.add(camera)
     await db.flush()
@@ -311,18 +316,24 @@ async def delete_camera(
         await RedisService(redis).delete_browser_feed_meta(old_feed_id)
 
 
-CAMERA_STREAMS_DIR = os.environ.get("CAMERA_STREAMS_DIR", "/app/camera_streams")
-CAMERA_PREVIEW_DIR = os.environ.get("CAMERA_PREVIEW_DIR", "/app/camera_previews")
 ALLOWED_VIDEO_UPLOAD_EXT = frozenset({".mp4", ".webm", ".mov"})
 ALLOWED_PREVIEW_IMAGE_EXT = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 _MAX_UPLOAD = int(os.environ.get("MAX_CAMERA_UPLOAD_BYTES", str(500 * 1024 * 1024)))
 _MAX_PREVIEW_IMAGE = 5 * 1024 * 1024
 
 
+def _camera_preview_dir() -> str:
+    return resolve_writable_dir("CAMERA_PREVIEW_DIR")
+
+
+def _camera_streams_dir() -> str:
+    return resolve_writable_dir("CAMERA_STREAMS_DIR")
+
+
 def _remove_preview_image_file(preview_image_url: str | None) -> None:
     if not preview_image_url or not preview_image_url.startswith("/camera-previews/"):
         return
-    fpath = os.path.join(CAMERA_PREVIEW_DIR, os.path.basename(preview_image_url))
+    fpath = os.path.join(_camera_preview_dir(), os.path.basename(preview_image_url))
     try:
         if os.path.isfile(fpath):
             os.remove(fpath)
@@ -345,9 +356,10 @@ async def upload_preview_image(
     if len(file_bytes) > _MAX_PREVIEW_IMAGE:
         raise BadRequestException(detail="Preview image too large (max 5MB)")
 
-    os.makedirs(CAMERA_PREVIEW_DIR, exist_ok=True)
+    preview_dir = _camera_preview_dir()
+    os.makedirs(preview_dir, exist_ok=True)
     fname = f"{camera_id}_{uuid4().hex[:10]}{ext}"
-    fpath = os.path.join(CAMERA_PREVIEW_DIR, fname)
+    fpath = os.path.join(preview_dir, fname)
     with open(fpath, "wb") as f:
         f.write(file_bytes)
 
@@ -374,7 +386,7 @@ async def save_uploaded_stream_file(
         )
     if len(file_bytes) > _MAX_UPLOAD:
         raise BadRequestException(detail="Uploaded file too large")
-    dest_dir = Path(CAMERA_STREAMS_DIR) / str(company_id)
+    dest_dir = Path(_camera_streams_dir()) / str(company_id)
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest = dest_dir / f"{camera_id}{suffix}"
     dest.write_bytes(file_bytes)

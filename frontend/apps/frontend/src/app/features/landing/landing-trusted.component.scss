@@ -1,0 +1,95 @@
+.landing-trusted {
+  padding: 3rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--glass-border) 30%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 30%, transparent);
+  background: color-mix(in srgb, var(--glass-bg-strong) 20%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+
+  &__inner {
+    max-width: var(--landing-max-width, 1200px);
+    margin: 0 auto;
+    padding: 0 var(--landing-px, 2rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  &__label {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+  }
+
+  &__marquee {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    
+    // Fade edges
+    mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+  }
+
+  &__track {
+    display: flex;
+    width: max-content;
+    align-items: center;
+    animation: scroll-marquee 34s linear infinite;
+    gap: 2.5rem;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--glass-border) 60%, transparent);
+    background: color-mix(in srgb, var(--glass-bg) 40%, transparent);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition:
+      color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+    mat-icon {
+      font-size: 1.15rem;
+      width: 1.15rem;
+      height: 1.15rem;
+      color: var(--accent-cyan);
+    }
+
+    &:hover {
+      color: var(--text-primary);
+      border-color: color-mix(in srgb, var(--accent-cyan) 45%, transparent);
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@keyframes scroll-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    // 50% because we duplicated the items
+    transform: translateX(calc(-50% - 1.25rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-trusted__track {
+    animation: none;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

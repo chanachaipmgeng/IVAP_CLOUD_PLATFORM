@@ -1,0 +1,18 @@
+# Opt-in HTTPS for LAN/mobile access (mobile browser camera = getUserMedia
+# requires a secure context; plain http://<LAN-IP> is blocked, only localhost
+# is exempt). Adds a TLS terminator on :8443 in front of the existing :80 vhost.
+#
+# Usage:
+#   1. scripts/setup-https-cert.ps1        # mkcert: install CA + gen frontend/certs
+#   2. docker compose -f docker-compose.yml -f docker-compose.https.yml up -d frontend
+#   3. install mkcert rootCA.pem on the phone, then open https://<LAN-IP>:8443
+#
+# Pure dev/LAN convenience — production TLS lives in deploy/ (ingress).
+services:
+  frontend:
+    volumes:
+      - ./frontend/nginx-https.conf:/etc/nginx/conf.d/https.conf:ro
+      - ./frontend/certs:/etc/nginx/certs:ro
+    ports:
+      - "4200:80"
+      - "8443:443"

@@ -1,0 +1,35 @@
+<div class="ivap-m3-native ivap-page-stack">
+  <app-page-header
+    titleKey="COMPANY.PAGE_TITLE"
+    subtitleKey="COMPANY.PAGE_SUBTITLE"
+    icon="business"
+  >
+    @if (canEdit()) {
+      <div actions class="ivap-page-toolbar">
+        <a mat-stroked-button routerLink="/app/settings/notifications" class="!h-10">
+          <mat-icon class="!text-lg mr-1" aria-hidden="true">notifications</mat-icon>
+          {{ 'COMPANY.LINK_NOTIFICATIONS' | translate }}
+        </a>
+      </div>
+    }
+  </app-page-header>
+
+  <div class="max-w-3xl w-full min-w-0 ivap-page-stack">
+    @if (!canEdit()) {
+      <div
+        class="rounded-xl px-4 py-3 flex items-start gap-3 border"
+        style="border-color: color-mix(in srgb, var(--accent-cyan) 35%, var(--border-color)); background: color-mix(in srgb, var(--accent-cyan) 8%, transparent);"
+        role="status"
+      >
+        <span class="icon-tile icon-tile--sm shrink-0 mt-0.5">
+          <mat-icon style="color: var(--accent-cyan);" aria-hidden="true">info</mat-icon>
+        </span>
+        <p class="text-sm m-0" style="color: var(--text-secondary);">
+          {{ 'COMPANY.READ_ONLY_HINT' | translate }}
+        </p>
+      </div>
+    }
+
+    <app-company-profile-panel />
+  </div>
+</div>

@@ -1,0 +1,236 @@
+// ── Enterprise Design Tokens ─────────────────────────────────────────────────
+// Shared scale used by both light + dark themes. Color tokens live in
+// `styles.scss` (theme-specific). These are theme-agnostic primitives.
+
+:root {
+  // ── Typography ──
+  --font-display: 'Inter', 'Roboto', sans-serif;
+  --font-body: 'Inter', 'Roboto', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', monospace;
+
+  --text-h1: 28px;
+  --text-h2: 22px;
+  --text-h3: 18px;
+  --text-h4: 15px;
+  --text-body: 14px;
+  --text-caption: 12px;
+  --text-code: 12px;
+  --text-overline: 11px;
+
+  --line-tight: 1.2;
+  --line-snug: 1.35;
+  --line-normal: 1.5;
+  --line-relaxed: 1.7;
+
+  // ── Spacing scale (4px base) ──
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+  --space-10: 80px;
+
+  // ── Radius ──
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  // ── Shadows ──
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.18);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-modal: 0 28px 90px rgba(0, 0, 0, 0.65), 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-focus: 0 0 0 2px rgba(6, 182, 212, 0.55);
+  --shadow-elevated: 0 18px 40px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+
+  // ── Motion (legacy aliases → M3 scale below) ──
+  --ease-snap: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --duration-instant: 80ms;
+  --duration-slow: 400ms;
+
+  // ── Focus ring (theme-aware via accent-cyan) ──
+  --ring-focus: 0 0 0 2px var(--accent-cyan);
+  --ring-focus-soft: 0 0 0 3px rgba(6, 182, 212, 0.25);
+
+  // ── Z-index scale ──
+  --z-base: 1;
+  --z-sticky: 100;
+  --z-overlay: 800;
+  --z-drawer: 900;
+  --z-modal: 1000;
+  --z-toast: 1100;
+  --z-popover: 1200;
+
+  // ── Density (overridable per layout) ──
+  --density-row: 56px;
+  --density-row-compact: 44px;
+
+  // ── M3 app shell — shape (corner radius) ──
+  --ivap-m3-shape-xs: 4px;
+  --ivap-m3-shape-sm: 8px;
+  --ivap-m3-shape-md: 12px;
+  --ivap-m3-shape-lg: 16px;
+  --ivap-m3-shape-xl: 28px;
+  --ivap-m3-shape-full: 999px;
+
+  // ── M3 app shell — elevation (flat surfaces default; raise overlays only) ──
+  --ivap-m3-elevation-0: none;
+  --ivap-m3-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.1);
+  --ivap-m3-elevation-2: var(--shadow-popover);
+  --ivap-m3-elevation-3: 0 4px 6px -1px rgba(0, 0, 0, 0.18), 0 10px 24px -4px rgba(0, 0, 0, 0.22);
+  --ivap-m3-elevation-4: var(--shadow-elevated);
+  --ivap-m3-elevation-hover-lift: 0 12px 36px color-mix(in srgb, var(--mat-sys-primary, var(--accent-cyan)) 12%, transparent);
+  --ivap-m3-elevation-hover-ring: 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary, var(--accent-cyan)) 26%, transparent);
+
+  // ── M3 app shell — motion (Material standard easing + duration scale) ──
+  --ivap-m3-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ivap-m3-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ivap-m3-motion-easing-decelerate: cubic-bezier(0, 0, 0, 1);
+  --ivap-m3-motion-easing-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --ivap-m3-motion-duration-short1: 50ms;
+  --ivap-m3-motion-duration-short2: 100ms;
+  --ivap-m3-motion-duration-short3: 150ms;
+  --ivap-m3-motion-duration-short4: 200ms;
+  --ivap-m3-motion-duration-medium1: 250ms;
+  --ivap-m3-motion-duration-medium2: 300ms;
+  --ivap-m3-motion-duration-long1: 400ms;
+  --ease-soft: var(--ivap-m3-motion-easing-standard);
+  --duration-fast: var(--ivap-m3-motion-duration-short3);
+  --duration-normal: var(--ivap-m3-motion-duration-medium1);
+
+  // ── M3 app shell — typography roles ──
+  --ivap-m3-type-display-size: 28px;
+  --ivap-m3-type-headline-size: 22px;
+  --ivap-m3-type-title-size: 18px;
+  --ivap-m3-type-body-size: 14px;
+  --ivap-m3-type-label-size: 12px;
+  --ivap-m3-type-overline-size: 11px;
+  --ivap-m3-type-display-weight: 600;
+  --ivap-m3-type-headline-weight: 600;
+  --ivap-m3-type-title-weight: 600;
+  --ivap-m3-type-body-weight: 400;
+  --ivap-m3-type-label-weight: 500;
+  --ivap-m3-type-table-header-weight: 500;
+  --ivap-m3-type-display-tracking: -0.01em;
+  --ivap-m3-type-headline-tracking: 0;
+  --ivap-m3-type-body-tracking: 0.1px;
+  --ivap-m3-type-label-tracking: 0.04em;
+  --ivap-m3-type-overline-tracking: 0.06em;
+  --ivap-m3-type-display-line: 1.2;
+  --ivap-m3-type-headline-line: 1.25;
+  --ivap-m3-type-title-line: 1.3;
+  --ivap-m3-type-body-line: 1.5;
+  --ivap-m3-type-label-line: 1.35;
+
+  // ── M3 app shell — icon sizes (mat-icon / Material Symbols) ──
+  --ivap-m3-icon-sm: 18px;
+  --ivap-m3-icon-md: 24px;
+  --ivap-m3-icon-inline: 20px;
+
+  // ── M3 app shell — layout spacing ──
+  --ivap-m3-space-page-inline: var(--space-6);
+  --ivap-m3-space-page-block: var(--space-4);
+  --ivap-m3-space-panel: var(--space-5);
+  --ivap-m3-space-section: var(--space-6);
+  --ivap-m3-space-toolbar-gap: var(--space-2);
+  --ivap-m3-toolbar-height: 40px;
+}
+
+// Light theme adjusts shadow strength for legibility on lighter surfaces.
+:root[data-theme='light'] {
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  --shadow-modal: 0 28px 90px rgba(15, 23, 42, 0.25), 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-elevated: 0 18px 40px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
+  --ring-focus: 0 0 0 2px var(--accent-cyan);
+  --ring-focus-soft: 0 0 0 3px rgba(8, 145, 178, 0.2);
+  --ivap-m3-elevation-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ivap-m3-elevation-3: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 10px 24px -4px rgba(15, 23, 42, 0.1);
+}
+
+// ── Compact density mode (toggled by user-preference on body or html) ──
+[data-density='compact'] {
+  --density-row: var(--density-row-compact);
+}
+
+// ── Global accessibility primitives ──
+
+// Skip link rendered by `app.html` for keyboard / screen reader users
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  z-index: var(--z-toast);
+  padding: 10px 16px;
+  background: var(--bg-card);
+  color: var(--accent-cyan);
+  border: 1px solid var(--accent-cyan);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: var(--text-body);
+  text-decoration: none;
+  box-shadow: var(--shadow-popover);
+  transition: top var(--duration-fast) var(--ease-soft);
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 12px;
+  outline: none;
+}
+
+// Global focus-visible ring (applies to anything keyboard-focused unless
+// the element opts out via `data-no-ring` or class `.no-focus-ring`)
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+  border-radius: var(--radius-md);
+}
+// Material form fields — focus ring from notched-outline / container, not global --ring-focus
+.mat-mdc-form-field .mat-mdc-input-element:focus-visible,
+.mat-mdc-form-field .mat-mdc-form-field-input-control:focus-visible {
+  box-shadow: none;
+  border-radius: 0;
+}
+button:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible,
+.mat-mdc-button-base:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus), var(--shadow-card);
+}
+[data-no-ring]:focus-visible,
+.no-focus-ring:focus-visible {
+  box-shadow: none;
+}
+
+// Honor system reduced-motion preference everywhere
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// Screen-reader-only helper used for icon-only buttons that have visible
+// tooltips but still need announceable text.
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

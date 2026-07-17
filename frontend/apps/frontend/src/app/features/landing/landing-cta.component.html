@@ -1,0 +1,24 @@
+<section class="landing-section landing-cta landing-reveal landing-reveal--visible" aria-label="Call to Action">
+  <div class="landing-section__inner">
+    
+    <div class="landing-cta__card">
+      <div class="landing-cta__glow"></div>
+      
+      <div class="landing-cta__content">
+        <h2 class="landing-cta__title">{{ 'LANDING.CTA_SECURE_TITLE' | translate }}</h2>
+        <p class="landing-cta__subtitle">{{ 'LANDING.CTA_SECURE_SUBTITLE' | translate }}</p>
+        
+        <div class="landing-cta__actions">
+          <a routerLink="/register" class="landing-btn landing-btn--primary">
+            <span>{{ 'LANDING.CTA_BOOK_DEMO' | translate }}</span>
+          </a>
+          <button type="button" class="landing-btn landing-btn--secondary" (click)="scrollToFeatures()">
+            <span>{{ 'LANDING.CTA_VIEW_PRICING' | translate }}</span>
+          </button>
+        </div>
+        <p class="landing-cta__trust">{{ 'LANDING.HERO_TRUST_LINE' | translate }}</p>
+      </div>
+    </div>
+
+  </div>
+</section>

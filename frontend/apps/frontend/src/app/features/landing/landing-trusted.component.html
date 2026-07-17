@@ -1,0 +1,22 @@
+<section class="landing-trusted" aria-label="Industries served">
+  <div class="landing-trusted__inner">
+    <p class="landing-trusted__label">{{ 'LANDING.INDUSTRIES_LABEL' | translate }}</p>
+    <div class="landing-trusted__marquee">
+      <div class="landing-trusted__track">
+        @for (ind of industries; track ind.labelKey) {
+          <div class="landing-trusted__chip">
+            <mat-icon aria-hidden="true">{{ ind.icon }}</mat-icon>
+            <span>{{ ind.labelKey | translate }}</span>
+          </div>
+        }
+        <!-- Duplicated for seamless marquee scroll -->
+        @for (ind of industries; track ind.labelKey) {
+          <div class="landing-trusted__chip" aria-hidden="true">
+            <mat-icon aria-hidden="true">{{ ind.icon }}</mat-icon>
+            <span>{{ ind.labelKey | translate }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>

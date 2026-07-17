@@ -1,231 +1,159 @@
 ---
 name: ivap-full-stack
-description: Runs end-to-end IVAP feature work across FastAPI, GPU workers, and Angular 21. Use when adding or fixing a user-facing capability that touches API + UI, when wiring Redis/Kafka events, training or AI Studio flows, pipeline/camera changes, RBAC/custom roles/Settings Enterprise, Angular pages, REST endpoints, WebSocket events, or when the user asks for a full-stack implementation or review on this repo (IVAP, AI_VISION).
-disable-model-invocation: false
+description: ทักษะสำหรับพัฒนา Full-stack (Angular Frontend, FastAPI Backend, AI Worker) รวมถึง Checklist และ UI Standards
 ---
+# IVAP Full-stack Skill
 
-# IVAP Full-Stack Workflow
+ทักษะและการตรวจสอบสำหรับ Agent ในการพัฒนาโปรเจกต์ AI Vision (IVAP) 
 
-Multi-tenant CCTV analytics: **FastAPI** (`backend/app/`), **inference/training workers** (`backend/worker/`), **Angular 21 zoneless** (`frontend/`). Stack overview: `.cursor/rules/project-overview.mdc`.
+## 1. Frontend UI Chrome Standards (Angular 21 + Material 3)
 
-## When to use this skill
+เมื่อสร้างหรือแก้ไขหน้าจอ (Components) ต้องปฏิบัติตาม M3 Standards:
+- **Layout:** ใช้ `ivap-app-shell` และ `.ivap-panel`
+- **Dialogs:** ใช้ Host class `ivap-m3-native` สำหรับ Dialog เสมอ และปุ่ม Cancel ใช้ `mat-stroked-button`
+- **Animation:** ห้ามใช้ Cyber-border ใน App Shell, ให้ใช้ Hybrid motion ผ่าน `html.ivap-brand-motion` และ `brand-motion.scss`
+- **Media/Video/Event Cards:** ส่วนที่มีการแสดงผลวิดีโอ (Video Wall, Live Stream, หน้ากล้อง) และการ์ดข้อมูล (Events, Pipelines) ให้ใส่แถบหน้าต่างจำลองด้านบนด้วย `<div class="m3-chrome-bar">` พร้อม `span.m3-chrome-dot` 3 จุด และเพิ่ม Hover Effect ให้การ์ดยกตัวเมื่อนำเมาส์ชี้ (`transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg` หรือ `shadow-2xl`) เพื่อให้ความรู้สึกเป็น Modern Dashboard
+- **Components (canonical — อย่า hand-roll):** หัวหน้าจอ list/hub `app-page-header` (detail page: `app-detail-header`); ว่าง `app-empty-state`; loading list/card `app-skeleton-loader`; KPI `app-kpi-grid`/`app-statistics-card`; toolbar ตาราง `app-data-table-toolbar`; แบ่งหน้า `app-ivap-paginator`; สลับมุมมอง `app-view-toggle`; ยืนยันลบ `ConfirmDialogComponent`. (`mat-progress-spinner` เล็กในปุ่ม/dialog ใช้ได้). ดู `.cursor/rules/angular-frontend.mdc`
+- **Forms:** ฟิลด์ filter/toolbar ใช้ `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`) บน **`mat-form-field` โดยตรง** — หลีกเลี่ยง `<app-ivap-form-field>` wrapper ใน toolbar
+- **Form focus (กรอบซ้อน):** global `:focus-visible { box-shadow: var(--ring-focus) }` ใน `tokens.scss` **ห้าม** ไปซ้อน input ใน `mat-form-field` — Material ใช้ `mdc-notched-outline` อยู่แล้ว; exclusion อยู่ใน `tokens.scss` (ดู `docs/frontend-ui-chrome.md` § Form fields → Focus ring). **อย่า** override `background-color` ให้ทุก `.mdc-text-field` ใน `styles.scss` (outlined ต้องโปร่งใส)
 
-- New or changed **REST endpoint** with **UI** (list, dialog, detail page).
-- **Worker behavior** that surfaces in the app (events, pipeline status, training progress, playground).
-- Bug that spans layers (API returns data UI does not show, WS vs HTTP mismatch).
+### Layout spacing (H11–H14)
 
-For narrow scopes, use sibling skills instead:
+- Shell `#main-content` มี `p-6` + `.ivap-page-shell` แล้ว — **ห้าม** `p-4`/`p-6`/`p-8` ซ้ำที่ root หน้า
+- Panel: `.ivap-panel` + **`.ivap-panel-body`** (แทน `p-4 sm:p-6 md:p-8`)
+- Vertical rhythm: **`.ivap-page-stack`** บน root list/hub (แทน `space-y-6` ad-hoc)
+- Form แคบ: **`.ivap-page-narrow`** (Profile, enrollment)
+- Gate: `node frontend/scripts/layout-audit.mjs` · ดู `docs/frontend-ui-chrome.md` § Layout utilities
 
-| Scope | Skill / rule |
-|-------|----------------|
-| Feature flags, adapters, migrations | `enterprise-platform` |
-| Training CUDA OOM / resume | `ai-studio-gpu-training` |
-| Angular-only patterns | `angular-frontend-core.mdc`, `angular-frontend.mdc` |
-| API route style | `api-endpoints.mdc` |
+## 2. Navigation Hubs Checklist
 
-## Pre-flight checklist
+หน้าจอหลักที่มี Left Section Rail (เช่น Live, Cameras, AI Studio, Superadmin ops):
+- [ ] ใช้ `ivap-section-rail` ในการแสดงเมนูด้านซ้าย
+- [ ] สำหรับหน้า Settings ให้ใช้ `SettingsPageService` เพื่อจัดการ Child routes (`/app/settings/*`)
+- [ ] สำหรับหน้า Pipeline ให้ใช้ Sidebar ควบคู่กับ Pipeline stream
 
-Copy and track:
+## 3. Data Integration Checklist
 
-```
-- [ ] Tenant scope: every query filters company_id (or JOIN cameras.company_id)
-- [ ] Touched layers identified: schema / service / endpoint / worker / frontend
-- [ ] i18n: en.json + th.json if user-visible strings added
-- [ ] No window.confirm — ConfirmDialogComponent
-- [ ] Feature flag? → system_features + compose api+worker + SystemFeaturesService
-- [ ] Fixed-box `mat-icon`? → wrap with `icon-tile` / `brand-mark` from `tailwind.css` (see `angular-frontend-core.mdc`)
-- [ ] Data Integration touched? → keep `ENABLE_DATA_INTEGRATION` default ON and configurable via `.env`
-```
+สำหรับการเชื่อมต่อระบบภายนอก:
+- [ ] Outbound webhooks & Kafka (ต้องมี Delivery logs)
+- [ ] รองรับ Multipart / S3 Media upload
+- [ ] อ่านรายละเอียดเพิ่มเติมได้ที่ `docs/data-integration-blueprint.md`
 
-## Standard implementation order
+## 4. AI Pipelines Checklist (ROI & Bulk Actions)
 
-### 1. Backend contract
+เมื่อทำ UX เกี่ยวกับ Cameras และ Pipelines:
+- [ ] **ROI (Region of Interest)** ตั้งที่หน้า Pipelines / dialog ขั้น 3 เท่านั้น — ไม่มีปุ่ม ROI หน้ากล้อง
+- [ ] หน้ารายการ `/app/pipelines`: **`app-kpi-grid`** + **`app-statistics-card`** — KPI Running/Stopped/Error คลิกกรอง (`ivap-kpi-filter-btn`); อย่า hand-roll stat chips แบบเก่า
+- [ ] Toolbar แยก **`ivap-filter-toolbar`** (search, location, ROI, schedule, saved views) กับ **`ivap-page-toolbar`** (columns, export, preset, view toggle)
+- [ ] Start: **ไม่** optimistic `running` — poll **`GET /pipelines/{id}/health`** ทุก 3s สูงสุด 120s; toast `WORKER_READY` / timeout
+- [ ] แถว error: แสดง **`last_error_message`** + ปุ่ม **Restart**; Live click เฉพาะ **`isRowLiveReady()`**
+- [ ] Preset: **`PresetCameraSelectDialogComponent`** → `POST /from-preset` → **`openDialog(..., { focusRoi: true })`** — ห้าม `prompt()`
+- [ ] Bulk: start/stop/**duplicate**/delete — ปุ่ม **`ivap-bulk-action--success|muted|danger`**; select-all-by-filter สูงสุด 500 id
+- [ ] Grid: live WS thumb สูงสุด **4** running/หน้า; badge LIVE vs Snapshot + tooltip
+- [ ] Row menu: **`#sharedPipeMenu`** + **`rowMenuContext`** signal (หนึ่ง mat-menu — แก้ ref collision ใน `@for`)
+- [ ] List API filters: `location_id`, `has_roi`, `has_schedule` (+ saved views)
+- [ ] Mobile ≤639px: default grid ถ้าไม่มี `localStorage` `pipeline_view_mode`
+- [ ] ต้องรองรับ Bulk / Duplicate / Export CSV+Excel
+- [ ] อ่านรายละเอียดเพิ่มเติมที่ `docs/ไปป์ไลน์-UX-และ-ROI.md` และ `docs/screens/pipelines.md`
+- [ ] **กล้องเบราว์เซอร์ (getUserMedia)** ใช้ได้เฉพาะ secure context (`https://` หรือ localhost) — บนมือถือผ่าน LAN ต้องเปิด HTTPS ก่อน (`docker-compose.https.yml` + `scripts/setup-https-cert.ps1`); ดู [[angular-frontend]]
 
-1. **Pydantic schema** — `backend/app/schemas/` (`Field(..., description=...)`).
-2. **Service** — `backend/app/services/` (async, `company_id` on all reads/writes).
-3. **Router** — `backend/app/api/v1/endpoints/`, register in `app/api/v1/api.py`.
-4. **Response enrichment** — If UI needs labels (e.g. dataset name), resolve in service (bulk query), not only ORM lazy loads:
+## 5. Runtime Feature Flags & Per-tenant Overrides
 
-```python
-async def training_job_responses(db, jobs: list[TrainingJob]) -> list[TrainingJobResponse]:
-    # SELECT names by dataset_id / version_id, then build_training_job_response(...)
-```
+สำหรับ flag ที่ปรับพฤติกรรม runtime (ไม่ใช่ build-time):
+- [ ] Frontend อ่านผ่าน `SystemFeaturesService` (`GET /system/features`) — seed ด้วย safe defaults, ใช้ signal `features()` / `ensureLoaded()`
+- [ ] `GET /system/features` เป็น **optional-auth**: anonymous = platform defaults (env); authenticated = merge `Company.feature_overrides` (whitelist `OVERRIDABLE_FEATURE_KEYS` ใน `system_features.py`, **bool-only**) ทับ env defaults
+- [ ] login/SSO ต้อง `systemFeatures.refresh()` และ logout ต้อง `systemFeatures.reset()` (ทำใน `AuthService`) ไม่งั้น override ของ tenant จะไม่มีผล/ค้างข้ามผู้ใช้
+- [ ] ตั้ง/แก้ override ที่ superadmin company dialog แบบ tri-state (Inherit/On/Off) → `PUT /superadmin/companies/{id}`
+- [ ] เพิ่ม feature ที่ override ได้: ต้องแก้ **ทั้ง** whitelist ฝั่ง backend และรายการใน dialog ให้ตรงกัน
 
-5. **Tests** — `backend/tests/test_<area>.py` (SQLite in-memory; assert safe defaults for flags in `test_enterprise_phases.py` when adding flags).
+## การอัปเดตแผนงาน
+เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน
 
-### 2. Worker (only if needed)
+## 6. SaaS PPE Go-Live Checklist (ลูกค้าแรก — ประเทศไทย)
 
-- **Never** `if model_type == ...` in `pipeline_runner` — use `worker/adapters/` + `custom_logic/`.
-- Events: Redis `ai_vision:events` (+ optional Kafka mirror); pipeline status on `ai_vision:pipeline_status`.
-- **Live stream path:** worker publish **`ai_vision:stream:{pid}`** (JPEG) ก่อน AI; metadata **`ai_vision:stream_meta:{pid}`** เมื่อ `bbox_overlay` + AI frame; inference/event ใน **`asyncio.create_task(_run_ai_pass)`**.
-- Env flags: mirror in **both** `api` and `worker` in `docker-compose.yml`.
+อ้างอิง: `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` · `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` · rule [[saas-ppe-go-live]]
 
-### 3. Frontend
+### 6.1 โมเดลและ bootstrap
 
-1. **Model** — `frontend/src/app/core/models/`.
-2. **Service** — `frontend/src/app/core/services/` (extends patterns in `base-crud.service.ts` where applicable).
-3. **Feature UI** — standalone component, `signal()` / `computed()`, `@if` / `@for`.
-4. **Lists** — skeleton → empty-state → table; poll or WS only when necessary.
-5. **Related labels** — `forkJoin` + id map when API might omit denormalized fields (legacy rows).
-6. **Theme** — `var(--*)` tokens; charts via `ChartThemeService`.
-7. **Media** — `resolveApiMediaUrl()` for `/snapshots`, `/clips`, `/playground`.
-8. **Icons in tiles** — KPI / empty / overlay / card header: `<span class="icon-tile icon-tile--{size}">` (or `brand-mark--{sm|md|lg}` for gradient logos) **around** `<mat-icon>`, not on it; pick size from box (`w-8`→`--sm`, `w-10`→`--md`, `w-12`→`--lg`, `w-16`→`--2xl`). Skip for button-inline icons and `mat-icon-button`.
+- [ ] น้ำหนักใน `./models/` (mount → `/app/models_store`): `yolov8n.pt` + `ivap_th_ppe_core_v1.pt`
+- [ ] รัน `.\scripts\bootstrap-ppe-models.ps1` หรือ `docker compose exec api python -m scripts.bootstrap_ppe_models`
+- [ ] Promote หลังเทรน: `--install-ppe-core path/to/best.pt` แล้ว `python -m scripts.sync_platform_models`
+- [ ] ตรวจ `GET /api/v1/superadmin/platform-models/health` → `all_healthy: true`
+- [ ] **โมเดล v1 ปัจจุบัน (job `092bb62c`):** class `helmet`, `head`, `vest` — preset แจ้งเตือน `event_labels: ["head"]` (ยังไม่ครอบ `no_vest` จนกว่าจะเทรนรอบใหม่ตาม `datasets/th-ppe-core-v1/data.yaml`)
 
-### 4. Verify locally
+### 6.2 Pipeline preset `th_ppe_core`
 
-```bash
-# Backend
-cd backend && source .venv/bin/activate  # or Windows venv
-pytest -q path/to/test_file.py
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+- [ ] Preset JSON: `backend/app/data/pipeline_presets/th_ppe_core.json`
+- [ ] API: `GET /api/v1/pipelines/presets`, `POST /api/v1/pipelines/from-preset`
+- [ ] **`POST /from-preset` ต้องสร้าง `ai_config.models[]`** (worker cascade loop) — ไม่ใช่แค่ `cascade.models[]`:
+  - `person_detection` → `yolov8n.pt`
+  - `safety_helmet` + `condition: run_only_if_person_detected` → `ivap_th_ppe_core_v1.pt`
+- [ ] Resolve tenant model: ชื่อ catalog, **basename ไฟล์** (`yolov8n.pt`, `ivap_th_ppe_core_v1.pt`), หรือ `algorithm_code` — ดู `resolve_tenant_model_for_catalog_key()` ใน `pipeline_preset_service.py`
+- [ ] Worker รองรับ pipeline เก่าที่มีแค่ `cascade.models[]`: `_expand_cascade_models_config()` ใน `pipeline_runner.py`
 
-# Frontend
-cd frontend && npx ng build
-npx ng serve --host 0.0.0.0 --port 4200
-```
+### 6.3 Smoke & sign-off
 
-Dev: frontend `environment.ts` uses `/api/v1` + `proxy.conf.json` → `:8000`. Both processes must run for full UI flows.
-
-## Layer-specific gotchas
-
-| Layer | Gotcha |
-|-------|--------|
-| API | `Depends(get_db)` async session; superadmin uses `?company_id=` |
-| Worker | GPU optional for API/UI dev; training needs `training-worker` |
-| Frontend | Zoneless: async callbacks must `.set()` signals |
-| WS | Live stream / events via `WebSocketService`; browser cameras use ingest WS + **`BrowserIngestCoordinatorService`** |
-| Live overlay | `bbox_overlay` **always ON** (validation + start); `SystemFeaturesService.clientBboxOverlay()`; ห้าม worker bake boxes; legacy pipeline → Stop→Start (banner `OVERLAY_RESTART_*`) |
-| Multi-pipeline same camera | Live แสดง banner `LIVE_VIEW.SIBLING_*`; หยุด pipeline ซ้ำบนกล้องเดียวกัน |
-| DB | Alembic head **`036_integration_media_delivery`**; new migration `NNN_<name>.py` (revision ≤ 32 chars) |
-
-## Anti-patterns (full-stack)
-
-- UI reads feature behavior from `environment.ts` instead of `SystemFeaturesService`.
-- Endpoint returns only UUIDs when the list page needs human names (add fields or bulk enrichment).
-- Frontend hardcodes model types or algorithm lists (use API services).
-- Changing `AIModel.file_path` without `record_version_row` / version table dual-write.
-- Enabling client overlay while worker bakes OpenCV boxes into the JPEG stream (legacy pipeline — restart once).
-- Running **two pipelines** on the same browser camera without warning the operator (use sibling banner + stop extras).
-- Treating **`Camera.is_active`** badge (admin enable) as TCP/stream connectivity — ping is separate (`GET /cameras/{id}/ping`).
-- Editing **`stream_url`** without telling the operator that **running pipelines keep the old URL** until stopped — `update_camera` auto-stops them; UI shows `pipelines_stopped` toast.
-- **`mat-icon` with only `!text-*` or mismatched `!w-*`/`!h-*`** inside fixed flex squares — use **`icon-tile`** / **`brand-mark`** (`frontend/src/tailwind.css`); never `@apply icon-tile` in component SCSS.
-
-## Cameras page checklist
-
-When touching `/app/cameras`, camera CRUD, or ping/preview:
-
-```
-- [ ] is_active (admin enable) vs connectivity ping — separate badges (info vs online/offline)
-- [ ] PUT /cameras/{id} returns pipelines_stopped when stream_url/protocol changes or camera disabled
-- [ ] update_camera → stop_running_pipelines_for_camera; vision_service.start_pipeline rejects !camera.is_active
-- [ ] GET /cameras/{id}/ping uses app/utils/stream_ping.py (RTSP DESCRIBE / HTTP HEAD), not TCP-only
-- [ ] Grid: preview_image_url snapshot (resolveApiMediaUrl); live preview only in dialog/play — not embedded per card
-- [ ] POST /cameras/{id}/preview-image + volume camera_previews + static /camera-previews/
-- [ ] CameraDialog: is_active toggle, capture/upload snapshot (RTSP + browser via captureFrame)
-- [ ] Auto-ping after list load (canPingCamera skips browser/file)
-- [ ] Connectivity filter (client-side on current page from ping results)
-- [ ] Pipelines chip / button → `/app/pipelines?camera_id=` (no ROI button on cameras page)
-- [ ] Saved views: SavedViewsBarComponent `page_key=cameras`; permissions `cameras:read` / `cameras:write` for shared
-- [ ] GET /pipelines?camera_id= filter on API + pipeline list banner chip
-- [ ] i18n: ENABLED/DISABLED, STATUS_ONLINE/OFFLINE, PIPELINES_STOPPED_ON_SAVE, PIPELINE_CHIP, GO_TO_PIPELINES
+```powershell
+# หลัง deploy / restart api+worker
+docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow
 ```
 
-## Pipelines page checklist
+`--ppe-flow` ครอบคลุม: login tenant → สร้าง preset → start → ตรวจ `models[]` → **stop → restart** → poll events 30s
 
-When touching `/app/pipelines`, pipeline CRUD, ROI dialog, or bulk/export:
+**Manual ที่ยังต้องทำ:** เปิด `/app/live/:id` (กล้อง browser ต้องเปิด Live ถึงส่ง frame) · events จริง · LINE/Webhook · แก้ `stream_url`
 
-```
-- [ ] ROI / detection zone only on pipeline list + dialog — never on /app/cameras
-- [ ] GET /pipelines returns summary + items/total; stat chips use summary (not page-local counts)
-- [ ] ?camera_id= filter (API + banner with ping/protocol); legacy openRoi=1 → focusRoi dialog
-- [ ] PipelineList: table/grid (pipeline_view_mode); empty states for no data / no match / camera filter
-- [ ] Bulk: POST /pipelines/bulk-{start|stop|delete} (max 100 ids/request); frontend chunks + select-all-matching (max 500)
-- [ ] Duplicate: POST /pipelines/{id}/duplicate → open PipelineDialogComponent on new row
-- [ ] Export CSV + Excel: ExportService.exportToCsv / exportToExcel; fetch matching rows (max 500) with same filters as list
-- [ ] Saved views: SavedViewsBarComponent `page_key=pipelines`; list/create require `pipelines:read`; shared needs `pipelines:write`
-- [ ] ROI dialog: shared canvas; auto preview_image_url; rect drag + polygon vertex drag; browser capture fallback
-- [ ] Grid live thumb: PipelineGridLiveThumbComponent — max 4 running WS previews per page
-- [ ] i18n en.json + th.json for any new PIPELINES.* / BULK.* keys
-- [ ] Tests: test_pipelines.py (summary, filters) + test_pipelines_bulk.py when adding bulk/duplicate APIs
-- [ ] User-facing doc (TH): `docs/ไปป์ไลน์-UX-และ-ROI.md` when UX changes materially
-```
+### 6.4 Docs Hub ใน Docker
 
-## Live stream / browser camera checklist
+- [ ] `frontend/nginx.conf` — `location ^~ /docs/` อนุญาต iframe (`X-Frame-Options: SAMEORIGIN`) สำหรับ `/superadmin/docs/*`
+- [ ] Rebuild frontend image หลังแก้ nginx
 
-When touching Live, worker stream loop, or browser ingest:
+## 7. Product Hub & Screen Specs (เอกสารหน้าจอ)
 
-```
-- [ ] ai_config.bbox_overlay: always true — clean JPEG + stream_meta (not double boxes)
-- [ ] Metadata includes pipeline_id + model_type; client filters wrong pipeline
-- [ ] target_fps / ai_fps defaults (12 / 6) or explicit in dialog + vision_service.start
-- [ ] Stream loop publishes video before awaiting AI (background _run_ai_pass task)
-- [ ] Browser: BrowserIngestCoordinatorService (one WS per feed per tab)
-- [ ] Browser worker: stream_fps_limiter before pop; _decode_browser_latest drains stale
-- [ ] ws-blob-canvas: coalesce blobs while decode in flight; no awaitingVideoSync reset on every meta
-- [ ] Sibling running pipelines on same camera_id → LIVE_VIEW.SIBLING_* banner
-- [ ] i18n en.json + th.json for any new Live/pipeline copy
-```
+เมื่อเพิ่ม route หรือปรับ UI หน้าหลักอย่างมีนัยสำคัญ:
 
-## RBAC / Enterprise admin checklist
+| ชั้น | Path | เก็บอะไร |
+|------|------|----------|
+| **สรุป + snapshot** | `docs/product-hub/ivap-product-overview.html` → `SCREENS[]` | `id`, `title`, `route`, `desc`, `purpose`, `usage[]` — **อย่า copy เนื้อหายาวซ้ำ** |
+| **รายละเอียดเต็ม** | `docs/screens/{id}.md` | component map, flows, API, responsive, audit |
+| **ดัชนี** | `docs/screens/README.md` | ตารางหน้าจอ + วิธีเพิ่ม spec ใหม่ |
+| **Audit รวม** | `docs/audit-หน้าจอทั้งระบบ.md` | สรุป B/C sections ต่อกลุ่มหน้าจอ |
 
-When touching permissions, custom roles, Settings → Enterprise, or Users role assignment:
+**Checklist หลังแก้หน้าจอ:**
+- [ ] อัปเดต `SCREENS` ใน Product Hub (สรุป 2–3 บรรทัด)
+- [ ] อัปเดต `docs/screens/{id}.md` ถ้าโครงสร้าง UI / API / interactions เปลี่ยน
+- [ ] รัน `.\scripts\capture-product-hub-screenshots.ps1` เมื่อ layout เปลี่ยนชัดเจน (ค่าเริ่มต้น: content only + dark; ใช้ `-Light` ถ้าต้องการธีมสว่าง)
+- [ ] Toolbar หน้า list/dashboard: `ivap-filter-toolbar` + `ivapField="toolbar"`; ปุ่ม action → `ivap-page-toolbar` (ดู `docs/frontend-ui-chrome.md`)
 
-```
-- [ ] ENABLE_RBAC_AUTH exposed as rbac_auth in system_features + compose api (default 1)
-- [ ] New tenant permission → DEFAULT_PERMISSIONS + KNOWN_PERMISSIONS in rbac_service
-- [ ] Endpoint uses require_permission (not require_role) unless superadmin-only
-- [ ] Login/SSO JWT embeds assigned_role_code + permissions[] (rbac_service.jwt_permission_claims)
-- [ ] Frontend: TokenService.getPermissions() + RbacService.hasPermission() JWT fallback
-- [ ] Custom role CRUD: system roles not editable; permissions from catalog only
-- [ ] User assignment: PUT /enterprise/rbac/users/{id}/assignment + invalidate current_user_cache
-- [ ] User list/detail: enrich_user_responses → assigned_role_code / assigned_role_name
-- [ ] Saved views: page_key in events|pipelines|cameras; per-page read/write permission map in enterprise.py
-- [ ] Tests: test_enterprise_rbac_auth.py + test_users.py; docs enterprise-schema-migration.md
-```
+### แคป Snapshot (Playwright)
 
-## Settings enterprise panels checklist
+| ตัวเลือก | คำสั่ง / env | ผลลัพธ์ |
+|----------|--------------|---------|
+| **ค่าเริ่มต้น** | `.\scripts\capture-product-hub-screenshots.ps1` | `#main-content` สำหรับ `/app/*`, `/superadmin/*` · viewport 1440×900 · ธีม **dark** |
+| ธีมสว่าง | `-Light` หรือ `IVAP_THEME=light` | ตั้ง `localStorage.ai_vision_theme` + `ivap-theme-light` |
+| App shell เต็ม | `-FullChrome` หรือ `IVAP_CONTENT_ONLY=0` | รวม sidebar + header |
+| ข้าม superadmin | `IVAP_SKIP_SUPER=1` | — |
 
-When touching Settings → Data Exports / Delivery Logs / Enterprise RBAC:
+Public/auth/error: แคป viewport หรือ full-page (`landing`) — ไม่ใช้ `#main-content`
 
-```
-- [ ] Tabs: SETTINGS.DATA_EXPORTS_TAB / SETTINGS.DELIVERY_LOGS_TAB (en.json + th.json)
-- [ ] Data exports: DATA_EXPORTS.* i18n; GET/POST /enterprise/export-jobs; resolveApiMediaUrl for download
-- [ ] Delivery logs: NOTIFICATION_LOGS.* i18n; GET /enterprise/notification-deliveries (settings:read)
-- [ ] Channel/status labels match backend (line/webhook/email/telegram/discord; success/failed/skipped)
-- [ ] Enterprise RBAC panel: custom roles + permission catalog (settings:write)
-```
+Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/README.md`
 
-## Data integration checklist
+## 8. Tenant form fields (UI ↔ DB)
 
-When touching Settings → Data Integration, integration routing, or delivery retries:
+เมื่อเพิ่ม/แก้ฟอร์ม tenant ให้เทียบ **schema ฝั่ง API** (`backend/app/schemas/`) กับ payload จริงใน dialog/service — **create path ต้องส่งฟิลด์เดียวกับ update** ถ้า form มีให้กรอก
 
-```
-- [ ] Feature flag: ENABLE_DATA_INTEGRATION exposed as system_features.data_integration
-- [ ] Default behavior: compose/.env.example keeps ENABLE_DATA_INTEGRATION default = 1
-- [ ] S3 media (if used): ENABLE_INTEGRATION_S3_MEDIA + INTEGRATION_S3_BUCKET → integration_s3_media flag; gate UI s3_presigned option
-- [ ] Settings tab key exists: SETTINGS.INTEGRATION_TAB (en.json + th.json)
-- [ ] Panel component wired: app-integration-routing-panel under settings enterprise tabs
-- [ ] Tenant + RBAC: integrations:read/write/deliveries:read (fallback settings:* for legacy roles)
-- [ ] Integration endpoint API: GET/POST/PATCH/DELETE /enterprise/integrations + GET /enterprise/integrations/{id}
-- [ ] Preview/test API: POST /enterprise/integrations/{id}/preview and /test-send (test-send runs prepare_outbound_media)
-- [ ] Transports: transport_type http_webhook | kafka_topic (gate kafka on kafka_broker flag)
-- [ ] Media modes: media_delivery_mode url | http_multipart | s3_presigned (validate in integration_media + create/update)
-- [ ] Event filter supports pipeline_ids (plus event_types/severities)
-- [ ] Batch: batch_enabled incompatible with http_multipart; batch flush per-event S3 presign OK
-- [ ] Delivery logs API: GET /enterprise/integrations/deliveries with destination/status filters
-- [ ] Per-row retry API: POST /enterprise/integrations/deliveries/{delivery_id}/retry
-- [ ] Bulk retry API: POST /enterprise/integrations/deliveries/retry-bulk (filtered scope + limit)
-- [ ] Retry enqueue: integration_service.enqueue_delivery() (batch buffer vs immediate queue)
-- [ ] Bulk retry UX: ConfirmDialogComponent + disabled state + tooltip when no retryable rows
-- [ ] Retry summary UX: show retryable/total counter with warning tone when retryable > 0
-- [ ] i18n: INTEGRATION.* keys in both en.json and th.json (transport, media, Kafka hints)
-- [ ] SSRF: validate_integration_endpoint_url on create/update; validate_endpoint_target for kafka topics
-- [ ] UI: visual field mapper (mapped_v1), batch/computed/redact, transport + media selectors
-- [ ] Tests: test_integration_service + test_integration_media + test_enterprise_integrations + test_integration_url_guard
-- [ ] Docs: docs/data-integration-blueprint.md when changing phases/contracts
-```
+| หน้าจอ | สถานะ (มิ.ย. 2569) | หมายเหตุ |
+|--------|-------------------|----------|
+| `/app/company` | ครบ tenant-editable | `TenantCompanyProfileService`; `slug`/quotas read-only |
+| `/app/cameras/list` dialog | create + update สอดคล้อง | `POST /cameras` ส่ง `is_active`, `external_id`, `tags`, `force_hls` |
+| `/app/settings/notifications` | save ลบ channel ได้ | `saveNotifications()` ส่ง `telegram: null` / `discord_webhook_url: null` / `email.recipients: []` — backend `setting_service` **pop** key เมื่อ value เป็น `null` |
+| `/app/locations` dialog | edit: `is_active` toggle | create ใช้ default DB `true` |
+| `/app/profile` | แก้ `full_name` | **`PUT /users/me`** (ทุก role ที่ login) — ไม่ใช้ `PUT /users/{id}` (ต้อง `users:write`) |
+| `/app/pipelines` dialog | ชื่อ + performance tuning | optional `name`; collapsible `motion_skip_*`, `stream_jpeg_quality`, `nms_threshold` ใน advanced step |
 
-## Additional resources
+**Notifications save — อย่า:**
+- spread `...prevCh` แล้ว omit key เมื่อ user เคลียร์ฟิลด์ (channel เก่าค้างใน DB)
+- ใช้ `recipients.length ? recipients : prevEmail['recipients']` (เคลียร์อีเมลใน UI ไม่ลบใน DB)
 
-- File map and compose services: [reference.md](reference.md)
-- Enterprise conventions: [../enterprise-platform/SKILL.md](../enterprise-platform/SKILL.md)
+**Profile — อย่า:** เรียก `UserService.update(id, …)` จาก `/app/profile` สำหรับ role `user` (403) — ใช้ `UserService.updateMe()`.
+
+**Verify:** `npm run i18n:check` · smoke ตาม checklist D.5 (test send + เคลียร์ channel) · `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` § E.1

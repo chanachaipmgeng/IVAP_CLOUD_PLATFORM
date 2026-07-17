@@ -1,0 +1,90 @@
+<section class="landing-section landing-enterprise landing-reveal landing-reveal--visible" aria-labelledby="landing-ent-title">
+  <div class="landing-section__inner">
+
+    <!-- Header -->
+    <div class="landing-section__header">
+      <h2 id="landing-ent-title" class="landing-section__title">{{ 'LANDING.ENT_TITLE' | translate }}</h2>
+      <p class="landing-section__subtitle">{{ 'LANDING.ENT_SUBTITLE' | translate }}</p>
+    </div>
+
+    <!-- ROI Metrics Banner -->
+    <div class="landing-ent-metrics">
+      <div class="landing-ent-metric">
+        <div class="landing-ent-metric__value">~40%</div>
+        <div class="landing-ent-metric__label">{{ 'LANDING.ENT_METRIC1_LABEL' | translate }}</div>
+      </div>
+      <div class="landing-ent-metric">
+        <div class="landing-ent-metric__value">&lt;15m</div>
+        <div class="landing-ent-metric__label">{{ 'LANDING.ENT_METRIC2_LABEL' | translate }}</div>
+      </div>
+      <div class="landing-ent-metric">
+        <div class="landing-ent-metric__value">99.9%</div>
+        <div class="landing-ent-metric__label">{{ 'LANDING.ENT_METRIC3_LABEL' | translate }}</div>
+      </div>
+    </div>
+    <p class="landing-ent-source">{{ 'LANDING.ENT_METRIC_SOURCE' | translate }}</p>
+
+    <!-- Features Grid -->
+    <div class="landing-ent-grid">
+      <!-- Security Block -->
+      <div class="landing-ent-card">
+        <div class="landing-ent-card__bg-pulse"></div>
+        <div class="landing-ent-card__icon">
+          <mat-icon aria-hidden="true">admin_panel_settings</mat-icon>
+        </div>
+        <h3 class="landing-ent-card__title">{{ 'LANDING.ENT_SEC_TITLE' | translate }}</h3>
+        <ul class="landing-ent-card__list">
+          <li><strong>{{ 'LANDING.ENT_SEC_1_LABEL' | translate }}</strong> {{ 'LANDING.ENT_SEC_1_TEXT' | translate }}</li>
+          <li><strong>{{ 'LANDING.ENT_SEC_2_LABEL' | translate }}</strong> {{ 'LANDING.ENT_SEC_2_TEXT' | translate }}</li>
+          <li><strong>{{ 'LANDING.ENT_SEC_3_LABEL' | translate }}</strong> {{ 'LANDING.ENT_SEC_3_TEXT' | translate }}</li>
+        </ul>
+      </div>
+
+      <!-- Ecosystem Block -->
+      <div class="landing-ent-card">
+        <div class="landing-ent-card__bg-pulse landing-ent-card__bg-pulse--purple"></div>
+        <div class="landing-ent-card__icon">
+          <mat-icon aria-hidden="true">hub</mat-icon>
+        </div>
+        <h3 class="landing-ent-card__title">{{ 'LANDING.ENT_ECO_TITLE' | translate }}</h3>
+        <ul class="landing-ent-card__list">
+          <li><strong>{{ 'LANDING.ENT_ECO_1_LABEL' | translate }}</strong> {{ 'LANDING.ENT_ECO_1_TEXT' | translate }}</li>
+          <li><strong>{{ 'LANDING.ENT_ECO_2_LABEL' | translate }}</strong> {{ 'LANDING.ENT_ECO_2_TEXT' | translate }}</li>
+          <li><strong>{{ 'LANDING.ENT_ECO_3_LABEL' | translate }}</strong> {{ 'LANDING.ENT_ECO_3_TEXT' | translate }}</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Compliance Badge Strip -->
+    <div class="landing-ent-compliance">
+      <p class="landing-ent-compliance__label">{{ 'LANDING.ENT_COMPLIANCE_LABEL' | translate }}</p>
+      <div class="landing-ent-compliance__badges">
+        <span class="landing-ent-badge">
+          <mat-icon aria-hidden="true">verified_user</mat-icon>
+          {{ 'LANDING.ENT_BADGE_PDPA' | translate }}
+        </span>
+        <span class="landing-ent-badge">
+          <mat-icon aria-hidden="true">lock</mat-icon>
+          {{ 'LANDING.ENT_BADGE_ENCRYPTED' | translate }}
+        </span>
+        <span class="landing-ent-badge">
+          <mat-icon aria-hidden="true">manage_accounts</mat-icon>
+          {{ 'LANDING.ENT_BADGE_RBAC' | translate }}
+        </span>
+        <span class="landing-ent-badge">
+          <mat-icon aria-hidden="true">history</mat-icon>
+          {{ 'LANDING.ENT_BADGE_AUDIT' | translate }}
+        </span>
+        <span class="landing-ent-badge">
+          <mat-icon aria-hidden="true">domain</mat-icon>
+          {{ 'LANDING.ENT_BADGE_ISOLATED' | translate }}
+        </span>
+        <span class="landing-ent-badge">
+          <mat-icon aria-hidden="true">show_chart</mat-icon>
+          {{ 'LANDING.ENT_BADGE_UPTIME' | translate }}
+        </span>
+      </div>
+    </div>
+
+  </div>
+</section>

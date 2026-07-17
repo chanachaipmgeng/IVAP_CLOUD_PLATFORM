@@ -1,0 +1,77 @@
+// Tenant / superadmin main content — matches dashboard (`max-w 1600px`, centered, symmetric padding)
+.ivap-page-shell {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding-inline: 0.75rem;
+
+  > * {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  @media (min-width: 640px) {
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    padding-inline: 1.5rem;
+  }
+
+  &:has(.ivap-section-page--stream) {
+    max-width: none;
+    padding-inline: 0;
+  }
+}
+
+.ivap-section-page {
+  width: 100%;
+
+  .page-header {
+    margin-bottom: 0.25rem;
+  }
+
+  // Hub layouts (Settings, Live, Cameras, AI Studio) — shell already pads/centers
+  .ivap-page-shell & {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  &.ivap-section-page--stream {
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 0.5rem;
+
+    @media (min-width: 640px) {
+      padding-inline: 0.75rem;
+    }
+  }
+}
+
+.ivap-section-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  @media (min-width: 1024px) {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.5rem;
+  }
+}
+
+.ivap-section-shell__nav {
+  width: 100%;
+
+  @media (min-width: 1024px) {
+    width: 15rem;
+    flex: 0 0 15rem;
+  }
+}
+
+.ivap-section-shell__content {
+  flex: 1 1 auto;
+  min-width: 0;
+}

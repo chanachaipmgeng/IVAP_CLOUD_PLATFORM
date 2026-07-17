@@ -25,7 +25,9 @@ from worker.utils import (
     apply_annotation_overrides,
     crop_frame_around_bbox,
     derive_non_face_event_type,
+    detections_triggering_event,
     draw_bounding_boxes,
+    filter_detections_by_labels,
     filter_detections_by_roi,
     frame_to_bytes,
     offset_detection_bboxes,
@@ -202,11 +204,55 @@ def _load_single_model(
     return model, adapter.release
 
 
+def _expand_cascade_models_config(
+    ai_config: dict[str, Any],
+    task: dict[str, Any],
+) -> list[dict[str, Any]] | None:
+    """Legacy preset rows only set ``cascade.models`` — expand for the worker loop."""
+    models_config = ai_config.get("models")
+    if isinstance(models_config, list) and models_config:
+        return models_config
+
+    cascade = ai_config.get("cascade") or {}
+    if not cascade.get("enabled"):
+        return None
+    raw = cascade.get("models")
+    if not isinstance(raw, list) or not raw:
+        return None
+
+    expanded: list[dict[str, Any]] = []
+    for row in raw:
+        if not isinstance(row, dict):
+            continue
+        role = row.get("role")
+        fpath = row.get("file_path") or task.get("model_path")
+        if role == "person_detection":
+            expanded.append({
+                "algorithm_code": "person_detection",
+                "model_type": "yolov8",
+                "model_path": fpath,
+                "confidence": 0.45,
+                "detection_labels": ["person"],
+            })
+        elif role == "attribute_detection":
+            expanded.append({
+                "algorithm_code": "safety_helmet",
+                "model_type": "yolov8",
+                "model_path": fpath,
+                "confidence": 0.35,
+                "condition": "run_only_if_person_detected",
+                "crop_from_previous": True,
+                "crop_target_labels": ["person"],
+                "crop_padding": 0.12,
+            })
+    return expanded or None
+
+
 def _load_models(task: dict[str, Any]) -> dict[str, Any]:
     """Load single or multiple models based on ai_config.models[] array."""
     settings = get_worker_settings()
     ai_config = task.get("ai_config") or {}
-    models_config = ai_config.get("models")
+    models_config = _expand_cascade_models_config(ai_config, task)
     dev = settings.WORKER_DEVICE
 
     if models_config and isinstance(models_config, list):
@@ -340,7 +386,9 @@ async def _run_cascading_inference(
                     offset_detection_bboxes(detections, off_x, off_y)
                     for d in detections:
                         d["algorithm_code"] = code
-                    algo_detections.extend(detections)
+                    algo_detections.extend(
+                        filter_detections_by_labels(detections, mcfg.get("detection_labels"))
+                    )
                 except Exception:
                     logger.exception("Inference error for algorithm %s", code)
                     
@@ -351,7 +399,9 @@ async def _run_cascading_inference(
             detections = await global_batcher.enqueue_frame(code, frame, model, mcfg, task or {}, frame_count)
             for d in detections:
                 d["algorithm_code"] = code
-            all_detections.extend(detections)
+            all_detections.extend(
+                filter_detections_by_labels(detections, mcfg.get("detection_labels"))
+            )
         except Exception:
             logger.exception("Inference error for algorithm %s", code)
 
@@ -489,6 +539,40 @@ async def run_pipeline(
         ai_config.get("bbox_overlay"),
     )
 
+    # ── Idle-stream gating ──
+    # The live WebSocket view is the only consumer of ``stream_channel``; when no
+    # one is watching there are zero pub/sub subscribers. Encoding + publishing a
+    # JPEG every frame for nobody wastes CPU across every idle pipeline, so gate
+    # the stream on a *cached* subscriber count (a per-frame PUBSUB round-trip
+    # would defeat the purpose). AI, events and clip recording are unaffected.
+    stream_idle_skip = ai_config.get("stream_idle_skip", True) is not False
+    try:
+        viewer_check_interval = float(
+            ai_config.get("stream_viewer_check_interval_sec", 1.0)
+        )
+    except (TypeError, ValueError):
+        viewer_check_interval = 1.0
+    _viewer_cache: dict[str, dict[str, Any]] = {}
+
+    async def _channel_has_subscribers(channel: str) -> bool:
+        """Cached ``PUBSUB NUMSUB`` per channel — skip producing for a channel
+        nobody listens to, without a per-frame Redis round-trip. Fails open."""
+        if not stream_idle_skip:
+            return True
+        now = time.monotonic()
+        st = _viewer_cache.setdefault(channel, {"ts": 0.0, "on": True})
+        if now - st["ts"] >= viewer_check_interval:
+            st["ts"] = now
+            try:
+                subs = await redis_client.pubsub_numsub(channel)
+                st["on"] = bool(subs) and int(subs[0][1]) > 0
+            except Exception:
+                st["on"] = True  # never let a Redis hiccup blank a live view
+        return bool(st["on"])
+
+    async def _stream_has_viewers() -> bool:
+        return await _channel_has_subscribers(stream_channel)
+
     detection_state: dict[str, list[dict[str, Any]]] = {"last": []}
 
     async def _cancel_ai_task(ai_task: asyncio.Task[None] | None) -> None:
@@ -533,17 +617,23 @@ async def run_pipeline(
 
         if record_snapshot:
             snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
-            os.makedirs(snapshots_dir, exist_ok=True)
             snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
             snap_path = os.path.join(snapshots_dir, snap_filename)
-            cv2.imwrite(snap_path, annotated)
-            snapshot_url = f"/snapshots/{snap_filename}"
-            try:
-                from app.utils.snapshot_thumbnails import write_snapshot_thumbnail
 
-                write_snapshot_thumbnail(snap_path)
-            except Exception:
-                pass
+            def _persist_snapshot(path: str, img: np.ndarray) -> None:
+                # imencode + disk write + thumbnail are blocking I/O+CPU; keep them
+                # off the event loop so a detection doesn't stall other pipelines.
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                cv2.imwrite(path, img)
+                try:
+                    from app.utils.snapshot_thumbnails import write_snapshot_thumbnail
+
+                    write_snapshot_thumbnail(path)
+                except Exception:
+                    pass
+
+            await asyncio.to_thread(_persist_snapshot, snap_path, annotated)
+            snapshot_url = f"/snapshots/{snap_filename}"
 
         if record_clip:
             clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
@@ -570,11 +660,12 @@ async def run_pipeline(
                     break
                 ann_p = draw_bounding_boxes(frame_p, dets_draw)
                 post_frames.append(ann_p)
-                stream_p = frame_p.copy() if overlay_mode else ann_p
-                await redis_client.publish(
-                    stream_channel,
-                    frame_to_bytes(stream_p, quality=stream_jpeg_q),
-                )
+                if await _stream_has_viewers():
+                    stream_p = frame_p.copy() if overlay_mode else ann_p
+                    await redis_client.publish(
+                        stream_channel,
+                        await asyncio.to_thread(frame_to_bytes, stream_p, stream_jpeg_q),
+                    )
                 await asyncio.sleep(1.0 / clip_fps)
 
             all_clip_frames = pre_frames + post_frames
@@ -594,10 +685,11 @@ async def run_pipeline(
             or (d.get("label") or "").startswith("face")
             for d in last_dets
         )
+        triggering = detections_triggering_event(last_dets, ai_config)
         evt_type = (
             "face_recognition"
             if has_face
-            else derive_non_face_event_type(last_dets, model_type)
+            else derive_non_face_event_type(triggering or last_dets, model_type)
         )
 
         clean_dets = [
@@ -665,6 +757,12 @@ async def run_pipeline(
     ) -> None:
         if not overlay_mode or bbox_tracker is None:
             return
+        # Overlay metadata reaches the browser via /ws/detections AND /ws/stream,
+        # both of which subscribe to the meta channel. Gate on THAT channel — not
+        # the video stream channel — so the overlay still works in WebRTC mode
+        # (those viewers watch via MediaMTX and never sub to the stream channel).
+        if not await _channel_has_subscribers(meta_channel):
+            return
         try:
             h, w = int(frame_shape[0]), int(frame_shape[1])
             tracks = bbox_tracker.update(dets)
@@ -687,18 +785,38 @@ async def run_pipeline(
     # publisher จะถูก lazy-init ครั้งแรกที่ได้ขนาดเฟรมจริง (browser/RTSP ขนาดต่างกัน)
     mediamtx_publisher: MediaMTXPublisher | None = None
     mediamtx_enabled = is_mediamtx_publish_enabled()
+    _mediamtx_last_attempt = 0.0
 
     def _ensure_mediamtx_publisher(sample: np.ndarray) -> None:
-        nonlocal mediamtx_publisher
-        if not mediamtx_enabled or mediamtx_publisher is not None:
+        nonlocal mediamtx_publisher, _mediamtx_last_attempt
+        if not mediamtx_enabled:
             return
+        # Healthy — nothing to do.
+        if mediamtx_publisher is not None and mediamtx_publisher.is_running:
+            return
+        # Not yet created, OR died (MediaMTX times out an idle RTSP publish when the
+        # camera briefly starves → ffmpeg broken pipe → write_frame stops it). The
+        # WebRTC view then stays black forever. (Re)create it — throttled so a truly
+        # down MediaMTX doesn't respawn ffmpeg every frame; recovers ~3s after frames
+        # resume.
+        now = time.monotonic()
+        if now - _mediamtx_last_attempt < 3.0:
+            return
+        _mediamtx_last_attempt = now
+        if mediamtx_publisher is not None:
+            try:
+                mediamtx_publisher.stop()
+            except Exception:
+                pass
+            mediamtx_publisher = None
         try:
             h, w = sample.shape[:2]
-            mediamtx_publisher = MediaMTXPublisher(
+            pub = MediaMTXPublisher(
                 pipeline_id=pipeline_id, width=w, height=h, fps=float(target_fps),
             )
-            if not mediamtx_publisher.start():
-                mediamtx_publisher = None
+            if pub.start():
+                mediamtx_publisher = pub
+                logger.info("MediaMTX publisher (re)started pipeline=%s", pipeline_id)
         except Exception:
             logger.exception("Failed to start MediaMTX publisher (pipeline=%s)", pipeline_id)
             mediamtx_publisher = None
@@ -797,14 +915,35 @@ async def run_pipeline(
                     dets_draw = apply_annotation_overrides(
                         detection_state["last"], ai_config,
                     )
-                    annotated = draw_bounding_boxes(frame, dets_draw)
-                    stream_frame = frame.copy() if overlay_mode else annotated
-                    frame_bytes = frame_to_bytes(stream_frame, quality=stream_jpeg_q)
+                    do_clip_push = clip_fps_limiter.should_process()
+                    stream_on = await _stream_has_viewers()
+                    # A display frame is needed for the WS stream (only when watched)
+                    # OR the MediaMTX/WebRTC publisher (whenever enabled — its viewers
+                    # watch via WHEP and don't subscribe to the stream channel).
+                    need_stream_frame = stream_on or mediamtx_enabled
+                    # draw_bounding_boxes is heavy (PIL text + full-frame color
+                    # convert). Only draw when a frame needs it: the clip buffer this
+                    # tick, or a baked (non-overlay) display frame.
+                    need_draw = do_clip_push or (need_stream_frame and not overlay_mode)
+                    annotated = (
+                        draw_bounding_boxes(frame, dets_draw) if need_draw else None
+                    )
 
-                    if clip_fps_limiter.should_process():
+                    if do_clip_push and annotated is not None:
                         clip_buffer.push(annotated.copy())
 
-                    await redis_client.publish(stream_channel, frame_bytes)
+                    stream_frame = None
+                    if need_stream_frame:
+                        stream_frame = frame.copy() if overlay_mode else annotated
+
+                    if stream_on and stream_frame is not None:
+                        # imencode is CPU-bound but releases the GIL — run it off
+                        # the event loop so concurrent pipelines encode in parallel
+                        # instead of serializing on the single loop thread.
+                        frame_bytes = await asyncio.to_thread(
+                            frame_to_bytes, stream_frame, stream_jpeg_q
+                        )
+                        await redis_client.publish(stream_channel, frame_bytes)
 
                     if (
                         ai_fps_limiter.should_process()
@@ -822,7 +961,7 @@ async def run_pipeline(
                                     browser_qkey=qkey,
                                 )
                             )
-                    if mediamtx_enabled:
+                    if mediamtx_enabled and stream_frame is not None:
                         _ensure_mediamtx_publisher(stream_frame)
                         if mediamtx_publisher is not None:
                             mediamtx_publisher.write_frame(stream_frame)
@@ -927,14 +1066,35 @@ async def run_pipeline(
                     dets_draw = apply_annotation_overrides(
                         detection_state["last"], ai_config,
                     )
-                    annotated = draw_bounding_boxes(frame, dets_draw)
-                    stream_frame = frame.copy() if overlay_mode else annotated
-                    frame_bytes = frame_to_bytes(stream_frame, quality=stream_jpeg_q)
+                    do_clip_push = clip_fps_limiter.should_process()
+                    stream_on = await _stream_has_viewers()
+                    # A display frame is needed for the WS stream (only when watched)
+                    # OR the MediaMTX/WebRTC publisher (whenever enabled — its viewers
+                    # watch via WHEP and don't subscribe to the stream channel).
+                    need_stream_frame = stream_on or mediamtx_enabled
+                    # draw_bounding_boxes is heavy (PIL text + full-frame color
+                    # convert). Only draw when a frame needs it: the clip buffer this
+                    # tick, or a baked (non-overlay) display frame.
+                    need_draw = do_clip_push or (need_stream_frame and not overlay_mode)
+                    annotated = (
+                        draw_bounding_boxes(frame, dets_draw) if need_draw else None
+                    )
 
-                    if clip_fps_limiter.should_process():
+                    if do_clip_push and annotated is not None:
                         clip_buffer.push(annotated.copy())
 
-                    await redis_client.publish(stream_channel, frame_bytes)
+                    stream_frame = None
+                    if need_stream_frame:
+                        stream_frame = frame.copy() if overlay_mode else annotated
+
+                    if stream_on and stream_frame is not None:
+                        # imencode is CPU-bound but releases the GIL — run it off
+                        # the event loop so concurrent pipelines encode in parallel
+                        # instead of serializing on the single loop thread.
+                        frame_bytes = await asyncio.to_thread(
+                            frame_to_bytes, stream_frame, stream_jpeg_q
+                        )
+                        await redis_client.publish(stream_channel, frame_bytes)
 
                     if (
                         ai_fps_limiter.should_process()
@@ -952,7 +1112,7 @@ async def run_pipeline(
                                     rtsp_cap=cap,
                                 )
                             )
-                    if mediamtx_enabled:
+                    if mediamtx_enabled and stream_frame is not None:
                         _ensure_mediamtx_publisher(stream_frame)
                         if mediamtx_publisher is not None:
                             mediamtx_publisher.write_frame(stream_frame)

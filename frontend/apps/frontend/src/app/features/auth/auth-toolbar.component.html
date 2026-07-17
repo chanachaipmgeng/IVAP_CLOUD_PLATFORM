@@ -1,0 +1,32 @@
+<div class="login-toolbar">
+  @if (showBackToHome()) {
+    <a
+      routerLink="/"
+      class="auth-toolbar-chip px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 no-underline"
+    >
+      <mat-icon class="!text-[14px] !w-3.5 !h-3.5" aria-hidden="true">home</mat-icon>
+      <span>หน้าแรก</span>
+    </a>
+  }
+
+  @if (showBackToLogin()) {
+    <a
+      routerLink="/login"
+      class="auth-toolbar-chip px-2 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 no-underline"
+    >
+      <mat-icon class="!text-[14px] !w-3.5 !h-3.5" aria-hidden="true">arrow_back</mat-icon>
+      <span>{{ 'AUTH.BACK_LOGIN' | translate }}</span>
+    </a>
+  }
+
+  <app-language-switcher />
+
+  <button
+    type="button"
+    (click)="theme.toggle()"
+    class="auth-toolbar-chip icon-tile icon-tile--xs w-7 h-7 rounded-md"
+    [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
+  >
+    <mat-icon>{{ theme.theme() === 'dark' ? 'dark_mode' : 'light_mode' }}</mat-icon>
+  </button>
+</div>

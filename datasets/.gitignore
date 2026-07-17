@@ -1,0 +1,6 @@
+# รูปและ label จริงไม่ commit — เก็บเฉพาะโครงสร้าง + data.yaml
+**/train/images/*
+**/train/labels/*
+**/valid/images/*
+**/valid/labels/*
+!**/.gitkeep

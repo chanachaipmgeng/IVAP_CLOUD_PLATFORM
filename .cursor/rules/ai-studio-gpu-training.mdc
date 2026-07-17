@@ -1,49 +1,25 @@
 ---
-description: AI Studio YOLO training on GPU — VRAM sharing, env vars, and failure handling
-globs: backend/worker/{training_worker,yolo_train_runner,training_cuda_guard}.py,docker-compose.yml,docker-compose.worker-cpu.yml,backend/.env.example
+description: AI Studio — datasets, training, evaluation, promotion gate และ training-worker (GPU)
+globs: ["backend/app/api/v1/endpoints/ai_studio.py", "backend/app/api/v1/endpoints/drift_alerts.py", "backend/app/models/ai_studio.py", "backend/app/models/model_evaluation.py", "backend/app/models/promotion_gate.py", "backend/worker/*_runner.py", "frontend/apps/frontend/src/app/features/ai-studio/**/*.ts"]
 alwaysApply: false
 ---
+# AI Studio & GPU Training
 
-# AI Studio GPU Training
+โฟลว์โมเดลภายใน tenant: **datasets → training → evaluation → promotion gate → deploy**
 
-## Shared GPU (critical)
+## Backend
+- endpoint: `api/v1/endpoints/ai_studio.py` (+ `drift_alerts.py`)
+- models: `ai_studio.py`, `model_evaluation.py`, `promotion_gate.py`, `drift_alert.py`
+- gate ทั้งหมวดด้วย flag `ENABLE_AI_STUDIO` / `ENABLE_TRAINING` — route ผูก dependency `require_ai_studio_enabled` (403 เมื่อปิด)
+- promotion ต้องผ่าน `promotion_gate` (เกณฑ์ metric) ก่อนเลื่อนเป็นโมเดลใช้งาน
 
-`worker` (inference) and `training-worker` both default to **`WORKER_DEVICE=cuda:0`** on the **same physical GPU**. Inference keeps YOLO + InsightFace loaded (~6–8 GB on 8 GB cards). Training then fails in **validation** with `AcceleratorError: CUDA error: unknown error` (often async OOM).
+## Worker (training/eval/label)
+- รันบน image เดียวกับ inference worker (`Dockerfile.worker`) — **torch pin `2.11.0`/torchvision `0.26.0`/torchaudio `2.11.0`** เพื่อ reproducible build
+- runner: `worker/evaluation_runner.py`, `worker/auto_label_runner.py` (ดูแพทเทิร์น worker [[ai-worker]])
+- งาน GPU หนัก/นาน → ระวัง block loop, ใช้ thread/subprocess; รองรับ resume
 
-**Ops (single GPU &lt; ~12 GB VRAM):**
+## Frontend
+`features/ai-studio/**` (datasets, training create dialog/list, drift-alerts) — มาตรฐาน UI ตาม [[angular-frontend]]
 
-```bash
-docker compose stop worker          # before training
-docker compose restart training-worker
-# train or POST .../train/{id}/resume
-docker compose start worker         # after training completes
-```
-
-`POST /train/{id}/cancel` only updates DB — it does **not** stop an in-flight Ultralytics run.
-
-## Code conventions
-
-- Call **`prepare_cuda_for_training(device)`** from `worker/training_cuda_guard.py` before `run_yolo_training_sync` (fail fast with `TrainingCudaUnavailableError` when free VRAM &lt; `TRAINING_CUDA_MIN_FREE_MIB`, default **2048**).
-- On CUDA training failures, prepend **`cuda_training_failure_hint()`** to `error_message` when `is_cuda_training_failure(exc)`.
-- Default Ultralytics extras in `yolo_train_runner`: **`cache=disk`** on CUDA (override via `TRAINING_YOLO_CACHE`); do not default `cache=ram` on CUDA without reason.
-- Resume: `run_name = job_id.hex`, checkpoint `MODELS_DIR/_train_runs/{hex}/weights/last.pt`; API `resume_available` only when `status=failed` and file exists on **api** volume (same `./models` mount).
-
-## Compose / env
-
-| Env | Default | Purpose |
-|-----|---------|---------|
-| `TRAINING_CUDA_MIN_FREE_MIB` | `2048` | Min free VRAM before starting train |
-| `TRAINING_YOLO_CACHE` | `disk` | Ultralytics image cache |
-| `TRAINING_YOLO_AMP` | `1` | Mixed precision |
-
-Propagate on **`training-worker`** in `docker-compose.yml`. CPU-only: `docker-compose.worker-cpu.yml`.
-
-## UI / job config hints (8 GB GPU)
-
-- `batch_size` 1–2, `imgsz` 320–416, `workers: 0` in job config if unstable.
-- `device: cpu` in job `config` avoids GPU contention (slow).
-
-## Do not
-
-- Assume cancel stops GPU work — document stop-worker for stuck `running`.
-- Add `if model_type ==` branches in `training_worker`; keep training logic in `yolo_train_runner` + guards.
+## Troubleshoot GPU
+ดู skill `.cursor/skills/ai-studio-gpu-training/SKILL.md` — CUDA OOM / "no kernel image" (rebuild cu128), VRAM guard (`TRAINING_CUDA_MIN_FREE_MIB`), resume จาก `last.pt`, CPU fallback

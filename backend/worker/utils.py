@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import time
 from datetime import datetime
+from functools import lru_cache
 from typing import Any
 
 import cv2
@@ -14,6 +15,21 @@ import cv2
 logger = logging.getLogger(__name__)
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+
+@lru_cache(maxsize=16)
+def _load_annotation_font(font_path: str, font_size: int) -> ImageFont.FreeTypeFont:
+    """Cache the overlay font per (path, size).
+
+    ``draw_bounding_boxes`` runs in the realtime loop; loading the TTF from disk
+    on every frame (across every pipeline) is needless I/O + parse. The set of
+    sizes is tiny (a handful of frame resolutions), so an LRU cache collapses it
+    to one load per size.
+    """
+    try:
+        return ImageFont.truetype(font_path, font_size)
+    except Exception:
+        return ImageFont.load_default()
 
 
 def frame_to_bytes(frame: np.ndarray, quality: int = 80) -> bytes:
@@ -153,11 +169,7 @@ def draw_bounding_boxes(
     # โหลดฟอนต์ (ขนาดประมาณ 14-24 ตามขนาด frame)
     font_size = max(14, int(22 * font_scale))
     font_path = os.path.join(os.path.dirname(__file__), "NotoSansThai-Regular.ttf")
-    try:
-        font = ImageFont.truetype(font_path, font_size)
-    except Exception:
-        # Fallback to default
-        font = ImageFont.load_default()
+    font = _load_annotation_font(font_path, font_size)
 
     for det in detections:
         label = det.get("label", "")
@@ -231,6 +243,23 @@ def derive_non_face_event_type(
     ):
         return code
     return f"{model_type}_detection"
+
+
+def filter_detections_by_labels(
+    detections: list[dict[str, Any]],
+    labels: list[str] | None,
+) -> list[dict[str, Any]]:
+    """Keep only detections whose label is in ``labels`` (case-insensitive)."""
+    if not labels:
+        return detections
+    allowed = {_event_label_key(str(x)) for x in labels if str(x).strip()}
+    if not allowed:
+        return detections
+    return [
+        d
+        for d in detections
+        if _event_label_key(str(d.get("label") or "")) in allowed
+    ]
 
 
 def _per_algorithm_event_thresholds(ai_config: dict[str, Any]) -> dict[str, float]:
@@ -448,8 +477,16 @@ def should_trigger_event(
     detections: list[dict[str, Any]],
     ai_config: dict[str, Any] | None,
 ) -> bool:
+    return bool(detections_triggering_event(detections, ai_config))
+
+
+def detections_triggering_event(
+    detections: list[dict[str, Any]],
+    ai_config: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """Detections that pass confidence + label filters for event emission."""
     if not detections:
-        return False
+        return []
 
     config = ai_config or {}
     default_threshold = float(config.get("event_threshold", 0.5))
@@ -457,6 +494,7 @@ def should_trigger_event(
     alert_mode = config.get("face_alert_mode", "all")
     label_mode, label_keys = _event_label_filter(config)
 
+    out: list[dict[str, Any]] = []
     for det in detections:
         conf = det.get("confidence", 0)
         acode = det.get("algorithm_code")
@@ -472,13 +510,14 @@ def should_trigger_event(
                 continue
             if alert_mode == "known_only" and not det.get("matched_user"):
                 continue
-            return True
+            out.append(det)
+            continue
 
         if not _object_label_allows_event(str(label), label_mode, label_keys):
             continue
-        return True
+        out.append(det)
 
-    return False
+    return out
 
 
 class FPSLimiter:

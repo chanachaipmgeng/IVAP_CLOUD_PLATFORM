@@ -1,0 +1,164 @@
+// Shared left section rail (Settings, AI Studio, Live, Cameras, Superadmin ops)
+// Includes a mobile horizontal-scroll edge-fade affordance (see bottom).
+// Agent doc: docs/frontend-ui-chrome.md
+// M3 styling: `.ivap-m3-native` on `<nav>` + overrides in `material-theme.scss` `@mixin ivap-m3-native-zone`
+// Rules below are legacy Cyber Glass fallback when the rail is not in an M3 zone.
+
+.ivap-section-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  overflow: hidden;
+
+  @media (min-width: 1024px) {
+    position: sticky;
+    top: 5.25rem;
+    max-height: calc(100vh - 7rem);
+    padding: 1rem;
+  }
+}
+
+.ivap-section-rail__header {
+  display: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--glass-border);
+
+  @media (min-width: 1024px) {
+    display: flex;
+  }
+}
+
+.ivap-section-rail__header-tile {
+  mat-icon {
+    color: var(--accent-cyan);
+  }
+}
+
+.ivap-section-rail__header-tile--purple mat-icon {
+  color: var(--accent-purple);
+}
+
+.ivap-section-rail__header-tile--cyan {
+  background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 28%, transparent);
+}
+
+.ivap-section-rail__header-tile--purple {
+  background: color-mix(in srgb, var(--accent-purple) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-purple) 32%, transparent);
+}
+
+.ivap-section-rail__title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.ivap-section-rail__hint {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  margin: 0.125rem 0 0 !important;
+}
+
+.ivap-section-rail__list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 0.375rem;
+  overflow-x: auto;
+  padding-bottom: 0.125rem;
+  scrollbar-width: thin;
+
+  @media (min-width: 1024px) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    overflow-x: visible;
+    overflow-y: auto;
+    gap: 0.25rem;
+    padding-bottom: 0;
+    max-height: calc(100vh - 11rem);
+  }
+}
+
+.ivap-section-rail__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.75rem;
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  @media (min-width: 1024px) {
+    width: 100%;
+    flex-shrink: 1;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .ivap-section-rail__icon {
+    font-size: 1.125rem !important;
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+    color: var(--text-muted);
+    transition: color 0.2s ease;
+  }
+
+  &:hover:not(.nav-active) .ivap-section-rail__icon {
+    color: var(--accent-cyan);
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .ivap-section-rail .nav-active {
+    border-left: none !important;
+    border-bottom: 2px solid var(--accent-cyan);
+    background-color: color-mix(in srgb, var(--accent-cyan) 14%, transparent) !important;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--accent-cyan) 20%, transparent);
+  }
+
+  // Discoverability on mobile: the rail scrolls horizontally, so fade the right
+  // edge to signal there are more tabs off-screen, and snap tabs into place.
+  // (When the tabs already fit, the fade lands on empty space — harmless.)
+  .ivap-section-rail__list {
+    scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+
+  .ivap-section-rail__link {
+    scroll-snap-align: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ivap-section-rail .nav-active {
+    border-left-width: 3px;
+    border-left-style: solid;
+    border-left-color: var(--accent-cyan);
+    padding-left: calc(0.75rem - 3px);
+  }
+}
+
+.ivap-section-rail__label {
+  white-space: nowrap;
+
+  @media (min-width: 1024px) {
+    white-space: normal;
+  }
+}

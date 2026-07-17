@@ -1,0 +1,101 @@
+export interface Token {
+  access_token: string;
+  token_type: string;
+  refresh_token?: string | null;
+}
+
+export interface TokenPayload {
+  sub: string;
+  company_id: string | null;
+  role: string;
+  assigned_role_code?: string | null;
+  permissions?: string[];
+  exp: number;
+}
+
+export interface UserLogin {
+  email: string;
+  password: string;
+}
+
+export interface AccessRequest {
+  email: string;
+  full_name: string;
+  company_name: string;
+  phone?: string;
+  message?: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface AuthPublicMessage {
+  message: string;
+}
+
+export interface SsoDiscoverOption {
+  id: string;
+  name: string;
+  provider_type: string;
+}
+
+export interface UserCreate {
+  email: string;
+  password: string;
+  full_name: string;
+  role: 'superadmin' | 'company_admin' | 'user';
+  company_id?: string;
+}
+
+export interface UserUpdate {
+  full_name?: string;
+  role?: 'superadmin' | 'company_admin' | 'user';
+  is_active?: boolean;
+}
+
+export interface UserResponse {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  /** Effective tenant RBAC role (includes custom roles). */
+  assigned_role_code?: string | null;
+  assigned_role_name?: string | null;
+  company_id: string | null;
+  plan_tier?: string | null;
+  max_cameras?: number | null;
+  is_active: boolean;
+  has_face_enrolled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** MatDialog data for {@link UserDialogComponent} (supports superadmin acting on ``company_id``). */
+export interface UserDialogData {
+  user: UserResponse | null;
+  /** When superadmin manages a tenant, pass the same ``company_id`` as in the URL query. */
+  companyId?: string | null;
+}
+
+/** Body of POST /users/:id/face/enroll when API returns 202 (queued to inference worker). */
+export type FaceEnrollApiResponse = UserResponse & {
+  status?: 'queued';
+  job_id?: string;
+  message?: string;
+};
+
+export interface UserListResponse {
+  items: UserResponse[];
+  total: number;
+}
+
+/** ``GET /superadmin/users`` row (includes tenant company name). */
+export interface PlatformUserResponse extends UserResponse {
+  company_name: string | null;
+}
+
+export interface PlatformUserListResponse {
+  items: PlatformUserResponse[];
+  total: number;
+}

@@ -1,0 +1,105 @@
+// Mobile-first layout overrides — shared across tenant/superadmin pages.
+// See docs/frontend-ui-chrome.md § Mobile layout
+
+@media (max-width: 767.98px) {
+  .ivap-app-shell > .app-sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0;
+    z-index: 50;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .page-header-actions {
+    width: 100%;
+
+    > .mat-mdc-button-base,
+    > a.mat-mdc-button-base,
+    > button,
+    > a[mat-flat-button],
+    > a[mat-stroked-button] {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
+
+  .ivap-filter-toolbar,
+  .ivap-page-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+
+    > mat-form-field,
+    > .mat-mdc-form-field,
+    mat-form-field.ivap-form-field {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      flex: 1 1 100% !important;
+    }
+
+    .mat-mdc-form-field {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    .mat-button-toggle-group.ivap-toggle-group,
+    .ivap-toggle-group.mat-button-toggle-group {
+      width: 100%;
+      height: auto !important;
+      min-height: 2.25rem;
+      flex-wrap: wrap;
+    }
+
+    .mat-button-toggle {
+      flex: 1 1 calc(50% - 0.25rem);
+      min-width: 0;
+    }
+
+    .mat-button-toggle-button {
+      min-height: 2.25rem !important;
+    }
+
+    .mat-button-toggle-label-content {
+      min-height: 2.25rem !important;
+      line-height: 2.25rem !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+  }
+
+  // Nested filter rows (AI models, events…)
+  .ivap-filter-toolbar .flex,
+  .ivap-filter-toolbar [class*='flex-col'],
+  .ivap-filter-toolbar [class*='flex-row'] {
+    &:has(mat-form-field) {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      width: 100%;
+    }
+  }
+
+  .ivap-panel:has(.mat-mdc-table),
+  .ivap-panel:has(mat-table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mat-mdc-table {
+    min-width: min(100%, 640px);
+  }
+}
+
+@media (max-width: 479.98px) {
+  .app-shell-header .h-14 {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    gap: 0.25rem;
+  }
+
+  .app-page-content {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+}

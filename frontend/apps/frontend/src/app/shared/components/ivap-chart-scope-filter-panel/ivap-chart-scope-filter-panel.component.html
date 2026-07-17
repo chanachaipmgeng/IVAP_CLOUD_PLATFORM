@@ -1,0 +1,76 @@
+<section
+  class="ivap-chart-scope-filter ivap-panel rounded-xl p-3 sm:p-4"
+  [attr.aria-label]="'COMMON.DATE_RANGE_LABEL' | translate"
+>
+  @if (showMetaRow()) {
+    <div class="ivap-chart-scope-filter__meta">
+      <ng-content select="[scopeFilterMetaStart]" />
+      @if (lastUpdatedAt()) {
+        <span class="ivap-chart-scope-filter__updated">
+          {{ updatedAtKey() | translate: { time: (lastUpdatedAt()! | date: 'mediumTime') } }}
+        </span>
+      }
+      @if (showClearScope() && hasScopeFilters()) {
+        <button
+          mat-stroked-button
+          type="button"
+          class="!rounded-lg !text-xs !min-h-8 shrink-0"
+          (click)="clearScope.emit()"
+        >
+          {{ clearScopeKey() | translate }}
+        </button>
+      }
+      <ng-content select="[scopeFilterMetaEnd]" />
+    </div>
+  }
+
+  <app-date-range-filter
+    [profile]="dateProfile()"
+    [preset]="datePreset()"
+    [startDate]="dateStart()"
+    [endDate]="dateEnd()"
+    [hintKey]="dateHintKey()"
+    [hintParams]="dateHintParams()"
+    [compact]="compactDateRange()"
+    (rangeChange)="dateRangeChange.emit($event)"
+  />
+
+  @if (showScopeFilters() && !scopeLoading()) {
+    <div
+      class="ivap-chart-scope-filter__scope ivap-filter-toolbar"
+      [class.ivap-chart-scope-filter__scope--single]="showCameraFilter() !== showPipelineFilter()"
+    >
+      @if (showCameraFilter()) {
+        <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" ivapFieldWidth="w-full min-w-0">
+          <mat-label>{{ cameraLabelKey() | translate }}</mat-label>
+          <mat-select
+            [value]="cameraId()"
+            (selectionChange)="cameraChange.emit($event.value)"
+            [attr.aria-label]="cameraLabelKey() | translate"
+          >
+            <mat-option value="">{{ allCamerasKey() | translate }}</mat-option>
+            @for (cam of cameras(); track cam.id) {
+              <mat-option [value]="cam.id">{{ cam.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
+      @if (showPipelineFilter()) {
+        <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" ivapFieldWidth="w-full min-w-0">
+          <mat-label>{{ pipelineLabelKey() | translate }}</mat-label>
+          <mat-select
+            [value]="pipelineId()"
+            (selectionChange)="pipelineChange.emit($event.value)"
+            [attr.aria-label]="pipelineLabelKey() | translate"
+          >
+            <mat-option value="">{{ allPipelinesKey() | translate }}</mat-option>
+            @for (pipe of pipelines(); track pipe.id) {
+              <mat-option [value]="pipe.id">{{ pipelineOptionLabel(pipe) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+  }
+</section>

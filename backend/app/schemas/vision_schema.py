@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.utils.browser_feed import parse_browser_feed_id
 
@@ -15,6 +15,8 @@ class CompanyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9\-]+$")
     description: str | None = None
+    plan_tier: str = "ppe_starter"
+    max_cameras: int | None = 1
 
 
 class CompanyUpdate(BaseModel):
@@ -27,7 +29,23 @@ class CompanyUpdate(BaseModel):
     max_concurrent_running_pipelines: int | None = Field(default=None, ge=1, le=500)
     max_storage_bytes: int | None = Field(default=None, ge=0)
     default_timezone: str | None = Field(default=None, max_length=64)
+    legal_name: str | None = Field(default=None, max_length=255)
+    contact_email: EmailStr | None = None
+    contact_phone: str | None = Field(default=None, max_length=64)
+    locale: str | None = Field(default=None, pattern=r"^(th|en)$")
     feature_overrides: dict[str, Any] | None = None
+
+
+class CompanyProfileUpdate(BaseModel):
+    """Tenant-editable company fields (Settings → Company profile)."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = None
+    legal_name: str | None = Field(default=None, max_length=255)
+    contact_email: EmailStr | None = None
+    contact_phone: str | None = Field(default=None, max_length=64)
+    locale: str | None = Field(default=None, pattern=r"^(th|en)$")
+    default_timezone: str | None = Field(default=None, max_length=64)
 
 
 class CompanyResponse(BaseModel):
@@ -42,9 +60,31 @@ class CompanyResponse(BaseModel):
     max_concurrent_running_pipelines: int = 10
     max_storage_bytes: int | None = None
     default_timezone: str = "Asia/Bangkok"
+    logo_url: str | None = None
+    legal_name: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    locale: str = "th"
     feature_overrides: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class CompanyProfileResponse(BaseModel):
+    """Read-only tenant company profile for UI chrome and Settings."""
+
+    id: UUID
+    name: str
+    slug: str
+    description: str | None
+    logo_url: str | None = None
+    legal_name: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    locale: str = "th"
+    default_timezone: str = "Asia/Bangkok"
 
     model_config = {"from_attributes": True}
 
@@ -56,6 +96,10 @@ class CompanyUsageStatsResponse(BaseModel):
     camera_count: int
     pipeline_count: int
     events_last_30d: int
+
+
+class CompanyCloneRequest(BaseModel):
+    template_company_id: UUID
 
 
 # ── Location ──
@@ -98,6 +142,9 @@ class CameraCreate(BaseModel):
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
     force_hls: bool = Field(default=False)
+    is_active: bool = Field(default=True)
+    external_id: str | None = Field(default=None, max_length=128)
+    tags: list[Any] | dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _validate_stream_url_for_protocol(self) -> Self:
@@ -285,6 +332,13 @@ class AIModelResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AIModelSuperadminListItem(AIModelResponse):
+    """Superadmin global list row — carries the owning tenant's name so
+    duplicate model names across companies are distinguishable."""
+
+    company_name: str | None = None
+
+
 class AIModelListItemResponse(AIModelResponse):
     """Tenant list row — pipeline usage + validation metrics from ``config``."""
 
@@ -357,7 +411,19 @@ class AIModelStatsResponse(BaseModel):
     top_event_types: list[AIModelStatsTypeRow]
 
 
-# ── Pipeline ──
+class PipelinePresetResponse(BaseModel):
+    preset_code: str
+    name: str
+    description: str | None = None
+    models_required: list[dict[str, str]]
+    ai_config: dict[str, Any]
+
+
+class PipelineFromPresetCreate(BaseModel):
+    preset_code: str
+    camera_id: UUID
+    name: str | None = Field(default=None, max_length=255)
+
 
 class PipelineCreate(BaseModel):
     camera_id: UUID

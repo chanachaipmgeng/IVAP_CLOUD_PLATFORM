@@ -3,7 +3,7 @@ from enum import Enum as PyEnum
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import Boolean, ForeignKey, String, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -34,6 +34,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     face_embedding = mapped_column(
         Vector(512), nullable=True
     )
+    ui_preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     company: Mapped["Company"] = relationship(back_populates="users")  # noqa: F821
 

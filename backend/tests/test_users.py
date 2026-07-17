@@ -159,3 +159,15 @@ async def test_list_users_includes_assigned_role(
     item = next(i for i in response.json()["items"] if i["id"] == str(normal_user.id))
     assert item["assigned_role_code"] == "analyst"
     assert item["assigned_role_name"] == "Analyst"
+
+
+@pytest.mark.asyncio
+async def test_update_my_profile(client: AsyncClient, normal_user: User):
+    headers = get_auth_headers(normal_user)
+    response = await client.put(
+        "/api/v1/users/me",
+        headers=headers,
+        json={"full_name": "Updated Display Name"},
+    )
+    assert response.status_code == 200
+    assert response.json()["full_name"] == "Updated Display Name"

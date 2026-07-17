@@ -1,129 +1,28 @@
 ---
-description: IVAP Cloud Platform project overview and architecture context
-alwaysApply: true
+description: สถาปัตยกรรมระบบ IVAP, tech stack, feature flags และโครงสร้างโฟลเดอร์ (อ่านก่อนเริ่มงานข้ามชั้น)
+globs: ["backend/**/*.py", "frontend/apps/frontend/src/**/*.ts", "docker-compose.yml"]
+alwaysApply: false
 ---
+# IVAP Platform Overview
 
-# IVAP Cloud Platform
+IVAP = multi-tenant SaaS สำหรับ AI camera-vision (PPE / safety analytics) ลูกค้าแรกคือไทย
 
-Multi-Tenant SaaS platform for AI-powered CCTV video analytics. 24/7 automated surveillance with real-time alerts.
+## สถาปัตยกรรม (4 ส่วน + Docker Compose)
+- **Backend API** — FastAPI (async), `backend/app/` — REST `/api/v1/*`, WebSocket, background tasks
+- **AI Worker** — asyncio process, `backend/worker/` — อ่านกล้อง (RTSP/HW decode) → inference → events/streams (build เดียวกับ training-worker, `Dockerfile.worker`)
+- **Frontend** — Angular (Nx monorepo) `frontend/apps/frontend/` + Material 3 + ngx-translate
+- **Infra** — Postgres(+pgbouncer), Redis, Kafka(+Schema Registry), MediaMTX, Loki/Promtail, Prometheus/Alertmanager, Grafana, Jaeger (ดู `docker-compose.yml`, ~15 services รวม profile `init`)
 
-## Architecture
+## โครงสร้าง backend/app
+`api/v1/endpoints/` (routers, ~20 ไฟล์) · `services/` (business logic, ~64 ไฟล์) · `models/` (SQLAlchemy) · `schemas/` (Pydantic) · `core/` (config, dependencies, security, exceptions, platform_models) · `middlewares/` · `tasks/` · `db/`
 
-- **Frontend**: Angular 21 + Angular Material + TailwindCSS v4 at `frontend/` (tenant sidebar labels via **`NAV.*`** + `ngx-translate`; **`@ngrx/signals` SignalStore** ใต้ `core/stores/` — `AlarmStore` / `CompanyStore` / `PipelineStore`)
-- **Backend API**: FastAPI (Python 3.12, fully async) at `backend/app/` (Rate Limiting, Redis Caching รวม **`get_current_user`** + **`/dashboard/aggregates`** (คีย์แคชรวมตัวกรอง + **`heatmap_timezone`**) + **`/dashboard/spatial-heatmap`** / **`/dwell-time`** (TTL `SPATIAL_HEATMAP_CACHE_TTL_SECONDS`), Prometheus metrics, middleware: request-id, structured logging, security headers, API version headers; background tasks — **`event_consumer` (Redis + Kafka)**, **`events_partition_maintenance`** (สร้าง partition รายเดือนล่วงหน้า), **`heatmap_mv_refresh`** (`REFRESH MATERIALIZED VIEW CONCURRENTLY`))
-- **AI Inference Worker**: Separate GPU process at `backend/worker/main.py` consuming Redis **`ai_vision:task_queue`** plus parallel **`process_playground_queue`** (**`ai_vision:playground_queue`** for AI Studio Playground — shared **`playground`** volume with API); **Process** heartbeat keys **`ai_vision:worker_heartbeat:{WORKER_ID}`**; **`pipeline_runner`** — **SET Redis `ai_vision:pipeline_heartbeat:{pipeline_id}`** (TTL ~90s, refresh ~25s) ผ่าน **task asyncio แยกจาก loop เฟรม**; **publish วิดีโอก่อน AI** (stream loop ไม่รอ inference); **AI + event/clip ใน `asyncio.create_task`** (`_run_ai_pass` / `_emit_detection_event_if_needed`); **`target_fps` default 12**, **`ai_fps` default 6**; **`bbox_overlay` บังคับ ON** (validation + start) → สตรีม JPEG **สะอาด** + metadata บน **`ai_vision:stream_meta:{pipeline_id}`** (AI frames only, `ai_snapshot: true`); **`ObjectTracker(smoothing=0.35)`** สำหรับ overlay mode; browser ingest **`_decode_browser_latest`** + **`stream_fps_limiter` ก่อน BRPOP**; API **`GET /pipelines/{id}/health`** เทียบกับสถานะใน DB; frame skipping, auto-reconnect; RTSP/RTMP ใช้ **`worker/hw_video_capture.open_capture()`** — PyAV+NVDEC ถ้า **`ENABLE_HW_DECODE=1`** + GPU; CPU fallback เป็น `cv2.VideoCapture(CAP_FFMPEG)` พร้อม **`CAP_PROP_BUFFERSIZE=1`**, warm-read; **annotated frames optionally pushed to MediaMTX** ผ่าน `ffmpeg/h264_nvenc` (env **`ENABLE_MEDIAMTX_PUBLISH=1`**); inference route ไป **Triton gRPC** ผ่าน **`INFERENCE_BACKEND=triton`** (default `local`)
-- **AI Training Worker**: Separate GPU process at `backend/worker/training_worker.py` for YOLO model fine-tuning via `ai_vision:training_queue`
-- **Database**: PostgreSQL 16 + pgvector extension (face embeddings); **`events` table partitioned by `RANGE (created_at)` รายเดือน** (migration 009); **MATERIALIZED VIEW `events_heatmap_daily`** (migration 010) pre-aggregate spatial heatmap; GIN `payload jsonb_path_ops` (migration 008) เร่ง JSONB filter; **PgBouncer** เป็น connection pool หน้า PostgreSQL ใน compose (dev + prod)
-- **Cache/Queue**: Redis 7 (Pub/Sub for video streaming incl. **camera preview** `ai_vision:stream:preview:{session_id}`; **browser camera** lists `ai_vision:browser_ingest:{feed_id}` + meta `ai_vision:browser_feed_meta:{feed_id}`; task queue for workers, FastAPI cache)
-- **Durable Broker (optional, Phase 5)**: **Kafka 3.7 (KRaft mode)** ผ่าน `aiokafka` — topics **`ai_vision.events`**, **`ai_vision.pipeline_status`**, **`ai_vision.events_dlq`**; เปิดด้วย **`ENABLE_KAFKA_BROKER=1`**; worker `kafka_publisher` + API `event_consumer.consume_events_kafka()` (manual offset commit, at-least-once)
-- **OLAP (optional, Phase 6)**: **ClickHouse 24.10** subscribe topic `ai_vision.events` ผ่าน Kafka Engine → MV → **`events_olap`** (ReplacingMergeTree); spatial heatmap range > 7 วัน route ไป ClickHouse (`ENABLE_CLICKHOUSE_ANALYTICS=1`)
-- **Inference Server (optional, Phase 4)**: **Triton 24.10** ใน compose + `triton/model_repository/{yolov8,insightface}/config.pbtxt` (ONNX, dynamic batching `[4,8,16]`); export ผ่าน **`backend/scripts/export_to_triton.py`**
-- **Media Streaming**: **MediaMTX** (RTSP/WHEP/WebRTC gateway) — worker publish annotated streams; frontend `Html5VideoSurfaceComponent` / WebRTC consumer
-- **Monitoring**: Prometheus + Grafana integrated in Docker Compose
+## Multi-tenancy
+ทุก tenant = `companies` row; ข้อมูลผูก `company_id` (FK CASCADE) เสมอ ใช้ `resolve_tenant_company_id(user, company_id)` แยก superadmin (ระบุ company ได้) vs tenant (บังคับ `user.company_id`)
 
-## Event Pipeline (Critical Data Flow)
+## Feature flags
+- **Deploy-level (env)** — `ENABLE_*` อ่านผ่าน `FeatureFlagsService` (`app/services/feature_flags.py`) + endpoint `GET /system/features` (`SystemFeaturesService` ฝั่ง FE)
+- **Per-tenant override** — `Company.feature_overrides` (JSONB) merge เข้า `/system/features` เมื่อ authenticated (whitelist `OVERRIDABLE_FEATURE_KEYS`, bool-only) — ดู [[enterprise-platform]]
 
-Worker detects event -> publishes to Redis `ai_vision:events` channel (payload รวม **`camera_id`** และ **`detections[].bbox`** สำหรับ spatial heatmap) -> **`event_consumer`** (background task in FastAPI lifespan) subscribe ด้วย **`app.state.redis` เดียวกับ API** แล้วในแต่ละข้อความใช้ **async DB session เดียว** — (1) persist ผ่าน `create_event()` + commit (2) `notify_event()` บน session เดียวกัน (3) **`schedule_deliveries_for_event`** เมื่อ **`ENABLE_DATA_INTEGRATION=1`** → Redis delivery queue / batch buffer → **`integration_worker`** (`app/tasks/integration_worker.py`) ส่งออกผ่าน **`integration_transports`** (`http_webhook` default, `kafka_topic` เมื่อ **`ENABLE_KAFKA_BROKER=1`**) + **`integration_media`** (`media_delivery_mode`: `url` | `http_multipart` | `s3_presigned` เมื่อ **`ENABLE_INTEGRATION_S3_MEDIA=1`** + bucket) **เพิ่มเติมแบบ optional (Kafka mirror):** worker `kafka_publisher.publish_event()` mirror payload ไป topic **`ai_vision.events`**; API spawn `consume_events_kafka()` ขนาน (group_id `event_consumer_kafka`) เมื่อ **`ENABLE_KAFKA_BROKER=1`** — ใช้ Redis pub/sub เป็น live notify + Kafka เป็น durable log
-**Pipeline Status:** มี channel แยก **`ai_vision:pipeline_status`** สำหรับส่ง event สถานะ (queued, starting, running, error, stopped) ป้องกัน backpressure จาก events หลัก. Worker ส่ง `PIPELINE_ERROR` หากเกิดปัญหา และระบบมี background task ตรวจสอบ heartbeat TTL เพื่อส่ง `PIPELINE_HEALTH_DEGRADED` หาก worker ค้าง. Frontend: **`WebSocketService.connectEvents()`** และ **`connectPipelineStatus()`** แชร์ WS เดียวกัน. Kafka mirror ใช้ topic **`ai_vision.pipeline_status`** ในโหมดเดียวกัน
-
-**`event_type` (worker):** If any face-related detection exists, `event_type` is `face_recognition`. Otherwise the worker sets `event_type` from the strongest non-face detection’s `algorithm_code` when it is a safe identifier (e.g. `smoke_alarm`); fallback remains `yolov8_detection` (or `{model_type}_detection`) for legacy single-model rows (`primary` / missing code).
-
-## Face Recognition Flow
-
-1. **Enrollment (API + UI)** -- Admin uploads a frontal face photo or captures via webcam (`FaceEnrollDialogComponent` or `/app/users/:id/face`). **Embeddings are scoped to the User account** (no separate “person library” entity yet — UI copy explains scope). `POST /api/v1/users/{id}/face` and `POST /api/v1/users/{id}/face/enroll` call `embedding_service` (InsightFace) or enqueue worker when configured; store `Vector(512)` on `users.face_embedding`. **`DELETE /api/v1/users/{id}/face`** clears embedding. `GET /api/v1/users` returns `has_face_enrolled` per row (`UserResponse.from_user`); **superadmin** lists tenant users with required **`company_id`** query and uses **`tenantGuard` + `?company_id=`** on **`/app/users`** (e.g. **Companies → Manage members** via `Router.navigate`, or from **`/superadmin/users`**). Platform-wide directory: **`GET /api/v1/superadmin/users`** (`user_service.list_users_platform`, `PlatformUserResponse` + `company_name`).
-2. **Live matching (Worker)** -- Pipelines using InsightFace (`face_recognition` / `insightface` model type) produce face detections with embeddings. `worker/face_matcher.py` runs a sync pgvector query (`<=>` cosine distance) scoped by `company_id`; above-threshold matches set `matched_user`, `label` like `face:Full Name`, else `face:Unknown`. วาดกรอบ+ป้าย on-frame ใน `worker/utils.py` **`draw_bounding_boxes`**: สีเขียว/แดง, ขนาดตัวอักษร**สัมพันธ์กับความละเอียดเฟรม**, ข้อความ**outline** อ่านง่าย, ป้าย**เหนือ/ใต้**กรอบกันติดขอบ
-3. **Events** -- Worker publishes `event_type: "face_recognition"` when face detections exist; embeddings are stripped from Redis payload. `GET /api/v1/events/faces` lists historical face events for dashboards.
-4. **Live UI** -- `/app/live/:pipelineId` uses **`app-media-player`** (`variant="ws_canvas"`) + `WebSocketService.connectStream` (binary JPEG + JSON metadata บน WS เดียวกัน) — client overlay เปิดอัตโนมัติเมื่อ WS + flag **`client_bbox_overlay`** (`bbox_overlay` บังคับ ON — ไม่มี toggle UI); **`app-bbox-overlay`** (cyan pill, rAF interpolation, deadzone); banner **`LIVE_VIEW.OVERLAY_RESTART_*`** สำหรับ pipeline เก่าที่ worker ยัง bake กรอบ → Stop→Start; กล้อง **`browser`**: canvas ซ่อน + **`drawTarget`** ให้ **`app-inline-browser-webcam-push`**; **banner คำเตือน** เมื่อมี pipeline **running** อื่นบน **`camera_id` เดียวกัน (`LIVE_VIEW.SIBLING_*`). **`/app/face-monitor`**: โครงสตรีมเดียวกับ Live + log `face_recognition`. **`/app/video-wall`**: ช่องละ **`app-wall-slot-player`**. **Dashboard** — การ์ด **face events 24h**; **`/app/events`**: สรุปสถานะ (`summary`), มุมมองการ์ด/ตาราง, thumb ใน list (`snapshot_thumbnail_url`), enriched `camera_name` / `pipeline_label` / `handled_by_name`, bulk handle/delete.
-5. **Advanced Analytics** -- `/app/analytics`: กรองช่วงวัน / pipeline / camera. โหลดข้อมูล **Aggregates** (Events by Day, Type, Status, Heatmap, Top-N Cameras, Top-N Pipelines, Hourly Peak) ผ่าน **`GET /dashboard/aggregates`**. โหลด **Spatial Analytics** (Spatial Heatmap grid 20x20 จาก Bounding Box, Dwell Time Analysis จาก Session Clustering) แบบ Parallel ผ่าน endpoint แยก. รองรับ Export PDF/Excel/PNG. **Backend routing (`spatial_analytics_service.get_spatial_heatmap_payload`):** ห่อ Redis cache (TTL `SPATIAL_HEATMAP_CACHE_TTL_SECONDS`) → range > 7 วัน + `ENABLE_CLICKHOUSE_ANALYTICS=1` ยิง **ClickHouse `events_heatmap_daily`** → range > 24 ชม. ยิง **MV PostgreSQL `events_heatmap_daily`** → ระยะสั้น ยิง on-the-fly `jsonb_array_elements`
-6. **Pipeline Scheduling** -- Rule-set based AI activation patterns (days/times) configured per pipeline in `ai_config`.
-7. **Playback** -- `/app/playback`: **`GET /cameras/{id}/recordings`** ดึงจากตาราง **`video_recordings`** (Enterprise Recording) ด้วย SQL LIMIT/OFFSET ล้วนๆ **ไม่มีการสแกน filesystem (source=all ถูกถอดแล้ว)**. ข้อมูลในตารางถูก index ด้วย Background Task อัตโนมัติ. รองรับ Pagination, scrubber heatmap, seek, i18n, events deep-link.
-
-## UI Theme (Cyber Dark SOC)
-
-Dark background (#0a0e17), cyan/purple/green accents. Alarm picture wall on dashboard (**event `snapshot_url`** resolved via **`resolveApiMediaUrl()`** in Angular). Pop-up + sound alerts on detection. Alarm badge count in navbar. See `angular-frontend.mdc` for code patterns.
-
-## Frontend Libraries
-
-**ECharts** (โหลดแบบ modular + lazy chunk `register-echarts.ts` + **`provideEchartsCore({ echarts: () => import(...) })`**), **HLS.js** (ผูกใน **`Html5VideoSurfaceComponent`** สำหรับ URL `.m3u8` + `MediaPlayerComponent.html5HlsMode`), ngx-webcam, ngx-toastr, ngx-translate (TH/EN), xlsx, jsPDF
-
-## Frontend Architecture (Angular 21 Modern)
-
-- **Zoneless**: `provideZonelessChangeDetection()` — no zone.js dependency
-- **Signals**: All component state uses `signal()`, `computed()`, `.set()`, `.update()`
-- **Control Flow**: `@if`, `@for`, `@switch` (built-in template syntax)
-- **TailwindCSS v4**: Configured via `.postcssrc.json` with `@tailwindcss/postcss`, import in separate `src/tailwind.css` (not in SCSS)
-- **Standalone components**: All feature components are standalone with lazy-loaded routes (incl. face-monitor, face-enroll-dialog, shared UI kit)
-- **i18n**: `ngx-translate` with `assets/i18n/en.json` + `th.json`. Default language is **`th`** (`app.config.ts` + `app.ts`); optional override via `localStorage` key `lang`.
-- **Environment**: `fileReplacements` in `angular.json` swaps `environment.prod.ts` (relative `/api/v1`, optional **`apiMediaOrigin`**) for Docker; **`ng serve`**: `environment.ts` ใช้ **`apiUrl: '/api/v1'`** + **`wsUrl`** แบบ getter ไปที่ origin เดียวกับหน้าเว็บ; **`proxy.conf.json`** โปร็กซี **`/api`** (รวม **`ws: true`**) และ **`/snapshots`**, **`/clips`** ไป API host — WebSocket events จึงผ่านพอร์ต dev เดียวกับ Angular; backend **`CORS_ORIGINS`** ต้องครอบทุก origin ที่ใช้ทดสอบ
-
-## Docker (Full-Stack)
-
-Root `docker-compose.yml` runs **core 9 + 4 optional services**: frontend (Angular+Nginx :4200), api (FastAPI :8000), worker (Inference GPU), training-worker (Training GPU), postgres (pgvector :5432), **pgbouncer (:5432 alias on internal network)**, redis (:6379), db-init (migration+seed via `--profile init`), prometheus (:9090), grafana (:3000), **mediamtx (RTSP/WHEP gateway)**. Optional/feature-flagged: **`triton`** (NVIDIA Triton Inference Server, GPU passthrough), **`kafka`** (Bitnami KRaft mode), **`clickhouse`** (OLAP). Worker uses `deploy.resources.reservations.devices` for NVIDIA GPU passthrough with `WORKER_DEVICE=cuda:0`. CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d` (overrides both worker AND training-worker). Frontend Nginx proxies **`/api/*`**, **`/api/v1/ws/*`**, **`/snapshots/`**, **`/clips/`**, **`/playground/`**, **`/camera-previews/`** to backend. Shared volumes: **`snapshots`**, **`clips`**, **`datasets`**, **`playground`** (Playground pending + annotated — **api + worker**), **`floor_plans`** (E-Map), **`camera_streams`** (VOD `protocol=file`), **`camera_previews`** (grid snapshot JPEG จาก **`POST /cameras/{id}/preview-image`**), **`kafka_data`** (optional), **`clickhouse_data`** (optional), Prometheus/Grafana data. Healthchecks on postgres, redis, api, frontend, pgbouncer. Credentials via env vars (`${POSTGRES_PASSWORD}`, `${REDIS_PASSWORD}`, `${GRAFANA_PASSWORD}`) with `.env.example` at root. DATABASE_URL ทั้ง api และ worker ชี้ไป `pgbouncer:5432` (compose dev + prod เหมือนกัน)
-
-**Model weights on host:** `worker` and `training-worker` bind **`./models:/app/models_store`** (folder `models/` at repo root; `.pt` files gitignored). `AIModel.file_path` values such as `/app/models_store/smoking_detection.pt` resolve inside the container. อัปโหลดน้ำหนักผ่าน API เก็บชื่อไฟล์แบบมี UUID — ไม่ทับของเดิม (Model Versioning). **Rollback API** `POST /ai-models/{id}/rollback` คืนค่ากลับไปยัง version ก่อนหน้า พร้อมระบบ UI History Panel.
-
-Seed scripts: `seed_mockup.py` (7 users, 2 companies, 6 locations, 8 cameras; **YOLO `AIModel` — 1 แถวต่อไฟล์** `.pt` / `.pth` / `.onnx` / `.engine` ใต้ repo `models/`; catalog กำหนดชื่อสวยเฉพาะ `fname` ตรง; ไฟล์เพิ่มที่**ไม่อยู่ใน** catalog ยัง seed อัตโนมัติ; InsightFace `buffalo_l` ต่อบริษัท; แสดงใน UI: **`camera_service.list_ai_models`** + **`list_all_ai_models`** กรองด้วย `app.utils.model_files.is_ai_model_visible_in_ui` ไม่โชว์ yolov8 ที่ `file_path` หาไฟล์ไม่เจอ; pipelines adapt cascade ต่อน้ำหนักที่มีจริง), `seed_algorithms.py` (119 algorithms).
-
-CI/CD: `.github/workflows/ci.yml` — Backend lint (ruff) + pytest with pgvector+redis services, Frontend build, Docker image builds on main. Backup/restore scripts at `scripts/backup.sh` and `scripts/restore.sh`.
-
-## Project Layout
-
-- `docker-compose.yml` -- Full-stack Docker Compose with GPU worker (root level)
-- `docker-compose.worker-cpu.yml` -- Override for CPU-only worker (no NVIDIA needed)
-- `frontend/` -- Angular 21 + Dockerfile + nginx.conf + `.postcssrc.json`
-- `frontend/src/tailwind.css` -- TailwindCSS v4 import (separate from SCSS for PostCSS)
-- `frontend/src/app/core/` -- Models (7+), services (incl. user face enroll, ai-studio, **api-key.service**, **superadmin-platform.service**), `base/base.component.ts`, `services/base-crud.service.ts`, `services/error-handler.service.ts`, guards, interceptors
-- `frontend/src/app/shared/components/` -- skeleton-loader, confirm-dialog, empty-state, loading-state, statistics-card, form-field, file-upload, error-pages (404/500)
-- `frontend/src/app/features/` -- Lazy-loaded features incl. users (face enroll dialog + **scope hint i18n**), **`live-stream/`** (media player + ingest), `face-monitor/`, **`video-wall/`** (**`wall-slot-player`** ต่อช่อง + layout 1×1 / 2×2 / 3×3), **`locations/emap-location`** (คลิก marker → **`CameraPreviewDialogComponent`**), **cameras/** (default **table**; **grid** snapshot **`preview_image_url`**; **`SavedViewsBarComponent`** `page_key=cameras`; chip → `/app/pipelines?camera_id=`; ping RTSP DESCRIBE), **`camera-health/`** (NOC heatmap **`GET /dashboard/camera-health`**), **pipelines/** (**`PipelineListComponent`**: table/grid, **`summary`**, bulk + duplicate + export CSV **+ Excel**, **`SavedViewsBarComponent`** `page_key=pipelines`; ROI ใน dialog; worker health badge), **`ai-models/`**, **playback/**, **events/**, dashboard + analytics, AI Studio (Playground, **`drift-alerts/`**), **superadmin/**, **settings/** (Notifications, AI, API Keys, Enterprise RBAC, **Data Exports** panel, **Delivery Logs** panel, **Data Integration** panel — `integration-routing-panel` transports + media modes; i18n **`SETTINGS.DATA_EXPORTS_TAB`** / **`DELIVERY_LOGS_TAB`** / **`INTEGRATION_TAB`**; flags **`data_integration`**, **`integration_s3_media`**, **`kafka_broker`** + RBAC **`integrations:*`**)
-- `backend/app/` -- FastAPI (routers under `api/v1/endpoints/`, 22+ services รวม **`dashboard_service`** (aggregates + heatmap tz), **`spatial_analytics_service`** (Redis cache + routing PG MV / ClickHouse), **`integration_service`** / **`integration_media`** / **`integration_mapper`** / **`integration_transports`** (Data Integration Phases 1–6), **`ai_model_versioning`**, **`current_user_cache`**, **`events_partition_maintenance`** (สร้าง partition รายเดือน), **`heatmap_mv_refresh`** (refresh MV concurrently), **`kafka_broker`** (aiokafka producer/consumer, feature-flagged), **`clickhouse_client`** (OLAP query, feature-flagged), models incl. `ApiKey`, `IntegrationEndpoint`, `IntegrationDelivery`)
-- `backend/app/middlewares/` -- RequestID, structured logging, API headers, security headers
-- `backend/worker/main.py` -- Inference Worker (task queue + **playground queue** + face enroll consumer + heartbeat + Kafka producer shutdown)
-- `backend/worker/playground_consumer.py` / **`playground_runner.py`** -- AI Studio Playground inference (YOLO / InsightFace) off the API process
-- `backend/worker/training_worker.py` -- Training Worker (YOLO fine-tuning with progress tracking)
-- **`backend/worker/hw_video_capture.py`** -- PyAV+NVDEC video capture with OpenCV CPU fallback (`open_capture()` shared by `pipeline_runner` + `camera_preview_runner`)
-- **`backend/worker/object_tracker.py`** -- EMA bbox smoothing for overlay metadata (`ObjectTracker`)
-- **`backend/worker/mediamtx_publisher.py`** -- ffmpeg subprocess (h264_nvenc/libx264) streaming annotated frames to MediaMTX RTSP (`ENABLE_MEDIAMTX_PUBLISH=1`)
-- **`backend/worker/triton_client.py`** -- Triton gRPC client (`predict_yolo`/`predict_insightface`) with local-inference fallback (`INFERENCE_BACKEND=triton`)
-- **`backend/worker/kafka_publisher.py`** -- worker-side aiokafka producer mirroring events + pipeline status to Kafka (`ENABLE_KAFKA_BROKER=1`)
-- **`backend/worker/retention_policy.py`** -- periodic tenant media cleanup (events/recordings row delete + snapshot/clip strip + playground/export expire + orphan sweeps for snapshots/clips/camera_streams/floor_plans/exports)
-- **`backend/app/tasks/integration_worker.py`** -- outbound Data Integration delivery worker (HTTP/Kafka transports; multipart/S3 media via `integration_media`)
-- `backend/Dockerfile` -- API image (python:3.12-slim)
-- `backend/Dockerfile.worker` -- Worker GPU image (nvidia/cuda:12.8.1-cudnn + PyTorch nightly cu128) + **ffmpeg + libav dev headers** (PyAV build)
-- `backend/Dockerfile.worker.cpu` -- Worker CPU image (python:3.12-slim) + **ffmpeg + libav dev headers**
-- `backend/scripts/` -- seed.py, seed_mockup.py, seed_algorithms.py, **`export_to_triton.py`** (export `.pt` → ONNX + copy InsightFace ONNX into `triton/model_repository/`)
-- **`triton/model_repository/`** -- `yolov8/config.pbtxt`, `insightface/config.pbtxt` (ONNX, dynamic batching `[4,8,16]`, GPU instance group) + README
-- **`clickhouse/init.sql`** -- ClickHouse schema bootstrap: `events_olap` (ReplacingMergeTree) + `events_kafka` (Kafka engine) + `events_kafka_mv` sink + `events_heatmap_daily` AggregatingMergeTree MV
-- **`frontend/src/app/core/stores/`** -- NgRx SignalStore: `alarm.store.ts`, `company.store.ts`, `pipeline.store.ts`
-- `backend/tests/` -- Pytest suite covering auth, users, cameras (รวม **stream-upload**, **preview-image**, **ping/stream_ping**, **`pipelines_stopped`**), locations, pipelines, events, settings, superadmin, algorithms, AI studio, API keys, feature flags, health, **`test_enterprise_phases.py`**
-
-## Multi-Tenant Design
-
-Every table uses `company_id` as tenant discriminator. All queries filter by `company_id`.
-
-## Role Hierarchy
-
-1. `superadmin` -- Platform-wide access
-2. `company_admin` -- Manages within their company
-3. `user` -- Read-only within their company
-
-## Algorithm Storehouse
-
-119 built-in algorithms in 12 categories: safety_ppe, fire_hazard, intrusion_security, behavior_analysis, crowd_counting, vehicle_traffic, environmental, industrial_equipment, face_recognition, object_detection, maritime, custom. Stored in `algorithm_definitions` table. Seed via `python -m scripts.seed_algorithms`. Worker supports multi-model cascading via `ai_config.models[]` array with conditional execution and interval-based skipping.
-
-## Key Conventions
-
-- UUID primary keys, JSONB config, pgvector Vector(512) for face embeddings
-- Camera model uses `stream_url` + `protocol` (**rtsp/rtmp/http/gb28181/file/browser**). **`is_active`**: admin enable — ปิดแล้วห้าม start pipeline + stop pipeline ที่รันอยู่; แก้ **`stream_url`/`protocol`** → **`stop_running_pipelines_for_camera`** (ต้อง Start pipeline ใหม่ — worker ใช้ URL จากตอน enqueue เท่านั้น). **`preview_image_url`**: snapshot บน grid card (`POST /cameras/{id}/preview-image`, static **`/camera-previews/`**). **`GET /cameras/{id}/ping`**: **`app/utils/stream_ping.check_stream_reachability`** (RTSP DESCRIBE / HTTP HEAD). **`file`**: อัปโหลด VOD ผ่าน **`POST /cameras/{id}/stream-upload`** → volume **`camera_streams`**. **`browser`**: `stream_url` = `browser://{uuid}`; frames from phone/webcam via **`WS /ws/browser-ingest/{uuid}`** (JWT) → Redis list; worker **`_decode_browser_latest`** (drain stale) + **`stream_fps_limiter` ก่อน pop**; frontend **`BrowserIngestCoordinatorService`** แชร์ ingest ต่อ feed ต่อแท็บ. **Camera preview (worker)**: `POST /cameras/preview/start` + WS `/ws/camera-preview/{id}` + worker `camera_preview_runner` — session แยกจาก pipeline; ทดสอบสตรีมจริงใช้ dialog **Play** หรือ Live pipeline
-- **Pipeline stream tuning (`ai_config`)**: **`target_fps`** (default **12**, สตรีม WS), **`ai_fps`** (default **6**, inference), **`stream_jpeg_quality`** (default **72**, 50–95), **`bbox_overlay=true`** (บังคับใน **`validate_pipeline_ai_config`** + **`start_pipeline`** — ไม่มี toggle UI); Pipeline dialog มีฟิลด์ Target FPS + AI FPS
-- **E-Map:** `locations.map_image_url` + `cameras.map_pos_x/y`; API **`POST /locations/{id}/floor-plan`**; static **`/floor-plans/*`**; UI คลิกจุดกล้องบนแผนที่ → พรีวิวสตรีม (`CameraPreviewDialogComponent`)
-- **Pipeline ROI:** **`roi_rect`** หรือ **`roi_polygon`** (ไม่พร้อมกัน) ใน `ai_config`; worker กรอง detection; **smart crop** (`crop_from_previous` ฯลฯ) ใน `models[]` (`validate_pipeline_ai_config`); **กรอง class ก่อนแจ้ง (PPE ฯลฯ)**: `event_label_mode` = `any` (ค่าเริ่มต้น) / `include` / `exclude` + `event_labels` (array สตริง) — ใช้กับ**วัตถุ/YOLO เท่านั้น** (`should_trigger_event` บน non-`face*`; ใบหน้ายังใช้ `face_alert_mode`); จับคู่แบบ **case-insensitive**
-- Event model tracks **`camera_id`** (nullable FK), `status` (pending/handled/dismissed), `clip_url`, `snapshot_url`
-- **Face enroll queue:** optional **`FACE_ENROLL_ALWAYS_QUEUE`** → API enqueue **`ai_vision:face_enroll_queue`**; **Inference Worker** (`face_enroll_consumer`) ประมวลผล embedding เมื่อ API ไม่รัน InsightFace in-process
-- Backend: 18 services (incl. algorithm_service, ai_studio_service, dataset_service, api_key_service, health_service), async everywhere, resource check before pipeline start
-- Frontend: standalone components with Signals, CRUD dialogs, alarm wall, **`app-media-player`** (สตรีม WS / พรีวิว / ingest slot), **Video wall**, **E-Map**, popup/sound alerts (ยกเว้นซ้ำบน `/app/video-wall`), AI Algorithm Store page; **Settings → API Keys**; **Superadmin → Observability / Audit Logs / Feature Flags**
-- AI Studio: Playground (image/video — **API enqueues to inference worker** + Redis result; volume **`playground`** on api+worker), Dataset Manager, **Training Center** (`/app/ai-studio/training` — cards/table, dataset names, **`POST .../resume`**, `resume_available`; **training worker** queue)
-- Database: 15+ tables include `users` (face_embedding), `events` (**`camera_id`**, **`payload_text`**, **PARTITION BY RANGE (created_at) monthly**), `video_recordings`, `api_keys`, `audit_logs`, `datasets`, `dataset_images`, `training_jobs` (**dataset snapshots** migration **021**), governance RBAC (`roles`, `role_permissions`, `user_role_assignments`, migration **028–029**), **`integration_endpoints`** / **`integration_deliveries`** (migrations **031–036**); Alembic head **`036_integration_media_delivery`** (030 session policy; 031–036 data integration); worker writes **`_thumb.jpg`** คู่ snapshot สำหรับ list API
-- **RBAC:** **`ENABLE_RBAC_AUTH=1`** (default) · **`require_permission`** บน tenant modules · custom roles + assignment UI (**Settings → Enterprise**, **Users** dialog) · JWT **`assigned_role_code`** + **`permissions[]`** (login/SSO; **`TokenService.getPermissions()`** → **`RbacService.hasPermission()`** fallback) · **`permissionGuard`** · user list แสดง **`assigned_role_name`** · docs: **`docs/enterprise-schema-migration.md`** (Phases 6–10)
-- Notifications: LINE Notify, Webhook, Telegram (bot API), Discord (webhook), **Email (SMTP)** via `notification_providers.EmailProvider` + `notification_channels.email` / env **`SMTP_*`**; `notify_event()` แนบชื่อกล้องเมื่อมี `camera_id`; **`POST /settings/test-notification`** ส่งข้อความทดสอบต่อ channel (latency ใน response)
-- Testing: **389** pytest tests (SQLite in-memory; `conftest` — `uuid_generate_v4` stub, `AuditLog` metadata, `fastapi_app` alias, `get_settings.cache_clear` หลัง override `MODELS_DIR`); รวม **`test_enterprise_rbac_auth`**, **`test_retention_policy`**, **`test_enterprise_integrations`**, **`test_integration_service`**, **`test_integration_media`**, **`test_enterprise_quotas`**, **`test_enterprise_p3_p5`**, **`test_stream_ping.py`**, **`test_cameras`**, **`test_pipelines`** + **`test_pipelines_bulk`**, `test_pipeline_ai_config`, `test_worker_roi_filter`, `test_enterprise_phases`, `test_superadmin`, `test_notification_service`, `test_training_resume`; lint **`cd backend && ruff check app/`**
-- **Feature flags (env, defaults OFF/safe):** **`ENABLE_HW_DECODE`** (PyAV+NVDEC), **`ENABLE_MEDIAMTX_PUBLISH`** (worker → MediaMTX), **`INFERENCE_BACKEND`** (`local`/`triton`), **`ENABLE_KAFKA_BROKER`** (Kafka mirror + integration `kafka_topic` transport), **`ENABLE_CLICKHOUSE_ANALYTICS`** (long-range heatmap), **`ENABLE_EVENTS_PARTITION_MAINTENANCE`** (`1` by default), **`ENABLE_HEATMAP_MV_REFRESH`** (`1` by default), **`SPATIAL_HEATMAP_CACHE_TTL_SECONDS`** (TTL Redis cache ของ heatmap/dwell-time), **`ENABLE_RBAC_AUTH`** (**`1`** by default — permission guards + custom roles; **`rbac_auth`** ใน system features), **`ENABLE_DATA_INTEGRATION`** (**`1`** by default — outbound integration worker; **`data_integration`**), **`ENABLE_INTEGRATION_S3_MEDIA`** (**`0`** by default — S3 presigned media; requires **`INTEGRATION_S3_BUCKET`**; **`integration_s3_media`** ใน system features)
+## เอกสาร/แผน
+- สถานะฟีเจอร์: `gap_analysis.md` · หน้าจอ: `docs/product-hub/*` ([[product-hub]]) · แผนงาน: `docs/plan-hub/*` ([[saas-ppe-go-live]])
+- Skills อัตโนมัติ: `.cursor/skills/` ([[agent-skills]])

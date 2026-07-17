@@ -10,11 +10,48 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | Enterprise conventions (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
 | GPU training failures / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
+### HTML hubs (เปิดในเบราว์เซอร์)
+
+| Hub | Path | ใช้เมื่อ |
+|-----|------|----------|
+| **Product Hub** | `docs/product-hub/ivap-product-overview.html` | Overview, Architecture, Tech Stack, **หน้าจอทั้งระบบ (~50 รายการใน `SCREENS`)** + snapshot + hover (purpose/usage) |
+| **Plan Hub** | `docs/plan-hub/ivap-plan-kanban.html` | Kanban งาน go-live / แผนพัฒนา (localStorage) |
+
+| สิ่งที่ | Path |
+|--------|------|
+| คู่มือ Product Hub | `docs/product-hub/README.md` |
+| **แคป snapshot อัตโนมัติ** | `.\scripts\capture-product-hub-screenshots.ps1` → `docs/product-hub/screenshots/{id}.png` · ค่าเริ่มต้น: **content only** (`#main-content`, ไม่มี sidebar/header) · `-Light` / `-FullChrome` · ดู `docs/product-hub/README.md` |
+| Cursor rule Product Hub | `.cursor/rules/product-hub.mdc` |
+| คู่มือ Plan Hub | `docs/plan-hub/README.md` |
+
+### SaaS PPE Go-live (ลูกค้าแรก — ประเทศไทย)
+
+| สิ่งที่ | Path |
+|--------|------|
+| แผนพัฒนาโค้ด (Phase 1–4) | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
+| Checklist go-live (infra, UI, smoke) | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
+| แผนเทรนโมเดล (ขั้น 0–5) | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
+| Cursor rule (go-live context) | `.cursor/rules/saas-ppe-go-live.mdc` |
+| Bootstrap น้ำหนัก PPE | `scripts/bootstrap-ppe-models.ps1` → `backend/scripts/bootstrap_ppe_models.py` |
+| Smoke go-live | `docker compose exec api python -m scripts.smoke_go_live --ppe-flow` |
+
+- **แผนงานใหม่/งานเสร็จ** → อัปเดต `docs/plan-hub/kanban-data.json` ใน Plan Kanban และเปลี่ยนค่า `_version` ให้เป็น timestamp ปัจจุบัน (`Date.now()`) เพื่อบังคับอัปเดตหน้า UI อัตโนมัติ
+- **หน้าจอ/route ใหม่** → อัปเดต `SCREENS` ใน Product Hub + รันแคปสคริปต์  
+- อย่าแยกคำอธิบายหน้าจอหลายที่ — `SCREENS` เป็นแหล่งความจริง
+
 For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export), see Thai doc **`docs/ไปป์ไลน์-UX-และ-ROI.md`** and checklists in `ivap-full-stack/SKILL.md`.
 
 For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, saved views, retention), see **`docs/enterprise-schema-migration.md`** and **`gap_analysis.md`**.
 
 For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery logs), see **`docs/data-integration-blueprint.md`** and the Data integration checklist in **`ivap-full-stack/SKILL.md`**.
+
+For **tenant UI chrome** (M3 **`.ivap-app-shell`**, `.ivap-panel`, **`APP_M3_DIALOG_DEFAULTS`** / **`APP_M3_SNACKBAR_DEFAULTS`** / **`APP_M3_TOASTR_DEFAULTS`**, dialog **`ivap-m3-native`** host, cancel **`mat-stroked-button`**, no **`cyber-border`** in app shell, hybrid motion **`html.ivap-brand-motion`** + **`brand-motion.scss`**, toolbars, `app-view-toggle`, **`app-ivap-paginator`**, **`app-statistics-card`**, filter fields via **`IvapFormFieldDirective`** / `ivapField="toolbar"` — not `<app-ivap-form-field>`), see **`docs/frontend-ui-chrome.md`** § M3 component standards + § Hybrid brand motion and **`ivap-full-stack/SKILL.md`** UI chrome checklist.
+
+For **Settings** (child routes `/app/settings/*`, left section rail, `SettingsPageService`), see **`docs/frontend-ui-chrome.md`** § Settings navigation and **Settings shell checklist** in **`ivap-full-stack/SKILL.md`**.
+
+For **tenant form field parity** (camera create = update fields, notifications channel clear, profile **`PUT /users/me`**, location `is_active`, pipeline optional name/tuning), see **`ivap-full-stack/SKILL.md`** §8 and **`docs/frontend-ui-chrome.md`** § Tenant form save.
+
+For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops, shared `ivap-section-rail`, pipeline stream sidebar → Pipelines), see **`docs/frontend-ui-chrome.md`** and **Navigation hubs checklist** in **`ivap-full-stack/SKILL.md`**.
 
 ## Cursor Cloud specific instructions
 
@@ -25,7 +62,7 @@ For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery 
 | PostgreSQL + pgvector | First time: `cd /workspace && sudo docker compose up -d postgres redis`. Later: `sudo docker compose start postgres redis` (compose project name `workspace`, containers `workspace-postgres-1`, `workspace-redis-1`) | 5432 |
 | Redis 7 | Same as Postgres row | 6379 |
 | Backend API (FastAPI) | `cd backend && source .venv/bin/activate && uvicorn app.main:app --reload --host 0.0.0.0 --port 8000` | 8000 |
-| Frontend (Angular 21) | `cd frontend && npx ng serve --host 0.0.0.0 --port 4200` | 4200 |
+| Frontend (Angular 21) | `cd frontend && npx nx serve frontend --host 0.0.0.0 --port 4200` | 4200 |
 
 ### Running services (startup caveats)
 
@@ -47,9 +84,11 @@ For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery 
 
 ### Testing
 
-- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed) — ชุดปัจจุบัน **389** tests
+- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed) — ชุดปัจจุบัน **~440** tests
 - Backend lint: `cd backend && ruff check app/` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
-- Frontend build check: `cd frontend && npx ng build`
+- Frontend build check: `cd frontend && npx nx build frontend`
+- **SaaS PPE smoke (Docker):** `docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow` — health, platform models, preset+start, stop/restart (ต้อง restart api+worker หลังแก้ preset/worker)
+- **Bootstrap models:** `.\scripts\bootstrap-ppe-models.ps1 -CheckOnly` จาก repo root; sync catalog: `docker compose exec api python -m scripts.sync_platform_models`
 - Pytest SQLite gotchas: `AuditLog` ใน metadata, `uuid_generate_v4` stub, `get_settings.cache_clear()` หลัง override `MODELS_DIR` — ดู `docs/การแก้ปัญหาเบื้องต้น.md` §8.1
 - Cloud VMs may need `python3.12-venv` (`sudo apt-get install -y python3.12-venv`) before `python3 -m venv .venv`.
 
@@ -60,4 +99,4 @@ For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery 
 - The frontend uses `npm` (not pnpm/yarn) — confirmed by `package-lock.json` and `packageManager` field.
 - Angular 21 uses Zoneless + Signals — all components are standalone with lazy-loaded routes.
 - TailwindCSS v4 is configured via `.postcssrc.json` (PostCSS plugin), not a `tailwind.config.js` file.
-- Dev frontend (`ng serve`) ใช้ `environment.ts` กับ **`apiUrl: '/api/v1'`** และ **`proxy.conf.json`** (โปร็กซี `/api`, `/snapshots`, `/clips` ไป backend) — รัน API ที่ :8000 คู่กับ :4200; ถ้าไม่ใช้ proxy ให้ตั้ง `apiUrl` ชี้ backend โดยตรงและตั้ง `CORS_ORIGINS` ให้ครบ
+- Dev frontend (`nx serve frontend`) ใช้ `environment.ts` กับ **`apiUrl: '/api/v1'`** และ **`proxy.conf.json`** (โปร็กซี `/api`, `/snapshots`, `/clips` ไป backend) — รัน API ที่ :8000 คู่กับ :4200; ถ้าไม่ใช้ proxy ให้ตั้ง `apiUrl` ชี้ backend โดยตรงและตั้ง `CORS_ORIGINS` ให้ครบ

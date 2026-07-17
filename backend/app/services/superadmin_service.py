@@ -15,6 +15,7 @@ from app.models.vision import AIModel, Camera, Pipeline
 from app.utils.model_files import MODEL_WEIGHT_SUFFIXES, get_models_store_dir, is_ai_model_visible_in_ui
 from app.schemas.vision_schema import (
     AIModelCreate,
+    AIModelSuperadminListItem,
     AIModelUpdate,
     AIModelUploadWeightResponse,
     AIModelVersionsResponse,
@@ -35,6 +36,8 @@ async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
         name=data.name,
         slug=data.slug,
         description=data.description,
+        plan_tier=data.plan_tier,
+        max_cameras=data.max_cameras,
     )
     db.add(company)
     await db.flush()
@@ -44,8 +47,10 @@ async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
     await db.flush()
 
     from app.services import rbac_service
+    from app.services import tenant_provision_service
 
     await rbac_service.ensure_system_roles(db, company.id)
+    await tenant_provision_service.provision_starter_models(db, company.id)
 
     await db.refresh(company)
     return company
@@ -170,12 +175,23 @@ async def list_all_ai_models(
     db: AsyncSession,
     skip: int = 0,
     limit: int = 50,
-) -> list[AIModel]:
+) -> list[AIModelSuperadminListItem]:
     result = await db.execute(
-        select(AIModel).order_by(AIModel.created_at.desc())
+        select(AIModel, Company.name.label("company_name"))
+        .outerjoin(Company, AIModel.company_id == Company.id)
+        .order_by(AIModel.created_at.desc())
     )
-    all_visible = [m for m in result.scalars().all() if is_ai_model_visible_in_ui(m.model_type, m.file_path)]
-    return all_visible[skip : skip + limit]
+    all_visible = [
+        (m, company_name)
+        for m, company_name in result.all()
+        if is_ai_model_visible_in_ui(m.model_type, m.file_path)
+    ]
+    items = []
+    for model, company_name in all_visible[skip : skip + limit]:
+        item = AIModelSuperadminListItem.model_validate(model)
+        item.company_name = company_name
+        items.append(item)
+    return items
 
 
 async def update_global_ai_model(
@@ -305,3 +321,79 @@ async def upload_global_model_weight(
         )
     fp = f"/app/models_store/{key}"
     return AIModelUploadWeightResponse(file_path=fp, original_filename=safe)
+
+
+async def clone_pipelines_from_template(db: AsyncSession, target_company_id: UUID, template_company_id: UUID) -> int:
+    """Clone all cameras and pipelines from a template company to a target company."""
+    # Ensure both companies exist
+    await get_company(db, target_company_id)
+    await get_company(db, template_company_id)
+
+    # 1. Clone Cameras
+    stmt_cameras = select(Camera).where(Camera.company_id == template_company_id)
+    template_cameras = (await db.execute(stmt_cameras)).scalars().all()
+
+    camera_map = {}
+    for cam in template_cameras:
+        new_cam = Camera(
+            company_id=target_company_id,
+            name=f"{cam.name} (Clone)",
+            stream_url=cam.stream_url,
+            protocol=cam.protocol,
+            description=cam.description,
+            is_active=False, # Draft/Disabled by default
+            connectivity_status="unknown"
+        )
+        db.add(new_cam)
+        await db.flush()
+        camera_map[cam.id] = new_cam.id
+
+    # 2. Get all pipelines from template
+    stmt = select(Pipeline).where(
+        Pipeline.company_id == template_company_id
+    )
+    result = await db.execute(stmt)
+    template_pipelines = result.scalars().all()
+
+    if not template_pipelines:
+        return 0
+
+    # 3. Get all AIModels from target company to map model_id
+    stmt_target_models = select(AIModel).where(AIModel.company_id == target_company_id)
+    target_models_result = await db.execute(stmt_target_models)
+    target_models = target_models_result.scalars().all()
+    target_models_by_path = {m.file_path: m for m in target_models if m.file_path}
+
+    # 4. Get all AIModels from template company
+    stmt_template_models = select(AIModel).where(AIModel.company_id == template_company_id)
+    template_models_result = await db.execute(stmt_template_models)
+    template_models = template_models_result.scalars().all()
+    template_models_by_id = {m.id: m for m in template_models}
+
+    cloned_count = 0
+    for p in template_pipelines:
+        # Find matching model in target
+        target_model_id = None
+        tpl_model = template_models_by_id.get(p.model_id)
+        if tpl_model and tpl_model.file_path:
+            matched = target_models_by_path.get(tpl_model.file_path)
+            if matched:
+                target_model_id = matched.id
+
+        if not target_model_id:
+            raise BadRequestException(f"Cannot clone pipeline '{p.name}': Target company is missing AI Model with path '{tpl_model.file_path if tpl_model else 'unknown'}'")
+
+        # Clone pipeline (only fields that exist on the Pipeline model)
+        new_p = Pipeline(
+            name=f"{p.name} (Clone)",
+            company_id=target_company_id,
+            camera_id=camera_map.get(p.camera_id), # Mapped camera
+            model_id=target_model_id,
+            ai_config=p.ai_config,
+            status="draft",
+        )
+        db.add(new_p)
+        cloned_count += 1
+
+    await db.commit()
+    return cloned_count

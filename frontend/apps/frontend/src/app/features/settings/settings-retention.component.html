@@ -1,0 +1,68 @@
+<app-settings-section-header
+  titleKey="SETTINGS.RETENTION_TITLE"
+  [subtitleKey]="'SETTINGS.RETENTION_HINT'"
+/>
+
+<div class="ivap-panel ivap-panel-body">
+  <form [formGroup]="page.retentionForm" (ngSubmit)="page.saveRetention()" class="flex flex-col gap-5">
+    <div class="p-4 rounded-xl text-xs glass-inset-row">
+      <mat-icon class="!text-sm !w-4 !h-4 mr-1 align-middle">info</mat-icon>
+      {{ 'SETTINGS.RETENTION_HINT' | translate }}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.RETENTION_EVENTS' | translate }}</mat-label>
+        <input matInput type="number" formControlName="events_days" min="0" step="1" />
+        <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">{{ 'SETTINGS.RETENTION_DAYS_SUFFIX' | translate }}</span>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.RETENTION_RECORDINGS' | translate }}</mat-label>
+        <input matInput type="number" formControlName="recordings_days" min="0" step="1" />
+        <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">{{ 'SETTINGS.RETENTION_DAYS_SUFFIX' | translate }}</span>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.RETENTION_CLIPS' | translate }}</mat-label>
+        <input matInput type="number" formControlName="clips_days" min="0" step="1" />
+        <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">{{ 'SETTINGS.RETENTION_DAYS_SUFFIX' | translate }}</span>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.RETENTION_SNAPSHOTS' | translate }}</mat-label>
+        <input matInput type="number" formControlName="snapshots_days" min="0" step="1" />
+        <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">{{ 'SETTINGS.RETENTION_DAYS_SUFFIX' | translate }}</span>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.RETENTION_PLAYGROUND' | translate }}</mat-label>
+        <input matInput type="number" formControlName="playground_days" min="0" step="1" />
+        <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">{{ 'SETTINGS.RETENTION_DAYS_SUFFIX' | translate }}</span>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.RETENTION_EXPORTS' | translate }}</mat-label>
+        <input matInput type="number" formControlName="exports_days" min="0" step="1" />
+        <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">{{ 'SETTINGS.RETENTION_DAYS_SUFFIX' | translate }}</span>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.RETENTION_CAMERA_STREAMS' | translate }}</mat-label>
+        <input matInput type="number" formControlName="camera_streams_days" min="0" step="1" />
+        <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">{{ 'SETTINGS.RETENTION_DAYS_SUFFIX' | translate }}</span>
+      </mat-form-field>
+
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'SETTINGS.RETENTION_FLOOR_PLANS' | translate }}</mat-label>
+        <input matInput type="number" formControlName="floor_plans_days" min="0" step="1" />
+        <span matSuffix class="text-xs pr-2" style="color: var(--text-muted);">{{ 'SETTINGS.RETENTION_DAYS_SUFFIX' | translate }}</span>
+      </mat-form-field>
+    </div>
+
+    <button mat-flat-button color="primary" type="submit" class="self-start">
+      <mat-icon class="!text-lg" aria-hidden="true">save</mat-icon>
+      {{ 'SETTINGS.SAVE_RETENTION' | translate }}
+    </button>
+  </form>
+</div>

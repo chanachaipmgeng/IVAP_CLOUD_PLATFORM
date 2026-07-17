@@ -1,0 +1,54 @@
+<footer class="landing-footer">
+
+  <div class="landing-footer__main">
+    <div class="landing-footer__brand">
+      <a routerLink="/" class="landing-footer__brand-mark">
+        <div class="brand-mark brand-mark--sm">
+          <mat-icon aria-hidden="true">visibility</mat-icon>
+        </div>
+        <span class="landing-footer__brand-name">IVAP VISION</span>
+      </a>
+      <p class="landing-footer__tagline">{{ 'LANDING.FOOTER_TAGLINE' | translate }}</p>
+    </div>
+
+    <nav class="landing-footer__cols" [attr.aria-label]="'LANDING.FOOTER_NAV_ARIA' | translate">
+      <div class="landing-footer__col">
+        <h3 class="landing-footer__col-title">{{ 'LANDING.FOOTER_COL_PRODUCT' | translate }}</h3>
+        <a href="#features">{{ 'LANDING.NAV_FEATURES' | translate }}</a>
+        <a href="#solutions">{{ 'LANDING.NAV_SOLUTIONS' | translate }}</a>
+        <a href="#usecases">{{ 'LANDING.NAV_USECASES' | translate }}</a>
+        <a href="#gallery">{{ 'LANDING.NAV_GALLERY' | translate }}</a>
+      </div>
+
+      <div class="landing-footer__col">
+        <h3 class="landing-footer__col-title">{{ 'LANDING.FOOTER_COL_COMPANY' | translate }}</h3>
+        <a href="#how-it-works">{{ 'LANDING.NAV_HOW' | translate }}</a>
+        <a href="#about">{{ 'LANDING.NAV_ABOUT' | translate }}</a>
+        <a routerLink="/login">{{ 'LANDING.CTA_LOGIN' | translate }}</a>
+        <a routerLink="/register">{{ 'LANDING.CTA_REQUEST' | translate }}</a>
+      </div>
+
+      <div class="landing-footer__col">
+        <h3 class="landing-footer__col-title">{{ 'LANDING.FOOTER_COL_LEGAL' | translate }}</h3>
+        <a routerLink="/privacy">{{ 'LANDING.FOOTER_PRIVACY' | translate }}</a>
+        <a routerLink="/terms">{{ 'LANDING.FOOTER_TERMS' | translate }}</a>
+        <a routerLink="/pdpa">{{ 'LANDING.FOOTER_PDPA' | translate }}</a>
+      </div>
+
+      <div class="landing-footer__col">
+        <h3 class="landing-footer__col-title">{{ 'LANDING.FOOTER_COL_CONTACT' | translate }}</h3>
+        <a href="mailto:contact@ivap.io" class="landing-footer__contact">
+          <mat-icon aria-hidden="true">mail</mat-icon>contact&#64;ivap.io
+        </a>
+        <a routerLink="/register" class="landing-footer__contact">
+          <mat-icon aria-hidden="true">calendar_month</mat-icon>{{ 'LANDING.CTA_BOOK_DEMO' | translate }}
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <div class="landing-footer__bottom">
+    <span>© {{ year }} IVAP Vision. {{ 'LANDING.FOOTER_RIGHTS' | translate }}</span>
+    <span class="landing-footer__edition">{{ 'LANDING.FOOTER_EDITION' | translate }}</span>
+  </div>
+</footer>

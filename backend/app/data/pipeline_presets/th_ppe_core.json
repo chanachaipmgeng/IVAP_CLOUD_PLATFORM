@@ -1,0 +1,30 @@
+{
+  "preset_code": "th_ppe_core",
+  "name": "TH PPE Core (หมวกและเสื้อสะท้อนแสง)",
+  "description": "Standard PPE detection preset for Thai construction and manufacturing sites. Requires YOLOv8n and IVAP TH PPE Core models.",
+  "models_required": [
+    {
+      "catalog_key": "yolov8n",
+      "cascade_role": "person_detection"
+    },
+    {
+      "catalog_key": "th_ppe_core",
+      "cascade_role": "attribute_detection"
+    }
+  ],
+  "ai_config": {
+    "fps": 5,
+    "event_threshold": 0.35,
+    "event_label_mode": "include",
+    "event_labels": ["head"],
+    "cascade": {
+      "enabled": true,
+      "primary": "person",
+      "secondary": [
+        "helmet",
+        "head",
+        "vest"
+      ]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.worker-reload-panel-root {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.worker-reload-table-wrap {
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.5rem;
+}
+
+.worker-reload-section-label {
+  text-transform: none;
+  letter-spacing: 0.1px;
+  font-size: 14px;
+  font-weight: 500;
+}

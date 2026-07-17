@@ -1,0 +1,53 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "title": "IVAP — Infra & Worker",
+  "tags": ["ivap", "infra"],
+  "timezone": "",
+  "schemaVersion": 39,
+  "time": {"from": "now-6h", "to": "now"},
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Targets up",
+      "targets": [{"expr": "sum(up)", "refId": "A"}],
+      "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Active pipelines",
+      "targets": [{"expr": "sum(ai_vision_pipelines_active)", "refId": "A"}],
+      "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
+      "id": 2
+    },
+    {
+      "type": "timeseries",
+      "title": "Pipeline FPS (avg)",
+      "targets": [{"expr": "avg(ai_vision_pipeline_fps)", "legendFormat": "fps", "refId": "A"}],
+      "gridPos": {"h": 8, "w": 16, "x": 8, "y": 0},
+      "id": 3
+    },
+    {
+      "type": "timeseries",
+      "title": "GPU memory (MB)",
+      "targets": [
+        {"expr": "sum(ai_vision_gpu_memory_allocated_mb)", "legendFormat": "allocated", "refId": "A"},
+        {"expr": "sum(ai_vision_gpu_memory_reserved_mb)", "legendFormat": "reserved", "refId": "B"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "decmbytes"}},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 4
+    },
+    {
+      "type": "timeseries",
+      "title": "Pipeline reconnects / sec (5m)",
+      "targets": [{"expr": "sum(rate(ai_vision_pipeline_reconnects_total[5m]))", "legendFormat": "reconnects/s", "refId": "A"}],
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 5
+    }
+  ]
+}

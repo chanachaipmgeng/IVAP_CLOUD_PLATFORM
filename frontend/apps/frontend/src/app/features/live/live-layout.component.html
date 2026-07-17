@@ -1,0 +1,16 @@
+<div class="ivap-m3-native ivap-section-page ivap-page-stack" [class.ivap-section-page--stream]="liveStreamLayout()">
+  @if (!hideHubHeader()) {
+    <app-page-header titleKey="LIVE.HUB_TITLE" subtitleKey="LIVE.HUB_SUBTITLE" />
+  }
+
+  <div class="ivap-section-shell" [class.ivap-section-shell--stream]="liveStreamLayout()">
+    @if (!liveStreamLayout()) {
+      <aside class="ivap-section-shell__nav">
+        <app-live-nav />
+      </aside>
+    }
+    <div class="ivap-section-shell__content">
+      <router-outlet />
+    </div>
+  </div>
+</div>

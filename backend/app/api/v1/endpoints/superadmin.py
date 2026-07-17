@@ -11,6 +11,7 @@ from app.schemas.vision_schema import (
     AIModelCreate,
     AIModelResponse,
     AIModelRollbackRequest,
+    AIModelSuperadminListItem,
     AIModelUpdate,
     AIModelUploadWeightResponse,
     AIModelVersionsResponse,
@@ -18,8 +19,10 @@ from app.schemas.vision_schema import (
     CompanyResponse,
     CompanyUpdate,
     CompanyUsageStatsResponse,
+    CompanyCloneRequest,
 )
 from app.services import observability_service, superadmin_service, user_service
+from app.services.platform_model_health import check_platform_models_health, PlatformModelHealthSummary
 from app.services.feature_flags import FeatureFlag, feature_flags
 
 router = APIRouter(prefix="/superadmin", tags=["Superadmin"])
@@ -32,7 +35,7 @@ async def list_companies(
     db: DBSession,
     _: User = Depends(require_role("superadmin")),
     skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=50, ge=1, le=1000),
     is_active: bool | None = Query(default=None),
 ):
     companies, _ = await superadmin_service.list_companies(db, skip, limit, is_active)
@@ -75,6 +78,18 @@ async def update_company(
     _: User = Depends(require_role("superadmin")),
 ):
     return await superadmin_service.update_company(db, company_id, data)
+
+
+@router.post("/companies/{company_id}/clone-from-template")
+async def clone_company_from_template(
+    company_id: UUID,
+    data: CompanyCloneRequest,
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+):
+    """Clone all pipelines and configurations from a template company."""
+    cloned_count = await superadmin_service.clone_pipelines_from_template(db, company_id, data.template_company_id)
+    return {"message": f"Successfully cloned {cloned_count} pipelines", "cloned_count": cloned_count}
 
 
 # ── Platform-wide users ──
@@ -137,7 +152,7 @@ async def create_global_ai_model(
     return await superadmin_service.create_global_ai_model(db, data)
 
 
-@router.get("/models", response_model=list[AIModelResponse])
+@router.get("/models", response_model=list[AIModelSuperadminListItem])
 async def list_all_ai_models(
     db: DBSession,
     _: User = Depends(require_role("superadmin")),
@@ -145,6 +160,13 @@ async def list_all_ai_models(
     limit: int = Query(default=50, ge=1, le=100),
 ):
     return await superadmin_service.list_all_ai_models(db, skip, limit)
+
+
+@router.get("/platform-models/health", response_model=PlatformModelHealthSummary)
+async def get_platform_models_health(
+    _: User = Depends(require_role("superadmin")),
+):
+    return check_platform_models_health()
 
 
 @router.put("/models/{model_id}", response_model=AIModelResponse)
@@ -272,4 +294,51 @@ async def list_audit_logs(
     return AuditLogListResponse(
         items=[AuditLogResponse.model_validate(r) for r in logs],
         total=total,
+    )
+
+
+@router.get("/audit-logs/export")
+async def export_audit_logs(
+    db: DBSession,
+    _: User = Depends(require_role("superadmin")),
+    fmt: str = Query(default="csv", pattern="^(csv|json)$"),
+    company_id: UUID | None = Query(default=None),
+    user_id: UUID | None = Query(default=None),
+    action: str | None = Query(default=None),
+    resource_type: str | None = Query(default=None),
+    limit: int = Query(default=10000, ge=1, le=100000),
+):
+    """Export audit logs (CSV or JSON) for compliance reporting."""
+    import csv
+    import io
+
+    from fastapi.responses import JSONResponse, StreamingResponse
+
+    from app.services import audit_service
+
+    logs, _total = await audit_service.list_audit_logs(
+        db, company_id=company_id, user_id=user_id,
+        action=action, resource_type=resource_type,
+        skip=0, limit=limit,
+    )
+
+    if fmt == "json":
+        return JSONResponse(
+            content=[AuditLogResponse.model_validate(r).model_dump(mode="json") for r in logs]
+        )
+
+    columns = [
+        "created_at", "action", "resource_type", "resource_id",
+        "user_id", "company_id", "ip_address", "request_id",
+    ]
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(columns)
+    for r in logs:
+        writer.writerow([getattr(r, c, "") if getattr(r, c, None) is not None else "" for c in columns])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=audit-logs.csv"},
     )

@@ -1,67 +1,25 @@
 ---
-description: Testing conventions for the backend
-globs: backend/tests/**/*.py
+description: แนวทางการทดสอบ — pytest (backend), Vitest + Playwright (frontend), gates และ gotchas
+globs: ["backend/tests/**/*.py", "frontend/**/*.spec.ts", "frontend/e2e/**/*.ts"]
 alwaysApply: false
 ---
+# Testing Conventions
 
-# Testing Standards
+## Backend (pytest async + SQLite)
+- fixtures ใน `backend/tests/conftest.py`: `client` (httpx AsyncClient), `db_session`, `test_company`, `superadmin_user`, `company_admin_user`, `normal_user`; helper `get_auth_headers(user)` สร้าง Bearer header
+- เขียนเทสต์ async: `@pytest.mark.asyncio`; assert ผ่าน HTTP (`await client.post(...)`) หรือ service ตรง
+- **GOTCHA**: `backend/tests/` **ไม่ได้** mount เข้า container `ai_vision-api-1` (mount แค่ `backend/app`) → ต้อง `docker cp backend/tests/<file> ai_vision-api-1:/app/tests/` ก่อนรัน `python -m pytest`
+- เทสต์ pure-function (เช่น health check) monkeypatch ค่า module-global ได้ (เช่น `PLATFORM_MODEL_CATALOG`)
+- coverage gate: `--cov-fail-under=50`
 
-## Framework
+## Frontend (Vitest)
+- `npx nx test frontend --watch=false` (executor `@angular/build:unit-test`, runner vitest) — ~48 specs; **ไม่รองรับ** `--testPathPattern`
+- มี coverage threshold (vitest v8)
 
-Use `pytest` with `pytest-asyncio` (mode=auto in `pytest.ini`). All test functions must be async.
+## E2E (Playwright, `frontend/e2e/`)
+- **`render-smoke.spec.ts`** — no-auth, รันใน **blocking CI** เทียบ prod nginx image (กัน Tailwind/CSP/font regression)
+- spec อื่น (auth/pipelines/preset/smoke) = integration, **gated ด้วย seeded tenant**: `admin@acmemfg.com` / `password123` (env `E2E_EMAIL`/`E2E_PASSWORD`; seed จาก `backend/scripts/seed_mockup.py`); เขียนแบบ non-mutating + selector ยืดหยุ่น
+- ถ้า login 401: reset hash ผ่าน `ai_vision-api-1` `hash_password()` + UPDATE `users` (DB creds `ai_vision_user`/`ai_vision_db`)
 
-## Test Database
-
-Tests use SQLite (aiosqlite) via dependency override in `conftest.py`. Never connect to production DB.
-
-## Fixtures
-
-From `conftest.py`: `client`, `db_session`, `test_company`, `superadmin_user`, `company_admin_user`, `normal_user`.
-
-Use `get_auth_headers(user)` to generate JWT auth headers.
-
-## Test Structure
-
-```python
-@pytest.mark.asyncio
-async def test_create_camera(client: AsyncClient, superadmin_user: User, test_company):
-    headers = get_auth_headers(superadmin_user)
-    response = await client.post("/api/v1/cameras", headers=headers, json={...})
-    assert response.status_code == 201
-```
-
-## What to Test
-
-- Happy path for each endpoint
-- Authentication (401 for missing token)
-- Authorization (403 for wrong role)
-- Validation (422 for bad input)
-- Multi-tenant isolation (cannot access other company's data)
-- Superadmin company management
-- Face upload with valid/invalid file types
-- **Pipeline `ai_config`:** `test_pipeline_ai_config.py` covers `validate_pipeline_ai_config()` (รวม ROI polygon/rect, smart crop ต่อขั้น, **`event_label_mode` / `event_labels`**) และ worker helpers (`derive_non_face_event_type`, **`should_trigger_event`** รวม label filter, threshold resolution). For `HTTPException` / `BadRequestException` assertions, prefer **`excinfo.value.detail`** (or response JSON) over `pytest.raises(..., match=...)` on exception stringification.
-- **Worker helpers:** `test_worker_roi_filter.py`, `test_worker_smart_crop.py` — กรอง ROI / crop รอบ bbox
-- **กล้อง / Superadmin:** `test_cameras.py` (รวม `stream-upload`, **`preview-image`**, **`pipelines_stopped`** on URL change, **`GET /cameras`** คาดหวัง **`CameraListResponse`** — `items` + `total`), **`test_stream_ping.py`** (RTSP DESCRIBE mock), `test_superadmin.py` (`/superadmin/observability`, **`GET /superadmin/users`**, **`GET /superadmin/companies/{id}/usage`**)
-- **Settings / แจ้งเตือน:** `test_settings.py` (merge `notification_channels`, **`POST /settings/test-notification`**), `test_notification_service.py`
-- **Pipeline / โมเดล:** `test_pipelines.py` (รวม **`GET /pipelines/{id}/health`**), `test_ai_model_stats.py`
-- **Enterprise / RBAC:** `test_enterprise_rbac_auth.py` (JWT `permissions[]`, saved-view `page_key`), `test_retention_policy.py`, `test_enterprise_quotas.py`, `test_enterprise_p3_p5.py`
-- **Data Integration:** `test_enterprise_integrations.py`, `test_integration_service.py`, `test_integration_media.py`, `test_integration_url_guard.py`
-- **Enterprise Phases (P1–P6):** `test_enterprise_phases.py` — 13 tests ไม่ต้องใช้ DB ฟิกซ์เจอร์:
-  - **Phase 1**: spatial heatmap Redis cache (hit + miss), `FaceRecognizer.predict_batch()` returns `list[list]`
-  - **Phase 2**: `events_partition_maintenance._ensure_monthly_partitions()` short-circuit เมื่อไม่ใช่ partitioned table; `heatmap_mv_refresh._refresh_once()` short-circuit เมื่อ MV ยังไม่มี
-  - **Phase 3**: `mediamtx_publisher.is_publish_enabled()` + `create_publisher_if_enabled` คืน `None` เมื่อ flag ปิด; `hw_video_capture.open_capture()` fallback ไป OpenCV เมื่อ HW decode ปิด
-  - **Phase 4**: `triton_client.is_triton_enabled() = False` (default) → `predict_yolo` คืน `[[], []]`
-  - **Phase 5**: `kafka_broker.is_enabled() = False` (default) → `publish` คืน `False`, `get_producer()` คืน `None`; worker `kafka_publisher` no-op; `data_integration` default ON + `integration_s3_media` default OFF ใน `get_system_features()`
-  - **Phase 6**: `clickhouse_client.is_enabled() = False` (default) → `query_heatmap_long_range` คืน `None`; service routing test — เปิด ClickHouse mock + range 14 วัน → service คืน payload ClickHouse + cache ลง Redis
-
-**ใช้ `unittest.mock.patch` + `AsyncMock`** สำหรับ feature-flagged services เพื่อทดสอบทั้ง enabled และ disabled path โดยไม่ต้องสตาร์ท Kafka/Triton/ClickHouse จริงในเทส
-
-## SQLite conftest gotchas
-
-- **`import app.models as _registered_models`** — ลงทะเบียน `AuditLog` และตารางอื่นใน metadata (อย่า shadow FastAPI `app`)
-- **`from app.main import app as fastapi_app`** — ใช้ alias ใน dependency override / `TestClient`
-- **`uuid_generate_v4()`** — SQLite UDF ใน `@event.listens_for(engine.sync_engine, "connect")` สำหรับ server_default ของ Postgres
-- **`get_settings.cache_clear()`** — หลัง `monkeypatch.setenv("MODELS_DIR", ...)` ในเทส training resume
-- **`MODELS_DIR`** — CI ตั้ง env; local dev ใช้ pytest temp dir จาก conftest
-
-ชุด pytest ปัจจุบันรวม **389** tests ใน `tests/test_*.py` (รัน `cd backend && pytest tests/ -q`). Lint: **`cd backend && ruff check app/`** — อย่ารันจาก repo root (Windows `E902`).
+## Gates รวม (CI)
+backend cov 50% · vitest thresholds · **ESLint blocking** (ratchet) · `i18n:check` ([[angular-frontend]]) · `helm lint` · OpenAPI-schema completeness

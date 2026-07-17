@@ -15,6 +15,15 @@ async def test_list_companies(client: AsyncClient, superadmin_user: User):
 
 
 @pytest.mark.asyncio
+async def test_list_companies_limit_validation(client: AsyncClient, superadmin_user: User):
+    headers = get_auth_headers(superadmin_user)
+    ok = await client.get("/api/v1/superadmin/companies?limit=1000", headers=headers)
+    assert ok.status_code == 200
+    bad = await client.get("/api/v1/superadmin/companies?limit=1001", headers=headers)
+    assert bad.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_create_company(client: AsyncClient, superadmin_user: User):
     headers = get_auth_headers(superadmin_user)
     response = await client.post("/api/v1/superadmin/companies", headers=headers, json={
@@ -22,6 +31,8 @@ async def test_create_company(client: AsyncClient, superadmin_user: User):
     })
     assert response.status_code == 201
     assert response.json()["slug"] == "new-corp"
+    assert response.json()["plan_tier"] == "ppe_starter"
+    assert response.json()["max_cameras"] == 1
 
 
 @pytest.mark.asyncio

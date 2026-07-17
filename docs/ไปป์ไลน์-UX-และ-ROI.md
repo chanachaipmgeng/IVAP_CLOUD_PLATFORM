@@ -1,6 +1,6 @@
 # ไปป์ไลน์ — หน้ารายการ UX, Bulk, ROI และ Snapshot
 
-เอกสารนี้อธิบายหน้า **`/app/pipelines`** ใน IVAP ตั้งแต่การเชื่อมกับหน้ากล้อง การกรอง/สรุปสถานะ การทำงานเป็นกลุ่ม (bulk) การทำสำเนา การส่งออก CSV และการตั้ง **ROI (โซนตรวจจับ)** ใน dialog — อัปเดตตามการปรับ UX รอบ 1–6
+เอกสารนี้อธิบายหน้า **`/app/pipelines`** ใน IVAP ตั้งแต่การเชื่อมกับหน้ากล้อง การกรอง/สรุปสถานะ การทำงานเป็นกลุ่ม (bulk) การทำสำเนา การส่งออก CSV/Excel และการตั้ง **ROI (โซนตรวจจับ)** ใน dialog — **อัปเดต 2026-07-02** (KPI grid, start health poll, preset→ROI, filters ใหม่, shared menu, bulk duplicate, restart)
 
 ---
 
@@ -40,60 +40,76 @@ Pipeline dialog (3 ขั้น) → ตั้ง ROI บน snapshot / เฟ�
 
 ## 2. หน้ารายการ (`/app/pipelines`)
 
-### 2.1 สรุปสถานะ (Stat chips)
+### 2.1 สรุปสถานะ (KPI grid)
 
+- ใช้ **`app-kpi-grid`** + **`app-statistics-card`** แทน stat chips แบบเก่า
 - ตัวเลข **Running / Stopped / Error** มาจาก **`summary`** ใน API (`GET /pipelines`) — **ไม่ใช่**การนับเฉพาะแถวในหน้าปัจจุบัน
-- **คลิกชิป** → กรองตามสถานะ; **คลิกซ้ำ** → กลับเป็น All
+- **คลิกการ์ด Running/Stopped/Error** (wrapper **`ivap-kpi-filter-btn`**) → กรองตามสถานะ; **คลิกซ้ำ** → กลับเป็น All
+- การ์ด **Total** แสดงอย่างเดียว (ไม่ toggle filter)
 - มี badge **Live / Connecting** แสดงสถานะ WebSocket อัปเดตสถานะ pipeline
 
 ### 2.2 มุมมองตาราง / การ์ด
 
 | รายการ | รายละเอียด |
 |--------|-------------|
-| **มุมมองเริ่มต้น** | ตาราง (`localStorage` **`pipeline_view_mode`**) |
-| **ตาราง** | คอลัมน์ปรับได้ผ่าน **`app-data-table-toolbar`**; checkbox เลือกหลายแถว |
-| **การ์ด (grid)** | แสดง snapshot จาก **`cameras.preview_image_url`**; pipeline **running** สูงสุด **4 รายการต่อหน้า** แสดง mini live (WebSocket JPEG) |
-| **Skeleton** | แยกแบบ line (ตาราง) vs card (grid) |
+| **มุมมองเริ่มต้น** | ตาราง (`localStorage` **`pipeline_view_mode`**) — **grid เป็นค่าเริ่มต้นบน ≤639px** ถ้ายังไม่เคยบันทึก preference |
+| **ตาราง** | คอลัมน์ปรับได้ผ่าน **`app-data-table-toolbar`**; checkbox เลือกหลายแถว; ชื่อหลักจาก **`primaryLabel()`** (`display_name` → `name` → `camera → model`) |
+| **การ์ด (grid)** | snapshot จาก **`cameras.preview_image_url`**; pipeline **running** สูงสุด **4 รายการต่อหน้า** แสดง mini live (WebSocket JPEG) — ที่เหลือ badge **Snapshot** + tooltip (ขีด WS 4 pipeline) |
+| **Skeleton** | แยกแบบ line (ตาราง) vs card (grid) — ใช้ **`app-empty-state`** / **`app-skeleton-loader`** |
 
 ### 2.3 ตัวกรองและ Empty state
 
-- **ค้นหา** — ชื่อกล้อง / ชื่อโมเดล (debounce 300 ms)
-- **สถานะ** — All / Running / Stopped / Error (toggle หรือ stat chip)
+- **ค้นหา** — ชื่อ pipeline / กล้อง / โมเดล (debounce 300 ms)
+- **สถานะ** — All / Running / Stopped / Error (KPI card หรือ saved view)
+- **สถานที่** — `location_id` (dropdown จาก locations API)
+- **ROI** — ทั้งหมด / มี ROI / ไม่มี ROI → query `has_roi=true|false`
+- **Schedule** — ทั้งหมด / มี / ไม่มี → query `has_schedule=true|false`
 - **กรองกล้อง** — จาก `?camera_id=` หรือเมนู ⋮ → Filter by camera
-- **Empty state** แยก 3 กรณี: ไม่มี pipeline เลย / ไม่มี pipeline ของกล้องนี้ / ไม่ตรง filter
+- **Saved views** — รวม filter ใหม่ทั้งหมด
+- **Empty state** แยก 3 กรณี: ไม่มี pipeline เลย / ไม่มี pipeline ของกล้องนี้ / ไม่ตรง filter — ใช้ **`app-empty-state`**
 
 ### 2.4 แถว / การ์ด — การกระทำหลัก
 
 | การกระทำ | พฤติกรรม |
 |----------|----------|
-| **Start / Stop** | ปุ่มหลักบนแถวหรือการ์ด |
-| **คลิกแถว running** | ไป **`/app/live/:id`** |
+| **Start** | ไม่ optimistic `running` — ตั้ง `transitionById: starting` → toast ส่งคำสั่ง → poll **`GET /pipelines/{id}/health`** ทุก **3s** สูงสุด **120s** → `WORKER_READY` หรือ `START_WORKER_TIMEOUT` |
+| **Stop** | `transitionById: stopping` จน refresh |
+| **Restart** | เมนู ⋮ / แถว error — stop แล้ว start ใหม่ (ถ้ายัง running) |
+| **คลิกแถว/การ์ด running** | ไป **`/app/live/:id`** เฉพาะ **`isRowLiveReady()`** (running + ไม่ transitioning) |
 | **ROI** (`crop_free`) | เปิด **`PipelineDialogComponent`** ขั้น 3 (`focusRoi: true`) |
+| **Error** | แสดง **`last_error_message`** ผ่าน `errorDetail()` |
 | **Stream URL** | ตัดข้อความ + ปุ่มคัดลอก |
 | **Chip** | ROI, Schedule, FPS จาก `ai_config` |
 | **Worker health** | badge เมื่อ running — จาก **`GET /pipelines/health/batch`** + WS |
-| **เมนู ⋮** | Live, ROI, กรองกล้อง, ทำสำเนา, คัดลอก URL, ลบ |
+| **เมนู ⋮** | **`#sharedPipeMenu`** + **`rowMenuContext`** signal (หนึ่ง menu ร่วม — แก้ mat-menu ref collision ใน `@for`) — Live, ROI, Restart, กรองกล้อง, duplicate, คัดลอก URL, ลบ |
 
 ### 2.5 Bulk (หลายรายการ)
 
 1. เลือก checkbox บนแถว / การ์ด
 2. เลือกทั้งหน้า → ถ้ามีหลายหน้า จะมีลิงก์ **「เลือกทั้งหมด N pipeline ตามตัวกรอง」** (สูงสุด **500** id)
-3. แถบ bulk: **Start / Stop / Delete** + ล้างการเลือก
+3. แถบ bulk: **Start / Stop / Duplicate / Delete** + ล้างการเลือก — ปุ่มใช้ **`ivap-bulk-action--success|muted|danger`**
 4. API: **`POST /api/v1/pipelines/bulk-{start|stop|delete}`** — body `{ "pipeline_ids": ["uuid", ...] }` สูงสุด **100 id ต่อคำขอ**; UI แบ่ง chunk อัตโนมัติ
 5. ลบหลายรายการ → **`ConfirmDialogComponent`** (แจ้งถ้ามี pipeline ที่ยัง running)
 
 ### 2.6 ทำสำเนา (Duplicate)
 
-- เมนู ⋮ → **ทำสำเนา**
+- เมนู ⋮ → **ทำสำเนา** หรือปุ่ม **Duplicate** ใน bulk bar
 - API: **`POST /api/v1/pipelines/{id}/duplicate`** → แถวใหม่ **stopped** คัดลอก `camera_id`, `model_id`, `ai_config`
 - หลังสำเร็จ → เปิด **dialog แก้ไข** ทันที (ปรับ config แล้ว Save)
 
-### 2.7 ส่งออก CSV
+### 2.7 ส่งออก CSV / Excel
 
-- ปุ่ม **ส่งออก CSV** ใน toolbar (ข้างสลับ table/grid)
+- ปุ่ม **ส่งออก CSV** และ **Excel** ใน **`ivap-page-toolbar`** (แยกจาก filter row)
 - ดาวน์โหลดแถวตาม **ตัวกรองปัจจุบัน** สูงสุด **500** แถว
 - คอลัมน์: id, camera, model, status, protocol, stream_url, location, roi, schedule, fps, created_at
-- ไฟล์ UTF-8 BOM — เปิดใน Excel ได้
+- CSV: UTF-8 BOM — เปิดใน Excel ได้
+
+### 2.8 Preset จากเทมเพลต
+
+- เมนู preset → **`PresetCameraSelectDialogComponent`** (`APP_M3_DIALOG_DEFAULTS`, host `ivap-m3-native`)
+- Dialog: ค้นหากล้อง, แสดง protocol/connectivity, **กล้อง `is_active=false` เลือกไม่ได้**, ชื่อ pipeline optional
+- หลัง **`POST /from-preset`** → toast → **`openDialog(created, { focusRoi: true })`** เปิดขั้น ROI ทันที
+- **ไม่ใช้** `prompt()` เลือก camera อีกต่อไป
 
 ---
 
@@ -140,6 +156,9 @@ GET /api/v1/pipelines
   &q=
   &status=running|stopped|error
   &camera_id=<uuid>
+  &location_id=<uuid>
+  &has_roi=true|false
+  &has_schedule=true|false
   &sort_by=camera_name|status|model_name|created_at|stream_url
   &sort_dir=asc|desc
 
@@ -151,7 +170,9 @@ Response:
 }
 ```
 
-`summary` นับตาม filter **ยกเว้น** `status` (ใช้แสดง stat chips ขณะกรองสถานะ)
+`summary` นับตาม filter **ยกเว้น** `status` (ใช้แสดง KPI cards ขณะกรองสถานะ)
+
+`PipelineResponse` รวม **`last_error_message`**, **`last_error_at`** สำหรับแถว error + ปุ่ม Restart
 
 ### Bulk และ duplicate
 
@@ -188,8 +209,9 @@ POST /api/v1/pipelines/{id}/stop
 
 | ส่วน | path |
 |------|------|
-| หน้ารายการ | `frontend/src/app/features/pipelines/pipeline-list.component.ts/html` |
-| Dialog | `frontend/src/app/features/pipelines/pipeline-dialog.component.ts/html` |
+| หน้ารายการ | `frontend/apps/frontend/src/app/features/pipelines/pipeline-list.component.ts/html` |
+| Preset dialog | `frontend/apps/frontend/src/app/features/pipelines/preset-camera-select-dialog.component.ts` |
+| Dialog | `frontend/apps/frontend/src/app/features/pipelines/pipeline-dialog.component.ts/html` |
 | Helpers UI | `frontend/src/app/features/pipelines/pipeline-config-ui.ts` |
 | Live thumb บน grid | `frontend/src/app/features/pipelines/pipeline-grid-live-thumb.component.ts` |
 | Service | `frontend/src/app/core/services/pipeline.service.ts` |
@@ -204,8 +226,10 @@ POST /api/v1/pipelines/{id}/stop
 
 | อาการ | แนวตรวจสอบ |
 |-------|-------------|
-| Stat chip ไม่ตรงจำนวนจริง | ตรวจว่า UI ใช้ `summary` จาก API ไม่ใช่ `items.length` ในหน้า |
-| Start แล้ว error ทันที | Ping กล้อง, URL ถูกต้อง, กล้องเปิดใช้งาน, worker รันอยู่, GPU/queue ไม่เต็ม |
+| KPI ไม่ตรงจำนวนจริง | ตรวจว่า UI ใช้ `summary` จาก API ไม่ใช่ `items.length` ในหน้า |
+| Start แล้ว status running แต่ Live ยังไม่มีภาพ | รอ poll health จน toast `WORKER_READY` — อย่า optimistic running ก่อน worker พร้อม |
+| Start timeout 120s | ตรวจ worker log, ping กล้อง, GPU/queue, `last_error_message` บนแถว |
+| Start แล้ว error ทันที | Ping กล้อง, URL ถูกต้อง, กล้องเปิดใช้งาน, worker รันอยู่ |
 | ROI วาดบน grid เปล่า | จับ snapshot ที่หน้ากล้อง หรือกดจับเฟรมใน dialog |
 | กล้อง browser จับเฟรม preview ไม่ได้ | ใช้ปุ่ม browser capture (getUserMedia) ไม่ใช่ worker preview |
 | Bulk บางรายการล้มเหลว | ดู `errors[]` ใน response — รายการที่ล้มเหลวไม่หยุด batch ทั้งก้อน |
@@ -217,13 +241,15 @@ POST /api/v1/pipelines/{id}/stop
 ## 7. Smoke checklist (หลัง deploy / แก้ UX)
 
 1. จาก `/app/cameras` กด chip ไปป์ไลน์ → แบนเนอร์ + รายการกรองถูกต้อง
-2. Stat chip → กรอง → คลิกซ้ำ → All
-3. ปุ่ม ROI → canvas มี snapshot → วาด rect/polygon → Save
-4. เลือกหลายแถว → Bulk Stop → ยืนยัน toast
-5. เลือกทั้งหน้า (หลาย page) → เลือกทั้งหมดตามตัวกรอง → Bulk Start
-6. Duplicate → dialog เปิด → Save → รายการมี 2 แถว
-7. Export CSV → เปิดไฟล์ใน Excel อ่านภาษาไทย/URL ได้
-8. Start pipeline → `/app/live/:id` มีภาพ + client bbox overlay (บังคับ ON — ไม่มี toggle)
+2. KPI card Running → กรอง → คลิกซ้ำ → All
+3. Preset `th_ppe_core` → dialog เลือกกล้อง → สร้าง → dialog ROI เปิดอัตโนมัติ
+4. ปุ่ม ROI → canvas มี snapshot → วาด rect/polygon → Save
+5. Start → รอ toast worker ready → คลิกแถว → Live มีภาพ
+6. แถว error แสดงข้อความจริง + Restart ได้
+7. เลือกหลายแถว → Bulk Stop / Duplicate → ยืนยัน toast
+8. กรอง location / ROI / schedule → ผลตรง API
+9. Export CSV + Excel → เปิดใน Excel อ่านภาษาไทย/URL ได้
+10. Start pipeline → `/app/live/:id` มีภาพ + client bbox overlay (บังคับ ON — ไม่มี toggle)
 
 ---
 

@@ -38,8 +38,11 @@ def _cuda_index(device: str | int) -> int:
 
 def cuda_training_failure_hint() -> str:
     return (
-        "GPU memory may be exhausted (CUDA error during train/validate). "
-        "On a single GPU host, stop the inference worker while training: "
+        "GPU training failed (CUDA error during train/validate). "
+        "If the message mentions 'no kernel image', your GPU (e.g. RTX 50 / sm_120) "
+        "needs a PyTorch cu128 worker image: `docker compose build training-worker worker` "
+        "then `docker compose up -d training-worker worker`. "
+        "Otherwise VRAM may be exhausted — stop inference worker: "
         "`docker compose stop worker` then retry. "
         "Or lower batch_size/imgsz, set device=cpu, or use "
         "docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml for CPU training."
@@ -51,7 +54,12 @@ def is_cuda_training_failure(exc: BaseException) -> bool:
     if name in ("AcceleratorError", "OutOfMemoryError", "CudaOutOfMemoryError"):
         return True
     msg = str(exc).lower()
-    return "cuda" in msg and ("out of memory" in msg or "unknown error" in msg or "accelerator" in name.lower())
+    return "cuda" in msg and (
+        "out of memory" in msg
+        or "unknown error" in msg
+        or "no kernel image" in msg
+        or "accelerator" in name.lower()
+    )
 
 
 def prepare_cuda_for_training(device: str | int) -> dict[str, Any]:

@@ -1,0 +1,15 @@
+# TH PPE Core v1 — YOLO dataset (IVAP SaaS Starter)
+# อัปโหลด ZIP ผ่าน AI Studio หรือวางรูป/label ใต้ train/ และ valid/
+# ดู README.md สำหรับมาตรฐาน class และจำนวนรูปเป้าหมาย
+
+path: .
+train: train/images
+val: valid/images
+
+nc: 5
+names:
+  - helmet
+  - no_helmet
+  - vest
+  - no_vest
+  - motorcycle_helmet

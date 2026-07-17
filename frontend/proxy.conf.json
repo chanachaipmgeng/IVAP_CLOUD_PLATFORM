@@ -30,6 +30,16 @@
     "secure": false,
     "changeOrigin": true
   },
+  "/company-logos": {
+    "target": "http://localhost:8000",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/tenant-sounds": {
+    "target": "http://localhost:8000",
+    "secure": false,
+    "changeOrigin": true
+  },
   "/exports": {
     "target": "http://localhost:8000",
     "secure": false,

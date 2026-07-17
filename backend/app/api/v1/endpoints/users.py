@@ -1,14 +1,14 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, Query, Request, UploadFile, Response
 from fastapi.responses import JSONResponse
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
-from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserUpdate
-from app.services import user_service
+from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserSelfUpdate, UserUpdate
+from app.services import audit_service, user_service
 from app.services.user_service import FaceEnrollQueued
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -20,6 +20,7 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 @limiter.limit("10/minute")
 async def create_user(
     request: Request,
+    response: Response,
     data: UserCreate,
     db: DBSession,
     current_user: User = Depends(require_permission("users:write")),
@@ -30,6 +31,20 @@ async def create_user(
             raise ForbiddenException(detail="Cannot create superadmin accounts")
 
     user = await user_service.create_user(db, data, current_user)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.create",
+        resource_type="user",
+        resource_id=str(user.id),
+        company_id=user.company_id,
+        after_state={
+            "email": user.email,
+            "role": str(user.role),
+            "full_name": user.full_name,
+        },
+    )
     return await user_service.enrich_user_response(db, user)
 
 
@@ -58,6 +73,54 @@ async def list_users(
     )
 
 
+@router.get("/me/preferences", response_model=dict)
+async def get_my_preferences(
+    current_user: CurrentUser,
+    db: DBSession,
+) -> dict:
+    return current_user.ui_preferences or {}
+
+
+@router.put("/me/preferences", response_model=dict)
+async def update_my_preferences(
+    body: dict,
+    current_user: CurrentUser,
+    db: DBSession,
+) -> dict:
+    current_user.ui_preferences = {**(current_user.ui_preferences or {}), **body}
+    await db.flush()
+    await db.refresh(current_user)
+    return current_user.ui_preferences or {}
+
+
+@router.put("/me", response_model=UserResponse)
+async def update_my_profile(
+    request: Request,
+    data: UserSelfUpdate,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+) -> UserResponse:
+    user = await user_service.update_user(
+        db,
+        current_user.id,
+        UserUpdate(full_name=data.full_name),
+        current_user,
+        redis,
+    )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.update_self",
+        resource_type="user",
+        resource_id=str(current_user.id),
+        company_id=user.company_id,
+        detail={"full_name": data.full_name},
+    )
+    return await user_service.enrich_user_response(db, user)
+
+
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user(
     user_id: UUID,
@@ -76,6 +139,7 @@ async def get_user(
 
 @router.put("/{user_id}", response_model=UserResponse)
 async def update_user(
+    request: Request,
     user_id: UUID,
     data: UserUpdate,
     db: DBSession,
@@ -83,17 +147,37 @@ async def update_user(
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.update_user(db, user_id, data, current_user, redis)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.update",
+        resource_type="user",
+        resource_id=str(user_id),
+        company_id=user.company_id,
+        detail=data.model_dump(exclude_unset=True, exclude={"password"}, mode="json"),
+    )
     return await user_service.enrich_user_response(db, user)
 
 
 @router.delete("/{user_id}", response_model=UserResponse)
 async def deactivate_user(
+    request: Request,
     user_id: UUID,
     db: DBSession,
     redis: RedisClient,
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.soft_delete_user(db, user_id, current_user, redis)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.deactivate",
+        resource_type="user",
+        resource_id=str(user_id),
+        company_id=user.company_id,
+    )
     return await user_service.enrich_user_response(db, user)
 
 
@@ -102,6 +186,7 @@ async def deactivate_user(
 @limiter.limit("20/minute")
 async def upload_face(
     request: Request,
+    response: Response,
     user_id: UUID,
     file: UploadFile,
     db: DBSession,

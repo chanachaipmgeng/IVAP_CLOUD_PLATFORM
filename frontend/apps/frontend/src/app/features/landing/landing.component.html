@@ -1,0 +1,83 @@
+<div id="top" class="landing-page ivap-m3-native">
+  <div class="landing-page__backdrop" aria-hidden="true">
+    <app-aurora-backdrop tone="m3" />
+    <div class="landing-page__scan"></div>
+    <div class="landing-page__vignette"></div>
+  </div>
+
+  <app-landing-header [scrolled]="headerScrolled()" />
+
+  <main class="landing-page__main">
+    <app-landing-hero data-aos="fade-in" data-aos-duration="1000" />
+
+    <app-landing-trusted data-aos="fade-up" data-aos-delay="200" />
+
+    @defer (on viewport) {
+      <app-landing-features data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-gallery data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-solutions data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-usecases data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-how-it-works data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-testimonials data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-about data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-enterprise data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-pricing data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-faq data-aos="fade-up" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    @defer (on viewport) {
+      <app-landing-cta data-aos="zoom-in" data-aos-duration="600" />
+    } @placeholder {
+      <div class="landing-section landing-section--placeholder" aria-hidden="true"></div>
+    }
+
+    <app-landing-footer />
+  </main>
+</div>

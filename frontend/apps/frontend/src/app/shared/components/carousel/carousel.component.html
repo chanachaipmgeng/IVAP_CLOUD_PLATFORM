@@ -1,0 +1,24 @@
+<div class="app-carousel-wrapper" [style.--carousel-gap]="gap" [style.--carousel-item-width]="itemWidth">
+  <!-- Prev Button -->
+  @if (showArrows && canScrollLeft()) {
+    <div class="app-carousel-arrow app-carousel-arrow--prev">
+      <button mat-mini-fab (click)="scrollLeft()" aria-label="Scroll Left" color="primary">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+    </div>
+  }
+
+  <!-- Scroll Container -->
+  <div class="app-carousel-scroll-container layout-scrollbar-hidden" #scrollContainer (scroll)="onScroll()">
+    <ng-content></ng-content>
+  </div>
+
+  <!-- Next Button -->
+  @if (showArrows && canScrollRight()) {
+    <div class="app-carousel-arrow app-carousel-arrow--next">
+      <button mat-mini-fab (click)="scrollRight()" aria-label="Scroll Right" color="primary">
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+    </div>
+  }
+</div>

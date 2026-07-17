@@ -623,7 +623,7 @@ def test_system_features_client_bbox_overlay_respects_env(monkeypatch):
     from app.api.v1.endpoints import system_features as sf
 
     monkeypatch.setenv("ENABLE_CLIENT_BBOX_OVERLAY", "0")
-    feats = sf.get_system_features()
+    feats = sf.build_system_features()
     assert feats.client_bbox_overlay is False
 
 
@@ -635,7 +635,7 @@ def test_system_features_export_and_sso_defaults(monkeypatch):
     monkeypatch.delenv("ENABLE_SSO_LOGIN", raising=False)
     monkeypatch.delenv("ENABLE_INTEGRATION_S3_MEDIA", raising=False)
     monkeypatch.delenv("INTEGRATION_S3_BUCKET", raising=False)
-    feats = sf.get_system_features()
+    feats = sf.build_system_features()
     assert feats.data_export_worker is True
     assert feats.data_integration is True
     assert feats.integration_s3_media is False
@@ -647,7 +647,7 @@ def test_system_features_integration_s3_media_enabled(monkeypatch):
 
     monkeypatch.setenv("ENABLE_INTEGRATION_S3_MEDIA", "1")
     monkeypatch.setenv("INTEGRATION_S3_BUCKET", "ivap-media")
-    feats = sf.get_system_features()
+    feats = sf.build_system_features()
     assert feats.integration_s3_media is True
 
 
@@ -673,5 +673,5 @@ def test_system_features_rbac_auth_respects_env(monkeypatch):
     from app.api.v1.endpoints import system_features as sf
 
     monkeypatch.setenv("ENABLE_RBAC_AUTH", "0")
-    feats = sf.get_system_features()
+    feats = sf.build_system_features()
     assert feats.rbac_auth is False

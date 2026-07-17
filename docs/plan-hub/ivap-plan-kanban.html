@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IVAP Plan Hub — Kanban รวมแผนงาน</title>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --bg-card: #111827;
+      --bg-col: #0f1628;
+      --border: rgba(6, 182, 212, 0.22);
+      --cyan: #22d3ee;
+      --purple: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --radius: 10px;
+      --nav-w: 220px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Sarabun", "Tahoma", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: var(--nav-w) 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      nav.side { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    nav.side {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: rgba(10, 14, 23, 0.96);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px 24px;
+    }
+    nav.side .brand {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    nav.side .brand-sub { font-size: 0.7rem; color: var(--muted); margin-bottom: 14px; }
+    nav.side a {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+    }
+    nav.side a:hover, nav.side a.active { color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    nav.side .nav-group {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--purple);
+      margin: 12px 10px 4px;
+    }
+    .content { min-width: 0; }
+    header.hero {
+      padding: 24px 28px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(99, 102, 241, 0.06));
+    }
+    header.hero h1 { margin: 0; font-size: 1.6rem; color: var(--cyan); }
+    header.hero p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 720px; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .meta-row a, .meta-row span {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--purple);
+      text-decoration: none;
+    }
+    .meta-row a:hover { background: rgba(167, 139, 250, 0.12); }
+    .meta-row span { color: var(--muted); border-color: rgba(148, 163, 184, 0.3); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+      padding: 16px 20px 0;
+    }
+    .toolbar input[type="search"] {
+      flex: 1;
+      min-width: 180px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+    .toolbar select, .toolbar button {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .toolbar button.primary {
+      background: linear-gradient(135deg, #06b6d4, #6366f1);
+      border: none;
+      color: #fff;
+      font-weight: 600;
+    }
+    .toolbar button:hover { filter: brightness(1.08); }
+    .stats {
+      display: flex;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .stats strong { color: var(--text); }
+    main { padding: 16px 20px 40px; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(240px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .board { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .board { grid-template-columns: 1fr; }
+    }
+    .column {
+      background: var(--bg-col);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+    }
+    .col-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .col-header .count {
+      font-size: 0.75rem;
+      background: rgba(6, 182, 212, 0.15);
+      color: var(--cyan);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .col-backlog .col-header { border-top: 3px solid var(--muted); }
+    .col-todo .col-header { border-top: 3px solid var(--amber); }
+    .col-doing .col-header { border-top: 3px solid var(--cyan); }
+    .col-done .col-header { border-top: 3px solid var(--green); }
+    .col-body {
+      flex: 1;
+      padding: 10px;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .col-body.drag-over {
+      background: rgba(6, 182, 212, 0.06);
+      outline: 2px dashed var(--cyan);
+      outline-offset: -4px;
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: grab;
+      transition: box-shadow 0.15s, transform 0.15s;
+    }
+    .card:hover { border-color: rgba(6, 182, 212, 0.4); }
+    .card.dragging { opacity: 0.45; transform: scale(0.98); }
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.35;
+      margin-bottom: 6px;
+    }
+    .card-desc {
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+    .tag {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .tag-p0 { background: rgba(248, 113, 113, 0.2); color: var(--red); }
+    .tag-p1 { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
+    .tag-p2 { background: rgba(148, 163, 184, 0.2); color: var(--muted); }
+    .tag-code { background: rgba(99, 102, 241, 0.25); color: #818cf8; }
+    .tag-model { background: rgba(52, 211, 153, 0.2); color: var(--green); }
+    .tag-golive { background: rgba(6, 182, 212, 0.2); color: var(--cyan); }
+    .tag-doc { background: rgba(167, 139, 250, 0.2); color: var(--purple); }
+    .tag-backlog { background: rgba(148, 163, 184, 0.15); color: var(--muted); }
+    .card a.doc {
+      font-size: 0.68rem;
+      color: var(--purple);
+      margin-left: auto;
+    }
+    .card.system .card-title::before {
+      content: "◆ ";
+      color: var(--green);
+      font-size: 0.7rem;
+    }
+    .week-bar {
+      margin: 0 0 16px;
+      padding: 12px 16px;
+      background: var(--bg-col);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.78rem;
+    }
+    .week-bar strong { color: var(--cyan); }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      max-width: 420px;
+      width: 100%;
+    }
+    .modal h2 { margin: 0 0 14px; font-size: 1rem; color: var(--cyan); }
+    .modal label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin: 10px 0 4px;
+    }
+    .modal input, .modal textarea, .modal select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+    }
+    .modal textarea { min-height: 60px; resize: vertical; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="side" id="sideNav">
+      <div class="brand">IVAP Plan Hub</div>
+      <div class="brand-sub">Kanban รวมแผนงาน</div>
+      <div class="nav-group">บอร์ด</div>
+      <a href="#board" class="active">Plan Kanban</a>
+      <div class="nav-group">ลิงก์เอกสาร</div>
+      <a href="../product-hub/ivap-product-overview.html" title="ภาพรวมระบบ + snapshots">Product Hub</a>
+      <a href="../README.md" title="ดัชนีเอกสาร">ดัชนี docs</a>
+      <a href="../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md">แผนโค้ด</a>
+      <a href="../แนวทางเทรนโมเดล-SaaS-PPE.md">แผนเทรนโมเดล</a>
+      <a href="../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md">Checklist Go-live</a>
+      <a href="../../gap_analysis.md">Gap / Backlog</a>
+      <a href="README.md">คู่มือ Plan Hub</a>
+    </nav>
+
+    <div class="content">
+      <header class="hero">
+        <h1>IVAP Plan Hub</h1>
+        <p>Kanban รวมแผน SaaS PPE · Go-live · โค้ด · โมเดล — บันทึกในเบราว์เซอร์ (localStorage)</p>
+        <div class="meta-row" id="stats"></div>
+      </header>
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="ค้นหาการ์ด…" />
+        <select id="filterTrack">
+          <option value="">ทุกแทร็ก</option>
+          <option value="code">โค้ด</option>
+          <option value="model">โมเดล</option>
+          <option value="golive">Go-live</option>
+          <option value="doc">เอกสาร</option>
+          <option value="backlog">Backlog ระบบ</option>
+        </select>
+        <select id="filterPriority">
+          <option value="">ทุกความสำคัญ</option>
+        <option value="P0">P0</option>
+        <option value="P1">P1</option>
+        <option value="P2">P2</option>
+      </select>
+      <button type="button" class="primary" id="btnAdd">+ การ์ดใหม่</button>
+      <button type="button" id="btnExport">ส่งออก JSON</button>
+      <button type="button" id="btnImport">นำเข้า JSON</button>
+      <button type="button" id="btnReset" title="รีเซ็ตสถานะการ์ดระบบเป็นค่าเริ่มต้น">รีเซ็ตแผน</button>
+    </div>
+
+  <main>
+    <div class="week-bar">
+      <strong>ลำดับสัปดาห์ (แนะนำ):</strong>
+      W1 — catalog + provision + sync script ·
+      W2 — preset API + ปุ่ม UI + health ·
+      W3 — checklist + empty states + nav SKU + quota ·
+      W4 — smoke + soak 24h + pilot
+    </div>
+    <div class="board" id="board">
+      <section class="column col-backlog" data-status="backlog">
+        <div class="col-header"><span>คิวงาน (Backlog)</span><span class="count" data-col="backlog">0</span></div>
+        <div class="col-body" data-drop="backlog"></div>
+      </section>
+      <section class="column col-todo" data-status="todo">
+        <div class="col-header"><span>จะทำ (Todo)</span><span class="count" data-col="todo">0</span></div>
+        <div class="col-body" data-drop="todo"></div>
+      </section>
+      <section class="column col-doing" data-status="doing">
+        <div class="col-header"><span>กำลังทำ</span><span class="count" data-col="doing">0</span></div>
+        <div class="col-body" data-drop="doing"></div>
+      </section>
+      <section class="column col-done" data-status="done">
+        <div class="col-header"><span>เสร็จแล้ว</span><span class="count" data-col="done">0</span></div>
+        <div class="col-body" data-drop="done"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>IVAP Cloud Platform · อัปเดตแผนใน <code>docs/plan-hub/ivap-plan-kanban.html</code> (INITIAL_CARDS) · สถานะบันทึกที่ <code>ivap-plan-hub-v1</code></footer>
+  </div> <!-- end content -->
+  </div> <!-- end layout -->
+
+  <div class="modal-overlay" id="modalAdd">
+    <div class="modal">
+      <h2>เพิ่มการ์ด</h2>
+      <label>หัวข้อ</label>
+      <input type="text" id="newTitle" />
+      <label>รายละเอียด</label>
+      <textarea id="newDesc"></textarea>
+      <label>แทร็ก</label>
+      <select id="newTrack">
+        <option value="code">โค้ด</option>
+        <option value="model">โมเดล</option>
+        <option value="golive">Go-live</option>
+        <option value="doc">เอกสาร</option>
+        <option value="backlog">Backlog</option>
+      </select>
+      <label>ความสำคัญ</label>
+      <select id="newPriority">
+        <option value="P0">P0</option>
+        <option value="P1">P1</option>
+        <option value="P2">P2</option>
+      </select>
+      <label>สัปดาห์ (ถ้ามี)</label>
+      <input type="text" id="newWeek" placeholder="W1, W2…" />
+      <div class="modal-actions">
+        <button type="button" id="btnCancelAdd">ยกเลิก</button>
+        <button type="button" class="primary" id="btnSaveAdd">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileImport" accept="application/json" hidden />
+
+  <script>
+    // Hide sidebar if in iframe
+    if (window !== window.top) {
+      document.getElementById('sideNav').style.display = 'none';
+      document.querySelector('.layout').style.gridTemplateColumns = '1fr';
+    }
+
+    const STORAGE_KEY = 'ivap-plan-hub-v1';
+
+    const TRACK_LABELS = {
+      code: 'โค้ด',
+      model: 'โมเดล',
+      golive: 'Go-live',
+      doc: 'เอกสาร',
+      backlog: 'Backlog',
+    };
+
+
+
+    let cards = [];
+
+    async function initBoard() {
+      let kanbanData = null;
+      try {
+        const response = await fetch('./kanban-data.json?t=' + Date.now());
+        if (response.ok) {
+          kanbanData = await response.json();
+        }
+      } catch (err) {
+        console.warn('Could not load kanban-data.json', err);
+      }
+
+      let localData = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) localData = JSON.parse(raw);
+      } catch (err) {}
+
+      if (kanbanData && localData) {
+        if ((kanbanData._version || 0) > (localData._version || 0)) {
+          cards = kanbanData.cards;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(kanbanData));
+        } else {
+          cards = localData.cards;
+        }
+      } else if (localData) {
+        cards = localData.cards;
+      } else if (kanbanData) {
+        cards = kanbanData.cards;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(kanbanData));
+      } else {
+        cards = [];
+      }
+
+      setupDropZones();
+      renderBoard();
+    }
+
+    function saveCards() {
+      let version = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        _version: version,
+        updatedAt: new Date().toISOString(),
+        cards,
+      }));
+    }
+
+    function uid() {
+      return 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function matchesFilter(card) {
+      const q = (document.getElementById('search').value || '').trim().toLowerCase();
+      const track = document.getElementById('filterTrack').value;
+      const pri = document.getElementById('filterPriority').value;
+      if (track && card.track !== track) return false;
+      if (pri && card.priority !== pri) return false;
+      if (q) {
+        const hay = (card.title + ' ' + (card.desc || '') + ' ' + (card.week || '')).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function renderCard(card) {
+      const el = document.createElement('article');
+      el.className = 'card' + (card.system ? ' system' : '');
+      el.draggable = true;
+      el.dataset.id = card.id;
+      const docLink = card.doc
+        ? `<a class="doc" href="${card.doc}" target="_blank" rel="noopener" onclick="event.stopPropagation()">doc</a>`
+        : '';
+      el.innerHTML = `
+        <div class="card-title">${escapeHtml(card.title)}</div>
+        ${card.desc ? `<div class="card-desc">${escapeHtml(card.desc)}</div>` : ''}
+        <div class="card-meta">
+          <span class="tag tag-${card.priority.toLowerCase()}">${card.priority}</span>
+          <span class="tag tag-${card.track}">${TRACK_LABELS[card.track] || card.track}</span>
+          ${card.week ? `<span class="tag" style="opacity:0.8">${escapeHtml(card.week)}</span>` : ''}
+          ${docLink}
+        </div>
+      `;
+      el.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', card.id);
+        e.dataTransfer.effectAllowed = 'move';
+        el.classList.add('dragging');
+      });
+      el.addEventListener('dragend', () => el.classList.remove('dragging'));
+      if (!card.system) {
+        el.addEventListener('dblclick', () => {
+          if (confirm('ลบการ์ดนี้?')) {
+            cards = cards.filter((c) => c.id !== card.id);
+            saveCards();
+            renderBoard();
+          }
+        });
+      }
+      return el;
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function renderBoard() {
+      const statuses = ['backlog', 'todo', 'doing', 'done'];
+      statuses.forEach((st) => {
+        const body = document.querySelector(`[data-drop="${st}"]`);
+        body.innerHTML = '';
+        const list = cards.filter((c) => c.status === st && matchesFilter(c));
+        list.forEach((c) => body.appendChild(renderCard(c)));
+        document.querySelector(`[data-col="${st}"]`).textContent = list.length;
+      });
+      const visible = cards.filter(matchesFilter).length;
+      const done = cards.filter((c) => c.status === 'done').length;
+      document.getElementById('stats').innerHTML =
+        `<span>แสดง <strong>${visible}</strong> / ${cards.length} การ์ด</span>` +
+        `<span>เสร็จ <strong>${done}</strong></span>`;
+    }
+
+    function setupDropZones() {
+      document.querySelectorAll('[data-drop]').forEach((zone) => {
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('drag-over');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('drag-over');
+          const id = e.dataTransfer.getData('text/plain');
+          const status = zone.dataset.drop;
+          const card = cards.find((c) => c.id === id);
+          if (card) {
+            card.status = status;
+            saveCards();
+            renderBoard();
+          }
+        });
+      });
+    }
+
+    document.getElementById('search').addEventListener('input', renderBoard);
+    document.getElementById('filterTrack').addEventListener('change', renderBoard);
+    document.getElementById('filterPriority').addEventListener('change', renderBoard);
+
+    document.getElementById('btnAdd').addEventListener('click', () => {
+      document.getElementById('modalAdd').classList.add('open');
+    });
+    document.getElementById('btnCancelAdd').addEventListener('click', () => {
+      document.getElementById('modalAdd').classList.remove('open');
+    });
+    document.getElementById('btnSaveAdd').addEventListener('click', () => {
+      const title = document.getElementById('newTitle').value.trim();
+      if (!title) return alert('ใส่หัวข้อ');
+      cards.push({
+        id: uid(),
+        system: false,
+        title,
+        desc: document.getElementById('newDesc').value.trim(),
+        track: document.getElementById('newTrack').value,
+        priority: document.getElementById('newPriority').value,
+        week: document.getElementById('newWeek').value.trim(),
+        status: 'todo',
+        doc: '',
+      });
+      saveCards();
+      renderBoard();
+      document.getElementById('modalAdd').classList.remove('open');
+      document.getElementById('newTitle').value = '';
+      document.getElementById('newDesc').value = '';
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ cards }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ivap-plan-hub-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById('btnImport').addEventListener('click', () => {
+      document.getElementById('fileImport').click();
+    });
+    document.getElementById('fileImport').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.cards)) {
+            cards = data.cards;
+            saveCards();
+            renderBoard();
+            alert('นำเข้า ' + cards.length + ' การ์ดแล้ว');
+          }
+        } catch (err) {
+          alert('JSON ไม่ถูกต้อง');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnReset').addEventListener('click', async () => {
+      if (!confirm('รีเซ็ตการ์ดทั้งหมดกลับเป็นค่าจากไฟล์ kanban-data.json? (การ์ดที่เพิ่มเองในเบราว์เซอร์จะหาย)')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      await initBoard();
+    });
+
+    initBoard();
+  </script>
+</body>
+</html>

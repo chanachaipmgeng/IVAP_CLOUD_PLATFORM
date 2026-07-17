@@ -1,0 +1,88 @@
+# Default values for the IVAP chart. Override per environment with -f my.yaml.
+
+# Sensitive env (DATABASE_URL, REDIS_URL, SECRET_KEY, KAFKA_*, etc.) is supplied
+# via an EXISTING Secret you create out-of-band (never commit secrets). Its keys
+# are injected into api/worker as environment variables via envFrom.
+existingSecret: ivap-secrets
+
+# Non-sensitive shared config rendered into a ConfigMap and injected via envFrom.
+config:
+  ENVIRONMENT: production
+  APP_NAME: "AI Vision"
+  # Distributed tracing (opt-in, no-op when 0). To enable in staging, set
+  # OTEL_ENABLED "1" and point OTEL_EXPORTER_OTLP_ENDPOINT at your collector
+  # (e.g. -f values-staging.yaml). Verify span volume before enabling in prod.
+  OTEL_ENABLED: "0"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4318"
+
+image:
+  registry: ghcr.io/your-org
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+api:
+  name: api
+  image: ivap-api
+  tag: "" # defaults to .Chart.appVersion
+  replicaCount: 2
+  containerPort: 8000
+  # /readyz only goes green when DB + Redis are reachable; /livez is process-up.
+  probes:
+    readiness: { path: /readyz, initialDelaySeconds: 10, periodSeconds: 10 }
+    liveness: { path: /livez, initialDelaySeconds: 15, periodSeconds: 20 }
+  resources:
+    requests: { cpu: "250m", memory: "512Mi" }
+    limits: { cpu: "1", memory: "1Gi" }
+  terminationGracePeriodSeconds: 30
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+
+worker:
+  name: worker
+  image: ivap-worker
+  tag: ""
+  replicaCount: 1
+  metricsPort: 9100
+  # GPU workers: set runtimeClassName/nodeSelector and a resource limit such as
+  #   nvidia.com/gpu: 1  under resources.limits for a real cluster.
+  resources:
+    requests: { cpu: "500m", memory: "1Gi" }
+    limits: { cpu: "2", memory: "4Gi" }
+  terminationGracePeriodSeconds: 60
+  nodeSelector: {}
+  tolerations: []
+
+frontend:
+  name: frontend
+  image: ivap-frontend
+  tag: ""
+  replicaCount: 2
+  containerPort: 80
+  resources:
+    requests: { cpu: "50m", memory: "64Mi" }
+    limits: { cpu: "250m", memory: "256Mi" }
+
+# Scheduled Postgres logical backup (CronJob). Off by default — set enabled:true
+# and provide a libpq URL (BACKUP_DATABASE_URL key) in the existingSecret. By
+# default the dump lands in an emptyDir; set uploadCommand to ship it off-box
+# (e.g. "aws s3 cp /backup/*.dump s3://bucket/ivap/").
+backup:
+  enabled: false
+  schedule: "30 2 * * *"
+  image: postgres:16-alpine
+  uploadCommand: ""
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ivap.example.com
+  # API is served under /api and /ws; everything else hits the frontend.
+  tls:
+    enabled: true
+    secretName: ivap-tls
+  annotations: {}

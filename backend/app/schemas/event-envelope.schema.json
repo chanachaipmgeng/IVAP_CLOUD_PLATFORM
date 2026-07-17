@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ivap/schemas/event-envelope.json",
+  "title": "IVAP Event Envelope",
+  "description": "Detection / pipeline-status event published to ai_vision.events (Kafka) and the ai_vision:events Redis channel.",
+  "type": "object",
+  "required": ["pipeline_id", "company_id"],
+  "properties": {
+    "pipeline_id": { "type": "string", "minLength": 1 },
+    "company_id": { "type": "string", "minLength": 1 },
+    "event_type": { "type": "string" },
+    "camera_id": { "type": "string" },
+    "confidence": { "type": "number" },
+    "snapshot_url": { "type": "string" },
+    "clip_url": { "type": "string" },
+    "severity": { "type": "string" },
+    "dedup_key": { "type": "string" },
+    "ingest_id": { "type": "string" },
+    "assigned_to": { "type": "string" },
+    "ai_model_version_id": { "type": "string" },
+    "sla_due_at": { "type": "string" },
+    "payload": { "type": ["object", "array"] }
+  },
+  "additionalProperties": true
+}

@@ -50,6 +50,10 @@ class UserUpdate(BaseModel):
     is_active: bool | None = None
 
 
+class UserSelfUpdate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=255)
+
+
 class UserResponse(BaseModel):
     id: UUID
     email: str
@@ -64,6 +68,8 @@ class UserResponse(BaseModel):
         description="Display name of the assigned tenant role",
     )
     company_id: UUID | None
+    plan_tier: str | None = None
+    max_cameras: int | None = None
     is_active: bool
     has_face_enrolled: bool = False
     created_at: datetime
@@ -78,6 +84,8 @@ class UserResponse(BaseModel):
         *,
         assigned_role_code: str | None = None,
         assigned_role_name: str | None = None,
+        plan_tier: str | None = None,
+        max_cameras: int | None = None,
     ) -> "UserResponse":
         cached = getattr(user, "_ai_vision_cached_face_enrolled", _MISSING_FACE_CACHE)
         if cached is not _MISSING_FACE_CACHE:
@@ -92,6 +100,8 @@ class UserResponse(BaseModel):
             assigned_role_code=assigned_role_code,
             assigned_role_name=assigned_role_name,
             company_id=user.company_id,
+            plan_tier=plan_tier,
+            max_cameras=max_cameras,
             is_active=user.is_active,
             has_face_enrolled=has_face,
             created_at=user.created_at,

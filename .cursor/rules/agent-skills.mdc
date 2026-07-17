@@ -1,20 +1,33 @@
 ---
-description: Auto-load project Agent Skills from .cursor/skills/ (no /skill-name required)
+description: Routing table — skills อัตโนมัติ, HTML hubs และ rule เฉพาะทางของโปรเจกต์ IVAP
 alwaysApply: true
 ---
+# Agent Skills & Rule Routing
 
-# Agent Skills — auto-load
+เริ่มงานทุกครั้งให้ **อ่าน `SKILL.md` ที่ตรงกับงานเอง** โดยไม่ต้องรอผู้ใช้พิมพ์ `/skill-name` (ดู `AGENTS.md`)
 
-Do **not** wait for the user to type `/ivap-full-stack` or another skill slash-command. At the start of implementation work, **read the full `SKILL.md`** for every matching skill below (use the Read tool on the path).
+## Skills (`.cursor/skills/`)
+| งาน | ไฟล์ |
+|-----|------|
+| Full-stack (API + worker + Angular) + UI standards + **SaaS PPE go-live** | `.cursor/skills/ivap-full-stack/SKILL.md` §6 |
+| Enterprise (flags, adapters, migrations) | `.cursor/skills/enterprise-platform/SKILL.md` |
+| GPU training failure / resume | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
 
-| If the task involves… | Read this file first |
-|------------------------|----------------------|
-| API + UI, new pages, lists/dialogs, events/WS, pipelines, cameras, AI Studio, **RBAC / Settings Enterprise / Delivery Logs / Data Exports / Data Integration**, bug across layers | `.cursor/skills/ivap-full-stack/SKILL.md` |
-| `ENABLE_*` flags, inference adapters, `custom_logic`, Alembic migrations, dataset/model versioning, shadow A/B, promotion gates, **RBAC / retention worker / saved views / integration transports & media** | `.cursor/skills/enterprise-platform/SKILL.md` |
-| Training job failed, CUDA OOM, `resume`/`last.pt`, `training-worker`, GPU shared with inference worker | `.cursor/skills/ai-studio-gpu-training/SKILL.md` |
+## HTML hubs (เปิดในเบราว์เซอร์)
+| Hub | Path | ใช้เมื่อ |
+|-----|------|---------|
+| Product Hub | `docs/product-hub/ivap-product-overview.html` | overview/หน้าจอ (`SCREENS`) + snapshot — กฎ [[product-hub]] |
+| Plan Hub | `docs/plan-hub/ivap-plan-kanban.html` (`kanban-data.json`) | แผน go-live / kanban — กฎ [[saas-ppe-go-live]] |
 
-- Multiple rows can match — read all that apply.
-- Pure Q&A or one-line fixes with no repo change: skills optional.
-- After reading, follow that skill’s checklist; use `reference.md` in the same folder only when the skill links to it.
+## Rule เฉพาะทาง (auto-attach ตาม glob)
+- ภาพรวม/สถาปัตยกรรม → [[project-overview]]
+- Backend: [[python-backend]] · [[api-endpoints]] · [[database-models]]
+- Frontend: [[angular-frontend]] · [[angular-frontend-core]]
+- Worker/ML: [[ai-worker]] · [[ai-studio-gpu-training]] · preset/cascade/smoke → [[saas-ppe-go-live]] + `ivap-full-stack` §6
+- ข้ามชั้น: [[enterprise-platform]] · [[testing]]
+- เอกสาร: [[product-hub]] · [[saas-ppe-go-live]]
 
-Project skills have `disable-model-invocation: false` so Cursor may also attach them from the description — the table above is the fallback when unsure.
+## หลักการ
+- ยืนยันข้อเท็จจริงกับโค้ดจริงก่อนเชื่อเอกสาร (เอกสาร/บอร์ดอาจ stale)
+- ทำงานสำเร็จตามแผน → อัปเดต `docs/plan-hub/kanban-data.json` (status `done` + bump `_version`) ตาม [[saas-ppe-go-live]]
+- เพิ่มหน้าจอ/route ใหม่ → อัปเดต `SCREENS` ตาม [[product-hub]]

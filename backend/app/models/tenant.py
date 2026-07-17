@@ -28,6 +28,13 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     default_timezone: Mapped[str] = mapped_column(
         String(64), nullable=False, default="Asia/Bangkok", server_default="Asia/Bangkok"
     )
+    logo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    legal_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    contact_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    contact_phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    locale: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="th", server_default="th"
+    )
     feature_overrides: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     locations: Mapped[list["Location"]] = relationship(

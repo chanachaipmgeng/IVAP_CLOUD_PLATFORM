@@ -1,104 +1,25 @@
 ---
-description: Angular 21 essentials — signals, i18n, theme tokens, dialogs, lists (always on)
-alwaysApply: true
+description: Angular core layer — services กลาง, guards, interceptors, models (auth/RBAC/feature flags)
+globs: ["frontend/apps/frontend/src/app/core/**/*.ts"]
+alwaysApply: false
 ---
+# Angular Core Layer
 
-# Angular Frontend (Core)
+`core/` = singleton services + guards + interceptors + models ที่ทั้งแอปใช้ร่วม (ต่อยอดจาก [[angular-frontend]])
 
-IVAP frontend: Angular 21 standalone, zoneless, Tailwind v4, Material, Cyber theme. Full reference: `angular-frontend.mdc` when editing `frontend/src/**`.
+## Services (`core/services/`)
+- **`AuthService`** — login/SSO/refresh/logout. หลัง login ต้อง bootstrap: `sessionPolicy.refresh()`, `tokenRefresh.start()`, และ **`systemFeatures.refresh()`** (ให้ per-tenant feature_overrides มีผล); logout เคลียร์ทุกตัว + `systemFeatures.reset()`
+- **`RbacService`** — `hasPermission(perm)`, `hasRole(...)`, `ensureLoaded()`; อ่าน permissions จาก `/rbac/me` หรือ fallback JWT/legacy role
+- **`SystemFeaturesService`** — runtime flags จาก `GET /system/features` เป็น signal `features()`; seed ด้วย safe defaults; `refresh()`/`reset()`/`ensureLoaded()`. flag ที่ override ต่อ tenant ได้ดูฝั่ง backend [[enterprise-platform]]
+- **`TokenService`** — เก็บ/อ่าน JWT (+ permissions/role claims)
+- **`base-crud.service.ts`** — สืบทอดเพื่อทำ CRUD service มาตรฐาน (list/get/create/update/delete)
 
-## Zoneless + signals
+## Guards (`core/guards/`)
+`auth.guard`, `permission.guard` (factory ตาม permission), `superadmin.guard`, `tenant.guard`, `company-admin.guard`, `ai-studio-feature.guard` — guard ที่ผูก RBAC เรียก `rbac.ensureLoaded()` ก่อนตัดสิน
 
-- Mutable UI state: `signal()` / `computed()`; async handlers use `.set()` / `.update()` — never assign plain properties that drive the template.
-- Templates read signals with `()`: `{{ count() }}`, `@if (items().length)`, `@for (item of items(); track item.id)`.
-- Use built-in control flow only — no `*ngIf` / `*ngFor` / `*ngSwitch`.
+## HttpClient & Interceptors
+- `provideHttpClient(withFetch(), withInterceptors([cacheInterceptor, authInterceptor, errorInterceptor]))` ใน `app.config.ts` — ใช้ **fetch backend**: อย่าพึ่งฟีเจอร์เฉพาะ XHR เช่น `reportProgress` (upload progress)
+- interceptor แนบ Authorization header + จัดการ error/refresh กลาง (อย่าใส่ token เองในแต่ละ service)
 
-```typescript
-items = signal<Item[]>([]);
-load(): void {
-  this.service.list().subscribe({
-    next: (data) => this.items.set(data),
-    error: (err) => this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
-  });
-}
-```
-
-## i18n
-
-- User-facing copy via `ngx-translate` (`{{ 'KEY' | translate }}`); add keys to **both** `assets/i18n/en.json` and `th.json`.
-- Default language is **`th`** (`app.config.ts`).
-
-## Theme / styling
-
-- Use semantic CSS variables (`var(--text-primary)`, `--bg-card`, `--accent-cyan`, `--border-color`) — avoid hardcoded dark hex/rgba in components.
-- Cards: `cyber-border`; table rows: `hover-row` (from `styles.scss`).
-- ECharts: `ChartThemeService`; refresh charts when theme toggles (`themeEpoch`).
-
-## mat-icon in fixed tiles (`icon-tile` / `brand-mark`)
-
-Defined in **`frontend/src/tailwind.css`**. Material `mat-icon` defaults to **24×24px**; using only Tailwind `!text-xl` / `!text-4xl` without synced `width`/`height` + flex centering makes glyphs look **off-center** inside fixed square/gradient boxes.
-
-```html
-<!-- KPI / card / empty-state tile -->
-<div class="icon-tile icon-tile--md w-10 h-10 rounded-lg" style="background: rgba(6,182,212,0.1);">
-  <mat-icon style="color: var(--accent-cyan);">videocam</mat-icon>
-</div>
-
-<!-- Large empty / overlay (no fixed w/h on parent — use block mx-auto on span) -->
-<span class="icon-tile icon-tile--4xl block mx-auto mb-2 opacity-50">
-  <mat-icon>cloud_upload</mat-icon>
-</span>
-
-<!-- Logo / auth / sidebar -->
-<div class="brand-mark brand-mark--sm">
-  <mat-icon>visibility</mat-icon>
-</div>
-```
-
-| Modifier | Glyph | Typical box |
-|----------|-------|-------------|
-| `--xs` | 14px | `w-7` |
-| `--sm` | 18px | `w-8 h-8` |
-| `--md` | 20px | `w-10 h-10` |
-| `--lg` | 24px | `w-12 h-12` |
-| `--xl` | 28px | `w-14 h-14` |
-| `--2xl` | 32px | `w-16 h-16` |
-| `--3xl` | 40px | hero / empty |
-| `--4xl` | 48px | hero / stream overlay |
-
-- Put **`icon-tile` / `brand-mark` on the wrapper** (`div`/`span`), not on `mat-icon`.
-- **Do not** `@apply icon-tile` in component SCSS (Tailwind v4 unknown utility) — apply classes in HTML; `.stat-card-icon` duplicates flex + md sizing inline.
-- **Skip** for inline button icons (`mr-1 !text-lg`), `mat-icon-button`, and letter avatars (`w-8` + `font-bold` text, no mat-icon).
-
-## Dialogs & confirms
-
-- Open dialogs with `APP_DIALOG_DEFAULTS` from `core/dialog/app-dialog-defaults`.
-- Never `window.confirm` / `window.alert` — use `ConfirmDialogComponent`.
-
-## List / table pages
-
-- Initial load: `loadingInitial = signal(true)` + `<app-skeleton-loader>`.
-- Empty data: `<app-empty-state>` with actions in projected content.
-- `mat-table` + `displayedColumns`; link rows with `routerLink` where appropriate.
-
-## Related entities on lists (e.g. training jobs)
-
-Prefer API fields (`dataset_name`, `dataset_version_label`). If missing, load related data once and map by id:
-
-```typescript
-forkJoin({ jobs: this.studio.listTrainingJobs(), datasets: this.studio.listDatasets() })
-  .subscribe(({ jobs, datasets }) => {
-    const nameById = Object.fromEntries(datasets.map((d) => [d.id, d.name]));
-    this.datasetNameById.set(nameById);
-    this.jobs.set(jobs);
-  });
-
-datasetLabel(row: TrainingJobResponse): string {
-  return row.dataset_name?.trim() || this.datasetNameById()[row.dataset_id] || row.dataset_id.slice(0, 8) + '…';
-}
-```
-
-## Feature flags & media
-
-- Runtime flags: `SystemFeaturesService` — not `environment.ts` booleans.
-- Backend media paths (`/snapshots`, `/clips`, `/playground`): `resolveApiMediaUrl()`.
+## Models (`core/models/`)
+interface ทั้งหมด re-export ผ่าน `core/models/index.ts` — import จาก `@app/core/models`. เพิ่ม field ใหม่ใน interface ให้ตรงกับ Pydantic response ฝั่ง backend

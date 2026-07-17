@@ -1,6 +1,6 @@
 # Enterprise Schema Migration Plan
 
-> **อัปเดต:** มิ.ย. 2569 · Alembic head: **`036_integration_media_delivery`** (ดู `docs/data-integration-blueprint.md` สำหรับ migrations 031–036)
+> **อัปเดต:** มิ.ย. 2569 · Alembic head: **`040_company_sound_registry`** (ดู `docs/data-integration-blueprint.md` สำหรับ migrations 031–036; `037` company profile, `038` audit immutability, `039` user UI preferences, `040` company sound registry)
 
 แผนนี้อ้างอิงการวิเคราะห์ schema สำหรับ IVAP Multi-Tenant SaaS — แบ่งเป็น 5 phase ตามผลกระทบและความเสี่ยง
 

@@ -121,6 +121,9 @@ async def list_pipelines(
     q: str | None = None,
     status: str | None = None,
     camera_id: UUID | None = None,
+    location_id: UUID | None = None,
+    has_roi: bool | None = None,
+    has_schedule: bool | None = None,
     sort_by: str | None = None,
     sort_dir: str | None = None,
 ) -> tuple[list[Pipeline], int]:
@@ -129,11 +132,13 @@ async def list_pipelines(
     *status*: ``running`` | ``stopped`` | ``error`` (หรือไม่ส่ง = ทั้งหมด)
     *sort_by*: whitelist — ``created_at``, ``camera_name``, ``status``, ``model_name``, ``stream_url``, ``name``
     """
-    from sqlalchemy import and_, desc, func as sa_func, or_
+    from sqlalchemy import and_, desc, func as sa_func, not_, or_
 
     conds = [Pipeline.company_id == company_id]
     if camera_id is not None:
         conds.append(Pipeline.camera_id == camera_id)
+    if location_id is not None:
+        conds.append(Camera.location_id == location_id)
     if q:
         q_lower = q.lower()
         conds.append(
@@ -149,6 +154,28 @@ async def list_pipelines(
         conds.append(Pipeline.status == "error")
     elif status == "stopped":
         conds.append(Pipeline.status == "stopped")
+
+    if has_roi is True:
+        conds.append(
+            or_(
+                Pipeline.ai_config["roi_rect"].isnot(None),
+                Pipeline.ai_config["roi_polygon"].isnot(None),
+            )
+        )
+    elif has_roi is False:
+        conds.append(
+            and_(
+                or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["roi_rect"].is_(None)),
+                or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["roi_polygon"].is_(None)),
+            )
+        )
+
+    if has_schedule is True:
+        conds.append(Pipeline.ai_config["schedule"].isnot(None))
+    elif has_schedule is False:
+        conds.append(
+            or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["schedule"].is_(None))
+        )
 
     final_where = and_(*conds) if len(conds) > 1 else conds[0]
 
@@ -201,13 +228,18 @@ async def pipeline_list_status_summary(
     company_id: UUID,
     q: str | None = None,
     camera_id: UUID | None = None,
+    location_id: UUID | None = None,
+    has_roi: bool | None = None,
+    has_schedule: bool | None = None,
 ) -> dict[str, int]:
     """Counts by status for list header chips — same base filters as ``list_pipelines`` minus ``status``."""
-    from sqlalchemy import and_, case, func as sa_func, or_
+    from sqlalchemy import and_, case, func as sa_func, not_, or_
 
     conds = [Pipeline.company_id == company_id]
     if camera_id is not None:
         conds.append(Pipeline.camera_id == camera_id)
+    if location_id is not None:
+        conds.append(Camera.location_id == location_id)
     if q:
         q_lower = q.lower()
         conds.append(
@@ -216,6 +248,28 @@ async def pipeline_list_status_summary(
                 sa_func.lower(AIModel.name).contains(q_lower),
                 sa_func.lower(Pipeline.name).contains(q_lower),
             )
+        )
+
+    if has_roi is True:
+        conds.append(
+            or_(
+                Pipeline.ai_config["roi_rect"].isnot(None),
+                Pipeline.ai_config["roi_polygon"].isnot(None),
+            )
+        )
+    elif has_roi is False:
+        conds.append(
+            and_(
+                or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["roi_rect"].is_(None)),
+                or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["roi_polygon"].is_(None)),
+            )
+        )
+
+    if has_schedule is True:
+        conds.append(Pipeline.ai_config["schedule"].isnot(None))
+    elif has_schedule is False:
+        conds.append(
+            or_(Pipeline.ai_config.is_(None), Pipeline.ai_config["schedule"].is_(None))
         )
     final_where = and_(*conds) if len(conds) > 1 else conds[0]
 

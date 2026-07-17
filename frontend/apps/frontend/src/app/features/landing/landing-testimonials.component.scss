@@ -1,0 +1,104 @@
+.landing-testimonials__grid {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+  
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+}
+
+.landing-testimonial-card {
+  position: relative;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--glass-bg) 60%, transparent);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--text-secondary);
+    opacity: 0.5;
+    transition: opacity 0.3s ease;
+  }
+
+  &[data-accent="amber"]::before { background: var(--accent-amber); }
+  &[data-accent="cyan"]::before { background: var(--accent-cyan); }
+  &[data-accent="purple"]::before { background: var(--accent-purple); }
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    &::before { opacity: 1; }
+  }
+}
+
+.landing-testimonial-card__quote-icon {
+  font-size: 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--text-muted);
+  opacity: 0.3;
+  margin-bottom: -0.5rem;
+}
+
+.landing-testimonial-card__quote {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  font-style: italic;
+  flex-grow: 1;
+  margin: 0;
+}
+
+.landing-testimonial-card__author {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--glass-border) 50%, transparent);
+}
+
+.landing-testimonial-card__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--glass-bg) 80%, transparent);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  mat-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--text-secondary);
+  }
+}
+
+.landing-testimonial-card__meta {
+  display: flex;
+  flex-direction: column;
+  
+  strong {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+  }
+  
+  span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+}

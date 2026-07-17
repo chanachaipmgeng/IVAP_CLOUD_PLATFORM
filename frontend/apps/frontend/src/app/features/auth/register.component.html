@@ -1,0 +1,141 @@
+<div class="auth-wrapper">
+  <app-auth-feature-panel />
+
+  <div class="form-panel">
+    <app-auth-toolbar [showBackToLogin]="true" />
+
+    <div class="form-container">
+      <div class="status-bar">
+        <div class="flex items-center gap-2">
+          <div class="status-dot" aria-hidden="true"></div>
+          <span class="text-xs font-medium" style="color: var(--accent-green);">{{ 'AUTH.SYSTEM_ONLINE' | translate }}</span>
+        </div>
+        <span class="text-xs font-mono" style="color: var(--text-muted);">{{ currentTime() }}</span>
+      </div>
+
+      <div class="logo-section">
+        <div class="logo-mark brand-mark brand-mark--lg">
+          <mat-icon aria-hidden="true">app_registration</mat-icon>
+        </div>
+        <h1 class="page-title">{{ 'AUTH.REGISTER_TITLE' | translate }}</h1>
+        <p class="page-subtitle">{{ 'AUTH.REGISTER_SUBTITLE' | translate }}</p>
+      </div>
+
+      @if (submitted()) {
+        <div class="auth-form-card success-panel">
+          <mat-icon aria-hidden="true">mark_email_read</mat-icon>
+          <p class="text-sm font-medium mb-2" style="color: var(--text-primary);">{{ 'AUTH.REGISTER_SUCCESS' | translate }}</p>
+          <p class="text-xs mb-6" style="color: var(--text-muted);">{{ 'AUTH.REGISTER_SUCCESS_HINT' | translate }}</p>
+          <a mat-flat-button color="primary" routerLink="/login" class="auth-submit no-underline">
+            {{ 'AUTH.BACK_LOGIN' | translate }}
+          </a>
+        </div>
+      } @else {
+        <div class="auth-form-card">
+          <p class="auth-form-card__title">{{ 'AUTH.FORM_REQUEST_ACCESS' | translate }}</p>
+
+          <form [formGroup]="form" (ngSubmit)="onSubmit()" class="auth-form" novalidate>
+            <app-auth-field
+              name="full_name"
+              inputId="reg-name"
+              [label]="'AUTH.REGISTER_FULL_NAME' | translate"
+              type="text"
+              prefixIcon="badge"
+              autocomplete="name"
+              [errors]="{ required: ('COMMON.ERROR' | translate) }"
+            />
+
+            <app-auth-field
+              name="email"
+              inputId="reg-email"
+              [label]="'AUTH.EMAIL_LABEL' | translate"
+              type="email"
+              prefixIcon="mail_outline"
+              autocomplete="email"
+              [errors]="{ email: ('AUTH.EMAIL_INVALID' | translate), required: ('AUTH.EMAIL_INVALID' | translate) }"
+            />
+
+            <app-auth-field
+              name="company_name"
+              inputId="reg-company"
+              [label]="'AUTH.REGISTER_COMPANY' | translate"
+              type="text"
+              prefixIcon="business"
+              prefixColor="var(--accent-purple)"
+              autocomplete="organization"
+              [errors]="{ required: ('COMMON.ERROR' | translate) }"
+            />
+
+            <app-auth-field
+              name="phone"
+              inputId="reg-phone"
+              [label]="('AUTH.REGISTER_PHONE' | translate) + ' (' + ('AUTH.OPTIONAL' | translate) + ')'"
+              type="tel"
+              prefixIcon="phone"
+              prefixColor="var(--text-muted)"
+              autocomplete="tel"
+            />
+
+            <app-auth-field
+              name="message"
+              inputId="reg-message"
+              [label]="('AUTH.REGISTER_MESSAGE' | translate) + ' (' + ('AUTH.OPTIONAL' | translate) + ')'"
+              type="textarea"
+              [rows]="3"
+            />
+
+            <div class="mb-4 mt-2">
+              <mat-checkbox formControlName="accept_terms" color="primary" class="text-xs">
+                <span class="text-[13px] leading-tight block" style="color: var(--text-primary);">
+                  {{ 'AUTH.ACCEPT_TERMS' | translate }}
+                </span>
+              </mat-checkbox>
+            </div>
+
+            <p class="auth-footer-hint">{{ 'AUTH.REGISTER_HINT' | translate }}</p>
+
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              class="auth-submit"
+              [disabled]="loading() || form.invalid"
+            >
+              @if (loading()) {
+                <span class="inline-flex items-center gap-2">
+                  <span class="spinner" aria-hidden="true"></span>
+                  {{ 'AUTH.REGISTER_SUBMITTING' | translate }}
+                </span>
+              } @else {
+                {{ 'AUTH.REGISTER_SUBMIT' | translate }}
+              }
+            </button>
+          </form>
+        </div>
+
+        <p class="text-center text-xs mt-5" style="color: var(--text-muted);">
+          {{ 'AUTH.HAVE_ACCOUNT' | translate }}
+          <a routerLink="/login" class="auth-link ml-1">{{ 'AUTH.BACK_LOGIN' | translate }}</a>
+        </p>
+      }
+
+      <div class="login-footer">
+        <p class="text-xs" style="color: var(--text-muted);">{{ 'AUTH.FOOTER_SECURE' | translate }}</p>
+        <div class="security-badges">
+          <div class="badge">
+            <mat-icon style="color: var(--accent-cyan); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">verified_user</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'AUTH.BADGE_JWT' | translate }}</span>
+          </div>
+          <div class="badge">
+            <mat-icon style="color: var(--accent-purple); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">enhanced_encryption</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'AUTH.BADGE_ENCRYPTED' | translate }}</span>
+          </div>
+          <div class="badge">
+            <mat-icon style="color: var(--accent-green); font-size: 14px; width: 14px; height: 14px;" aria-hidden="true">shield</mat-icon>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-secondary);">{{ 'AUTH.BADGE_RBAC' | translate }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

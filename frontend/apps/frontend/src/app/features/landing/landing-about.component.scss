@@ -1,0 +1,146 @@
+.landing-about__grid {
+  display: grid;
+  gap: 2.5rem;
+
+  @media (min-width: 960px) {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .landing-section__title,
+  .landing-section__subtitle {
+    text-align: left;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .landing-section__subtitle {
+    margin-bottom: 1.5rem;
+  }
+}
+
+.landing-about__content {
+  position: relative;
+}
+
+.landing-about__text {
+  position: relative;
+  z-index: 2;
+}
+
+.landing-about__lead {
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  margin: 0 0 1.25rem;
+  font-weight: 500;
+}
+
+.landing-about__body {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+// ── 3D Wireframe Globe ───────────────────────────────────────────────────────
+.landing-about-globe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  height: 300px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.15;
+  
+  &__sphere {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, transparent, var(--accent-cyan));
+    filter: blur(20px);
+  }
+
+  &__ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px dashed var(--accent-cyan);
+    animation: globe-spin 20s linear infinite;
+
+    &--2 {
+      transform: rotateX(60deg) rotateY(45deg);
+      border-color: var(--accent-purple);
+      animation: globe-spin-2 15s linear infinite;
+    }
+    
+    &--3 {
+      transform: rotateX(45deg) rotateY(120deg);
+      border: 1px dotted var(--accent-cyan);
+      animation: globe-spin-3 25s linear infinite;
+    }
+  }
+}
+
+@keyframes globe-spin {
+  0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+  100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(360deg); }
+}
+
+@keyframes globe-spin-2 {
+  0% { transform: rotateX(60deg) rotateY(45deg) rotateZ(0deg); }
+  100% { transform: rotateX(60deg) rotateY(45deg) rotateZ(360deg); }
+}
+
+@keyframes globe-spin-3 {
+  0% { transform: rotateX(45deg) rotateY(120deg) rotateZ(0deg); }
+  100% { transform: rotateX(45deg) rotateY(120deg) rotateZ(360deg); }
+}
+
+.landing-about__highlights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  li {
+    display: flex;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    background: var(--landing-inset-bg, color-mix(in srgb, var(--glass-bg) 38%, transparent));
+    border: 1px solid color-mix(in srgb, var(--glass-border) 80%, transparent);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+    &:hover {
+      transform: translateX(4px);
+      border-color: color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+      box-shadow: 0 4px 15px color-mix(in srgb, var(--accent-cyan) 5%, transparent);
+    }
+
+    mat-icon {
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--accent-cyan) 30%, transparent));
+    }
+
+    strong {
+      display: block;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+      font-weight: 600;
+    }
+
+    span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+  }
+}

@@ -1,0 +1,44 @@
+<section id="gallery" class="landing-section landing-gallery landing-reveal" aria-labelledby="landing-gallery-title">
+  <div class="landing-section__inner">
+    <h2 id="landing-gallery-title" class="landing-section__title">{{ 'LANDING.GALLERY_TITLE' | translate }}</h2>
+    <p class="landing-section__subtitle">{{ 'LANDING.GALLERY_SUBTITLE' | translate }}</p>
+
+    <app-carousel layout="multi-browse" itemWidth="400px" gap="24px">
+      @for (shot of shots; track shot.id; let i = $index) {
+        <figure class="landing-gallery__card" [attr.data-accent]="shot.color" [style.--card-delay]="(i * 0.07) + 's'">
+          <div class="landing-gallery__frame">
+            <div class="landing-gallery__chrome">
+              <span class="landing-gallery__dot"></span>
+              <span class="landing-gallery__dot"></span>
+              <span class="landing-gallery__dot"></span>
+            </div>
+            <div class="landing-gallery__shot">
+              @if (!isFailed(shot.id)) {
+                <img
+                  [src]="shot.imageUrl"
+                  [alt]="shot.titleKey | translate"
+                  loading="lazy"
+                  decoding="async"
+                  (error)="onImageError(shot.id)"
+                />
+              } @else {
+                <div class="landing-gallery__fallback">
+                  <mat-icon [style.color]="iconColor(shot)" aria-hidden="true">{{ shot.icon }}</mat-icon>
+                </div>
+              }
+            </div>
+          </div>
+          <figcaption class="landing-gallery__caption">
+            <span class="landing-gallery__caption-icon" [style.color]="iconColor(shot)">
+              <mat-icon aria-hidden="true">{{ shot.icon }}</mat-icon>
+            </span>
+            <span class="landing-gallery__caption-text">
+              <strong>{{ shot.titleKey | translate }}</strong>
+              <small>{{ shot.captionKey | translate }}</small>
+            </span>
+          </figcaption>
+        </figure>
+      }
+    </app-carousel>
+  </div>
+</section>

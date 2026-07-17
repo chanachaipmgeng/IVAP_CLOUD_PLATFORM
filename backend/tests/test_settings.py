@@ -59,7 +59,36 @@ async def test_update_notifications_merges_notification_channels(
 
 
 @pytest.mark.asyncio
-async def test_update_ai_config(client: AsyncClient, company_admin_user: User):
+async def test_update_notifications_clears_telegram_channel(
+    client: AsyncClient, company_admin_user: User,
+):
+    headers = get_auth_headers(company_admin_user)
+    r1 = await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={
+            "notification_channels": {
+                "telegram": {"bot_token": "t", "chat_id": "c"},
+            },
+        },
+    )
+    assert r1.status_code == 200
+    r2 = await client.put(
+        "/api/v1/settings/notifications",
+        headers=headers,
+        json={
+            "notification_channels": {
+                "telegram": None,
+                "discord_webhook_url": None,
+                "email": {"enabled": False, "recipients": []},
+            },
+        },
+    )
+    assert r2.status_code == 200
+    ch = r2.json().get("notification_channels") or {}
+    assert "telegram" not in ch
+    assert "discord_webhook_url" not in ch
+    assert ch.get("email", {}).get("recipients") == []
     headers = get_auth_headers(company_admin_user)
     response = await client.put("/api/v1/settings/ai-config", headers=headers, json={
         "ai_default_config": {"confidence_threshold": 0.7},
@@ -100,6 +129,149 @@ async def test_normal_user_cannot_access_settings(client: AsyncClient, normal_us
     headers = get_auth_headers(normal_user)
     response = await client.get("/api/v1/settings", headers=headers)
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_sound_registry_default(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    r = await client.get("/api/v1/settings/sound-registry", headers=headers)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["default_sound"] == "alert"
+    assert data["by_type"] == {}
+
+
+@pytest.mark.asyncio
+async def test_sound_registry_update_and_merge(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    r1 = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"default_sound": "chime", "by_type": {"fire_alarm": "siren"}},
+    )
+    assert r1.status_code == 200
+    assert r1.json()["default_sound"] == "chime"
+
+    r2 = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"by_type": {"safety_helmet": "beep"}},
+    )
+    assert r2.status_code == 200
+    by_type = r2.json()["by_type"]
+    assert by_type.get("fire_alarm") == "siren"
+    assert by_type.get("safety_helmet") == "beep"
+
+    # null clears a single override, default_sound untouched
+    r3 = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"by_type": {"fire_alarm": None}},
+    )
+    assert r3.status_code == 200
+    assert "fire_alarm" not in r3.json()["by_type"]
+    assert r3.json()["default_sound"] == "chime"
+
+
+@pytest.mark.asyncio
+async def test_sound_registry_rejects_unknown_sound(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    r = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"default_sound": "airhorn"},
+    )
+    assert r.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_custom_sound_upload_use_and_delete(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    r = await client.post(
+        "/api/v1/settings/sound-registry/sounds",
+        headers=headers,
+        files={"file": ("horn.wav", b"RIFFxxxxWAVE fake audio bytes", "audio/wav")},
+        data={"label": "My Horn"},
+    )
+    assert r.status_code == 200
+    customs = r.json()["custom_sounds"]
+    assert len(customs) == 1
+    sid = customs[0]["id"]
+    assert sid.startswith("custom_")
+    assert customs[0]["label"] == "My Horn"
+    assert customs[0]["url"].startswith("/tenant-sounds/")
+
+    # The custom id is now a valid selection for the registry.
+    r2 = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"default_sound": sid, "by_type": {"fire_alarm": sid}},
+    )
+    assert r2.status_code == 200
+    assert r2.json()["default_sound"] == sid
+
+    # Deleting the sound drops it and reverts dangling references.
+    r3 = await client.delete(
+        f"/api/v1/settings/sound-registry/sounds/{sid}", headers=headers
+    )
+    assert r3.status_code == 200
+    assert r3.json()["custom_sounds"] == []
+    assert r3.json()["default_sound"] == "alert"
+    assert sid not in (r3.json()["by_type"] or {}).values()
+
+
+@pytest.mark.asyncio
+async def test_custom_sound_rejects_bad_extension(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    r = await client.post(
+        "/api/v1/settings/sound-registry/sounds",
+        headers=headers,
+        files={"file": ("notes.txt", b"hello", "text/plain")},
+    )
+    assert r.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_custom_sound_delete_missing(client: AsyncClient, company_admin_user: User):
+    headers = get_auth_headers(company_admin_user)
+    r = await client.delete(
+        "/api/v1/settings/sound-registry/sounds/custom_doesnotexist", headers=headers
+    )
+    assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_custom_sound_upload_forbidden_for_normal_user(
+    client: AsyncClient, normal_user: User,
+):
+    headers = get_auth_headers(normal_user)
+    r = await client.post(
+        "/api/v1/settings/sound-registry/sounds",
+        headers=headers,
+        files={"file": ("horn.wav", b"RIFFxxxx", "audio/wav")},
+    )
+    assert r.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_sound_registry_readable_by_normal_user(client: AsyncClient, normal_user: User):
+    headers = get_auth_headers(normal_user)
+    r = await client.get("/api/v1/settings/sound-registry", headers=headers)
+    assert r.status_code == 200
+    assert "default_sound" in r.json()
+
+
+@pytest.mark.asyncio
+async def test_sound_registry_write_forbidden_for_normal_user(
+    client: AsyncClient, normal_user: User,
+):
+    headers = get_auth_headers(normal_user)
+    r = await client.put(
+        "/api/v1/settings/sound-registry",
+        headers=headers,
+        json={"default_sound": "beep"},
+    )
+    assert r.status_code == 403
 
 
 @pytest.mark.asyncio

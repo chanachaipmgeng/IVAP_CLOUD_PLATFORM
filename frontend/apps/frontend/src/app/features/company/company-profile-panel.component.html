@@ -1,0 +1,157 @@
+@if (profileService.loading() && !profileService.profile()) {
+  <div class="ivap-panel ivap-panel-body">
+    <app-skeleton-loader [count]="4" type="line" height="48px" />
+  </div>
+} @else {
+  <div class="ivap-page-stack">
+    <section class="ivap-panel ivap-panel-body flex flex-col gap-4">
+      <app-settings-section-header
+        titleKey="SETTINGS.COMPANY_LOGO"
+        [subtitleKey]="'SETTINGS.COMPANY_LOGO_HINT'"
+      />
+
+      <div class="glass-inset-row rounded-xl p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+        <div
+          class="w-20 h-20 rounded-xl shrink-0 flex items-center justify-center overflow-hidden border"
+          style="border-color: var(--border-color); background: color-mix(in srgb, var(--glass-bg) 80%, transparent);"
+        >
+          @if (logoUrl()) {
+            <img [src]="logoUrl()!" [alt]="profileService.profile()?.name ?? ''" class="w-full h-full object-contain" />
+          } @else {
+            <span class="icon-tile icon-tile--2xl">
+              <mat-icon style="color: var(--accent-cyan);" aria-hidden="true">business</mat-icon>
+            </span>
+          }
+        </div>
+        @if (canEdit()) {
+          <div class="ivap-page-toolbar flex-wrap gap-2 min-w-0 flex-1">
+            @if (logoUploading()) {
+              <mat-spinner diameter="22" />
+            }
+            <button mat-stroked-button type="button" (click)="logoInput.click()" [disabled]="logoUploading()">
+              <mat-icon class="!text-lg mr-1" aria-hidden="true">upload</mat-icon>
+              {{ 'SETTINGS.COMPANY_LOGO_UPLOAD' | translate }}
+            </button>
+            @if (profileService.profile()?.logo_url) {
+              <button
+                mat-stroked-button
+                type="button"
+                color="warn"
+                (click)="removeLogo()"
+                [disabled]="logoUploading()"
+              >
+                {{ 'SETTINGS.COMPANY_LOGO_REMOVE' | translate }}
+              </button>
+            }
+            <input
+              #logoInput
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+              class="sr-only"
+              [attr.aria-label]="'SETTINGS.COMPANY_LOGO_UPLOAD' | translate"
+              (change)="onLogoSelected($event)"
+            />
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="ivap-panel ivap-panel-body flex flex-col gap-4">
+      <app-settings-section-header
+        titleKey="SETTINGS.COMPANY_TAB"
+        [subtitleKey]="'SETTINGS.COMPANY_SUBTITLE'"
+      />
+
+      <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
+        <mat-form-field
+          ivapField="form"
+          subscriptSizing="dynamic"
+          [ivapFieldWidth]="fieldWidthFull"
+          appearance="outline"
+          hideRequiredMarker
+        >
+          <mat-label>{{ 'SETTINGS.COMPANY_NAME' | translate }}</mat-label>
+          <input matInput formControlName="name" />
+        </mat-form-field>
+
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+          <mat-label>{{ 'SETTINGS.COMPANY_LEGAL_NAME' | translate }}</mat-label>
+          <input matInput formControlName="legal_name" />
+        </mat-form-field>
+
+        <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+          <mat-label>{{ 'SETTINGS.COMPANY_DESCRIPTION' | translate }}</mat-label>
+          <textarea matInput formControlName="description" rows="3"></textarea>
+        </mat-form-field>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+            <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_EMAIL' | translate }}</mat-label>
+            <mat-icon matPrefix style="color: var(--text-muted);" aria-hidden="true">mail</mat-icon>
+            <input matInput type="email" formControlName="contact_email" autocomplete="email" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+            <mat-label>{{ 'SETTINGS.COMPANY_CONTACT_PHONE' | translate }}</mat-label>
+            <mat-icon matPrefix style="color: var(--text-muted);" aria-hidden="true">phone</mat-icon>
+            <input matInput formControlName="contact_phone" autocomplete="tel" />
+          </mat-form-field>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+            <mat-label>{{ 'SETTINGS.COMPANY_LOCALE' | translate }}</mat-label>
+            <mat-select formControlName="locale">
+              @for (opt of localeOptions; track opt.value) {
+                <mat-option [value]="opt.value">{{ opt.labelKey | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthFull" appearance="outline">
+            <mat-label>{{ 'SETTINGS.COMPANY_TIMEZONE' | translate }}</mat-label>
+            <mat-select formControlName="default_timezone">
+              @for (tz of timezoneOptions; track tz) {
+                <mat-option [value]="tz">{{ tz }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        @if (profileService.profile(); as p) {
+          <div class="rounded-xl p-4 glass-inset-row flex flex-col gap-1">
+            <p class="text-xs font-medium m-0 uppercase tracking-wide" style="color: var(--text-muted);">
+              {{ 'SETTINGS.COMPANY_SLUG' | translate }}
+            </p>
+            <p class="text-sm font-mono m-0" style="color: var(--text-primary);">{{ p.slug }}</p>
+            <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'COMPANY.SLUG_HINT' | translate }}</p>
+          </div>
+        }
+
+        @if (canEdit()) {
+          <div class="ivap-page-toolbar flex-wrap gap-2 pt-2">
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              [disabled]="form.invalid || saving() || !form.dirty"
+            >
+              @if (saving()) {
+                <mat-spinner diameter="20" class="inline-block mr-2" />
+              } @else {
+                <mat-icon class="!text-lg mr-1" aria-hidden="true">save</mat-icon>
+              }
+              {{ 'SETTINGS.COMPANY_SAVE' | translate }}
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="discard()"
+              [disabled]="saving() || !form.dirty"
+            >
+              {{ 'COMPANY.DISCARD_CHANGES' | translate }}
+            </button>
+          </div>
+        }
+      </form>
+    </section>
+  </div>
+}

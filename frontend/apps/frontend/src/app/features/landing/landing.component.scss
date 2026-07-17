@@ -1,0 +1,115 @@
+// Global landing chrome — styles child section components across the
+// encapsulation boundary. Pulled in here (component is ViewEncapsulation.None)
+// so it loads with the lazy landing route instead of the global app bundle.
+@use './landing-page';
+
+// Effects removed, using inline motion styles instead
+
+.landing-page {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  // Theme-aware base — dark by default, light surface under [data-theme='light']
+  // (see _landing-page.scss). Keeps the marketing chrome legible in both modes.
+  background: var(--landing-page-bg, #000000);
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+.landing-page__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+
+  app-aurora-backdrop {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.landing-page__scan {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent-cyan) 30%, transparent),
+    color-mix(in srgb, var(--accent-purple) 20%, transparent),
+    transparent
+  );
+  box-shadow: 0 0 40px color-mix(in srgb, var(--accent-cyan) 25%, transparent);
+  animation: landing-scan 12s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+}
+
+.landing-page__vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 20%,
+    rgba(0, 0, 0, 0.6) 80%,
+    rgba(0, 0, 0, 0.95) 100%
+  );
+}
+
+.landing-page__main {
+  position: relative;
+  z-index: 2;
+}
+
+// NOTE: .landing-section / --placeholder / __inner now live in the global
+// _landing-page.scss — they style child section components that this
+// component's encapsulated styles cannot reach.
+
+:host ::ng-deep .landing-reveal {
+  animation: landing-fade-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes landing-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page__scan {
+    animation: none !important;
+    opacity: 0;
+  }
+
+  :host ::ng-deep .landing-reveal {
+    animation: none;
+  }
+}
+
+@keyframes landing-scan {
+  0% {
+    top: -10%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    top: 110%;
+    opacity: 0;
+  }
+}

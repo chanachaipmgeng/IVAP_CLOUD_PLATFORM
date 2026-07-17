@@ -1,0 +1,141 @@
+<header class="landing-header" [class.landing-header--scrolled]="scrolled()">
+  <a routerLink="/" class="landing-header__brand" (click)="$event.preventDefault(); scrollTo('top')">
+    <div class="brand-mark brand-mark--sm">
+      <mat-icon aria-hidden="true">visibility</mat-icon>
+    </div>
+    <span class="landing-header__title">IVAP VISION</span>
+  </a>
+
+  <nav class="landing-header__nav" aria-label="Landing">
+    <!-- Platform mega-menu trigger -->
+    <div
+      class="landing-header__menu-wrap"
+      (mouseenter)="openPlatform()"
+      (mouseleave)="scheduleClosePlatform()"
+    >
+      <button
+        type="button"
+        class="landing-header__link landing-header__link--has-menu"
+        [class.landing-header__link--open]="platformOpen()"
+        (click)="togglePlatform()"
+        [attr.aria-expanded]="platformOpen()"
+        aria-haspopup="true"
+      >
+        {{ 'LANDING.NAV_PLATFORM' | translate }}
+        <mat-icon class="landing-header__chevron" aria-hidden="true">expand_more</mat-icon>
+      </button>
+
+      @if (platformOpen()) {
+        <div class="landing-megamenu" role="menu">
+          <div class="landing-megamenu__grid">
+            @for (group of navGroups; track group.titleKey) {
+              <div class="landing-megamenu__col">
+                <div class="landing-megamenu__col-head">
+                  <mat-icon [style.color]="groupColor(group)" aria-hidden="true">{{ group.icon }}</mat-icon>
+                  <span>{{ group.titleKey | translate }}</span>
+                </div>
+                <ul class="landing-megamenu__items">
+                  @for (item of group.items; track item.labelKey) {
+                    <li>
+                      <button type="button" class="landing-megamenu__item" role="menuitem" (click)="scrollTo('features')">
+                        <mat-icon [style.color]="groupColor(group)" aria-hidden="true">{{ item.icon }}</mat-icon>
+                        <span class="landing-megamenu__item-text">
+                          <strong>{{ item.labelKey | translate }}</strong>
+                          <small>{{ item.descKey | translate }}</small>
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+          <div class="landing-megamenu__footer">
+            <span>{{ 'LANDING.MENU_FOOTER' | translate }}</span>
+            <a routerLink="/register" class="landing-megamenu__footer-link">
+              {{ 'LANDING.CTA_REQUEST' | translate }}
+              <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+
+    <button type="button" class="landing-header__link" (click)="scrollTo('features')">
+      {{ 'LANDING.NAV_FEATURES' | translate }}
+    </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('gallery')">
+      {{ 'LANDING.NAV_GALLERY' | translate }}
+    </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('solutions')">
+      {{ 'LANDING.NAV_SOLUTIONS' | translate }}
+    </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('usecases')">
+      {{ 'LANDING.NAV_USECASES' | translate }}
+    </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('how-it-works')">
+      {{ 'LANDING.NAV_HOW' | translate }}
+    </button>
+    <button type="button" class="landing-header__link" (click)="scrollTo('about')">
+      {{ 'LANDING.NAV_ABOUT' | translate }}
+    </button>
+  </nav>
+
+  <div class="landing-header__actions">
+    <app-language-switcher variant="pill" />
+    <button
+      type="button"
+      class="landing-header__icon-btn"
+      (click)="theme.toggle()"
+      [attr.aria-label]="'COMMON.THEME_TOGGLE' | translate"
+    >
+      <mat-icon class="!text-[14px] !w-3.5 !h-3.5">{{ theme.theme() === 'dark' ? 'dark_mode' : 'light_mode' }}</mat-icon>
+    </button>
+    <a routerLink="/login" mat-stroked-button class="!rounded-lg !hidden sm:!inline-flex landing-header__login">
+      {{ 'LANDING.CTA_LOGIN' | translate }}
+    </a>
+    <a routerLink="/register" mat-flat-button color="primary" class="!rounded-lg landing-header__cta">
+      {{ 'LANDING.CTA_REQUEST' | translate }}
+    </a>
+
+    <button
+      type="button"
+      class="landing-header__icon-btn landing-header__menu-btn"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="landing-mobile-menu"
+      [attr.aria-label]="(menuOpen() ? 'LANDING.MENU_CLOSE' : 'LANDING.MENU_OPEN') | translate"
+    >
+      <mat-icon class="!text-[16px] !w-4 !h-4">{{ menuOpen() ? 'close' : 'menu' }}</mat-icon>
+    </button>
+  </div>
+
+  @if (menuOpen()) {
+    <nav id="landing-mobile-menu" class="landing-header__mobile-menu" aria-label="Landing mobile">
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('features')">
+        {{ 'LANDING.NAV_FEATURES' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('gallery')">
+        {{ 'LANDING.NAV_GALLERY' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('solutions')">
+        {{ 'LANDING.NAV_SOLUTIONS' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('usecases')">
+        {{ 'LANDING.NAV_USECASES' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('how-it-works')">
+        {{ 'LANDING.NAV_HOW' | translate }}
+      </button>
+      <button type="button" class="landing-header__mobile-link" (click)="scrollTo('about')">
+        {{ 'LANDING.NAV_ABOUT' | translate }}
+      </button>
+      <a routerLink="/login" class="landing-header__mobile-link" (click)="menuOpen.set(false)">
+        {{ 'LANDING.CTA_LOGIN' | translate }}
+      </a>
+      <a routerLink="/register" class="landing-header__mobile-cta" (click)="menuOpen.set(false)">
+        {{ 'LANDING.CTA_REQUEST' | translate }}
+      </a>
+    </nav>
+  }
+</header>

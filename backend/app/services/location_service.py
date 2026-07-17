@@ -9,6 +9,7 @@ from app.core.exceptions import BadRequestException, ForbiddenException, NotFoun
 from app.models.tenant import Location
 from app.models.user import User, UserRole
 from app.schemas.vision_schema import LocationCreate, LocationUpdate
+from app.utils.runtime_paths import resolve_writable_dir
 
 
 def _resolve_company_id(user: User) -> UUID:
@@ -76,7 +77,8 @@ async def update_location(
     return location
 
 
-FLOOR_PLAN_DIR = os.environ.get("FLOOR_PLAN_DIR", "/app/floor_plans")
+def _floor_plan_dir() -> str:
+    return resolve_writable_dir("FLOOR_PLAN_DIR")
 
 
 async def upload_floor_plan(
@@ -97,9 +99,10 @@ async def upload_floor_plan(
     if len(file_content) > 15 * 1024 * 1024:
         raise BadRequestException(detail="File too large (max 15MB)")
 
-    os.makedirs(FLOOR_PLAN_DIR, exist_ok=True)
+    floor_plan_dir = _floor_plan_dir()
+    os.makedirs(floor_plan_dir, exist_ok=True)
     fname = f"{location_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.jpg'}"
-    fpath = os.path.join(FLOOR_PLAN_DIR, fname)
+    fpath = os.path.join(floor_plan_dir, fname)
     with open(fpath, "wb") as f:
         f.write(file_content)
 

@@ -44,6 +44,13 @@ class ThreadSafeFaceWrapper:
         with _face_infer_lock:
             return self._inner.predict(frame)
 
+    def predict_batch(self, frames: Any) -> Any:
+        # Exposed so worker.inference_batcher takes its batch path instead of the
+        # per-frame fallback (1 lock + 1 thread hop for the whole batch rather
+        # than N). InsightFace ONNX isn't thread-safe, hence the single lock.
+        with _face_infer_lock:
+            return self._inner.predict_batch(frames)
+
     def get_embedding(self, frame: Any) -> Any:
         with _face_infer_lock:
             return self._inner.get_embedding(frame)

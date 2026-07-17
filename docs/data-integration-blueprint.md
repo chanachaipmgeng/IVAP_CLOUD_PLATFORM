@@ -356,7 +356,7 @@ Settings UI แสดงแท็บเมื่อ `data_integration` flag ON �
 ## 14) Current implementation notes (Jun 2026)
 
 - Frontend:
-  - Settings tab: `SETTINGS.INTEGRATION_TAB`
+  - Settings route: `/app/settings/integration` (`SETTINGS.INTEGRATION_TAB`, `SettingsIntegrationComponent` → `app-integration-routing-panel`)
   - Panel: `frontend/src/app/features/settings/integration-routing-panel.component.ts`
   - Capabilities: destination CRUD, pipeline/event filters, preview/test send, delivery logs, retry UX
 - Backend:

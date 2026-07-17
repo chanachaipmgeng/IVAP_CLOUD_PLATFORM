@@ -1,0 +1,400 @@
+<div class="ivap-m3-native ivap-page-stack">
+  <app-page-header titleKey="CAMERAS.TITLE" subtitleKey="CAMERAS.SUBTITLE">
+    <div actions class="flex flex-wrap items-center gap-2 shrink-0 ivap-page-toolbar">
+      <button
+        mat-stroked-button
+        class="!h-9 !min-h-9 !text-xs shrink-0"
+        (click)="pingAll()"
+        [disabled]="pingLoading()"
+        [matTooltip]="'CAMERAS.PING_ALL_TOOLTIP' | translate"
+        [attr.aria-label]="'CAMERAS.PING_ALL' | translate"
+      >
+        @if (pingLoading()) {
+          <mat-spinner diameter="18" aria-hidden="true"></mat-spinner>
+        } @else {
+          <mat-icon class="!text-lg" aria-hidden="true">wifi_find</mat-icon>
+        }
+        {{ 'CAMERAS.PING_ALL' | translate }}
+      </button>
+      <div class="flex items-center gap-2">
+        @if (quotaText()) {
+          <span class="text-xs font-medium px-2 py-1 rounded bg-black/5 dark:bg-white/5 text-muted border">
+            {{ quotaText() }}
+          </span>
+        }
+        <button mat-flat-button color="primary" type="button" (click)="openDialog()" [disabled]="!canAddCamera()">
+          <mat-icon class="!text-lg" aria-hidden="true">videocam</mat-icon>
+          {{ 'CAMERAS.ADD' | translate }}
+        </button>
+      </div>
+    </div>
+  </app-page-header>
+
+  <div class="ivap-banner ivap-banner--info rounded-xl mb-3">
+    <mat-icon class="!text-base mr-2">info</mat-icon>
+    <span class="text-sm">{{ 'CAMERAS.GRID_HINT' | translate }}</span>
+  </div>
+
+  <div class="ivap-filter-toolbar flex flex-col sm:flex-row sm:items-center gap-3 mb-3">
+    <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearch">
+      <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
+      <input
+        matInput
+        type="search"
+        [placeholder]="'CAMERAS.FILTER_SEARCH_PLACEHOLDER' | translate"
+        autocomplete="off"
+        [value]="cameraSearchQuery()"
+        (input)="onCameraSearchInput($event)"
+      />
+    </mat-form-field>
+    
+    <div class="flex flex-wrap items-center gap-2">
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm" subscriptSizing="dynamic">
+      <mat-label>{{ 'CAMERAS.FILTER_PROTOCOL' | translate }}</mat-label>
+      <mat-select [value]="cameraProtocolFilter()" (valueChange)="cameraProtocolFilter.set($event); onFilterChange()">
+        <mat-option value="">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
+        @for (pr of protocolOptions; track pr) {
+          <mat-option [value]="pr">{{ pr }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd" subscriptSizing="dynamic">
+      <mat-label>{{ 'CAMERAS.FILTER_ENABLED' | translate }}</mat-label>
+      <mat-select [value]="cameraStatusFilter()" (valueChange)="cameraStatusFilter.set($event); onFilterChange()">
+        <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
+        <mat-option value="active">{{ 'CAMERAS.ENABLED' | translate }}</mat-option>
+        <mat-option value="inactive">{{ 'CAMERAS.DISABLED' | translate }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthMd" subscriptSizing="dynamic">
+      <mat-label>{{ 'CAMERAS.FILTER_CONNECTIVITY' | translate }}</mat-label>
+      <mat-select [value]="cameraConnectivityFilter()" (valueChange)="cameraConnectivityFilter.set($event)">
+        <mat-option value="all">{{ 'CAMERAS.FILTER_ALL' | translate }}</mat-option>
+        <mat-option value="online">{{ 'CAMERAS.STATUS_ONLINE' | translate }}</mat-option>
+        <mat-option value="offline">{{ 'CAMERAS.STATUS_OFFLINE' | translate }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    
+    <!-- View Toggles inside filter toolbar like Pipeline List -->
+    <app-view-toggle
+      [value]="viewMode()"
+      [options]="viewToggleOptions"
+      (valueChange)="onViewModeChange($event)"
+    />
+    @if (viewMode() === 'table') {
+      <app-data-table-toolbar
+        class="ivap-table-toolbar"
+        [tableId]="tableId"
+        [columns]="tableColumns"
+        [visibleColumns]="visibleColumns()"
+        (visibleColumnsChange)="visibleColumns.set($event)"
+      />
+    }
+    
+    <p class="text-xs m-0 self-center text-muted shrink-0 hidden md:block">
+      @if (cameraConnectivityFilter() !== 'all') {
+        {{ 'CAMERAS.SHOWING_FILTERED' | translate: { count: filteredCameras().length, total: totalCameras() } }}
+      } @else {
+        {{ 'CAMERAS.SHOWING_COUNT' | translate: { count: cameras().length, total: totalCameras() } }}
+      }
+    </p>
+    </div>
+  </div>
+
+  <app-saved-views-bar
+    pageKey="cameras"
+    [filters]="savedViewFilters()"
+    (filtersApply)="applySavedViewFilters($event)"
+  />
+
+  @if (loading()) {
+    @if (viewMode() === 'grid') {
+      <app-skeleton-loader type="card" [count]="6" containerClass="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" />
+    } @else {
+      <app-skeleton-loader type="line" [count]="8" containerClass="space-y-2 ivap-panel ivap-panel-body" />
+    }
+  } @else if (loadError() && cameras().length === 0) {
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="cloud_off"
+        [title]="'COMMON.LOAD_FAILED_TITLE' | translate"
+        [subtitle]="'COMMON.LOAD_FAILED_SUBTITLE' | translate"
+      >
+        <button mat-stroked-button type="button" (click)="loadCameras()">
+          <mat-icon class="!text-lg mr-1">refresh</mat-icon>
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else if (totalCameras() === 0) {
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="videocam"
+        [title]="'CAMERAS.EMPTY_TITLE' | translate"
+        [subtitle]="'CAMERAS.EMPTY_SUBTITLE' | translate"
+      >
+        <div class="flex flex-col items-center gap-2">
+          @if (quotaText()) {
+            <span class="text-xs font-medium px-2 py-1 rounded bg-black/5 dark:bg-white/5 text-muted border">
+              {{ quotaText() }}
+            </span>
+          }
+          <button mat-flat-button color="primary" type="button" (click)="openDialog()" [disabled]="!canAddCamera()">
+            <mat-icon class="!text-lg mr-1">videocam</mat-icon>
+            {{ 'CAMERAS.ADD' | translate }}
+          </button>
+        </div>
+      </app-empty-state>
+    </div>
+  } @else if (filteredCameras().length === 0 && cameraConnectivityFilter() !== 'all') {
+    <div class="rounded-xl ivap-panel px-6 py-12 text-center">
+      <p class="text-sm text-muted m-0">{{ 'CAMERAS.NO_CONNECTIVITY_MATCH' | translate }}</p>
+    </div>
+  } @else {
+  @if (viewMode() === 'grid') {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      @for (cam of filteredCameras(); track cam.id) {
+        <div class="rounded-xl p-5 ivap-panel flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+          <div class="m3-chrome-bar -mx-5 -mt-5 mb-4 shrink-0 rounded-t-xl px-4 py-2 border-b" style="border-color: var(--border-color);">
+            <span class="m3-chrome-dot"></span>
+            <span class="m3-chrome-dot"></span>
+            <span class="m3-chrome-dot"></span>
+          </div>
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg bg-cyan-500/10 shrink-0">
+                <mat-icon class="text-cyan">videocam</mat-icon>
+              </div>
+              <div class="min-w-0">
+                <p class="font-medium text-primary truncate">{{ cam.name }}</p>
+                <p class="text-xs text-muted truncate">{{ cam.description || ('CAMERAS.NO_DESCRIPTION' | translate) }}</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <app-badge [status]="cam.is_active ? 'info' : 'offline'" [pulse]="false">
+                {{ cam.is_active ? ('CAMERAS.ENABLED' | translate) : ('CAMERAS.DISABLED' | translate) }}
+              </app-badge>
+              @if (canPingCamera(cam)) {
+                @let ci = connectivityIndicator(cam);
+                <app-ping-indicator
+                  [status]="ci.status"
+                  [latencyMs]="ci.latencyMs"
+                  [text]="ci.status === 'unknown' ? ('CAMERAS.CONNECTIVITY_CHECKING' | translate) : (ci.status === 'online' ? ('CAMERAS.STATUS_ONLINE' | translate) : ci.status === 'offline' ? ('CAMERAS.STATUS_OFFLINE' | translate) : '')"
+                ></app-ping-indicator>
+              }
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="mb-3 -mx-0.5 rounded-lg overflow-hidden aspect-video bg-stream-stage relative min-h-[160px] w-full p-0 border-0 cursor-pointer group text-left ivap-media-frame ivap-media-frame--flush"
+            (click)="openPreviewDialog(cam, $event)"
+            [matTooltip]="'CAMERAS.TOOLTIP_PREVIEW' | translate"
+          >
+            @if (cameraPreviewImageUrl(cam); as thumbUrl) {
+              <img
+                [src]="thumbUrl"
+                alt=""
+                class="w-full h-full object-cover transition-[filter] duration-200"
+                [style.filter]="isCameraPreviewOffline(cam) ? 'blur(6px) brightness(0.45)' : null"
+                loading="lazy"
+              />
+              @if (!isCameraPreviewOffline(cam)) {
+                <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style="background: color-mix(in srgb, var(--bg-surface) 45%, transparent);">
+                  <span class="icon-tile icon-tile--4xl text-cyan"><mat-icon>play_circle</mat-icon></span>
+                </div>
+              }
+              @if (isCameraPreviewOffline(cam)) {
+                <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 pointer-events-none" style="background: color-mix(in srgb, var(--bg-surface) 45%, transparent);">
+                  <span class="icon-tile icon-tile--4xl" style="color: var(--text-muted);"><mat-icon>videocam_off</mat-icon></span>
+                </div>
+              }
+            } @else {
+              <div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
+                <span class="icon-tile icon-tile--2xl block mx-auto mb-1 text-muted"><mat-icon>photo_camera</mat-icon></span>
+                <p class="text-[10px] m-0 text-muted">{{ 'CAMERAS.NO_PREVIEW_IMAGE' | translate }}</p>
+              </div>
+            }
+          </button>
+
+          @if (pipelineStats(cam.id); as stats) {
+            <button
+              type="button"
+              mat-stroked-button
+              class="!h-8 !text-xs !mb-2 w-full"
+              (click)="openPipelinesForCamera(cam, $event)"
+            >
+              <mat-icon class="!text-base mr-1">account_tree</mat-icon>
+              {{ 'CAMERAS.PIPELINE_CHIP' | translate: { total: stats.total, running: stats.running } }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              mat-stroked-button
+              class="!h-8 !text-xs !mb-2 w-full"
+              (click)="openPipelinesForCamera(cam, $event)"
+            >
+              <mat-icon class="!text-base mr-1">add</mat-icon>
+              {{ 'CAMERAS.ADD_PIPELINE' | translate }}
+            </button>
+          }
+
+          <div class="flex items-center gap-1 mb-1">
+            <span class="ivap-stat-chip ivap-stat-chip--purple !px-1.5 !py-0.5 !text-[9px] uppercase font-bold">{{ cam.protocol }}</span>
+          </div>
+          <div class="flex items-center gap-1 min-w-0">
+            <span
+              class="flex-1 px-2 py-1 rounded text-xs font-mono truncate min-w-0"
+              style="background: var(--bg-input); color: var(--accent-purple);"
+              [matTooltip]="cam.stream_url"
+            >{{ truncateStreamUrl(cam.stream_url) }}</span>
+            <button
+              mat-icon-button
+              type="button"
+              class="!w-8 !h-8 shrink-0"
+              [matTooltip]="'CAMERAS.COPY_STREAM_URL' | translate"
+              [attr.aria-label]="'CAMERAS.COPY_STREAM_URL' | translate"
+              (click)="copyStreamUrl(cam.stream_url, $event)"
+            >
+              <mat-icon class="!text-base text-muted">content_copy</mat-icon>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 mt-3 pt-3 border-t border-border">
+            <button mat-stroked-button type="button" class="!h-9 flex-1" (click)="openPreviewDialog(cam, $event)">
+              <mat-icon class="!text-lg mr-1">play_circle</mat-icon>
+              {{ 'CAMERAS.LIVE_PREVIEW' | translate }}
+            </button>
+            <button mat-flat-button color="primary" type="button" class="!h-9 flex-1" (click)="openDialog(cam)">
+              <mat-icon class="!text-lg mr-1">edit</mat-icon>
+              {{ 'COMMON.EDIT' | translate }}
+            </button>
+            <button mat-icon-button type="button" [matMenuTriggerFor]="camMenu" [matTooltip]="'COMMON.MORE' | translate" [attr.aria-label]="'COMMON.MORE' | translate">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #camMenu="matMenu">
+              @if (canPingCamera(cam)) {
+                <button mat-menu-item (click)="pingCamera(cam)">
+                  <mat-icon>wifi_find</mat-icon>
+                  <span>{{ 'CAMERAS.PING_THIS_CAMERA' | translate }}</span>
+                </button>
+              }
+              <button mat-menu-item (click)="openPipelinesForCamera(cam)">
+                <mat-icon>account_tree</mat-icon>
+                <span>{{ 'CAMERAS.GO_TO_PIPELINES' | translate }}</span>
+              </button>
+              <button mat-menu-item class="!text-red-400" (click)="deleteCamera(cam.id)">
+                <mat-icon color="warn">delete_outline</mat-icon>
+                <span>{{ 'COMMON.DELETE' | translate }}</span>
+              </button>
+            </mat-menu>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (viewMode() === 'table') {
+    <div class="rounded-xl overflow-x-auto ivap-panel">
+      <table mat-table [dataSource]="filteredCameras()" class="w-full min-w-[880px]">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>{{ 'CAMERAS.COL_CAMERA' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="flex items-center gap-3">
+              <div class="icon-tile icon-tile--sm w-8 h-8 rounded-lg shrink-0" style="background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);">
+                <mat-icon style="color: var(--accent-cyan);">videocam</mat-icon>
+              </div>
+              <div class="min-w-0">
+                <span class="font-medium block truncate" style="color: var(--text-primary);">{{ row.name }}</span>
+                @if (pipelineStats(row.id); as stats) {
+                  <button
+                    type="button"
+                    mat-stroked-button
+                    class="!min-h-8 !h-8 !text-xs !leading-none !px-2 !mt-0.5"
+                    (click)="openPipelinesForCamera(row, $event)"
+                  >
+                    <mat-icon class="!text-base mr-1">account_tree</mat-icon>
+                    {{ 'CAMERAS.PIPELINE_CHIP' | translate: { total: stats.total, running: stats.running } }}
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    mat-stroked-button
+                    class="!min-h-8 !h-8 !text-xs !leading-none !px-2 !mt-0.5"
+                    (click)="openPipelinesForCamera(row, $event)"
+                  >
+                    <mat-icon class="!text-base mr-1">add</mat-icon>
+                    {{ 'CAMERAS.ADD_PIPELINE' | translate }}
+                  </button>
+                }
+              </div>
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="rtsp_url">
+          <th mat-header-cell *matHeaderCellDef>{{ 'CAMERAS.COL_STREAM' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="flex items-center gap-2 max-w-[280px]">
+              <span class="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold shrink-0" style="background: rgba(139,92,246,0.15); color: var(--accent-purple);">{{ row.protocol }}</span>
+              <span class="px-2 py-1 rounded text-xs font-mono truncate min-w-0 flex-1" style="background: var(--bg-input); color: var(--accent-purple);" [matTooltip]="row.stream_url">{{ truncateStreamUrl(row.stream_url, 36) }}</span>
+              <button mat-icon-button type="button" class="!w-8 !h-8 shrink-0" [matTooltip]="'CAMERAS.COPY_STREAM_URL' | translate" [attr.aria-label]="'CAMERAS.COPY_STREAM_URL' | translate" (click)="copyStreamUrl(row.stream_url, $event)">
+                <mat-icon class="!text-base" style="color: var(--text-muted);">content_copy</mat-icon>
+              </button>
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="is_active">
+          <th mat-header-cell *matHeaderCellDef>{{ 'CAMERAS.COL_STATUS_PING' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="flex flex-col items-start gap-1">
+              <app-badge [status]="row.is_active ? 'info' : 'offline'" [pulse]="false">
+                {{ row.is_active ? ('CAMERAS.ENABLED' | translate) : ('CAMERAS.DISABLED' | translate) }}
+              </app-badge>
+              @if (canPingCamera(row)) {
+                @let ci = connectivityIndicator(row);
+                <app-ping-indicator
+                  [status]="ci.status"
+                  [latencyMs]="ci.latencyMs"
+                  [text]="ci.status === 'unknown' ? ('CAMERAS.CONNECTIVITY_CHECKING' | translate) : (ci.status === 'online' ? ('CAMERAS.STATUS_ONLINE' | translate) : ci.status === 'offline' ? ('CAMERAS.STATUS_OFFLINE' | translate) : '')"
+                ></app-ping-indicator>
+              }
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.ACTIONS' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <button mat-icon-button [matTooltip]="'CAMERAS.TOOLTIP_PREVIEW' | translate" [attr.aria-label]="'CAMERAS.TOOLTIP_PREVIEW' | translate" (click)="openPreviewDialog(row, $event)">
+              <mat-icon style="color: var(--accent-green);">play_circle</mat-icon>
+            </button>
+            <button mat-icon-button [matTooltip]="'CAMERAS.GO_TO_PIPELINES' | translate" [attr.aria-label]="'CAMERAS.GO_TO_PIPELINES' | translate" (click)="openPipelinesForCamera(row, $event)">
+              <mat-icon style="color: var(--accent-purple);">account_tree</mat-icon>
+            </button>
+            @if (canPingCamera(row)) {
+              <button mat-icon-button [matTooltip]="'CAMERAS.TOOLTIP_PING' | translate" [attr.aria-label]="'CAMERAS.TOOLTIP_PING' | translate" (click)="pingCamera(row); $event.stopPropagation()" [disabled]="!canPingCamera(row)">
+                <mat-icon style="color: var(--accent-blue);">wifi_find</mat-icon>
+              </button>
+            }
+            <button mat-icon-button [matTooltip]="'COMMON.EDIT' | translate" [attr.aria-label]="'COMMON.EDIT' | translate" (click)="openDialog(row)">
+              <mat-icon style="color: var(--accent-cyan);">edit</mat-icon>
+            </button>
+            <button mat-icon-button [matTooltip]="'COMMON.DELETE' | translate" [attr.aria-label]="'COMMON.DELETE' | translate" (click)="deleteCamera(row.id)">
+              <mat-icon style="color: var(--accent-red);">delete_outline</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns();" class="hover:!bg-white/[0.02] transition-colors"></tr>
+      </table>
+    </div>
+  }
+
+  <app-ivap-paginator
+    class="mt-4 block"
+    [length]="totalCameras()"
+    [pageSize]="pageSize()"
+    [pageIndex]="pageIndex()"
+    (page)="onPageChange($event)"
+  />
+  }
+</div>

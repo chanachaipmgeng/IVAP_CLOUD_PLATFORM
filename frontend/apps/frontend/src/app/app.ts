@@ -1,0 +1,50 @@
+import { Component, inject, OnInit } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { ThemeService } from './core/services/theme.service';
+import { SessionTimeoutService } from './core/services/session-timeout.service';
+import { TokenRefreshService } from './core/services/token-refresh.service';
+import { TokenService } from './core/services/token.service';
+import { SessionPolicyService } from './core/services/session-policy.service';
+import { OfflineBannerComponent } from './shared/components/offline-banner/offline-banner.component';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [RouterOutlet, OfflineBannerComponent],
+  template: `
+    <router-outlet />
+    <app-offline-banner />
+  `,
+})
+export class App implements OnInit {
+  private translate = inject(TranslateService);
+  private theme = inject(ThemeService);
+  private sessionTimeout = inject(SessionTimeoutService);
+  private tokenRefresh = inject(TokenRefreshService);
+  private tokenService = inject(TokenService);
+  private sessionPolicy = inject(SessionPolicyService);
+
+  ngOnInit(): void {
+    this.theme.initFromStorage();
+    this.translate.addLangs(['en', 'th']);
+    this.translate.setFallbackLang('th');
+
+    const savedLang = localStorage.getItem('lang');
+    this.translate.use(savedLang || 'th');
+
+    try {
+      sessionStorage.removeItem('ivap_chunk_reload_attempted');
+    } catch {
+      /* private mode */
+    }
+
+    document.documentElement.classList.add('ivap-brand-motion');
+
+    this.sessionTimeout.startTracking();
+    if (this.tokenService.isAuthenticated()) {
+      this.sessionPolicy.refresh().subscribe();
+      this.tokenRefresh.start();
+    }
+  }
+}

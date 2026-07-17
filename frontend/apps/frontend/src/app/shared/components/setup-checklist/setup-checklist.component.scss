@@ -1,0 +1,17 @@
+.step-item {
+  &.completed {
+    background-color: rgba(76, 175, 80, 0.05);
+    border-color: rgba(76, 175, 80, 0.2);
+
+    h4 {
+      color: #4caf50;
+    }
+  }
+}
+
+.setup-checklist-card mat-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}

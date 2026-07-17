@@ -1,79 +1,39 @@
 ---
 name: ai-studio-gpu-training
-description: Diagnoses and fixes IVAP AI Studio YOLO training failures (CUDA OOM, shared GPU with inference worker, resume from last.pt). Use when training jobs fail with AcceleratorError or cudaErrorUnknown, when debugging training-worker, resume/cancel flows, YOLO metrics, training queue, or running Docker smoke tests for training on this repo (IVAP, AI_VISION).
-disable-model-invocation: false
+description: ทักษะแก้ปัญหา GPU training (CUDA OOM / no kernel image), การ resume จาก checkpoint และ lifecycle ของ training job ใน AI Studio
 ---
+# AI Studio — GPU Training & Resume Skill
 
-# AI Studio GPU Training
+ใช้เมื่อ training job ล้มเหลว/ค้าง หรือต้องเทรนต่อ ภาพรวมหมวดดูที่ `.cursor/rules/ai-studio-gpu-training.mdc`
 
-## Symptom → likely cause
+## โครงสร้างที่เกี่ยวข้อง
+- API: `endpoints/ai_studio.py` — POST `/train` (create+enqueue), GET `/train`(+`/{id}`), POST `/train/{id}/cancel`, DELETE `/train/{id}` (เฉพาะ completed/failed)
+- service: `ai_studio_service.py` (job lifecycle, `enqueue_training_job`)
+- worker: `training_worker.py` (consume คิว, progress), `yolo_train_runner.py` (เทรน YOLO จริง), `training_cuda_guard.py` (เช็ค VRAM ก่อนเริ่ม)
+- progress: Redis `ai_vision:training_progress:{job_id}` + pub/sub log channel
+- artifacts: `MODEL_ARTIFACTS_DIR/<job_id>`, YOLO run `{project}/{run_name}/weights/{best,last}.pt`
 
-| Symptom | Likely cause |
-|---------|----------------|
-| `AcceleratorError: CUDA error: unknown error` during **validate** | GPU nearly full; inference `worker` + `training-worker` on same `cuda:0` |
-| `resume_available` false but `last.pt` exists on disk | API container not restarted after code deploy, or job not `failed` |
-| `POST .../resume` → 404 | API process missing route — `docker compose restart api` |
-| Cancel then job becomes `completed` | Cancel is DB-only; worker kept training |
+## วินิจฉัย GPU training failure
+`training_cuda_guard.is_cuda_training_failure(exc)` แยกชนิด error; ใช้ `cuda_training_failure_hint()` เป็นคำแนะนำมาตรฐาน:
 
-Confirm with:
+1. **"no kernel image" / GPU ใหม่ (RTX 50 / sm_120)** — worker image ยังไม่รองรับ → rebuild ด้วย PyTorch cu128:
+   `docker compose build training-worker worker` → `docker compose up -d training-worker worker`
+2. **CUDA out of memory** — GPU แชร์กับ inference worker → `docker compose stop worker` แล้ว retry; หรือลด `batch_size`/`imgsz`
+3. **VRAM ต่ำตั้งแต่เริ่ม** — `prepare_cuda_for_training()` จะ raise `TrainingCudaUnavailableError` เมื่อ free < `TRAINING_CUDA_MIN_FREE_MIB` (default 2048). ปรับ env นี้ หรือหยุด inference worker
+4. **ไม่มี GPU / ต้องเทรนบน CPU** — `device=cpu` หรือใช้ override:
+   `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d training-worker`
 
-```bash
-docker compose exec -T training-worker nvidia-smi
-docker compose ps worker training-worker
-```
+> เช็ค VRAM สด: log "CUDA before training: ... free=X MiB / total=Y MiB" จาก `prepare_cuda_for_training` (เรียก `torch.cuda.empty_cache()` + `mem_get_info` ก่อนทุกครั้ง)
 
-On ~8 GB cards, expect **>6 GB used** while `worker` is up.
+## Resume จาก checkpoint
+- `yolo_train_runner` รองรับ `resume=True` → โหลด `{project}/{run_name}/weights/last.pt` แล้วเรียก Ultralytics `train(resume=True, device=..., exist_ok=True)` (กู้ args/epoch จาก checkpoint)
+- **ต้องมี `last.pt` อยู่จริง** ไม่งั้น runner raise "Cannot resume: checkpoint missing" → ถ้าหายต้องเริ่มใหม่
+- ส่ง `resume` ผ่าน task payload (`training_worker` อ่าน `task.get("resume")`); progress รายงานต่อจาก epoch ที่ทำไปแล้ว
+- ผลลัพธ์: `best.pt` (fallback `last.pt`) ใต้ run directory → เข้าสู่ evaluation/promotion gate
 
-## Immediate fix (single GPU)
+## หลัง training
+- evaluation: `evaluation_runner.py` / `model_evaluation_service.py`; ต้องผ่าน `promotion_gate` (เกณฑ์ metric) ก่อนเลื่อนเป็นโมเดลใช้งาน
+- ลบ job ที่ค้าง: ต้อง cancel ก่อน (DELETE เฉพาะ completed/failed) — DELETE จะลบ `MODEL_ARTIFACTS_DIR/<job_id>` + YOLO `_train_runs/<job_id>` + Redis progress key
 
-```bash
-docker compose stop worker
-docker compose restart training-worker
-# Retry train or POST /api/v1/ai-studio/train/{job_id}/resume
-docker compose start worker   # after training finishes
-```
-
-Job config on tight VRAM: `batch_size` 1–2, `imgsz` 320–416, optional `"workers": 0`, `"device": "cpu"` (slow).
-
-## Resume architecture (do not reimplement)
-
-- Checkpoint: `MODELS_DIR/_train_runs/{job_id.hex}/weights/last.pt` (compose: `./models:/app/models_store` on **api** + **training-worker**).
-- API: `POST /api/v1/ai-studio/train/{job_id}/resume` → `resume_training_job()` + `enqueue_training_job(..., resume=True)`.
-- Worker: `training_worker.py` reads `task["resume"]`; `yolo_train_runner.run_yolo_training_sync(..., resume=True)` loads `last.pt` and calls `model.train(resume=True, device=...)`.
-- UI: `resume_available` when `last.pt` exists and status is `failed`, `cancelled`, or stuck `running`.
-- On resume, worker seeds progress from `results.csv` (no reset to 0%); **`yolo_train_runner`** ข้าม `on_train_start` เมื่อ `resume=True`; poll/`_on_epoch` ใช้ `max()` + epoch floor กัน progress ย้อน
-
-## Code touchpoints
-
-| File | Role |
-|------|------|
-| `worker/training_cuda_guard.py` | `prepare_cuda_for_training`, hints on CUDA failures |
-| `worker/yolo_train_runner.py` | Train/resume; CUDA default `cache=disk` |
-| `worker/training_worker.py` | Queue consumer, progress, fail messages |
-| `app/services/ai_studio_service.py` | `resume_training_job`, `build_training_job_response` |
-
-Before new training on CUDA, call `prepare_cuda_for_training(device)` (respects `TRAINING_CUDA_MIN_FREE_MIB`, default 2048).
-
-## Env (training-worker in compose)
-
-| Variable | Default | Notes |
-|----------|---------|-------|
-| `TRAINING_CUDA_MIN_FREE_MIB` | `2048` | Fail fast if free VRAM lower |
-| `TRAINING_YOLO_CACHE` | `disk` | Avoid `ram` default on CUDA |
-| `TRAINING_YOLO_AMP` | `1` | Set `0` if AMP unstable |
-
-CPU override: `docker compose -f docker-compose.yml -f docker-compose.worker-cpu.yml up -d training-worker`.
-
-## Smoke test (Docker stack up)
-
-```bash
-cd backend
-python -m scripts.smoke_training_resume
-```
-
-Script stops `training-worker` mid-run (simulated crash), cancels job, restarts worker, calls resume. Needs HTTPS once (picsum JPEG). See [reference.md](reference.md).
-
-## Related project docs
-
-- Rule: `.cursor/rules/ai-studio-gpu-training.mdc`
-- Worker overview: `.cursor/rules/ai-worker.mdc` (Training Worker section)
+## หมายเหตุ build
+training-worker = image เดียวกับ inference worker (`Dockerfile.worker`), torch pin `2.11.0`/torchvision `0.26.0`/torchaudio `2.11.0` — ดู `.cursor/rules/ai-worker.mdc`

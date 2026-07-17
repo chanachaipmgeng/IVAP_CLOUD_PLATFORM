@@ -1,0 +1,162 @@
+<div class="ivap-m3-native ivap-page-stack">
+  <app-page-header titleKey="ALGORITHMS.TITLE" subtitleKey="ALGORITHMS.SUBTITLE">
+    <div actions>
+      <div class="ivap-stat-chip ivap-stat-chip--purple !px-3 !py-1.5">
+        <mat-icon class="!text-sm !w-4 !h-4" aria-hidden="true">psychology</mat-icon>
+        {{ 'ALGORITHMS.AVAILABLE_COUNT' | translate: { n: algorithms().length } }}
+      </div>
+    </div>
+  </app-page-header>
+
+  <!-- Store hint -->
+  <div
+    class="rounded-xl border p-3 sm:p-4 text-xs sm:text-sm leading-relaxed flex flex-wrap items-start gap-2 sm:gap-3"
+    style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-purple) 6%, transparent); color: var(--text-secondary);"
+  >
+    <mat-icon class="shrink-0 !text-lg" style="color: var(--accent-purple);">info</mat-icon>
+    <span class="flex-1 min-w-[200px]">{{ 'ALGORITHMS.STORE_HINT' | translate }}</span>
+    <a
+      mat-stroked-button
+      class="!rounded-lg !min-h-8 !text-xs shrink-0"
+      [routerLink]="aiModelsLink"
+      [queryParams]="aiModelsQueryParams()"
+    >
+      <mat-icon class="!text-base">model_training</mat-icon>
+      {{ 'ALGORITHMS.LINK_AI_MODELS' | translate }}
+    </a>
+  </div>
+
+  <!-- Featured Algorithms Carousel -->
+  @if (algorithms().length > 0) {
+    <div class="mb-2">
+      <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">{{ 'ALGORITHMS.FEATURED' | translate }}</h3>
+      <app-carousel layout="multi-browse" itemWidth="280px" gap="16px">
+        @for (algo of algorithms().slice(0, 6); track algo.id) {
+          <div class="rounded-xl p-4 ivap-panel cursor-pointer group flex flex-col h-full"
+               (click)="openDetail(algo)">
+            <div class="flex items-start gap-3 mb-3">
+              <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg flex-shrink-0"
+                   style="background: color-mix(in srgb, var(--accent-purple) 10%, transparent);">
+                <mat-icon style="color: var(--accent-purple);">{{ algo.icon || 'psychology' }}</mat-icon>
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-medium truncate" style="color: var(--text-primary);">{{ algo.name }}</p>
+                <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">{{ algo.model_type }}</span>
+              </div>
+            </div>
+            <p class="text-xs line-clamp-2 mb-3" style="color: var(--text-muted);">{{ algo.description }}</p>
+          </div>
+        }
+      </app-carousel>
+    </div>
+  }
+
+  <!-- Search -->
+  <div class="flex gap-4 items-center">
+    <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearchFlex">
+      <mat-icon matPrefix style="color: var(--accent-cyan);" aria-hidden="true">search</mat-icon>
+      <input
+        matInput
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        (keyup.enter)="onSearch()"
+        [placeholder]="'COMMON.SEARCH' | translate"
+      >
+    </mat-form-field>
+  </div>
+
+  <!-- Category Chips -->
+  <div class="flex flex-wrap gap-2">
+    <button (click)="selectCategory('')"
+            class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+            [style.background]="!selectedCategory() ? 'color-mix(in srgb, var(--accent-cyan) 20%, transparent)' : 'var(--bg-input)'"
+            [style.color]="!selectedCategory() ? 'var(--accent-cyan)' : 'var(--text-muted)'"
+            [style.border]="'1px solid ' + (!selectedCategory() ? 'color-mix(in srgb, var(--accent-cyan) 30%, transparent)' : 'var(--border-color)')">
+      All
+    </button>
+    @for (cat of categories(); track cat.category) {
+      <button (click)="selectCategory(cat.category)"
+              class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+              [style.background]="selectedCategory() === cat.category ? 'color-mix(in srgb, var(--accent-purple) 20%, transparent)' : 'var(--bg-input)'"
+              [style.color]="selectedCategory() === cat.category ? 'var(--accent-purple)' : 'var(--text-muted)'"
+              [style.border]="'1px solid ' + (selectedCategory() === cat.category ? 'color-mix(in srgb, var(--accent-purple) 30%, transparent)' : 'var(--border-color)')">
+        {{ getCategoryLabel(cat.category) }} ({{ cat.count }})
+      </button>
+    }
+  </div>
+
+  <!-- Algorithm Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+    @for (algo of filteredAlgorithms(); track algo.id) {
+      <div class="rounded-xl p-4 ivap-panel cursor-pointer group"
+           (click)="openDetail(algo)">
+        <div class="flex items-start gap-3 mb-3">
+          <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg flex-shrink-0"
+               style="background: color-mix(in srgb, var(--accent-purple) 10%, transparent);">
+            <mat-icon style="color: var(--accent-purple);">{{ algo.icon || 'psychology' }}</mat-icon>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-medium truncate" style="color: var(--text-primary);">{{ algo.name }}</p>
+            <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">{{ algo.model_type }}</span>
+          </div>
+        </div>
+
+        <p class="text-xs line-clamp-2 mb-3" style="color: var(--text-muted);">{{ algo.description }}</p>
+
+        @let readyCount = readyModelCount(algo);
+        <div class="mb-3">
+          @if (readyCount === null) {
+            <span
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px]"
+              style="background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border-color);"
+              [matTooltip]="'ALGORITHMS.STORE_HINT' | translate"
+            >
+              <mat-icon class="!text-xs !w-3 !h-3">model_training</mat-icon>
+              {{ 'ALGORITHMS.MODELS_READY_UNKNOWN' | translate }}
+            </span>
+          } @else {
+            <span
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px]"
+              style="background: color-mix(in srgb, var(--accent-cyan) 10%, transparent); color: var(--accent-cyan); border: 1px solid color-mix(in srgb, var(--accent-cyan) 25%, transparent);"
+              [matTooltip]="'ALGORITHMS.MODELS_READY_TOOLTIP' | translate"
+            >
+              <mat-icon class="!text-xs !w-3 !h-3">model_training</mat-icon>
+              {{ 'ALGORITHMS.MODELS_READY_COUNT' | translate: { count: readyCount } }}
+            </span>
+          }
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="px-2 py-0.5 rounded-full text-[10px]"
+                style="background: color-mix(in srgb, var(--accent-cyan) 10%, transparent); color: var(--accent-cyan); border: 1px solid color-mix(in srgb, var(--accent-cyan) 20%, transparent);">
+            {{ getCategoryLabel(algo.category) }}
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px]"
+                [class]="algo.is_active ? 'status-live' : 'status-offline'">
+            <span class="w-1 h-1 rounded-full" [class]="algo.is_active ? 'animate-pulse-glow' : ''"
+                  [style.background]="algo.is_active ? 'var(--accent-green)' : 'var(--accent-red)'"></span>
+            {{ (algo.is_active ? 'ALGORITHMS.CATALOG_ACTIVE' : 'ALGORITHMS.CATALOG_INACTIVE') | translate }}
+          </span>
+        </div>
+        <div class="mt-3 pt-3 border-t flex justify-end" style="border-color: var(--border-color);">
+          <button
+            mat-stroked-button
+            type="button"
+            class="!rounded-lg !min-h-8 !text-xs"
+            (click)="applyToPipeline(algo); $event.stopPropagation()"
+          >
+            <mat-icon class="!text-base">play_arrow</mat-icon>
+            {{ 'ALGORITHMS.APPLY_TO_PIPELINE' | translate }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (filteredAlgorithms().length === 0) {
+    <div class="rounded-xl p-12 flex flex-col items-center gap-4 ivap-panel">
+      <span class="icon-tile icon-tile--3xl block mx-auto" style="color: var(--text-muted);"><mat-icon>search_off</mat-icon></span>
+      <p style="color: var(--text-muted);">No algorithms found</p>
+    </div>
+  }
+</div>
