@@ -1,7 +1,9 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.core.password_policy import validate_new_password
 
 _MISSING_FACE_CACHE = object()
 
@@ -38,6 +40,17 @@ class TokenPayload(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
+    #: TOTP code — required (via 401) when the account has MFA enabled.
+    otp_code: str | None = Field(default=None, min_length=6, max_length=8)
+
+
+class MfaSetupResponse(BaseModel):
+    secret: str
+    otpauth_url: str
+
+
+class MfaCodeRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=8)
 
 
 class UserEmployeeProfile(BaseModel):
@@ -58,9 +71,13 @@ class UserCreate(BaseModel):
     company_id: UUID | None = None
     employee_profile: UserEmployeeProfile | None = None
 
+    _password_policy = field_validator("password")(validate_new_password)
+
 class ChangePasswordRequest(BaseModel):
     old_password: str
     new_password: str = Field(min_length=8, max_length=128)
+
+    _password_policy = field_validator("new_password")(validate_new_password)
 
 class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
@@ -91,6 +108,7 @@ class UserResponse(BaseModel):
     plan_tier: str | None = None
     max_cameras: int | None = None
     is_active: bool
+    mfa_enabled: bool = False
     has_face_enrolled: bool = False
     avatar_url: str | None = None
     phone: str | None = None
@@ -145,6 +163,7 @@ class UserResponse(BaseModel):
             plan_tier=plan_tier,
             max_cameras=max_cameras,
             is_active=user.is_active,
+            mfa_enabled=bool(getattr(user, "mfa_enabled", False)),
             has_face_enrolled=has_face,
             avatar_url=profile["avatar_url"],
             phone=profile["phone"],

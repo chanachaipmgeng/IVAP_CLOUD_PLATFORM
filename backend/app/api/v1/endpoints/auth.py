@@ -17,6 +17,8 @@ from app.schemas.setting_schema import SessionPolicyResponse
 from app.schemas.user_schema import (
     ChangePasswordRequest,
     LogoutRequest,
+    MfaCodeRequest,
+    MfaSetupResponse,
     RefreshTokenRequest,
     Token,
     UserCreate,
@@ -38,7 +40,7 @@ async def login(
     request: Request, response: Response, data: UserLogin, db: DBSession, redis: RedisClient
 ):
     return await user_service.authenticate_user(
-        db, data.email, data.password, redis=redis, request=request
+        db, data.email, data.password, redis=redis, request=request, otp_code=data.otp_code
     )
 
 
@@ -248,6 +250,63 @@ async def change_password(
         old_password=data.old_password,
         new_password=data.new_password,
         redis=redis,
+    )
+    return UserResponse.from_user(user)
+
+
+@router.post("/mfa/setup", response_model=MfaSetupResponse)
+@limiter.limit("5/minute")
+async def mfa_setup(request: Request, response: Response, db: DBSession, current_user: CurrentUser):
+    """Generate a pending TOTP secret + otpauth URL (QR) for the caller.
+    MFA turns on only after /mfa/enable verifies a first code."""
+    secret, url = await user_service.setup_mfa(db, current_user.id)
+    return MfaSetupResponse(secret=secret, otpauth_url=url)
+
+
+@router.post("/mfa/enable", response_model=UserResponse)
+@limiter.limit("10/minute")
+async def mfa_enable(
+    request: Request,
+    response: Response,
+    data: MfaCodeRequest,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+):
+    from app.services import audit_service
+
+    user = await user_service.enable_mfa(db, current_user.id, data.code, redis=redis)
+    await audit_service.record(
+        db,
+        action="auth.mfa_enabled",
+        resource_type="auth",
+        actor=current_user,
+        resource_id=str(current_user.id),
+        request=request,
+    )
+    return UserResponse.from_user(user)
+
+
+@router.post("/mfa/disable", response_model=UserResponse)
+@limiter.limit("10/minute")
+async def mfa_disable(
+    request: Request,
+    response: Response,
+    data: MfaCodeRequest,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+):
+    from app.services import audit_service
+
+    user = await user_service.disable_mfa(db, current_user.id, data.code, redis=redis)
+    await audit_service.record(
+        db,
+        action="auth.mfa_disabled",
+        resource_type="auth",
+        actor=current_user,
+        resource_id=str(current_user.id),
+        request=request,
     )
     return UserResponse.from_user(user)
 
