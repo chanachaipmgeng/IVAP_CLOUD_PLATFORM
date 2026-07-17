@@ -26,7 +26,7 @@ import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.compo
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FACE_MONITOR } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
-import { InlineBrowserWebcamPushComponent } from '../cameras/inline-browser-webcam-push.component';
+import { InlineBrowserWebcamPushComponent } from '@app/features/cameras/inline-browser-webcam-push.component';
 import { ToastrService } from 'ngx-toastr';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 

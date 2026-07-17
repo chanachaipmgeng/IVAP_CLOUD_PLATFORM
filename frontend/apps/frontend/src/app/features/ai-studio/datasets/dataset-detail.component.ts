@@ -49,7 +49,7 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
 import {
   TrainingCreateDialogComponent,
   TrainingCreateDialogData,
-} from '../training/training-create-dialog.component';
+} from '@app/features/ai-studio/training/training-create-dialog.component';
 import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
 import {
   DatasetDropUploadError,

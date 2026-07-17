@@ -35,7 +35,7 @@ import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.compo
 import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
 import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
 import type { ViewToggleOption } from '@app/shared/components/view-toggle/view-toggle.model';
-import { UserDetailDrawerComponent } from '../user-detail-drawer.component';
+import { UserDetailDrawerComponent } from '@app/features/users/user-detail-drawer.component';
 import { userAvatarUrl, userInitials } from '@app/core/utils/user-avatar-url';
 
 type UserStatusFilter = 'all' | 'active' | 'inactive' | 'face_enrolled';

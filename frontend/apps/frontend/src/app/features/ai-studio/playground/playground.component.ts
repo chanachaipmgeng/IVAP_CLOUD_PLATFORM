@@ -49,7 +49,7 @@ import { StatisticsCardComponent } from '@app/shared/components/statistics-card/
 import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
-import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
+import { AiStudioSectionHeaderComponent } from '@app/features/ai-studio/ai-studio-section-header.component';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 type PlaygroundInputTab = 'image' | 'video' | 'webcam';

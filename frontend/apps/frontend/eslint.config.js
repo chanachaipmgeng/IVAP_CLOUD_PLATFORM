@@ -1,8 +1,39 @@
 // @ts-check
+const fs = require("node:fs");
+const path = require("node:path");
 const eslint = require("@eslint/js");
 const { defineConfig } = require("eslint/config");
 const tseslint = require("typescript-eslint");
 const angular = require("angular-eslint");
+
+// Feature folders under src/app/features — used to generate per-feature module
+// boundary rules (a feature may import from itself via @app/features/<self>,
+// never from a sibling feature).
+const FEATURES = fs
+  .readdirSync(path.join(__dirname, "src/app/features"), { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name);
+
+// Cross-feature import DEBT (burn-down list): components that are used across
+// features today but still live inside a feature. Each entry is an explicit
+// exception to the boundary rule. To burn one down: move the component to
+// src/app/shared/, update importers to @app/shared/..., delete the line here.
+const CROSS_FEATURE_DEBT = [
+  "!@app/features/auth/auth-field.component",
+  "!@app/features/cameras/camera-dialog.component",
+  "!@app/features/cameras/camera-preview-dialog.component",
+  "!@app/features/cameras/inline-browser-webcam-push.component",
+  "!@app/features/company/company-profile-panel.component",
+  "!@app/features/events/event-detail-dialog.component",
+  "!@app/features/events/event-detail-from-live",
+  "!@app/features/settings/settings-section-header.component",
+  // Nested path needs its intermediate directory re-included first
+  // (gitignore rule: a file can't be re-included under an excluded dir).
+  "!@app/features/superadmin/global-models",
+  "!@app/features/superadmin/global-models/ai-model-dialog.component",
+  "!@app/features/users/user-detail-drawer.component",
+  "!@app/features/video-wall/wall-slot-player.component",
+];
 
 module.exports = defineConfig([
   {
@@ -43,26 +74,37 @@ module.exports = defineConfig([
       "@angular-eslint/prefer-inject": "warn",
     },
   },
-  {
-    files: ["src/app/features/**/*.ts"],
+  // Per-feature module boundaries: a feature may import itself via its own
+  // @app/features/<self> alias; sibling features are off-limits except for the
+  // CROSS_FEATURE_DEBT burn-down list above. Parent-relative paths are banned
+  // outright — use the alias form so the boundary stays checkable.
+  ...FEATURES.map((feature) => ({
+    files: [`src/app/features/${feature}/**/*.ts`],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              group: ["@app/features/*"],
-              message: "Module Boundary Violation: Do not import directly from other features. Use @app/core or @app/shared instead.",
+              // gitignore semantics: exclude at FILE level (`*/**`), never the
+              // feature directory itself — excluding a directory would make the
+              // per-file debt negations below unable to re-include anything.
+              group: [
+                "@app/features/*/**",
+                `!@app/features/${feature}/**`,
+                ...CROSS_FEATURE_DEBT,
+              ],
+              message: "Module Boundary Violation: Do not import directly from other features. Use @app/core or @app/shared instead (or move the component to shared and drop it from CROSS_FEATURE_DEBT).",
             },
             {
               group: ["../*"],
-              message: "Module Boundary Violation: Avoid relative paths navigating outside the current feature. Use absolute paths like @app/core/ or @app/shared/ instead.",
+              message: "Module Boundary Violation: Avoid parent-relative imports. Use @app/core/, @app/shared/ or your own @app/features/" + feature + "/ alias instead.",
             }
           ]
         }
       ]
     }
-  },
+  })),
   {
     files: ["**/*.html"],
     extends: [

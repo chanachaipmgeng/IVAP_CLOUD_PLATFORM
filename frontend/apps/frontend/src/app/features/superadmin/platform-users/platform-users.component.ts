@@ -40,7 +40,7 @@ import {
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
 import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
-import { UserDetailDrawerComponent } from '../../users/user-detail-drawer.component';
+import { UserDetailDrawerComponent } from '@app/features/users/user-detail-drawer.component';
 import { userAvatarUrl, userInitials } from '@app/core/utils/user-avatar-url';
 
 type PlatformStatusFilter = 'all' | 'active' | 'inactive' | 'face_enrolled' | 'platform_admin';

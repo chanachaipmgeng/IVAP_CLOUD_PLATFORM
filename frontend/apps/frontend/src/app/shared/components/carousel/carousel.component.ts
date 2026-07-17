@@ -30,9 +30,9 @@ export type CarouselLayout = 'uncontained' | 'multi-browse' | 'hero';
 })
 export class CarouselComponent implements AfterViewInit, OnDestroy {
   @Input() layout: CarouselLayout = 'uncontained';
-  @Input() itemWidth: string = '320px'; // Useful for multi-browse
-  @Input() gap: string = '16px';
-  @Input() showArrows: boolean = true;
+  @Input() itemWidth = '320px'; // Useful for multi-browse
+  @Input() gap = '16px';
+  @Input() showArrows = true;
 
   @ViewChild('scrollContainer') scrollContainer!: ElementRef<HTMLElement>;
 
