@@ -16,8 +16,8 @@ import { ALERT_SOUND_CATALOG } from '@app/core/config/alert-sound-catalog';
 import { CameraResponse } from '@app/core/models';
 import { AlertSoundService } from '@app/core/services/alert-sound.service';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
-import { newAnnotationRow as createAnnotationRow } from '../pipeline-dialog-form.util';
-import { PipelineRoiEditorComponent } from '../pipeline-roi-editor/pipeline-roi-editor.component';
+import { newAnnotationRow as createAnnotationRow } from '@app/features/pipelines/pipeline-dialog-form.util';
+import { PipelineRoiEditorComponent } from '@app/features/pipelines/pipeline-roi-editor/pipeline-roi-editor.component';
 
 @Component({
   selector: 'app-pipeline-advanced-step',

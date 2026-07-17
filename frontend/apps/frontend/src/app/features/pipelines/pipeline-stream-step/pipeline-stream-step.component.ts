@@ -15,7 +15,7 @@ import { AIModelResponse, CameraResponse, PipelineResponse } from '@app/core/mod
 import { CameraService } from '@app/core/services/camera.service';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
-import { CameraDialogComponent } from '../../cameras/camera-dialog.component';
+import { CameraDialogComponent } from '@app/features/cameras/camera-dialog.component';
 
 @Component({
   selector: 'app-pipeline-stream-step',

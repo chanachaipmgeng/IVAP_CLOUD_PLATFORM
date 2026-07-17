@@ -12,14 +12,14 @@ export interface BuildAiConfigInput {
   /** Cascade row values from ``detection.cascadeRows`` FormArray. */
   cascadeRows: Record<string, unknown>[];
   /** Annotation map row values from ``advanced.annotationMapRows`` FormArray. */
-  annotationRows: Array<{
+  annotationRows: {
     map: string;
     key: string;
     b: string | number;
     g: string | number;
     r: string | number;
     displayLabel: string;
-  }>;
+  }[];
   /** Normalized polygon vertices (0–1) when ROI kind is polygon. */
   roiPolygonPoints: { x: number; y: number }[];
 }

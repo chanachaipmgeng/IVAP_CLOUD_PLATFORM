@@ -31,7 +31,7 @@ import { CameraService } from '@app/core/services/camera.service';
 import { WebSocketService } from '@app/core/services/websocket.service';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
-import { CameraDialogComponent } from '../../cameras/camera-dialog.component';
+import { CameraDialogComponent } from '@app/features/cameras/camera-dialog.component';
 import {
   ROI_HANDLE_PX,
   ROI_RECT_MIN,
@@ -40,7 +40,7 @@ import {
   clampNormRect,
   parseRoiScalar,
   roundNorm,
-} from '../pipeline-dialog-form.util';
+} from '@app/features/pipelines/pipeline-dialog-form.util';
 
 @Component({
   selector: 'app-pipeline-roi-editor',

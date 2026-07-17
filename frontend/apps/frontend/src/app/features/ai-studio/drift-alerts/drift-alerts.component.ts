@@ -12,7 +12,7 @@ import {
   EnterpriseFeaturesService,
   DriftAlert,
 } from '@app/core/services/enterprise-features.service';
-import { AiStudioSectionHeaderComponent } from '../ai-studio-section-header.component';
+import { AiStudioSectionHeaderComponent } from '@app/features/ai-studio/ai-studio-section-header.component';
 
 @Component({
   selector: 'app-drift-alerts',

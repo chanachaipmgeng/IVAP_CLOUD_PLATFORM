@@ -13,7 +13,7 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { TranslateModule } from '@ngx-translate/core';
 import { AlgorithmDefinition, AIModelResponse } from '@app/core/models';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
-import { newCascadeRow } from '../pipeline-dialog-form.util';
+import { newCascadeRow } from '@app/features/pipelines/pipeline-dialog-form.util';
 
 @Component({
   selector: 'app-pipeline-cascade-step',
