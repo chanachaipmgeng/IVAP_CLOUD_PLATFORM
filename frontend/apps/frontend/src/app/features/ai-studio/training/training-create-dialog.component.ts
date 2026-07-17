@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { AIStudioService } from '@app/core/services/ai-studio.service';
@@ -26,12 +27,13 @@ export interface TrainingCreateDialogData {
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
+    MatExpansionModule,
     TranslateModule,
     IvapFormFieldDirective,
   ],
   template: `
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ 'AI_STUDIO.TRAIN_DIALOG_TITLE' | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content class="!min-w-[min(100vw-2rem,520px)]">
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
         <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-label>{{ 'AI_STUDIO.TRAIN_DATASET' | translate }}</mat-label>
@@ -50,30 +52,90 @@ export interface TrainingCreateDialogData {
             <mat-option value="yolov8l.pt">{{ 'AI_STUDIO.TRAIN_YOLO_L' | translate }}</mat-option>
           </mat-select>
         </mat-form-field>
-        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
-          <mat-label>{{ 'AI_STUDIO.TRAIN_EPOCHS' | translate }}</mat-label>
-          <input matInput type="number" formControlName="epochs" />
-        </mat-form-field>
-        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
-          <mat-label>{{ 'AI_STUDIO.TRAIN_BATCH' | translate }}</mat-label>
-          <input matInput type="number" formControlName="batch_size" />
-        </mat-form-field>
-        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
-          <mat-label>{{ 'AI_STUDIO.TRAIN_IMGSZ' | translate }}</mat-label>
-          <input matInput type="number" formControlName="imgsz" />
-        </mat-form-field>
-        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
-          <mat-label>{{ 'AI_STUDIO.TRAIN_WORKERS' | translate }}</mat-label>
-          <input matInput type="number" formControlName="workers" />
-        </mat-form-field>
-        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
-          <mat-label>{{ 'AI_STUDIO.TRAIN_PATIENCE' | translate }}</mat-label>
-          <input matInput type="number" formControlName="patience" />
-        </mat-form-field>
-        <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
-          <mat-label>{{ 'AI_STUDIO.TRAIN_DEVICE' | translate }}</mat-label>
-          <input matInput type="text" formControlName="device" [placeholder]="'AI_STUDIO.TRAIN_DEVICE_HINT' | translate" />
-        </mat-form-field>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+            <mat-label>{{ 'AI_STUDIO.TRAIN_EPOCHS' | translate }}</mat-label>
+            <input matInput type="number" formControlName="epochs" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+            <mat-label>{{ 'AI_STUDIO.TRAIN_BATCH' | translate }}</mat-label>
+            <input matInput type="number" formControlName="batch_size" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+            <mat-label>{{ 'AI_STUDIO.TRAIN_IMGSZ' | translate }}</mat-label>
+            <input matInput type="number" formControlName="imgsz" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+            <mat-label>{{ 'AI_STUDIO.TRAIN_WORKERS' | translate }}</mat-label>
+            <input matInput type="number" formControlName="workers" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+            <mat-label>{{ 'AI_STUDIO.TRAIN_PATIENCE' | translate }}</mat-label>
+            <input matInput type="number" formControlName="patience" />
+          </mat-form-field>
+          <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+            <mat-label>{{ 'AI_STUDIO.TRAIN_DEVICE' | translate }}</mat-label>
+            <input matInput type="text" formControlName="device" [placeholder]="'AI_STUDIO.TRAIN_DEVICE_HINT' | translate" />
+          </mat-form-field>
+        </div>
+
+        <mat-expansion-panel class="!shadow-none !rounded-xl" style="border: 1px solid var(--border-color);">
+          <mat-expansion-panel-header>
+            <mat-panel-title style="color: var(--text-primary);">
+              {{ 'AI_STUDIO.TRAIN_SECTION_ADVANCED' | translate }}
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 pb-2">
+            <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+              <mat-label>{{ 'AI_STUDIO.TRAIN_LR0' | translate }}</mat-label>
+              <input matInput type="number" step="0.0001" formControlName="lr0" />
+              <mat-hint>{{ 'AI_STUDIO.TRAIN_LR0_HINT' | translate }}</mat-hint>
+            </mat-form-field>
+            <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+              <mat-label>{{ 'AI_STUDIO.TRAIN_OPTIMIZER' | translate }}</mat-label>
+              <mat-select formControlName="optimizer">
+                <mat-option value="">{{ 'AI_STUDIO.TRAIN_OPTION_DEFAULT' | translate }}</mat-option>
+                <mat-option value="auto">auto</mat-option>
+                <mat-option value="SGD">SGD</mat-option>
+                <mat-option value="Adam">Adam</mat-option>
+                <mat-option value="AdamW">AdamW</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+              <mat-label>{{ 'AI_STUDIO.TRAIN_WARMUP' | translate }}</mat-label>
+              <input matInput type="number" step="0.1" formControlName="warmup_epochs" />
+            </mat-form-field>
+            <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+              <mat-label>{{ 'AI_STUDIO.TRAIN_SEED' | translate }}</mat-label>
+              <input matInput type="number" formControlName="seed" />
+            </mat-form-field>
+            <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+              <mat-label>{{ 'AI_STUDIO.TRAIN_AMP' | translate }}</mat-label>
+              <mat-select formControlName="amp">
+                <mat-option value="">{{ 'AI_STUDIO.TRAIN_OPTION_DEFAULT' | translate }}</mat-option>
+                <mat-option value="true">{{ 'AI_STUDIO.TRAIN_BOOL_YES' | translate }}</mat-option>
+                <mat-option value="false">{{ 'AI_STUDIO.TRAIN_BOOL_NO' | translate }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
+              <mat-label>{{ 'AI_STUDIO.TRAIN_COS_LR' | translate }}</mat-label>
+              <mat-select formControlName="cos_lr">
+                <mat-option value="">{{ 'AI_STUDIO.TRAIN_OPTION_DEFAULT' | translate }}</mat-option>
+                <mat-option value="true">{{ 'AI_STUDIO.TRAIN_BOOL_YES' | translate }}</mat-option>
+                <mat-option value="false">{{ 'AI_STUDIO.TRAIN_BOOL_NO' | translate }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline" class="sm:col-span-2">
+              <mat-label>{{ 'AI_STUDIO.TRAIN_CACHE' | translate }}</mat-label>
+              <mat-select formControlName="cache">
+                <mat-option value="">{{ 'AI_STUDIO.TRAIN_OPTION_DEFAULT' | translate }}</mat-option>
+                <mat-option value="false">{{ 'AI_STUDIO.TRAIN_CACHE_OFF' | translate }}</mat-option>
+                <mat-option value="disk">{{ 'AI_STUDIO.TRAIN_CACHE_DISK' | translate }}</mat-option>
+                <mat-option value="ram">{{ 'AI_STUDIO.TRAIN_CACHE_RAM' | translate }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </mat-expansion-panel>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -106,6 +168,13 @@ export class TrainingCreateDialogComponent implements OnInit {
     workers: [''],
     patience: [''],
     device: [''],
+    lr0: [''],
+    optimizer: [''],
+    warmup_epochs: [''],
+    seed: [''],
+    amp: [''],
+    cos_lr: [''],
+    cache: [''],
   });
 
   ngOnInit(): void {
@@ -121,36 +190,84 @@ export class TrainingCreateDialogComponent implements OnInit {
   save(): void {
     this.saving.set(true);
     const val = this.form.getRawValue();
-    const config: Record<string, string | number> = {
+    const config: Record<string, string | number | boolean> = {
       epochs: Number(val.epochs),
       batch_size: Number(val.batch_size),
       imgsz: Number(val.imgsz),
     };
-    const w = String(val.workers ?? '').trim();
-    if (w !== '') {
-      const n = parseInt(w, 10);
-      if (!Number.isNaN(n) && n >= 0) {
-        config['workers'] = n;
-      }
-    }
-    const p = String(val.patience ?? '').trim();
-    if (p !== '') {
-      const n = parseInt(p, 10);
-      if (!Number.isNaN(n) && n >= 0) {
-        config['patience'] = n;
-      }
-    }
+    this.appendOptionalInt(config, 'workers', val.workers);
+    this.appendOptionalInt(config, 'patience', val.patience);
+    this.appendOptionalFloat(config, 'lr0', val.lr0);
+    this.appendOptionalInt(config, 'warmup_epochs', val.warmup_epochs);
+    this.appendOptionalInt(config, 'seed', val.seed);
     const dev = String(val.device ?? '').trim();
     if (dev) {
       config['device'] = dev;
+    }
+    const optimizer = String(val.optimizer ?? '').trim();
+    if (optimizer) {
+      config['optimizer'] = optimizer;
+    }
+    this.appendOptionalBool(config, 'amp', val.amp);
+    this.appendOptionalBool(config, 'cos_lr', val.cos_lr);
+    const cache = String(val.cache ?? '').trim();
+    if (cache === 'false') {
+      config['cache'] = false;
+    } else if (cache === 'disk' || cache === 'ram') {
+      config['cache'] = cache;
     }
     this.studioService.createTrainingJob({
       dataset_id: val.dataset_id as string,
       base_model: val.base_model as string,
       config,
     }).subscribe({
-      next: () => { this.toastr.success(this.translate.instant('TOAST.TRAINING_STARTED'), this.translate.instant('TOAST.SUCCESS')); this.dialogRef.close(true); },
-      error: (err: any) => { this.saving.set(false); this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR')); },
+      next: () => {
+        this.toastr.success(this.translate.instant('TOAST.TRAINING_STARTED'), this.translate.instant('TOAST.SUCCESS'));
+        this.dialogRef.close(true);
+      },
+      error: (err: { error?: { detail?: string } }) => {
+        this.saving.set(false);
+        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
+      },
     });
+  }
+
+  private appendOptionalInt(
+    config: Record<string, string | number | boolean>,
+    key: string,
+    raw: string | number | null | undefined,
+  ): void {
+    const text = String(raw ?? '').trim();
+    if (text === '') return;
+    const n = parseInt(text, 10);
+    if (!Number.isNaN(n) && n >= 0) {
+      config[key] = n;
+    }
+  }
+
+  private appendOptionalFloat(
+    config: Record<string, string | number | boolean>,
+    key: string,
+    raw: string | number | null | undefined,
+  ): void {
+    const text = String(raw ?? '').trim();
+    if (text === '') return;
+    const n = parseFloat(text);
+    if (!Number.isNaN(n) && n > 0) {
+      config[key] = n;
+    }
+  }
+
+  private appendOptionalBool(
+    config: Record<string, string | number | boolean>,
+    key: string,
+    raw: string | null | undefined,
+  ): void {
+    const text = String(raw ?? '').trim();
+    if (text === 'true') {
+      config[key] = true;
+    } else if (text === 'false') {
+      config[key] = false;
+    }
   }
 }

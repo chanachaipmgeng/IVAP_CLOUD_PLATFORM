@@ -172,3 +172,40 @@ async def test_superadmin_model_versions_after_path_change(
     j = v1.json()
     assert j["current_file_path"] == "/app/models_store/second.pt"
     assert j["previous_file_paths"] == ["/app/models_store/first.pt"]
+
+
+@pytest.mark.asyncio
+async def test_superadmin_model_update_algorithm_and_config(
+    client: AsyncClient, superadmin_user: User, db_session, test_company
+):
+    from uuid import uuid4
+
+    from app.models.vision import AIModel
+
+    m = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Configurable",
+        model_type="yolov8",
+        file_path="/app/models_store/test.pt",
+        version="1",
+        config={},
+    )
+    db_session.add(m)
+    await db_session.commit()
+
+    headers = get_auth_headers(superadmin_user)
+    mid = str(m.id)
+
+    r_put = await client.put(
+        f"/api/v1/superadmin/models/{mid}",
+        headers=headers,
+        json={
+            "algorithm_code": "safety_helmet",
+            "config": {"confidence_threshold": 0.55, "class_names": ["helmet", "no_helmet"]},
+        },
+    )
+    assert r_put.status_code == 200
+    body = r_put.json()
+    assert body["algorithm_code"] == "safety_helmet"
+    assert body["config"]["confidence_threshold"] == 0.55

@@ -204,6 +204,14 @@ class _FakeRedis:
         for k in keys:
             self._data.pop(k, None)
 
+    async def incr(self, key):
+        try:
+            current = int(self._data.get(key, 0))
+        except (TypeError, ValueError):
+            current = 0
+        self._data[key] = str(current + 1)
+        return current + 1
+
     async def expire(self, key, seconds):
         return True
 
@@ -287,6 +295,17 @@ async def setup_database():
     yield
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def _clear_auth_redis_state():
+    """The FakeRedis lives for the whole session — purge auth keys (revocation,
+    lockout counters) between tests so one test's revocations/lockouts can't
+    leak into the next."""
+    yield
+    for k in list(_fake_redis._data.keys()):
+        if isinstance(k, str) and k.startswith("ivap:auth:"):
+            _fake_redis._data.pop(k, None)
 
 
 async def override_get_db() -> AsyncGenerator[AsyncSession, None]:

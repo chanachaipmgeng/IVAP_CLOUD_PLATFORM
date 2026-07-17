@@ -1,0 +1,146 @@
+<h2 mat-dialog-title>
+  {{ editingUser() ? ('USERS.EDIT_USER' | translate) : ('USERS.ADD_USER' | translate) }}
+</h2>
+
+<mat-dialog-content class="!min-w-[min(100vw-2rem,720px)] !max-w-[720px]">
+  <form [formGroup]="form" class="flex flex-col lg:flex-row gap-6 mt-2">
+    <section class="flex flex-col items-center gap-3 shrink-0 lg:w-44">
+      <div
+        class="w-28 h-28 rounded-2xl overflow-hidden border flex items-center justify-center"
+        style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-cyan) 8%, transparent);"
+      >
+        @if (avatarPreviewUrl()) {
+          <img [src]="avatarPreviewUrl()!" [alt]="form.controls.full_name.value" class="w-full h-full object-cover" />
+        } @else if (existingAvatarUrl()) {
+          <img [src]="existingAvatarUrl()!" [alt]="form.controls.full_name.value" class="w-full h-full object-cover" />
+        } @else {
+          <span class="text-2xl font-semibold" style="color: var(--accent-cyan);">{{ initials() }}</span>
+        }
+      </div>
+      <input #avatarInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onAvatarSelected($event)" />
+      <div class="flex flex-col gap-1 w-full">
+        <button mat-stroked-button type="button" class="!rounded-xl !text-xs" (click)="avatarInput.click()" [disabled]="saving()">
+          <mat-icon class="!text-base mr-1">photo_camera</mat-icon>
+          {{ 'USERS.UPLOAD_PHOTO' | translate }}
+        </button>
+        @if (avatarPreviewUrl() || existingAvatarUrl()) {
+          <button mat-button type="button" class="!text-xs" (click)="clearAvatarSelection()" [disabled]="saving()">
+            {{ 'USERS.REMOVE_PHOTO' | translate }}
+          </button>
+        }
+      </div>
+      <p class="text-[10px] text-center m-0 leading-relaxed" style="color: var(--text-muted);">
+        {{ 'USERS.PHOTO_HINT' | translate }}
+      </p>
+    </section>
+
+    <section class="flex-1 min-w-0 space-y-1">
+      @if (showAccountTypePicker()) {
+        <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0 mb-2" style="color: var(--text-muted);">
+          {{ 'PLATFORM_USERS.ACCOUNT_TYPE' | translate }}
+        </h3>
+        <mat-button-toggle-group formControlName="account_type" class="mb-3 w-full flex flex-wrap">
+          <mat-button-toggle value="tenant" class="flex-1">{{ 'PLATFORM_USERS.ACCOUNT_TENANT' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="platform" class="flex-1">{{ 'PLATFORM_USERS.ACCOUNT_PLATFORM' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
+      @if (showCompanyPicker()) {
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PLATFORM_USERS.FILTER_COMPANY' | translate }}</mat-label>
+          <mat-select formControlName="picker_company_id">
+            @for (c of companyOptions(); track c.id) {
+              <mat-option [value]="c.id">{{ c.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (isPlatformAccount() && !editingUser()) {
+        <p class="text-xs rounded-lg px-3 py-2 m-0 mb-2" style="background: color-mix(in srgb, var(--accent-purple) 8%, transparent); color: var(--text-secondary);">
+          {{ 'PLATFORM_USERS.PLATFORM_ADMIN_HINT' | translate }}
+        </p>
+      }
+      <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0 mb-2" style="color: var(--text-muted);">
+        {{ 'USERS.SECTION_ACCOUNT' | translate }}
+      </h3>
+      @if (!editingUser()) {
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'USERS.EMAIL' | translate }}</mat-label>
+          <input matInput formControlName="email" type="email" autocomplete="email" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'AUTH.PASSWORD_LABEL' | translate }}</mat-label>
+          <input matInput formControlName="password" type="password" autocomplete="new-password" />
+        </mat-form-field>
+      } @else {
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'USERS.EMAIL' | translate }}</mat-label>
+          <input matInput [value]="editingUser()!.email" disabled />
+        </mat-form-field>
+      }
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <mat-label>{{ 'USERS.FULL_NAME' | translate }}</mat-label>
+        <input matInput formControlName="full_name" autocomplete="name" />
+      </mat-form-field>
+      @if (showRoleSelect()) {
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'ENTERPRISE.RBAC_ASSIGN_ROLE' | translate }}</mat-label>
+          <mat-select formControlName="role_id">
+            @for (r of tenantRoles(); track r.id) {
+              <mat-option [value]="r.id">{{ r.name }} ({{ r.code }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else if (editingUser()) {
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'USERS.ROLE' | translate }}</mat-label>
+          <input matInput [value]="editingUser()!.assigned_role_name || editingUser()!.role" disabled />
+        </mat-form-field>
+      }
+      @if (editingUser()) {
+        <div class="flex items-center justify-between rounded-xl px-3 py-2 border mt-2" style="border-color: var(--border-color); background: var(--bg-input);">
+          <div>
+            <p class="text-sm font-medium m-0" style="color: var(--text-primary);">{{ 'COMMON.STATUS' | translate }}</p>
+            <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'USERS.ACTIVE_HINT' | translate }}</p>
+          </div>
+          <mat-slide-toggle formControlName="is_active" color="primary" />
+        </div>
+      }
+
+      <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0 mt-4 mb-2" style="color: var(--text-muted);">
+        {{ 'USERS.SECTION_EMPLOYEE' | translate }}
+      </h3>
+      <div formGroupName="employee_profile" class="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'USERS.EMPLOYEE_ID' | translate }}</mat-label>
+          <input matInput formControlName="employee_id" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'USERS.PHONE' | translate }}</mat-label>
+          <input matInput formControlName="phone" type="tel" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'USERS.DEPARTMENT' | translate }}</mat-label>
+          <input matInput formControlName="department" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'USERS.JOB_TITLE' | translate }}</mat-label>
+          <input matInput formControlName="job_title" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2">
+          <mat-label>{{ 'USERS.NOTES' | translate }}</mat-label>
+          <textarea matInput formControlName="notes" rows="2"></textarea>
+        </mat-form-field>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
+  <button mat-flat-button color="primary" (click)="save()" [disabled]="saveDisabled()">
+    @if (saving()) {
+      <mat-spinner diameter="18" class="inline-block mr-2"></mat-spinner>
+    }
+    {{ saving() ? ('COMMON.LOADING' | translate) : ('COMMON.SAVE' | translate) }}
+  </button>
+</mat-dialog-actions>

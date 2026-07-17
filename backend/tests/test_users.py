@@ -167,7 +167,18 @@ async def test_update_my_profile(client: AsyncClient, normal_user: User):
     response = await client.put(
         "/api/v1/users/me",
         headers=headers,
-        json={"full_name": "Updated Display Name"},
+        json={
+            "full_name": "Updated Display Name",
+            "employee_profile": {
+                "phone": "0812345678",
+                "department": "Safety",
+                "job_title": "Inspector",
+            },
+        },
     )
     assert response.status_code == 200
-    assert response.json()["full_name"] == "Updated Display Name"
+    body = response.json()
+    assert body["full_name"] == "Updated Display Name"
+    assert body["phone"] == "0812345678"
+    assert body["department"] == "Safety"
+    assert body["job_title"] == "Inspector"

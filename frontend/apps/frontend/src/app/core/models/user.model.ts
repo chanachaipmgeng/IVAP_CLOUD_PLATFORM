@@ -46,12 +46,27 @@ export interface UserCreate {
   full_name: string;
   role: 'superadmin' | 'company_admin' | 'user';
   company_id?: string;
+  employee_profile?: UserEmployeeProfile;
+}
+
+export interface UserEmployeeProfile {
+  phone?: string | null;
+  employee_id?: string | null;
+  department?: string | null;
+  job_title?: string | null;
+  notes?: string | null;
 }
 
 export interface UserUpdate {
   full_name?: string;
   role?: 'superadmin' | 'company_admin' | 'user';
   is_active?: boolean;
+  employee_profile?: UserEmployeeProfile;
+}
+
+export interface UserSelfUpdate {
+  full_name: string;
+  employee_profile?: UserEmployeeProfile;
 }
 
 export interface UserResponse {
@@ -67,6 +82,12 @@ export interface UserResponse {
   max_cameras?: number | null;
   is_active: boolean;
   has_face_enrolled: boolean;
+  avatar_url?: string | null;
+  phone?: string | null;
+  employee_id?: string | null;
+  department?: string | null;
+  job_title?: string | null;
+  notes?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -76,6 +97,12 @@ export interface UserDialogData {
   user: UserResponse | null;
   /** When superadmin manages a tenant, pass the same ``company_id`` as in the URL query. */
   companyId?: string | null;
+  /** Opened from `/superadmin/users` — company picker + platform superadmin create. */
+  platformContext?: boolean;
+  /** Tenant list for company picker (platform users page). */
+  companies?: { id: string; name: string }[];
+  /** Pre-select create flow: tenant user vs platform superadmin. */
+  createAccountType?: 'tenant' | 'platform';
 }
 
 /** Body of POST /users/:id/face/enroll when API returns 202 (queued to inference worker). */

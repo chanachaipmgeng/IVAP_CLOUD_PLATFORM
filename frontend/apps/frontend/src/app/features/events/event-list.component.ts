@@ -76,6 +76,8 @@ import {
 } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { DateRangePreset, parseIsoDateRange } from '@app/core/utils/date-range';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import { IVAP_VIEW_CARDS_TABLE_EVENTS } from '@app/shared/components/view-toggle/view-toggle.presets';
 
 /** Readable pipeline label for filters (camera + model, not raw UUID). */
 function pipelineSelectLabel(p: PipelineResponse): string {
@@ -120,6 +122,7 @@ function pipelineSelectLabel(p: PipelineResponse): string {
     MatFormFieldModule,
     IvapFormFieldDirective,
     PageHeaderComponent,
+    ViewToggleComponent,
   ],
   templateUrl: './event-list.component.html',
   styleUrl: './event-list.component.scss',
@@ -130,6 +133,7 @@ export class EventListComponent implements OnInit {
   readonly fieldWidthXs = IVAP_FIELD_WIDTH_FILTER_XS;
   readonly fieldWidthSearchFlex = IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX;
   readonly fieldWidthSavedView = IVAP_FIELD_WIDTH_SAVED_VIEW;
+  readonly layoutToggleOptions = IVAP_VIEW_CARDS_TABLE_EVENTS;
 
   private eventService = inject(EventService);
   private exportService = inject(ExportService);
@@ -581,6 +585,12 @@ export class EventListComponent implements OnInit {
     this.pageIndex.set(0);
     this.selectedIds.set(new Set());
     this.loadEvents(0);
+  }
+
+  onLayoutModeChange(mode: string): void {
+    if (mode === 'cards' || mode === 'table') {
+      this.layoutMode.set(mode);
+    }
   }
 
   onFilterChange(): void {

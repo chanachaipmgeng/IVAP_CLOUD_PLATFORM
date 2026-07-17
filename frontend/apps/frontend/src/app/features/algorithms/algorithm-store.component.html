@@ -27,7 +27,7 @@
   </div>
 
   <!-- Featured Algorithms Carousel -->
-  @if (algorithms().length > 0) {
+  @if (showFeaturedCarousel()) {
     <div class="mb-2">
       <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">{{ 'ALGORITHMS.FEATURED' | translate }}</h3>
       <app-carousel layout="multi-browse" itemWidth="280px" gap="16px">

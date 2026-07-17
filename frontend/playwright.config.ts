@@ -17,6 +17,13 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // CI installs bundled Chromium; locally use system Chrome when disk is tight.
+        ...(process.env.CI ? {} : { channel: 'chrome' as const }),
+      },
+    },
   ],
 });

@@ -36,7 +36,7 @@ def get_all_presets() -> list[PipelinePresetResponse]:
             except Exception as e:
                 import logging
                 logging.getLogger(__name__).warning(f"Failed to load preset {filename}: {e}")
-    
+
     presets.sort(key=lambda x: x.preset_code)
     return presets
 
@@ -138,7 +138,7 @@ async def create_pipeline_from_preset(
     # Fetch required AIModels for the tenant
     stmt = select(AIModel).where(
         AIModel.company_id == company_id,
-        AIModel.is_active == True,
+        AIModel.is_active == True,  # noqa: E712 — SQLAlchemy boolean comparison
     )
     db_models = (await db.execute(stmt)).scalars().all()
 

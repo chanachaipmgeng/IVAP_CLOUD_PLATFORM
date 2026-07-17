@@ -90,6 +90,7 @@ services:
       - model_artifacts:/app/model_artifacts
       - exports:/app/exports
       - company_logos:/app/company_logos
+      - user_avatars:/app/user_avatars
       - tenant_sounds:/app/tenant_sounds
     healthcheck:
       # python:3.12-slim ไม่ติด curl/wget มาด้วย — ใช้ python urllib แทนเพื่อไม่ต้องเพิ่ม layer
@@ -595,6 +596,7 @@ volumes:
   mlflow_artifacts:
   exports:
   company_logos:
+  user_avatars:
   tenant_sounds:
 
 # ── Secrets (production) ──────────────────────────────────────────────────────

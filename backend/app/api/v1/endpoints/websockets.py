@@ -24,7 +24,16 @@ async def _authenticate_ws(websocket: WebSocket) -> dict | None:
     token = websocket.query_params.get("token")
     if not token:
         return None
-    return decode_access_token(token)
+    payload = decode_access_token(token)
+    if payload is None:
+        return None
+    redis = getattr(websocket.app.state, "redis", None)
+    if redis is not None:
+        from app.services import token_revocation_service
+
+        if await token_revocation_service.is_token_revoked(redis, payload):
+            return None
+    return payload
 
 
 async def _verify_pipeline_access(

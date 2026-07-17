@@ -1,40 +1,78 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AppBadgeComponent } from '@app/shared/components/app-badge/app-badge.component';
 import { EnterpriseFeaturesService } from '@app/core/services/enterprise-features.service';
 import { DataExportJobResponse } from '@app/core/models/enterprise.model';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import {
+  buildDataExportFilter,
+  EXPORT_EVENT_STATUS_OPTIONS,
+  exportTypeSupportsEventFilter,
+  formatExportFilterSummary,
+} from '@app/core/utils/export-job-filter.util';
+import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({
   selector: 'app-data-exports-panel',
   standalone: true,
   host: { class: 'ivap-m3-native block' },
   imports: [
+    ReactiveFormsModule,
     DatePipe,
     SlicePipe,
     MatTableModule,
     MatButtonModule,
     MatIconModule,
+    MatFormFieldModule,
+    MatSelectModule,
     TranslateModule,
     AppBadgeComponent,
+    IvapFormFieldDirective,
   ],
   template: `
     <div class="ivap-m3-native ivap-page-stack">
-      <div class="flex justify-between items-center gap-4 flex-wrap">
-        <div>
-          <h3 class="text-lg font-medium text-primary m-0">{{ 'DATA_EXPORTS.TITLE' | translate }}</h3>
-          <p class="text-sm text-secondary m-0">{{ 'DATA_EXPORTS.SUBTITLE' | translate }}</p>
-        </div>
-        <button mat-flat-button color="primary" [disabled]="creating()" (click)="requestExport()">
+      <div>
+        <h3 class="text-lg font-medium text-primary m-0">{{ 'DATA_EXPORTS.TITLE' | translate }}</h3>
+        <p class="text-sm text-secondary m-0">{{ 'DATA_EXPORTS.SUBTITLE' | translate }}</p>
+      </div>
+
+      <form
+        [formGroup]="exportForm"
+        (ngSubmit)="requestExport()"
+        class="flex flex-wrap gap-3 items-end ivap-filter-toolbar max-w-3xl"
+      >
+        <mat-form-field ivapField="toolbar" appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-[160px]">
+          <mat-label>{{ 'ENTERPRISE.EXPORT_TYPE' | translate }}</mat-label>
+          <mat-select formControlName="export_type">
+            <mat-option value="events">{{ 'ENTERPRISE.EXPORT_TYPE_EVENTS' | translate }}</mat-option>
+            <mat-option value="users">{{ 'ENTERPRISE.EXPORT_TYPE_USERS' | translate }}</mat-option>
+            <mat-option value="gdpr_full">{{ 'ENTERPRISE.EXPORT_TYPE_GDPR' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (exportTypeSupportsEventFilter(exportForm.controls.export_type.value)) {
+          <mat-form-field ivapField="toolbar" appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-[160px]">
+            <mat-label>{{ 'ENTERPRISE.EXPORT_FILTER_STATUS' | translate }}</mat-label>
+            <mat-select formControlName="filter_status">
+              <mat-option value="">{{ 'ENTERPRISE.EXPORT_FILTER_ALL' | translate }}</mat-option>
+              @for (s of eventStatusOptions; track s) {
+                <mat-option [value]="s">{{ ('EVENT_STATUS.' + s) | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        <button mat-flat-button color="primary" type="submit" [disabled]="exportForm.invalid || creating()">
           <mat-icon>add_task</mat-icon>
           {{ 'DATA_EXPORTS.NEW' | translate }}
         </button>
-      </div>
+      </form>
 
       <div class="rounded-xl overflow-hidden ivap-panel">
         <table mat-table [dataSource]="jobs()" class="w-full">
@@ -49,6 +87,22 @@ import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
               {{ 'DATA_EXPORTS.COL_TYPE' | translate }}
             </th>
             <td mat-cell *matCellDef="let j" class="text-xs">{{ j.export_type }}</td>
+          </ng-container>
+          <ng-container matColumnDef="filter">
+            <th mat-header-cell *matHeaderCellDef>
+              {{ 'ENTERPRISE.EXPORT_FILTER' | translate }}
+            </th>
+            <td mat-cell *matCellDef="let j" class="text-xs">
+              @if (filterSummary(j.filter); as fs) {
+                @if (j.filter?.['status']) {
+                  {{ ('EVENT_STATUS.' + fs) | translate }}
+                } @else {
+                  <span class="font-mono">{{ fs }}</span>
+                }
+              } @else {
+                <span style="color: var(--text-muted);">{{ 'ENTERPRISE.EXPORT_FILTER_ALL' | translate }}</span>
+              }
+            </td>
           </ng-container>
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>
@@ -96,16 +150,31 @@ import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
   `,
 })
 export class DataExportsPanelComponent implements OnInit {
+  private fb = inject(FormBuilder);
   private enterpriseService = inject(EnterpriseFeaturesService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
 
-  columns = ['id', 'type', 'status', 'created_at', 'actions'];
+  columns = ['id', 'type', 'filter', 'status', 'created_at', 'actions'];
   jobs = signal<DataExportJobResponse[]>([]);
   creating = signal(false);
 
+  readonly eventStatusOptions = EXPORT_EVENT_STATUS_OPTIONS;
+  readonly exportTypeSupportsEventFilter = exportTypeSupportsEventFilter;
+  readonly filterSummary = formatExportFilterSummary;
+
+  exportForm = this.fb.nonNullable.group({
+    export_type: ['gdpr_full', Validators.required],
+    filter_status: ['' as string],
+  });
+
   ngOnInit(): void {
     this.loadJobs();
+    this.exportForm.controls.export_type.valueChanges.subscribe(() => {
+      if (!exportTypeSupportsEventFilter(this.exportForm.controls.export_type.value)) {
+        this.exportForm.patchValue({ filter_status: '' });
+      }
+    });
   }
 
   loadJobs(): void {
@@ -120,8 +189,11 @@ export class DataExportsPanelComponent implements OnInit {
   }
 
   requestExport(): void {
+    if (this.exportForm.invalid) return;
     this.creating.set(true);
-    this.enterpriseService.createDataExportJob('gdpr_full', {}).subscribe({
+    const raw = this.exportForm.getRawValue();
+    const filter = buildDataExportFilter(raw.export_type, raw.filter_status);
+    this.enterpriseService.createDataExportJob(raw.export_type, filter ?? undefined).subscribe({
       next: () => {
         this.creating.set(false);
         this.toastr.success(this.translate.instant('DATA_EXPORTS.QUEUED'));

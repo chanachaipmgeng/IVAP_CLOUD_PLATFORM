@@ -44,6 +44,7 @@
     "@nx/devkit": "22.7.5",
     "aos": "^2.3.4",
     "echarts": "^6.0.0",
+    "echarts-gl": "^2.1.0",
     "hls.js": "^1.6.15",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.7",

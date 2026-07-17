@@ -44,6 +44,11 @@ async def get_current_user(
     if payload is None:
         raise UnauthorizedException(detail="Invalid or expired token")
 
+    from app.services import token_revocation_service
+
+    if await token_revocation_service.is_token_revoked(redis, payload):
+        raise UnauthorizedException(detail="Token has been revoked")
+
     user_id = payload.get("sub")
     if not user_id:
         raise UnauthorizedException(detail="Invalid token payload")

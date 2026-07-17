@@ -25,6 +25,11 @@
   border-color: color-mix(in srgb, var(--accent-cyan) 25%, transparent);
 }
 
+// Hint banners with a single message (no trailing actions) — left-align content.
+.ivap-banner--start {
+  justify-content: flex-start;
+}
+
 .ivap-banner--warning {
   background: color-mix(in srgb, var(--accent-orange) 8%, transparent);
   border-color: color-mix(in srgb, var(--accent-orange) 35%, transparent);

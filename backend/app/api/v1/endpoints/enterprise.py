@@ -25,6 +25,7 @@ from app.schemas.enterprise_governance_schema import (
     SavedViewResponse,
     SsoProviderCreate,
     SsoProviderResponse,
+    SsoProviderUpdate,
     TenantRoleCreate,
     TenantRoleResponse,
     TenantRoleUpdate,
@@ -436,6 +437,7 @@ async def list_sso_providers(
 
 @router.post("/sso-providers", response_model=SsoProviderResponse, status_code=201)
 async def create_sso_provider(
+    request: Request,
     data: SsoProviderCreate,
     db: DBSession,
     current_user: User = Depends(require_permission("settings:write")),
@@ -452,7 +454,90 @@ async def create_sso_provider(
     )
     db.add(row)
     await db.flush()
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="sso_provider.create",
+        resource_type="sso_provider",
+        resource_id=str(row.id),
+        company_id=cid,
+        after_state={"name": data.name, "provider_type": data.provider_type, "is_active": data.is_active},
+    )
     return row
+
+
+async def _get_sso_provider(db: DBSession, company_id: UUID, provider_id: UUID) -> SsoProvider:
+    result = await db.execute(
+        select(SsoProvider).where(
+            SsoProvider.id == provider_id,
+            SsoProvider.company_id == company_id,
+        )
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        raise NotFoundException(detail="SSO provider not found")
+    return row
+
+
+@router.put("/sso-providers/{provider_id}", response_model=SsoProviderResponse)
+async def update_sso_provider(
+    request: Request,
+    provider_id: UUID,
+    data: SsoProviderUpdate,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    row = await _get_sso_provider(db, cid, provider_id)
+    update_data = data.model_dump(exclude_unset=True)
+    config = update_data.pop("config", None)
+    for field, value in update_data.items():
+        setattr(row, field, value)
+    if config is not None:
+        incoming = dict(config)
+        secret = incoming.get("client_secret")
+        if secret is None or (isinstance(secret, str) and not secret.strip()):
+            incoming.pop("client_secret", None)
+        row.config = {**(row.config or {}), **incoming}
+    await db.flush()
+    await db.refresh(row)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="sso_provider.update",
+        resource_type="sso_provider",
+        resource_id=str(provider_id),
+        company_id=cid,
+        detail=data.model_dump(exclude_unset=True, mode="json"),
+    )
+    return row
+
+
+@router.delete("/sso-providers/{provider_id}", status_code=204)
+async def delete_sso_provider(
+    request: Request,
+    provider_id: UUID,
+    db: DBSession,
+    current_user: User = Depends(require_permission("settings:write")),
+    company_id: UUID | None = Query(default=None),
+):
+    cid = _tenant_id(current_user, company_id)
+    row = await _get_sso_provider(db, cid, provider_id)
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="sso_provider.delete",
+        resource_type="sso_provider",
+        resource_id=str(provider_id),
+        company_id=cid,
+        before_state={"name": row.name, "provider_type": row.provider_type},
+    )
+    await db.delete(row)
+    await db.flush()
 
 
 @router.get("/notification-deliveries", response_model=list[NotificationDeliveryResponse])

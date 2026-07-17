@@ -1,0 +1,39 @@
+<nav class="pd-step-nav" [attr.aria-label]="'PIPELINES.STEPPER.ROUTE_HINT' | translate">
+  @for (meta of stepNavMeta(); track $index; let i = $index) {
+    <button
+      type="button"
+      class="pd-step-pill"
+      [class.active]="currentIndex() === i"
+      [class.done]="isDone()(i)"
+      [disabled]="!canNavigate()(i)"
+      (click)="navigate.emit(i)"
+    >
+      <span
+        class="pd-step-pill-num"
+        [style.background]="currentIndex() === i ? meta.bg : 'rgba(148, 163, 184, 0.12)'"
+        [style.color]="currentIndex() === i ? meta.color : 'var(--text-muted)'"
+      >
+        @if (isDone()(i) && currentIndex() !== i) {
+          <mat-icon class="!text-sm !w-4 !h-4">check</mat-icon>
+        } @else {
+          {{ i + 1 }}
+        }
+      </span>
+      <span class="pd-step-pill-text">
+        <span class="pd-step-pill-title">
+          @switch (i) {
+            @case (0) {
+              {{ 'PIPELINES.STEPPER.STEP1_TITLE' | translate }}
+            }
+            @case (1) {
+              {{ 'PIPELINES.STEPPER.STEP2_TITLE' | translate }}
+            }
+            @default {
+              {{ 'PIPELINES.STEPPER.STEP3_TITLE' | translate }}
+            }
+          }
+        </span>
+      </span>
+    </button>
+  }
+</nav>

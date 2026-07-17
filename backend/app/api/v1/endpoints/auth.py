@@ -14,7 +14,15 @@ from app.schemas.auth_public_schema import (
     ForgotPasswordBody,
 )
 from app.schemas.setting_schema import SessionPolicyResponse
-from app.schemas.user_schema import Token, UserCreate, UserLogin, UserResponse, ChangePasswordRequest, RefreshTokenRequest
+from app.schemas.user_schema import (
+    ChangePasswordRequest,
+    LogoutRequest,
+    RefreshTokenRequest,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserResponse,
+)
 from app.models.tenant import Company
 from sqlalchemy import select
 from app.schemas.enterprise_governance_schema import SsoDiscoverResponse
@@ -26,15 +34,63 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/login", response_model=Token)
 @limiter.limit("5/minute")
-async def login(request: Request, response: Response, data: UserLogin, db: DBSession):
-    return await user_service.authenticate_user(db, data.email, data.password)
+async def login(
+    request: Request, response: Response, data: UserLogin, db: DBSession, redis: RedisClient
+):
+    return await user_service.authenticate_user(
+        db, data.email, data.password, redis=redis, request=request
+    )
 
 
 @router.post("/refresh", response_model=Token)
 @limiter.limit("30/minute")
-async def refresh_token(request: Request, response: Response, data: RefreshTokenRequest, db: DBSession):
-    """Issue a new access token (and rotated refresh token) from a valid refresh JWT."""
-    return await user_service.refresh_access_token(db, data.refresh_token)
+async def refresh_token(
+    request: Request,
+    response: Response,
+    data: RefreshTokenRequest,
+    db: DBSession,
+    redis: RedisClient,
+):
+    """Issue a new access token (and rotated refresh token) from a valid refresh JWT.
+
+    Refresh tokens are single-use: the presented token is revoked and replaced.
+    Presenting an already-rotated token revokes every session for the user."""
+    return await user_service.refresh_access_token(
+        db, data.refresh_token, redis=redis, request=request
+    )
+
+
+@router.post("/logout", status_code=204)
+async def logout(
+    request: Request,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+    data: LogoutRequest | None = None,
+):
+    """Revoke the presented access token (and refresh token, if supplied)."""
+    from app.core.security import decode_access_token, decode_refresh_token
+    from app.services import audit_service, token_revocation_service
+
+    auth_header = request.headers.get("authorization", "")
+    payload = decode_access_token(auth_header.removeprefix("Bearer "))
+    if payload is not None:
+        await token_revocation_service.revoke_token(redis, payload)
+
+    if data is not None and data.refresh_token:
+        refresh_payload = decode_refresh_token(data.refresh_token)
+        if refresh_payload is not None and str(refresh_payload.get("sub")) == str(current_user.id):
+            await token_revocation_service.revoke_token(redis, refresh_payload)
+
+    await audit_service.record(
+        db,
+        action="auth.logout",
+        resource_type="auth",
+        actor=current_user,
+        resource_id=str(current_user.id),
+        request=request,
+    )
+    return Response(status_code=204)
 
 
 @router.get("/session-policy", response_model=SessionPolicyResponse)
@@ -183,6 +239,7 @@ async def get_current_user_info(current_user: CurrentUser, db: DBSession):
 async def change_password(
     data: ChangePasswordRequest,
     db: DBSession,
+    redis: RedisClient,
     current_user: CurrentUser,
 ):
     user = await user_service.change_password(
@@ -190,6 +247,7 @@ async def change_password(
         user_id=current_user.id,
         old_password=data.old_password,
         new_password=data.new_password,
+        redis=redis,
     )
     return UserResponse.from_user(user)
 

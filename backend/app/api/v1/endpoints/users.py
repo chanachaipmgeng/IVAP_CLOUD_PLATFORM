@@ -101,10 +101,16 @@ async def update_my_profile(
     redis: RedisClient,
     current_user: CurrentUser,
 ) -> UserResponse:
+    update_payload = UserUpdate(full_name=data.full_name)
+    if data.employee_profile is not None:
+        update_payload = UserUpdate(
+            full_name=data.full_name,
+            employee_profile=data.employee_profile,
+        )
     user = await user_service.update_user(
         db,
         current_user.id,
-        UserUpdate(full_name=data.full_name),
+        update_payload,
         current_user,
         redis,
     )
@@ -116,7 +122,66 @@ async def update_my_profile(
         resource_type="user",
         resource_id=str(current_user.id),
         company_id=user.company_id,
-        detail={"full_name": data.full_name},
+        detail={
+            "full_name": data.full_name,
+            "employee_profile": (
+                data.employee_profile.model_dump(exclude_unset=True)
+                if data.employee_profile is not None
+                else None
+            ),
+        },
+    )
+    return await user_service.enrich_user_response(db, user)
+
+
+@router.post("/me/avatar", response_model=UserResponse)
+@limiter.limit("20/minute")
+async def upload_my_avatar(
+    request: Request,
+    response: Response,
+    file: UploadFile,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+) -> UserResponse:
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise BadRequestException(
+            detail=f"Invalid file type '{file.content_type}'. Allowed: JPEG, PNG, WebP"
+        )
+    image_data = await file.read()
+    if len(image_data) > 5 * 1024 * 1024:
+        raise BadRequestException(detail="File size exceeds 5MB limit")
+    user = await user_service.upload_user_avatar(
+        db,
+        current_user.id,
+        image_data,
+        file.filename or "avatar.jpg",
+        current_user,
+        redis,
+    )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.avatar_upload_self",
+        resource_type="user",
+        resource_id=str(current_user.id),
+        company_id=user.company_id,
+    )
+    return await user_service.enrich_user_response(db, user)
+
+
+@router.delete("/me/avatar", response_model=UserResponse)
+async def delete_my_avatar(
+    db: DBSession,
+    redis: RedisClient,
+    current_user: CurrentUser,
+) -> UserResponse:
+    user = await user_service.delete_user_avatar(
+        db,
+        current_user.id,
+        current_user,
+        redis,
     )
     return await user_service.enrich_user_response(db, user)
 
@@ -229,4 +294,53 @@ async def clear_face_embedding(
     current_user: User = Depends(require_permission("users:write")),
 ):
     user = await user_service.clear_face_embedding(db, user_id, current_user, redis)
+    return await user_service.enrich_user_response(db, user)
+
+
+@router.post("/{user_id}/avatar", response_model=UserResponse)
+@limiter.limit("20/minute")
+async def upload_user_avatar(
+    request: Request,
+    response: Response,
+    user_id: UUID,
+    file: UploadFile,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("users:write")),
+):
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise BadRequestException(
+            detail=f"Invalid file type '{file.content_type}'. Allowed: JPEG, PNG, WebP"
+        )
+    image_data = await file.read()
+    if len(image_data) > 5 * 1024 * 1024:
+        raise BadRequestException(detail="File size exceeds 5MB limit")
+    user = await user_service.upload_user_avatar(
+        db,
+        user_id,
+        image_data,
+        file.filename or "avatar.jpg",
+        current_user,
+        redis,
+    )
+    await audit_service.record(
+        db,
+        request=request,
+        actor=current_user,
+        action="user.avatar_upload",
+        resource_type="user",
+        resource_id=str(user_id),
+        company_id=user.company_id,
+    )
+    return await user_service.enrich_user_response(db, user)
+
+
+@router.delete("/{user_id}/avatar", response_model=UserResponse)
+async def delete_user_avatar(
+    user_id: UUID,
+    db: DBSession,
+    redis: RedisClient,
+    current_user: User = Depends(require_permission("users:write")),
+):
+    user = await user_service.delete_user_avatar(db, user_id, current_user, redis)
     return await user_service.enrich_user_response(db, user)

@@ -86,11 +86,11 @@ export class EnterpriseFeaturesService {
 
   createDataExportJob(
     exportType: string,
-    filter?: Record<string, unknown>,
+    filter?: Record<string, unknown> | null,
   ): Observable<DataExportJobResponse> {
     const body: DataExportJobCreate = {
       export_type: exportType,
-      filter: filter ?? {},
+      filter: filter ?? null,
     };
     return this.http.post<DataExportJobResponse>(`${this.apiUrl}/enterprise/export-jobs`, body);
   }

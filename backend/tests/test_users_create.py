@@ -114,6 +114,29 @@ async def test_create_user_invalid_email(
 
 
 @pytest.mark.asyncio
+async def test_create_platform_superadmin_as_superadmin(
+    client: AsyncClient,
+    superadmin_user: User,
+):
+    headers = get_auth_headers(superadmin_user)
+    response = await client.post(
+        "/api/v1/users",
+        headers=headers,
+        json={
+            "email": "new.platform.admin@ivap.io",
+            "password": "securepass123",
+            "full_name": "New Platform Admin",
+            "role": "superadmin",
+        },
+    )
+    assert response.status_code == 201
+    body = response.json()
+    assert body["email"] == "new.platform.admin@ivap.io"
+    assert body["role"] == "superadmin"
+    assert body["company_id"] is None
+
+
+@pytest.mark.asyncio
 async def test_create_user_password_too_short(
     client: AsyncClient, company_admin_user: User
 ):

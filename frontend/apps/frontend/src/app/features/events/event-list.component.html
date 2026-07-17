@@ -185,18 +185,11 @@
         <span class="text-xs hidden sm:inline" style="color: var(--text-muted);">
           {{ 'EVENTS.SHOWING' | translate: { count: events().length, total: total() } }}
         </span>
-        <mat-button-toggle-group
+        <app-view-toggle
           [value]="layoutMode()"
-          (change)="layoutMode.set($event.value)"
-          class="ivap-toggle-group ivap-toggle-group--icon shrink-0"
-        >
-          <mat-button-toggle value="cards" [matTooltip]="'EVENTS.VIEW_CARDS' | translate">
-            <mat-icon class="!text-lg">grid_view</mat-icon>
-          </mat-button-toggle>
-          <mat-button-toggle value="table" [matTooltip]="'EVENTS.VIEW_TABLE' | translate">
-            <mat-icon class="!text-lg">table_rows</mat-icon>
-          </mat-button-toggle>
-        </mat-button-toggle-group>
+          [options]="layoutToggleOptions"
+          (valueChange)="onLayoutModeChange($event)"
+        />
       </div>
     </div>
 

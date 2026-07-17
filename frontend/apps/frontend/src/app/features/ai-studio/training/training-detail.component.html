@@ -201,6 +201,24 @@
     </div>
 
     <div class="ivap-panel ivap-panel-body">
+      <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-1" style="color: var(--text-secondary);">
+        {{ 'AI_STUDIO.METRICS_3D' | translate }}
+      </h2>
+      <p class="text-xs m-0 mb-3" style="color: var(--text-muted);">
+        {{ 'AI_STUDIO.METRICS_3D_HINT' | translate }}
+      </p>
+      @if (artifactsLoading()) {
+        <div class="h-80 flex items-center justify-center">
+          <mat-spinner diameter="28"></mat-spinner>
+        </div>
+      } @else if (metrics3DChartOptions(); as metrics3d) {
+        <div echarts [options]="metrics3d" class="h-80 w-full min-h-[20rem]"></div>
+      } @else {
+        <p class="text-xs m-0" style="color: var(--text-muted);">{{ 'AI_STUDIO.ARTIFACT_NO_CURVE' | translate }}</p>
+      }
+    </div>
+
+    <div class="ivap-panel ivap-panel-body">
       <h2 class="text-sm font-semibold uppercase tracking-wider m-0 mb-3" style="color: var(--text-secondary);">
         {{ 'AI_STUDIO.RUN_ARTIFACTS' | translate }}
       </h2>
