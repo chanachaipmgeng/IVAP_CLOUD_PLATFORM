@@ -47,6 +47,20 @@
             [errors]="{ minlength: ('AUTH.PASSWORD_MIN' | translate), required: ('AUTH.PASSWORD_MIN' | translate) }"
           />
 
+          @if (mfaRequired()) {
+            <app-auth-field
+              name="otp"
+              inputId="login-otp"
+              [label]="'AUTH.MFA_CODE_LABEL' | translate"
+              [placeholder]="'AUTH.MFA_CODE_PLACEHOLDER' | translate"
+              type="text"
+              prefixIcon="pin"
+              autocomplete="one-time-code"
+              [hint]="'AUTH.MFA_CODE_HINT' | translate"
+              [errors]="{ required: ('AUTH.MFA_CODE_REQUIRED' | translate), minlength: ('AUTH.MFA_CODE_REQUIRED' | translate) }"
+            />
+          }
+
           <div class="auth-links">
             <mat-checkbox formControlName="remember" class="!text-xs">
               <span class="text-xs" style="color: var(--text-secondary);">{{ 'AUTH.REMEMBER' | translate }}</span>
