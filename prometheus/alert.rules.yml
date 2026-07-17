@@ -94,3 +94,91 @@ groups:
         annotations:
           summary: "GPU memory > 95% ({{ $labels.gpu }})"
           description: "GPU framebuffer usage has exceeded 95% for 10m — risk of CUDA OOM in the worker."
+
+  # ── SLO recording rules + multiwindow burn-rate alerts ──
+  # SLOs (docs/slo.md): API availability 99.9% (30d), API latency 95% < 500ms.
+  # Burn rate = (error ratio) / (error budget). Page on fast burns confirmed by
+  # a short window; ticket on slow burns. (Google SRE workbook, ch.5)
+  - name: ivap-slo-recording
+    rules:
+      - record: slo:api_error_ratio:rate5m
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9)
+      - record: slo:api_error_ratio:rate1h
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[1h]))
+            / clamp_min(sum(rate(http_requests_total[1h])), 1e-9)
+      - record: slo:api_error_ratio:rate6h
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[6h]))
+            / clamp_min(sum(rate(http_requests_total[6h])), 1e-9)
+      - record: slo:api_error_ratio:rate3d
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[3d]))
+            / clamp_min(sum(rate(http_requests_total[3d])), 1e-9)
+      - record: slo:api_slow_ratio:rate1h
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{le="0.5"}[1h]))
+              / clamp_min(sum(rate(http_request_duration_seconds_count[1h])), 1e-9)
+          )
+      - record: slo:api_slow_ratio:rate6h
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{le="0.5"}[6h]))
+              / clamp_min(sum(rate(http_request_duration_seconds_count[6h])), 1e-9)
+          )
+
+  - name: ivap-slo-burn-rate
+    rules:
+      # Availability SLO 99.9% → budget 0.001.
+      # Fast burn (14.4x = ใช้ budget 2% ของเดือนใน 1 ชม.) → page
+      - alert: ApiAvailabilityFastBurn
+        expr: |
+          slo:api_error_ratio:rate1h > (14.4 * 0.001)
+            and slo:api_error_ratio:rate5m > (14.4 * 0.001)
+        for: 2m
+        labels:
+          severity: critical
+          slo: api-availability
+        annotations:
+          summary: "SLO burn: API availability (fast)"
+          description: "Error-budget burn rate > 14.4x on both 1h and 5m windows — at this pace the 30-day budget is gone in ~2 days."
+
+      # Slow burn (6x over 6h, ยืนยันด้วย 1h) → page ช่วงเวลาทำการ
+      - alert: ApiAvailabilitySlowBurn
+        expr: |
+          slo:api_error_ratio:rate6h > (6 * 0.001)
+            and slo:api_error_ratio:rate1h > (6 * 0.001)
+        for: 15m
+        labels:
+          severity: warning
+          slo: api-availability
+        annotations:
+          summary: "SLO burn: API availability (slow)"
+          description: "Error-budget burn rate > 6x on both 6h and 1h windows."
+
+      # Trickle burn (1x over 3d) → ticket
+      - alert: ApiAvailabilityBudgetBurn3d
+        expr: slo:api_error_ratio:rate3d > 0.001
+        for: 1h
+        labels:
+          severity: info
+          slo: api-availability
+        annotations:
+          summary: "SLO burn: API availability (3-day trickle)"
+          description: "3-day error ratio exceeds the 99.9% budget — file a ticket and investigate before the monthly budget runs out."
+
+      # Latency SLO: 95% ของ requests < 500ms → budget 0.05
+      - alert: ApiLatencySloBurn
+        expr: |
+          slo:api_slow_ratio:rate6h > (2 * 0.05)
+            and slo:api_slow_ratio:rate1h > (2 * 0.05)
+        for: 15m
+        labels:
+          severity: warning
+          slo: api-latency
+        annotations:
+          summary: "SLO burn: API latency"
+          description: "More than 10% of requests slower than 500ms on both 6h and 1h windows (SLO allows 5%)."
