@@ -217,6 +217,13 @@ class SsoProviderCreate(BaseModel):
     is_active: bool = False
 
 
+class SsoProviderUpdate(BaseModel):
+    provider_type: str | None = Field(default=None, pattern=r"^(oidc|saml)$")
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    config: dict[str, Any] | None = None
+    is_active: bool | None = None
+
+
 class SsoProviderResponse(BaseModel):
     id: UUID
     company_id: UUID

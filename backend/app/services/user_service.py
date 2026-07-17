@@ -1,4 +1,6 @@
+import logging
 import os
+import uuid as uuid_mod
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -22,9 +24,51 @@ from app.core.security import (
 from app.models.governance import Role, UserRoleAssignment
 from app.models.tenant import Company
 from app.models.user import User, UserRole
-from app.schemas.user_schema import Token, UserCreate, UserUpdate
-from app.services import current_user_cache, rbac_service
+from app.schemas.user_schema import Token, UserCreate, UserEmployeeProfile, UserUpdate
+from app.services import audit_service, current_user_cache, rbac_service, token_revocation_service
 from app.services.session_policy_service import refresh_token_enabled
+from app.utils.runtime_paths import resolve_writable_dir
+
+logger = logging.getLogger(__name__)
+
+_AVATAR_MAX_BYTES = 5 * 1024 * 1024
+_ALLOWED_AVATAR_EXT = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def _avatar_dir() -> str:
+    return resolve_writable_dir("USER_AVATAR_DIR")
+
+
+def _unlink_avatar_file(avatar_url: str | None) -> None:
+    if not avatar_url or not avatar_url.startswith("/user-avatars/"):
+        return
+    fname = avatar_url.rsplit("/", 1)[-1]
+    if not fname or ".." in fname:
+        return
+    path = os.path.join(_avatar_dir(), fname)
+    try:
+        if os.path.isfile(path):
+            os.remove(path)
+    except OSError:
+        pass
+
+
+def _merge_employee_profile(user: User, profile: UserEmployeeProfile | dict) -> None:
+    data = profile.model_dump(exclude_unset=True) if isinstance(profile, UserEmployeeProfile) else profile
+    prefs = dict(user.ui_preferences or {})
+    ep = dict(prefs.get("employee_profile") or {})
+    for key, value in data.items():
+        if value == "":
+            ep[key] = None
+        else:
+            ep[key] = value
+    prefs["employee_profile"] = ep
+    user.ui_preferences = prefs
+
+
+def _apply_profile_on_create(user: User, profile: UserEmployeeProfile | None) -> None:
+    if profile is not None:
+        _merge_employee_profile(user, profile)
 
 
 async def create_user(db: AsyncSession, data: UserCreate, current_user: User | None = None) -> User:
@@ -61,6 +105,9 @@ async def create_user(db: AsyncSession, data: UserCreate, current_user: User | N
     )
     db.add(user)
     await db.flush()
+    _apply_profile_on_create(user, data.employee_profile)
+    if data.employee_profile is not None:
+        await db.flush()
     await db.refresh(user)
     if user.company_id:
         await rbac_service.set_user_primary_role(db, user)
@@ -86,20 +133,87 @@ async def issue_auth_tokens(db: AsyncSession, user: User) -> Token:
     return Token(access_token=access_token, refresh_token=refresh)
 
 
-async def authenticate_user(db: AsyncSession, email: str, password: str) -> Token:
+_LOGIN_FAIL_KEY = "ivap:auth:login_fail:{email}"
+_LOGIN_LOCK_KEY = "ivap:auth:login_lock:{email}"
+
+
+async def _record_failed_login(db: AsyncSession, email_key: str, redis, request) -> None:
+    """Count a failed attempt; lock the account once the threshold is hit."""
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    try:
+        count = int(await redis.incr(_LOGIN_FAIL_KEY.format(email=email_key)))
+        await redis.expire(
+            _LOGIN_FAIL_KEY.format(email=email_key),
+            settings.LOGIN_FAILED_WINDOW_MINUTES * 60,
+        )
+        if count >= settings.LOGIN_MAX_FAILED_ATTEMPTS:
+            await redis.set(
+                _LOGIN_LOCK_KEY.format(email=email_key),
+                "1",
+                ex=settings.LOGIN_LOCKOUT_MINUTES * 60,
+            )
+            await audit_service.record(
+                db,
+                action="auth.account_locked",
+                resource_type="auth",
+                resource_id=email_key,
+                request=request,
+                detail={
+                    "failed_attempts": count,
+                    "lockout_minutes": settings.LOGIN_LOCKOUT_MINUTES,
+                },
+            )
+    except Exception:
+        logger.exception("Failed-login tracking unavailable")
+
+
+async def authenticate_user(
+    db: AsyncSession,
+    email: str,
+    password: str,
+    redis=None,
+    request=None,
+) -> Token:
+    email_key = email.strip().lower()
+
+    if redis is not None:
+        try:
+            locked = await redis.get(_LOGIN_LOCK_KEY.format(email=email_key))
+        except Exception:
+            locked = None
+        if locked:
+            raise ForbiddenException(
+                detail="Too many failed login attempts. Account temporarily locked — try again later."
+            )
+
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
 
     if user is None or not verify_password(password, user.hashed_password):
+        if redis is not None:
+            await _record_failed_login(db, email_key, redis, request)
         raise UnauthorizedException(detail="Incorrect email or password")
 
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
 
+    if redis is not None:
+        try:
+            await redis.delete(_LOGIN_FAIL_KEY.format(email=email_key))
+        except Exception:
+            pass
+
     return await issue_auth_tokens(db, user)
 
 
-async def refresh_access_token(db: AsyncSession, refresh_token: str) -> Token:
+async def refresh_access_token(
+    db: AsyncSession,
+    refresh_token: str,
+    redis=None,
+    request=None,
+) -> Token:
     payload = decode_refresh_token(refresh_token)
     if payload is None:
         raise UnauthorizedException(detail="Invalid or expired refresh token")
@@ -109,9 +223,26 @@ async def refresh_access_token(db: AsyncSession, refresh_token: str) -> Token:
     except (ValueError, KeyError) as exc:
         raise UnauthorizedException(detail="Invalid refresh token") from exc
 
+    if redis is not None and await token_revocation_service.is_token_revoked(redis, payload):
+        # A rotated (single-use) refresh token came back — classic replay/theft
+        # signal. Kill every session for this user and leave an audit trail.
+        await token_revocation_service.revoke_all_for_user(redis, user_id)
+        await audit_service.record(
+            db,
+            action="auth.refresh_reuse_detected",
+            resource_type="auth",
+            resource_id=str(user_id),
+            request=request,
+        )
+        raise UnauthorizedException(detail="Invalid or expired refresh token")
+
     user = await get_user_by_id(db, user_id)
     if not user.is_active:
         raise ForbiddenException(detail="User account is disabled")
+
+    if redis is not None:
+        # Rotation: each refresh token is single-use.
+        await token_revocation_service.revoke_token(redis, payload)
 
     return await issue_auth_tokens(db, user)
 
@@ -234,15 +365,20 @@ async def update_user(
             raise ForbiddenException(detail="Cannot assign superadmin role")
 
     update_data = data.model_dump(exclude_unset=True)
+    employee_profile = update_data.pop("employee_profile", None)
     role_changed = "role" in update_data
     for field, value in update_data.items():
         setattr(user, field, value)
+    if employee_profile is not None:
+        _merge_employee_profile(user, employee_profile)
 
     await db.flush()
     if role_changed and user.company_id:
         await rbac_service.set_user_primary_role(db, user)
     await db.refresh(user)
     await current_user_cache.invalidate_cached_user(redis, user.id)
+    if redis is not None and update_data.get("is_active") is False:
+        await token_revocation_service.revoke_all_for_user(redis, user.id)
     return user
 
 
@@ -265,6 +401,8 @@ async def soft_delete_user(
     await db.flush()
     await db.refresh(user)
     await current_user_cache.invalidate_cached_user(redis, user.id)
+    if redis is not None:
+        await token_revocation_service.revoke_all_for_user(redis, user.id)
     return user
 
 
@@ -387,6 +525,82 @@ async def change_password(
         raise BadRequestException(detail="Incorrect old password")
 
     user.hashed_password = hash_password(new_password)
+    await db.flush()
+    await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
+    if redis is not None:
+        # Every session issued before the password change is now invalid.
+        await token_revocation_service.revoke_all_for_user(redis, user.id)
+    return user
+
+
+async def upload_user_avatar(
+    db: AsyncSession,
+    user_id: UUID,
+    file_content: bytes,
+    original_filename: str,
+    current_user: User,
+    redis=None,
+) -> User:
+    from fastapi import HTTPException
+
+    user = await get_user_by_id(db, user_id)
+
+    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+        if user.company_id != current_user.company_id:
+            raise ForbiddenException(detail="Cannot update users from another company")
+
+    ext = os.path.splitext(original_filename or "")[1].lower()
+    if ext not in _ALLOWED_AVATAR_EXT:
+        raise BadRequestException(
+            detail="Avatar must be an image (jpg, png, webp)",
+        )
+    if len(file_content) > _AVATAR_MAX_BYTES:
+        raise BadRequestException(detail="Avatar too large (max 5MB)")
+
+    prefs = dict(user.ui_preferences or {})
+    _unlink_avatar_file(prefs.get("avatar_url"))
+
+    avatar_dir = _avatar_dir()
+    os.makedirs(avatar_dir, exist_ok=True)
+    fname = f"{user_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.jpg'}"
+    fpath = os.path.join(avatar_dir, fname)
+    try:
+        with open(fpath, "wb") as f:
+            f.write(file_content)
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Cannot write user avatar files under user_avatars. "
+                "Fix ownership of /app/user_avatars for the API process."
+            ),
+        ) from e
+
+    prefs["avatar_url"] = f"/user-avatars/{fname}"
+    user.ui_preferences = prefs
+    await db.flush()
+    await db.refresh(user)
+    await current_user_cache.invalidate_cached_user(redis, user.id)
+    return user
+
+
+async def delete_user_avatar(
+    db: AsyncSession,
+    user_id: UUID,
+    current_user: User,
+    redis=None,
+) -> User:
+    user = await get_user_by_id(db, user_id)
+
+    if await rbac_service.user_has_any_role(db, current_user, UserRole.COMPANY_ADMIN.value):
+        if user.company_id != current_user.company_id:
+            raise ForbiddenException(detail="Cannot update users from another company")
+
+    prefs = dict(user.ui_preferences or {})
+    _unlink_avatar_file(prefs.get("avatar_url"))
+    prefs.pop("avatar_url", None)
+    user.ui_preferences = prefs or None
     await db.flush()
     await db.refresh(user)
     await current_user_cache.invalidate_cached_user(redis, user.id)

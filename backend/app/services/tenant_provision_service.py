@@ -23,7 +23,7 @@ async def provision_starter_models(db: AsyncSession, company_id: uuid.UUID) -> N
     for catalog_model in PLATFORM_MODEL_CATALOG:
         if catalog_model["file_path"] in existing_paths:
             continue
-            
+
         m = AIModel(
             company_id=company_id,
             name=catalog_model["name"],

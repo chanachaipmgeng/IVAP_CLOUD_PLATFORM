@@ -190,6 +190,7 @@ def create_app() -> FastAPI:
     exports_dir = media_dirs["exports"]
     company_logos_dir = media_dirs["company_logos"]
     tenant_sounds_dir = media_dirs["tenant_sounds"]
+    user_avatars_dir = media_dirs["user_avatars"]
     app.mount("/snapshots", StaticFiles(directory=snapshots_dir), name="snapshots")
     app.mount("/clips", StaticFiles(directory=clips_dir), name="clips")
     app.mount("/playground", StaticFiles(directory=playground_dir), name="playground")
@@ -211,6 +212,11 @@ def create_app() -> FastAPI:
         "/tenant-sounds",
         StaticFiles(directory=tenant_sounds_dir),
         name="tenant_sounds",
+    )
+    app.mount(
+        "/user-avatars",
+        StaticFiles(directory=user_avatars_dir),
+        name="user_avatars",
     )
 
     @app.get("/health", tags=["Health"])

@@ -49,3 +49,27 @@ HA + failover อัตโนมัติ, PITR, และ backup ที่ท�
 - **RPO** ≤ 5 นาที (ด้วย WAL archiving/PITR หรือ managed PITR)
 - **RTO** ≤ 30 นาที (failover อัตโนมัติ + runbook ที่ซ้อมแล้ว)
 - ทดสอบ restore อย่างน้อยไตรมาสละครั้ง และบันทึกผล
+
+## Restore Drill — ซ้อมกู้คืนจริง (บังคับรายไตรมาส)
+
+ใช้ [`scripts/backup-restore-drill.sh`](../scripts/backup-restore-drill.sh) —
+**non-destructive**: dump ฐานจริง → restore ลงฐานชั่วคราว `ivap_drill_restore`
+บน server เดียวกัน → เทียบจำนวนตาราง + row counts ของตารางหลัก
+(companies, users, cameras, pipelines, events, audit_logs) → ลบฐานชั่วคราวทิ้ง
+
+```bash
+./scripts/backup-restore-drill.sh            # ค่า default: container ai_vision-postgres-1
+./scripts/backup-restore-drill.sh my-pg-ctr  # ระบุ container เอง
+```
+
+ถ้า drill ล้มเหลว = backup ใช้ไม่ได้ — ห้ามถือว่ามี backup จนกว่าจะแก้และซ้อมผ่าน
+
+### Drill log
+
+| วันที่ | ผู้รัน | ขนาด dump | เวลา dump | เวลา restore | ตาราง | ผล |
+|---|---|---|---|---|---|---|
+| 2026-07-17 | Claude (dev env) | 408K | 1s | 3s | 56/56 ✓ (row counts ตรงทุกตาราง) | PASSED |
+
+> หมายเหตุ: ตัวเลขข้างต้นมาจาก dev database ขนาดเล็ก — production ที่มี events
+> หลายล้านแถวจะใช้เวลานานกว่ามาก ให้รัน drill กับข้อมูลขนาดจริง (หรือ staging
+> ที่ clone จาก production) เพื่อได้ RTO ที่เชื่อถือได้ แล้วบันทึกลงตารางนี้ทุกไตรมาส

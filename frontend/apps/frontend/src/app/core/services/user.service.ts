@@ -2,7 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { FaceEnrollApiResponse, UserCreate, UserListResponse, UserResponse, UserUpdate } from '../models';
+import {
+  FaceEnrollApiResponse,
+  UserCreate,
+  UserListResponse,
+  UserResponse,
+  UserSelfUpdate,
+  UserUpdate,
+} from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -30,8 +37,18 @@ export class UserService {
     return this.http.put<UserResponse>(`${this.baseUrl}/${id}`, data);
   }
 
-  updateMe(data: { full_name: string }): Observable<UserResponse> {
+  updateMe(data: UserSelfUpdate): Observable<UserResponse> {
     return this.http.put<UserResponse>(`${this.baseUrl}/me`, data);
+  }
+
+  uploadMyAvatar(file: File): Observable<UserResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<UserResponse>(`${this.baseUrl}/me/avatar`, formData);
+  }
+
+  deleteMyAvatar(): Observable<UserResponse> {
+    return this.http.delete<UserResponse>(`${this.baseUrl}/me/avatar`);
   }
 
   deactivate(id: string): Observable<UserResponse> {
@@ -61,5 +78,15 @@ export class UserService {
   /** Remove stored face embedding (company_admin / superadmin). */
   clearFace(id: string): Observable<UserResponse> {
     return this.http.delete<UserResponse>(`${this.baseUrl}/${id}/face`);
+  }
+
+  uploadAvatar(id: string, file: File): Observable<UserResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<UserResponse>(`${this.baseUrl}/${id}/avatar`, formData);
+  }
+
+  deleteAvatar(id: string): Observable<UserResponse> {
+    return this.http.delete<UserResponse>(`${this.baseUrl}/${id}/avatar`);
   }
 }

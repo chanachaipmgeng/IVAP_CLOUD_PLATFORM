@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,15 +6,17 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ToastrService } from 'ngx-toastr';
+import { of, switchMap } from 'rxjs';
 import { AuthService } from '@app/core/services/auth.service';
 import { UserService } from '@app/core/services/user.service';
-import { UserResponse } from '@app/core/models';
+import { UserEmployeeProfile, UserResponse } from '@app/core/models';
 import { AuthFieldComponent } from '../auth/auth-field.component';
 import { PasswordStrengthMeterComponent } from '@app/shared/components/password-strength-meter/password-strength-meter.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
 import { UnsavedChangesGuard, CanComponentDeactivate } from '@app/core/guards/unsaved-changes.guard';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
+import { userAvatarUrl, userInitials } from '@app/core/utils/user-avatar-url';
 
 @Component({
   selector: 'app-profile',
@@ -45,9 +47,26 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
   currentUser = signal<UserResponse | null>(null);
   loading = signal(false);
   profileSaving = signal(false);
+  avatarPreviewUrl = signal<string | null>(null);
+  pendingAvatarFile = signal<File | null>(null);
+  removeExistingAvatar = signal(false);
+
+  existingAvatarUrl = computed(() => {
+    if (this.removeExistingAvatar()) return null;
+    return userAvatarUrl(this.currentUser());
+  });
+
+  initials = computed(() => userInitials(this.profileForm.controls.full_name.value));
 
   profileForm = this.fb.nonNullable.group({
     full_name: ['', Validators.required],
+    employee_profile: this.fb.group({
+      employee_id: [''],
+      phone: [''],
+      department: [''],
+      job_title: [''],
+      notes: [''],
+    }),
   });
 
   passwordForm = this.fb.nonNullable.group({
@@ -58,17 +77,33 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
 
   ngOnInit(): void {
     this.authService.getMe().subscribe({
-      next: (user) => {
-        this.currentUser.set(user);
-        this.profileForm.patchValue({ full_name: user.full_name ?? '' });
-        this.profileForm.markAsPristine();
-      },
+      next: (user) => this.applyUser(user),
       error: () => this.toastr.error(this.translate.instant('PROFILE.LOAD_FAIL')),
     });
   }
 
   canDeactivate(): boolean {
-    return !this.passwordForm.dirty && !this.profileForm.dirty;
+    const avatarDirty = !!this.pendingAvatarFile() || this.removeExistingAvatar();
+    return !this.passwordForm.dirty && !this.profileForm.dirty && !avatarDirty;
+  }
+
+  onAvatarSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.revokePreview();
+    this.pendingAvatarFile.set(file);
+    this.avatarPreviewUrl.set(URL.createObjectURL(file));
+    this.removeExistingAvatar.set(false);
+    input.value = '';
+  }
+
+  clearAvatarSelection(): void {
+    this.revokePreview();
+    this.pendingAvatarFile.set(null);
+    if (this.currentUser()?.avatar_url) {
+      this.removeExistingAvatar.set(true);
+    }
   }
 
   onSaveProfile(): void {
@@ -80,21 +115,25 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
     if (!user) return;
 
     this.profileSaving.set(true);
-    const full_name = this.profileForm.getRawValue().full_name.trim();
-    this.userService.updateMe({ full_name }).subscribe({
-      next: (updated) => {
-        this.profileSaving.set(false);
-        this.currentUser.set(updated);
-        this.profileForm.patchValue({ full_name: updated.full_name });
-        this.profileForm.markAsPristine();
-        this.toastr.success(this.translate.instant('PROFILE.PROFILE_SAVED'));
-      },
-      error: (err) => {
-        this.profileSaving.set(false);
-        const msg = err.error?.detail || this.translate.instant('PROFILE.PROFILE_SAVE_FAIL');
-        this.toastr.error(msg, this.translate.instant('COMMON.ERROR'));
-      },
-    });
+    const raw = this.profileForm.getRawValue();
+    const full_name = raw.full_name.trim();
+    const employee_profile = this.employeePayload();
+
+    this.userService
+      .updateMe({ full_name, employee_profile })
+      .pipe(switchMap((updated) => this.applyAvatar(updated)))
+      .subscribe({
+        next: (updated) => {
+          this.profileSaving.set(false);
+          if (updated) this.applyUser(updated);
+          this.toastr.success(this.translate.instant('PROFILE.PROFILE_SAVED'));
+        },
+        error: (err) => {
+          this.profileSaving.set(false);
+          const msg = err.error?.detail || this.translate.instant('PROFILE.PROFILE_SAVE_FAIL');
+          this.toastr.error(msg, this.translate.instant('COMMON.ERROR'));
+        },
+      });
   }
 
   onChangePassword(): void {
@@ -123,5 +162,51 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
         this.toastr.error(msg, this.translate.instant('COMMON.ERROR'));
       },
     });
+  }
+
+  private applyUser(user: UserResponse): void {
+    this.currentUser.set(user);
+    this.profileForm.patchValue({
+      full_name: user.full_name ?? '',
+      employee_profile: {
+        employee_id: user.employee_id ?? '',
+        phone: user.phone ?? '',
+        department: user.department ?? '',
+        job_title: user.job_title ?? '',
+        notes: user.notes ?? '',
+      },
+    });
+    this.revokePreview();
+    this.pendingAvatarFile.set(null);
+    this.removeExistingAvatar.set(false);
+    this.profileForm.markAsPristine();
+  }
+
+  private employeePayload(): UserEmployeeProfile {
+    const ep = this.profileForm.controls.employee_profile.getRawValue();
+    return {
+      employee_id: (ep.employee_id ?? '').trim() || null,
+      phone: (ep.phone ?? '').trim() || null,
+      department: (ep.department ?? '').trim() || null,
+      job_title: (ep.job_title ?? '').trim() || null,
+      notes: (ep.notes ?? '').trim() || null,
+    };
+  }
+
+  private applyAvatar(user: UserResponse) {
+    const file = this.pendingAvatarFile();
+    if (file) {
+      return this.userService.uploadMyAvatar(file);
+    }
+    if (this.removeExistingAvatar()) {
+      return this.userService.deleteMyAvatar();
+    }
+    return of(user);
+  }
+
+  private revokePreview(): void {
+    const url = this.avatarPreviewUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.avatarPreviewUrl.set(null);
   }
 }

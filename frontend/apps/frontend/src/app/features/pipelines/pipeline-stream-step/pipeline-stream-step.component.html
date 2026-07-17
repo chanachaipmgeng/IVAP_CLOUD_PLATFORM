@@ -1,0 +1,187 @@
+<div class="pd-card pd-card-accent" [formGroup]="streamGroup()">
+  @if (pipelineData(); as data) {
+    <div
+      class="rounded-lg p-3 mb-4 text-xs leading-relaxed border"
+      style="border-color: var(--mat-sys-outline-variant);"
+      style="background: rgba(6, 182, 212, 0.06);"
+    >
+      <div class="text-[10px] font-semibold uppercase tracking-wider mb-2" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.EDIT_LINKED_SUMMARY' | translate }}
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-sm" style="color: var(--text-primary);">
+        <mat-icon class="!text-lg shrink-0" style="color: var(--accent-cyan);">videocam</mat-icon>
+        <span class="font-medium">{{ data.camera_name || ('PIPELINES.DIALOG.UNKNOWN_CAMERA' | translate) }}</span>
+        <span class="opacity-40">→</span>
+        <mat-icon class="!text-lg shrink-0" style="color: var(--accent-purple);">psychology</mat-icon>
+        <span class="font-medium">{{ data.model_name || ('PIPELINES.DIALOG.UNKNOWN_MODEL' | translate) }}</span>
+        @if (data.status === 'running') {
+          <span
+            class="ml-auto inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium status-live"
+          >
+            {{ 'PIPELINES.RUNNING' | translate }}
+          </span>
+        } @else {
+          <span
+            class="ml-auto inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium status-offline"
+          >
+            {{ 'PIPELINES.STOPPED' | translate }}
+          </span>
+        }
+      </div>
+      <p class="m-0 mt-2 leading-relaxed" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.EDIT_FIXED_MODEL_HINT' | translate }}
+      </p>
+    </div>
+  }
+
+  @if (!pipelineData()) {
+    <div class="flex flex-col gap-4">
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.LABEL_CAMERA' | translate }}
+        </label>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-select formControlName="camera_id" [placeholder]="'PIPELINES.DIALOG.PH_CAMERA' | translate">
+            @for (cam of cameras(); track cam.id) {
+              <mat-option [value]="cam.id">
+                <span class="font-medium">{{ cam.name }}</span>
+                <span class="text-xs opacity-70 block truncate max-w-[280px]">{{ cam.stream_url }}</span>
+              </mat-option>
+            }
+          </mat-select>
+          @if (streamGroup().get('camera_id')?.invalid && streamGroup().get('camera_id')?.touched) {
+            <mat-error>{{ 'PIPELINES.DIALOG.ERR_REQUIRED_CAMERA' | translate }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.LABEL_PRIMARY_MODEL' | translate }}
+        </label>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-select formControlName="model_id" [placeholder]="'PIPELINES.DIALOG.PH_MODEL' | translate">
+            @for (m of models(); track m.id) {
+              <mat-option [value]="m.id">
+                <span class="font-medium">{{ m.name }}</span>
+                <span class="text-xs opacity-70"> · {{ m.model_type }}</span>
+              </mat-option>
+            }
+          </mat-select>
+          @if (streamGroup().get('model_id')?.invalid && streamGroup().get('model_id')?.touched) {
+            <mat-error>{{ 'PIPELINES.DIALOG.ERR_REQUIRED_MODEL' | translate }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </div>
+  }
+
+  @if (selectedCamera(); as cam) {
+    <div
+      class="rounded-lg p-3 mb-4 border flex flex-wrap items-center gap-2 text-xs"
+      style="background: var(--bg-input); border-color: var(--mat-sys-outline-variant);"
+    >
+      <span
+        class="px-1.5 py-0.5 rounded uppercase font-bold"
+        style="background: rgba(139, 92, 246, 0.15); color: var(--accent-purple);"
+      >{{ cam.protocol }}</span>
+      @if (selectedCameraHasSnapshot()) {
+        <span style="color: var(--accent-green);">{{ 'PIPELINES.DIALOG.CAMERA_HAS_SNAPSHOT' | translate }}</span>
+      } @else {
+        <span class="text-muted">{{ 'PIPELINES.DIALOG.CAMERA_NO_SNAPSHOT' | translate }}</span>
+      }
+      @if (!cam.is_active) {
+        <span style="color: var(--accent-orange);">{{ 'CAMERAS.DISABLED' | translate }}</span>
+      }
+      <button
+        type="button"
+        mat-stroked-button
+        class="!h-7 !text-xs ml-auto"
+        (click)="openSelectedCameraDialog()"
+      >
+        <mat-icon class="!text-base mr-1">edit</mat-icon>
+        {{ 'PIPELINES.DIALOG.EDIT_CAMERA' | translate }}
+      </button>
+    </div>
+  }
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1">
+    <div class="sm:col-span-2">
+      <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.LABEL_PIPELINE_NAME' | translate }}
+      </label>
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <input
+          matInput
+          formControlName="name"
+          [placeholder]="'PIPELINES.DIALOG.PH_PIPELINE_NAME' | translate"
+        />
+      </mat-form-field>
+    </div>
+    <div class="sm:col-span-2">
+      <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.LABEL_INFERENCE_CONF' | translate }}
+      </label>
+      @if (defaultCompanyInferenceConfidence() != null) {
+        <p class="text-[10px] m-0 mb-2 leading-relaxed" style="color: var(--text-muted);">
+          {{
+            'PIPELINES.DIALOG.DEFAULT_COMPANY_CONF'
+              | translate
+                : {
+                    v: (defaultCompanyInferenceConfidence()! * 100 | number: '1.0-0'),
+                  }
+          }}
+        </p>
+      }
+      <mat-slider
+        discrete
+        min="0.05"
+        max="0.99"
+        step="0.01"
+        class="w-full"
+        [displayWith]="formatConfidencePercent"
+      >
+        <input matSliderThumb formControlName="confidence_threshold" />
+      </mat-slider>
+      <p class="text-[11px] m-0 mt-1 tabular-nums" style="color: var(--text-secondary);">
+        {{ (streamGroup().get('confidence_threshold')?.value ?? 0) * 100 | number: '1.0-0' }}%
+        <span class="opacity-60"> · {{ 'PIPELINES.DIALOG.RANGE_01' | translate }}</span>
+      </p>
+    </div>
+    <div>
+      <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.LABEL_TARGET_FPS' | translate }}
+      </label>
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <input matInput type="number" formControlName="target_fps" min="1" max="60" step="1" />
+        <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.RANGE_FPS' | translate }}
+        </span>
+      </mat-form-field>
+    </div>
+    <div>
+      <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+        {{ 'PIPELINES.DIALOG.LABEL_AI_FPS' | translate }}
+      </label>
+      <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+        <input matInput type="number" formControlName="ai_fps" min="1" max="30" step="1" />
+        <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
+          {{ 'PIPELINES.DIALOG.RANGE_FPS' | translate }}
+        </span>
+      </mat-form-field>
+    </div>
+  </div>
+</div>
+<div class="pd-step-footer">
+  <span class="text-[10px]" style="color: var(--text-muted);">{{ 'PIPELINES.STEPPER.LINEAR_NOTE' | translate }}</span>
+  <button
+    mat-flat-button
+    color="primary"
+    matStepperNext
+    type="button"
+    class="pd-btn-next"
+    (click)="streamGroup().markAllAsTouched()"
+  >
+    {{ 'PIPELINES.STEPPER.NEXT' | translate }}
+    <mat-icon class="!align-middle !ml-1 !text-lg">chevron_right</mat-icon>
+  </button>
+</div>

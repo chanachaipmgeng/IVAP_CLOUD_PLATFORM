@@ -17,6 +17,14 @@ class CompanyCreate(BaseModel):
     description: str | None = None
     plan_tier: str = "ppe_starter"
     max_cameras: int | None = 1
+    max_pipelines: int | None = None
+    max_concurrent_running_pipelines: int | None = Field(default=None, ge=1, le=500)
+    max_storage_bytes: int | None = Field(default=None, ge=0)
+    default_timezone: str | None = Field(default=None, max_length=64)
+    legal_name: str | None = Field(default=None, max_length=255)
+    contact_email: EmailStr | None = None
+    contact_phone: str | None = Field(default=None, max_length=64)
+    locale: str | None = Field(default=None, pattern=r"^(th|en)$")
 
 
 class CompanyUpdate(BaseModel):
@@ -291,6 +299,7 @@ class AIModelCreate(BaseModel):
     file_path: str | None = None
     version: str | None = None
     config: dict[str, Any] | None = None
+    algorithm_code: str | None = Field(default=None, max_length=100)
     # None / ละ field = superadmin สร้างให้ทุก company; กำหนด = company เดียว
     company_id: UUID | None = None
 

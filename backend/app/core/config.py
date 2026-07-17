@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     SESSION_IDLE_TIMEOUT_MINUTES: int = 15
     SESSION_IDLE_WARNING_LEAD_MINUTES: int = 1
 
+    # Account lockout: หลัง login ผิดครบ N ครั้งในหน้าต่างเวลา จะล็อกชั่วคราว
+    LOGIN_MAX_FAILED_ATTEMPTS: int = 5
+    LOGIN_FAILED_WINDOW_MINUTES: int = 15
+    LOGIN_LOCKOUT_MINUTES: int = 15
+
     # TTL วินาทีสำหรับแคช Redis ของ get_current_user (0 = ปิดแคช)
     CURRENT_USER_CACHE_TTL_SECONDS: int = 120
 

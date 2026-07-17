@@ -409,6 +409,7 @@ async def create_ai_model(db: AsyncSession, data: AIModelCreate, user: User) -> 
         file_path=data.file_path,
         version=data.version,
         config=data.config,
+        algorithm_code=data.algorithm_code,
     )
     db.add(model)
     await db.flush()

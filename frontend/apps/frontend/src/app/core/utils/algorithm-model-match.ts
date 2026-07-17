@@ -27,6 +27,10 @@ function typesCompatible(algoType: string, modelType: string): boolean {
   return group ? group.has(m) : false;
 }
 
+export function algorithmTypeMatchesModelType(algoModelType: string, modelType: string): boolean {
+  return typesCompatible(algoModelType, modelType);
+}
+
 export function algorithmMatchesModel(
   algo: Pick<AlgorithmDefinition, 'code' | 'model_type'>,
   model: Pick<AIModelListItem, 'model_type' | 'algorithm_code' | 'runtime_ready'>,

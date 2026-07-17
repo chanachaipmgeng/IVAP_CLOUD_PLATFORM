@@ -90,7 +90,8 @@ export interface AIModelCreate {
   model_type: string;
   file_path?: string;
   version?: string;
-  config?: Record<string, unknown>;
+  algorithm_code?: string | null;
+  config?: Record<string, unknown> | null;
   /** ไม่ส่ง หรือ `null` = สร้างโมเดลให้ทุกบริษัท (superadmin) */
   company_id?: string | null;
 }
@@ -98,8 +99,9 @@ export interface AIModelCreate {
 export interface AIModelUpdate {
   name?: string;
   file_path?: string;
+  algorithm_code?: string | null;
   version?: string;
-  config?: Record<string, unknown>;
+  config?: Record<string, unknown> | null;
   is_active?: boolean;
 }
 

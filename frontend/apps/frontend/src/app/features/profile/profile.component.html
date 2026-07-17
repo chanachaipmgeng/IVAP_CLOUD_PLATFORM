@@ -7,48 +7,106 @@
       <h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">{{ 'PROFILE.USER_INFO' | translate }}</h2>
 
       @if (currentUser()) {
-        <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="space-y-4">
-          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
-            <mat-label>{{ 'PROFILE.FULL_NAME' | translate }}</mat-label>
-            <input matInput formControlName="full_name" autocomplete="name" />
-            @if (profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched) {
-              <mat-error>{{ 'COMMON.ERROR' | translate }}</mat-error>
-            }
-          </mat-form-field>
-
-          <div>
-            <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</label>
-            <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
-              {{ currentUser()?.email }}
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.ROLE' | translate }}</label>
-            <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
-              <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-purple); color: white;">
-                {{ currentUser()?.role }}
-              </span>
-            </div>
-          </div>
-
-          <div class="flex justify-end pt-2">
-            <button
-              mat-flat-button
-              color="primary"
-              type="submit"
-              [disabled]="profileSaving() || profileForm.invalid || profileForm.pristine"
+        <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="flex flex-col lg:flex-row gap-6">
+          <section class="flex flex-col items-center gap-3 shrink-0 lg:w-44">
+            <div
+              class="w-28 h-28 rounded-2xl overflow-hidden border flex items-center justify-center"
+              style="border-color: var(--border-color); background: color-mix(in srgb, var(--accent-cyan) 8%, transparent);"
             >
-              @if (profileSaving()) {
-                <span class="inline-flex items-center gap-2">
-                  <span class="spinner" aria-hidden="true"></span>
-                  {{ 'PROFILE.SAVING' | translate }}
-                </span>
+              @if (avatarPreviewUrl()) {
+                <img [src]="avatarPreviewUrl()!" [alt]="profileForm.controls.full_name.value" class="w-full h-full object-cover" />
+              } @else if (existingAvatarUrl()) {
+                <img [src]="existingAvatarUrl()!" [alt]="profileForm.controls.full_name.value" class="w-full h-full object-cover" />
               } @else {
-                {{ 'PROFILE.SAVE_PROFILE' | translate }}
+                <span class="text-2xl font-semibold" style="color: var(--accent-cyan);">{{ initials() }}</span>
               }
-            </button>
-          </div>
+            </div>
+            <input #avatarInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onAvatarSelected($event)" />
+            <div class="flex flex-col gap-1 w-full">
+              <button mat-stroked-button type="button" class="!rounded-xl !text-xs" (click)="avatarInput.click()" [disabled]="profileSaving()">
+                <mat-icon class="!text-base mr-1">photo_camera</mat-icon>
+                {{ 'USERS.UPLOAD_PHOTO' | translate }}
+              </button>
+              @if (avatarPreviewUrl() || existingAvatarUrl()) {
+                <button mat-button type="button" class="!text-xs" (click)="clearAvatarSelection()" [disabled]="profileSaving()">
+                  {{ 'USERS.REMOVE_PHOTO' | translate }}
+                </button>
+              }
+            </div>
+            <p class="text-[10px] text-center m-0 leading-relaxed" style="color: var(--text-muted);">
+              {{ 'USERS.PHOTO_HINT' | translate }}
+            </p>
+          </section>
+
+          <section class="flex-1 min-w-0 space-y-4">
+            <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+              <mat-label>{{ 'PROFILE.FULL_NAME' | translate }}</mat-label>
+              <input matInput formControlName="full_name" autocomplete="name" />
+              @if (profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched) {
+                <mat-error>{{ 'COMMON.ERROR' | translate }}</mat-error>
+              }
+            </mat-form-field>
+
+            <div>
+              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</label>
+              <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
+                {{ currentUser()?.email }}
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.ROLE' | translate }}</label>
+              <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
+                <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-purple); color: white;">
+                  {{ currentUser()?.assigned_role_name || currentUser()?.role }}
+                </span>
+              </div>
+            </div>
+
+            <h3 class="text-[10px] font-semibold uppercase tracking-wider m-0 pt-2" style="color: var(--text-muted);">
+              {{ 'USERS.SECTION_EMPLOYEE' | translate }}
+            </h3>
+            <div formGroupName="employee_profile" class="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ 'USERS.EMPLOYEE_ID' | translate }}</mat-label>
+                <input matInput formControlName="employee_id" />
+              </mat-form-field>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ 'USERS.PHONE' | translate }}</mat-label>
+                <input matInput formControlName="phone" type="tel" autocomplete="tel" />
+              </mat-form-field>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ 'USERS.DEPARTMENT' | translate }}</mat-label>
+                <input matInput formControlName="department" />
+              </mat-form-field>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+                <mat-label>{{ 'USERS.JOB_TITLE' | translate }}</mat-label>
+                <input matInput formControlName="job_title" />
+              </mat-form-field>
+              <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full sm:col-span-2">
+                <mat-label>{{ 'USERS.NOTES' | translate }}</mat-label>
+                <textarea matInput formControlName="notes" rows="2"></textarea>
+              </mat-form-field>
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button
+                mat-flat-button
+                color="primary"
+                type="submit"
+                [disabled]="profileSaving() || profileForm.invalid || (profileForm.pristine && !pendingAvatarFile() && !removeExistingAvatar())"
+              >
+                @if (profileSaving()) {
+                  <span class="inline-flex items-center gap-2">
+                    <span class="spinner" aria-hidden="true"></span>
+                    {{ 'PROFILE.SAVING' | translate }}
+                  </span>
+                } @else {
+                  {{ 'PROFILE.SAVE_PROFILE' | translate }}
+                }
+              </button>
+            </div>
+          </section>
         </form>
       } @else {
         <div class="space-y-4">

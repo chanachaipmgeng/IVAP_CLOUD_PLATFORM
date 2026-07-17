@@ -17,6 +17,13 @@ import { forkJoin } from 'rxjs';
 import { EnterpriseService } from '@app/core/services/enterprise.service';
 import { DataExportJobResponse, RbacMeResponse, SsoProviderResponse, TenantRoleResponse } from '@app/core/models';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import {
+  buildDataExportFilter,
+  EXPORT_EVENT_STATUS_OPTIONS,
+  exportTypeSupportsEventFilter,
+  formatExportFilterSummary,
+} from '@app/core/utils/export-job-filter.util';
+import { emailDomainsToString } from '@app/core/utils/sso-provider-config.util';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
@@ -134,6 +141,18 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
               <mat-option value="gdpr_full">{{ 'ENTERPRISE.EXPORT_TYPE_GDPR' | translate }}</mat-option>
             </mat-select>
           </mat-form-field>
+          @if (exportTypeSupportsEventFilter(exportForm.controls.export_type.value)) {
+            <mat-form-field ivapField="toolbar" appearance="outline" subscriptSizing="dynamic" class="flex-1 min-w-[160px]">
+              <mat-label>{{ 'ENTERPRISE.EXPORT_FILTER_STATUS' | translate }}</mat-label>
+              <mat-select formControlName="filter_status">
+                <mat-option value="">{{ 'ENTERPRISE.EXPORT_FILTER_ALL' | translate }}</mat-option>
+                @for (s of eventStatusOptions; track s) {
+                  <mat-option [value]="s">{{ ('EVENT_STATUS.' + s) | translate }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint>{{ 'ENTERPRISE.EXPORT_FILTER_HINT' | translate }}</mat-hint>
+            </mat-form-field>
+          }
           <button mat-flat-button color="primary" type="submit" [disabled]="exportForm.invalid || exportSubmitting()">
             {{ 'ENTERPRISE.REQUEST_EXPORT' | translate }}
           </button>
@@ -151,6 +170,20 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
               <ng-container matColumnDef="status">
                 <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.STATUS' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs font-mono">{{ row.status }}</td>
+              </ng-container>
+              <ng-container matColumnDef="filter">
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.EXPORT_FILTER' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="text-xs">
+                  @if (filterSummary(row.filter); as fs) {
+                    @if (row.filter?.['status']) {
+                      {{ ('EVENT_STATUS.' + fs) | translate }}
+                    } @else {
+                      <span class="font-mono">{{ fs }}</span>
+                    }
+                  } @else {
+                    <span style="color: var(--text-muted);">{{ 'ENTERPRISE.EXPORT_FILTER_ALL' | translate }}</span>
+                  }
+                </td>
               </ng-container>
               <ng-container matColumnDef="created_at">
                 <th mat-header-cell *matHeaderCellDef>{{ 'EVENTS.TIME' | translate }}</th>
@@ -194,45 +227,15 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
             {{ 'ENTERPRISE.SSO_HINT' | translate }}
           </p>
         </div>
-        <form [formGroup]="ssoForm" (ngSubmit)="addSsoProvider()" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
-            <mat-label>{{ 'ENTERPRISE.SSO_NAME' | translate }}</mat-label>
-            <input matInput formControlName="name" />
-          </mat-form-field>
-          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
-            <mat-label>{{ 'ENTERPRISE.SSO_TYPE' | translate }}</mat-label>
-            <mat-select formControlName="provider_type">
-              <mat-option value="oidc">OIDC</mat-option>
-              <mat-option value="saml">SAML</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="sm:col-span-2">
-            <mat-label>{{ 'ENTERPRISE.SSO_ISSUER' | translate }}</mat-label>
-            <input matInput formControlName="issuer_url" placeholder="https://idp.example.com" />
-          </mat-form-field>
-          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
-            <mat-label>{{ 'ENTERPRISE.SSO_CLIENT_ID' | translate }}</mat-label>
-            <input matInput formControlName="client_id" />
-          </mat-form-field>
-          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
-            <mat-label>{{ 'ENTERPRISE.SSO_CLIENT_SECRET' | translate }}</mat-label>
-            <input matInput type="password" formControlName="client_secret" />
-          </mat-form-field>
-          <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="sm:col-span-2">
-            <mat-label>{{ 'ENTERPRISE.SSO_EMAIL_DOMAINS' | translate }}</mat-label>
-            <input matInput formControlName="email_domains" placeholder="example.com, corp.example.com" />
-            <mat-hint>{{ 'ENTERPRISE.SSO_EMAIL_DOMAINS_HINT' | translate }}</mat-hint>
-          </mat-form-field>
-          <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
-            <mat-slide-toggle formControlName="is_active">{{ 'ENTERPRISE.SSO_ACTIVE' | translate }}</mat-slide-toggle>
-            <button mat-stroked-button type="submit" [disabled]="ssoForm.invalid || ssoSubmitting()">
-              {{ 'ENTERPRISE.SSO_ADD' | translate }}
-            </button>
-          </div>
-        </form>
+        <div class="flex flex-wrap gap-2">
+          <button mat-stroked-button type="button" (click)="openSsoDialog()">
+            <mat-icon>add</mat-icon>
+            {{ 'ENTERPRISE.SSO_ADD' | translate }}
+          </button>
+        </div>
         @if (ssoProviders().length) {
           <div class="rounded-xl ivap-panel overflow-x-auto">
-            <table mat-table [dataSource]="ssoProviders()" class="w-full min-w-[480px]">
+            <table mat-table [dataSource]="ssoProviders()" class="w-full min-w-[520px]">
               <ng-container matColumnDef="name">
                 <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.NAME' | translate }}</th>
                 <td mat-cell *matCellDef="let row">{{ row.name }}</td>
@@ -241,14 +244,31 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
                 <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.SSO_TYPE' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs uppercase">{{ row.provider_type }}</td>
               </ng-container>
+              <ng-container matColumnDef="domains">
+                <th mat-header-cell *matHeaderCellDef>{{ 'ENTERPRISE.SSO_EMAIL_DOMAINS' | translate }}</th>
+                <td mat-cell *matCellDef="let row" class="text-xs font-mono">{{ ssoDomainsLabel(row) }}</td>
+              </ng-container>
               <ng-container matColumnDef="is_active">
                 <th mat-header-cell *matHeaderCellDef>{{ 'COMMON.STATUS' | translate }}</th>
                 <td mat-cell *matCellDef="let row" class="text-xs">{{ row.is_active ? ('COMMON.ACTIVE' | translate) : ('COMMON.INACTIVE' | translate) }}</td>
+              </ng-container>
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef class="w-24"></th>
+                <td mat-cell *matCellDef="let row" class="text-right whitespace-nowrap">
+                  <button mat-icon-button type="button" (click)="openSsoDialog(row)" [attr.aria-label]="'COMMON.EDIT' | translate">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" (click)="confirmDeleteSso(row)" [attr.aria-label]="'COMMON.DELETE' | translate">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="ssoColumns"></tr>
               <tr mat-row *matRowDef="let row; columns: ssoColumns"></tr>
             </table>
           </div>
+        } @else {
+          <app-empty-state icon="key" [title]="'ENTERPRISE.SSO_EMPTY' | translate" />
         }
       </section>
     </div>
@@ -268,30 +288,34 @@ export class EnterpriseAdminPanelComponent implements OnInit {
   permissionsCatalog = signal<string[]>([]);
   exportLoading = signal(false);
   exportSubmitting = signal(false);
-  ssoSubmitting = signal(false);
 
-  exportColumns = ['export_type', 'status', 'created_at', 'download'];
-  ssoColumns = ['name', 'provider_type', 'is_active'];
+  exportColumns = ['export_type', 'filter', 'status', 'created_at', 'download'];
+  ssoColumns = ['name', 'provider_type', 'domains', 'is_active', 'actions'];
   rbacColumns = ['code', 'name', 'type', 'permissions', 'actions'];
+
+  readonly eventStatusOptions = EXPORT_EVENT_STATUS_OPTIONS;
+  readonly exportTypeSupportsEventFilter = exportTypeSupportsEventFilter;
+  readonly filterSummary = formatExportFilterSummary;
 
   exportForm = this.fb.nonNullable.group({
     export_type: ['events', Validators.required],
+    filter_status: ['' as string],
   });
 
-  ssoForm = this.fb.nonNullable.group({
-    name: ['', Validators.required],
-    provider_type: ['oidc' as 'oidc' | 'saml', Validators.required],
-    issuer_url: [''],
-    client_id: ['', Validators.required],
-    client_secret: ['', Validators.required],
-    email_domains: [''],
-    is_active: [false],
-  });
+  readonly ssoDomainsLabel = (row: SsoProviderResponse): string => {
+    const label = emailDomainsToString(row.config?.['email_domains']);
+    return label || '—';
+  };
 
   ngOnInit(): void {
     this.reloadRbac();
     this.reloadExportJobs();
     this.reloadSso();
+    this.exportForm.controls.export_type.valueChanges.subscribe(() => {
+      if (!exportTypeSupportsEventFilter(this.exportForm.controls.export_type.value)) {
+        this.exportForm.patchValue({ filter_status: '' });
+      }
+    });
   }
 
   reloadRbac(): void {
@@ -365,10 +389,52 @@ export class EnterpriseAdminPanelComponent implements OnInit {
     return resolveApiMediaUrl(filePath) ?? '#';
   }
 
+  async openSsoDialog(provider: SsoProviderResponse | null = null): Promise<void> {
+    const { SsoProviderDialogComponent } = await import('./sso-provider-dialog.component');
+    const ref = this.dialog.open(SsoProviderDialogComponent, {
+      ...APP_M3_DIALOG_DEFAULTS,
+      width: '560px',
+      data: { provider },
+    });
+    ref.afterClosed().subscribe((saved) => {
+      if (saved) this.reloadSso();
+    });
+  }
+
+  confirmDeleteSso(provider: SsoProviderResponse): void {
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      ...APP_M3_DIALOG_DEFAULTS,
+      data: {
+        title: this.translate.instant('ENTERPRISE.SSO_DELETE'),
+        message: this.translate.instant('ENTERPRISE.SSO_DELETE_CONFIRM', { name: provider.name }),
+        confirmText: this.translate.instant('COMMON.DELETE'),
+        color: 'warn' as const,
+      },
+    });
+    ref.afterClosed().subscribe((ok) => {
+      if (!ok) return;
+      this.enterprise.deleteSsoProvider(provider.id).subscribe({
+        next: () => {
+          this.toastr.success(this.translate.instant('ENTERPRISE.SSO_DELETED'));
+          this.reloadSso();
+        },
+        error: (err) =>
+          this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR')),
+      });
+    });
+  }
+
   requestExport(): void {
     if (this.exportForm.invalid) return;
     this.exportSubmitting.set(true);
-    this.enterprise.createExportJob({ export_type: this.exportForm.value.export_type! }).subscribe({
+    const raw = this.exportForm.getRawValue();
+    const filter = buildDataExportFilter(raw.export_type, raw.filter_status);
+    this.enterprise
+      .createExportJob({
+        export_type: raw.export_type,
+        filter,
+      })
+      .subscribe({
       next: () => {
         this.exportSubmitting.set(false);
         this.toastr.success(this.translate.instant('ENTERPRISE.EXPORT_REQUESTED'));
@@ -376,37 +442,6 @@ export class EnterpriseAdminPanelComponent implements OnInit {
       },
       error: (err) => {
         this.exportSubmitting.set(false);
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'));
-      },
-    });
-  }
-
-  addSsoProvider(): void {
-    if (this.ssoForm.invalid) return;
-    const v = this.ssoForm.getRawValue();
-    this.ssoSubmitting.set(true);
-    const emailDomains = v.email_domains
-      ? v.email_domains.split(',').map((d: string) => d.trim()).filter(Boolean)
-      : [];
-    this.enterprise.createSsoProvider({
-      name: v.name,
-      provider_type: v.provider_type,
-      is_active: v.is_active,
-      config: {
-        ...(v.issuer_url ? { issuer_url: v.issuer_url } : {}),
-        client_id: v.client_id,
-        client_secret: v.client_secret,
-        ...(emailDomains.length ? { email_domains: emailDomains } : {}),
-      },
-    }).subscribe({
-      next: () => {
-        this.ssoSubmitting.set(false);
-        this.ssoForm.patchValue({ name: '', issuer_url: '', client_id: '', client_secret: '', email_domains: '' });
-        this.toastr.success(this.translate.instant('ENTERPRISE.SSO_ADDED'));
-        this.reloadSso();
-      },
-      error: (err) => {
-        this.ssoSubmitting.set(false);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'));
       },
     });

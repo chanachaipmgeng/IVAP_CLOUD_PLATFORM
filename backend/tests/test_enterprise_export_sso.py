@@ -114,3 +114,57 @@ async def test_sso_discover_matches_email_domain(
     assert len(body) == 1
     assert body[0]["name"] == "Acme OIDC"
     assert body[0]["provider_type"] == "oidc"
+
+
+@pytest.mark.asyncio
+async def test_sso_provider_update_and_delete(
+    client: AsyncClient,
+    company_admin_user: User,
+):
+    headers = get_auth_headers(company_admin_user)
+    create = await client.post(
+        "/api/v1/enterprise/sso-providers",
+        headers=headers,
+        json={
+            "name": "Original OIDC",
+            "provider_type": "oidc",
+            "is_active": False,
+            "config": {
+                "issuer_url": "https://idp.example.com",
+                "client_id": "cid",
+                "client_secret": "secret1",
+                "email_domains": ["acmemfg.com"],
+            },
+        },
+    )
+    assert create.status_code == 201
+    pid = create.json()["id"]
+
+    update = await client.put(
+        f"/api/v1/enterprise/sso-providers/{pid}",
+        headers=headers,
+        json={
+            "name": "Updated OIDC",
+            "is_active": True,
+            "config": {"client_id": "cid2"},
+        },
+    )
+    assert update.status_code == 200
+    body = update.json()
+    assert body["name"] == "Updated OIDC"
+    assert body["is_active"] is True
+    assert body["config"]["client_id"] == "cid2"
+    assert body["config"]["client_secret"] == "secret1"
+
+    delete = await client.delete(
+        f"/api/v1/enterprise/sso-providers/{pid}",
+        headers=headers,
+    )
+    assert delete.status_code == 204
+
+    missing = await client.put(
+        f"/api/v1/enterprise/sso-providers/{pid}",
+        headers=headers,
+        json={"name": "Nope"},
+    )
+    assert missing.status_code == 404

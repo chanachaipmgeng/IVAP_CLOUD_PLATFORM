@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
@@ -16,12 +16,11 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { PageEvent } from '@angular/material/paginator';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { UserService } from '@app/core/services/user.service';
 import { ExportService } from '@app/core/services/export.service';
 import { UserResponse } from '@app/core/models';
 import { TokenService } from '@app/core/services/token.service';
-// UserDialog + FaceEnrollDialog (webcam) are dynamically imported at their open
-// sites so they don't weigh down the user-management page chunk.
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -32,6 +31,15 @@ import { IvapPaginatorComponent } from '@app/shared/components/ivap-paginator/iv
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { IVAP_FIELD_WIDTH_FULL } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
+import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';
+import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
+import type { ViewToggleOption } from '@app/shared/components/view-toggle/view-toggle.model';
+import { UserDetailDrawerComponent } from '../user-detail-drawer.component';
+import { userAvatarUrl, userInitials } from '@app/core/utils/user-avatar-url';
+
+type UserStatusFilter = 'all' | 'active' | 'inactive' | 'face_enrolled';
+type UserViewMode = 'grid' | 'table';
 
 @Component({
   selector: 'app-user-management',
@@ -48,19 +56,28 @@ import { PageHeaderComponent } from '@app/shared/components/page-header/page-hea
     MatTooltipModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     ReactiveFormsModule,
     TranslateModule,
     SkeletonLoaderComponent,
     EmptyStateComponent,
     IvapPaginatorComponent,
-    MatFormFieldModule,
     IvapFormFieldDirective,
     PageHeaderComponent,
+    KpiGridComponent,
+    StatisticsCardComponent,
+    ViewToggleComponent,
+    UserDetailDrawerComponent,
   ],
   templateUrl: './user-management.component.html',
 })
 export class UserManagementComponent implements OnInit {
   readonly fieldWidthFull = IVAP_FIELD_WIDTH_FULL;
+  readonly viewOptions: ViewToggleOption[] = [
+    { value: 'grid', icon: 'grid_view', labelKey: 'USERS.VIEW_GRID' },
+    { value: 'table', icon: 'table_rows', labelKey: 'USERS.VIEW_TABLE' },
+  ];
+
   private userService = inject(UserService);
   private tokenService = inject(TokenService);
   private exportService = inject(ExportService);
@@ -71,31 +88,49 @@ export class UserManagementComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
 
-  /** Tenant scope: company_admin uses JWT; superadmin uses ``?company_id=`` from Companies. */
   companyContextId = signal<string | undefined>(undefined);
-
   searchControl = new FormControl('', { nonNullable: true });
+  statusFilter = new FormControl<UserStatusFilter>('all', { nonNullable: true });
 
   users = signal<UserResponse[]>([]);
   loading = signal(false);
-  /** True when the last user fetch failed — inline error+retry vs empty state. */
   loadError = signal(false);
   total = signal(0);
   pageSize = 20;
   currentSkip = 0;
   pageIndex = signal(0);
-  
-  displayedColumns = ['full_name', 'email', 'role', 'face_status', 'is_active', 'actions'];
+  viewMode = signal<UserViewMode>(
+    (localStorage.getItem('users_view_mode') as UserViewMode) === 'table' ? 'table' : 'grid',
+  );
+  drawerOpen = signal(false);
+  selectedUser = signal<UserResponse | null>(null);
+  rowMenuUser = signal<UserResponse | null>(null);
+
+  readonly roleLabelBound = (u: UserResponse): string => this.roleLabel(u);
+  readonly roleChipStyleBound = (u: UserResponse): { background: string; color: string; border: string } =>
+    this.roleChipStyle(u);
+
+  displayedColumns = ['avatar', 'full_name', 'email', 'role', 'face_status', 'is_active', 'actions'];
+
+  readonly filteredUsers = computed(() => {
+    const filter = this.statusFilter.value;
+    const rows = this.users();
+    if (filter === 'active') return rows.filter((u) => u.is_active);
+    if (filter === 'inactive') return rows.filter((u) => !u.is_active);
+    if (filter === 'face_enrolled') return rows.filter((u) => u.has_face_enrolled);
+    return rows;
+  });
+
+  readonly statActive = computed(() => this.users().filter((u) => u.is_active).length);
+  readonly statInactive = computed(() => this.users().filter((u) => !u.is_active).length);
+  readonly statFace = computed(() => this.users().filter((u) => u.has_face_enrolled).length);
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
       const q = pm.get('company_id')?.trim();
       const role = this.tokenService.getRole();
       const fromToken = this.tokenService.getCompanyId()?.trim() || undefined;
-      const id =
-        role === 'superadmin'
-          ? q || undefined
-          : fromToken ?? (q || undefined);
+      const id = role === 'superadmin' ? q || undefined : (fromToken ?? (q || undefined));
       this.companyContextId.set(id);
       this.currentSkip = 0;
       this.pageIndex.set(0);
@@ -109,6 +144,10 @@ export class UserManagementComponent implements OnInit {
         this.pageIndex.set(0);
         this.loadUsers(0);
       });
+
+    this.statusFilter.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.closeDrawer();
+    });
   }
 
   loadUsers(skip: number = this.currentSkip): void {
@@ -126,28 +165,66 @@ export class UserManagementComponent implements OnInit {
     this.loading.set(true);
     this.loadError.set(false);
 
-    this.userService.list({
-      company_id: companyId,
-      skip: this.currentSkip,
-      limit: this.pageSize,
-      q: term,
-    }).subscribe({
-      next: (data) => {
-        this.users.set(data.items);
-        this.total.set(data.total);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.loading.set(false);
-        this.loadError.set(true);
-        this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));
-      },
-    });
+    this.userService
+      .list({
+        company_id: companyId,
+        skip: this.currentSkip,
+        limit: this.pageSize,
+        q: term,
+      })
+      .subscribe({
+        next: (data) => {
+          this.users.set(data.items);
+          this.total.set(data.total);
+          this.loading.set(false);
+          const sel = this.selectedUser();
+          if (sel) {
+            const updated = data.items.find((u) => u.id === sel.id);
+            if (updated) this.selectedUser.set(updated);
+          }
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.loadError.set(true);
+          this.toastr.error(
+            err.error?.detail || this.translate.instant('TOAST.ERROR'),
+            this.translate.instant('TOAST.ERROR'),
+          );
+        },
+      });
   }
 
   onPage(event: PageEvent): void {
     this.pageSize = event.pageSize;
     this.loadUsers(event.pageIndex * event.pageSize);
+  }
+
+  onViewModeChange(value: string): void {
+    const mode: UserViewMode = value === 'table' ? 'table' : 'grid';
+    this.viewMode.set(mode);
+    localStorage.setItem('users_view_mode', mode);
+  }
+
+  openDetail(user: UserResponse): void {
+    this.selectedUser.set(user);
+    this.drawerOpen.set(true);
+  }
+
+  closeDrawer(): void {
+    this.drawerOpen.set(false);
+  }
+
+  openRowMenu(user: UserResponse, event: Event): void {
+    event.stopPropagation();
+    this.rowMenuUser.set(user);
+  }
+
+  avatarUrl(user: UserResponse): string | null {
+    return userAvatarUrl(user);
+  }
+
+  initials(name: string): string {
+    return userInitials(name);
   }
 
   deactivateUser(id: string): void {
@@ -170,6 +247,7 @@ export class UserManagementComponent implements OnInit {
               this.translate.instant('TOAST.USER_DEACTIVATED'),
               this.translate.instant('TOAST.SUCCESS'),
             );
+            this.closeDrawer();
             this.loadUsers();
           },
           error: (err) =>
@@ -190,14 +268,25 @@ export class UserManagementComponent implements OnInit {
       })
       .afterClosed()
       .subscribe((result) => {
-        if (result) this.loadUsers();
+        if (result) {
+          this.loadUsers();
+          if (user && this.selectedUser()?.id === user.id) {
+            this.userService.getById(user.id).subscribe({
+              next: (fresh) => this.selectedUser.set(fresh),
+            });
+          }
+        }
       });
   }
 
   async openFaceEnroll(user: UserResponse): Promise<void> {
     const { FaceEnrollDialogComponent } = await import('../face-enroll-dialog.component');
-    this.dialog.open(FaceEnrollDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: user })
-      .afterClosed().subscribe((result) => { if (result) this.loadUsers(); });
+    this.dialog
+      .open(FaceEnrollDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data: user })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.loadUsers();
+      });
   }
 
   openFaceFullPage(user: UserResponse): void {
@@ -205,7 +294,6 @@ export class UserManagementComponent implements OnInit {
     void this.router.navigate(['/app', 'users', user.id, 'face'], { queryParams: q });
   }
 
-  /** Superadmin must keep ``company_id`` on face routes so tenantGuard allows the page. */
   private facePageQueryParams(user: UserResponse): Record<string, string> {
     if (this.tokenService.getRole() !== 'superadmin') {
       return {};
@@ -248,10 +336,12 @@ export class UserManagementComponent implements OnInit {
   exportExcel(): void {
     const active = this.translate.instant('COMMON.ACTIVE');
     const inactive = this.translate.instant('COMMON.INACTIVE');
-    const data = this.users().map((u) => ({
+    const data = this.filteredUsers().map((u) => ({
       [this.translate.instant('COMMON.NAME')]: u.full_name,
       [this.translate.instant('USERS.EMAIL')]: u.email,
       [this.translate.instant('USERS.ROLE')]: this.roleLabel(u),
+      [this.translate.instant('USERS.EMPLOYEE_ID')]: u.employee_id ?? '',
+      [this.translate.instant('USERS.DEPARTMENT')]: u.department ?? '',
       [this.translate.instant('COMMON.STATUS')]: u.is_active ? active : inactive,
     }));
     this.exportService.exportToExcel(data, 'users', this.translate.instant('USERS.EXPORT_TITLE'));
@@ -266,7 +356,7 @@ export class UserManagementComponent implements OnInit {
       this.translate.instant('USERS.ROLE'),
       this.translate.instant('COMMON.STATUS'),
     ];
-    const rows = this.users().map((u) => [
+    const rows = this.filteredUsers().map((u) => [
       u.full_name,
       u.email,
       this.roleLabel(u),

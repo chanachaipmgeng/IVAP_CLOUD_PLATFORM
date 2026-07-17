@@ -236,9 +236,7 @@ async def test_get_camera_preview_status_active(
 async def test_upload_camera_stream_file(
     client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
 ):
-    import app.services.camera_service as cam_svc
-
-    monkeypatch.setattr(cam_svc, "CAMERA_STREAMS_DIR", str(tmp_path))
+    monkeypatch.setenv("CAMERA_STREAMS_DIR", str(tmp_path))
     headers = get_auth_headers(superadmin_user)
     create = await client.post(
         "/api/v1/cameras",
@@ -269,9 +267,7 @@ async def test_upload_camera_stream_file(
 async def test_upload_camera_preview_image(
     client: AsyncClient, superadmin_user: User, test_company, tmp_path, monkeypatch
 ):
-    import app.services.camera_service as cam_svc
-
-    monkeypatch.setattr(cam_svc, "CAMERA_PREVIEW_DIR", str(tmp_path))
+    monkeypatch.setenv("CAMERA_PREVIEW_DIR", str(tmp_path))
     headers = get_auth_headers(superadmin_user)
     create = await client.post(
         "/api/v1/cameras",

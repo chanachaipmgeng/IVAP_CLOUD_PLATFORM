@@ -177,6 +177,8 @@
                   [routerLink]="['/app/ai-studio/datasets', row.id]"
                   class="font-semibold text-base leading-snug hover:underline block truncate"
                   style="color: var(--text-primary);"
+                  [matTooltip]="row.name"
+                  matTooltipShowDelay="400"
                 >{{ row.name }}</a>
                 @if (row.description) {
                   <p class="text-xs mt-1 line-clamp-2 m-0" style="color: var(--text-muted);">
@@ -279,8 +281,10 @@
               <div class="py-2 min-w-[180px]">
                 <a
                   [routerLink]="['/app/ai-studio/datasets', row.id]"
-                  class="font-medium hover:underline"
+                  class="font-medium hover:underline block truncate max-w-[240px]"
                   style="color: var(--text-primary);"
+                  [matTooltip]="row.name"
+                  matTooltipShowDelay="400"
                 >{{ row.name }}</a>
                 @if (row.description) {
                   <p class="text-xs mt-0.5 m-0 line-clamp-1" style="color: var(--text-muted);">

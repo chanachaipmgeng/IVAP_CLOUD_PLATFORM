@@ -1,0 +1,268 @@
+# รีวิวโค้ดโปรเจ็ค IVAP — คู่มือเช็คลิสต์สู่มาตรฐาน Enterprise
+
+> จัดทำ: 17 ก.ค. 2026 · ขอบเขต: Backend (FastAPI), AI Worker, Frontend (Angular 21/Nx), Infra (Docker/Helm), CI/CD, เอกสาร
+> วิธีอ่าน: แต่ละหมวดมี **จุดแข็ง / จุดอ่อน / เช็คลิสต์ปรับปรุง** — เช็คลิสต์เรียงตามความสำคัญ, `[ ]` = ยังไม่ทำ, ระดับ **P0** = ควรทำก่อน go-live ลูกค้า enterprise, **P1** = ควรทำใน 1–2 เดือน, **P2** = ระยะยาว
+
+## สรุปภาพรวม (Executive Summary)
+
+| ด้าน | คะแนน | หมายเหตุ |
+|---|---|---|
+| สถาปัตยกรรม & Layering | ★★★★★ | แยกชั้นชัดเจน, รองรับ horizontal scale (leader-lock) |
+| Security | ★★★★☆ | พื้นฐานครบมาก แต่ยังขาด token revocation / MFA |
+| Multi-tenancy | ★★★☆☆ | บังคับที่ชั้นแอปอย่างเดียว — ไม่มี RLS ชั้น DB |
+| Database | ★★★★☆ | Partitioning, pgvector, PgBouncer ดี — HA/Backup ยังเป็นเอกสาร ยังไม่ได้ซ้อมจริง |
+| Testing | ★★★☆☆ | Backend 471 tests ดี แต่ coverage gate 50% ต่ำ, frontend spec น้อย (14 ไฟล์ / 22 features) |
+| CI/CD & Git hygiene | ★★★☆☆ | CI gate ครบ แต่ commit message ไม่มีวินัย, งานค้าง uncommitted จำนวนมาก |
+| Observability & Ops | ★★★★☆ | Probes/Metrics/Loki/OTel ครบ — ขาด SLO ที่เป็นลายลักษณ์อักษร |
+| เอกสาร | ★★★★★ | เอกสารไทย+อังกฤษ ~35 ฉบับ ครอบคลุมมาก |
+
+**ภาพรวม: โปรเจ็คนี้มีวินัยทางวิศวกรรมสูงกว่าค่าเฉลี่ยของ SaaS ระยะเริ่มต้นมาก** จุดที่ต้องปิดก่อนขายลูกค้า enterprise จริงคือ 3 เรื่อง: (1) tenant isolation ชั้น DB, (2) token lifecycle (revocation/rotation), (3) ซ้อม backup-restore จริง
+
+---
+
+## 1. สถาปัตยกรรมระบบ
+
+### จุดแข็ง
+- แยกชั้น `endpoints → services → models/schemas → core` เคร่งครัด; endpoint ไม่มี business logic, service ไม่ commit เอง (`get_db()` เป็นเจ้าของ transaction) — เป็น pattern ที่ถูกต้องและบังคับใช้จริง
+- ออกแบบรองรับ horizontal scaling ตั้งแต่ต้น: งาน singleton (partition maintenance, MV refresh, health monitor) ถูก gate ด้วย Redis leader-lock (`main.py:86-100`) — ส่วนใหญ่ของระบบที่เขียนแบบนี้คือระดับ enterprise แล้ว
+- Middleware stack ครบ: RequestID → StructuredLogging → APIHeaders → Idempotency → SecurityHeaders → SlowAPI rate limit — ลำดับถูกต้อง
+- Feature flags 2 ระดับ (deploy-level env + per-tenant JSONB override พร้อม whitelist) — ยืดหยุ่นและปลอดภัย
+- Optional services (Kafka, ClickHouse, Triton, MediaMTX) เป็น opt-in ทั้งหมด — ระบบหลักไม่พึ่งพา
+
+### จุดอ่อน
+- `lifespan` เป็นแบบ fail-soft: ถ้า Redis ล่มตอน start จะ log warning แล้วสตาร์ท background consumer ต่อด้วย client ที่ตายแล้ว (`main.py:55-63`) — `/readyz` จับได้ แต่ตัว consumer task อาจ crash-loop เงียบ ๆ
+- Media files เสิร์ฟผ่าน FastAPI `StaticFiles` (10 mounts ใน `main.py`) — nginx proxy-cache ช่วยไว้ แต่ที่สเกลใหญ่ควรย้ายไป object storage
+- `main.py` `create_app()` เริ่มยาว — mounts + probes + middleware รวมกัน
+
+### เช็คลิสต์
+- [ ] **P1** — Background consumer ควรมี retry/backoff + metric (`consumer_restarts_total`) เมื่อ Redis หลุด ไม่ใช่แค่ log warning ตอน start
+- [ ] **P1** — เขียน ADR (Architecture Decision Record) สำหรับการตัดสินใจหลัก (ทำไม slowapi, ทำไม leader-lock ไม่ใช่ Celery beat, ทำไม pgvector ไม่ใช่ dedicated vector DB) — เก็บใน `docs/adr/`
+- [ ] **P2** — แผน migration media ไป S3-compatible storage (MinIO) พร้อม signed URL — จำเป็นเมื่อมี multi-node API
+- [ ] **P2** — แยก mounts/probes ออกจาก `create_app()` เป็นโมดูลย่อย
+
+---
+
+## 2. Backend (FastAPI)
+
+### จุดแข็ง
+- Exception hierarchy กลาง (`app/core/exceptions.py`) + `register_exception_handlers` — ไม่มี `HTTPException` กระจัดกระจาย
+- Idempotency middleware สำหรับ mutation, webhook มี HMAC signature, audit log เป็น append-only ด้วย DB trigger — สามอย่างนี้คือ checklist ของ enterprise integration ที่ทีมส่วนใหญ่ไม่มี
+- Config รองรับ Docker secrets (`*_FILE`), `ENVIRONMENT=production` มี fail-fast validation, ปิด `/docs` + OpenAPI ใน production
+- Type hints เต็มรูปแบบ + ruff เป็น CI gate
+- Quota enforcement (`company_quota_service`) ณ จุดสร้าง resource
+
+### จุดอ่อน
+- Service layer 65 ไฟล์ — บางไฟล์น่าจะโตเกิน ควรมีเกณฑ์แตกไฟล์/โดเมน
+- ยังไม่มี API versioning ที่ใช้งานจริงนอกจาก prefix `/api/v1` (มี `docs/api-versioning.md` แล้ว แต่ต้องยืนยันว่ามี deprecation policy)
+
+### เช็คลิสต์
+- [ ] **P1** — กำหนด API deprecation policy เป็นลายลักษณ์อักษร (header `Sunset`/`Deprecation`, ระยะเวลาแจ้งล่วงหน้า) — ลูกค้า enterprise จะถามข้อนี้
+- [ ] **P1** — เพิ่ม request payload size limit และ upload MIME/magic-byte validation ทุก endpoint ที่รับไฟล์ (logo, sound, floor plan, dataset)
+- [ ] **P2** — Contract tests (schemathesis หรือ OpenAPI diff ใน CI) กันการเปลี่ยน response schema โดยไม่ตั้งใจ
+- [ ] **P2** — ตั้งเพดานขนาดไฟล์ service (เช่น 500 บรรทัด) เป็น convention ใน CLAUDE.md
+
+---
+
+## 3. Security & Authentication
+
+### จุดแข็ง
+- bcrypt สำหรับรหัสผ่าน, JWT แยก `typ` access/refresh, RBAC ด้วย `require_permission("resource:action")`
+- Security headers middleware + CSP, rate limiting เก็บ state ใน Redis (ไม่หายเมื่อ restart)
+- CI มี pip-audit, npm audit, gitleaks, Trivy — supply-chain scanning ครบชุดพื้นฐาน
+- SSO (OIDC) มีแล้วแบบ flag, audit ทุก mutation ที่กระทบ tenant/security
+
+### จุดอ่อน — **หมวดนี้มีช่องโหว่เชิงตรรกะที่ควรแก้**
+- **`decode_access_token` ยอมรับ token ที่ไม่มี claim `typ`** (`security.py:81` — เช็ค `typ is not None and typ != "access"`) เจตนาคือรองรับ token เก่า แต่ผลคือ JWT ใด ๆ ที่ sign ด้วย SECRET_KEY โดยไม่มี `typ` จะใช้เป็น access token ได้ตลอดไป
+- **ไม่มี token revocation**: payload ไม่มี `jti`, ไม่มี denylist — logout/ปลด user/เปลี่ยนรหัสผ่าน ไม่สามารถเพิกถอน token ที่ออกไปแล้วได้จนกว่าจะหมดอายุ
+- ไม่เห็นกลไก refresh token rotation (ต้องตรวจ auth service) — ถ้า refresh token รั่ว ใช้ได้ยาวหลายวัน
+- HS256 กุญแจเดี่ยว — ไม่รองรับ key rotation โดยไม่ logout ทุกคนพร้อมกัน
+- ยังไม่มี MFA/2FA — ข้อบังคับทั่วไปใน security questionnaire ของลูกค้า enterprise
+
+### เช็คลิสต์
+- [x] **P0** — ✅ 2026-07-17: บังคับ `typ == "access"` เข้มงวดแล้ว (`security.py`)
+- [x] **P0** — ✅ 2026-07-17: เพิ่ม `jti`+`iat` ในทุก token, Redis denylist (`token_revocation_service.py`), refresh rotation แบบ single-use + reuse detection (revoke ทุก session + audit), endpoint `POST /auth/logout`, revoke-all เมื่อเปลี่ยนรหัสผ่าน/deactivate user — ครอบทั้ง REST และ WebSocket
+- [x] **P0** — ✅ 2026-07-17: Account lockout (5 ครั้ง/15 นาที → ล็อก 15 นาที, ปรับได้ผ่าน `LOGIN_MAX_FAILED_ATTEMPTS` ฯลฯ) + audit event `auth.account_locked`
+- [ ] **P1** — MFA (TOTP) อย่างน้อยสำหรับ superadmin และ tenant admin
+- [ ] **P1** — รองรับ key rotation: ใส่ `kid` ใน header, decode ยอมรับกุญแจเก่า+ใหม่ชั่วคราว (หรือย้ายเป็น RS256/EdDSA)
+- [ ] **P1** — Password policy ตาม NIST 800-63B (ความยาวขั้นต่ำ, เช็ค breached-password list)
+- [ ] **P2** — Penetration test ภายนอกอย่างน้อยปีละครั้ง + เก็บรายงานไว้ตอบ security questionnaire
+- [ ] **P2** — ทำ SOC 2 / ISO 27001 gap analysis (audit log ที่ append-only + เอกสาร ops ที่มีอยู่ทำให้เริ่มได้ไม่ยาก)
+
+---
+
+## 4. Multi-tenancy (ความเสี่ยงสูงสุดของระบบ)
+
+### จุดแข็ง
+- ทุกตารางมี `company_id` FK CASCADE, มี helper กลาง `resolve_tenant_company_id()` แยก superadmin/tenant ชัดเจน
+- Per-tenant feature overrides ผ่าน whitelist (bool-only) — ปิดช่อง privilege escalation ทาง flag
+
+### จุดอ่อน
+- **Isolation อยู่ที่ชั้นแอปพลิเคชันชั้นเดียว** — query ใดที่ลืม filter `company_id` = ข้อมูลข้ามบริษัทรั่วทันที ด้วย 65 service files ความน่าจะเป็นที่จะพลาดสักจุดเมื่อระบบโตขึ้นไม่ใช่ศูนย์ และเป็น incident ประเภทที่ทำลายความเชื่อมั่น SaaS ได้ในครั้งเดียว
+
+### เช็คลิสต์
+- [x] **P0** — ✅ 2026-07-17: cross-tenant leakage test suite (`tests/test_cross_tenant_isolation.py`, 14 tests) — 2 บริษัท, generic JSON-walker ตรวจทุก field, ครอบ list 6 endpoints + get-by-id + `?company_id=` ของบริษัทอื่น — ผ่านทั้งหมด (isolation ปัจจุบันแน่นหนา)
+- [ ] **P1** — เปิด PostgreSQL Row-Level Security เป็น defense-in-depth: `SET LOCAL app.current_company_id` ต่อ request + policy ต่อตาราง — ต่อให้โค้ดลืม filter DB ก็ไม่คืนข้อมูลข้าม tenant (ระวังผลกับ PgBouncer transaction pooling — ต้องใช้ `SET LOCAL` เท่านั้น)
+- [ ] **P1** — Lint/CI guard: script ตรวจว่า query ในทุก service ที่แตะตาราง tenant-scoped มีเงื่อนไข `company_id` (แบบ heuristic ก็ยังดีกว่าไม่มี)
+- [ ] **P2** — เอกสาร tenant data lifecycle: การลบบริษัท → ลบข้อมูลครบภายในกี่วัน, media files บนดิสก์ถูกลบด้วยหรือไม่ (FK CASCADE ไม่ครอบคลุมไฟล์)
+
+---
+
+## 5. Database
+
+### จุดแข็ง
+- `events` partition รายเดือน + materialized view สำหรับ heatmap — ออกแบบเพื่อปริมาณข้อมูลจริง
+- pgvector + ivfflat สำหรับ face embeddings, PgBouncer หน้าฐานข้อมูล, Alembic 43 migrations เรียงเลขมีวินัย
+- Audit table มี DB trigger กัน UPDATE/DELETE — integrity บังคับที่ชั้นฐานข้อมูล ไม่ใช่แค่โค้ด
+
+### จุดอ่อน
+- **HA และ Backup ยังเป็นเอกสาร** (`docs/postgres-ha-และ-backup.md`) — ยังไม่เห็นหลักฐานว่ามี automated backup ที่ทำงานจริง และไม่เคยซ้อม restore
+- Retention policy ของ events/snapshots/clips ควรผูกกับ quota และสัญญาลูกค้าอย่างชัดเจน
+
+### เช็คลิสต์
+- [x] **P0** (บางส่วน) — ✅ 2026-07-17: ซ้อม restore จริงผ่านแล้ว (`scripts/backup-restore-drill.sh` — non-destructive, dump 1s/restore 3s, 56 ตาราง row counts ตรงหมด, บันทึกใน runbook) — **ยังเหลือ**: ตั้ง cron backup อัตโนมัติบน production + drill กับข้อมูลขนาดจริง
+- [ ] **P1** — PITR (WAL archiving) สำหรับ production
+- [ ] **P1** — กำหนด retention policy เป็น config ต่อ tenant (events กี่วัน, clips กี่วัน) + งานลบอัตโนมัติภายใต้ leader-lock
+- [ ] **P2** — Migration testing ใน CI: รัน `alembic upgrade head` จากฐานเปล่า + จาก snapshot ของ production schema (ตอนนี้ CI รันแค่ tests)
+- [ ] **P2** — ทดสอบ downgrade path ของ migration ล่าสุดก่อน deploy ทุกครั้ง (ใส่ใน deploy checklist)
+
+---
+
+## 6. AI Worker
+
+### จุดแข็ง
+- Adapter pattern (`yolo_detection_adapter`, `insightface_adapter`, `custom_logic_adapter`) — เพิ่ม model ใหม่ไม่แตะ pipeline หลัก
+- วินัย async ดี: inference/JPEG/image ops ผ่าน `asyncio.to_thread` ทั้งหมด — ไม่ block event loop
+- Control ผ่าน Redis pubsub, 1 pipeline = 1 runner — แยก failure domain ชัด
+- รองรับทั้ง local inference และ Triton, hardware decode เป็น flag
+
+### จุดอ่อน
+- Worker เป็น stateful long-running process — ต้องมั่นใจเรื่อง crash recovery: ถ้า worker ตาย pipeline ที่วิ่งอยู่ resume เองหรือไม่
+- GPU resource management: ยังไม่เห็นกลไกจำกัดจำนวน pipeline ต่อ GPU memory (quota เป็นระดับจำนวน ไม่ใช่ระดับ VRAM)
+
+### เช็คลิสต์
+- [ ] **P1** — Pipeline auto-resume หลัง worker restart (persist desired-state ใน DB, worker reconcile ตอน start) — ถ้ามีแล้วให้เขียน test ครอบ
+- [ ] **P1** — Metric ต่อ pipeline: FPS จริง, inference latency p95, frame drop rate, RTSP reconnect count — ผูกกับ alert
+- [ ] **P2** — VRAM-aware admission: ปฏิเสธ start pipeline ใหม่เมื่อ GPU memory ใกล้เต็ม แทนที่จะปล่อยให้ OOM
+- [ ] **P2** — Chaos test: ดึง RTSP หลุดกลางคัน, Redis restart, ตรวจว่า pipeline ฟื้นเองใน N วินาที
+
+---
+
+## 7. Frontend (Angular 21 / Nx)
+
+### จุดแข็ง
+- Stack ทันสมัยและมีวินัย: standalone components, Signals, zoneless, NgRx SignalStore — ไม่มี legacy pattern ปน
+- i18n เป็น CI gate (en/th key parity + ตรวจ raw key) — สองภาษาไม่หลุด sync แน่นอน
+- Path alias บังคับด้วย ESLint กัน cross-feature import มั่ว, Material 3 มี convention กลาง (`ivap-m3-native`, `IvapFormFieldDirective`)
+- Playwright E2E + render-smoke ต่อ production nginx image ใน CI
+
+### จุดอ่อน
+- **Unit test บาง**: 14 spec files ต่อ 22 feature areas — logic ใน component/store ส่วนใหญ่ไม่มี test
+- **ESLint baseline ~536 warnings** ถูก downgrade เป็น warn — เป็น ratchet ที่ดี แต่ถ้าไม่มีแผน burn-down จะค้างถาวร
+- E2E ครอบแค่ auth/cameras/dashboard/pipelines — flow สำคัญเชิงธุรกิจ (สร้าง pipeline ครบวงจร, event → alarm → acknowledge) ควรมี
+
+### เช็คลิสต์
+- [ ] **P1** — ตั้งเป้า spec ต่อ store/service ใหม่ทุกตัว (test ตาม logic ไม่ใช่ตาม coverage %) + เพิ่ม test ให้ store หลักที่มีอยู่ (AlarmStore, PipelineStore, CompanyStore)
+- [ ] **P1** — แผน burn-down ESLint warnings: กำหนดกฎ 1 ตัว/สัปดาห์ที่จะ re-promote เป็น error พร้อมเจ้าของ
+- [ ] **P1** — E2E เพิ่ม critical business flow: create camera → create pipeline → เห็น event → acknowledge alarm (mock RTSP ได้)
+- [ ] **P2** — Bundle size budget ใน `angular.json` + ตรวจใน CI กัน regression
+- [ ] **P2** — Accessibility audit (WCAG AA) อย่างน้อยหน้า login, dashboard, live — ลูกค้า enterprise บางรายบังคับ
+
+---
+
+## 8. Testing โดยรวม
+
+### จุดแข็ง
+- Backend 471 test functions, รันกับ Postgres+Redis จริงใน CI (ไม่ mock DB) — คุณภาพ test สูงกว่า mock-everything มาก
+- มี worker tests, E2E, k6 load test (ตาม roadmap phase C)
+
+### จุดอ่อน
+- Coverage gate 50% (จริง ~55%) — ต่ำกว่ามาตรฐาน enterprise ทั่วไป (70–80%)
+- ไม่มี cross-tenant isolation test แบบเป็นระบบ (ดูหมวด 4)
+- `backend/tests/` ไม่ mount เข้า api container — รัน test ใน container ต้อง `docker cp` ทีละไฟล์ (friction ทำให้คนเลี่ยงการรัน test)
+
+### เช็คลิสต์
+- [ ] **P0** — Cross-tenant test suite (รายละเอียดหมวด 4)
+- [ ] **P1** — Ratchet coverage: +5% ต่อไตรมาส จนถึง 75% (แก้เลขใน ci.yml ทุกครั้งที่ baseline ขยับ)
+- [ ] **P1** — Mount `backend/tests/` ใน docker-compose override สำหรับ dev เพื่อลด friction
+- [ ] **P2** — Mutation testing (mutmut) กับโมดูล security + tenancy เพื่อวัดว่า test จับ bug ได้จริง
+
+---
+
+## 9. CI/CD & Git Hygiene
+
+### จุดแข็ง
+- CI gate ครบและ**เป็น blocking จริง**: ruff, pytest+coverage, i18n parity, ESLint, prod build, Vitest, render-smoke, helm lint, security scans — ครบกว่าทีม enterprise จำนวนมาก
+- Nx affected ทำให้ lint เร็ว, มี artifact upload ของ coverage
+
+### จุดอ่อน — **หมวดนี้เป็นจุดอ่อนเชิงวินัยที่ชัดที่สุด**
+- **Commit message ไร้ความหมาย**: ประวัติล่าสุดคือ `audit`, `audit`, `w`, `event`, `s` — audit trail ของโค้ดใช้ไม่ได้เลย ย้อนหา "ทำไมถึงเปลี่ยน" ไม่ได้
+- **Working tree มีไฟล์แก้ค้างจำนวนมาก** (หลายสิบไฟล์ข้ามหลาย feature) — เสี่ยง commit ก้อนยักษ์ที่ review ไม่ได้ และงานหายถ้าเครื่องมีปัญหา
+- CI trigger กำหนด `branches: [main, develop]` แต่ branch ทำงานจริงคือ `DEV` — **ต้องตรวจว่า CI รันจริงบน branch นี้** ถ้าไม่ตรง แปลว่างานทั้งหมดตอนนี้ไม่ผ่าน CI เลย
+- ไม่เห็น branch protection / บังคับ PR review (ทีมคนเดียวเข้าใจได้ แต่ควรตั้งไว้ก่อนทีมโต)
+
+### เช็คลิสต์
+- [x] **P0** — ✅ 2026-07-17: เพิ่ม `DEV` ใน CI trigger (push + pull_request) แล้ว
+- [ ] **P0** — แตกงานค้างใน working tree เป็น commit ย่อยตามโดเมน (backend auth / frontend features / infra) แล้ว commit ให้หมด — **รอเจ้าของโค้ดรีวิว** (งานค้างเดิมพันกับงานใหม่ในไฟล์เดียวกัน)
+- [ ] **P1** — ใช้ Conventional Commits (`feat:`, `fix:`, `chore:` + scope) — เพิ่ม commitlint hook กันลืม
+- [ ] **P1** — Branch protection บน main/DEV: บังคับ CI ผ่าน + ห้าม force-push
+- [ ] **P1** — Deploy pipeline เป็นทางการ: build → tag image ด้วย git SHA → deploy staging → smoke → production (ตอนนี้ CI มีแต่ verify ไม่มี CD)
+- [ ] **P2** — SBOM (syft) + image signing (cosign) — ลูกค้า enterprise เริ่มขอ supply-chain attestation
+- [ ] **P2** — Dependabot/Renovate สำหรับ dependency updates อัตโนมัติ
+
+---
+
+## 10. Observability & Operations
+
+### จุดแข็ง
+- Probes แยก `/livez` (ไม่มี I/O) กับ `/readyz` (เช็ค DB+Redis คืน 503) — ถูกตำราเป๊ะ, มี `/health/detailed`
+- Prometheus + Grafana + Loki, structured logging + request ID ทุก request, OTel tracing พร้อมเปิด
+- Runbook ภาษาไทยสำหรับทีม support, Helm chart มีและ lint ใน CI
+
+### จุดอ่อน
+- ยังไม่มี **SLO/SLA ที่นิยามเป็นตัวเลข** (เช่น API p99 < 500ms, event delivery < 5s, uptime 99.9%) — alert ที่มีอยู่จะเป็น threshold ตามความรู้สึก ไม่ใช่ตาม error budget
+- Alert routing/on-call: มี alerting แล้ว แต่ต้องชัดว่าใครรับ alert ตอนตีสาม และ escalate อย่างไร
+
+### เช็คลิสต์
+- [ ] **P1** — นิยาม SLO 3–5 ตัว (API latency, event end-to-end latency, pipeline uptime, error rate) + Grafana dashboard ต่อ SLO + alert ตาม burn rate
+- [ ] **P1** — Incident process ฉบับย่อ: severity levels, ช่องทางแจ้งลูกค้า, template postmortem — เขียนต่อท้าย runbook ที่มีอยู่
+- [ ] **P2** — Synthetic monitoring จากภายนอก (uptime check ยิง `/readyz` + login flow) — รู้ก่อนลูกค้าโทรมา
+- [ ] **P2** — Log retention policy + การ mask PII ใน log (ชื่อคน/ใบหน้าเป็นข้อมูลอ่อนไหวตาม PDPA)
+
+---
+
+## 11. เอกสาร & Compliance
+
+### จุดแข็ง
+- เอกสาร ~35 ฉบับ สองภาษา ครอบคลุมตั้งแต่สถาปัตยกรรม, deploy, runbook, คู่มือลูกค้า, คู่มือแอดมิน, checklist ก่อนรับลูกค้า — **นี่คือจุดแข็งที่สุดของโปรเจ็ค** ทีมส่วนใหญ่ไม่มีแม้แต่ 1 ใน 4 ของนี้
+- CLAUDE.md คุณภาพสูง — onboarding นักพัฒนาใหม่/AI ได้เร็ว
+
+### จุดอ่อน
+- ระบบจับภาพใบหน้า/บุคคล → อยู่ใต้ **PDPA** เต็มรูปแบบ แต่ยังไม่เห็นเอกสาร DPA (Data Processing Agreement), privacy policy, consent flow, สิทธิ์ขอลบข้อมูล (right to erasure)
+- เอกสารบางส่วนอาจ drift จากโค้ด — ไม่มีกลไกตรวจ
+
+### เช็คลิสต์
+- [x] **P0** (ร่าง) — ✅ 2026-07-17: PDPA package ใน `docs/pdpa/` (README + DPA template + นโยบายเก็บรักษาข้อมูล + ขั้นตอน DSR) อิงความสามารถจริงของระบบ — **ต้องให้ที่ปรึกษากฎหมายตรวจก่อนใช้จริง**
+- [ ] **P1** — เพิ่มวันที่ "ตรวจทานล่าสุด" ในหัวเอกสารทุกฉบับ + รอบรีวิวรายไตรมาส
+- [ ] **P2** — Security whitepaper 2–3 หน้า (encryption, tenancy, audit, backup) — ใช้ตอบ security questionnaire ได้ทันที
+
+---
+
+## 12. ลำดับความสำคัญรวม (Action Plan)
+
+### P0 — ก่อนรับลูกค้า enterprise (ประมาณ 1–2 สัปดาห์)
+1. แก้ `decode_access_token` บังคับ `typ` เข้มงวด + เพิ่ม `jti`/denylist + refresh rotation (หมวด 3)
+2. Cross-tenant leakage test suite (หมวด 4)
+3. ซ้อม backup-restore จริง + จด RTO/RPO (หมวด 5)
+4. แก้ CI trigger ให้ครอบ branch ที่ใช้จริง + เคลียร์ working tree ที่ค้าง (หมวด 9)
+5. PDPA package (หมวด 11)
+6. Account lockout (หมวด 3)
+
+### P1 — ภายใน 1–2 เดือน
+MFA, RLS, SLO+burn-rate alerts, coverage ratchet, Conventional Commits + branch protection, pipeline auto-resume + per-pipeline metrics, retention policy, ESLint burn-down plan, E2E business flow
+
+### P2 — ระยะยาว
+Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper
+
+---
+
+*เอกสารนี้สร้างจากการรีวิวโค้ด ณ commit `0b03705` (branch DEV) — ควรอัปเดตเช็คบ็อกซ์เมื่อปิดแต่ละข้อ และรีวิวซ้ำทุกไตรมาส*

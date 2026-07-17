@@ -1,0 +1,176 @@
+<div [formGroup]="advancedGroup()">
+  <mat-expansion-panel id="pipeline-roi-section" [expanded]="initialExpanded()">
+    <mat-expansion-panel-header>
+      <mat-panel-title>
+        <mat-icon class="!text-lg" style="color: var(--accent-purple);">crop_free</mat-icon>
+        {{ 'PIPELINES.DIALOG.SECTION_ROI' | translate }}
+      </mat-panel-title>
+      <mat-panel-description>
+        @if (advancedGroup().get('roi_enabled')?.value) {
+          {{ 'PIPELINES.DIALOG.PANEL_ON' | translate }}
+        } @else {
+          {{ 'PIPELINES.DIALOG.PANEL_OFF' | translate }}
+        }
+      </mat-panel-description>
+    </mat-expansion-panel-header>
+    <p class="text-xs leading-relaxed m-0 mb-3" style="color: var(--text-muted);">
+      {{ 'PIPELINES.DIALOG.ROI_HELP' | translate }}
+    </p>
+    <div class="flex flex-wrap items-center gap-3 mb-3">
+      <mat-slide-toggle formControlName="roi_enabled">{{ 'PIPELINES.DIALOG.ROI_ENABLE' | translate }}</mat-slide-toggle>
+      @if (advancedGroup().get('roi_enabled')?.value) {
+        <mat-button-toggle-group formControlName="roi_kind" class="ivap-toggle-group !rounded-lg shrink-0">
+          <mat-button-toggle value="rect">{{ 'PIPELINES.DIALOG.ROI_SHAPE_RECT' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="polygon">{{ 'PIPELINES.DIALOG.ROI_SHAPE_POLYGON' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
+    </div>
+    @if (advancedGroup().get('roi_enabled')?.value) {
+      <div class="space-y-3 mb-3">
+        @if (roiSnapshotSource(); as src) {
+          <p class="text-[10px] m-0 text-muted">
+            @if (src === 'saved') {
+              {{ 'PIPELINES.DIALOG.ROI_BACKDROP_SAVED' | translate }}
+            } @else if (src === 'browser') {
+              {{ 'PIPELINES.DIALOG.ROI_BACKDROP_BROWSER' | translate }}
+            } @else {
+              {{ 'PIPELINES.DIALOG.ROI_BACKDROP_LIVE' | translate }}
+            }
+          </p>
+        } @else if (!roiSnapshotLoading()) {
+          <p class="text-[10px] m-0 text-muted">{{ 'PIPELINES.DIALOG.ROI_BACKDROP_HINT' | translate }}</p>
+        }
+        <div
+          #roiCanvasWrap
+          class="relative w-full max-w-xl mx-auto rounded-lg overflow-hidden border bg-stream-stage"
+          style="aspect-ratio: 16 / 9; border-color: var(--mat-sys-outline-variant);"
+        >
+          <canvas
+            #roiCanvas
+            class="absolute inset-0 block w-full h-full touch-none"
+            [class.cursor-crosshair]="advancedGroup().get('roi_kind')?.value === 'polygon'"
+            [class.cursor-cell]="advancedGroup().get('roi_kind')?.value === 'rect'"
+            (pointerdown)="onRoiCanvasPointerDown($event)"
+            (pointermove)="onRoiCanvasPointerMove($event)"
+            (pointerup)="onRoiCanvasPointerUp($event)"
+            (pointercancel)="onRoiCanvasPointerUp($event)"
+            (click)="onRoiCanvasClick($event)"
+          ></canvas>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 justify-between max-w-xl mx-auto">
+          @if (advancedGroup().get('roi_kind')?.value === 'polygon') {
+            <span class="text-xs font-mono" style="color: var(--accent-cyan);">
+              {{ 'PIPELINES.DIALOG.ROI_POINTS' | translate: { count: polygonPoints().length } }}
+            </span>
+            <span class="text-xs text-muted">{{ 'PIPELINES.DIALOG.ROI_POLYGON_DRAG_HINT' | translate }}</span>
+          } @else {
+            <span class="text-xs text-muted">{{ 'PIPELINES.DIALOG.ROI_RECT_DRAG_HINT' | translate }}</span>
+          }
+          <div class="flex flex-wrap gap-2">
+            <button
+              mat-stroked-button
+              type="button"
+              class="!rounded-lg !min-h-8"
+              (click)="openSelectedCameraDialog(); $event.stopPropagation()"
+            >
+              <mat-icon class="!text-lg">photo_library</mat-icon>
+              {{ 'PIPELINES.DIALOG.ROI_GO_CAMERA_SNAPSHOT' | translate }}
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              class="!rounded-lg !min-h-8"
+              [disabled]="roiSnapshotLoading()"
+              (click)="captureCameraFrame(); $event.stopPropagation()"
+            >
+              <mat-icon class="!text-lg">{{ isBrowserCamera() ? 'videocam' : 'photo_camera' }}</mat-icon>
+              @if (roiSnapshotLoading()) {
+                {{ 'PIPELINES.DIALOG.ROI_FRAME_CAPTURING' | translate }}
+              } @else if (isBrowserCamera()) {
+                {{ (roiSnapshotImg ? 'PIPELINES.DIALOG.ROI_FRAME_RECAPTURE_BROWSER' : 'PIPELINES.DIALOG.ROI_FRAME_CAPTURE_BROWSER') | translate }}
+              } @else {
+                {{ (roiSnapshotImg ? 'PIPELINES.DIALOG.ROI_FRAME_RECAPTURE' : 'PIPELINES.DIALOG.ROI_FRAME_CAPTURE') | translate }}
+              }
+            </button>
+            @if (roiSnapshotImg) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="!rounded-lg !min-h-8"
+                (click)="clearRoiSnapshot(); $event.stopPropagation()"
+              >
+                <mat-icon class="!text-lg">image_not_supported</mat-icon>
+                {{ 'PIPELINES.DIALOG.ROI_FRAME_CLEAR' | translate }}
+              </button>
+            }
+            @if (advancedGroup().get('roi_kind')?.value === 'polygon') {
+              <button
+                mat-stroked-button
+                type="button"
+                class="!rounded-lg !min-h-8"
+                (click)="undoRoiPolygonPoint(); $event.stopPropagation()"
+                [disabled]="polygonPoints().length === 0"
+              >
+                <mat-icon class="!text-lg">undo</mat-icon>
+                {{ 'PIPELINES.DIALOG.ROI_UNDO' | translate }}
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                class="!rounded-lg !min-h-8"
+                (click)="clearRoiPolygon(); $event.stopPropagation()"
+                [disabled]="polygonPoints().length === 0"
+              >
+                <mat-icon class="!text-lg">clear_all</mat-icon>
+                {{ 'PIPELINES.DIALOG.ROI_CLEAR' | translate }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+    @if (advancedGroup().get('roi_enabled')?.value && advancedGroup().get('roi_kind')?.value === 'rect') {
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.ROI_X' | translate }}</mat-label>
+          <input matInput type="number" formControlName="roi_x" min="0" max="1" step="0.01" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.ROI_Y' | translate }}</mat-label>
+          <input matInput type="number" formControlName="roi_y" min="0" max="1" step="0.01" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.ROI_W' | translate }}</mat-label>
+          <input matInput type="number" formControlName="roi_w" min="0.01" max="1" step="0.01" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'PIPELINES.DIALOG.ROI_H' | translate }}</mat-label>
+          <input matInput type="number" formControlName="roi_h" min="0.01" max="1" step="0.01" />
+        </mat-form-field>
+      </div>
+      @if (advancedGroup().hasError('roiRectNan')) {
+        <p class="text-xs m-0 mt-2 leading-snug" style="color: #f87171;">
+          {{ 'PIPELINES.DIALOG.ROI_RECT_ERR_NAN' | translate }}
+        </p>
+      }
+      @if (advancedGroup().hasError('roiRectComponentRange')) {
+        <p class="text-xs m-0 mt-2 leading-snug" style="color: #f87171;">
+          {{ 'PIPELINES.DIALOG.ROI_RECT_ERR_RANGE' | translate }}
+        </p>
+      }
+      @if (advancedGroup().hasError('roiRectSize')) {
+        <p class="text-xs m-0 mt-2 leading-snug" style="color: #f87171;">
+          {{ 'PIPELINES.DIALOG.ROI_RECT_ERR_SIZE' | translate }}
+        </p>
+      }
+      @if (advancedGroup().hasError('roiRectOverflow')) {
+        <p class="text-xs m-0 mt-2 leading-snug" style="color: #f87171;">
+          {{ 'PIPELINES.DIALOG.ROI_RECT_ERR_OVERFLOW' | translate }}
+        </p>
+      }
+    }
+    @if (advancedGroup().get('roi_enabled')?.value && advancedGroup().get('roi_kind')?.value === 'polygon') {
+      <p class="text-xs m-0 mb-2" style="color: var(--text-muted);">{{ 'PIPELINES.DIALOG.ROI_CANVAS_HINT' | translate }}</p>
+    }
+  </mat-expansion-panel>
+</div>

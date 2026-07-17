@@ -14,6 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AIModelService } from '@app/core/services/ai-model.service';
+import { AlgorithmService } from '@app/core/services/algorithm.service';
 import { CompanyService } from '@app/core/services/company.service';
 import { TokenService } from '@app/core/services/token.service';
 import {
@@ -21,8 +22,10 @@ import {
   AIModelStatsResponse,
   AIModelVersionEntry,
   AIModelVersionsResponse,
+  AlgorithmDefinition,
   CompanyResponse,
 } from '@app/core/models';
+import { algorithmTypeMatchesModelType } from '@app/core/utils/algorithm-model-match';
 import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.directive';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
@@ -104,6 +107,21 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
         <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic">
           <mat-label>Version</mat-label>
           <input matInput formControlName="version" placeholder="1.0.0" />
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'AI_MODEL_DIALOG.FIELD_ALGORITHM_CODE' | translate }}</mat-label>
+          <mat-select formControlName="algorithm_code">
+            <mat-option value="">{{ 'AI_MODEL_DIALOG.ALGORITHM_NONE' | translate }}</mat-option>
+            @for (a of filteredAlgorithms(); track a.code) {
+              <mat-option [value]="a.code">{{ a.name }} ({{ a.code }})</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'AI_MODEL_DIALOG.ALGORITHM_HINT' | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>{{ 'AI_MODEL_DIALOG.FIELD_CONFIG_JSON' | translate }}</mat-label>
+          <textarea matInput formControlName="config_json" rows="6" class="font-mono text-xs"></textarea>
+          <mat-hint>{{ 'AI_MODEL_DIALOG.CONFIG_JSON_HINT' | translate }}</mat-hint>
         </mat-form-field>
         @if (!dialogCtx().isCreate) {
           <mat-slide-toggle formControlName="is_active" color="primary">{{ 'COMMON.ACTIVE' | translate }}</mat-slide-toggle>
@@ -268,6 +286,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
 export class AIModelDialogComponent implements OnInit {
   private fb = inject(FormBuilder);
   private aiModelService = inject(AIModelService);
+  private algorithmService = inject(AlgorithmService);
   private companyService = inject(CompanyService);
   private tokenService = inject(TokenService);
   private dialogRef = inject(MatDialogRef<AIModelDialogComponent>);
@@ -308,6 +327,7 @@ export class AIModelDialogComponent implements OnInit {
   stats = signal<AIModelStatsResponse | null>(null);
   statsLoading = signal(false);
   companies = signal<CompanyResponse[]>([]);
+  algorithms = signal<AlgorithmDefinition[]>([]);
   versions = signal<AIModelVersionsResponse | null>(null);
   versionsLoading = signal(false);
 
@@ -317,6 +337,14 @@ export class AIModelDialogComponent implements OnInit {
   stagedWeight = signal<File | null>(null);
 
   restartPipelinesOnRollback = signal(false);
+
+  filteredAlgorithms = computed(() => {
+    const ctx = this.dialogCtx();
+    const modelType = ctx.isCreate
+      ? this.form.controls.model_type.value
+      : (ctx.model?.model_type ?? '');
+    return this.algorithms().filter((a) => algorithmTypeMatchesModelType(a.model_type, modelType));
+  });
 
   versionEntriesForUi = computed(() => {
     const v = this.versions();
@@ -388,6 +416,8 @@ export class AIModelDialogComponent implements OnInit {
     assign_company_id: ['' as string],
     file_path: [''],
     version: [''],
+    algorithm_code: ['' as string],
+    config_json: [''],
     is_active: [true],
   });
 
@@ -402,11 +432,22 @@ export class AIModelDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.algorithmService.list({ is_active: true }).subscribe({
+      next: (list) => this.algorithms.set(list),
+      error: () => this.algorithms.set([]),
+    });
+
     const ctx = this.dialogCtx();
     if (ctx.isCreate) {
       this.companyService.list({ limit: 500, is_active: true }).subscribe({
         next: (list) => this.companies.set(list),
         error: () => this.companies.set([]),
+      });
+      this.form.controls.model_type.valueChanges.subscribe(() => {
+        const code = this.form.controls.algorithm_code.value;
+        if (code && !this.filteredAlgorithms().some((a) => a.code === code)) {
+          this.form.patchValue({ algorithm_code: '' });
+        }
       });
       return;
     }
@@ -416,6 +457,8 @@ export class AIModelDialogComponent implements OnInit {
       model_type: m.model_type,
       file_path: m.file_path ?? '',
       version: m.version ?? '',
+      algorithm_code: m.algorithm_code ?? '',
+      config_json: this.configToJson(m.config),
       is_active: m.is_active,
     });
     this.statsLoading.set(true);
@@ -474,6 +517,31 @@ export class AIModelDialogComponent implements OnInit {
 
   clearStagedWeight(): void {
     this.stagedWeight.set(null);
+  }
+
+  private configToJson(config: Record<string, unknown> | null | undefined): string {
+    if (!config || Object.keys(config).length === 0) return '';
+    return JSON.stringify(config, null, 2);
+  }
+
+  private parseConfigJson(raw: string): Record<string, unknown> | null | 'invalid' {
+    const t = raw.trim();
+    if (!t) return null;
+    try {
+      const parsed = JSON.parse(t) as unknown;
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return 'invalid';
+      }
+      return parsed as Record<string, unknown>;
+    } catch {
+      return 'invalid';
+    }
+  }
+
+  private modelMetadataPayload(val: ReturnType<typeof this.form.getRawValue>) {
+    const config = this.parseConfigJson(val.config_json);
+    const algorithm_code = val.algorithm_code?.trim() || null;
+    return { config, algorithm_code };
   }
 
   /** Upload a staged weight (if any) and patch ``file_path`` before saving. */
@@ -542,6 +610,15 @@ export class AIModelDialogComponent implements OnInit {
     }
     const val = this.form.getRawValue();
     const ctx = this.dialogCtx();
+    const meta = this.modelMetadataPayload(val);
+    if (meta.config === 'invalid') {
+      this.saving.set(false);
+      this.toastr.error(
+        this.translate.instant('AI_MODEL_DIALOG.CONFIG_JSON_INVALID'),
+        this.translate.instant('COMMON.ERROR'),
+      );
+      return;
+    }
 
     if (!ctx.isCreate && ctx.model) {
       this.aiModelService
@@ -551,6 +628,8 @@ export class AIModelDialogComponent implements OnInit {
             name: val.name,
             file_path: val.file_path || undefined,
             version: val.version || undefined,
+            algorithm_code: meta.algorithm_code,
+            config: meta.config,
             is_active: val.is_active,
           },
           this.tenantOpts(),
@@ -574,6 +653,8 @@ export class AIModelDialogComponent implements OnInit {
         model_type: val.model_type,
         file_path: val.file_path || undefined,
         version: val.version || undefined,
+        algorithm_code: meta.algorithm_code,
+        config: meta.config,
         company_id: val.assign_company_id?.trim() || undefined,
       })
       .subscribe({

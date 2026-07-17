@@ -1,13 +1,25 @@
 <div class="ivap-m3-native ivap-page-stack">
   <app-setup-checklist></app-setup-checklist>
   <app-page-header titleKey="PIPELINES.TITLE" subtitleKey="PIPELINES.SUBTITLE_LIST">
-    <mat-icon
-      live
-      class="!text-lg !w-5 !h-5 cursor-help"
-      style="color: var(--mat-sys-on-surface-variant);"
-      [matTooltip]="'PIPELINES.ROW_CLICK_HINT' | translate"
-      aria-hidden="true"
-    >info_outline</mat-icon>
+    <div live class="flex flex-wrap items-center gap-2">
+      @if (wsConnected()) {
+        <span class="ivap-stat-chip ivap-stat-chip--info" [matTooltip]="'PIPELINES.WS_TOOLTIP_LIVE' | translate">
+          <span class="ivap-live-dot ivap-live-dot--cyan"></span>
+          {{ 'PIPELINES.WS_LIVE' | translate }}
+        </span>
+      } @else {
+        <span class="ivap-stat-chip ivap-stat-chip--muted" style="opacity: 0.6;" [matTooltip]="'PIPELINES.WS_TOOLTIP_CONNECTING' | translate">
+          <span class="w-2 h-2 rounded-full" style="background: var(--text-muted);"></span>
+          {{ 'PIPELINES.WS_CONNECTING' | translate }}
+        </span>
+      }
+      <mat-icon
+        class="!text-lg !w-5 !h-5 cursor-help"
+        style="color: var(--mat-sys-on-surface-variant);"
+        [matTooltip]="'PIPELINES.ROW_CLICK_HINT' | translate"
+        aria-hidden="true"
+      >info_outline</mat-icon>
+    </div>
     <div actions class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
       <div class="ivap-page-toolbar flex flex-wrap items-center gap-2">
         @if (viewMode() === 'table') {
@@ -136,19 +148,6 @@
           [hint]="'PIPELINES.STAT_TOTAL_HINT' | translate"
         />
       </app-kpi-grid>
-      <div class="flex flex-wrap items-center gap-2 shrink-0 lg:pt-2">
-        @if (wsConnected()) {
-          <span class="ivap-stat-chip ivap-stat-chip--info" [matTooltip]="'PIPELINES.WS_TOOLTIP_LIVE' | translate">
-            <span class="ivap-live-dot ivap-live-dot--cyan"></span>
-            {{ 'PIPELINES.WS_LIVE' | translate }}
-          </span>
-        } @else {
-          <span class="ivap-stat-chip ivap-stat-chip--muted" style="opacity: 0.6;" [matTooltip]="'PIPELINES.WS_TOOLTIP_CONNECTING' | translate">
-            <span class="w-2 h-2 rounded-full" style="background: var(--text-muted);"></span>
-            {{ 'PIPELINES.WS_CONNECTING' | translate }}
-          </span>
-        }
-      </div>
     </div>
   }
 

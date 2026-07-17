@@ -132,7 +132,7 @@ async def list_pipelines(
     *status*: ``running`` | ``stopped`` | ``error`` (หรือไม่ส่ง = ทั้งหมด)
     *sort_by*: whitelist — ``created_at``, ``camera_name``, ``status``, ``model_name``, ``stream_url``, ``name``
     """
-    from sqlalchemy import and_, desc, func as sa_func, not_, or_
+    from sqlalchemy import and_, desc, func as sa_func, or_
 
     conds = [Pipeline.company_id == company_id]
     if camera_id is not None:
@@ -233,7 +233,7 @@ async def pipeline_list_status_summary(
     has_schedule: bool | None = None,
 ) -> dict[str, int]:
     """Counts by status for list header chips — same base filters as ``list_pipelines`` minus ``status``."""
-    from sqlalchemy import and_, case, func as sa_func, not_, or_
+    from sqlalchemy import and_, case, func as sa_func, or_
 
     conds = [Pipeline.company_id == company_id]
     if camera_id is not None:

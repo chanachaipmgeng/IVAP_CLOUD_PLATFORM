@@ -30,12 +30,12 @@
     </div>
   </app-page-header>
 
-  <div class="ivap-banner ivap-banner--info rounded-xl mb-3">
+  <div class="ivap-banner ivap-banner--info ivap-banner--start rounded-xl mb-3">
     <mat-icon class="!text-base mr-2">info</mat-icon>
     <span class="text-sm">{{ 'CAMERAS.GRID_HINT' | translate }}</span>
   </div>
 
-  <div class="ivap-filter-toolbar flex flex-col sm:flex-row sm:items-center gap-3 mb-3">
+  <div class="ivap-filter-toolbar flex flex-col xl:flex-row xl:items-center gap-3 mb-3">
     <mat-form-field ivapField="toolbar" subscriptSizing="dynamic" [ivapFieldWidth]="fieldWidthSearch">
       <mat-icon matPrefix class="!text-lg" style="color: var(--text-muted);" aria-hidden="true">search</mat-icon>
       <input
@@ -47,8 +47,7 @@
         (input)="onCameraSearchInput($event)"
       />
     </mat-form-field>
-    
-    <div class="flex flex-wrap items-center gap-2">
+
     <mat-form-field ivapField="toolbar" [ivapFieldWidth]="fieldWidthSm" subscriptSizing="dynamic">
       <mat-label>{{ 'CAMERAS.FILTER_PROTOCOL' | translate }}</mat-label>
       <mat-select [value]="cameraProtocolFilter()" (valueChange)="cameraProtocolFilter.set($event); onFilterChange()">
@@ -74,30 +73,29 @@
         <mat-option value="offline">{{ 'CAMERAS.STATUS_OFFLINE' | translate }}</mat-option>
       </mat-select>
     </mat-form-field>
-    
-    <!-- View Toggles inside filter toolbar like Pipeline List -->
-    <app-view-toggle
-      [value]="viewMode()"
-      [options]="viewToggleOptions"
-      (valueChange)="onViewModeChange($event)"
-    />
-    @if (viewMode() === 'table') {
-      <app-data-table-toolbar
-        class="ivap-table-toolbar"
-        [tableId]="tableId"
-        [columns]="tableColumns"
-        [visibleColumns]="visibleColumns()"
-        (visibleColumnsChange)="visibleColumns.set($event)"
+
+    <div class="flex items-center gap-2 xl:ml-auto shrink-0">
+      <p class="text-xs m-0 self-center text-muted shrink-0 hidden md:block">
+        @if (cameraConnectivityFilter() !== 'all') {
+          {{ 'CAMERAS.SHOWING_FILTERED' | translate: { count: filteredCameras().length, total: totalCameras() } }}
+        } @else {
+          {{ 'CAMERAS.SHOWING_COUNT' | translate: { count: cameras().length, total: totalCameras() } }}
+        }
+      </p>
+      <app-view-toggle
+        [value]="viewMode()"
+        [options]="viewToggleOptions"
+        (valueChange)="onViewModeChange($event)"
       />
-    }
-    
-    <p class="text-xs m-0 self-center text-muted shrink-0 hidden md:block">
-      @if (cameraConnectivityFilter() !== 'all') {
-        {{ 'CAMERAS.SHOWING_FILTERED' | translate: { count: filteredCameras().length, total: totalCameras() } }}
-      } @else {
-        {{ 'CAMERAS.SHOWING_COUNT' | translate: { count: cameras().length, total: totalCameras() } }}
+      @if (viewMode() === 'table') {
+        <app-data-table-toolbar
+          class="ivap-table-toolbar"
+          [tableId]="tableId"
+          [columns]="tableColumns"
+          [visibleColumns]="visibleColumns()"
+          (visibleColumnsChange)="visibleColumns.set($event)"
+        />
       }
-    </p>
     </div>
   </div>
 

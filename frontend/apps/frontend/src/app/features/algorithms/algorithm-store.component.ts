@@ -84,6 +84,9 @@ export class AlgorithmStoreComponent implements OnInit {
     return cid ? { company_id: cid } : {};
   });
 
+  /** Hide Featured carousel when the filtered grid is small — avoids duplicating the first cards. */
+  showFeaturedCarousel = computed(() => this.filteredAlgorithms().length >= 12);
+
   constructor() {
     toObservable(this.resolvedCompanyId)
       .pipe(

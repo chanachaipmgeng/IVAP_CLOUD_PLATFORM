@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -10,8 +11,10 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CompanyService } from '@app/core/services/company.service';
-import { CompanyResponse } from '@app/core/models';
+import { CompanyCreate, CompanyResponse, CompanyUpdate } from '@app/core/models';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
+
+const BYTES_PER_GB = 1024 ** 3;
 
 @Component({
   selector: 'app-company-dialog',
@@ -22,6 +25,7 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatSlideToggleModule,
@@ -29,71 +33,7 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
     TranslateModule,
     IvapFormFieldDirective,
   ],
-  template: `
-    <h2 mat-dialog-title>
-      {{ (data ? 'COMPANY_MGMT.DIALOG_EDIT_TITLE' : 'COMPANY_MGMT.DIALOG_NEW_TITLE') | translate }}
-    </h2>
-    <mat-dialog-content>
-      <form [formGroup]="form" class="flex flex-col gap-1 mt-2">
-        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
-          <mat-label>{{ 'COMPANY_MGMT.FIELD_NAME' | translate }}</mat-label>
-          <input matInput formControlName="name" [placeholder]="'COMPANY_MGMT.PLACEHOLDER_NAME' | translate" />
-        </mat-form-field>
-
-        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
-          <mat-label>{{ 'COMPANY_MGMT.FIELD_SLUG' | translate }}</mat-label>
-          <input
-            matInput
-            formControlName="slug"
-            [placeholder]="'COMPANY_MGMT.PLACEHOLDER_SLUG' | translate"
-            [readonly]="!!data"
-          />
-        </mat-form-field>
-
-        <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
-          <mat-label>{{ 'COMPANY_MGMT.FIELD_DESCRIPTION' | translate }}</mat-label>
-          <textarea matInput formControlName="description" rows="3"></textarea>
-        </mat-form-field>
-
-        @if (data) {
-          <mat-slide-toggle formControlName="is_active" color="primary">
-            {{ 'COMMON.ACTIVE' | translate }}
-          </mat-slide-toggle>
-
-          <div formGroupName="features" class="mt-4 flex flex-col gap-2">
-            <p class="text-sm font-medium m-0">
-              {{ 'COMPANY_MGMT.FEATURE_OVERRIDES_TITLE' | translate }}
-            </p>
-            <p class="text-xs opacity-70 m-0">
-              {{ 'COMPANY_MGMT.FEATURE_OVERRIDES_HINT' | translate }}
-            </p>
-            @for (f of overridableFeatures; track f.key) {
-              <div class="flex items-center justify-between gap-3">
-                <span class="text-sm">{{ f.labelKey | translate }}</span>
-                <mat-button-toggle-group [formControlName]="f.key" hideSingleSelectionIndicator>
-                  <mat-button-toggle value="inherit">
-                    {{ 'COMPANY_MGMT.FEATURE_INHERIT' | translate }}
-                  </mat-button-toggle>
-                  <mat-button-toggle value="on">
-                    {{ 'COMPANY_MGMT.FEATURE_ON' | translate }}
-                  </mat-button-toggle>
-                  <mat-button-toggle value="off">
-                    {{ 'COMPANY_MGMT.FEATURE_OFF' | translate }}
-                  </mat-button-toggle>
-                </mat-button-toggle-group>
-              </div>
-            }
-          </div>
-        }
-      </form>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-stroked-button mat-dialog-close>{{ 'COMMON.CANCEL' | translate }}</button>
-      <button mat-flat-button color="primary" (click)="save()" [disabled]="form.invalid || saving()">
-        {{ saving() ? ('COMPANY_MGMT.SAVING' | translate) : ('COMMON.SAVE' | translate) }}
-      </button>
-    </mat-dialog-actions>
-  `,
+  templateUrl: './company-dialog.component.html',
 })
 export class CompanyDialogComponent {
   private fb = inject(FormBuilder);
@@ -104,6 +44,26 @@ export class CompanyDialogComponent {
   data = inject<CompanyResponse | null>(MAT_DIALOG_DATA);
 
   saving = signal(false);
+
+  readonly planTierOptions = [
+    { value: 'ppe_starter', labelKey: 'COMPANY_MGMT.PLAN_PPE_STARTER' },
+    { value: 'standard', labelKey: 'COMPANY_MGMT.PLAN_STANDARD' },
+  ] as const;
+
+  readonly localeOptions: { value: 'th' | 'en'; labelKey: string }[] = [
+    { value: 'th', labelKey: 'SETTINGS.COMPANY_LOCALE_TH' },
+    { value: 'en', labelKey: 'SETTINGS.COMPANY_LOCALE_EN' },
+  ];
+
+  readonly timezoneOptions = [
+    'Asia/Bangkok',
+    'Asia/Singapore',
+    'Asia/Tokyo',
+    'Asia/Ho_Chi_Minh',
+    'UTC',
+    'Europe/London',
+    'America/New_York',
+  ];
 
   /** Per-tenant boolean feature toggles — must mirror the backend
    * ``OVERRIDABLE_FEATURE_KEYS`` whitelist in ``system_features.py``. */
@@ -118,6 +78,19 @@ export class CompanyDialogComponent {
     name: [this.data?.name ?? '', Validators.required],
     slug: [this.data?.slug ?? '', [Validators.required, Validators.pattern(/^[a-z0-9-]+$/)]],
     description: [this.data?.description ?? ''],
+    plan_tier: [this.data?.plan_tier ?? 'ppe_starter', Validators.required],
+    max_cameras: [this.data?.max_cameras ?? 1, [Validators.min(0)]],
+    max_pipelines: [this.data?.max_pipelines ?? ('' as number | '')],
+    max_concurrent_running_pipelines: [
+      this.data?.max_concurrent_running_pipelines ?? 10,
+      [Validators.min(1), Validators.max(500)],
+    ],
+    max_storage_gb: [this.storageGbFromBytes(this.data?.max_storage_bytes)],
+    legal_name: [this.data?.legal_name ?? ''],
+    contact_email: [this.data?.contact_email ?? '', Validators.email],
+    contact_phone: [this.data?.contact_phone ?? ''],
+    locale: [((this.data?.locale ?? 'th') as 'th' | 'en'), Validators.required],
+    default_timezone: [this.data?.default_timezone ?? 'Asia/Bangkok', Validators.required],
     is_active: [this.data?.is_active ?? true],
     features: this.fb.nonNullable.group({
       client_bbox_overlay: [this.featureState('client_bbox_overlay')],
@@ -126,6 +99,11 @@ export class CompanyDialogComponent {
       sso_login: [this.featureState('sso_login')],
     }),
   });
+
+  private storageGbFromBytes(bytes: number | null | undefined): number | '' {
+    if (bytes == null) return '';
+    return Math.round((bytes / BYTES_PER_GB) * 100) / 100;
+  }
 
   /** Map the stored override (present=on/off, absent=inherit) to a tri-state. */
   private featureState(key: string): 'inherit' | 'on' | 'off' {
@@ -148,22 +126,61 @@ export class CompanyDialogComponent {
     return Object.keys(out).length ? out : null;
   }
 
+  private optionalInt(value: number | '' | null | undefined): number | null {
+    if (value === '' || value == null) return null;
+    return Number(value);
+  }
+
+  private optionalText(value: string): string | null {
+    const t = value.trim();
+    return t || null;
+  }
+
+  private storageBytesFromGb(value: number | ''): number | null {
+    if (value === '' || value == null) return null;
+    return Math.round(Number(value) * BYTES_PER_GB);
+  }
+
+  private sharedPayload() {
+    const raw = this.form.getRawValue();
+    return {
+      name: raw.name.trim(),
+      description: this.optionalText(raw.description),
+      plan_tier: raw.plan_tier,
+      max_cameras: this.optionalInt(raw.max_cameras),
+      max_pipelines: this.optionalInt(raw.max_pipelines),
+      max_concurrent_running_pipelines: this.optionalInt(raw.max_concurrent_running_pipelines),
+      max_storage_bytes: this.storageBytesFromGb(raw.max_storage_gb),
+      legal_name: this.optionalText(raw.legal_name),
+      contact_email: this.optionalText(raw.contact_email),
+      contact_phone: this.optionalText(raw.contact_phone),
+      locale: raw.locale,
+      default_timezone: raw.default_timezone.trim(),
+    };
+  }
+
+  private buildCreatePayload(): CompanyCreate {
+    const shared = this.sharedPayload();
+    return {
+      ...shared,
+      slug: this.form.getRawValue().slug.trim(),
+    };
+  }
+
+  private buildUpdatePayload(): CompanyUpdate {
+    return {
+      ...this.sharedPayload(),
+      is_active: this.form.getRawValue().is_active,
+      feature_overrides: this.buildFeatureOverrides(),
+    };
+  }
+
   save(): void {
     if (this.form.invalid) return;
     this.saving.set(true);
-    const raw = this.form.getRawValue();
     const obs = this.data
-      ? this.companyService.update(this.data.id, {
-          name: raw.name,
-          description: raw.description,
-          is_active: raw.is_active,
-          feature_overrides: this.buildFeatureOverrides(),
-        })
-      : this.companyService.create({
-          name: raw.name,
-          slug: raw.slug,
-          description: raw.description,
-        });
+      ? this.companyService.update(this.data.id, this.buildUpdatePayload())
+      : this.companyService.create(this.buildCreatePayload());
     obs.subscribe({
       next: (result) => {
         this.toastr.success(this.translate.instant('TOAST.SUCCESS'), this.translate.instant('TOAST.SUCCESS'));

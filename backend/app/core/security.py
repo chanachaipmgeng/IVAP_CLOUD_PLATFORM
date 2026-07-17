@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -33,7 +34,8 @@ def create_access_token(
     permissions: list[str] | None = None,
 ) -> str:
     settings = get_settings()
-    expire = datetime.now(timezone.utc) + (
+    now = datetime.now(timezone.utc)
+    expire = now + (
         expires_delta
         or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
@@ -42,6 +44,8 @@ def create_access_token(
         "company_id": str(company_id) if company_id else None,
         "role": role,
         "typ": "access",
+        "jti": uuid.uuid4().hex,
+        "iat": int(now.timestamp()),
         "exp": expire,
     }
     if assigned_role_code:
@@ -53,11 +57,14 @@ def create_access_token(
 
 def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
     settings = get_settings()
-    expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     payload = {
         "sub": str(user_id),
         "company_id": str(company_id) if company_id else None,
         "typ": "refresh",
+        "jti": uuid.uuid4().hex,
+        "iat": int(now.timestamp()),
         "exp": expire,
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -77,8 +84,8 @@ def decode_access_token(token: str) -> dict | None:
     payload = decode_token(token)
     if payload is None:
         return None
-    token_type = payload.get("typ")
-    if token_type is not None and token_type != "access":
+    # Strict: only tokens explicitly minted as access tokens are accepted.
+    if payload.get("typ") != "access":
         return None
     return payload
 

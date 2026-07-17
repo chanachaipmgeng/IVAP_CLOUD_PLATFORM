@@ -39,6 +39,11 @@ async def create_company(db: AsyncSession, data: CompanyCreate) -> Company:
         plan_tier=data.plan_tier,
         max_cameras=data.max_cameras,
     )
+    for field, value in data.model_dump(
+        exclude={"name", "slug", "description", "plan_tier", "max_cameras"},
+        exclude_unset=True,
+    ).items():
+        setattr(company, field, value)
     db.add(company)
     await db.flush()
 
@@ -141,6 +146,7 @@ async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> list[
             file_path=data.file_path,
             version=data.version,
             config=data.config,
+            algorithm_code=data.algorithm_code,
         )
         db.add(m)
         await db.flush()
@@ -162,6 +168,7 @@ async def create_global_ai_model(db: AsyncSession, data: AIModelCreate) -> list[
             file_path=data.file_path,
             version=data.version,
             config=data.config,
+            algorithm_code=data.algorithm_code,
         )
         db.add(m)
         out.append(m)
