@@ -82,9 +82,9 @@
 - [x] **P0** — ✅ 2026-07-17: บังคับ `typ == "access"` เข้มงวดแล้ว (`security.py`)
 - [x] **P0** — ✅ 2026-07-17: เพิ่ม `jti`+`iat` ในทุก token, Redis denylist (`token_revocation_service.py`), refresh rotation แบบ single-use + reuse detection (revoke ทุก session + audit), endpoint `POST /auth/logout`, revoke-all เมื่อเปลี่ยนรหัสผ่าน/deactivate user — ครอบทั้ง REST และ WebSocket
 - [x] **P0** — ✅ 2026-07-17: Account lockout (5 ครั้ง/15 นาที → ล็อก 15 นาที, ปรับได้ผ่าน `LOGIN_MAX_FAILED_ATTEMPTS` ฯลฯ) + audit event `auth.account_locked`
-- [ ] **P1** — MFA (TOTP) อย่างน้อยสำหรับ superadmin และ tenant admin
+- [x] **P1** — ✅ 2026-07-17: MFA (TOTP, stdlib ไม่เพิ่ม dependency) — `/auth/mfa/setup|enable|disable`, login บังคับ `otp_code` เมื่อเปิดใช้, migration 041, audit events — **เหลือ**: UI ฝั่ง frontend + นโยบายบังคับเปิดสำหรับ admin
 - [ ] **P1** — รองรับ key rotation: ใส่ `kid` ใน header, decode ยอมรับกุญแจเก่า+ใหม่ชั่วคราว (หรือย้ายเป็น RS256/EdDSA)
-- [ ] **P1** — Password policy ตาม NIST 800-63B (ความยาวขั้นต่ำ, เช็ค breached-password list)
+- [x] **P1** — ✅ 2026-07-17: Password policy ตาม NIST 800-63B (`app/core/password_policy.py` — length + common-password blocklist บังคับที่ schema ทุก path ตั้งรหัสใหม่) — ขยาย list เป็น HIBP top-10k ได้ภายหลัง
 - [ ] **P2** — Penetration test ภายนอกอย่างน้อยปีละครั้ง + เก็บรายงานไว้ตอบ security questionnaire
 - [ ] **P2** — ทำ SOC 2 / ISO 27001 gap analysis (audit log ที่ append-only + เอกสาร ops ที่มีอยู่ทำให้เริ่มได้ไม่ยาก)
 
@@ -182,8 +182,8 @@
 
 ### เช็คลิสต์
 - [ ] **P0** — Cross-tenant test suite (รายละเอียดหมวด 4)
-- [ ] **P1** — Ratchet coverage: +5% ต่อไตรมาส จนถึง 75% (แก้เลขใน ci.yml ทุกครั้งที่ baseline ขยับ)
-- [ ] **P1** — Mount `backend/tests/` ใน docker-compose override สำหรับ dev เพื่อลด friction
+- [x] **P1** — ✅ 2026-07-17: coverage floor 50→54 (baseline จริง 56%, 500 tests) — ratchet ต่อทุกไตรมาสจนถึง 75
+- [x] **P1** — ✅ 2026-07-17: `docker-compose.dev.yml` mount `tests/`+`alembic/` เข้า api container (อัปเดต CLAUDE.md แล้ว)
 - [ ] **P2** — Mutation testing (mutmut) กับโมดูล security + tenancy เพื่อวัดว่า test จับ bug ได้จริง
 
 ---
@@ -223,7 +223,7 @@
 - Alert routing/on-call: มี alerting แล้ว แต่ต้องชัดว่าใครรับ alert ตอนตีสาม และ escalate อย่างไร
 
 ### เช็คลิสต์
-- [ ] **P1** — นิยาม SLO 3–5 ตัว (API latency, event end-to-end latency, pipeline uptime, error rate) + Grafana dashboard ต่อ SLO + alert ตาม burn rate
+- [x] **P1** (ส่วนใหญ่) — ✅ 2026-07-17: SLO ประกาศแล้ว (`docs/slo.md`: availability 99.9%, latency 95%<500ms) + recording rules + multiwindow burn-rate alerts (ผ่าน promtool, reload แล้ว) — **เหลือ**: Grafana SLO dashboard + metric event end-to-end latency
 - [ ] **P1** — Incident process ฉบับย่อ: severity levels, ช่องทางแจ้งลูกค้า, template postmortem — เขียนต่อท้าย runbook ที่มีอยู่
 - [ ] **P2** — Synthetic monitoring จากภายนอก (uptime check ยิง `/readyz` + login flow) — รู้ก่อนลูกค้าโทรมา
 - [ ] **P2** — Log retention policy + การ mask PII ใน log (ชื่อคน/ใบหน้าเป็นข้อมูลอ่อนไหวตาม PDPA)

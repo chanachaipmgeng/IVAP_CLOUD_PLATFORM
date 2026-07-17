@@ -1,0 +1,14 @@
+# Dev-only override: mount the backend test suite (and alembic migrations)
+# into the API container so tests/migrations run in-container without
+# `docker cp` per file.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#   docker compose exec api pytest tests/ --tb=short
+#   docker compose exec api alembic upgrade head
+#
+# Never use in production — it exposes the live source tree to the container.
+services:
+  api:
+    volumes:
+      - ./backend/tests:/app/tests
+      - ./backend/alembic:/app/alembic

@@ -72,9 +72,10 @@ jobs:
           pip install pytest-cov
           pytest tests/ --tb=short \
             --cov=app --cov-report=xml --cov-report=term-missing \
-            --cov-fail-under=50
-          # Baseline is ~55% (399 tests). Floor set just below to absorb minor
-          # fluctuation; ratchet it upward as coverage grows.
+            --cov-fail-under=54
+          # Baseline is 56% (500 tests, 2026-07-17). Floor set just below to
+          # absorb minor fluctuation; ratchet upward as coverage grows
+          # (target: 75% — bump the floor every time the baseline moves).
 
       - name: Upload coverage report
         if: always()
