@@ -87,7 +87,7 @@ python -m scripts.seed_algorithms
 
 CI env vars needed for tests: `DATABASE_URL`, `REDIS_URL`, `RATELIMIT_STORAGE_URI`, `SECRET_KEY`, `APP_NAME`, plus `*_DIR` paths for temp storage (see `.github/workflows/ci.yml`).
 
-**GOTCHA**: `backend/tests/` is not mounted into the API container (only `backend/app/` is). To run tests inside the container: `docker cp backend/tests/<file> ai_vision-api-1:/app/tests/` first.
+**GOTCHA**: `backend/tests/` is not mounted into the API container by default (only `backend/app/` is). For in-container tests/migrations, start with the dev override which mounts `tests/` and `alembic/`: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`, then `docker compose exec api pytest tests/`. (Without the override: `docker cp` the files first.)
 
 ### Frontend
 
