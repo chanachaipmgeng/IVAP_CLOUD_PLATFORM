@@ -15,6 +15,18 @@
 ยังไม่ประกาศ SLO แบบตัวเลขสำหรับ event end-to-end latency — ต้องเพิ่ม metric
 เวลา "กล้องเห็นเหตุการณ์ → event ถึงหน้าจอ" ในฝั่ง worker ก่อน (backlog P1)
 
+## Dashboard
+
+Grafana → folder **IVAP** → **IVAP — SLO** (provision จาก
+`monitoring/grafana/dashboards/slo.json`): availability + error budget
+คงเหลือ 30 วัน, burn-rate 3 หน้าต่างพร้อมเส้น 1x/6x/14.4x, latency SLO,
+และแถว pipeline reliability (auto-resume, per-pipeline FPS/frames)
+
+> ⚠️ บทเรียน 2026-07-19: metric จริงของ instrumentator ใช้ label
+> `status="5xx"` (ไม่ใช่ `status_code=~"5.."`) — alert `ApiHighErrorRate`
+> เดิมจึงไม่เคย match อะไรเลย แก้แล้วทั้ง rules และ dashboards; เวลาเพิ่ม
+> rule ใหม่ให้ validate expr กับ Prometheus จริงเสมอ (curl /api/v1/query)
+
 ## นโยบาย Alert (burn rate)
 
 Burn rate = อัตราการใช้ error budget เทียบกับอัตราที่ "พอดีหมดเดือน" (1x)
