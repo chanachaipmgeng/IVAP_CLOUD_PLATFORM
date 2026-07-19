@@ -140,7 +140,7 @@
 - GPU resource management: ยังไม่เห็นกลไกจำกัดจำนวน pipeline ต่อ GPU memory (quota เป็นระดับจำนวน ไม่ใช่ระดับ VRAM)
 
 ### เช็คลิสต์
-- [ ] **P1** — Pipeline auto-resume หลัง worker restart (persist desired-state ใน DB, worker reconcile ตอน start) — ถ้ามีแล้วให้เขียน test ครอบ
+- [x] **P1** — ✅ 2026-07-19: Pipeline auto-resume — health monitor (leader-gated ใน API) reconcile ทุก 10s: pipeline ที่ DB บอก running แต่ worker heartbeat หาย + พ้น grace 120s → re-enqueue start task (payload builder เดียวกับ start ปกติ), เกิน 3 ครั้ง/10 นาที → ตั้งสถานะ error + run log `auto_resume_giveup` (กัน restart loop) — env: `ENABLE_PIPELINE_AUTO_RESUME`, `PIPELINE_RESUME_GRACE_SECONDS` ฯลฯ + **per-pipeline metrics ต่อสายจริงแล้ว**: `ai_vision_pipeline_fps`/`ai_vision_pipeline_frames_total{stage=read|ai}` (เดิมประกาศแต่ไม่เคย set) + `ai_vision_pipeline_auto_resume_total` ฝั่ง API — พิสูจน์จริง: worker restart → pipeline กลับมาเอง, unit 4 ข้อ
 - [ ] **P1** — Metric ต่อ pipeline: FPS จริง, inference latency p95, frame drop rate, RTSP reconnect count — ผูกกับ alert
 - [ ] **P2** — VRAM-aware admission: ปฏิเสธ start pipeline ใหม่เมื่อ GPU memory ใกล้เต็ม แทนที่จะปล่อยให้ OOM
 - [ ] **P2** — Chaos test: ดึง RTSP หลุดกลางคัน, Redis restart, ตรวจว่า pipeline ฟื้นเองใน N วินาที

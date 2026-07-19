@@ -325,6 +325,40 @@ async def update_pipeline(
     return await _pipeline_for_api_response(db, pipeline.id)
 
 
+async def build_pipeline_start_payload(db: AsyncSession, pipeline: Pipeline) -> dict:
+    """Worker "start" task payload for a pipeline (camera + ai_model must be
+    loaded). Single source of truth — used by :func:`start_pipeline` and the
+    auto-resume monitor so a resumed pipeline runs the exact same config."""
+    company_id_uuid = pipeline.company_id
+    ai_config = dict(pipeline.ai_config or {})
+    ai_config["bbox_overlay"] = True
+    if "face_threshold" not in ai_config:
+        co_settings = await setting_service.get_settings(db, company_id_uuid)
+        defaults = co_settings.ai_default_config or {}
+        if isinstance(defaults.get("face_threshold"), (int, float)):
+            ai_config["face_threshold"] = float(defaults["face_threshold"])
+    if ai_config.get("target_fps") is None:
+        ai_config["target_fps"] = 12
+    if ai_config.get("ai_fps") is None:
+        ai_config["ai_fps"] = 6
+
+    effective_stream_url = await stream_credential_service.resolve_effective_stream_url(
+        db, pipeline.camera
+    )
+
+    return {
+        "action": "start",
+        "pipeline_id": str(pipeline.id),
+        "company_id": str(company_id_uuid),
+        "camera_id": str(pipeline.camera_id),
+        "camera_stream_url": effective_stream_url,
+        "camera_protocol": pipeline.camera.protocol,
+        "model_type": pipeline.ai_model.model_type,
+        "model_path": pipeline.ai_model.file_path,
+        "ai_config": ai_config,
+    }
+
+
 async def start_pipeline(
     db: AsyncSession,
     pipeline_id: UUID,
@@ -346,33 +380,8 @@ async def start_pipeline(
     await company_quota_service.assert_can_start_pipeline(db, company_id)
 
     company_id_uuid = pipeline.company_id
-    ai_config = dict(pipeline.ai_config or {})
-    ai_config["bbox_overlay"] = True
-    if "face_threshold" not in ai_config:
-        co_settings = await setting_service.get_settings(db, company_id_uuid)
-        defaults = co_settings.ai_default_config or {}
-        if isinstance(defaults.get("face_threshold"), (int, float)):
-            ai_config["face_threshold"] = float(defaults["face_threshold"])
-    if ai_config.get("target_fps") is None:
-        ai_config["target_fps"] = 12
-    if ai_config.get("ai_fps") is None:
-        ai_config["ai_fps"] = 6
-
-    effective_stream_url = await stream_credential_service.resolve_effective_stream_url(
-        db, pipeline.camera
-    )
-
-    task_payload = {
-        "action": "start",
-        "pipeline_id": str(pipeline.id),
-        "company_id": str(company_id_uuid),
-        "camera_id": str(pipeline.camera_id),
-        "camera_stream_url": effective_stream_url,
-        "camera_protocol": pipeline.camera.protocol,
-        "model_type": pipeline.ai_model.model_type,
-        "model_path": pipeline.ai_model.file_path,
-        "ai_config": ai_config,
-    }
+    task_payload = await build_pipeline_start_payload(db, pipeline)
+    ai_config = task_payload["ai_config"]
     await redis_service.enqueue_task(json.dumps(task_payload))
 
     now = datetime.now(timezone.utc)

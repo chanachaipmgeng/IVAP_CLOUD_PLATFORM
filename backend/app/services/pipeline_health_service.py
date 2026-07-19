@@ -1,23 +1,177 @@
 import asyncio
 import json
 import logging
+import os
+from datetime import datetime, timedelta, timezone
 
 import redis.asyncio as aioredis
-from sqlalchemy import select
+from prometheus_client import Counter
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.session import AsyncSessionLocal
-from app.models.vision import Pipeline, Camera
+from app.models.pipeline_run_log import PipelineRunLog
+from app.models.vision import Camera, Pipeline
 
 logger = logging.getLogger(__name__)
 
 PIPELINE_STATUS_CHANNEL = "ai_vision:pipeline_status_updates"
+HEARTBEAT_KEY = "ai_vision:pipeline_heartbeat:{pid}"
+RESUME_ATTEMPTS_KEY = "ivap:pipeline:resume_attempts:{pid}"
+
+# Auto-resume: a pipeline whose DB row says "running" but whose worker
+# heartbeat (25s refresh / 90s TTL) has disappeared gets its start task
+# re-enqueued — this is what brings pipelines back after a worker restart
+# or crash. Bounded retries so a genuinely broken stream ends in "error"
+# instead of an infinite restart loop.
+AUTO_RESUME_ENABLED = os.environ.get("ENABLE_PIPELINE_AUTO_RESUME", "1") != "0"
+RESUME_GRACE_SECONDS = int(os.environ.get("PIPELINE_RESUME_GRACE_SECONDS", "120"))
+RESUME_MAX_ATTEMPTS = int(os.environ.get("PIPELINE_RESUME_MAX_ATTEMPTS", "3"))
+RESUME_WINDOW_SECONDS = int(os.environ.get("PIPELINE_RESUME_WINDOW_SECONDS", "600"))
+
+# Registered on the API's default registry → surfaces on GET /metrics.
+pipeline_auto_resume_total = Counter(
+    "ai_vision_pipeline_auto_resume_total",
+    "Auto-resume actions taken by the pipeline health monitor",
+    ["result"],  # resumed | gave_up
+)
+
+
+async def check_and_resume_stalled_pipelines(
+    db: AsyncSession, redis_client: aioredis.Redis
+) -> dict[str, str]:
+    """One auto-resume sweep. Returns {pipeline_id: action} for observability.
+
+    A pipeline qualifies when its DB status is "running", its worker heartbeat
+    key is gone, and it was last (re)started more than ``RESUME_GRACE_SECONDS``
+    ago (so a pipeline still booting isn't double-started)."""
+    from app.services import vision_service
+
+    actions: dict[str, str] = {}
+    grace_cutoff = datetime.now(timezone.utc) - timedelta(seconds=RESUME_GRACE_SECONDS)
+
+    rows = (
+        await db.execute(
+            select(Pipeline)
+            .options(
+                selectinload(Pipeline.camera).selectinload(Camera.location),
+                selectinload(Pipeline.ai_model),
+            )
+            .where(Pipeline.status == "running")
+        )
+    ).scalars().all()
+
+    for pipeline in rows:
+        pid = str(pipeline.id)
+        try:
+            if await redis_client.get(HEARTBEAT_KEY.format(pid=pid)):
+                continue  # alive on a worker
+        except Exception:
+            logger.exception("auto-resume: heartbeat check failed for %s", pid)
+            continue
+
+        last_started = pipeline.last_started_at
+        if last_started is not None and last_started.tzinfo is None:
+            last_started = last_started.replace(tzinfo=timezone.utc)
+        if last_started is not None and last_started > grace_cutoff:
+            continue  # recently (re)started — give the worker time to boot
+
+        attempts_key = RESUME_ATTEMPTS_KEY.format(pid=pid)
+        try:
+            attempts = int(await redis_client.incr(attempts_key))
+            await redis_client.expire(attempts_key, RESUME_WINDOW_SECONDS)
+        except Exception:
+            logger.exception("auto-resume: attempt counter failed for %s", pid)
+            continue
+
+        now = datetime.now(timezone.utc)
+        if attempts > RESUME_MAX_ATTEMPTS:
+            # Give up: too many resume attempts inside the window — the stream
+            # or config is genuinely broken. Surface as an error state.
+            msg = (
+                f"Auto-resume gave up after {RESUME_MAX_ATTEMPTS} attempts in "
+                f"{RESUME_WINDOW_SECONDS}s — check the camera stream / worker logs"
+            )
+            await db.execute(
+                update(Pipeline)
+                .where(Pipeline.id == pipeline.id)
+                .values(
+                    status="error",
+                    is_active=False,
+                    last_error_message=msg,
+                    last_error_at=now,
+                )
+            )
+            db.add(
+                PipelineRunLog(
+                    pipeline_id=pipeline.id,
+                    company_id=pipeline.company_id,
+                    action="auto_resume_giveup",
+                    status="error",
+                    error_message=msg,
+                    ai_model_version_id=pipeline.active_ai_model_version_id,
+                    created_at=now,
+                )
+            )
+            await db.commit()
+            await redis_client.publish(
+                PIPELINE_STATUS_CHANNEL,
+                json.dumps(
+                    {
+                        "event_type": "PIPELINE_ERROR",
+                        "pipeline_id": pid,
+                        "company_id": str(pipeline.company_id),
+                        "status": "error",
+                        "message": msg,
+                    }
+                ),
+            )
+            pipeline_auto_resume_total.labels(result="gave_up").inc()
+            actions[pid] = "gave_up"
+            logger.warning("auto-resume: gave up on pipeline %s (%s)", pid, msg)
+            continue
+
+        payload = await vision_service.build_pipeline_start_payload(db, pipeline)
+        from app.services.redis_service import TASK_QUEUE_KEY
+
+        await redis_client.rpush(TASK_QUEUE_KEY, json.dumps(payload))
+        await db.execute(
+            update(Pipeline)
+            .where(Pipeline.id == pipeline.id)
+            .values(last_started_at=now)
+        )
+        db.add(
+            PipelineRunLog(
+                pipeline_id=pipeline.id,
+                company_id=pipeline.company_id,
+                action="auto_resume",
+                status="running",
+                ai_model_version_id=pipeline.active_ai_model_version_id,
+                created_at=now,
+            )
+        )
+        await db.commit()
+        pipeline_auto_resume_total.labels(result="resumed").inc()
+        actions[pid] = "resumed"
+        logger.info(
+            "auto-resume: re-enqueued pipeline %s (attempt %d/%d)",
+            pid, attempts, RESUME_MAX_ATTEMPTS,
+        )
+
+    return actions
+
 
 async def _pipeline_health_loop(redis_client: aioredis.Redis):
     """
-    Periodic task to check heartbeat of all running pipelines and publish their
-    health status to a dedicated PubSub channel.
+    Periodic task to check heartbeat of all running pipelines, publish their
+    health status to a dedicated PubSub channel, and auto-resume pipelines
+    whose worker died (see check_and_resume_stalled_pipelines).
     """
-    logger.info("Pipeline health monitor started")
+    logger.info(
+        "Pipeline health monitor started (auto_resume=%s grace=%ds max_attempts=%d)",
+        AUTO_RESUME_ENABLED, RESUME_GRACE_SECONDS, RESUME_MAX_ATTEMPTS,
+    )
     # Track previous state to only publish changes, or just publish periodically.
     # We will publish changes immediately, and do a full sync every 30s so clients don't go stale.
     previous_health: dict[str, bool] = {}
@@ -36,7 +190,7 @@ async def _pipeline_health_loop(redis_client: aioredis.Redis):
                 cid = str(cid_uuid)
                 current_ids.add(pid)
 
-                key = f"ai_vision:pipeline_heartbeat:{pid}"
+                key = HEARTBEAT_KEY.format(pid=pid)
                 raw = await redis_client.get(key)
                 is_healthy = raw is not None
 
@@ -66,6 +220,10 @@ async def _pipeline_health_loop(redis_client: aioredis.Redis):
                 }
                 await redis_client.publish(PIPELINE_STATUS_CHANNEL, json.dumps(payload))
                 previous_health.pop(spid, None)
+
+            if AUTO_RESUME_ENABLED:
+                async with AsyncSessionLocal() as db:
+                    await check_and_resume_stalled_pipelines(db, redis_client)
 
         except asyncio.CancelledError:
             break
