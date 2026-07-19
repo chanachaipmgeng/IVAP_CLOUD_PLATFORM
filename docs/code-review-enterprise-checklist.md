@@ -223,7 +223,7 @@
 - Alert routing/on-call: มี alerting แล้ว แต่ต้องชัดว่าใครรับ alert ตอนตีสาม และ escalate อย่างไร
 
 ### เช็คลิสต์
-- [x] **P1** (ส่วนใหญ่) — ✅ 2026-07-17: SLO ประกาศแล้ว (`docs/slo.md`: availability 99.9%, latency 95%<500ms) + recording rules + multiwindow burn-rate alerts (ผ่าน promtool, reload แล้ว) — **เหลือ**: Grafana SLO dashboard + metric event end-to-end latency
+- [x] **P1** — ✅ 2026-07-17: SLO ประกาศแล้ว (`docs/slo.md`) + recording rules + multiwindow burn-rate alerts; ✅ 2026-07-19: **Grafana SLO dashboard** (`monitoring/grafana/dashboards/slo.json` — error budget, burn rate 3 หน้าต่าง, latency SLO, pipeline reliability; ทุก query validate กับ Prometheus จริง) + **แก้บั๊กเดิม**: label `status_code` ผิด (ของจริงคือ `status="5xx"`) ทำให้ `ApiHighErrorRate` ไม่เคยทำงาน — แก้ทั้ง rules/api.json + `or vector(0)` กัน recording rule หาย series — **เหลือ**: metric event end-to-end latency
 - [ ] **P1** — Incident process ฉบับย่อ: severity levels, ช่องทางแจ้งลูกค้า, template postmortem — เขียนต่อท้าย runbook ที่มีอยู่
 - [ ] **P2** — Synthetic monitoring จากภายนอก (uptime check ยิง `/readyz` + login flow) — รู้ก่อนลูกค้าโทรมา
 - [ ] **P2** — Log retention policy + การ mask PII ใน log (ชื่อคน/ใบหน้าเป็นข้อมูลอ่อนไหวตาม PDPA)

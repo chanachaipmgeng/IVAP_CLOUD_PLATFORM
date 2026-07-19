@@ -12,7 +12,7 @@ groups:
 
       - alert: ApiHighErrorRate
         expr: |
-          sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+          (sum(rate(http_requests_total{status="5xx"}[5m])) or vector(0))
             / clamp_min(sum(rate(http_requests_total[5m])), 1) > 0.05
         for: 5m
         labels:
@@ -103,19 +103,19 @@ groups:
     rules:
       - record: slo:api_error_ratio:rate5m
         expr: |
-          sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+          (sum(rate(http_requests_total{status="5xx"}[5m])) or vector(0))
             / clamp_min(sum(rate(http_requests_total[5m])), 1e-9)
       - record: slo:api_error_ratio:rate1h
         expr: |
-          sum(rate(http_requests_total{status_code=~"5.."}[1h]))
+          (sum(rate(http_requests_total{status="5xx"}[1h])) or vector(0))
             / clamp_min(sum(rate(http_requests_total[1h])), 1e-9)
       - record: slo:api_error_ratio:rate6h
         expr: |
-          sum(rate(http_requests_total{status_code=~"5.."}[6h]))
+          (sum(rate(http_requests_total{status="5xx"}[6h])) or vector(0))
             / clamp_min(sum(rate(http_requests_total[6h])), 1e-9)
       - record: slo:api_error_ratio:rate3d
         expr: |
-          sum(rate(http_requests_total{status_code=~"5.."}[3d]))
+          (sum(rate(http_requests_total{status="5xx"}[3d])) or vector(0))
             / clamp_min(sum(rate(http_requests_total[3d])), 1e-9)
       - record: slo:api_slow_ratio:rate1h
         expr: |
