@@ -132,7 +132,9 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 
 ## Database
 
-PostgreSQL 16 + pgvector. 40 numbered Alembic migrations; current head is `040_company_sound_registry`.
+PostgreSQL 16 + pgvector. Numbered Alembic migrations; current head is `042_tenant_rls`.
+
+**Row-Level Security (RLS)**: every table with a `company_id` column carries the `ivap_tenant_isolation` policy (FORCE). `get_current_user` pins each authenticated tenant request to its company via a transaction-local GUC (`app.current_company_id`); background workers/superadmin requests leave it unset and see everything. The runtime DB role (`ivap_app`, created by `deploy/postgres-init/`) must stay **non-superuser** or RLS is silently bypassed; migrations (db-init) run as the owner role. New tenant tables need the same policy in their migration — copy from `042_tenant_rls.py`.
 
 Key design points:
 - `events` table is range-partitioned by `created_at` (monthly); `events_heatmap_daily` is a materialized view refreshed every 5 min.

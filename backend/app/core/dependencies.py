@@ -4,7 +4,7 @@ from uuid import UUID
 
 import redis.asyncio as aioredis
 from fastapi import Depends, Header, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ForbiddenException, UnauthorizedException
@@ -29,6 +29,27 @@ async def get_redis(request: Request) -> AsyncGenerator[aioredis.Redis, None]:
     """Yield the shared Redis pool from ``app.state`` (created in lifespan).
     Reuses the long-lived connection pool — no per-request overhead."""
     yield request.app.state.redis
+
+
+async def _apply_tenant_context(db: AsyncSession, user: User) -> None:
+    """Defense-in-depth: pin this request's transaction to the caller's tenant.
+
+    Postgres RLS policies (migration 042) then constrain every query in the
+    request — even one that forgot its ``company_id`` filter — to the JWT's
+    company. Transaction-local (``set_config(..., true)``), so the pooled
+    connection is clean for the next request. No-op for platform superadmins
+    (no tenant scope) and off Postgres (unit tests run on SQLite)."""
+    if user.company_id is None:
+        return
+    try:
+        if db.get_bind().dialect.name != "postgresql":
+            return
+    except Exception:
+        return
+    await db.execute(
+        text("SELECT set_config('app.current_company_id', :cid, true)"),
+        {"cid": str(user.company_id)},
+    )
 
 
 async def get_current_user(
@@ -62,6 +83,7 @@ async def get_current_user(
     if cached is not None:
         if not cached.is_active:
             raise ForbiddenException(detail="User account is disabled")
+        await _apply_tenant_context(db, cached)
         return cached
 
     result = await db.execute(select(User).where(User.id == uid))
@@ -73,6 +95,7 @@ async def get_current_user(
         raise ForbiddenException(detail="User account is disabled")
 
     await current_user_cache.set_cached_user(redis, user)
+    await _apply_tenant_context(db, user)
     return user
 
 
