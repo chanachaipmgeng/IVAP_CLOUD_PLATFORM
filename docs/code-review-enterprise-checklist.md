@@ -5,18 +5,18 @@
 
 ## สรุปภาพรวม (Executive Summary)
 
-| ด้าน | คะแนน | หมายเหตุ |
+| ด้าน | คะแนน | หมายเหตุ (อัปเดต 2026-07-20) |
 |---|---|---|
-| สถาปัตยกรรม & Layering | ★★★★★ | แยกชั้นชัดเจน, รองรับ horizontal scale (leader-lock) |
-| Security | ★★★★☆ | พื้นฐานครบมาก แต่ยังขาด token revocation / MFA |
-| Multi-tenancy | ★★★★★ | ชั้นแอป (resolve_tenant + test suite) + RLS ชั้น DB (migration 042, 2026-07-19) |
-| Database | ★★★★☆ | Partitioning, pgvector, PgBouncer ดี — HA/Backup ยังเป็นเอกสาร ยังไม่ได้ซ้อมจริง |
-| Testing | ★★★☆☆ | Backend 471 tests ดี แต่ coverage gate 50% ต่ำ, frontend spec น้อย (14 ไฟล์ / 22 features) |
-| CI/CD & Git hygiene | ★★★☆☆ | CI gate ครบ แต่ commit message ไม่มีวินัย, งานค้าง uncommitted จำนวนมาก |
-| Observability & Ops | ★★★★☆ | Probes/Metrics/Loki/OTel ครบ — ขาด SLO ที่เป็นลายลักษณ์อักษร |
-| เอกสาร | ★★★★★ | เอกสารไทย+อังกฤษ ~35 ฉบับ ครอบคลุมมาก |
+| สถาปัตยกรรม & Layering | ★★★★★ | แยกชั้นชัดเจน, รองรับ horizontal scale (leader-lock), read-your-writes การันตีที่ middleware |
+| Security | ★★★★★ | token revocation/rotation, MFA (TOTP), lockout, password policy, RLS, no-store — ครบระดับ enterprise |
+| Multi-tenancy | ★★★★★ | ชั้นแอป (resolve_tenant + test suite 14 ข้อ) + RLS ชั้น DB (migration 042, non-superuser runtime role) |
+| Database | ★★★★★ | Partitioning, pgvector, PgBouncer, RLS + restore drill ซ้อมจริงแล้ว (log ใน runbook) + retention job |
+| Testing | ★★★★☆ | Backend 508 tests (floor 54%), cross-tenant + retention + auto-resume suites, E2E business flow — frontend unit ยังบาง (15 ไฟล์) |
+| CI/CD & Git hygiene | ★★★★☆ | CI ครอบ DEV, Conventional Commits ใช้จริง, ESLint errors = 0 — เหลือ branch protection (GitHub UI) |
+| Observability & Ops | ★★★★★ | SLO เป็นลายลักษณ์อักษร + burn-rate alerts + Grafana SLO dashboard (ทุก query validate กับ Prometheus จริง) |
+| เอกสาร | ★★★★★ | เอกสารไทย+อังกฤษ ~40 ฉบับ + PDPA package + SLO + RLS runbook |
 
-**ภาพรวม: โปรเจ็คนี้มีวินัยทางวิศวกรรมสูงกว่าค่าเฉลี่ยของ SaaS ระยะเริ่มต้นมาก** จุดที่ต้องปิดก่อนขายลูกค้า enterprise จริงคือ 3 เรื่อง: (1) tenant isolation ชั้น DB, (2) token lifecycle (revocation/rotation), (3) ซ้อม backup-restore จริง
+**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างสำคัญที่เหลือเป็นงานตั้งค่า/นโยบาย: branch protection, legal review PDPA, ESLint warnings burn-down, frontend unit tests
 
 ---
 
@@ -181,7 +181,7 @@
 - `backend/tests/` ไม่ mount เข้า api container — รัน test ใน container ต้อง `docker cp` ทีละไฟล์ (friction ทำให้คนเลี่ยงการรัน test)
 
 ### เช็คลิสต์
-- [ ] **P0** — Cross-tenant test suite (รายละเอียดหมวด 4)
+- [x] **P0** — ✅ 2026-07-17: Cross-tenant test suite (รายละเอียดหมวด 4)
 - [x] **P1** — ✅ 2026-07-17: coverage floor 50→54 (baseline จริง 56%, 500 tests) — ratchet ต่อทุกไตรมาสจนถึง 75
 - [x] **P1** — ✅ 2026-07-17: `docker-compose.dev.yml` mount `tests/`+`alembic/` เข้า api container (อัปเดต CLAUDE.md แล้ว)
 - [ ] **P2** — Mutation testing (mutmut) กับโมดูล security + tenancy เพื่อวัดว่า test จับ bug ได้จริง
@@ -202,7 +202,7 @@
 
 ### เช็คลิสต์
 - [x] **P0** — ✅ 2026-07-17: เพิ่ม `DEV` ใน CI trigger (push + pull_request) แล้ว
-- [ ] **P0** — แตกงานค้างใน working tree เป็น commit ย่อยตามโดเมน (backend auth / frontend features / infra) แล้ว commit ให้หมด — **รอเจ้าของโค้ดรีวิว** (งานค้างเดิมพันกับงานใหม่ในไฟล์เดียวกัน)
+- [x] **P0** — ✅ 2026-07-19: working tree เคลียร์แล้ว (เจ้าของโค้ด commit `4162038 P0`); งานถัดจากนั้นทั้งหมด commit แบบ Conventional Commits แยกโดเมน
 - [ ] **P1** — ใช้ Conventional Commits (`feat:`, `fix:`, `chore:` + scope) — เพิ่ม commitlint hook กันลืม
 - [ ] **P1** — Branch protection บน main/DEV: บังคับ CI ผ่าน + ห้าม force-push
 - [ ] **P1** — Deploy pipeline เป็นทางการ: build → tag image ด้วย git SHA → deploy staging → smoke → production (ตอนนี้ CI มีแต่ verify ไม่มี CD)
@@ -249,19 +249,19 @@
 
 ## 12. ลำดับความสำคัญรวม (Action Plan)
 
-### P0 — ก่อนรับลูกค้า enterprise (ประมาณ 1–2 สัปดาห์)
-1. แก้ `decode_access_token` บังคับ `typ` เข้มงวด + เพิ่ม `jti`/denylist + refresh rotation (หมวด 3)
-2. Cross-tenant leakage test suite (หมวด 4)
-3. ซ้อม backup-restore จริง + จด RTO/RPO (หมวด 5)
-4. แก้ CI trigger ให้ครอบ branch ที่ใช้จริง + เคลียร์ working tree ที่ค้าง (หมวด 9)
-5. PDPA package (หมวด 11)
-6. Account lockout (หมวด 3)
+> **สถานะ 2026-07-20: P0 ครบ 6/6 · P1 หลักเสร็จ 9 รายการ** — รายละเอียด + วันที่/commit อยู่ในเช็คบ็อกซ์ของแต่ละหมวดด้านบน
 
-### P1 — ภายใน 1–2 เดือน
-MFA, RLS, SLO+burn-rate alerts, coverage ratchet, Conventional Commits + branch protection, pipeline auto-resume + per-pipeline metrics, retention policy, ESLint burn-down plan, E2E business flow
+### ✅ P0 — เสร็จทั้งหมด (17–19 ก.ค. 2026)
+token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite · restore drill (PASSED + log) · CI ครอบ DEV + working tree เคลียร์ · PDPA package (ร่าง — รอ legal) · account lockout
+
+### ✅ P1 — เสร็จแล้ว (17–20 ก.ค. 2026)
+MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow (จับบั๊ก cache interceptor + read-your-writes ได้) · Conventional Commits ใช้จริงแล้ว
+
+### P1 — คงเหลือ
+branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + offboarding script · MFA enforce สำหรับ admin + QR code · event end-to-end latency metric · key rotation (`kid`) · ขยาย E2E ถึง acknowledge alarm · Vitest ครอบ store หลัก · legal review เอกสาร PDPA
 
 ### P2 — ระยะยาว
-Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper
+Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit
 
 ---
 
