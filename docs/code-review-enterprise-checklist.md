@@ -9,7 +9,7 @@
 |---|---|---|
 | สถาปัตยกรรม & Layering | ★★★★★ | แยกชั้นชัดเจน, รองรับ horizontal scale (leader-lock) |
 | Security | ★★★★☆ | พื้นฐานครบมาก แต่ยังขาด token revocation / MFA |
-| Multi-tenancy | ★★★☆☆ | บังคับที่ชั้นแอปอย่างเดียว — ไม่มี RLS ชั้น DB |
+| Multi-tenancy | ★★★★★ | ชั้นแอป (resolve_tenant + test suite) + RLS ชั้น DB (migration 042, 2026-07-19) |
 | Database | ★★★★☆ | Partitioning, pgvector, PgBouncer ดี — HA/Backup ยังเป็นเอกสาร ยังไม่ได้ซ้อมจริง |
 | Testing | ★★★☆☆ | Backend 471 tests ดี แต่ coverage gate 50% ต่ำ, frontend spec น้อย (14 ไฟล์ / 22 features) |
 | CI/CD & Git hygiene | ★★★☆☆ | CI gate ครบ แต่ commit message ไม่มีวินัย, งานค้าง uncommitted จำนวนมาก |
@@ -101,7 +101,7 @@
 
 ### เช็คลิสต์
 - [x] **P0** — ✅ 2026-07-17: cross-tenant leakage test suite (`tests/test_cross_tenant_isolation.py`, 14 tests) — 2 บริษัท, generic JSON-walker ตรวจทุก field, ครอบ list 6 endpoints + get-by-id + `?company_id=` ของบริษัทอื่น — ผ่านทั้งหมด (isolation ปัจจุบันแน่นหนา)
-- [ ] **P1** — เปิด PostgreSQL Row-Level Security เป็น defense-in-depth: `SET LOCAL app.current_company_id` ต่อ request + policy ต่อตาราง — ต่อให้โค้ดลืม filter DB ก็ไม่คืนข้อมูลข้าม tenant (ระวังผลกับ PgBouncer transaction pooling — ต้องใช้ `SET LOCAL` เท่านั้น)
+- [x] **P1** — ✅ 2026-07-19: PostgreSQL RLS (migration 042) — policy `ivap_tenant_isolation` บน 27 ตาราง + FORCE, tenant GUC ผูกใน `get_current_user` แบบ transaction-local (ปลอดภัยกับ PgBouncer transaction pooling), runtime role `ivap_app` non-superuser (สร้างโดย `deploy/postgres-init/`; migrations ยังใช้ owner) — **พิสูจน์กับ stack จริง**: tenant เห็นเฉพาะของตน, insert ข้าม tenant โดน DB ปฏิเสธ, worker/API/smoke ปกติ — รายละเอียด docs/ความปลอดภัยและการปฏิบัติการ.md § RLS (production ต้องใช้ non-superuser role เท่านั้น)
 - [ ] **P1** — Lint/CI guard: script ตรวจว่า query ในทุก service ที่แตะตาราง tenant-scoped มีเงื่อนไข `company_id` (แบบ heuristic ก็ยังดีกว่าไม่มี)
 - [ ] **P2** — เอกสาร tenant data lifecycle: การลบบริษัท → ลบข้อมูลครบภายในกี่วัน, media files บนดิสก์ถูกลบด้วยหรือไม่ (FK CASCADE ไม่ครอบคลุมไฟล์)
 

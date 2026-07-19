@@ -36,7 +36,7 @@ services:
         condition: service_healthy
     environment:
       # Override to use PgBouncer
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgresql+asyncpg://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
       # ต้องตรงกับ volume `datasets` และกับ worker / training-worker (AI Studio เก็บชุดข้อมูล + ZIP YOLO)
       DATASETS_DIR: /app/datasets
       # AI Studio YOLO ZIP max upload (bytes); must match frontend nginx client_max_body_size
@@ -129,7 +129,7 @@ services:
       NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
       WORKER_HEALTHCHECK_STRICT: "1"
       # Override to use PgBouncer
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgresql+asyncpg://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
       # MediaMTX RTSP publisher (Phase 3 plan) — เปิดด้วย ENABLE_MEDIAMTX_PUBLISH=1
       ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
       MEDIAMTX_RTSP_URL: rtsp://mediamtx:8554
@@ -186,10 +186,14 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ai_vision_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_vision_pass}
       POSTGRES_DB: ${POSTGRES_DB:-ai_vision_db}
+      # Runtime (non-superuser) role created by deploy/postgres-init on first init
+      APP_DB_USER: ${APP_DB_USER:-ivap_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-ai_vision_pass}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_vision_user} -d ${POSTGRES_DB:-ai_vision_db}"]
       interval: 5s
@@ -221,7 +225,7 @@ services:
   pgbouncer:
     image: edoburu/pgbouncer:latest
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgres://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
       # PostgreSQL 16 default password encryption คือ scram-sha-256 — ต้องตั้งให้ตรงไม่งั้น
       # client (asyncpg) จะได้ ProtocolViolationError "wrong password type"
       AUTH_TYPE: "scram-sha-256"
@@ -426,7 +430,7 @@ services:
       TRAINING_YOLO_CACHE: ${TRAINING_YOLO_CACHE:-disk}
       TRAINING_YOLO_AMP: ${TRAINING_YOLO_AMP:-1}
       # Override to use PgBouncer
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgresql+asyncpg://${APP_DB_USER:-ivap_app}:${APP_DB_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
     # PyTorch DataLoader workers ใช้ shared memory ส่งภาพระหว่าง process —
     # 4GB รองรับ workers=8 บน YOLOv8 imgsz=640 ได้สบายและกัน Errno 28
     # ตอน batch ใหญ่. yolo_train_runner เลือกจำนวน workers ตามขนาด shm
@@ -473,7 +477,7 @@ services:
       - ./backend/scripts:/app/scripts
     environment:
       # Override to use PgBouncer
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@pgbouncer:5432/${POSTGRES_DB:-ai_vision_db}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_vision_user}:${POSTGRES_PASSWORD:-ai_vision_pass}@postgres:5432/${POSTGRES_DB:-ai_vision_db}
     depends_on:
       pgbouncer:
         condition: service_healthy
