@@ -27,6 +27,7 @@ from app.middlewares import (
     StructuredLoggingMiddleware,
     APIHeadersMiddleware,
     SecurityHeadersMiddleware,
+    DbSessionMiddleware,
     IdempotencyMiddleware,
 )
 from app.services.event_consumer import (
@@ -148,8 +149,13 @@ def create_app() -> FastAPI:
 
     # Middleware stack (outermost → innermost, added in reverse order)
     app.add_middleware(SecurityHeadersMiddleware)
-    # Innermost (added first → wraps the router): replays cached responses for
-    # repeated Idempotency-Key requests, with outer layers still adding headers.
+    # Innermost (added first → wraps the router): request-scoped DB session that
+    # COMMITS BEFORE the response is sent (read-your-writes — see
+    # middlewares/db_session.py). Sits inside Idempotency so replayed responses
+    # never open a session.
+    app.add_middleware(DbSessionMiddleware)
+    # Replays cached responses for repeated Idempotency-Key requests, with
+    # outer layers still adding headers.
     app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(APIHeadersMiddleware, api_version="1.0.0", server_name="ai-vision-platform")
     app.add_middleware(StructuredLoggingMiddleware)
