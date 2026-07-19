@@ -12,10 +12,30 @@ interface CacheEntry {
 
 const cache = new Map<string, CacheEntry>();
 
+/** ``/api/v1/<resource>`` root of a URL — the eviction scope for mutations.
+ * ``/api/v1/locations/123/floor-plan`` → ``/api/v1/locations`` so a write to
+ * any member invalidates the family's cached lists and details. */
+const resourceRoot = (url: string): string | null => {
+  const match = /\/api\/v1\/[^/?#]+/.exec(url);
+  return match ? match[0] : null;
+};
+
 export const cacheInterceptor: HttpInterceptorFn = (req, next) => {
-  // Only cache GET requests
+  // Mutations: pass through, then invalidate every cached GET of the mutated
+  // resource family. Without this, a create/update/delete kept serving the
+  // stale cached list for up to CACHE_TTL_MS (bug found by the business-flow
+  // E2E 2026-07-20: created row missing until a hard reload).
   if (req.method !== 'GET') {
-    return next(req);
+    return next(req).pipe(
+      tap(event => {
+        if (event instanceof HttpResponse) {
+          const root = resourceRoot(req.url);
+          if (root) {
+            evictHttpCache(root);
+          }
+        }
+      })
+    );
   }
 
   // Check if caller wants to bypass cache
