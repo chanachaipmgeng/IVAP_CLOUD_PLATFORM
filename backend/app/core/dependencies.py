@@ -6,6 +6,7 @@ import redis.asyncio as aioredis
 from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import HTTPConnection
 
 from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import decode_access_token
@@ -15,7 +16,15 @@ from app.services import current_user_cache
 from app.services.feature_flags import FeatureFlag, feature_flags
 
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
+async def get_db(conn: HTTPConnection) -> AsyncGenerator[AsyncSession, None]:
+    # HTTP requests: the session is owned by DbSessionMiddleware, which commits
+    # BEFORE the response is sent (read-your-writes; see middlewares/db_session.py).
+    existing = getattr(conn.state, "db", None)
+    if existing is not None:
+        yield existing
+        return
+
+    # WebSockets / non-middleware contexts: legacy commit-in-teardown path.
     async with AsyncSessionLocal() as session:
         try:
             yield session
