@@ -6,6 +6,13 @@
 
 **สถานะโค้ดปัจจุบัน (มิ.ย. 2569):** เส้นทางหลัก **มีครบ** (กล้อง → pipeline cascade → live → events → แจ้งเตือน) — ช่องว่างส่วนใหญ่คือ **การ provision tenant อัตโนมัติ**, **แม่แบบ pipeline**, **ตรวจสุขภาพโมเดล**, และ **UX เปิดใช้ครั้งแรก**
 
+> **อัปเดต 2026-07-20 — Enterprise hardening (แผนคู่ขนาน) เสร็จ P0 ครบ + P1 หลัก:**
+> token lifecycle/MFA/lockout, Postgres RLS, retention job, pipeline auto-resume +
+> per-pipeline metrics, SLO + Grafana dashboard, E2E business flow, restore drill,
+> PDPA package — สถานะรายข้อ + commit อยู่ที่
+> [code-review-enterprise-checklist.md](./code-review-enterprise-checklist.md) หมวด 12
+> และการ์ด `W-ENT` ใน Plan Kanban
+
 ---
 
 ## ภาพรวมเฟส

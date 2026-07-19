@@ -1,5 +1,5 @@
 {
-  "_version": 1783027200000,
+  "_version": 1784489695510,
   "cards": [
     {
       "id": "c-1-1",
@@ -704,6 +704,116 @@
       "week": "W4",
       "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
+    {
+      "id": "c-ent-p0-auth",
+      "system": true,
+      "title": "ENT-P0 Token lifecycle + lockout",
+      "desc": "jti denylist, refresh rotation+reuse detect, logout, MFA TOTP, password policy, lockout — commit d294a07/4162038",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p0-xtenant",
+      "system": true,
+      "title": "ENT-P0 Cross-tenant test suite",
+      "desc": "tests/test_cross_tenant_isolation.py 14 tests (generic JSON walker)",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p0-backup",
+      "system": true,
+      "title": "ENT-P0 Restore drill + runbook",
+      "desc": "scripts/backup-restore-drill.sh — PASSED (log ใน docs/postgres-ha-และ-backup.md)",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p0-pdpa",
+      "system": true,
+      "title": "ENT-P0 PDPA package (draft)",
+      "desc": "docs/pdpa/ — DPA, retention policy, DSR (รอ legal review)",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p1-rls",
+      "system": true,
+      "title": "ENT-P1 Postgres RLS",
+      "desc": "migration 042 + ivap_app runtime role + GUC ต่อ request — commit 50b5595",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p1-retention",
+      "system": true,
+      "title": "ENT-P1 Retention cleanup job",
+      "desc": "retention_cleanup.py leader-gated รายวัน; per-tenant override — commit 8d6119f",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p1-resume",
+      "system": true,
+      "title": "ENT-P1 Pipeline auto-resume + metrics",
+      "desc": "health monitor re-enqueue + cap 3/10min; pipeline_fps/frames wired — commit ea17d00",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p1-slo",
+      "system": true,
+      "title": "ENT-P1 SLO + burn-rate + Grafana",
+      "desc": "docs/slo.md, recording rules, dashboard IVAP — SLO; fix status label bug — commit 272d4bb",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p1-e2e",
+      "system": true,
+      "title": "ENT-P1 E2E business flow",
+      "desc": "e2e/business-flow.spec.ts ผ่าน 3/3; จับบั๊ก cache interceptor + read-your-writes — commits 2e9e14a/4e5d538/96d4c65",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-p1-eslint",
+      "system": true,
+      "title": "ENT-P1 ESLint errors = 0",
+      "desc": "module-boundary rules ใหม่ + CROSS_FEATURE_DEBT list — commit 8715650",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
     }
   ]
 }

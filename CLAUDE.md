@@ -71,9 +71,9 @@ pip install -r requirements.txt
 # Lint
 ruff check app/
 
-# Tests (requires running postgres + redis)
+# Tests (run on in-memory SQLite + FakeRedis via conftest — no services needed)
 pytest tests/ --tb=short
-pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=50
+pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=54
 pytest tests/path/to/test_file.py::test_name   # single test
 
 # Migrations
@@ -100,8 +100,17 @@ npx nx build frontend --configuration production    # prod build
 npx nx test frontend --watch=false                  # unit tests (Vitest)
 npx nx affected -t lint                             # lint changed files
 npm run i18n:check                                  # validate en.json == th.json key sets
-npx playwright test                                 # E2E
+
+# E2E — run against the DEV SERVER (the frontend docker image is a stale prod
+# build unless rebuilt). business-flow covers login→location→camera→pipeline→events.
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:4250 npx playwright test business-flow
 ```
+
+E2E gotchas: a fresh browser context auto-opens the onboarding welcome wizard
+(suppress with `localStorage.setItem('ivap_welcome_seen','1')` in `addInitScript`);
+dialog form-init can wipe values filled during the open animation (use the
+`fillStable` helper in `e2e/business-flow.spec.ts`); the events table lives in a
+`@defer (on viewport)` block — scroll before asserting on it.
 
 Run `npm run i18n:check` and `npx nx build frontend --configuration=production` after any frontend change before committing.
 
@@ -110,6 +119,9 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 ### Backend
 
 - **Exceptions**: use classes from `app/core/exceptions.py` (`NotFoundException`, `ForbiddenException`, `BadRequestException`, etc.) — never `raise HTTPException` directly.
+- **DB session ownership**: for HTTP requests the session is owned by `DbSessionMiddleware`, which **commits/rolls back BEFORE the response is sent** (read-your-writes guarantee); `get_db` just yields it. Services still call `await db.flush()`/`refresh()` and **never** `db.commit()`. WebSocket handlers keep the legacy commit-in-teardown path inside `get_db`.
+- **Auth/token lifecycle**: access+refresh JWTs carry `jti`/`iat`; revocation lives in `token_revocation_service` (jti denylist + per-user `iat` cutoff, TTL-bounded, fail-open on Redis errors). Refresh tokens are single-use (reuse ⇒ revoke-all + audit). Password change / user deactivation must call `revoke_all_for_user`. New-password paths validate via `app/core/password_policy.py` (schema `field_validator`). Login has rate-limit 5/min **and** lockout (5 fails/15 min) — scripts that log in repeatedly will hit these.
+- **API responses are never cacheable**: `APIHeadersMiddleware` adds `Cache-Control: no-store` to everything under `/api/` — keep it that way; only the media mounts are cacheable/immutable.
 - **Config**: `app/core/config.py` → `get_settings()` (cached LRU). Supports Docker secrets via `*_FILE` env vars. `ENVIRONMENT=production` triggers fail-fast validation.
 - **Audit**: all mutations affecting tenant data or security must call `audit_service.record(...)`. The `audit_logs` table is append-only (DB trigger in migration `038`) — no UPDATE/DELETE.
 - **Quotas**: `company_quota_service.py` enforces camera/pipeline/storage limits at creation time.
@@ -121,7 +133,8 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 ### Frontend
 
 - **Standalone components only** (`standalone: true`); use Signals (`signal`/`computed`/`inject`), not constructor DI or zone.js.
-- **Cross-feature imports**: always use path aliases `@app/core/*`, `@app/shared/*`, `@app/features/*` (defined in `tsconfig.base.json`). Relative paths across feature boundaries are ESLint errors. Relative paths *within* the same feature are fine.
+- **Cross-feature imports**: use path aliases `@app/core/*`, `@app/shared/*` and your **own** feature's `@app/features/<self>/*` (defined in `tsconfig.base.json`). Parent-relative (`../`) imports and imports from *other* features are ESLint errors; the tolerated legacy cross-feature imports live in the `CROSS_FEATURE_DEBT` list in `apps/frontend/eslint.config.js` — burn one down by moving the component to `@app/shared` and deleting its line.
+- **HTTP cache interceptor**: `core/interceptors/cache.interceptor.ts` caches every GET for 60s and **auto-evicts the `/api/v1/<resource>` family on any successful mutation**. If a feature mutates resource B via an endpoint under resource A, call `evictHttpCache('/api/v1/<b>')` explicitly (or `BYPASS_CACHE` for always-fresh reads). Never work around staleness with manual reload hacks.
 - **i18n is mandatory**: every user-visible string goes through `{{ 'KEY' | translate }}` or `.instant('KEY')`. Never hardcode text. All keys must exist in both `en.json` and `th.json` with identical key sets.
 - **Material 3**: dialogs use host class `ivap-m3-native`; Cancel buttons use `mat-stroked-button`; layout uses `ivap-app-shell` / `.ivap-panel`.
 - **Form fields**: filter/toolbar inputs use `IvapFormFieldDirective` (`ivapField="form"|"toolbar"`) on `mat-form-field` directly. Global `--ring-focus` in `tokens.scss` excludes Material field inputs (avoid double border with notched outline); do not set filled background on all `.mdc-text-field` in `styles.scss` — see `docs/frontend-ui-chrome.md` § Form fields.
@@ -145,7 +158,7 @@ Key design points:
 
 All must pass before merge:
 - `ruff check app/` (backend lint)
-- `pytest --cov-fail-under=50` (backend coverage)
+- `pytest --cov-fail-under=54` (backend coverage — ratchet upward as the baseline grows)
 - `npm run i18n:check` (i18n key parity)
 - `npx nx affected -t lint` (ESLint — errors are blocking)
 - `npx nx build frontend --configuration production` (prod build)
@@ -153,6 +166,12 @@ All must pass before merge:
 - `render-smoke.spec.ts` Playwright test against the production nginx image
 - `helm lint` + template render
 - Security: pip-audit, npm audit, gitleaks, Trivy filesystem scan
+
+## Observability
+
+- SLOs + multiwindow burn-rate alerts: `docs/slo.md` + `prometheus/alert.rules.yml` (groups `ivap-slo-*`); Grafana dashboards provision from `monitoring/grafana/dashboards/` (folder IVAP, reload ≤30s).
+- **Metric label gotcha**: the FastAPI instrumentator labels responses `status="5xx"` (pre-bucketed), NOT `status_code=~"5.."`. Always validate new PromQL against live Prometheus (`curl localhost:9090/api/v1/query`) — a wrong selector matches zero series silently. Wrap `sum(rate(...))` numerators with `or vector(0)` in recording rules so zero-error periods record 0 instead of an absent series.
+- Worker metrics (`backend/worker/metrics.py`, port 9100): per-pipeline gauges/counters are flushed from the runner's heartbeat loop — never add metric calls inside the hot frame loop.
 
 ## Optional Services (feature flags)
 

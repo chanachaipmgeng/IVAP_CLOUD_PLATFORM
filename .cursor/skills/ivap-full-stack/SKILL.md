@@ -66,6 +66,12 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] ตั้ง/แก้ override ที่ superadmin company dialog แบบ tri-state (Inherit/On/Off) → `PUT /superadmin/companies/{id}`
 - [ ] เพิ่ม feature ที่ override ได้: ต้องแก้ **ทั้ง** whitelist ฝั่ง backend และรายการใน dialog ให้ตรงกัน
 
+## 5.5 Data freshness & E2E (2026-07)
+
+- **Cache interceptor**: ทุก GET ถูกแคช 60s โดย `core/interceptors/cache.interceptor.ts` และ mutation สำเร็จจะ auto-evict `/api/v1/<resource>` family — ถ้า mutation กระทบ resource อื่นให้เรียก `evictHttpCache('/api/v1/<resource>')` เอง; ห้ามแก้อาการข้อมูลเก่าด้วย reload hack
+- **หลังสร้าง/แก้ข้อมูลแล้ว list ต้องอัปเดตทันที** — backend การันตี read-your-writes แล้ว (`DbSessionMiddleware` commit ก่อนส่ง response) ถ้าเจอ stale ให้สงสัยแคชฝั่ง FE ก่อน
+- **E2E**: `PLAYWRIGHT_BASE_URL=http://127.0.0.1:4250 npx playwright test business-flow` (รันกับ dev server); spec ใหม่ให้ใช้ pattern จาก `e2e/business-flow.spec.ts` — selector แบบ language-agnostic (`formControlName`/icon/data-testid), suppress welcome wizard (`ivap_welcome_seen`), `fillStable()` กัน dialog ล้างค่า, ลบข้อมูลที่สร้างผ่าน API ใน `afterAll` ด้วย unique run id
+
 ## การอัปเดตแผนงาน
 เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน
 

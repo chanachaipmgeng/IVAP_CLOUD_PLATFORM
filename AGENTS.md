@@ -84,7 +84,8 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 
 ### Testing
 
-- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory, no external deps needed) — ชุดปัจจุบัน **~440** tests
+- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory + FakeRedis, no external deps needed) — ชุดปัจจุบัน **~508** tests (coverage floor CI = 54%)
+- E2E business flow: `cd frontend && PLAYWRIGHT_BASE_URL=http://127.0.0.1:4250 npx playwright test business-flow` — ต้องรันกับ **dev server** (container :4200 เป็น prod build เก่าจนกว่าจะ rebuild image)
 - Backend lint: `cd backend && ruff check app/` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
 - Frontend build check: `cd frontend && npx nx build frontend`
 - **SaaS PPE smoke (Docker):** `docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow` — health, platform models, preset+start, stop/restart (ต้อง restart api+worker หลังแก้ preset/worker)
@@ -94,6 +95,12 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 
 ### Non-obvious gotchas
 
+- **Login มี rate-limit 5/นาที + lockout (ผิด 5 ครั้ง/15 นาที → ล็อก 15 นาที)** — สคริปต์/สโมคที่ login ถี่ ๆ จะโดน 429/403; เว้นจังหวะหรือ reuse token
+- **Refresh token ใช้ครั้งเดียว (rotation)** — เก็บตัวใหม่จาก response ทุกครั้ง; ใช้ตัวเก่าซ้ำ = ระบบตีความว่า token ถูกขโมยและเพิกถอนทุก session
+- **Prometheus label**: `http_requests_total` ใช้ `status="5xx"` (ไม่ใช่ `status_code=~"5.."`) — validate PromQL ใหม่กับ Prometheus จริงเสมอ
+- **Frontend cache interceptor** แคช GET 60s และ auto-evict resource family ตอน mutation — ถ้า mutation ข้าม resource ให้เรียก `evictHttpCache('/api/v1/<resource>')` เอง
+- **RLS**: role runtime ต้องไม่เป็น superuser (compose ใช้ `ivap_app`); ตารางใหม่ที่มี `company_id` ต้อง copy policy จาก migration `042_tenant_rls.py`
+- **Welcome wizard** เปิดเองใน browser context ใหม่ — automation/แคป screenshot ให้ตั้ง `localStorage.ivap_welcome_seen = '1'` ก่อน
 - The AI worker and training worker require GPU/CUDA and are not needed for API+UI development. They are optional services.
 - `passlib[bcrypt]` requires `bcrypt>=4.0.1,<4.1.0` specifically (pinned in requirements.txt). Do not upgrade bcrypt.
 - The frontend uses `npm` (not pnpm/yarn) — confirmed by `package-lock.json` and `packageManager` field.
