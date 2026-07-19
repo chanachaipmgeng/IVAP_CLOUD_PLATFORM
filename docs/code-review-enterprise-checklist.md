@@ -121,7 +121,7 @@
 ### เช็คลิสต์
 - [x] **P0** (บางส่วน) — ✅ 2026-07-17: ซ้อม restore จริงผ่านแล้ว (`scripts/backup-restore-drill.sh` — non-destructive, dump 1s/restore 3s, 56 ตาราง row counts ตรงหมด, บันทึกใน runbook) — **ยังเหลือ**: ตั้ง cron backup อัตโนมัติบน production + drill กับข้อมูลขนาดจริง
 - [ ] **P1** — PITR (WAL archiving) สำหรับ production
-- [ ] **P1** — กำหนด retention policy เป็น config ต่อ tenant (events กี่วัน, clips กี่วัน) + งานลบอัตโนมัติภายใต้ leader-lock
+- [x] **P1** — ✅ 2026-07-19: retention ต่อ tenant + งานลบอัตโนมัติ (`retention_cleanup.py`, leader-gated รายวัน) — ภาพ/คลิปลบก่อนตาม `snapshots_days`/`clips_days`, แถว events ตาม `events_days` (override ผ่าน `PUT /settings/retention`, default ผ่าน env, 0 = keep forever) + audit `retention.cleanup` — **พิสูจน์จริง**: unit 4 ข้อ + live drill (event 400 วันถูกลบพร้อมไฟล์) + ยืนยัน pass แรกรันใน leader loop หลัง restart — **เหลือ**: UI ตั้งค่าในหน้า Settings, สคริปต์ offboarding ลบไฟล์ทั้ง tenant
 - [ ] **P2** — Migration testing ใน CI: รัน `alembic upgrade head` จากฐานเปล่า + จาก snapshot ของ production schema (ตอนนี้ CI รันแค่ tests)
 - [ ] **P2** — ทดสอบ downgrade path ของ migration ล่าสุดก่อน deploy ทุกครั้ง (ใส่ใน deploy checklist)
 
