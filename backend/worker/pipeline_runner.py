@@ -521,6 +521,7 @@ async def run_pipeline(
 
     stream_channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
     frame_count = 0
+    ai_pass_count = 0
     # เมื่อ fatal error — อย่า publish PIPELINE_STOPPED ใน finally (จะทับสถานะ error ใน UI/DB sync)
     skip_final_stop_publish = False
 
@@ -822,14 +823,40 @@ async def run_pipeline(
             mediamtx_publisher = None
 
     async def _heartbeat_periodic() -> None:
-        """Refresh Redis key even when no frames publish (browser idle, RTSP reconnect, FPS skip)."""
+        """Refresh Redis key even when no frames publish (browser idle, RTSP reconnect, FPS skip).
+
+        Also flushes per-pipeline metrics (rolling FPS gauge + frame counters)
+        from the loop-local counters so the hot frame loop stays metric-free."""
         hb_key = f"ai_vision:pipeline_heartbeat:{pipeline_id}"
+        last_frames = 0
+        last_ai = 0
+        last_t = time.monotonic()
         try:
             while not stop_event.is_set():
                 try:
                     await redis_client.set(hb_key, "1", ex=90)
                 except Exception:
                     logger.exception("Pipeline heartbeat Redis set failed for %s", pipeline_id)
+                try:
+                    now_t = time.monotonic()
+                    dt = now_t - last_t
+                    frame_delta = frame_count - last_frames
+                    ai_delta = ai_pass_count - last_ai
+                    if dt > 0:
+                        worker_metrics.pipeline_fps.labels(pipeline_id=pipeline_id).set(
+                            frame_delta / dt
+                        )
+                    if frame_delta > 0:
+                        worker_metrics.pipeline_frames_total.labels(
+                            pipeline_id=pipeline_id, stage="read"
+                        ).inc(frame_delta)
+                    if ai_delta > 0:
+                        worker_metrics.pipeline_frames_total.labels(
+                            pipeline_id=pipeline_id, stage="ai"
+                        ).inc(ai_delta)
+                    last_frames, last_ai, last_t = frame_count, ai_pass_count, now_t
+                except Exception:
+                    logger.exception("Pipeline metrics flush failed for %s", pipeline_id)
                 await asyncio.sleep(25)
         except asyncio.CancelledError:
             raise
@@ -961,6 +988,7 @@ async def run_pipeline(
                                     browser_qkey=qkey,
                                 )
                             )
+                            ai_pass_count += 1
                     if mediamtx_enabled and stream_frame is not None:
                         _ensure_mediamtx_publisher(stream_frame)
                         if mediamtx_publisher is not None:
@@ -1112,6 +1140,7 @@ async def run_pipeline(
                                     rtsp_cap=cap,
                                 )
                             )
+                            ai_pass_count += 1
                     if mediamtx_enabled and stream_frame is not None:
                         _ensure_mediamtx_publisher(stream_frame)
                         if mediamtx_publisher is not None:
@@ -1148,6 +1177,10 @@ async def run_pipeline(
                     m = entry.get("model")
                     if m and hasattr(m, "unload"):
                         m.unload()
+        # Drop the FPS gauge series so a stopped pipeline doesn't report a
+        # frozen last value forever.
+        with contextlib.suppress(KeyError):
+            worker_metrics.pipeline_fps.remove(pipeline_id)
         if not skip_final_stop_publish:
             await _publish_status("PIPELINE_STOPPED")
         logger.info("Pipeline %s stopped after %d frames", pipeline_id, frame_count)
