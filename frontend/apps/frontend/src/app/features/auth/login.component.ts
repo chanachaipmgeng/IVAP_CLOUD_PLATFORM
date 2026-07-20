@@ -13,7 +13,7 @@ import { SystemFeaturesService } from '@app/core/services/system-features.servic
 import { SsoDiscoverOption } from '@app/core/models';
 import { AuthFeaturePanelComponent } from './auth-feature-panel.component';
 import { AuthToolbarComponent } from './auth-toolbar.component';
-import { AuthFieldComponent } from './auth-field.component';
+import { AuthFieldComponent } from '@app/shared/components/auth-field/auth-field.component';
 
 @Component({
   selector: 'app-login',

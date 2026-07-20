@@ -12,7 +12,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
 import { SettingsPageService } from './settings-page.service';
-import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { SettingsSectionHeaderComponent } from '@app/shared/components/settings-section-header/settings-section-header.component';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { AlertSoundService } from '@app/core/services/alert-sound.service';
 import { SettingService } from '@app/core/services/setting.service';

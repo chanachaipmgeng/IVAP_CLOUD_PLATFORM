@@ -18,7 +18,7 @@ import { pipelineSupportsWebRtcView } from '@app/core/utils/pipeline-webrtc-view
 import { buildPipelineWhepUrl } from '@app/core/utils/whep-url';
 import { SystemFeaturesService } from '@app/core/services/system-features.service';
 import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
-import { InlineBrowserWebcamPushComponent } from '@app/features/cameras/inline-browser-webcam-push.component';
+import { InlineBrowserWebcamPushComponent } from '@app/shared/components/inline-browser-webcam-push/inline-browser-webcam-push.component';
 
 /**
  * ช่องวิดีโอวอลล์หนึ่งช่อง — สตรีม WS เหมือนหน้า Live;

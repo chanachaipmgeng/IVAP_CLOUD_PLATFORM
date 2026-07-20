@@ -10,7 +10,7 @@ import { of, switchMap } from 'rxjs';
 import { AuthService } from '@app/core/services/auth.service';
 import { UserService } from '@app/core/services/user.service';
 import { MfaSetupResponse, UserEmployeeProfile, UserResponse } from '@app/core/models';
-import { AuthFieldComponent } from '@app/features/auth/auth-field.component';
+import { AuthFieldComponent } from '@app/shared/components/auth-field/auth-field.component';
 import { PasswordStrengthMeterComponent } from '@app/shared/components/password-strength-meter/password-strength-meter.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';

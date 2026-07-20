@@ -27,7 +27,7 @@ import {
 import {
   AIModelDialogComponent,
   AIModelDialogPayload,
-} from '@app/features/superadmin/global-models/ai-model-dialog.component';
+} from '@app/shared/components/ai-model-dialog/ai-model-dialog.component';
 import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { StatisticsCardComponent } from '@app/shared/components/statistics-card/statistics-card.component';

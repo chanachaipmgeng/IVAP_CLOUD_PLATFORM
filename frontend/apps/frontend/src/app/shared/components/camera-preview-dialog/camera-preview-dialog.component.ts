@@ -3,7 +3,7 @@ import { take } from 'rxjs/operators';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { CameraResponse } from '@app/core/models';
-import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+import { CameraStreamPreviewComponent } from '@app/shared/components/camera-stream-preview/camera-stream-preview.component';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
