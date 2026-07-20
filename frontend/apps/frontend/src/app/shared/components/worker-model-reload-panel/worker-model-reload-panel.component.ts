@@ -114,7 +114,7 @@ export class WorkerModelReloadPanelComponent implements OnInit {
       )
       .subscribe({
         next: (res) => this.reloadResults.set(res.results ?? []),
-        error: () => {},
+        error: () => undefined,
       });
   }
 

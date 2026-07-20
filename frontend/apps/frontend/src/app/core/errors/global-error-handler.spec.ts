@@ -1,4 +1,4 @@
-import { Injector } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -7,10 +7,17 @@ import { GlobalErrorHandler } from './global-error-handler';
 function makeHandler() {
   const toastr = { error: vi.fn(), warning: vi.fn() };
   const translate = { instant: (k: string) => k };
-  const injector = {
-    get: (token: unknown) => (token === ToastrService ? toastr : translate),
-  } as unknown as Injector;
-  return { handler: new GlobalErrorHandler(injector), toastr };
+  // GlobalErrorHandler uses inject(Injector) — build it inside TestBed's
+  // injection context with the services it looks up stubbed out.
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ToastrService, useValue: toastr },
+      { provide: TranslateService, useValue: translate },
+    ],
+  });
+  const handler = TestBed.runInInjectionContext(() => new GlobalErrorHandler());
+  return { handler, toastr };
 }
 
 describe('GlobalErrorHandler', () => {

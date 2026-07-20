@@ -1,18 +1,14 @@
 import {
-  afterNextRender,
   Component,
   computed,
   DestroyRef,
   effect,
-  ElementRef,
   inject,
   Injector,
   OnInit,
   PLATFORM_ID,
   signal,
-  viewChild,
 } from '@angular/core';
-import { DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
@@ -44,7 +40,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChartThemeService } from '@app/core/services/chart-theme.service';
 import { ThemeService } from '@app/core/services/theme.service';
 import { ToastrService } from 'ngx-toastr';
-import { translateEventStatus, translateEventType } from '@app/core/utils/event-type-label';
+import { translateEventStatus } from '@app/core/utils/event-type-label';
 import {
   buildDetectionLabelBarOptions,
   buildDowHourHeatmapOptions,
@@ -73,8 +69,7 @@ import type {
   TopPipeline,
 } from '@app/core/services/dashboard.service';
 import { EventTileComponent } from '@app/shared/components/event-tile/event-tile.component';
-import { hasUnknownFaceDetection } from '@app/core/utils/face-matches-summary';
-import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
+import { BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
 import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { SetupChecklistComponent } from '@app/shared/components/setup-checklist/setup-checklist.component';
 import { CarouselComponent } from '@app/shared/components/carousel/carousel.component';

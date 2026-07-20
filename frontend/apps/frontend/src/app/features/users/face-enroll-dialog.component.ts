@@ -195,7 +195,7 @@ export class FaceEnrollDialogComponent {
         el.srcObject = this.stream;
       }
       this.cameraReady.set(true);
-    } catch (err: any) {
+    } catch {
       this.toastr.error(this.translate.instant('USERS.CAMERA_ERROR'), this.translate.instant('TOAST.ERROR'));
     }
   }

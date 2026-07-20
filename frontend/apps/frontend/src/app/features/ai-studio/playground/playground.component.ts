@@ -272,7 +272,7 @@ export class PlaygroundComponent implements OnInit, OnDestroy {
   refreshStatus(): void {
     this.studioService.getPlaygroundStatus().subscribe({
       next: (s) => this.status.set(s),
-      error: () => {},
+      error: () => undefined,
     });
   }
 

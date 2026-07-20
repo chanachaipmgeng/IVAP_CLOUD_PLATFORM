@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -54,7 +54,7 @@ import { TranslateModule } from '@ngx-translate/core';
   `,
 })
 export class PlaybackShortcutsDialogComponent {
-  constructor(private ref: MatDialogRef<PlaybackShortcutsDialogComponent>) {}
+  private ref = inject(MatDialogRef<PlaybackShortcutsDialogComponent>);
 
   close(): void {
     this.ref.close();

@@ -126,7 +126,7 @@ export class Html5VideoSurfaceComponent {
       this.hls.attachMedia(video);
       this.hls.on(Hls.Events.MANIFEST_PARSED, () => {
         if (this.autoplay()) {
-          void video.play().catch(() => {});
+          void video.play().catch(() => undefined);
         }
       });
       return;
@@ -136,7 +136,7 @@ export class Html5VideoSurfaceComponent {
       video.src = url;
       video.load();
       if (this.autoplay()) {
-        void video.play().catch(() => {});
+        void video.play().catch(() => undefined);
       }
       return;
     }
@@ -144,7 +144,7 @@ export class Html5VideoSurfaceComponent {
     video.src = url;
     video.load();
     if (this.autoplay()) {
-      void video.play().catch(() => {});
+      void video.play().catch(() => undefined);
     }
   }
 }

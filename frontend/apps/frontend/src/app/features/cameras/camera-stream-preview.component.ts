@@ -442,7 +442,7 @@ export class CameraStreamPreviewComponent implements OnDestroy {
     this.previewHasFrame.set(false);
     this.previewStarting.set(false);
     if (callStopApi && sid) {
-      this.cameraService.stopPreview(sid, this.companyId()).subscribe({ error: () => {} });
+      this.cameraService.stopPreview(sid, this.companyId()).subscribe({ error: () => undefined });
     }
   }
 
@@ -464,7 +464,7 @@ export class CameraStreamPreviewComponent implements OnDestroy {
           }
           this.applyPreviewStreamOpenError();
         },
-        error: () => {},
+        error: () => undefined,
       });
   }
 

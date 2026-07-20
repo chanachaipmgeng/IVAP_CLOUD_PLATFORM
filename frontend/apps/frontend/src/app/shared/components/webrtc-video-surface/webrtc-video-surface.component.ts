@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   OnDestroy,
-  OnInit,
   input,
   output,
   viewChild,
@@ -30,7 +29,7 @@ import {
     </div>
   `,
 })
-export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
+export class WebrtcVideoSurfaceComponent implements OnDestroy {
   videoRef = viewChild<ElementRef<HTMLVideoElement>>('videoEl');
 
   /** The WHEP endpoint URL e.g. http://localhost:8889/mystream/whep */
@@ -63,8 +62,6 @@ export class WebrtcVideoSurfaceComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnInit() {
-  }
 
   ngOnDestroy() {
     this.disconnect();
