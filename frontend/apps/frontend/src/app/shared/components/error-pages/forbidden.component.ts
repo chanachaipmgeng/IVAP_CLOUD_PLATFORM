@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -49,7 +49,7 @@ import { TranslateModule } from '@ngx-translate/core';
   `,
 })
 export class ForbiddenComponent {
-  constructor(private location: Location) {}
+  private location = inject(Location);
 
   goBack() {
     this.location.back();

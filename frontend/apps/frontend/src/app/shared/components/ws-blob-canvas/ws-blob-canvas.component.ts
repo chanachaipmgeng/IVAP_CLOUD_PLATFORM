@@ -20,7 +20,6 @@ import { BboxOverlayFrame } from '../../../core/models/bbox-overlay.model';
 import { clearCanvas2d, drawBlobToCanvas } from '../../../core/utils/draw-blob-to-canvas';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { MediaStreamKindBadgeComponent } from '../media-stream-kind-badge/media-stream-kind-badge.component';
-import { BboxOverlayComponent } from '../bbox-overlay/bbox-overlay.component';
 
 export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
 

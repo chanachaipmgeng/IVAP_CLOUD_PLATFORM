@@ -26,31 +26,31 @@ import { TranslateModule } from '@ngx-translate/core';
         <!-- Slides -->
         <div class="flex-1 flex flex-col items-center justify-center text-center transition-opacity duration-300">
           <!-- Slide 1 -->
-          <ng-container *ngIf="currentStep() === 0">
+          @if (currentStep() === 0) {
             <div class="icon-tile icon-tile--4xl w-24 h-24 rounded-full mb-6 bg-cyan-500/10 text-cyan-500">
               <mat-icon class="animate-bounce">rocket_launch</mat-icon>
             </div>
             <h2 class="text-3xl font-bold text-primary mb-3">Welcome to IVAP</h2>
             <p class="text-muted max-w-sm">The intelligent AI Vision platform. Let's get your workspace set up for success in just a few steps.</p>
-          </ng-container>
+          }
 
           <!-- Slide 2 -->
-          <ng-container *ngIf="currentStep() === 1">
+          @if (currentStep() === 1) {
             <div class="icon-tile icon-tile--4xl w-24 h-24 rounded-full mb-6 bg-emerald-500/10 text-emerald-500">
               <mat-icon>videocam</mat-icon>
             </div>
             <h2 class="text-3xl font-bold text-primary mb-3">Connect Cameras</h2>
             <p class="text-muted max-w-sm">Start by connecting your RTSP streams. Our system will automatically process and analyze the feed in real-time.</p>
-          </ng-container>
+          }
 
           <!-- Slide 3 -->
-          <ng-container *ngIf="currentStep() === 2">
+          @if (currentStep() === 2) {
             <div class="icon-tile icon-tile--4xl w-24 h-24 rounded-full mb-6 bg-purple-500/10 text-purple-500">
               <mat-icon>account_tree</mat-icon>
             </div>
             <h2 class="text-3xl font-bold text-primary mb-3">Create Pipelines</h2>
             <p class="text-muted max-w-sm">Build AI pipelines using Face Recognition, LPR, or custom algorithms to generate actionable alerts.</p>
-          </ng-container>
+          }
         </div>
 
         <!-- Footer / Controls -->
@@ -80,9 +80,9 @@ import { TranslateModule } from '@ngx-translate/core';
           </div>
           
           <div class="flex gap-3">
-            <button *ngIf="currentStep() > 0" mat-stroked-button (click)="prev()" class="text-muted">Back</button>
-            <button *ngIf="currentStep() < 2" mat-flat-button color="primary" class="px-6" type="button" (click)="next()">Next</button>
-            <button *ngIf="currentStep() === 2" mat-flat-button color="primary" class="px-6" type="button" (click)="close()">Get Started</button>
+            @if (currentStep() > 0) {<button mat-stroked-button (click)="prev()" class="text-muted">Back</button>}
+            @if (currentStep() < 2) {<button mat-flat-button color="primary" class="px-6" type="button" (click)="next()">Next</button>}
+            @if (currentStep() === 2) {<button mat-flat-button color="primary" class="px-6" type="button" (click)="close()">Get Started</button>}
           </div>
         </div>
       </div>

@@ -20,7 +20,6 @@ import { TokenService } from '@app/core/services/token.service';
 import {
   AIModelResponse,
   AIModelStatsResponse,
-  AIModelVersionEntry,
   AIModelVersionsResponse,
   AlgorithmDefinition,
   CompanyResponse,

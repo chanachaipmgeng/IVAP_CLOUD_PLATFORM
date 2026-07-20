@@ -11,8 +11,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ToastrService } from 'ngx-toastr';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { FeatureFlagsService } from '../../core/services/feature-flags.service';
 import { RbacService } from '../../core/services/rbac.service';
@@ -230,7 +229,7 @@ export class TenantLayoutComponent implements OnInit {
       next: (user) => this.currentUser.set(user),
     });
 
-    this.companyProfile.load().subscribe({ error: () => {} });
+    this.companyProfile.load().subscribe({ error: () => undefined });
 
     this.rbac.refresh().subscribe();
 

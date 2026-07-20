@@ -108,9 +108,9 @@ export class DateRangeFilterComponent implements OnInit {
   /** Replaces ngOnChanges — syncs input signal values → form. */
   private readonly inputSync = effect(() => {
     // Reading signals to track them
-    const p = this.preset();
-    const s = this.startDate();
-    const e = this.endDate();
+    this.preset();
+    this.startDate();
+    this.endDate();
     this.profile(); // track profile changes too
     this.patchFromInputs(false);
   });

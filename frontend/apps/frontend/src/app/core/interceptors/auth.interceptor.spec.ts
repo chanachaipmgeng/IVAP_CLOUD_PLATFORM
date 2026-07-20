@@ -45,7 +45,7 @@ describe('authInterceptor', () => {
   it('clears the token and redirects on a 401 from an app route', () => {
     const { removeToken, navigate } = setup({ token: 'TKN', routerUrl: '/app/events' });
     const next = vi.fn<HttpHandlerFn>(() => throwError(() => ({ status: 401 })));
-    call(new HttpRequest('GET', '/api/v1/events'), next).subscribe({ error: () => {} });
+    call(new HttpRequest('GET', '/api/v1/events'), next).subscribe({ error: () => undefined });
     expect(removeToken).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { reason: 'session_expired' },
@@ -56,7 +56,7 @@ describe('authInterceptor', () => {
     const { removeToken } = setup({ token: null });
     const next = vi.fn<HttpHandlerFn>(() => throwError(() => ({ status: 401 })));
     call(new HttpRequest('POST', '/api/v1/auth/login', {}), next).subscribe({
-      error: () => {},
+      error: () => undefined,
     });
     expect(removeToken).not.toHaveBeenCalled();
   });

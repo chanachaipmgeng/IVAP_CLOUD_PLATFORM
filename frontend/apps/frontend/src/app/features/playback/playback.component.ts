@@ -495,7 +495,7 @@ export class PlaybackComponent implements OnInit {
     const parent = v.closest('.video-wrapper') ?? v;
     if (!document.fullscreenElement) {
       parent.requestFullscreen().catch(() => {
-        v.requestFullscreen?.().catch(() => {});
+        v.requestFullscreen?.().catch(() => undefined);
       });
     } else {
       document.exitFullscreen();
@@ -820,7 +820,7 @@ export class PlaybackComponent implements OnInit {
         this.seekPreview.update((s) => (gen === this.seekPreviewGen ? { ...s, src } : s));
       } finally {
         v.currentTime = restore;
-        if (!wasPaused) void v.play().catch(() => {});
+        if (!wasPaused) void v.play().catch(() => undefined);
       }
     };
     v.addEventListener('seeked', onSeeked);

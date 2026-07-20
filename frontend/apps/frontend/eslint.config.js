@@ -66,12 +66,24 @@ module.exports = defineConfig([
       // Ratchet: pre-existing debt downgraded to warn so the gate can be made
       // blocking now (errors = 0) while these burn down over time. Re-promote to
       // "error" per rule as each backlog is cleared.
+      // Burned down + promoted 2026-07-20: no-unused-vars, no-empty-function,
+      // no-empty-lifecycle-method, prefer-inject.
       "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-unused-vars": "warn",
-      "@typescript-eslint/no-empty-function": "warn",
-      "@angular-eslint/no-empty-lifecycle-method": "warn",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          // `_`-prefix marks intentionally unused (destructured drops, tracked
+          // signal reads, ignored callback args).
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+        },
+      ],
+      // Intentional swallows are written `() => undefined`, never `() => {}`.
+      "@typescript-eslint/no-empty-function": "error",
+      "@angular-eslint/no-empty-lifecycle-method": "error",
       "@angular-eslint/no-output-native": "warn",
-      "@angular-eslint/prefer-inject": "warn",
+      "@angular-eslint/prefer-inject": "error",
     },
   },
   // Per-feature module boundaries: a feature may import itself via its own
@@ -111,10 +123,12 @@ module.exports = defineConfig([
       angular.configs.templateRecommended,
       angular.configs.templateAccessibility,
     ],
-    // Ratchet (see above): template stylistic/a11y/control-flow debt as warn.
+    // Ratchet (see above): template a11y debt as warn.
+    // Burned down + promoted 2026-07-20: prefer-control-flow, eqeqeq
+    // (null checks use the `!= null` idiom on purpose — covers undefined too).
     rules: {
-      "@angular-eslint/template/prefer-control-flow": "warn",
-      "@angular-eslint/template/eqeqeq": "warn",
+      "@angular-eslint/template/prefer-control-flow": "error",
+      "@angular-eslint/template/eqeqeq": ["error", { allowNullOrUndefined: true }],
       "@angular-eslint/template/label-has-associated-control": "warn",
       "@angular-eslint/template/interactive-supports-focus": "warn",
       "@angular-eslint/template/click-events-have-key-events": "warn",

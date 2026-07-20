@@ -287,9 +287,9 @@ export class MediaPlayerComponent {
     const el = this.fullscreenElement();
     if (!el) return;
     if (!this.document.fullscreenElement) {
-      el.requestFullscreen?.().catch(() => {});
+      el.requestFullscreen?.().catch(() => undefined);
     } else {
-      this.document.exitFullscreen?.().catch(() => {});
+      this.document.exitFullscreen?.().catch(() => undefined);
     }
   }
 }

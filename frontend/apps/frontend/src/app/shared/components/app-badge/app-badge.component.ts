@@ -12,12 +12,13 @@ export type BadgeStatus = 'live' | 'offline' | 'error' | 'warning' | 'info' | 's
       class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors"
       [ngClass]="wrapperClass()"
     >
+      @if (showDot()) {
       <span
-        *ngIf="showDot()"
         class="w-1.5 h-1.5 rounded-full"
         [ngClass]="dotClass()"
         [style.background]="dotColor()"
       ></span>
+      }
       <ng-content></ng-content>
       {{ text() }}
     </span>

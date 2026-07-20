@@ -14,7 +14,7 @@ import { AuthFieldComponent } from '@app/features/auth/auth-field.component';
 import { PasswordStrengthMeterComponent } from '@app/shared/components/password-strength-meter/password-strength-meter.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 import { SkeletonLoaderComponent } from '@app/shared/components/skeleton-loader/skeleton-loader.component';
-import { UnsavedChangesGuard, CanComponentDeactivate } from '@app/core/guards/unsaved-changes.guard';
+import { CanComponentDeactivate } from '@app/core/guards/unsaved-changes.guard';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 import { userAvatarUrl, userInitials } from '@app/core/utils/user-avatar-url';
 

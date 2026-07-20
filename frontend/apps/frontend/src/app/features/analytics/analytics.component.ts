@@ -34,7 +34,6 @@ import {
   HourlyDistribution,
   SpatialHeatmapResponse,
   DwellTimeCamera,
-  DwellTimeResponse,
 } from '@app/core/services/dashboard.service';
 import { CameraService } from '@app/core/services/camera.service';
 import { PipelineService } from '@app/core/services/pipeline.service';
@@ -775,7 +774,7 @@ export class AnalyticsComponent implements OnInit {
       },
       series: [{
         type: 'bar',
-        data: values.map((v, i) => ({
+        data: values.map((v) => ({
           value: v,
           itemStyle: {
             color: {
