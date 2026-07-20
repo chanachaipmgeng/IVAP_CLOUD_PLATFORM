@@ -32,7 +32,7 @@ import {
 import { pipelineSupportsWebRtcView } from '@app/core/utils/pipeline-webrtc-view';
 import { buildPipelineWhepUrl } from '@app/core/utils/whep-url';
 import { MediaPlayerComponent } from '@app/shared/components/media-player/media-player.component';
-import { InlineBrowserWebcamPushComponent } from '@app/features/cameras/inline-browser-webcam-push.component';
+import { InlineBrowserWebcamPushComponent } from '@app/shared/components/inline-browser-webcam-push/inline-browser-webcam-push.component';
 import { APP_M3_SNACKBAR_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 
 @Component({

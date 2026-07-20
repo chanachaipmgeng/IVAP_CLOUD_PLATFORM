@@ -3,12 +3,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
-import { EventDetailDialogComponent } from '../../features/events/event-detail-dialog.component';
+import { EventDetailDialogComponent } from '@app/shared/components/event-detail/event-detail-dialog.component';
 import {
   eventResponseFromAlarmRow,
   eventResponseFromLivePayload,
   isPersistedEventId,
-} from '../../features/events/event-detail-from-live';
+} from '@app/shared/components/event-detail/event-detail-from-live';
 import { APP_M3_DIALOG_DEFAULTS } from '../dialog/app-dialog-defaults';
 import { EventResponse } from '../models';
 import { AlarmRowItem } from '../stores/alarm.store';

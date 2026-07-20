@@ -11,7 +11,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { DatePipe } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingsPageService } from './settings-page.service';
-import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { SettingsSectionHeaderComponent } from '@app/shared/components/settings-section-header/settings-section-header.component';
 import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/ivap-form-field.directive';
 
 @Component({

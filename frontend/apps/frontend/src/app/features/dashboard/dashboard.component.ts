@@ -33,8 +33,8 @@ import { StatisticsCardComponent } from '@app/shared/components/statistics-card/
 import { KpiGridComponent } from '@app/shared/components/kpi-grid/kpi-grid.component';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
-import { EventDetailDialogComponent } from '@app/features/events/event-detail-dialog.component';
-import { eventResponseFromWsRecord } from '@app/features/events/event-detail-from-live';
+import { EventDetailDialogComponent } from '@app/shared/components/event-detail/event-detail-dialog.component';
+import { eventResponseFromWsRecord } from '@app/shared/components/event-detail/event-detail-from-live';
 import { WelcomeWizardComponent } from '@app/shared/components/welcome-wizard/welcome-wizard.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChartThemeService } from '@app/core/services/chart-theme.service';

@@ -13,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, switchMap, take, timer } from 'rxjs';
 import { parseBrowserFeedId } from '@app/core/utils/browser-feed';
 import { isDirectHttpPlayableStream } from '@app/core/utils/camera-stream';
-import { InlineBrowserWebcamPushComponent } from './inline-browser-webcam-push.component';
+import { InlineBrowserWebcamPushComponent } from '@app/shared/components/inline-browser-webcam-push/inline-browser-webcam-push.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ToastrService } from 'ngx-toastr';

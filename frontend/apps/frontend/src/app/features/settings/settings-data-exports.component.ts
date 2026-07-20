@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { DataExportsPanelComponent } from './data-exports-panel.component';
-import { SettingsSectionHeaderComponent } from './settings-section-header.component';
+import { SettingsSectionHeaderComponent } from '@app/shared/components/settings-section-header/settings-section-header.component';
 
 @Component({
   selector: 'app-settings-data-exports',

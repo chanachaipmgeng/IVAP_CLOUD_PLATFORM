@@ -5,7 +5,7 @@ import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
-import { InlineBrowserWebcamPushComponent } from './inline-browser-webcam-push.component';
+import { InlineBrowserWebcamPushComponent } from '@app/shared/components/inline-browser-webcam-push/inline-browser-webcam-push.component';
 
 /** เส้นทางเต็ม — ยังใช้ได้; ตัวส่งภาพใช้ ``InlineBrowserWebcamPushComponent`` เหมือนหน้าอื่น */
 @Component({

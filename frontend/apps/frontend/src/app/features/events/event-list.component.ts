@@ -995,7 +995,7 @@ export class EventListComponent implements OnInit {
   }
 
   async viewDetail(event: EventResponse): Promise<void> {
-    const { EventDetailDialogComponent } = await import('./event-detail-dialog.component');
+    const { EventDetailDialogComponent } = await import('@app/shared/components/event-detail/event-detail-dialog.component');
     this.dialog.open(EventDetailDialogComponent, {
       ...APP_M3_DIALOG_DEFAULTS,
       data: event,

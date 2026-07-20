@@ -14,26 +14,13 @@ const FEATURES = fs
   .filter((d) => d.isDirectory())
   .map((d) => d.name);
 
-// Cross-feature import DEBT (burn-down list): components that are used across
-// features today but still live inside a feature. Each entry is an explicit
-// exception to the boundary rule. To burn one down: move the component to
-// src/app/shared/, update importers to @app/shared/..., delete the line here.
-const CROSS_FEATURE_DEBT = [
-  "!@app/features/auth/auth-field.component",
-  "!@app/features/cameras/camera-dialog.component",
-  "!@app/features/cameras/camera-preview-dialog.component",
-  "!@app/features/cameras/inline-browser-webcam-push.component",
-  "!@app/features/company/company-profile-panel.component",
-  "!@app/features/events/event-detail-dialog.component",
-  "!@app/features/events/event-detail-from-live",
-  "!@app/features/settings/settings-section-header.component",
-  // Nested path needs its intermediate directory re-included first
-  // (gitignore rule: a file can't be re-included under an excluded dir).
-  "!@app/features/superadmin/global-models",
-  "!@app/features/superadmin/global-models/ai-model-dialog.component",
-  "!@app/features/users/user-detail-drawer.component",
-  "!@app/features/video-wall/wall-slot-player.component",
-];
+// Cross-feature import DEBT (burn-down list): components used across features
+// while still living inside one. Each entry is an explicit exception to the
+// boundary rule. To burn one down: move the component to src/app/shared/,
+// update importers to @app/shared/..., delete the line here.
+// 2026-07-20: list cleared — all 11 components (plus their closure) now live
+// under src/app/shared/components/. Keep the mechanism for future exceptions.
+const CROSS_FEATURE_DEBT = [];
 
 module.exports = defineConfig([
   {

@@ -19,7 +19,7 @@ import { CameraService } from '@app/core/services/camera.service';
 import { LocationService } from '@app/core/services/location.service';
 import { TokenService } from '@app/core/services/token.service';
 import { CameraResponse, LocationResponse } from '@app/core/models';
-import { CameraStreamPreviewComponent } from './camera-stream-preview.component';
+import { CameraStreamPreviewComponent } from '@app/shared/components/camera-stream-preview/camera-stream-preview.component';
 import { AuthService } from '@app/core/services/auth.service';
 import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';

@@ -9,8 +9,8 @@ import { EventService } from '@app/core/services/event.service';
 import { TokenService } from '@app/core/services/token.service';
 import { eventCameraLabel, eventListPrimaryLabel, eventPipelineLabel } from '@app/core/utils/event-display';
 import { translateEventStatus, translateEventType } from '@app/core/utils/event-type-label';
-import { isPersistedEventId } from './event-detail-from-live';
-import { EventDetailViewComponent } from './event-detail-view.component';
+import { isPersistedEventId } from '@app/shared/components/event-detail/event-detail-from-live';
+import { EventDetailViewComponent } from '@app/shared/components/event-detail/event-detail-view.component';
 import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge/app-badge.component';
 
 /** เปิดจาก `MatDialog` — ส่ง `EventResponse` เป็น `data` */

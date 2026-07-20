@@ -24,8 +24,8 @@ import { AppBadgeComponent, BadgeStatus } from '@app/shared/components/app-badge
 import { ViewToggleComponent } from '@app/shared/components/view-toggle/view-toggle.component';
 import type { ViewToggleOption } from '@app/shared/components/view-toggle/view-toggle.model';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
-import { EventFaceAssignDialogComponent } from './event-face-assign-dialog.component';
-import { isPersistedEventId } from './event-detail-from-live';
+import { EventFaceAssignDialogComponent } from '@app/shared/components/event-detail/event-face-assign-dialog.component';
+import { isPersistedEventId } from '@app/shared/components/event-detail/event-detail-from-live';
 import {
   SaveToDatasetDialogComponent,
   SaveToDatasetDialogData,
