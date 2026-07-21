@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+// Exercises the login page itself → must start unauthenticated (the suite-wide
+// storageState from auth.setup.ts would redirect straight into the app).
+test.use({ storageState: { cookies: [], origins: [] } });
+
+
 const EMAIL = process.env.E2E_EMAIL ?? 'admin@acmemfg.com';
 const PASSWORD = process.env.E2E_PASSWORD ?? 'password123';
 

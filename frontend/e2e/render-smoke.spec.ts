@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+// Exercises the login page itself → must start unauthenticated (the suite-wide
+// storageState from auth.setup.ts would redirect straight into the app).
+test.use({ storageState: { cookies: [], origins: [] } });
+
+
 /**
  * Production render smoke — runs against the built nginx artifact (no auth, the
  * /login page loads the full Angular bundle + CSP + fonts). Catches the two

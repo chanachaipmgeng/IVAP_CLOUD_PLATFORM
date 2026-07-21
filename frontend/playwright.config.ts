@@ -17,12 +17,27 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
+    // Logs in once and saves storage state — /auth/login is rate-limited to
+    // 5/min per IP, so a parallel suite must not log in per spec.
+    {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(process.env.CI ? {} : { channel: 'chrome' as const }),
+      },
+    },
     {
       name: 'chromium',
+      dependencies: ['setup'],
+      testIgnore: /auth\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         // CI installs bundled Chromium; locally use system Chrome when disk is tight.
         ...(process.env.CI ? {} : { channel: 'chrome' as const }),
+        // Specs start authenticated; those testing the login page itself opt
+        // out with `test.use({ storageState: { cookies: [], origins: [] } })`.
+        storageState: 'e2e/.auth/tenant.json',
       },
     },
   ],
