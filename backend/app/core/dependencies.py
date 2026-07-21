@@ -61,7 +61,37 @@ async def _apply_tenant_context(db: AsyncSession, user: User) -> None:
     )
 
 
+#: Paths a token stamped ``mfa_pending`` may still reach — everything needed to
+#: read who you are, enroll TOTP, and get out again. Suffix match against the
+#: request path so the ``/api/v1`` prefix (and any root_path) is irrelevant.
+_MFA_ENROLLMENT_ALLOWED_SUFFIXES: tuple[str, ...] = (
+    "/auth/me",
+    "/auth/logout",
+    "/auth/refresh",
+    "/auth/mfa/setup",
+    "/auth/mfa/enable",
+    "/auth/session-policy",
+    "/system/features",
+)
+
+
+def _enforce_mfa_enrollment(payload: dict, conn: HTTPConnection | None) -> None:
+    """Reject non-enrollment traffic from a token that owes a TOTP enrollment.
+
+    The claim is stamped at token issue (see ``user_service.issue_auth_tokens``),
+    so this costs no query. ``/auth/refresh`` stays open on purpose: it is how a
+    freshly enrolled user trades the restricted token for a full one.
+    """
+    if not payload.get("mfa_pending"):
+        return
+    path = getattr(getattr(conn, "url", None), "path", "") or ""
+    if any(path.endswith(suffix) for suffix in _MFA_ENROLLMENT_ALLOWED_SUFFIXES):
+        return
+    raise ForbiddenException(detail="MFA_ENROLLMENT_REQUIRED")
+
+
 async def get_current_user(
+    conn: HTTPConnection,
     authorization: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),
     redis: aioredis.Redis = Depends(get_redis),
@@ -73,6 +103,8 @@ async def get_current_user(
     payload = decode_access_token(token)
     if payload is None:
         raise UnauthorizedException(detail="Invalid or expired token")
+
+    _enforce_mfa_enrollment(payload, conn)
 
     from app.services import token_revocation_service
 
@@ -109,6 +141,7 @@ async def get_current_user(
 
 
 async def get_current_user_optional(
+    conn: HTTPConnection,
     authorization: Annotated[str | None, Header()] = None,
     db: AsyncSession = Depends(get_db),
     redis: aioredis.Redis = Depends(get_redis),
@@ -122,7 +155,7 @@ async def get_current_user_optional(
     if not authorization or not authorization.startswith("Bearer "):
         return None
     try:
-        return await get_current_user(authorization=authorization, db=db, redis=redis)
+        return await get_current_user(conn, authorization=authorization, db=db, redis=redis)
     except (UnauthorizedException, ForbiddenException):
         return None
 

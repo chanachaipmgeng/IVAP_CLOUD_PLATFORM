@@ -2515,7 +2515,12 @@
     "DELIVERY_LOGS_TAB": "บันทึกการส่ง",
     "INTEGRATION_TAB": "Data Integration",
     "TEST_NOTIF_TITLE": "ทดสอบการแจ้งเตือน",
-    "TEST_NOTIF_FAIL": "การทดสอบล้มเหลว"
+    "TEST_NOTIF_FAIL": "การทดสอบล้มเหลว",
+    "MFA_POLICY_TITLE": "การบังคับยืนยันตัวตนสองขั้น",
+    "MFA_POLICY_HINT": "ผู้ใช้ในบทบาทที่เลือกต้องผูกแอป Authenticator โดยยังเข้าสู่ระบบได้ แต่จะใช้งานส่วนอื่นไม่ได้จนกว่าจะตั้งค่าเสร็จ",
+    "MFA_POLICY_PLATFORM_LOCKED": "(บังคับระดับแพลตฟอร์ม)",
+    "MFA_POLICY_SAVE": "บันทึกนโยบาย MFA",
+    "MFA_POLICY_SAVED": "บันทึกนโยบาย MFA แล้ว"
   },
   "INTEGRATION": {
     "TITLE": "การเชื่อมต่อส่งออกข้อมูล",
@@ -3004,7 +3009,11 @@
     "MFA_DISABLE": "ปิด MFA",
     "MFA_ENABLED_OK": "เปิด MFA แล้ว — ต้องใช้รหัสทุกครั้งที่เข้าสู่ระบบ",
     "MFA_DISABLED_OK": "ปิด MFA แล้ว",
-    "MFA_CODE_INVALID": "รหัสไม่ถูกต้อง — ตรวจสอบแอป Authenticator"
+    "MFA_CODE_INVALID": "รหัสไม่ถูกต้อง — ตรวจสอบแอป Authenticator",
+    "MFA_QR_HINT": "สแกน QR นี้ด้วยแอป Authenticator แล้วกรอกรหัส 6 หลักที่แอปแสดง",
+    "MFA_ENROLLMENT_REQUIRED": "บทบาทของคุณต้องเปิดยืนยันตัวตนสองขั้น ตั้งค่าให้เสร็จก่อนใช้งานต่อ",
+    "MFA_ENROLLMENT_REQUIRED_TITLE": "ต้องเปิด MFA",
+    "MFA_ENROLLMENT_REQUIRED_HINT": "องค์กรของคุณกำหนดให้บทบาทนี้ต้องเปิด MFA ระบบส่วนอื่นจะถูกล็อกไว้จนกว่าจะตั้งค่าเสร็จ"
   },
   "FACE_ENROLL": {
     "TITLE": "ลงทะเบียนใบหน้า",
@@ -3052,5 +3061,12 @@
     "object_detection": "ตรวจจับวัตถุ",
     "maritime": "ทางทะเล",
     "custom": "กำหนดเอง"
+  },
+  "ROLES": {
+    "SUPERADMIN": "ผู้ดูแลแพลตฟอร์ม",
+    "COMPANY_ADMIN": "ผู้ดูแลบริษัท",
+    "MANAGER": "ผู้จัดการ",
+    "OPERATOR": "ผู้ปฏิบัติงาน",
+    "VIEWER": "ผู้ชม"
   }
 }

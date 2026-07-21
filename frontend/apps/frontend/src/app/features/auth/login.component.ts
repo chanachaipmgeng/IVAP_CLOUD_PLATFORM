@@ -120,17 +120,28 @@ export class LoginComponent implements OnInit, OnDestroy {
     const { email, password, otp, remember } = this.form.getRawValue();
     const payload = { email, password, ...(this.mfaRequired() && otp.trim() ? { otp_code: otp.trim() } : {}) };
     this.authService.login(payload, remember).subscribe({
-      next: () => {
+      next: (res) => {
+        const role = this.tokenService.getRole();
+        const home = role === 'superadmin' ? '/superadmin' : '/app';
+
+        // Policy requires TOTP but this account has none: the token only opens
+        // the enrollment endpoints, so send them straight to setup instead of a
+        // dashboard that would answer 403 to every widget.
+        if (res.mfa_setup_required) {
+          this.toastr.warning(
+            this.translate.instant('PROFILE.MFA_ENROLLMENT_REQUIRED'),
+            this.translate.instant('PROFILE.MFA_ENROLLMENT_REQUIRED_TITLE'),
+            { timeOut: 8000 },
+          );
+          this.router.navigate([`${home}/profile`]);
+          return;
+        }
+
         this.toastr.success(
           this.translate.instant('TOAST.LOGIN_SUCCESS'),
           this.translate.instant('TOAST.LOGIN_SUCCESS_TITLE'),
         );
-        const role = this.tokenService.getRole();
-        if (role === 'superadmin') {
-          this.router.navigate(['/superadmin/companies']);
-        } else {
-          this.router.navigate(['/app/dashboard']);
-        }
+        this.router.navigate([role === 'superadmin' ? '/superadmin/companies' : '/app/dashboard']);
       },
       error: (err) => {
         this.loading.set(false);

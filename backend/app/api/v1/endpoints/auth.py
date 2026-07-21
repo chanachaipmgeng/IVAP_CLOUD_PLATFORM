@@ -265,8 +265,8 @@ async def change_password(
 async def mfa_setup(request: Request, response: Response, db: DBSession, current_user: CurrentUser):
     """Generate a pending TOTP secret + otpauth URL (QR) for the caller.
     MFA turns on only after /mfa/enable verifies a first code."""
-    secret, url = await user_service.setup_mfa(db, current_user.id)
-    return MfaSetupResponse(secret=secret, otpauth_url=url)
+    secret, url, qr_svg = await user_service.setup_mfa(db, current_user.id)
+    return MfaSetupResponse(secret=secret, otpauth_url=url, qr_svg=qr_svg)
 
 
 @router.post("/mfa/enable", response_model=UserResponse)

@@ -32,6 +32,7 @@ def create_access_token(
     expires_delta: timedelta | None = None,
     assigned_role_code: str | None = None,
     permissions: list[str] | None = None,
+    mfa_pending: bool = False,
 ) -> str:
     settings = get_settings()
     now = datetime.now(timezone.utc)
@@ -52,6 +53,11 @@ def create_access_token(
         payload["assigned_role_code"] = assigned_role_code
     if permissions is not None:
         payload["permissions"] = sorted(permissions)
+    if mfa_pending:
+        # The holder owes a TOTP enrollment: get_current_user restricts this
+        # token to the enrollment endpoints. Only stamped when true so existing
+        # tokens keep their exact shape.
+        payload["mfa_pending"] = True
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 

@@ -1,5 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injector } from '@angular/core';
+import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { catchError, throwError } from 'rxjs';
@@ -20,6 +21,24 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error) => {
       if (error.status === 401) {
+        return throwError(() => error);
+      }
+
+      // The token owes a TOTP enrollment (mfa_pending): the API refuses
+      // everything except the enrollment endpoints, so a stale tab would
+      // otherwise sit there failing every call. Push it to setup once.
+      if (error.status === 403 && error.error?.detail === 'MFA_ENROLLMENT_REQUIRED') {
+        const router = injector.get(Router);
+        if (!router.url.includes('/profile')) {
+          const translate = injector.get(TranslateService);
+          toastr.warning(
+            translate.instant('PROFILE.MFA_ENROLLMENT_REQUIRED'),
+            translate.instant('PROFILE.MFA_ENROLLMENT_REQUIRED_TITLE'),
+            { timeOut: 8000 },
+          );
+          const home = router.url.startsWith('/superadmin') ? '/superadmin' : '/app';
+          router.navigate([`${home}/profile`]);
+        }
         return throwError(() => error);
       }
 

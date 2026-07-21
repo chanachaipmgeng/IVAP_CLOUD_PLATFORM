@@ -2,6 +2,9 @@ export interface Token {
   access_token: string;
   token_type: string;
   refresh_token?: string | null;
+  /** Policy requires TOTP for this account but none is enrolled — the token
+   * only opens the enrollment endpoints until setup completes. */
+  mfa_setup_required?: boolean;
 }
 
 export interface TokenPayload {
@@ -10,6 +13,9 @@ export interface TokenPayload {
   role: string;
   assigned_role_code?: string | null;
   permissions?: string[];
+  /** Set when policy requires TOTP and the holder has not enrolled — the API
+   * refuses everything but the enrollment endpoints while it is true. */
+  mfa_pending?: boolean;
   exp: number;
 }
 
@@ -23,6 +29,16 @@ export interface UserLogin {
 export interface MfaSetupResponse {
   secret: string;
   otpauth_url: string;
+  /** Inline `<svg>` QR rendered by the API (secret is the manual fallback). */
+  qr_svg?: string;
+}
+
+/** Effective MFA enrollment requirements for the tenant. */
+export interface SecurityPolicy {
+  mfa_required_roles: string[];
+  /** Deploy-level floor — rendered locked; a tenant may add, never remove. */
+  platform_required_roles: string[];
+  available_roles: string[];
 }
 
 export interface AccessRequest {

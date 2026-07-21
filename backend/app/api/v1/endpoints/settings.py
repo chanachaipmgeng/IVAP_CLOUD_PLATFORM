@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 
 from app.core.dependencies import CurrentUser, DBSession, require_permission
 from app.models.user import User
@@ -7,6 +7,8 @@ from app.schemas.setting_schema import (
     CompanySettingResponse,
     NotificationSettingsUpdate,
     RetentionPolicyUpdate,
+    SecurityPolicyResponse,
+    SecurityPolicyUpdate,
     SessionPolicyUpdate,
     SoundRegistryResponse,
     SoundRegistryUpdate,
@@ -14,7 +16,7 @@ from app.schemas.setting_schema import (
     TestNotificationResponse,
 )
 from app.schemas.vision_schema import CompanyProfileResponse, CompanyProfileUpdate
-from app.services import company_profile_service, setting_service
+from app.services import company_profile_service, mfa_policy_service, setting_service
 from app.services.notification_service import test_notification_channel
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
@@ -122,6 +124,52 @@ async def update_session_policy_settings(
 ):
     return await setting_service.update_session_policy(
         db, current_user.company_id, data
+    )
+
+
+@router.get("/security-policy", response_model=SecurityPolicyResponse)
+async def get_security_policy(db: DBSession, current_user: CurrentUser):
+    """Effective MFA enrollment requirements for this tenant.
+
+    Returns the platform floor separately so the UI can render those roles as
+    locked — a tenant admin may add roles but never drop below the floor."""
+    settings = None
+    if current_user.company_id is not None:
+        settings = await setting_service.get_settings(db, current_user.company_id)
+    return SecurityPolicyResponse(
+        mfa_required_roles=sorted(mfa_policy_service.effective_required_roles(settings)),
+        platform_required_roles=sorted(mfa_policy_service.platform_required_roles()),
+        available_roles=list(mfa_policy_service.KNOWN_ROLES),
+    )
+
+
+@router.put("/security-policy", response_model=SecurityPolicyResponse)
+async def update_security_policy_settings(
+    data: SecurityPolicyUpdate,
+    db: DBSession,
+    request: Request,
+    current_user: User = Depends(require_permission("settings:write")),
+):
+    """Change which roles must enroll TOTP. Audited — this decides who can hold
+    a session, so the change needs to be attributable."""
+    from app.services import audit_service
+
+    settings = await setting_service.update_security_policy(
+        db, current_user.company_id, data.mfa_required_roles
+    )
+    await audit_service.record(
+        db,
+        action="settings.security_policy_updated",
+        resource_type="settings",
+        actor=current_user,
+        resource_id=str(settings.company_id),
+        request=request,
+        detail={"mfa_required_roles": (settings.security_policy or {}).get("mfa_required_roles", [])},
+    )
+    return SecurityPolicyResponse(
+        mfa_required_roles=sorted(mfa_policy_service.effective_required_roles(settings)),
+        platform_required_roles=sorted(mfa_policy_service.platform_required_roles()),
+        available_roles=list(mfa_policy_service.KNOWN_ROLES),
     )
 
 

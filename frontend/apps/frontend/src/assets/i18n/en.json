@@ -2515,7 +2515,12 @@
     "DELIVERY_LOGS_TAB": "Delivery logs",
     "INTEGRATION_TAB": "Data integration",
     "TEST_NOTIF_TITLE": "Test Notification",
-    "TEST_NOTIF_FAIL": "Test failed"
+    "TEST_NOTIF_FAIL": "Test failed",
+    "MFA_POLICY_TITLE": "Two-factor authentication requirement",
+    "MFA_POLICY_HINT": "Users in the selected roles must enroll an authenticator app. They can sign in, but nothing else works until setup is finished.",
+    "MFA_POLICY_PLATFORM_LOCKED": "(required platform-wide)",
+    "MFA_POLICY_SAVE": "Save MFA policy",
+    "MFA_POLICY_SAVED": "MFA policy saved"
   },
   "INTEGRATION": {
     "TITLE": "Outbound data integrations",
@@ -3004,7 +3009,11 @@
     "MFA_DISABLE": "Disable MFA",
     "MFA_ENABLED_OK": "MFA enabled — you'll need a code at every sign-in",
     "MFA_DISABLED_OK": "MFA disabled",
-    "MFA_CODE_INVALID": "Invalid code — check your authenticator app"
+    "MFA_CODE_INVALID": "Invalid code — check your authenticator app",
+    "MFA_QR_HINT": "Scan this QR with your authenticator app, then enter the 6-digit code it shows.",
+    "MFA_ENROLLMENT_REQUIRED": "Your role requires two-factor authentication. Finish setup to continue.",
+    "MFA_ENROLLMENT_REQUIRED_TITLE": "MFA required",
+    "MFA_ENROLLMENT_REQUIRED_HINT": "Your organization requires MFA for your role. Until you finish setup, the rest of the app stays locked."
   },
   "FACE_ENROLL": {
     "TITLE": "Face enrollment",
@@ -3052,5 +3061,12 @@
     "object_detection": "Object Detection",
     "maritime": "Maritime",
     "custom": "Custom"
+  },
+  "ROLES": {
+    "SUPERADMIN": "Platform admin",
+    "COMPANY_ADMIN": "Company admin",
+    "MANAGER": "Manager",
+    "OPERATOR": "Operator",
+    "VIEWER": "Viewer"
   }
 }

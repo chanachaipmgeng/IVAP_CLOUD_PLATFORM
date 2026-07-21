@@ -98,6 +98,11 @@ export class TokenService {
     return this.decodeToken()?.permissions ?? [];
   }
 
+  /** True while this token only opens the MFA-enrollment endpoints. */
+  isMfaEnrollmentPending(): boolean {
+    return this.decodeToken()?.mfa_pending === true;
+  }
+
   getCompanyId(): string | null {
     return this.decodeToken()?.company_id ?? null;
   }

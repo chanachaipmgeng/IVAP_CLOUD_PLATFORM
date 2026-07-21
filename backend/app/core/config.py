@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     LOGIN_FAILED_WINDOW_MINUTES: int = 15
     LOGIN_LOCKOUT_MINUTES: int = 15
 
+    # Deploy-wide MFA enrollment floor: comma-separated role codes that MUST have
+    # TOTP enabled (e.g. "superadmin,company_admin"). Empty = no platform floor.
+    # A tenant may raise this further via company_settings.security_policy, but
+    # never below the floor. See app/services/mfa_policy_service.py.
+    MFA_REQUIRED_ROLES: str = ""
+
     # TTL วินาทีสำหรับแคช Redis ของ get_current_user (0 = ปิดแคช)
     CURRENT_USER_CACHE_TTL_SECONDS: int = 120
 
