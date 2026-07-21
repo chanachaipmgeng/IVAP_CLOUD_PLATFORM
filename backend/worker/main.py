@@ -22,7 +22,6 @@ from worker.playground_consumer import process_playground_queue
 from worker.camera_preview_runner import run_camera_preview
 from worker.pipeline_runner import run_pipeline
 from worker.worker_activity import ml_background_jobs
-from worker.retention_policy import run_retention_policy_loop
 from worker.evaluation_runner import consume_evaluations
 from worker.auto_label_runner import consume_auto_label
 from worker import metrics as worker_metrics
@@ -380,7 +379,9 @@ async def main() -> None:
     face_enroll = asyncio.create_task(process_face_enroll_tasks(redis_client))
     playground_q = asyncio.create_task(process_playground_queue(redis_client))
     control = asyncio.create_task(control_listener(redis_client, settings))
-    retention = asyncio.create_task(run_retention_policy_loop(settings))
+    # Data retention is now owned by the API's leader-gated maintenance
+    # supervisor (exactly-once across replicas) — see app/main.py and
+    # worker/retention_policy.start_data_retention. Not run per-worker anymore.
     evaluation = asyncio.create_task(consume_evaluations(redis_client))
     auto_label = asyncio.create_task(consume_auto_label(redis_client))
 

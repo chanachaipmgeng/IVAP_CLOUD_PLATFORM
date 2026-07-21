@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.event import Event
 from app.models.governance import DataExportJob
 from app.models.tenant import Company
-from worker.retention_policy import (
+from app.services.retention_policy import (
     purge_orphan_exports,
     purge_orphan_dir,
     purge_playground_tree,
@@ -71,7 +71,7 @@ async def test_expire_event_media_strips_snapshot_url(
     db_session.add(evt)
     await db_session.commit()
 
-    from worker.retention_policy import _expire_event_media
+    from app.services.retention_policy import _expire_event_media
 
     stripped_snaps, stripped_clips = await _expire_event_media(
         db_session,
@@ -162,7 +162,7 @@ async def test_expire_export_jobs_clears_file_path(
     db_session.add(job)
     await db_session.commit()
 
-    from worker.retention_policy import _expire_export_jobs
+    from app.services.retention_policy import _expire_export_jobs
 
     cleared = await _expire_export_jobs(
         db_session,
@@ -193,7 +193,7 @@ async def test_purge_orphan_camera_streams_respects_referenced(tmp_path):
     os.utime(keep, (old_mtime, old_mtime))
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=30)
-    from worker.retention_policy import purge_orphan_camera_streams
+    from app.services.retention_policy import purge_orphan_camera_streams
 
     deleted = purge_orphan_camera_streams(
         str(streams),
@@ -207,7 +207,7 @@ async def test_purge_orphan_camera_streams_respects_referenced(tmp_path):
 
 @pytest.mark.asyncio
 async def test_floor_plan_filename_and_orphan_purge(tmp_path):
-    from worker.retention_policy import floor_plan_filename, purge_orphan_dir
+    from app.services.retention_policy import floor_plan_filename, purge_orphan_dir
 
     assert floor_plan_filename("/floor-plans/plan_a.jpg") == "plan_a.jpg"
     assert floor_plan_filename("/snapshots/x.jpg") is None
@@ -227,3 +227,97 @@ async def test_floor_plan_filename_and_orphan_purge(tmp_path):
     assert deleted == 1
     assert not old.exists()
     assert keep.exists()
+
+
+# ── End-to-end _run_cleanup: per-tenant override + audit trail ──
+# (Consolidated 2026-07-20 from the retired test_retention_cleanup.py — this is
+# the single retention enforcer now, started by the API leader supervisor.)
+
+from app.models.audit_log import AuditLog  # noqa: E402
+from app.models.setting import CompanySetting  # noqa: E402
+from app.models.vision import AIModel, Camera, Pipeline  # noqa: E402
+from sqlalchemy import select  # noqa: E402
+from app.services.retention_policy import run_retention_cleanup  # noqa: E402
+
+
+async def _seed_company(db, name: str, retention_policy: dict | None = None):
+    company = Company(id=uuid4(), name=name, slug=f"{name.lower().replace(' ', '-')}-{uuid4().hex[:6]}")
+    db.add(company)
+    await db.flush()
+    if retention_policy is not None:
+        db.add(CompanySetting(id=uuid4(), company_id=company.id, retention_policy=retention_policy))
+    camera = Camera(id=uuid4(), company_id=company.id, name=f"{name} cam", stream_url="rtsp://x", protocol="rtsp")
+    model = AIModel(id=uuid4(), company_id=company.id, name=f"{name} model", model_type="yolo")
+    db.add_all([camera, model])
+    await db.flush()
+    pipeline = Pipeline(id=uuid4(), company_id=company.id, camera_id=camera.id, model_id=model.id)
+    db.add(pipeline)
+    await db.flush()
+    return company, pipeline, camera
+
+
+def _event(company, pipeline, camera, *, age_days: int) -> Event:
+    return Event(
+        id=uuid4(),
+        company_id=company.id,
+        pipeline_id=pipeline.id,
+        camera_id=camera.id,
+        event_type="ppe_violation",
+        created_at=datetime.now(timezone.utc) - timedelta(days=age_days),
+    )
+
+
+@pytest.mark.asyncio
+async def test_run_cleanup_deletes_old_events_and_audits(db_session: AsyncSession):
+    company, pipeline, camera = await _seed_company(db_session, "Retn E2E")
+    old_evt = _event(company, pipeline, camera, age_days=400)
+    fresh_evt = _event(company, pipeline, camera, age_days=1)
+    db_session.add_all([old_evt, fresh_evt])
+    await db_session.commit()
+
+    # global default 90d → the 400-day event goes, the 1-day one stays.
+    await run_retention_cleanup(db_session, 90)
+
+    remaining = (await db_session.execute(select(Event.id))).scalars().all()
+    assert remaining == [fresh_evt.id]
+
+    audits = (
+        await db_session.execute(
+            select(AuditLog).where(AuditLog.action == "retention.cleanup")
+        )
+    ).scalars().all()
+    assert len(audits) == 1
+    assert audits[0].company_id == company.id
+    assert audits[0].detail["events_deleted"] == 1
+
+
+@pytest.mark.asyncio
+async def test_run_cleanup_per_tenant_override_isolation(db_session: AsyncSession):
+    a, pipe_a, cam_a = await _seed_company(db_session, "Short Retn", retention_policy={"events_days": 30})
+    b, pipe_b, cam_b = await _seed_company(db_session, "Long Retn", retention_policy={"events_days": 3650})
+
+    ev_a = _event(a, pipe_a, cam_a, age_days=60)
+    ev_b = _event(b, pipe_b, cam_b, age_days=60)
+    db_session.add_all([ev_a, ev_b])
+    await db_session.commit()
+
+    await run_retention_cleanup(db_session, 365)
+
+    remaining = (await db_session.execute(select(Event.id))).scalars().all()
+    assert remaining == [ev_b.id]  # A purged (30d), B kept (3650d)
+
+
+@pytest.mark.asyncio
+async def test_run_cleanup_no_audit_when_nothing_deleted(db_session: AsyncSession):
+    company, pipeline, camera = await _seed_company(db_session, "Nothing Old")
+    db_session.add(_event(company, pipeline, camera, age_days=1))
+    await db_session.commit()
+
+    await run_retention_cleanup(db_session, 90)
+
+    audits = (
+        await db_session.execute(
+            select(AuditLog).where(AuditLog.action == "retention.cleanup")
+        )
+    ).scalars().all()
+    assert audits == []
