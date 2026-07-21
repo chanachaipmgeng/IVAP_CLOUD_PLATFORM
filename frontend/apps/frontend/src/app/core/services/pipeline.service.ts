@@ -14,6 +14,14 @@ import {
 import { buildCompanyParams } from '../utils/http-params';
 import { BaseCrudService } from './base-crud.service';
 
+/** Platform pipeline preset summary (GET /pipelines/presets). */
+export interface PipelinePreset {
+  preset_code: string;
+  name: string;
+  description?: string;
+  [key: string]: unknown;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PipelineService extends BaseCrudService<PipelineResponse, PipelineCreate, PipelineUpdate> {
   protected override endpoint = '/pipelines';
@@ -22,8 +30,8 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
     return this.listPaged({ companyId }).pipe(map((r) => r.items));
   }
 
-  getPresets(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}${this.endpoint}/presets`);
+  getPresets(): Observable<PipelinePreset[]> {
+    return this.http.get<PipelinePreset[]>(`${this.baseUrl}${this.endpoint}/presets`);
   }
 
   createFromPreset(data: { preset_code: string; camera_id: string; name?: string }, companyId?: string): Observable<PipelineResponse> {

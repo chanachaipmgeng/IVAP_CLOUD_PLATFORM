@@ -73,7 +73,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
         [class.mx-3]="!embedInCard()"
         [class.mb-3]="!embedInCard()"
         [class.cursor-pointer]="embedIdleTapEnabled()"
-        (click)="onEmbedViewportTap($event)"
+        role="button" tabindex="0" (click)="onEmbedViewportTap($event)" (keyup.enter)="onEmbedViewportTap($event)"
       >
         @if (isBrowserProtocol()) {
           <app-media-player

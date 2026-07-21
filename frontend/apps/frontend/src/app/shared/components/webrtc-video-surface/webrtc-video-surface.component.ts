@@ -43,7 +43,7 @@ export class WebrtcVideoSurfaceComponent implements OnDestroy {
   controls = input(false);
 
   connected = output<void>();
-  error = output<string>();
+  videoError = output<string>();
 
   videoWidth = signal(0);
   videoHeight = signal(0);
@@ -144,17 +144,17 @@ export class WebrtcVideoSurfaceComponent implements OnDestroy {
           // Connection successful, exit retry loop
           break;
 
-        } catch (err: any) {
+        } catch (err) {
           if (this.pc) {
             this.pc.close();
             this.pc = null;
           }
-          if (err.name === 'AbortError' || this.abortController?.signal.aborted) {
+          if ((err instanceof Error && err.name === 'AbortError') || this.abortController?.signal.aborted) {
             break;
           }
           if (attempt >= 10) {
             console.error('WebRTC max retries reached:', err);
-            this.error.emit(err.message || 'WebRTC connection failed after retries');
+            this.videoError.emit((err instanceof Error && err.message) || 'WebRTC connection failed after retries');
             break;
           }
           console.warn(`WebRTC connection failed (attempt ${attempt}/10). Retrying in 2s...`, err);

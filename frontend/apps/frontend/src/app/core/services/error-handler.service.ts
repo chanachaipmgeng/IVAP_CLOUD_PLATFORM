@@ -9,6 +9,13 @@ export interface ErrorMessage {
   timestamp: Date;
 }
 
+/** Shape of HTTP/API failures this handler understands (HttpErrorResponse-compatible). */
+export interface ApiErrorLike {
+  status?: number;
+  message?: string;
+  error?: { detail?: string; message?: string };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ErrorHandlerService {
   private toastr = inject(ToastrService);
@@ -37,7 +44,7 @@ export class ErrorHandlerService {
     return this.push(message, 'success', duration);
   }
 
-  handleApiError(error: any): string {
+  handleApiError(error: ApiErrorLike | null | undefined): string {
     const message = this.resolveMessage(error);
     return this.showError(message);
   }
@@ -54,7 +61,7 @@ export class ErrorHandlerService {
     this._errors.set([]);
   }
 
-  private resolveMessage(error: any): string {
+  private resolveMessage(error: ApiErrorLike | null | undefined): string {
     if (error?.status === 0)
       return this.translate.instant('ERROR_HANDLER.NETWORK_ERROR');
     if (error?.status === 401) return this.translate.instant('ERROR_HANDLER.UNAUTHORIZED');

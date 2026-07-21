@@ -7,7 +7,7 @@
 
   <!-- Mobile Overlay Backdrop -->
   @if (isMobileMenuOpen()) {
-    <div class="fixed inset-0 bg-mobile-scrim z-40 md:hidden" (click)="closeMobileMenu()"></div>
+    <button type="button" class="fixed inset-0 bg-mobile-scrim z-40 md:hidden border-0 p-0" [attr.aria-label]="'COMMON.CLOSE' | translate" (click)="closeMobileMenu()"></button>
   }
 
   <!-- Sidebar -->
@@ -251,5 +251,5 @@
 </div>
 
 <!-- Global overlays -->
-<app-command-palette [open]="commandPaletteOpen()" (close)="closeCommandPalette()" />
-<app-notification-drawer [open]="notificationsOpen()" (close)="closeNotifications()" />
+<app-command-palette [open]="commandPaletteOpen()" (closed)="closeCommandPalette()" />
+<app-notification-drawer [open]="notificationsOpen()" (closed)="closeNotifications()" />

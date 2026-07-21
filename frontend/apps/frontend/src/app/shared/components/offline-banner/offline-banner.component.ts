@@ -38,7 +38,7 @@ import { animate, style, transition, trigger } from '@angular/animations';
 export class OfflineBannerComponent implements OnInit {
   isOnline = signal(true);
   showRestored = signal(false);
-  private restoredTimeout: any;
+  private restoredTimeout: ReturnType<typeof setTimeout> | undefined;
 
   ngOnInit() {
     // Initial check

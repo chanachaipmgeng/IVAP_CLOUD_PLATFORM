@@ -52,7 +52,7 @@ import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.dir
               accept="image/jpeg,image/png,image/webp"
               [dropDisabled]="saving()"
               (filesDropped)="onFilesDropped($event)"
-              (click)="fileInput.click()">
+              role="button" tabindex="0" (click)="fileInput.click()" (keyup.enter)="fileInput.click()">
               <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
 
               @if (!previewUrl()) {
@@ -251,7 +251,7 @@ export class FaceEnrollDialogComponent {
         }
         this.dialogRef.close(true);
       },
-      error: (err: any) => {
+      error: (err: { error?: { detail?: string } }) => {
         this.saving.set(false);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.FACE_ENROLL_FAIL'), this.translate.instant('TOAST.ERROR'));
       },

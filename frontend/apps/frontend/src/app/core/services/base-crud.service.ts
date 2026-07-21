@@ -27,7 +27,7 @@ export abstract class BaseCrudService<T, TCreate = Partial<T>, TUpdate = Partial
 
   protected abstract endpoint: string;
 
-  getAll(filters?: Record<string, any>): Observable<PaginatedResponse<T>> {
+  getAll(filters?: Record<string, unknown>): Observable<PaginatedResponse<T>> {
     let params = new HttpParams();
     if (filters) {
       Object.entries(filters).forEach(([k, v]) => {
@@ -55,7 +55,7 @@ export abstract class BaseCrudService<T, TCreate = Partial<T>, TUpdate = Partial
     return this.http.delete<void>(`${this.baseUrl}${this.endpoint}/${id}`);
   }
 
-  getAllList(filters?: Record<string, any>): Observable<T[]> {
+  getAllList(filters?: Record<string, unknown>): Observable<T[]> {
     return this.getAll(filters).pipe(map((r) => r.items ?? []));
   }
 }

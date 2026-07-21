@@ -25,7 +25,7 @@ import { FileDropZoneDirective } from '@app/shared/directives/file-drop-zone.dir
         [multiple]="true"
         [dropDisabled]="uploading()"
         (filesDropped)="onFilesDropped($event)"
-        (click)="fileInput.click()"
+        role="button" tabindex="0" (click)="fileInput.click()" (keyup.enter)="fileInput.click()"
       >
         <span class="icon-tile icon-tile--4xl block mx-auto mb-2" style="color: var(--text-muted);"><mat-icon>add_photo_alternate</mat-icon></span>
         <p class="text-sm" style="color: var(--text-muted);">{{ 'AI_STUDIO.IMG_DROP' | translate }}</p>

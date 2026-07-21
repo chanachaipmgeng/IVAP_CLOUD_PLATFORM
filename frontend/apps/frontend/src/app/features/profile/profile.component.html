@@ -48,14 +48,14 @@
             </mat-form-field>
 
             <div>
-              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</label>
+              <span class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.EMAIL' | translate }}</span>
               <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
                 {{ currentUser()?.email }}
               </div>
             </div>
 
             <div>
-              <label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.ROLE' | translate }}</label>
+              <span class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{{ 'PROFILE.ROLE' | translate }}</span>
               <div class="p-3 rounded-lg" style="background: var(--bg-secondary); color: var(--text-primary);">
                 <span class="px-2 py-1 text-xs rounded-full uppercase" style="background: var(--accent-purple); color: white;">
                   {{ currentUser()?.assigned_role_name || currentUser()?.role }}

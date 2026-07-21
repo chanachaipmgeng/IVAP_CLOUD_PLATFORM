@@ -62,7 +62,7 @@ export class AuthService {
     return this.http.post<AuthPublicMessage>(`${this.baseUrl}/forgot-password`, data);
   }
 
-  changePassword(data: any): Observable<UserResponse> {
+  changePassword(data: { old_password: string; new_password: string }): Observable<UserResponse> {
     return this.http.post<UserResponse>(`${this.baseUrl}/change-password`, data);
   }
 

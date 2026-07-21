@@ -33,7 +33,7 @@
       <app-carousel layout="multi-browse" itemWidth="280px" gap="16px">
         @for (algo of algorithms().slice(0, 6); track algo.id) {
           <div class="rounded-xl p-4 ivap-panel cursor-pointer group flex flex-col h-full"
-               (click)="openDetail(algo)">
+               role="button" tabindex="0" (click)="openDetail(algo)" (keyup.enter)="openDetail(algo)">
             <div class="flex items-start gap-3 mb-3">
               <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg flex-shrink-0"
                    style="background: color-mix(in srgb, var(--accent-purple) 10%, transparent);">
@@ -89,7 +89,7 @@
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
     @for (algo of filteredAlgorithms(); track algo.id) {
       <div class="rounded-xl p-4 ivap-panel cursor-pointer group"
-           (click)="openDetail(algo)">
+           role="button" tabindex="0" (click)="openDetail(algo)" (keyup.enter)="openDetail(algo)">
         <div class="flex items-start gap-3 mb-3">
           <div class="icon-tile icon-tile--md w-10 h-10 rounded-lg flex-shrink-0"
                style="background: color-mix(in srgb, var(--accent-purple) 10%, transparent);">

@@ -751,7 +751,7 @@ export class EventListComponent implements OnInit {
         this.selectedIds.set(new Set());
         this.loading.set(false);
       },
-      error: (err: any) => {
+      error: (err: { error?: { detail?: string } }) => {
         this.loading.set(false);
         this.loadError.set(true);
         this.toastr.error(err.error?.detail || this.translate.instant('TOAST.ERROR'), this.translate.instant('TOAST.ERROR'));

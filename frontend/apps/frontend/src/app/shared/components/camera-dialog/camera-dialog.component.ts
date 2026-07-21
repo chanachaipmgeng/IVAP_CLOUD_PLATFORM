@@ -18,7 +18,7 @@ import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { CameraService } from '@app/core/services/camera.service';
 import { LocationService } from '@app/core/services/location.service';
 import { TokenService } from '@app/core/services/token.service';
-import { CameraResponse, LocationResponse } from '@app/core/models';
+import { CameraProtocol, CameraResponse, LocationResponse } from '@app/core/models';
 import { CameraStreamPreviewComponent } from '@app/shared/components/camera-stream-preview/camera-stream-preview.component';
 import { AuthService } from '@app/core/services/auth.service';
 import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog.component';
@@ -49,10 +49,10 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
     <h2 mat-dialog-title style="color: var(--text-primary);">{{ data ? ('COMMON.EDIT' | translate) : ('COMMON.ADD' | translate) }} {{ 'CAMERAS.TITLE' | translate }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Camera Name</label>
+        <span class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Camera Name</span>
         <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline"><input matInput formControlName="name" placeholder="Front Gate Cam"></mat-form-field>
 
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Protocol</label>
+        <span class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Protocol</span>
         <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-select formControlName="protocol">
             <mat-option value="rtsp">RTSP</mat-option>
@@ -76,12 +76,12 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
           }
         }
 
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+        <span class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
           {{ 'CAMERAS.STREAM_URL' | translate }}
           @if (form.get('protocol')?.value === 'browser') {
             <span class="font-normal normal-case" style="color: var(--text-muted);"> — {{ 'CAMERAS.STREAM_URL_OPTIONAL_BROWSER' | translate }}</span>
           }
-        </label>
+        </span>
         <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <input matInput formControlName="stream_url"
                  [placeholder]="streamUrlPlaceholder()">
@@ -99,7 +99,7 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
           </mat-slide-toggle>
         }
 
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Location</label>
+        <span class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Location</span>
         <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
           <mat-select formControlName="location_id" placeholder="Select location">
             <mat-option [value]="null">-- None --</mat-option>
@@ -110,7 +110,7 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
         </mat-form-field>
 
         <div class="grid grid-cols-2 gap-3">
-          <label class="col-span-2 block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">E-Map position (%)</label>
+          <span class="col-span-2 block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">E-Map position (%)</span>
           <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
             <mat-label>X %</mat-label>
             <input matInput type="number" formControlName="map_pos_x" min="0" max="100" step="0.5">
@@ -121,7 +121,7 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
           </mat-form-field>
         </div>
 
-        <label class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Description</label>
+        <span class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Description</span>
         <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline"><textarea matInput formControlName="description" rows="2"></textarea></mat-form-field>
 
         <mat-form-field ivapField="form" subscriptSizing="dynamic" appearance="outline">
@@ -183,7 +183,7 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
             accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
             [dropDisabled]="uploadingVod()"
             (filesDropped)="onVodFilesDropped($event)"
-            (click)="vodInput.click()"
+            role="button" tabindex="0" (click)="vodInput.click()" (keyup.enter)="vodInput.click()"
           >
             <p class="m-0 font-semibold" style="color: var(--text-secondary);">Universal camera (SRS)</p>
             <p class="m-0">Upload MP4 / WebM / MOV — saved on server volume readable by the worker; protocol switches to <code class="text-cyan-400">file</code>.</p>
@@ -561,7 +561,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
     this.uploadingVod.set(true);
     this.cameraService.uploadStreamFile(this.data.id, file, this.companyIdForPreview()).subscribe({
       next: (cam: CameraResponse) => {
-        this.form.patchValue({ stream_url: cam.stream_url, protocol: cam.protocol as any });
+        this.form.patchValue({ stream_url: cam.stream_url, protocol: cam.protocol as CameraProtocol });
         this.previewStream.set(cam.stream_url);
         this.previewProtocol.set(cam.protocol);
         this.uploadingVod.set(false);
@@ -677,7 +677,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
         : Number(raw.map_pos_y);
     const obs = this.data
       ? this.cameraService.update(this.data.id, {
-          name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
+          name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as CameraProtocol,
           location_id: raw.location_id ?? undefined, description: raw.description,
           map_pos_x: mapX !== undefined && !Number.isNaN(mapX) ? mapX : null,
           map_pos_y: mapY !== undefined && !Number.isNaN(mapY) ? mapY : null,
@@ -687,7 +687,7 @@ export class CameraDialogComponent implements OnInit, OnDestroy {
           tags: this.parseTagsInput(raw.tags_text ?? ''),
         })
       : this.cameraService.create({
-          name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as any,
+          name: raw.name, stream_url: raw.stream_url, protocol: raw.protocol as CameraProtocol,
           company_id: companyId, location_id: raw.location_id ?? undefined, description: raw.description,
           ...(mapX !== undefined && !Number.isNaN(mapX) ? { map_pos_x: mapX } : {}),
           ...(mapY !== undefined && !Number.isNaN(mapY) ? { map_pos_y: mapY } : {}),

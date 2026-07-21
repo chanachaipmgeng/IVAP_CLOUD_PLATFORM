@@ -68,12 +68,12 @@ interface PropDef {
       <div class="space-y-3">
         @for (p of props(); track p.key) {
           <div class="flex flex-col gap-1">
-            <label class="text-xs font-semibold" style="color: var(--text-secondary);">
+            <span class="text-xs font-semibold" style="color: var(--text-secondary);">
               {{ p.title }}
               @if (p.required) {
                 <span class="text-red-400">*</span>
               }
-            </label>
+            </span>
             @if (p.description) {
               <p class="text-[11px] m-0" style="color: var(--text-muted);">{{ p.description }}</p>
             }
@@ -150,7 +150,7 @@ export class JsonSchemaFormComponent {
 
   /** Extract the simplified property descriptors. */
   props = computed<PropDef[]>(() => {
-    const s = this.schema() as { properties?: Record<string, any>; required?: string[] } | null;
+    const s = this.schema() as { properties?: Record<string, Partial<PropDef>>; required?: string[] } | null;
     if (!s || !s.properties) return [];
     const required = new Set(s.required ?? []);
     return Object.entries(s.properties).map(([key, def]) => ({

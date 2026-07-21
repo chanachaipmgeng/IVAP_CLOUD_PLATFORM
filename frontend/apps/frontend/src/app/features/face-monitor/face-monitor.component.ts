@@ -313,7 +313,8 @@ export class FaceMonitorComponent implements OnInit, OnDestroy {
           if (data['event_type'] !== 'face_recognition') return;
 
           const payload = (data['payload'] as Record<string, unknown>) || {};
-          const detections = (payload['detections'] as any[]) || [];
+          const detections =
+            (payload['detections'] as { label?: string; matched_user?: string; confidence?: number; similarity?: number }[]) || [];
 
           const pipelineId = data['pipeline_id'] as string;
           if (this.selectedPipeline() && pipelineId && pipelineId !== this.selectedPipeline()) return;

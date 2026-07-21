@@ -213,7 +213,7 @@
               [style.border]="'1px solid ' + (evt.known ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)')"
             >
               @if (evt.snapshot_url) {
-                <img [src]="evt.snapshot_url" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 bg-black" [style.border]="'1px solid ' + (evt.known ? 'var(--accent-green)' : 'var(--accent-red)')" />
+                <img [src]="evt.snapshot_url" [alt]="evt.name || 'face detection snapshot'" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 bg-black" [style.border]="'1px solid ' + (evt.known ? 'var(--accent-green)' : 'var(--accent-red)')" />
               } @else {
                 <div
                   class="icon-tile icon-tile--lg w-10 h-10 rounded-lg flex-shrink-0"
