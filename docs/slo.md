@@ -12,14 +12,20 @@
 | 2 | **API latency** — request ที่เสร็จภายใน 500ms | **95%** | 30 วัน | 5% | `http_request_duration_seconds_bucket{le="0.5"}` |
 | 3 | **Pipeline uptime** — inference worker ทำงาน + มี pipeline active ตามคาด | best-effort (alert-based) | — | — | `up{job="inference-worker"}`, `ai_vision_pipelines_active` |
 
-ยังไม่ประกาศ SLO แบบตัวเลขสำหรับ event end-to-end latency — ต้องเพิ่ม metric
-เวลา "กล้องเห็นเหตุการณ์ → event ถึงหน้าจอ" ในฝั่ง worker ก่อน (backlog P1)
+| 4 | **Event end-to-end latency** — เวลา detection (worker) → API delivery (persist + WebSocket/notify) | **p95 < 5s** | 5m | — | `ai_vision_event_e2e_latency_seconds` |
+
+**Event e2e latency (SLO #4)** วัดจากฟิลด์ `timestamp` ใน event payload (ตั้งตอน
+worker detect) ถึงจุดที่ API persist + notify เสร็จ — บันทึกเฉพาะ **live consume
+path** (Redis pub/sub + Kafka batch); DLQ replay ถูกกันออก (timestamp เก่าจะทำให้
+metric เพี้ยน). Recording rules `event:e2e_latency:p95_5m`/`p99_5m` +
+alert `EventE2ELatencyHigh` (p95 > 5s นาน 10 นาที)
 
 ## Dashboard
 
 Grafana → folder **IVAP** → **IVAP — SLO** (provision จาก
 `monitoring/grafana/dashboards/slo.json`): availability + error budget
 คงเหลือ 30 วัน, burn-rate 3 หน้าต่างพร้อมเส้น 1x/6x/14.4x, latency SLO,
+แถว **event pipeline latency** (detection→delivery p95/p99 + delivery rate),
 และแถว pipeline reliability (auto-resume, per-pipeline FPS/frames)
 
 > ⚠️ บทเรียน 2026-07-19: metric จริงของ instrumentator ใช้ label

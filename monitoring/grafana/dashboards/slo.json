@@ -1,19 +1,32 @@
 {
-  "annotations": {"list": []},
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "graphTooltip": 1,
   "id": null,
   "title": "IVAP — SLO",
-  "tags": ["ivap", "slo"],
+  "tags": [
+    "ivap",
+    "slo"
+  ],
   "timezone": "",
   "schemaVersion": 39,
-  "time": {"from": "now-24h", "to": "now"},
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
   "refresh": "1m",
   "panels": [
     {
       "type": "row",
       "title": "Availability SLO — 99.9% non-5xx (30d) — docs/slo.md",
-      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
       "id": 100
     },
     {
@@ -21,14 +34,43 @@
       "title": "Availability (30d)",
       "description": "SLO target: 99.9%",
       "targets": [
-        {"expr": "1 - ((sum(increase(http_requests_total{status=\"5xx\"}[30d])) or vector(0)) / clamp_min(sum(increase(http_requests_total[30d])), 1))", "refId": "A"}
+        {
+          "expr": "1 - ((sum(increase(http_requests_total{status=\"5xx\"}[30d])) or vector(0)) / clamp_min(sum(increase(http_requests_total[30d])), 1))",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 3, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "red", "value": null},
-        {"color": "yellow", "value": 0.999},
-        {"color": "green", "value": 0.9995}
-      ]}}},
-      "gridPos": {"h": 6, "w": 6, "x": 0, "y": 1},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.999
+              },
+              {
+                "color": "green",
+                "value": 0.9995
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
       "id": 1
     },
     {
@@ -36,14 +78,43 @@
       "title": "Error budget remaining (30d)",
       "description": "1.0 = budget untouched, 0 = budget spent, negative = SLO broken",
       "targets": [
-        {"expr": "1 - (((sum(increase(http_requests_total{status=\"5xx\"}[30d])) or vector(0)) / clamp_min(sum(increase(http_requests_total[30d])), 1)) / 0.001)", "refId": "A"}
+        {
+          "expr": "1 - (((sum(increase(http_requests_total{status=\"5xx\"}[30d])) or vector(0)) / clamp_min(sum(increase(http_requests_total[30d])), 1)) / 0.001)",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 1, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "red", "value": null},
-        {"color": "yellow", "value": 0.25},
-        {"color": "green", "value": 0.5}
-      ]}}},
-      "gridPos": {"h": 6, "w": 6, "x": 6, "y": 1},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.25
+              },
+              {
+                "color": "green",
+                "value": 0.5
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
       "id": 2
     },
     {
@@ -51,13 +122,37 @@
       "title": "SLO alerts firing",
       "description": "ApiAvailabilityFastBurn / SlowBurn / BudgetBurn3d / ApiLatencySloBurn",
       "targets": [
-        {"expr": "count(ALERTS{alertstate=\"firing\", slo!=\"\"}) or vector(0)", "refId": "A"}
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\", slo!=\"\"}) or vector(0)",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "green", "value": null},
-        {"color": "red", "value": 1}
-      ]}}},
-      "gridPos": {"h": 6, "w": 6, "x": 12, "y": 1},
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
       "id": 3
     },
     {
@@ -65,14 +160,43 @@
       "title": "5xx error ratio (1h)",
       "description": "SLO allows 0.1%",
       "targets": [
-        {"expr": "slo:api_error_ratio:rate1h", "refId": "A"}
+        {
+          "expr": "slo:api_error_ratio:rate1h",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 3, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "green", "value": null},
-        {"color": "yellow", "value": 0.001},
-        {"color": "red", "value": 0.0144}
-      ]}}},
-      "gridPos": {"h": 6, "w": 6, "x": 18, "y": 1},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.001
+              },
+              {
+                "color": "red",
+                "value": 0.0144
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
       "id": 4
     },
     {
@@ -80,37 +204,115 @@
       "title": "Error-budget burn rate (1x = budget lasts exactly 30d)",
       "description": "Page at 14.4x (fast) / 6x (slow), ticket at 1x over 3d — see prometheus/alert.rules.yml",
       "targets": [
-        {"expr": "slo:api_error_ratio:rate1h / 0.001", "legendFormat": "burn 1h", "refId": "A"},
-        {"expr": "slo:api_error_ratio:rate6h / 0.001", "legendFormat": "burn 6h", "refId": "B"},
-        {"expr": "slo:api_error_ratio:rate3d / 0.001", "legendFormat": "burn 3d", "refId": "C"}
+        {
+          "expr": "slo:api_error_ratio:rate1h / 0.001",
+          "legendFormat": "burn 1h",
+          "refId": "A"
+        },
+        {
+          "expr": "slo:api_error_ratio:rate6h / 0.001",
+          "legendFormat": "burn 6h",
+          "refId": "B"
+        },
+        {
+          "expr": "slo:api_error_ratio:rate3d / 0.001",
+          "legendFormat": "burn 3d",
+          "refId": "C"
+        }
       ],
-      "fieldConfig": {"defaults": {"custom": {"thresholdsStyle": {"mode": "line"}}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "green", "value": null},
-        {"color": "yellow", "value": 1},
-        {"color": "orange", "value": 6},
-        {"color": "red", "value": 14.4}
-      ]}}},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 7},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "orange",
+                "value": 6
+              },
+              {
+                "color": "red",
+                "value": 14.4
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
       "id": 5
     },
     {
       "type": "timeseries",
       "title": "5xx error ratio (5m vs 1h) + SLO line",
       "targets": [
-        {"expr": "slo:api_error_ratio:rate5m", "legendFormat": "5m", "refId": "A"},
-        {"expr": "slo:api_error_ratio:rate1h", "legendFormat": "1h", "refId": "B"}
+        {
+          "expr": "slo:api_error_ratio:rate5m",
+          "legendFormat": "5m",
+          "refId": "A"
+        },
+        {
+          "expr": "slo:api_error_ratio:rate1h",
+          "legendFormat": "1h",
+          "refId": "B"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "custom": {"thresholdsStyle": {"mode": "line"}}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "green", "value": null},
-        {"color": "red", "value": 0.001}
-      ]}}},
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 7},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.001
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
       "id": 6
     },
     {
       "type": "row",
       "title": "Latency SLO — 95% of requests < 500ms (30d)",
-      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 15},
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
       "id": 101
     },
     {
@@ -118,69 +320,316 @@
       "title": "Requests < 500ms (30d)",
       "description": "SLO target: 95%",
       "targets": [
-        {"expr": "sum(increase(http_request_duration_seconds_bucket{le=\"0.5\"}[30d])) / clamp_min(sum(increase(http_request_duration_seconds_count[30d])), 1)", "refId": "A"}
+        {
+          "expr": "sum(increase(http_request_duration_seconds_bucket{le=\"0.5\"}[30d])) / clamp_min(sum(increase(http_request_duration_seconds_count[30d])), 1)",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 2, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "red", "value": null},
-        {"color": "yellow", "value": 0.95},
-        {"color": "green", "value": 0.97}
-      ]}}},
-      "gridPos": {"h": 6, "w": 6, "x": 0, "y": 16},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.95
+              },
+              {
+                "color": "green",
+                "value": 0.97
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 16
+      },
       "id": 7
     },
     {
       "type": "timeseries",
       "title": "Slow-request ratio (>500ms) — SLO allows 5%",
       "targets": [
-        {"expr": "slo:api_slow_ratio:rate1h", "legendFormat": "1h", "refId": "A"},
-        {"expr": "slo:api_slow_ratio:rate6h", "legendFormat": "6h", "refId": "B"}
+        {
+          "expr": "slo:api_slow_ratio:rate1h",
+          "legendFormat": "1h",
+          "refId": "A"
+        },
+        {
+          "expr": "slo:api_slow_ratio:rate6h",
+          "legendFormat": "6h",
+          "refId": "B"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "custom": {"thresholdsStyle": {"mode": "line"}}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "green", "value": null},
-        {"color": "yellow", "value": 0.05},
-        {"color": "red", "value": 0.1}
-      ]}}},
-      "gridPos": {"h": 6, "w": 12, "x": 6, "y": 16},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.05
+              },
+              {
+                "color": "red",
+                "value": 0.1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 6,
+        "y": 16
+      },
       "id": 8
     },
     {
       "type": "timeseries",
       "title": "API latency p95 / p99 (s)",
       "targets": [
-        {"expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95", "refId": "A"},
-        {"expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p99", "refId": "B"}
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p99",
+          "refId": "B"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "s"}},
-      "gridPos": {"h": 6, "w": 6, "x": 18, "y": 16},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 16
+      },
       "id": 9
     },
     {
       "type": "row",
+      "title": "Event pipeline latency (detection → delivery)",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "id": 103
+    },
+    {
+      "type": "stat",
+      "title": "Event e2e p95 (5m)",
+      "description": "Detection (worker) → API delivery. SLO target < 5s.",
+      "targets": [
+        {
+          "expr": "event:e2e_latency:p95_5m",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 2
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 23
+      },
+      "id": 20
+    },
+    {
+      "type": "timeseries",
+      "title": "Event e2e latency p95 / p99 (s) + SLO line",
+      "targets": [
+        {
+          "expr": "event:e2e_latency:p95_5m",
+          "legendFormat": "p95",
+          "refId": "A"
+        },
+        {
+          "expr": "event:e2e_latency:p99_5m",
+          "legendFormat": "p99",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 6,
+        "y": 23
+      },
+      "id": 21
+    },
+    {
+      "type": "stat",
+      "title": "Event delivery rate (5m)",
+      "description": "Events observed on the live consume path",
+      "targets": [
+        {
+          "expr": "sum(rate(ai_vision_event_e2e_latency_seconds_count[5m]))",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 23
+      },
+      "id": 22
+    },
+    {
+      "type": "row",
       "title": "Pipeline reliability (auto-resume + per-pipeline)",
-      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 22},
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
       "id": 102
     },
     {
       "type": "stat",
       "title": "Active pipelines",
       "targets": [
-        {"expr": "sum(ai_vision_pipelines_active)", "refId": "A"}
+        {
+          "expr": "sum(ai_vision_pipelines_active)",
+          "refId": "A"
+        }
       ],
-      "gridPos": {"h": 6, "w": 4, "x": 0, "y": 23},
+      "gridPos": {
+        "h": 6,
+        "w": 4,
+        "x": 0,
+        "y": 30
+      },
       "id": 10
     },
     {
       "type": "stat",
       "title": "Auto-resumes (24h)",
       "targets": [
-        {"expr": "sum(increase(ai_vision_pipeline_auto_resume_total{result=\"resumed\"}[24h])) or vector(0)", "refId": "A"}
+        {
+          "expr": "sum(increase(ai_vision_pipeline_auto_resume_total{result=\"resumed\"}[24h])) or vector(0)",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "green", "value": null},
-        {"color": "yellow", "value": 1},
-        {"color": "red", "value": 10}
-      ]}}},
-      "gridPos": {"h": 6, "w": 4, "x": 4, "y": 23},
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 4,
+        "x": 4,
+        "y": 30
+      },
       "id": 11
     },
     {
@@ -188,40 +637,92 @@
       "title": "Auto-resume give-ups (24h)",
       "description": "Pipelines that hit the retry cap and were marked error",
       "targets": [
-        {"expr": "sum(increase(ai_vision_pipeline_auto_resume_total{result=\"gave_up\"}[24h])) or vector(0)", "refId": "A"}
+        {
+          "expr": "sum(increase(ai_vision_pipeline_auto_resume_total{result=\"gave_up\"}[24h])) or vector(0)",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"decimals": 0, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
-        {"color": "green", "value": null},
-        {"color": "red", "value": 1}
-      ]}}},
-      "gridPos": {"h": 6, "w": 4, "x": 8, "y": 23},
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 4,
+        "x": 8,
+        "y": 30
+      },
       "id": 12
     },
     {
       "type": "timeseries",
       "title": "Per-pipeline FPS",
       "targets": [
-        {"expr": "ai_vision_pipeline_fps", "legendFormat": "{{pipeline_id}}", "refId": "A"}
+        {
+          "expr": "ai_vision_pipeline_fps",
+          "legendFormat": "{{pipeline_id}}",
+          "refId": "A"
+        }
       ],
-      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 23},
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 30
+      },
       "id": 13
     },
     {
       "type": "timeseries",
       "title": "Frames processed per pipeline (rate, by stage)",
       "targets": [
-        {"expr": "sum(rate(ai_vision_pipeline_frames_total[5m])) by (pipeline_id, stage)", "legendFormat": "{{pipeline_id}} {{stage}}", "refId": "A"}
+        {
+          "expr": "sum(rate(ai_vision_pipeline_frames_total[5m])) by (pipeline_id, stage)",
+          "legendFormat": "{{pipeline_id}} {{stage}}",
+          "refId": "A"
+        }
       ],
-      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 29},
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 36
+      },
       "id": 14
     },
     {
       "type": "timeseries",
       "title": "Pipeline heartbeat health (degraded events) / reconnects",
       "targets": [
-        {"expr": "sum(rate(ai_vision_pipeline_reconnects_total[15m])) by (pipeline_id)", "legendFormat": "reconnects {{pipeline_id}}", "refId": "A"}
+        {
+          "expr": "sum(rate(ai_vision_pipeline_reconnects_total[15m])) by (pipeline_id)",
+          "legendFormat": "reconnects {{pipeline_id}}",
+          "refId": "A"
+        }
       ],
-      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 29},
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 36
+      },
       "id": 15
     }
   ]

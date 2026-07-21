@@ -182,3 +182,30 @@ groups:
         annotations:
           summary: "SLO burn: API latency"
           description: "More than 10% of requests slower than 500ms on both 6h and 1h windows (SLO allows 5%)."
+
+  # ── Event pipeline end-to-end latency ──
+  # detection (worker) → API delivery (persist + WebSocket/notify). Recorded on
+  # the live consume paths only (DLQ replays excluded). SLO target: p95 < 5s.
+  - name: ivap-event-latency
+    rules:
+      - record: event:e2e_latency:p95_5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(ai_vision_event_e2e_latency_seconds_bucket[5m])) by (le)
+          )
+      - record: event:e2e_latency:p99_5m
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum(rate(ai_vision_event_e2e_latency_seconds_bucket[5m])) by (le)
+          )
+      - alert: EventE2ELatencyHigh
+        expr: event:e2e_latency:p95_5m > 5
+        for: 10m
+        labels:
+          severity: warning
+          slo: event-latency
+        annotations:
+          summary: "Event end-to-end p95 latency > 5s"
+          description: "Detection→delivery p95 has exceeded 5s for 10m — the event pipeline (worker publish, Redis/Kafka consume, or API notify) is lagging."
