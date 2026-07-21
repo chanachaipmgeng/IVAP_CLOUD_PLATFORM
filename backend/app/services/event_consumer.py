@@ -2,11 +2,12 @@ import asyncio
 import json
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Literal
 from uuid import UUID
 
 import redis.asyncio as aioredis
+from prometheus_client import Histogram
 
 from app.db.session import AsyncSessionLocal
 from app.models.vision import Pipeline
@@ -30,6 +31,44 @@ INGEST_INFLIGHT_TTL_SECONDS = 300
 INGEST_STATUS_PROCESSING = b"processing"
 INGEST_STATUS_DONE = b"done"
 MAX_DLQ_ATTEMPTS = 10
+
+# End-to-end event latency: time from detection at the worker (event payload
+# ``timestamp``) to delivery on the API — i.e. the moment the API has persisted
+# the event and pushed it to WebSocket clients / notification channels. Measured
+# on the live consume paths only (Redis pub/sub + Kafka batch); DLQ replays are
+# excluded so their stale timestamps don't pollute the histogram.
+# Registered on the default Prometheus registry → exposed on the API /metrics.
+event_e2e_latency = Histogram(
+    "ai_vision_event_e2e_latency_seconds",
+    "Event detection (worker) → API delivery latency",
+    ["event_type"],
+    buckets=[0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0],
+)
+
+# Above this, treat the sample as a backlog/replay artefact rather than a
+# representative live-delivery latency and drop it.
+_E2E_LATENCY_SANITY_CAP_SECONDS = 3600.0
+
+
+def _observe_e2e_latency(event_data: dict[str, Any], event_type: str) -> None:
+    """Record detection→delivery latency from the payload ``timestamp``.
+
+    No-ops on a missing/unparseable timestamp, negative deltas (clock skew), or
+    values past the sanity cap (backlog), so the metric only reflects real
+    live-path latency."""
+    ts = event_data.get("timestamp")
+    if not ts:
+        return
+    try:
+        t0 = datetime.fromisoformat(str(ts))
+    except (ValueError, TypeError):
+        return
+    if t0.tzinfo is None:
+        t0 = t0.replace(tzinfo=timezone.utc)
+    delta = (datetime.now(timezone.utc) - t0).total_seconds()
+    if delta < 0 or delta > _E2E_LATENCY_SANITY_CAP_SECONDS:
+        return
+    event_e2e_latency.labels(event_type=event_type or "detection").observe(delta)
 
 
 def _optional_uuid(raw: object) -> UUID | None:
@@ -170,6 +209,7 @@ async def _try_persist_and_notify(
     redis_client: aioredis.Redis | None = None,
     *,
     skip_dedupe: bool = False,
+    measure_latency: bool = True,
 ) -> Literal["skip", "ok", "fail"]:
     """Parse Redis payload, persist + notify. ``fail`` = DB persist ล้มเหลว (ควร DLQ)."""
     try:
@@ -255,6 +295,8 @@ async def _try_persist_and_notify(
             scheduled = await schedule_deliveries_for_event(db, event=saved_event)
             await enqueue_scheduled_deliveries(db, redis_client, scheduled)
             await db.commit()
+            if measure_latency:
+                _observe_e2e_latency(event_data, event_type)
         except Exception:
             logger.exception("Failed to send notification for event")
 
@@ -365,6 +407,7 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                     )
                     scheduled = await schedule_deliveries_for_event(db, event=saved_event)
                     await enqueue_scheduled_deliveries(db, redis_client, scheduled)
+                    _observe_e2e_latency(event_data, event_create.event_type)
                 except Exception:
                     logger.exception("Failed to send notification for event in bulk")
             await db.commit()
@@ -460,7 +503,7 @@ async def consume_events_dlq(redis_client: aioredis.Redis) -> None:
                     continue
 
                 outcome = await _try_persist_and_notify(
-                    payload_str, redis_client, skip_dedupe=True
+                    payload_str, redis_client, skip_dedupe=True, measure_latency=False
                 )
                 if outcome == "ok":
                     continue

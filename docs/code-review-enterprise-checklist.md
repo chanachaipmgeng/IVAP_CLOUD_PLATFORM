@@ -223,7 +223,7 @@
 - Alert routing/on-call: มี alerting แล้ว แต่ต้องชัดว่าใครรับ alert ตอนตีสาม และ escalate อย่างไร
 
 ### เช็คลิสต์
-- [x] **P1** — ✅ 2026-07-17: SLO ประกาศแล้ว (`docs/slo.md`) + recording rules + multiwindow burn-rate alerts; ✅ 2026-07-19: **Grafana SLO dashboard** (`monitoring/grafana/dashboards/slo.json` — error budget, burn rate 3 หน้าต่าง, latency SLO, pipeline reliability; ทุก query validate กับ Prometheus จริง) + **แก้บั๊กเดิม**: label `status_code` ผิด (ของจริงคือ `status="5xx"`) ทำให้ `ApiHighErrorRate` ไม่เคยทำงาน — แก้ทั้ง rules/api.json + `or vector(0)` กัน recording rule หาย series — **เหลือ**: metric event end-to-end latency
+- [x] **P1** — ✅ 2026-07-17: SLO ประกาศแล้ว (`docs/slo.md`) + recording rules + multiwindow burn-rate alerts; ✅ 2026-07-19: **Grafana SLO dashboard** + แก้บั๊ก label `status_code`→`status="5xx"`; ✅ 2026-07-20: **event end-to-end latency metric** (`ai_vision_event_e2e_latency_seconds` — detection→delivery, live path only, DLQ กันออก) + SLO #4 (p95<5s) + recording rules `event:e2e_latency:p95/p99_5m` + alert `EventE2ELatencyHigh` + dashboard row — **พิสูจน์จริง**: unit 6 ข้อ + live (inject event 1.5s → observe 2.12s, bucket ถูกต้อง)
 - [ ] **P1** — Incident process ฉบับย่อ: severity levels, ช่องทางแจ้งลูกค้า, template postmortem — เขียนต่อท้าย runbook ที่มีอยู่
 - [ ] **P2** — Synthetic monitoring จากภายนอก (uptime check ยิง `/readyz` + login flow) — รู้ก่อนลูกค้าโทรมา
 - [ ] **P2** — Log retention policy + การ mask PII ใน log (ชื่อคน/ใบหน้าเป็นข้อมูลอ่อนไหวตาม PDPA)
