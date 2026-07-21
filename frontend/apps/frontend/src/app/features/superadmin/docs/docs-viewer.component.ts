@@ -117,7 +117,7 @@ export class DocsViewerComponent implements OnInit, OnChanges {
     this.isLoading.set(false);
   }
 
-  onMarkdownError(error: any) {
+  onMarkdownError(error: unknown) {
     console.error('Failed to load markdown', error);
     this.isLoading.set(false);
     this.hasError.set(true);

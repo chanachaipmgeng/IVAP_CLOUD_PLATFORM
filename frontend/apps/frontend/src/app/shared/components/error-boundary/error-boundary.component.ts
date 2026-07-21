@@ -47,12 +47,12 @@ import { MatIconModule } from '@angular/material/icon';
 })
 export class ErrorBoundaryComponent implements ErrorHandler {
   hasError = false;
-  error: any = null;
+  error: Error | null = null;
 
-  handleError(error: any): void {
+  handleError(error: unknown): void {
     // Only catch rendering errors if they happen within the content
     this.hasError = true;
-    this.error = error;
+    this.error = error instanceof Error ? error : new Error(String(error));
     console.error('ErrorBoundary caught:', error);
   }
 

@@ -50,12 +50,10 @@ module.exports = defineConfig([
           style: "kebab-case",
         },
       ],
-      // Ratchet: pre-existing debt downgraded to warn so the gate can be made
-      // blocking now (errors = 0) while these burn down over time. Re-promote to
-      // "error" per rule as each backlog is cleared.
-      // Burned down + promoted 2026-07-20: no-unused-vars, no-empty-function,
-      // no-empty-lifecycle-method, prefer-inject.
-      "@typescript-eslint/no-explicit-any": "warn",
+      // Ratchet COMPLETE (2026-07-20): every rule below is back at "error" —
+      // the warn-level debt (176 warnings at its peak) is fully burned down.
+      // New code fails the lint gate immediately instead of accruing debt.
+      "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
         {
@@ -69,7 +67,7 @@ module.exports = defineConfig([
       // Intentional swallows are written `() => undefined`, never `() => {}`.
       "@typescript-eslint/no-empty-function": "error",
       "@angular-eslint/no-empty-lifecycle-method": "error",
-      "@angular-eslint/no-output-native": "warn",
+      "@angular-eslint/no-output-native": "error",
       "@angular-eslint/prefer-inject": "error",
     },
   },
@@ -110,17 +108,16 @@ module.exports = defineConfig([
       angular.configs.templateRecommended,
       angular.configs.templateAccessibility,
     ],
-    // Ratchet (see above): template a11y debt as warn.
-    // Burned down + promoted 2026-07-20: prefer-control-flow, eqeqeq
-    // (null checks use the `!= null` idiom on purpose — covers undefined too).
+    // Ratchet COMPLETE (2026-07-20) — template rules all back at "error".
+    // eqeqeq: null checks use the `!= null` idiom on purpose (covers undefined).
     rules: {
       "@angular-eslint/template/prefer-control-flow": "error",
       "@angular-eslint/template/eqeqeq": ["error", { allowNullOrUndefined: true }],
-      "@angular-eslint/template/label-has-associated-control": "warn",
-      "@angular-eslint/template/interactive-supports-focus": "warn",
-      "@angular-eslint/template/click-events-have-key-events": "warn",
-      "@angular-eslint/template/elements-content": "warn",
-      "@angular-eslint/template/alt-text": "warn",
+      "@angular-eslint/template/label-has-associated-control": "error",
+      "@angular-eslint/template/interactive-supports-focus": "error",
+      "@angular-eslint/template/click-events-have-key-events": "error",
+      "@angular-eslint/template/elements-content": "error",
+      "@angular-eslint/template/alt-text": "error",
     },
   }
 ]);

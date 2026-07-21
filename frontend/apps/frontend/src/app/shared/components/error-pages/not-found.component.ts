@@ -35,10 +35,10 @@ import { TranslateModule } from '@ngx-translate/core';
           <mat-icon>dashboard</mat-icon>
           {{ 'ERROR.GO_HOME' | translate: { default: 'Go to Dashboard' } }}
         </a>
-        <a mat-stroked-button class="!px-8 !py-6 !text-base" (click)="goBack()">
+        <button type="button" mat-stroked-button class="!px-8 !py-6 !text-base" (click)="goBack()">
           <mat-icon>arrow_back</mat-icon>
           {{ 'ERROR.GO_BACK' | translate: { default: 'Go Back' } }}
-        </a>
+        </button>
       </div>
 
       <div class="text-xs text-muted flex items-center gap-2">
@@ -51,7 +51,7 @@ import { TranslateModule } from '@ngx-translate/core';
 export class NotFoundComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   countdown = 10;
-  private intervalId: any;
+  private intervalId: ReturnType<typeof setInterval> | undefined;
 
   ngOnInit() {
     this.intervalId = setInterval(() => {

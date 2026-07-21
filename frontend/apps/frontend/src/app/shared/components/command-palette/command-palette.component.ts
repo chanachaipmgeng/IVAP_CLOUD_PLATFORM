@@ -29,7 +29,7 @@ import 'ninja-keys';
 })
 export class CommandPaletteComponent implements AfterViewInit, OnChanges {
   @Input() open = false;
-  @Output() close = new EventEmitter<void>();
+  @Output() closed = new EventEmitter<void>();
 
   @ViewChild('ninja') ninja!: ElementRef;
 
@@ -42,7 +42,7 @@ export class CommandPaletteComponent implements AfterViewInit, OnChanges {
       
       // Listen to ninja-keys closed event to sync state
       this.ninja.nativeElement.addEventListener('closed', () => {
-        this.close.emit();
+        this.closed.emit();
       });
     }
   }

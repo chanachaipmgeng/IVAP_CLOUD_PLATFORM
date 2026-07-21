@@ -28,6 +28,7 @@ import { CameraService, CameraPingResult } from '@app/core/services/camera.servi
 import { WebSocketService } from '@app/core/services/websocket.service';
 import { ExportService } from '@app/core/services/export.service';
 import { CameraResponse, LocationResponse, PipelineListSummary, PipelineResponse } from '@app/core/models';
+import { PipelinePreset } from '@app/core/services/pipeline.service';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { TokenService } from '@app/core/services/token.service';
 import { LocationService } from '@app/core/services/location.service';
@@ -224,7 +225,7 @@ export class PipelineListComponent implements OnInit {
   scheduleFilter = signal<PipelineTriFilter>('all');
   locations = signal<LocationResponse[]>([]);
   rowMenuContext = signal<PipelineResponse | null>(null);
-  presets = signal<any[]>([]);
+  presets = signal<PipelinePreset[]>([]);
   cameraFilterId = signal<string | null>(null);
   cameraFilterName = signal<string | null>(null);
   cameraFilterDetail = signal<CameraResponse | null>(null);
@@ -711,7 +712,7 @@ export class PipelineListComponent implements OnInit {
     }));
   }
 
-  openPresetDialog(preset: any) {
+  openPresetDialog(preset: PipelinePreset) {
     this.cameraService.list().subscribe({
       next: (camerasList) => {
         if (camerasList.length === 0) {

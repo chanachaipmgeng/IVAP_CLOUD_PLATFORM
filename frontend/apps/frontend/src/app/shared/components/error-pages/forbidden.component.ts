@@ -40,10 +40,10 @@ import { TranslateModule } from '@ngx-translate/core';
           <mat-icon>dashboard</mat-icon>
           {{ 'ERROR.GO_HOME' | translate: { default: 'Go to Dashboard' } }}
         </a>
-        <a mat-stroked-button class="!px-8 !py-6 !text-base" (click)="goBack()">
+        <button type="button" mat-stroked-button class="!px-8 !py-6 !text-base" (click)="goBack()">
           <mat-icon>arrow_back</mat-icon>
           {{ 'ERROR.GO_BACK' | translate: { default: 'Go Back' } }}
-        </a>
+        </button>
       </div>
     </div>
   `,

@@ -37,9 +37,9 @@
   @if (!pipelineData()) {
     <div class="flex flex-col gap-4">
       <div>
-        <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+        <span class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
           {{ 'PIPELINES.DIALOG.LABEL_CAMERA' | translate }}
-        </label>
+        </span>
         <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-select formControlName="camera_id" [placeholder]="'PIPELINES.DIALOG.PH_CAMERA' | translate">
             @for (cam of cameras(); track cam.id) {
@@ -55,9 +55,9 @@
         </mat-form-field>
       </div>
       <div>
-        <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+        <span class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
           {{ 'PIPELINES.DIALOG.LABEL_PRIMARY_MODEL' | translate }}
-        </label>
+        </span>
         <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
           <mat-select formControlName="model_id" [placeholder]="'PIPELINES.DIALOG.PH_MODEL' | translate">
             @for (m of models(); track m.id) {
@@ -106,9 +106,9 @@
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1">
     <div class="sm:col-span-2">
-      <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+      <span class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
         {{ 'PIPELINES.DIALOG.LABEL_PIPELINE_NAME' | translate }}
-      </label>
+      </span>
       <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
         <input
           matInput
@@ -118,9 +118,9 @@
       </mat-form-field>
     </div>
     <div class="sm:col-span-2">
-      <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+      <span class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
         {{ 'PIPELINES.DIALOG.LABEL_INFERENCE_CONF' | translate }}
-      </label>
+      </span>
       @if (defaultCompanyInferenceConfidence() != null) {
         <p class="text-[10px] m-0 mb-2 leading-relaxed" style="color: var(--text-muted);">
           {{
@@ -148,9 +148,9 @@
       </p>
     </div>
     <div>
-      <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+      <span class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
         {{ 'PIPELINES.DIALOG.LABEL_TARGET_FPS' | translate }}
-      </label>
+      </span>
       <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
         <input matInput type="number" formControlName="target_fps" min="1" max="60" step="1" />
         <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">
@@ -159,9 +159,9 @@
       </mat-form-field>
     </div>
     <div>
-      <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
+      <span class="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">
         {{ 'PIPELINES.DIALOG.LABEL_AI_FPS' | translate }}
-      </label>
+      </span>
       <mat-form-field ivapField="form" appearance="outline" subscriptSizing="dynamic" class="w-full">
         <input matInput type="number" formControlName="ai_fps" min="1" max="30" step="1" />
         <span matSuffix class="text-[10px] pr-2" style="color: var(--text-muted);">

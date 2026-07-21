@@ -140,7 +140,7 @@ export type AIModelDialogInput = AIModelResponse | AIModelDialogPayload | null;
             appFileDropZone
             [accept]="weightAccept"
             (filesDropped)="onWeightFilesDropped($event)"
-            (click)="weightFile.click()"
+            role="button" tabindex="0" (click)="weightFile.click()" (keyup.enter)="weightFile.click()"
           >
             <input
               #weightFile

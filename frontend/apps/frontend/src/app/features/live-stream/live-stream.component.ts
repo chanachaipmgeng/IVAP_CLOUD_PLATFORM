@@ -203,7 +203,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
       )
       .subscribe((events) => {
         let count = 0;
-        const newEvents: any[] = [];
+        const newEvents: { event_type: string; confidence: number | null; timestamp: Date }[] = [];
         for (const event of events) {
           count++;
           const conf = event['confidence'];
