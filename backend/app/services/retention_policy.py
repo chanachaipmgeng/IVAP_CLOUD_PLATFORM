@@ -12,36 +12,65 @@ from app.models.event import Event
 from app.models.governance import DataExportJob
 from app.models.tenant import Company, Location
 from app.models.vision import Camera, VideoRecording
+from app.services import audit_service
 from app.services.company_quota_service import get_effective_retention_days
 from app.utils.event_media import clip_disk_path, remove_media_file, snapshot_disk_path
 from app.utils.runtime_paths import resolve_writable_dir
 from app.utils.snapshot_thumbnails import thumbnail_disk_path_for_snapshot
-from worker.config import WorkerSettings
 
-logger = logging.getLogger("worker.retention_policy")
+logger = logging.getLogger(__name__)
+
+# Consolidated 2026-07-20: this is the single retention enforcer for all 8
+# categories the settings UI exposes (events, recordings, snapshots, clips,
+# playground, exports, camera_streams, floor_plans). It is started by the API's
+# leader-gated maintenance supervisor (app/main.py) — exactly-once across API
+# replicas — NOT by the AI worker anymore, so retention runs even in
+# worker-less deployments and never double-processes across scaled workers.
+
+CHECK_INTERVAL_SECONDS = int(
+    os.environ.get("DATA_RETENTION_INTERVAL_SECONDS", str(6 * 3600))
+)
 
 
-async def run_retention_policy_loop(settings: WorkerSettings) -> None:
-    """Periodically delete events/recordings/media older than tenant or global retention."""
-    global_days = settings.DATA_RETENTION_DAYS
-    if global_days <= 0:
-        logger.info("Data retention policy disabled (DATA_RETENTION_DAYS <= 0).")
-        return
+def _global_retention_days() -> int:
+    return int(os.environ.get("DATA_RETENTION_DAYS", "30"))
 
+
+async def _retention_loop(global_days: int) -> None:
     logger.info(
-        "Starting data retention policy loop. Global default: %d days",
-        global_days,
+        "Data retention loop started (global default %d days, interval %ds)",
+        global_days, CHECK_INTERVAL_SECONDS,
     )
-
     while True:
         try:
             await _run_cleanup(global_days)
         except asyncio.CancelledError:
-            break
-        except Exception as e:
-            logger.exception("Error during retention policy cleanup: %s", e)
+            logger.info("Data retention loop cancelled")
+            raise
+        except Exception:
+            logger.exception("Error during retention policy cleanup")
+        try:
+            await asyncio.sleep(CHECK_INTERVAL_SECONDS)
+        except asyncio.CancelledError:
+            logger.info("Data retention loop cancelled (during sleep)")
+            raise
 
-        await asyncio.sleep(6 * 3600)
+
+async def start_data_retention() -> asyncio.Task:
+    """Leader-gated entry point for the API maintenance supervisor.
+
+    Disabled when ``DATA_RETENTION_DAYS <= 0`` (keeps everything forever); the
+    task still exists so the supervisor's task set is stable."""
+    global_days = _global_retention_days()
+    if global_days <= 0:
+        logger.info("Data retention disabled (DATA_RETENTION_DAYS <= 0)")
+
+        async def _noop() -> None:
+            while True:
+                await asyncio.sleep(3600)
+
+        return asyncio.create_task(_noop(), name="data-retention-disabled")
+    return asyncio.create_task(_retention_loop(global_days), name="data-retention")
 
 
 async def _min_retention_days(
@@ -320,152 +349,184 @@ async def _expire_event_media(
 
 
 async def _run_cleanup(global_default_days: int) -> None:
+    async with AsyncSessionLocal() as session:
+        await run_retention_cleanup(session, global_default_days)
+
+
+async def run_retention_cleanup(session: AsyncSession, global_default_days: int) -> None:
+    """One full retention pass on ``session`` (testable entry). ``_run_cleanup``
+    wraps this with a fresh session for the background loop."""
     now = datetime.now(timezone.utc)
     logger.info("Running retention cleanup at %s", now.isoformat())
 
-    async with AsyncSessionLocal() as session:
-        company_ids = list((await session.execute(select(Company.id))).scalars().all())
+    company_ids = list((await session.execute(select(Company.id))).scalars().all())
 
-        deleted_recordings = 0
-        deleted_events = 0
-        stripped_snaps = 0
-        stripped_clips = 0
-        cleared_exports = 0
+    deleted_recordings = 0
+    deleted_events = 0
+    stripped_snaps = 0
+    stripped_clips = 0
+    cleared_exports = 0
 
-        for company_id in company_ids:
-            events_days = await get_effective_retention_days(
-                session, company_id, kind="events", global_default=global_default_days,
+    for company_id in company_ids:
+        events_days = await get_effective_retention_days(
+            session, company_id, kind="events", global_default=global_default_days,
+        )
+        recordings_days = await get_effective_retention_days(
+            session, company_id, kind="recordings", global_default=global_default_days,
+        )
+
+        snap_n, clip_n = await _expire_event_media(
+            session, company_id, now, global_default_days,
+        )
+        stripped_snaps += snap_n
+        stripped_clips += clip_n
+        exp_n = await _expire_export_jobs(
+            session, company_id, now, global_default_days,
+        )
+        cleared_exports += exp_n
+
+        rec_cutoff = now - timedelta(days=recordings_days)
+        evt_cutoff = now - timedelta(days=events_days)
+
+        rec_stmt = select(VideoRecording).where(VideoRecording.created_at < rec_cutoff)
+        rec_stmt = rec_stmt.where(VideoRecording.company_id == company_id)
+        recordings = list((await session.execute(rec_stmt)).scalars().all())
+
+        rec_n = 0
+        for rec in recordings:
+            remove_media_file(rec.file_path if rec.file_path else None)
+            await session.delete(rec)
+            rec_n += 1
+        deleted_recordings += rec_n
+
+        evt_stmt = select(Event).where(
+            Event.created_at < evt_cutoff,
+            Event.company_id == company_id,
+        )
+        events = list((await session.execute(evt_stmt)).scalars().all())
+
+        evt_n = 0
+        for evt in events:
+            _delete_snapshot_files(evt.snapshot_url)
+            remove_media_file(clip_disk_path(evt.clip_url))
+            await session.delete(evt)
+            evt_n += 1
+        deleted_events += evt_n
+
+        # Per-tenant audit of the destructive per-company work (PDPA:
+        # "what was deleted for which tenant"). Orphan sweeps below act on
+        # already-unreferenced files and need no per-tenant trail.
+        if any((snap_n, clip_n, exp_n, rec_n, evt_n)):
+            await audit_service.record(
+                session,
+                action="retention.cleanup",
+                resource_type="retention",
+                company_id=company_id,
+                resource_id=str(company_id),
+                detail={
+                    "events_deleted": evt_n,
+                    "recordings_deleted": rec_n,
+                    "snapshots_stripped": snap_n,
+                    "clips_stripped": clip_n,
+                    "exports_cleared": exp_n,
+                    "events_days": events_days,
+                    "recordings_days": recordings_days,
+                },
             )
-            recordings_days = await get_effective_retention_days(
-                session, company_id, kind="recordings", global_default=global_default_days,
-            )
 
-            snap_n, clip_n = await _expire_event_media(
-                session, company_id, now, global_default_days,
-            )
-            stripped_snaps += snap_n
-            stripped_clips += clip_n
-            cleared_exports += await _expire_export_jobs(
-                session, company_id, now, global_default_days,
-            )
+    referenced_snaps, referenced_clips = await _collect_referenced_media(session)
+    min_snap_days = await _min_retention_days(
+        session, company_ids, kind="snapshots", global_default=global_default_days,
+    )
+    min_clip_days = await _min_retention_days(
+        session, company_ids, kind="clips", global_default=global_default_days,
+    )
+    snap_orphan_cutoff = now - timedelta(days=min_snap_days)
+    clip_orphan_cutoff = now - timedelta(days=min_clip_days)
+    snapshots_dir = resolve_writable_dir("SNAPSHOTS_DIR")
+    clips_dir = resolve_writable_dir("CLIPS_DIR")
+    deleted_orphan_snaps = _purge_orphan_dir(
+        snapshots_dir, referenced_snaps, snap_orphan_cutoff,
+    )
+    deleted_orphan_clips = _purge_orphan_dir(
+        clips_dir, referenced_clips, clip_orphan_cutoff,
+    )
 
-            rec_cutoff = now - timedelta(days=recordings_days)
-            evt_cutoff = now - timedelta(days=events_days)
+    min_playground_days = await _min_retention_days(
+        session, company_ids, kind="playground", global_default=global_default_days,
+    )
+    min_exports_days = await _min_retention_days(
+        session, company_ids, kind="exports", global_default=global_default_days,
+    )
+    playground_dir = resolve_writable_dir("PLAYGROUND_DIR")
+    exports_dir = resolve_writable_dir("EXPORTS_DIR")
+    referenced_exports = await _collect_referenced_exports(session)
+    deleted_playground = _purge_playground_tree(
+        playground_dir, now - timedelta(days=min_playground_days),
+    )
+    deleted_orphan_exports = _purge_orphan_exports(
+        exports_dir,
+        referenced_exports,
+        now - timedelta(days=min_exports_days),
+    )
 
-            rec_stmt = select(VideoRecording).where(VideoRecording.created_at < rec_cutoff)
-            rec_stmt = rec_stmt.where(VideoRecording.company_id == company_id)
-            recordings = list((await session.execute(rec_stmt)).scalars().all())
+    min_streams_days = await _min_retention_days(
+        session, company_ids, kind="camera_streams", global_default=global_default_days,
+    )
+    min_floor_days = await _min_retention_days(
+        session, company_ids, kind="floor_plans", global_default=global_default_days,
+    )
+    streams_dir = resolve_writable_dir("CAMERA_STREAMS_DIR")
+    floor_plans_dir = resolve_writable_dir("FLOOR_PLAN_DIR")
+    referenced_streams = await _collect_referenced_camera_streams(session, streams_dir)
+    referenced_floor_plans = await _collect_referenced_floor_plans(session)
+    deleted_orphan_streams = _purge_orphan_camera_streams(
+        streams_dir,
+        referenced_streams,
+        now - timedelta(days=min_streams_days),
+    )
+    deleted_orphan_floor_plans = _purge_orphan_dir(
+        floor_plans_dir,
+        referenced_floor_plans,
+        now - timedelta(days=min_floor_days),
+    )
 
-            for rec in recordings:
-                remove_media_file(rec.file_path if rec.file_path else None)
-                await session.delete(rec)
-                deleted_recordings += 1
-
-            evt_stmt = select(Event).where(
-                Event.created_at < evt_cutoff,
-                Event.company_id == company_id,
-            )
-            events = list((await session.execute(evt_stmt)).scalars().all())
-
-            for evt in events:
-                _delete_snapshot_files(evt.snapshot_url)
-                remove_media_file(clip_disk_path(evt.clip_url))
-                await session.delete(evt)
-                deleted_events += 1
-
-        referenced_snaps, referenced_clips = await _collect_referenced_media(session)
-        min_snap_days = await _min_retention_days(
-            session, company_ids, kind="snapshots", global_default=global_default_days,
+    changed = any(
+        (
+            deleted_recordings,
+            deleted_events,
+            stripped_snaps,
+            stripped_clips,
+            cleared_exports,
+            deleted_orphan_snaps,
+            deleted_orphan_clips,
+            deleted_playground,
+            deleted_orphan_exports,
+            deleted_orphan_streams,
+            deleted_orphan_floor_plans,
         )
-        min_clip_days = await _min_retention_days(
-            session, company_ids, kind="clips", global_default=global_default_days,
+    )
+    if changed:
+        await session.commit()
+        logger.info(
+            "Retention cleanup finished. recordings=%d events=%d "
+            "stripped_snaps=%d stripped_clips=%d cleared_exports=%d "
+            "orphan_snaps=%d orphan_clips=%d playground=%d orphan_exports=%d "
+            "orphan_streams=%d orphan_floor_plans=%d",
+            deleted_recordings,
+            deleted_events,
+            stripped_snaps,
+            stripped_clips,
+            cleared_exports,
+            deleted_orphan_snaps,
+            deleted_orphan_clips,
+            deleted_playground,
+            deleted_orphan_exports,
+            deleted_orphan_streams,
+            deleted_orphan_floor_plans,
         )
-        snap_orphan_cutoff = now - timedelta(days=min_snap_days)
-        clip_orphan_cutoff = now - timedelta(days=min_clip_days)
-        snapshots_dir = resolve_writable_dir("SNAPSHOTS_DIR")
-        clips_dir = resolve_writable_dir("CLIPS_DIR")
-        deleted_orphan_snaps = _purge_orphan_dir(
-            snapshots_dir, referenced_snaps, snap_orphan_cutoff,
-        )
-        deleted_orphan_clips = _purge_orphan_dir(
-            clips_dir, referenced_clips, clip_orphan_cutoff,
-        )
-
-        min_playground_days = await _min_retention_days(
-            session, company_ids, kind="playground", global_default=global_default_days,
-        )
-        min_exports_days = await _min_retention_days(
-            session, company_ids, kind="exports", global_default=global_default_days,
-        )
-        playground_dir = resolve_writable_dir("PLAYGROUND_DIR")
-        exports_dir = resolve_writable_dir("EXPORTS_DIR")
-        referenced_exports = await _collect_referenced_exports(session)
-        deleted_playground = _purge_playground_tree(
-            playground_dir, now - timedelta(days=min_playground_days),
-        )
-        deleted_orphan_exports = _purge_orphan_exports(
-            exports_dir,
-            referenced_exports,
-            now - timedelta(days=min_exports_days),
-        )
-
-        min_streams_days = await _min_retention_days(
-            session, company_ids, kind="camera_streams", global_default=global_default_days,
-        )
-        min_floor_days = await _min_retention_days(
-            session, company_ids, kind="floor_plans", global_default=global_default_days,
-        )
-        streams_dir = resolve_writable_dir("CAMERA_STREAMS_DIR")
-        floor_plans_dir = resolve_writable_dir("FLOOR_PLAN_DIR")
-        referenced_streams = await _collect_referenced_camera_streams(session, streams_dir)
-        referenced_floor_plans = await _collect_referenced_floor_plans(session)
-        deleted_orphan_streams = _purge_orphan_camera_streams(
-            streams_dir,
-            referenced_streams,
-            now - timedelta(days=min_streams_days),
-        )
-        deleted_orphan_floor_plans = _purge_orphan_dir(
-            floor_plans_dir,
-            referenced_floor_plans,
-            now - timedelta(days=min_floor_days),
-        )
-
-        changed = any(
-            (
-                deleted_recordings,
-                deleted_events,
-                stripped_snaps,
-                stripped_clips,
-                cleared_exports,
-                deleted_orphan_snaps,
-                deleted_orphan_clips,
-                deleted_playground,
-                deleted_orphan_exports,
-                deleted_orphan_streams,
-                deleted_orphan_floor_plans,
-            )
-        )
-        if changed:
-            await session.commit()
-            logger.info(
-                "Retention cleanup finished. recordings=%d events=%d "
-                "stripped_snaps=%d stripped_clips=%d cleared_exports=%d "
-                "orphan_snaps=%d orphan_clips=%d playground=%d orphan_exports=%d "
-                "orphan_streams=%d orphan_floor_plans=%d",
-                deleted_recordings,
-                deleted_events,
-                stripped_snaps,
-                stripped_clips,
-                cleared_exports,
-                deleted_orphan_snaps,
-                deleted_orphan_clips,
-                deleted_playground,
-                deleted_orphan_exports,
-                deleted_orphan_streams,
-                deleted_orphan_floor_plans,
-            )
-        else:
-            logger.info("Retention cleanup finished. No data needed deletion.")
+    else:
+        logger.info("Retention cleanup finished. No data needed deletion.")
 
 
 # Re-export for tests (avoid importing private names via string lookup).
