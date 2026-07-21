@@ -35,7 +35,13 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post("/login", response_model=Token)
-@limiter.limit("5/minute")
+# Per-IP throttle. Deliberately NOT tight: tenants sit behind corporate NAT, so
+# one IP == a whole office — 5/min locked out the 6th employee arriving at 9am
+# (and broke any parallel E2E run). Brute force against an account is stopped by
+# the per-account lockout instead (LOGIN_MAX_FAILED_ATTEMPTS fails →
+# LOGIN_LOCKOUT_MINUTES), which this limit does not weaken; the IP cap remains
+# as a coarse guard against mass credential-stuffing from a single source.
+@limiter.limit("30/minute")
 async def login(
     request: Request, response: Response, data: UserLogin, db: DBSession, redis: RedisClient
 ):

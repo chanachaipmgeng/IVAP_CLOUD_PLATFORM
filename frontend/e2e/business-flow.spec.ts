@@ -26,11 +26,7 @@ async function login(page: Page): Promise<void> {
   // dashboard; its dialog overlays the page and hijacks generic
   // mat-dialog-container selectors. Mark it seen before the app boots.
   await page.addInitScript(() => localStorage.setItem('ivap_welcome_seen', '1'));
-  await page.goto('/login');
-  await page.locator('input[type="email"]').fill(EMAIL);
-  await page.locator('input[type="password"]').fill(PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/app(\/|$)/, { timeout: 15_000 });
+  // Authenticated via the shared storageState (see e2e/auth.setup.ts).
 }
 
 /** Fill that survives the dialog's form initialisation: in the zoneless app a

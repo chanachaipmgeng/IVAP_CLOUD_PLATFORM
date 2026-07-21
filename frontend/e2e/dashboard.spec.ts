@@ -6,11 +6,7 @@ const PASSWORD = process.env.E2E_PASSWORD ?? 'password123';
 test.describe('Dashboard Flow', () => {
   test.beforeEach(async ({ page }) => {
     // Login before each test
-    await page.goto('/login');
-    await page.locator('input[type="email"]').fill(EMAIL);
-    await page.locator('input[type="password"]').fill(PASSWORD);
-    await page.locator('button[type="submit"]').click();
-    await expect(page).toHaveURL(/\/app(\/|$)/, { timeout: 15_000 });
+    // Authenticated via the shared storageState (see e2e/auth.setup.ts).
   });
 
   test('should load dashboard and display KPI cards', async ({ page }) => {

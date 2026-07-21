@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+// Exercises the login page itself → must start unauthenticated (the suite-wide
+// storageState from auth.setup.ts would redirect straight into the app).
+test.use({ storageState: { cookies: [], origins: [] } });
+
+
 /**
  * Onboarding welcome wizard smoke — a fresh browser context (no
  * `ivap_welcome_seen` flag) must auto-open the wizard on the dashboard and

@@ -158,12 +158,12 @@
 ### จุดอ่อน
 - **Unit test บาง**: 14 spec files ต่อ 22 feature areas — logic ใน component/store ส่วนใหญ่ไม่มี test
 - **ESLint baseline ~536 warnings** ถูก downgrade เป็น warn — เป็น ratchet ที่ดี แต่ถ้าไม่มีแผน burn-down จะค้างถาวร
-- E2E ครอบแค่ auth/cameras/dashboard/pipelines — flow สำคัญเชิงธุรกิจ (สร้าง pipeline ครบวงจร, event → alarm → acknowledge) ควรมี
+- ~~E2E ครอบแค่ auth/cameras/dashboard/pipelines~~ → ครอบ business flow ครบวงจร + event acknowledge แล้ว (2026-07-21)
 
 ### เช็คลิสต์
 - [ ] **P1** — ตั้งเป้า spec ต่อ store/service ใหม่ทุกตัว (test ตาม logic ไม่ใช่ตาม coverage %) + เพิ่ม test ให้ store หลักที่มีอยู่ (AlarmStore, PipelineStore, CompanyStore)
 - [x] **P1** — ✅ 2026-07-17: ล้าง ESLint **errors เหลือ 0** (module boundary + `CROSS_FEATURE_DEBT` 11 รายการ); ✅ 2026-07-20: **burn-down warnings 176→82** + โปรโมต 6 rules เป็น error (`no-unused-vars` พร้อม `^_` patterns, `no-empty-function`, `no-empty-lifecycle-method`, `prefer-inject`, `template/prefer-control-flow`, `template/eqeqeq` + allowNullOrUndefined) — แปลง 5 shared components เป็น `@if/@switch` + E2E welcome-wizard คุ้มกัน — ✅ 2026-07-20: **CROSS_FEATURE_DEBT เคลียร์หมด** (ย้าย 11 components + closure ไป shared, 17 ไฟล์) และ ✅ **ESLint 0 errors / 0 warnings — ratchet ปิดสมบูรณ์**: typed ทุก `any` (27), rename outputs ที่ชน native events (9), แก้ a11y ครบ (dropzone/card ได้ keyboard+focus, scrim เป็น `<button>`, label หัวข้อเป็น `<span>`, img มี alt) — ทุก rule อยู่ที่ "error" โค้ดใหม่พังเกทตั้งแต่ commit แรก
-- [x] **P1** — ✅ 2026-07-20: E2E business flow (`e2e/business-flow.spec.ts`): login → สร้างพื้นที่ → สร้างกล้อง (ผ่าน UI dialog, selector แบบ language-agnostic) → กล้องโผล่ใน pipeline wizard → ตาราง events + เปิด detail → ลบข้อมูลอัตโนมัติผ่าน API (unique run id) — ผ่าน 3/3 รอบ (~6s) และ**การทำ E2E นี้จับบั๊กจริง 2 ตัว**: (1) `cacheInterceptor` แคช GET 60s โดยไม่ invalidate ตอน mutation → สร้างอะไรก็ไม่ขึ้นจอจนกด reload — แก้เป็น auto-evict resource family + unit tests 4 ข้อ (2) backend commit หลังส่ง response (read-your-writes) + ไม่มี `Cache-Control` — เพิ่ม DbSessionMiddleware (commit ก่อนส่ง) + `no-store` บน /api — **เหลือ**: ขยาย flow ถึง acknowledge alarm (ต้องมี event สดจาก mock RTSP)
+- [x] **P1** — ✅ 2026-07-20: E2E business flow (`e2e/business-flow.spec.ts`): login → สร้างพื้นที่ → สร้างกล้อง (ผ่าน UI dialog, selector แบบ language-agnostic) → กล้องโผล่ใน pipeline wizard → ตาราง events + เปิด detail → ลบข้อมูลอัตโนมัติผ่าน API (unique run id) — ผ่าน 3/3 รอบ (~6s) และ**การทำ E2E นี้จับบั๊กจริง 2 ตัว**: (1) `cacheInterceptor` แคช GET 60s โดยไม่ invalidate ตอน mutation → สร้างอะไรก็ไม่ขึ้นจอจนกด reload — แก้เป็น auto-evict resource family + unit tests 4 ข้อ (2) backend commit หลังส่ง response (read-your-writes) + ไม่มี `Cache-Control` — เพิ่ม DbSessionMiddleware (commit ก่อนส่ง) + `no-store` บน /api — ✅ 2026-07-21: **ขยายถึง acknowledge alarm** (`e2e/events-acknowledge.spec.ts`): operator กด mark-handled จากตาราง events → ยืนยัน `PUT /events/{id}/handle` = 200 + `status: handled` แล้ว fetch ซ้ำพิสูจน์ว่า persist จริง (cleanup ผ่าน bulk-delete) — ระหว่างทางแก้โครงสร้าง suite: login ครั้งเดียวใน `auth.setup.ts` + `storageState` (เดิมทุก spec login เอง → ชน rate limit 429 13 ครั้งตอนรัน parallel), ผ่อน login limit 5→30/min พร้อมเหตุผล NAT (per-account lockout ยังคุมbrute force), และซ่อม spec เก่าที่ยัง assert ข้อความอังกฤษกับ UI ไทย (cameras/pipelines/preset) — **ผลรวม: 17 passed / 2 skipped, เขียวติดกัน 2 รอบ**
 - [ ] **P2** — Bundle size budget ใน `angular.json` + ตรวจใน CI กัน regression
 - [ ] **P2** — Accessibility audit (WCAG AA) อย่างน้อยหน้า login, dashboard, live — ลูกค้า enterprise บางรายบังคับ
 
@@ -255,10 +255,10 @@
 token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite · restore drill (PASSED + log) · CI ครอบ DEV + working tree เคลียร์ · PDPA package (ร่าง — รอ legal) · account lockout
 
 ### ✅ P1 — เสร็จแล้ว (17–20 ก.ค. 2026)
-MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow (จับบั๊ก cache interceptor + read-your-writes ได้) · Conventional Commits ใช้จริงแล้ว
+MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow + acknowledge alarm (จับบั๊ก cache interceptor + read-your-writes ได้) · Conventional Commits ใช้จริงแล้ว
 
 ### P1 — คงเหลือ
-branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + offboarding script · MFA enforce สำหรับ admin + QR code · event end-to-end latency metric · key rotation (`kid`) · ขยาย E2E ถึง acknowledge alarm · Vitest ครอบ store หลัก · legal review เอกสาร PDPA
+branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + offboarding script · MFA enforce สำหรับ admin + QR code · event end-to-end latency metric · key rotation (`kid`) · Vitest ครอบ store หลัก · legal review เอกสาร PDPA
 
 ### P2 — ระยะยาว
 Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit

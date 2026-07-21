@@ -112,6 +112,19 @@ dialog form-init can wipe values filled during the open animation (use the
 `fillStable` helper in `e2e/business-flow.spec.ts`); the events table lives in a
 `@defer (on viewport)` block — scroll before asserting on it.
 
+E2E auth: the suite logs in **once** in the `setup` project (`e2e/auth.setup.ts`)
+and every other spec reuses `e2e/.auth/tenant.json` via `storageState` — logging
+in per-spec trips the per-IP login rate limit under parallel runs. The setup must
+tick "remember me" (without it `TokenService` uses sessionStorage, which
+storageState does not persist). Specs that exercise the login page itself opt out
+with `test.use({ storageState: { cookies: [], origins: [] } })`.
+
+Write assertions **language-agnostic** — the UI ships Thai by default, so match on
+component selectors / `data-testid` / Material icon names, never on visible
+English text. Inside a `mat-dialog`, dismiss a stray `mat-select` panel by
+clicking its `.cdk-overlay-backdrop`, not with `Escape` — `Escape` bubbles up and
+closes the whole dialog.
+
 Run `npm run i18n:check` and `npx nx build frontend --configuration=production` after any frontend change before committing.
 
 ## Key Conventions

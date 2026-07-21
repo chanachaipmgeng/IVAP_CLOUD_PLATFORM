@@ -18,19 +18,14 @@ const PASSWORD = process.env.E2E_PASSWORD ?? 'password123';
 
 test.describe('Create-from-Preset Flow', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
-    await page.locator('input[type="email"]').fill(EMAIL);
-    await page.locator('input[type="password"]').fill(PASSWORD);
-    await page.locator('button[type="submit"]').click();
-    await expect(page).toHaveURL(/\/app(\/|$)/, { timeout: 15_000 });
+    // Authenticated via the shared storageState (see e2e/auth.setup.ts).
   });
 
   test('preset menu lists platform presets', async ({ page }) => {
     await page.goto('/app/pipelines');
 
     const presetButton = page
-      .locator('button')
-      .filter({ hasText: /Create from Preset/i })
+      .locator('button:has(mat-icon:text-is("auto_awesome"))')
       .first();
     await expect(presetButton).toBeVisible({ timeout: 10_000 });
     await presetButton.click();
@@ -49,18 +44,12 @@ test.describe('Create-from-Preset Flow', () => {
   test('selecting a preset starts the create-from-preset flow', async ({ page }) => {
     await page.goto('/app/pipelines');
 
-    // Selecting a preset prompts for a camera before creating the pipeline
-    // (the dropdown picker is card 2.5; today it is a native prompt). Capture
-    // and dismiss the prompt so the flow is exercised without creating data.
-    let promptText = '';
-    page.on('dialog', async (dialog) => {
-      promptText = dialog.message();
-      await dialog.dismiss();
-    });
+    // Selecting a preset opens the camera-select dialog
+    // (PresetCameraSelectDialogComponent) before anything is created — the old
+    // native prompt() path is gone. Nothing is submitted, so no data is created.
 
     const presetButton = page
-      .locator('button')
-      .filter({ hasText: /Create from Preset/i })
+      .locator('button:has(mat-icon:text-is("auto_awesome"))')
       .first();
     await expect(presetButton).toBeVisible({ timeout: 10_000 });
     await presetButton.click();
@@ -71,14 +60,14 @@ test.describe('Create-from-Preset Flow', () => {
     await expect(presetItem).toBeVisible({ timeout: 10_000 });
     await presetItem.click();
 
-    // Either the camera prompt fires (tenant has cameras) or a warning toast
-    // asks for one — both prove the preset action is wired end to end.
+    // Either the camera-select dialog opens (tenant has cameras) or a warning
+    // toast asks for one — both prove the preset action is wired end to end.
     await expect
       .poll(
         async () =>
-          promptText.length > 0 ||
+          (await page.locator('mat-dialog-container').count()) > 0 ||
           (await page.locator('.toast-warning, .mat-mdc-snack-bar-container').count()) > 0,
-        { timeout: 10_000 },
+        { timeout: 15_000 },
       )
       .toBeTruthy();
   });

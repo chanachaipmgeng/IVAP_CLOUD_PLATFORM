@@ -45,6 +45,8 @@ Thumbs.db
 # Playwright
 test-results/
 playwright-report/
+# Saved storageState from e2e/auth.setup.ts — contains a live access token
+e2e/.auth/
 
 
 
