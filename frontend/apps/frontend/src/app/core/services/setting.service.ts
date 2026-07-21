@@ -7,6 +7,7 @@ import {
   CompanySettingResponse,
   NotificationSettingsUpdate,
   RetentionPolicyUpdate,
+  SecurityPolicy,
   SessionPolicyUpdate,
   SoundRegistryResponse,
   SoundRegistryUpdate,
@@ -37,6 +38,17 @@ export class SettingService {
 
   updateRetention(data: RetentionPolicyUpdate): Observable<CompanySettingResponse> {
     return this.http.put<CompanySettingResponse>(`${this.baseUrl}/retention`, data);
+  }
+
+  getSecurityPolicy(): Observable<SecurityPolicy> {
+    return this.http.get<SecurityPolicy>(`${this.baseUrl}/security-policy`);
+  }
+
+  /** Roles this tenant requires TOTP from — added on top of the platform floor. */
+  updateSecurityPolicy(mfaRequiredRoles: string[]): Observable<SecurityPolicy> {
+    return this.http.put<SecurityPolicy>(`${this.baseUrl}/security-policy`, {
+      mfa_required_roles: mfaRequiredRoles,
+    });
   }
 
   testNotification(body: TestNotificationRequest): Observable<TestNotificationResponse> {

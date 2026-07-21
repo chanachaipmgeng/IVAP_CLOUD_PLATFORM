@@ -5,9 +5,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ToastrService } from 'ngx-toastr';
 import { of, switchMap } from 'rxjs';
 import { AuthService } from '@app/core/services/auth.service';
+import { TokenService } from '@app/core/services/token.service';
 import { UserService } from '@app/core/services/user.service';
 import { MfaSetupResponse, UserEmployeeProfile, UserResponse } from '@app/core/models';
 import { AuthFieldComponent } from '@app/shared/components/auth-field/auth-field.component';
@@ -36,6 +38,9 @@ import { userAvatarUrl, userInitials } from '@app/core/utils/user-avatar-url';
     PageHeaderComponent,
   ],
   templateUrl: './profile.component.html',
+  // The QR arrives as inline <svg> from the API with its own width/height;
+  // cap it so a narrow phone viewport cannot overflow the card.
+  styles: [':host ::ng-deep .ivap-mfa-qr svg { max-width: 100%; height: auto; }'],
 })
 export class ProfileComponent implements OnInit, CanComponentDeactivate {
   private fb = inject(FormBuilder);
@@ -43,6 +48,8 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
   private userService = inject(UserService);
   private toastr = inject(ToastrService);
   private translate = inject(TranslateService);
+  private sanitizer = inject(DomSanitizer);
+  private tokenService = inject(TokenService);
 
   currentUser = signal<UserResponse | null>(null);
   loading = signal(false);
@@ -78,13 +85,28 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
   // ── MFA (TOTP) ──
   mfaBusy = signal(false);
   mfaSetup = signal<MfaSetupResponse | null>(null);
+  /** Policy demands TOTP from this account (JWT `mfa_pending`) — the rest of
+   * the app is locked until enrollment completes. */
+  mfaEnrollmentRequired = signal(false);
+  /** The API renders the QR itself; the markup is a plain <svg> with no script
+   * or event handlers, so trusting it is limited to what our own API emits. */
+  mfaQr = computed<SafeHtml | null>(() => {
+    const svg = this.mfaSetup()?.qr_svg;
+    return svg ? this.sanitizer.bypassSecurityTrustHtml(svg) : null;
+  });
   mfaForm = this.fb.nonNullable.group({
     code: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(8)]],
   });
 
   ngOnInit(): void {
+    // Read the gate straight from the access token: the tenant nav merges query
+    // params, so a ?mfa=setup marker would stick to every later URL.
+    this.mfaEnrollmentRequired.set(this.tokenService.isMfaEnrollmentPending());
     this.authService.getMe().subscribe({
-      next: (user) => this.applyUser(user),
+      next: (user) => {
+        this.applyUser(user);
+        if (this.mfaEnrollmentRequired() && !user.mfa_enabled) this.startMfaSetup();
+      },
       error: () => this.toastr.error(this.translate.instant('PROFILE.LOAD_FAIL')),
     });
   }
@@ -204,6 +226,15 @@ export class ProfileComponent implements OnInit, CanComponentDeactivate {
         this.mfaForm.reset();
         this.currentUser.set(user);
         this.toastr.success(this.translate.instant('PROFILE.MFA_ENABLED_OK'));
+
+        // The current token still carries `mfa_pending`; trade it for a clean
+        // one so the user is not left staring at a locked app after enrolling.
+        if (this.mfaEnrollmentRequired()) {
+          this.authService.refreshAccessToken().subscribe({
+            next: () => this.mfaEnrollmentRequired.set(false),
+            error: () => this.authService.logout(),
+          });
+        }
       },
       error: (err) => {
         this.mfaBusy.set(false);

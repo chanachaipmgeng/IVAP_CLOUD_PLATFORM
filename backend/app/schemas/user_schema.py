@@ -13,6 +13,9 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     refresh_token: str | None = None
+    #: Policy requires TOTP for this user but none is enrolled — the token only
+    #: opens the enrollment endpoints until they finish (see mfa_policy_service).
+    mfa_setup_required: bool = False
 
 
 class RefreshTokenRequest(BaseModel):
@@ -47,6 +50,10 @@ class UserLogin(BaseModel):
 class MfaSetupResponse(BaseModel):
     secret: str
     otpauth_url: str
+    #: Inline `<svg>` of the otpauth URL, ready to drop into the page. Rendered
+    #: server-side so no client needs a QR library and no asset route is exposed
+    #: (the URL contains the shared secret — it must not become a cacheable GET).
+    qr_svg: str = ""
 
 
 class MfaCodeRequest(BaseModel):

@@ -120,17 +120,52 @@ async def issue_auth_tokens(db: AsyncSession, user: User) -> Token:
 
     assigned_code = await rbac_service.primary_assigned_role_code(db, user)
     permissions = await rbac_service.jwt_permission_claims(db, user)
+    mfa_pending = await mfa_enrollment_pending(db, user)
     access_token = create_access_token(
         user_id=user.id,
         company_id=user.company_id,
         role=user.role,
         assigned_role_code=assigned_code,
         permissions=permissions,
+        mfa_pending=mfa_pending,
     )
     refresh: str | None = None
     if refresh_token_enabled():
         refresh = create_refresh_token(user.id, user.company_id)
-    return Token(access_token=access_token, refresh_token=refresh)
+    return Token(
+        access_token=access_token,
+        refresh_token=refresh,
+        mfa_setup_required=mfa_pending,
+    )
+
+
+async def mfa_enrollment_required(db: AsyncSession, user: User) -> bool:
+    """Does policy demand TOTP from this user's role?
+
+    Superadmins have no company settings, so with an empty platform floor there
+    is nothing to look up — skip the query entirely.
+    """
+    from app.services import mfa_policy_service, setting_service
+
+    if not mfa_policy_service.platform_required_roles() and user.company_id is None:
+        return False
+    company_settings = None
+    if user.company_id is not None:
+        company_settings = await setting_service.get_settings(db, user.company_id)
+    return mfa_policy_service.mfa_required_for(user, company_settings)
+
+
+async def mfa_enrollment_pending(db: AsyncSession, user: User) -> bool:
+    """Required by policy but not yet enrolled.
+
+    Evaluated once per token issue (login / refresh / SSO) rather than per
+    request — the answer rides along in the access token as ``mfa_pending``.
+    Enrolling therefore takes effect on the next refresh, which the frontend
+    triggers right after ``/auth/mfa/enable``.
+    """
+    if bool(user.mfa_enabled):
+        return False
+    return await mfa_enrollment_required(db, user)
 
 
 _LOGIN_FAIL_KEY = "ivap:auth:login_fail:{email}"
@@ -223,11 +258,12 @@ async def authenticate_user(
 # ── MFA (TOTP) ──
 
 
-async def setup_mfa(db: AsyncSession, user_id: UUID) -> tuple[str, str]:
+async def setup_mfa(db: AsyncSession, user_id: UUID) -> tuple[str, str, str]:
     """Generate + store a pending TOTP secret; MFA activates only on enable_mfa.
 
-    Returns ``(secret, otpauth_url)`` for the authenticator-app QR code."""
-    from app.core.totp import generate_secret, otpauth_url
+    Returns ``(secret, otpauth_url, qr_svg)`` — the QR is what users actually
+    scan; the secret stays in the response as the manual-entry fallback."""
+    from app.core.totp import generate_secret, otpauth_qr_svg, otpauth_url
 
     user = await get_user_by_id(db, user_id)
     if user.mfa_enabled:
@@ -236,7 +272,8 @@ async def setup_mfa(db: AsyncSession, user_id: UUID) -> tuple[str, str]:
     secret = generate_secret()
     user.mfa_secret = secret
     await db.flush()
-    return secret, otpauth_url(secret, user.email)
+    url = otpauth_url(secret, user.email)
+    return secret, url, otpauth_qr_svg(url)
 
 
 async def enable_mfa(db: AsyncSession, user_id: UUID, code: str, redis=None) -> User:
@@ -265,6 +302,12 @@ async def disable_mfa(db: AsyncSession, user_id: UUID, code: str, redis=None) ->
     user = await get_user_by_id(db, user_id)
     if not user.mfa_enabled or not user.mfa_secret:
         raise BadRequestException(detail="MFA is not enabled")
+    # A required role cannot opt out — otherwise the enrollment gate would just
+    # bounce them straight back into setup on the next login.
+    if await mfa_enrollment_required(db, user):
+        raise ForbiddenException(
+            detail="MFA is required for your role and cannot be disabled"
+        )
     if not verify_totp(user.mfa_secret, code):
         raise BadRequestException(detail="Invalid MFA code")
 

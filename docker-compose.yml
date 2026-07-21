@@ -66,6 +66,11 @@ services:
       AWS_REGION: ${AWS_REGION:-us-east-1}
       ENABLE_SSO_LOGIN: ${ENABLE_SSO_LOGIN:-0}
       ENABLE_RBAC_AUTH: ${ENABLE_RBAC_AUTH:-1}
+      # Roles that MUST enroll TOTP before the API answers anything but the
+      # enrollment endpoints (e.g. "superadmin,company_admin"). Empty by default
+      # so an existing deployment does not lock its admins out on upgrade — a
+      # tenant can still require more roles from Settings → Security.
+      MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-}
       # Distributed tracing — opt-in. Set OTEL_ENABLED=1 to ship spans to Jaeger
       # (UI at http://localhost:16686). No-op when 0 (see app/core/tracing.py).
       OTEL_ENABLED: ${OTEL_ENABLED:-0}

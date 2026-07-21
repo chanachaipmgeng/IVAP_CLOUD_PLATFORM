@@ -142,6 +142,14 @@
       </div>
       <p class="text-sm mb-4" style="color: var(--text-secondary);">{{ 'PROFILE.MFA_DESCRIPTION' | translate }}</p>
 
+      @if (mfaEnrollmentRequired() && !currentUser()?.mfa_enabled) {
+        <div class="flex items-start gap-2 p-3 mb-4 rounded-lg"
+             style="background: var(--accent-amber-soft, rgba(245, 158, 11, 0.12)); color: var(--text-primary);">
+          <mat-icon class="!text-base shrink-0" style="color: var(--accent-amber, #f59e0b);">shield</mat-icon>
+          <p class="text-sm m-0">{{ 'PROFILE.MFA_ENROLLMENT_REQUIRED_HINT' | translate }}</p>
+        </div>
+      }
+
       @if (currentUser()?.mfa_enabled) {
         <!-- Enabled → disable with a valid current code -->
         <form [formGroup]="mfaForm" (ngSubmit)="disableMfa()" class="flex flex-col sm:flex-row gap-3 sm:items-start">
@@ -154,8 +162,17 @@
           </button>
         </form>
       } @else if (mfaSetup(); as setup) {
-        <!-- Pending setup → show secret + verify first code -->
+        <!-- Pending setup → scan the QR (or type the key) + verify first code -->
         <div class="space-y-4">
+          @if (mfaQr(); as qr) {
+            <div class="flex flex-col items-center gap-2 p-4 rounded-lg" style="background: #ffffff;">
+              <!-- White plate regardless of theme: QR contrast is what scanners read -->
+              <div class="ivap-mfa-qr" [innerHTML]="qr"></div>
+              <p class="text-xs m-0 text-center" style="color: #4b5563;">
+                {{ 'PROFILE.MFA_QR_HINT' | translate }}
+              </p>
+            </div>
+          }
           <div class="p-3 rounded-lg" style="background: var(--bg-secondary);">
             <p class="text-xs uppercase tracking-wider mb-1 m-0" style="color: var(--text-muted);">
               {{ 'PROFILE.MFA_SECRET_LABEL' | translate }}

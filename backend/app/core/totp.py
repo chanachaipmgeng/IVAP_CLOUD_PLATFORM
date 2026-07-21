@@ -57,3 +57,21 @@ def otpauth_url(secret: str, account: str, issuer: str = "IVAP") -> str:
         f"otpauth://totp/{label}?secret={secret}&issuer={quote(issuer)}"
         f"&algorithm=SHA1&digits={_DIGITS}&period={_PERIOD_SECONDS}"
     )
+
+
+def otpauth_qr_svg(url: str, scale: int = 5) -> str:
+    """Inline `<svg>` QR for an otpauth URL (empty string if unavailable).
+
+    Error correction M is what authenticator apps expect; ``svg_inline`` emits
+    no XML declaration or doctype so the markup can be injected straight into a
+    template. Never fails the enrollment call — the setup key is shown alongside
+    and remains a complete fallback.
+    """
+    try:
+        import segno
+    except ImportError:  # pragma: no cover - dependency is pinned in requirements
+        return ""
+    try:
+        return segno.make(url, error="m").svg_inline(scale=scale)
+    except Exception:  # pragma: no cover - defensive
+        return ""

@@ -155,6 +155,21 @@ async def update_session_policy(
     return settings
 
 
+async def update_security_policy(
+    db: AsyncSession,
+    company_id: UUID,
+    roles: list[str] | None,
+) -> CompanySetting:
+    """Set which roles this tenant requires TOTP from (on top of the platform floor)."""
+    from app.services.mfa_policy_service import merge_security_policy_update
+
+    settings = await get_settings(db, company_id)
+    settings.security_policy = merge_security_policy_update(settings.security_policy, roles)
+    await db.flush()
+    await db.refresh(settings)
+    return settings
+
+
 async def get_sound_registry(db: AsyncSession, company_id: UUID) -> dict:
     """Read the tenant's normalized event-sound registry (safe for all users)."""
     settings = await get_settings(db, company_id)

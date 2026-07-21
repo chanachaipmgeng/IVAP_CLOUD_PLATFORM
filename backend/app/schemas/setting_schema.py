@@ -77,6 +77,29 @@ class SessionPolicyResponse(BaseModel):
     refresh_token_enabled: bool = Field(description="Whether refresh tokens are issued")
 
 
+class SecurityPolicyUpdate(BaseModel):
+    """Tenant MFA enrollment requirements.
+
+    Sending the list replaces it; sending ``null`` clears the tenant layer and
+    falls back to the platform floor alone. The floor itself is not editable
+    here — a tenant can only require MFA of *more* roles, never fewer."""
+
+    mfa_required_roles: list[str] | None = Field(
+        default=None,
+        description="Role codes that must have TOTP enrolled (tenant addition to the platform floor)",
+    )
+
+
+class SecurityPolicyResponse(BaseModel):
+    mfa_required_roles: list[str] = Field(
+        description="Effective roles requiring TOTP (platform floor ∪ tenant policy)"
+    )
+    platform_required_roles: list[str] = Field(
+        description="Deploy-level floor — shown disabled in the UI, cannot be unset by a tenant"
+    )
+    available_roles: list[str] = Field(description="Selectable role codes")
+
+
 class RetentionPolicyUpdate(BaseModel):
     """Per-tenant data retention (days) — keys match
     ``company_quota_service.get_effective_retention_days``. Only fields sent are
@@ -102,6 +125,7 @@ class CompanySettingResponse(BaseModel):
     ai_default_config: dict[str, Any] | None
     session_policy: dict[str, Any] | None = None
     retention_policy: dict[str, Any] | None = None
+    security_policy: dict[str, Any] | None = None
     sound_registry: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
