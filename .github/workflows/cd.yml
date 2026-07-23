@@ -1,0 +1,141 @@
+name: CD Pipeline
+
+# Build → tag by git SHA → push to GHCR → SBOM (syft) → sign (cosign, keyless) →
+# optional staging deploy + smoke. Runs only after CI succeeds on main, so an
+# image is never published from a red build.
+on:
+  workflow_run:
+    workflows: ["CI Pipeline"]
+    branches: [main]
+    types: [completed]
+  # Manual re-run (e.g. to redeploy an existing SHA).
+  workflow_dispatch:
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  # ── Build, push, SBOM, sign ──
+  build:
+    # Gate on the upstream CI having passed (workflow_run carries its conclusion).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write        # push to GHCR
+      id-token: write        # cosign keyless (OIDC) + provenance attestation
+    strategy:
+      matrix:
+        include:
+          - component: api
+            context: ./backend
+            dockerfile: ./backend/Dockerfile
+          - component: frontend
+            context: ./frontend
+            dockerfile: ./frontend/Dockerfile
+          - component: worker-cpu
+            context: ./backend
+            dockerfile: ./backend/Dockerfile.worker.cpu
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # workflow_run checks out the default branch by default; pin to the
+          # exact commit CI validated so the image matches what was tested.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata (tags + labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}
+          # Immutable SHA tag + a moving `latest` on the default branch.
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Generate SBOM (syft, SPDX JSON)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom-${{ matrix.component }}.spdx.json
+          upload-artifact: true
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign image (keyless, by digest)
+        env:
+          COSIGN_YES: "true"
+        run: |
+          cosign sign \
+            "${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}@${{ steps.build.outputs.digest }}"
+
+      - name: Attest SBOM to the image (cosign)
+        env:
+          COSIGN_YES: "true"
+        run: |
+          cosign attest \
+            --predicate sbom-${{ matrix.component }}.spdx.json \
+            --type spdxjson \
+            "${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}@${{ steps.build.outputs.digest }}"
+
+  # ── Deploy to staging + smoke (opt-in) ──
+  # Scaffolded but inert until the deploy target is configured: set repo variable
+  # STAGING_DEPLOY_ENABLED=true and STAGING_URL, plus whatever the deploy step
+  # needs (kubeconfig/SSH secret). Keeps the pipeline honest — no fake "deployed".
+  deploy-staging:
+    needs: build
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy image ${{ github.event.workflow_run.head_sha || github.sha }} to staging
+        run: |
+          echo "Deploying SHA ${{ github.event.workflow_run.head_sha || github.sha }} to staging."
+          echo "Wire this to your target, e.g.:"
+          echo "  helm upgrade --install ivap deploy/helm/ivap \\"
+          echo "    --set image.tag=sha-${{ github.event.workflow_run.head_sha || github.sha }} --namespace staging --wait"
+          # TODO: replace with the real deploy command once STAGING infra exists.
+
+      - name: Smoke check (/readyz)
+        run: |
+          url="${{ vars.STAGING_URL }}"
+          for i in $(seq 1 30); do
+            if curl -sf "$url/readyz" >/dev/null; then
+              echo "staging is ready"; exit 0
+            fi
+            sleep 5
+          done
+          echo "staging /readyz did not become healthy" >&2
+          exit 1

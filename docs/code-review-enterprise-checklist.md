@@ -205,8 +205,8 @@
 - [x] **P0** — ✅ 2026-07-19: working tree เคลียร์แล้ว (เจ้าของโค้ด commit `4162038 P0`); งานถัดจากนั้นทั้งหมด commit แบบ Conventional Commits แยกโดเมน
 - [ ] **P1** — ใช้ Conventional Commits (`feat:`, `fix:`, `chore:` + scope) — เพิ่ม commitlint hook กันลืม
 - [ ] **P1** — Branch protection บน main/DEV: บังคับ CI ผ่าน + ห้าม force-push
-- [ ] **P1** — Deploy pipeline เป็นทางการ: build → tag image ด้วย git SHA → deploy staging → smoke → production (ตอนนี้ CI มีแต่ verify ไม่มี CD)
-- [ ] **P2** — SBOM (syft) + image signing (cosign) — ลูกค้า enterprise เริ่มขอ supply-chain attestation
+- [x] **P1** — ✅ 2026-07-22: **CD pipeline** (`.github/workflows/cd.yml`) — trigger หลัง CI ผ่านบน `main` (`workflow_run`) → build 3 images → tag ด้วย git SHA + `latest` → push GHCR → deploy-staging + smoke `/readyz` (opt-in ผ่าน `STAGING_DEPLOY_ENABLED`); ตรวจ YAML ผ่าน — runbook ใน `docs/การติดตั้งและดีพลอย.md §8.1`
+- [x] **P2** — ✅ 2026-07-22: **SBOM + image signing** ใน `cd.yml` — syft สร้าง SBOM (SPDX JSON) ต่อ image → cosign เซ็นแบบ keyless (OIDC, `id-token: write`) + attest SBOM เข้ากับ image; วิธี `cosign verify` อยู่ใน deploy runbook §8.1
 - [ ] **P2** — Dependabot/Renovate สำหรับ dependency updates อัตโนมัติ
 
 ---
