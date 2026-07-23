@@ -50,6 +50,12 @@ from app.services import (
     playground_service,
     training_run_artifacts_service,
 )
+from app.core.config import get_settings
+from app.utils.upload_validation import (
+    read_capped,
+    read_video_upload,
+    validate_image_upload,
+)
 
 router = APIRouter(
     prefix="/ai-studio",
@@ -112,7 +118,7 @@ async def playground_image(
     model_path: str | None = Form(default=None),
     source_kind: str = Form(default="image"),
 ):
-    image_bytes = await file.read()
+    image_bytes = await validate_image_upload(file)
     sk = source_kind if source_kind in ("image", "webcam") else "image"
     raw = await ai_studio_service.run_playground_inference_via_worker(
         redis,
@@ -143,7 +149,7 @@ async def playground_video(
     model_path: str | None = Form(default=None),
 ):
     """Run playground on the first decoded frame from an uploaded video (mp4/webm/mov)."""
-    raw = await file.read()
+    raw = await read_video_upload(file)
     out = await ai_studio_service.run_playground_inference_from_video(
         redis,
         raw,
@@ -235,7 +241,7 @@ async def upload_dataset_yolo_zip(
         except ValueError:
             pass
     resolved = _resolve(current_user, company_id)
-    raw = await file.read()
+    raw = await read_capped(file, get_settings().MAX_UPLOAD_VIDEO_MB * 1024 * 1024, "Dataset ZIP")
     extracted, image_count = await dataset_service.add_yolo_zip_to_dataset(
         db, dataset_id, resolved, raw, created_by=current_user.id
     )
@@ -279,9 +285,7 @@ async def import_dataset_format(
 ):
     """Import annotations from a third-party format into an existing dataset."""
     resolved = _resolve(current_user, company_id)
-    raw = await file.read()
-    if not raw:
-        raise BadRequestException(detail="empty_upload")
+    raw = await read_capped(file, 32 * 1024 * 1024, "Annotation import")
     return await dataset_service.import_dataset_format(
         db,
         dataset_id=dataset_id,

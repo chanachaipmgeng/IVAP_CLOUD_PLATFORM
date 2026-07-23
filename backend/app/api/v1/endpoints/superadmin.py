@@ -24,6 +24,7 @@ from app.schemas.vision_schema import (
 from app.services import observability_service, superadmin_service, user_service
 from app.services.platform_model_health import check_platform_models_health, PlatformModelHealthSummary
 from app.services.feature_flags import FeatureFlag, feature_flags
+from app.utils.upload_validation import read_capped
 
 router = APIRouter(prefix="/superadmin", tags=["Superadmin"])
 
@@ -242,9 +243,7 @@ async def upload_global_model_weight(
     _: User = Depends(require_role("superadmin")),
 ):
     """อัปโหลดน้ำหนักไปที่ ``MODELS_STORE_DIR`` (ค่าเริ่ม `/app/models_store`) ชื่อไฟล์มี UUID — ไม่ทับของเดิม."""
-    raw = await file.read()
-    if len(raw) > _MAX_WEIGHT_UPLOAD_BYTES:
-        raise BadRequestException(detail="File too large (max 512 MB)")
+    raw = await read_capped(file, _MAX_WEIGHT_UPLOAD_BYTES, "Model weight")
     return await superadmin_service.upload_global_model_weight(raw, file.filename)
 
 

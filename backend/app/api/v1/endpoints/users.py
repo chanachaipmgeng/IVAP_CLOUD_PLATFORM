@@ -4,16 +4,15 @@ from fastapi import APIRouter, Depends, Query, Request, UploadFile, Response
 from fastapi.responses import JSONResponse
 
 from app.core.dependencies import CurrentUser, DBSession, RedisClient, require_permission
-from app.core.exceptions import BadRequestException, ForbiddenException
+from app.core.exceptions import ForbiddenException
 from app.core.limiter import limiter
 from app.models.user import User, UserRole
 from app.schemas.user_schema import UserCreate, UserListResponse, UserResponse, UserSelfUpdate, UserUpdate
 from app.services import audit_service, user_service
 from app.services.user_service import FaceEnrollQueued
+from app.utils.upload_validation import validate_image_upload
 
 router = APIRouter(prefix="/users", tags=["Users"])
-
-ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
 @router.post("", response_model=UserResponse, status_code=201)
@@ -144,13 +143,7 @@ async def upload_my_avatar(
     redis: RedisClient,
     current_user: CurrentUser,
 ) -> UserResponse:
-    if file.content_type not in ALLOWED_IMAGE_TYPES:
-        raise BadRequestException(
-            detail=f"Invalid file type '{file.content_type}'. Allowed: JPEG, PNG, WebP"
-        )
-    image_data = await file.read()
-    if len(image_data) > 5 * 1024 * 1024:
-        raise BadRequestException(detail="File size exceeds 5MB limit")
+    image_data = await validate_image_upload(file)
     user = await user_service.upload_user_avatar(
         db,
         current_user.id,
@@ -258,14 +251,7 @@ async def upload_face(
     redis: RedisClient,
     current_user: User = Depends(require_permission("users:write")),
 ):
-    if file.content_type not in ALLOWED_IMAGE_TYPES:
-        raise BadRequestException(
-            detail=f"Invalid file type '{file.content_type}'. Allowed: JPEG, PNG, WebP"
-        )
-
-    image_data = await file.read()
-    if len(image_data) > 10 * 1024 * 1024:
-        raise BadRequestException(detail="File size exceeds 10MB limit")
+    image_data = await validate_image_upload(file, max_bytes=10 * 1024 * 1024)
 
     result = await user_service.upload_face_embedding(
         db,
@@ -308,13 +294,7 @@ async def upload_user_avatar(
     redis: RedisClient,
     current_user: User = Depends(require_permission("users:write")),
 ):
-    if file.content_type not in ALLOWED_IMAGE_TYPES:
-        raise BadRequestException(
-            detail=f"Invalid file type '{file.content_type}'. Allowed: JPEG, PNG, WebP"
-        )
-    image_data = await file.read()
-    if len(image_data) > 5 * 1024 * 1024:
-        raise BadRequestException(detail="File size exceeds 5MB limit")
+    image_data = await validate_image_upload(file)
     user = await user_service.upload_user_avatar(
         db,
         user_id,

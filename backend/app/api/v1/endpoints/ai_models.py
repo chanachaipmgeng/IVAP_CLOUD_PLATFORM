@@ -28,6 +28,7 @@ from app.services import (
     model_evaluation_service,
     superadmin_service,
 )
+from app.utils.upload_validation import read_capped
 
 router = APIRouter(prefix="/ai-models", tags=["AI Models"])
 
@@ -52,9 +53,7 @@ async def upload_company_model_weight(
 ):
     """อัปโหลดน้ำหนัก (ชื่อไฟล์ unique) — ใช้โฟลเดอร์เดียวกับ superadmin mount ``/app/models_store``."""
     _resolve_company_id(current_user, company_id)
-    raw = await file.read()
-    if len(raw) > _MAX_WEIGHT_UPLOAD_BYTES:
-        raise BadRequestException(detail="File too large (max 512 MB)")
+    raw = await read_capped(file, _MAX_WEIGHT_UPLOAD_BYTES, "Model weight")
     return await superadmin_service.upload_global_model_weight(raw, file.filename)
 
 
