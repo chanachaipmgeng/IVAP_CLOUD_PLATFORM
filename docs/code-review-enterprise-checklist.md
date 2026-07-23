@@ -245,7 +245,7 @@
 - [x] **P1** — ✅ 2026-07-22: **เตรียมพร้อมสำหรับ legal review** — `docs/pdpa/legal-review-prep.md` (cover memo): แผนที่ข้อกล่าวอ้างทางเทคนิค→หลักฐานในโค้ด+ทดสอบทุกข้อ, แยกสิ่งที่ต้องให้กฎหมาย/ธุรกิจตัดสิน (เพดานความรับผิด, ระยะเก็บ, sub-processor, SLA, cross-border) + คำถามเปิด (สิทธิถูกลบ vs. audit append-only, ฐาน CCTV, consent face); + แก้ 4 เอกสารให้ตรงระบบจริง (retention job รวม, offboarding script, endpoint path `/face`, MFA/RLS/JWT-rotation ใน DPA) — **ยังคงเป็นงานของ counsel ที่จะ sign-off** (วิศวกรรมเตรียมให้ ไม่ใช่ให้คำแนะนำกฎหมาย)
 - [ ] **⛔ ภายนอก** — **counsel sign-off เอกสาร PDPA จริง** (ที่ปรึกษากฎหมายที่มีใบอนุญาต) + ธุรกิจกรอกช่องว่าง — ทีมวิศวกรรมเตรียมพร้อมแล้ว (ดู `legal-review-prep.md`) แต่รับรองทางกฎหมายเองไม่ได้
 - [ ] **P1** — เพิ่มวันที่ "ตรวจทานล่าสุด" ในหัวเอกสารทุกฉบับ + รอบรีวิวรายไตรมาส
-- [ ] **P2** — Security whitepaper 2–3 หน้า (encryption, tenancy, audit, backup) — ใช้ตอบ security questionnaire ได้ทันที
+- [x] **P2** — ✅ 2026-07-22: **Security whitepaper** (`docs/security-whitepaper.md`) — 11 หมวด (tenancy/RLS, authN+MFA+key rotation, encryption, data lifecycle+DSR, audit, backup/restore drill, secure SDLC+supply chain, vuln mgmt, compliance posture) กลั่นจาก claim→evidence map; **ซื่อตรง**: ระบุชัดว่ายังไม่มี SOC2/ISO cert + ข้อที่ขึ้นกับ hosting (encryption-at-rest, PITR) ทำเครื่องหมาย ⚙️; ไม่หลุด path/commit ภายใน — ใช้ตอบ security questionnaire ได้ทันที
 
 ---
 
@@ -267,10 +267,9 @@ API deprecation policy (header `Sunset`/`Deprecation`) · upload MIME/magic-byte
 - **Branch protection บน GitHub** — ต้องตั้งใน repo settings UI (บังคับ CI ผ่าน + ห้าม force-push); ไม่มี `gh` CLI บนเครื่องนี้
 
 ### 🔜 P2 — แนะนำลำดับถัดไป (เรียงตามคุ้มค่า/ความเสี่ยง)
-1. **Log PII masking + retention policy** — ต่อยอดสาย PDPA โดยตรง: ชื่อ/ใบหน้าใน log เป็นข้อมูลอ่อนไหวที่นโยบายเราเพิ่งประกาศว่าคุ้มครอง — ลดความเสี่ยง compliance จริง, verify ได้
-2. **Security whitepaper 2–3 หน้า** (encryption, tenancy, audit, backup) — ตอบ security questionnaire ของลูกค้า enterprise ได้ทันที, ใช้ claim→evidence map ที่ทำไว้แล้วเป็นฐาน
-3. **Upload MIME/magic-byte validation + payload-size limit** — ปิดช่องอัปโหลดไฟล์อันตราย (P1 จริง ๆ แต่ทำเร็ว, self-contained)
-4. Accessibility audit (WCAG AA) หน้า login/dashboard/live · SBOM (syft) + image signing (cosign) · migration testing ใน CI
+1. **Upload MIME/magic-byte validation + payload-size limit** — ปิดช่องอัปโหลดไฟล์อันตราย (P1 จริง ๆ แต่ทำเร็ว, self-contained)
+2. **CD pipeline** (build→tag SHA→staging→smoke→prod) หรือ **incident process ฉบับย่อ** — ปิดช่องว่าง ops
+3. Accessibility audit (WCAG AA) หน้า login/dashboard/live · SBOM (syft) + image signing (cosign) · migration testing ใน CI
 
 ### P2 — ระยะยาว
 Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit
