@@ -5,14 +5,14 @@
 
 ## สรุปภาพรวม (Executive Summary)
 
-| ด้าน | คะแนน | หมายเหตุ (อัปเดต 2026-07-20) |
+| ด้าน | คะแนน | หมายเหตุ (อัปเดต 2026-07-22) |
 |---|---|---|
 | สถาปัตยกรรม & Layering | ★★★★★ | แยกชั้นชัดเจน, รองรับ horizontal scale (leader-lock), read-your-writes การันตีที่ middleware |
 | Security | ★★★★★ | token revocation/rotation, JWT signing-key rotation (`kid`), MFA (TOTP + บังคับตาม role), lockout, password policy, RLS, no-store — ครบระดับ enterprise |
 | Multi-tenancy | ★★★★★ | ชั้นแอป (resolve_tenant + test suite 14 ข้อ) + RLS ชั้น DB (migration 042, non-superuser runtime role) |
 | Database | ★★★★★ | Partitioning, pgvector, PgBouncer, RLS + restore drill ซ้อมจริงแล้ว (log ใน runbook) + retention job |
 | Testing | ★★★★★ | Backend 537 tests (floor 54%), cross-tenant + retention + auto-resume + offboarding suites, E2E business flow + acknowledge; frontend Vitest 97 tests/18 ไฟล์ (3 SignalStore ครบ, coverage floor 47/43/45/49) |
-| CI/CD & Git hygiene | ★★★★☆ | CI ครอบ DEV, Conventional Commits ใช้จริง, ESLint errors = 0 — เหลือ branch protection (GitHub UI) |
+| CI/CD & Git hygiene | ★★★★☆ | CI ครอบ DEV, Conventional Commits ใช้จริง, ESLint errors = 0 — เหลือ branch protection (GitHub UI) + CD pipeline |
 | Observability & Ops | ★★★★★ | SLO เป็นลายลักษณ์อักษร + burn-rate alerts + Grafana SLO dashboard (ทุก query validate กับ Prometheus จริง) |
 | เอกสาร | ★★★★★ | เอกสารไทย+อังกฤษ ~40 ฉบับ + PDPA package + SLO + RLS runbook |
 
