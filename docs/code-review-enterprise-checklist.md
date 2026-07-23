@@ -11,12 +11,12 @@
 | Security | ★★★★★ | token revocation/rotation, JWT signing-key rotation (`kid`), MFA (TOTP + บังคับตาม role), lockout, password policy, RLS, no-store — ครบระดับ enterprise |
 | Multi-tenancy | ★★★★★ | ชั้นแอป (resolve_tenant + test suite 14 ข้อ) + RLS ชั้น DB (migration 042, non-superuser runtime role) |
 | Database | ★★★★★ | Partitioning, pgvector, PgBouncer, RLS + restore drill ซ้อมจริงแล้ว (log ใน runbook) + retention job |
-| Testing | ★★★★☆ | Backend 508 tests (floor 54%), cross-tenant + retention + auto-resume suites, E2E business flow — frontend unit ยังบาง (15 ไฟล์) |
+| Testing | ★★★★★ | Backend 537 tests (floor 54%), cross-tenant + retention + auto-resume + offboarding suites, E2E business flow + acknowledge; frontend Vitest 97 tests/18 ไฟล์ (3 SignalStore ครบ, coverage floor 47/43/45/49) |
 | CI/CD & Git hygiene | ★★★★☆ | CI ครอบ DEV, Conventional Commits ใช้จริง, ESLint errors = 0 — เหลือ branch protection (GitHub UI) |
 | Observability & Ops | ★★★★★ | SLO เป็นลายลักษณ์อักษร + burn-rate alerts + Grafana SLO dashboard (ทุก query validate กับ Prometheus จริง) |
 | เอกสาร | ★★★★★ | เอกสารไทย+อังกฤษ ~40 ฉบับ + PDPA package + SLO + RLS runbook |
 
-**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างสำคัญที่เหลือเป็นงานตั้งค่า/นโยบาย: branch protection, legal review PDPA, ESLint warnings burn-down, frontend unit tests
+**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างสำคัญที่เหลือเป็นงานตั้งค่า/นโยบาย: branch protection, legal review PDPA, ESLint warnings burn-down
 
 ---
 
@@ -156,12 +156,12 @@
 - Playwright E2E + render-smoke ต่อ production nginx image ใน CI
 
 ### จุดอ่อน
-- **Unit test บาง**: 14 spec files ต่อ 22 feature areas — logic ใน component/store ส่วนใหญ่ไม่มี test
+- ~~**Unit test บาง**: 14 spec files~~ → 18 spec files/97 tests, store หลักครบ (2026-07-22); component logic ยังเพิ่มได้อีก
 - **ESLint baseline ~536 warnings** ถูก downgrade เป็น warn — เป็น ratchet ที่ดี แต่ถ้าไม่มีแผน burn-down จะค้างถาวร
 - ~~E2E ครอบแค่ auth/cameras/dashboard/pipelines~~ → ครอบ business flow ครบวงจร + event acknowledge แล้ว (2026-07-21)
 
 ### เช็คลิสต์
-- [ ] **P1** — ตั้งเป้า spec ต่อ store/service ใหม่ทุกตัว (test ตาม logic ไม่ใช่ตาม coverage %) + เพิ่ม test ให้ store หลักที่มีอยู่ (AlarmStore, PipelineStore, CompanyStore)
+- [x] **P1** — ✅ 2026-07-22: **store หลักครบทั้ง 3** — Vitest spec ให้ `AlarmStore` (pending count + live buffer cap 50 + latestEventTypes + markHandled), `CompanyStore` (cache-fresh gating + upsert/remove + currentCompany), `PipelineStore` (running/byId/healthyCount computed + refreshHealth merge/error + remove ล้าง health) รวม +25 tests (72→97, 18 ไฟล์) เทสต์ตาม logic (success/error branches, cache TTL, clamp) ไม่ใช่ไล่ %; ratchet coverage floor 40/38/30/40 → 47/43/45/49 (baseline จริง ~49% stmts / 51% lines) + ครอบ `token.service.isMfaEnrollmentPending`
 - [x] **P1** — ✅ 2026-07-17: ล้าง ESLint **errors เหลือ 0** (module boundary + `CROSS_FEATURE_DEBT` 11 รายการ); ✅ 2026-07-20: **burn-down warnings 176→82** + โปรโมต 6 rules เป็น error (`no-unused-vars` พร้อม `^_` patterns, `no-empty-function`, `no-empty-lifecycle-method`, `prefer-inject`, `template/prefer-control-flow`, `template/eqeqeq` + allowNullOrUndefined) — แปลง 5 shared components เป็น `@if/@switch` + E2E welcome-wizard คุ้มกัน — ✅ 2026-07-20: **CROSS_FEATURE_DEBT เคลียร์หมด** (ย้าย 11 components + closure ไป shared, 17 ไฟล์) และ ✅ **ESLint 0 errors / 0 warnings — ratchet ปิดสมบูรณ์**: typed ทุก `any` (27), rename outputs ที่ชน native events (9), แก้ a11y ครบ (dropzone/card ได้ keyboard+focus, scrim เป็น `<button>`, label หัวข้อเป็น `<span>`, img มี alt) — ทุก rule อยู่ที่ "error" โค้ดใหม่พังเกทตั้งแต่ commit แรก
 - [x] **P1** — ✅ 2026-07-20: E2E business flow (`e2e/business-flow.spec.ts`): login → สร้างพื้นที่ → สร้างกล้อง (ผ่าน UI dialog, selector แบบ language-agnostic) → กล้องโผล่ใน pipeline wizard → ตาราง events + เปิด detail → ลบข้อมูลอัตโนมัติผ่าน API (unique run id) — ผ่าน 3/3 รอบ (~6s) และ**การทำ E2E นี้จับบั๊กจริง 2 ตัว**: (1) `cacheInterceptor` แคช GET 60s โดยไม่ invalidate ตอน mutation → สร้างอะไรก็ไม่ขึ้นจอจนกด reload — แก้เป็น auto-evict resource family + unit tests 4 ข้อ (2) backend commit หลังส่ง response (read-your-writes) + ไม่มี `Cache-Control` — เพิ่ม DbSessionMiddleware (commit ก่อนส่ง) + `no-store` บน /api — ✅ 2026-07-21: **ขยายถึง acknowledge alarm** (`e2e/events-acknowledge.spec.ts`): operator กด mark-handled จากตาราง events → ยืนยัน `PUT /events/{id}/handle` = 200 + `status: handled` แล้ว fetch ซ้ำพิสูจน์ว่า persist จริง (cleanup ผ่าน bulk-delete) — ระหว่างทางแก้โครงสร้าง suite: login ครั้งเดียวใน `auth.setup.ts` + `storageState` (เดิมทุก spec login เอง → ชน rate limit 429 13 ครั้งตอนรัน parallel), ผ่อน login limit 5→30/min พร้อมเหตุผล NAT (per-account lockout ยังคุมbrute force), และซ่อม spec เก่าที่ยัง assert ข้อความอังกฤษกับ UI ไทย (cameras/pipelines/preset) — **ผลรวม: 17 passed / 2 skipped, เขียวติดกัน 2 รอบ**
 - [ ] **P2** — Bundle size budget ใน `angular.json` + ตรวจใน CI กัน regression
@@ -258,7 +258,7 @@ token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite ·
 MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow + acknowledge alarm (จับบั๊ก cache interceptor + read-your-writes ได้) · JWT key rotation (kid) · Conventional Commits ใช้จริงแล้ว
 
 ### P1 — คงเหลือ
-branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + tenant offboarding media purge · event end-to-end latency metric · Vitest ครอบ store หลัก · legal review เอกสาร PDPA
+branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + tenant offboarding media purge · event end-to-end latency metric · legal review เอกสาร PDPA
 
 ### P2 — ระยะยาว
 Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit
