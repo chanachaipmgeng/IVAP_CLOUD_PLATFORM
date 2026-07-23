@@ -16,7 +16,7 @@
 | Observability & Ops | ★★★★★ | SLO เป็นลายลักษณ์อักษร + burn-rate alerts + Grafana SLO dashboard (ทุก query validate กับ Prometheus จริง) |
 | เอกสาร | ★★★★★ | เอกสารไทย+อังกฤษ ~40 ฉบับ + PDPA package + SLO + RLS runbook |
 
-**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างที่เหลือแบ่งเป็น 2 กลุ่ม: (ก) งานวิศวกรรม P1/P2 ที่ทำต่อได้ (deprecation policy, upload validation, CD, PII masking, whitepaper) และ (ข) dependency ภายนอกที่ทีมโค้ดปิดเองไม่ได้ — **counsel sign-off เอกสาร PDPA** และ **branch protection บน GitHub UI**
+**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างที่เหลือแบ่งเป็น 2 กลุ่ม: (ก) งานวิศวกรรม P1/P2 ที่ทำต่อได้ (deprecation policy, CD, migration testing) และ (ข) dependency ภายนอกที่ทีมโค้ดปิดเองไม่ได้ — **counsel sign-off เอกสาร PDPA** และ **branch protection บน GitHub UI**
 
 ---
 
@@ -57,7 +57,7 @@
 
 ### เช็คลิสต์
 - [ ] **P1** — กำหนด API deprecation policy เป็นลายลักษณ์อักษร (header `Sunset`/`Deprecation`, ระยะเวลาแจ้งล่วงหน้า) — ลูกค้า enterprise จะถามข้อนี้
-- [ ] **P1** — เพิ่ม request payload size limit และ upload MIME/magic-byte validation ทุก endpoint ที่รับไฟล์ (logo, sound, floor plan, dataset)
+- [x] **P1** — ✅ 2026-07-22: **Upload validation กลาง** (`app/utils/upload_validation.py`) — ตรวจ **magic-byte** (ไม่เชื่อ client content-type) + **size cap** ต่อหมวด (image 10MB / audio 5MB / video 512MB, ตั้งผ่าน env) อ่านแบบ chunked ปฏิเสธก่อนโหลดทั้งไฟล์เข้า RAM; **SVG/polyglot ถูกปฏิเสธโดยธรรมชาติ** (ไม่มี magic raster → กัน stored-XSS จาก media mount) ใช้กับทุก endpoint ที่รับไฟล์: logo, sound, floor plan, avatar×2, face, camera preview/stream(VOD), model weight×2, playground image/video, dataset zip/import — 15 unit ใหม่ (565 รวม). **พิสูจน์จริงบน docker**: real PNG→200, SVG-as-PNG→400, SVG-as-MP3→400, 11MB PNG (cap 10)→400
 - [ ] **P2** — Contract tests (schemathesis หรือ OpenAPI diff ใน CI) กันการเปลี่ยน response schema โดยไม่ตั้งใจ
 - [ ] **P2** — ตั้งเพดานขนาดไฟล์ service (เช่น 500 บรรทัด) เป็น convention ใน CLAUDE.md
 
@@ -267,9 +267,8 @@ API deprecation policy (header `Sunset`/`Deprecation`) · upload MIME/magic-byte
 - **Branch protection บน GitHub** — ต้องตั้งใน repo settings UI (บังคับ CI ผ่าน + ห้าม force-push); ไม่มี `gh` CLI บนเครื่องนี้
 
 ### 🔜 P2 — แนะนำลำดับถัดไป (เรียงตามคุ้มค่า/ความเสี่ยง)
-1. **Upload MIME/magic-byte validation + payload-size limit** — ปิดช่องอัปโหลดไฟล์อันตราย (P1 จริง ๆ แต่ทำเร็ว, self-contained)
-2. **CD pipeline** (build→tag SHA→staging→smoke→prod) หรือ **incident process ฉบับย่อ** — ปิดช่องว่าง ops
-3. Accessibility audit (WCAG AA) หน้า login/dashboard/live · SBOM (syft) + image signing (cosign) · migration testing ใน CI
+1. **CD pipeline** (build→tag SHA→staging→smoke→prod) หรือ **incident process ฉบับย่อ** — ปิดช่องว่าง ops
+2. Accessibility audit (WCAG AA) หน้า login/dashboard/live · SBOM (syft) + image signing (cosign) · migration testing ใน CI
 
 ### P2 — ระยะยาว
 Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit

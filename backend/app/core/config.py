@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     # debugging. Decoupled from DEBUG so a DEBUG dev/staging box doesn't dump PII.
     SQL_ECHO: bool = False
 
+    # Upload size caps (MB). Enforced per-category in app/utils/upload_validation.py;
+    # nginx client_max_body_size is the coarse transport limit above these.
+    MAX_UPLOAD_IMAGE_MB: int = 10
+    MAX_UPLOAD_AUDIO_MB: int = 5
+    MAX_UPLOAD_VIDEO_MB: int = 512
+
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     # JWT signing-key rotation (see app/core/jwt_keys.py). JWT_SIGNING_KEYS is a

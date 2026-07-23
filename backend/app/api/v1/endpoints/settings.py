@@ -18,6 +18,7 @@ from app.schemas.setting_schema import (
 from app.schemas.vision_schema import CompanyProfileResponse, CompanyProfileUpdate
 from app.services import company_profile_service, mfa_policy_service, setting_service
 from app.services.notification_service import test_notification_channel
+from app.utils.upload_validation import validate_audio_upload, validate_image_upload
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
 
@@ -54,7 +55,7 @@ async def upload_company_logo(
     company_id = company_profile_service.require_tenant_company_id(
         current_user.company_id
     )
-    content = await file.read()
+    content = await validate_image_upload(file)
     return await company_profile_service.upload_company_logo(
         db,
         company_id,
@@ -203,7 +204,7 @@ async def upload_custom_sound(
     label: str | None = Form(default=None),
     current_user: User = Depends(require_permission("settings:write")),
 ):
-    content = await file.read()
+    content = await validate_audio_upload(file)
     registry = await setting_service.add_custom_sound(
         db, current_user.company_id, content, file.filename or "sound.mp3", label
     )

@@ -39,6 +39,7 @@ from app.schemas.enterprise_governance_schema import (
 )
 from app.services import audit_service, camera_preview_service, camera_service
 from app.services import camera_connectivity_service, stream_credential_service
+from app.utils.upload_validation import read_video_upload, validate_image_upload
 
 router = APIRouter(prefix="/cameras", tags=["Cameras"])
 
@@ -289,7 +290,7 @@ async def upload_camera_stream_file(
 ):
     """Upload MP4/WebM/MOV as a file-based camera source (SRS universal camera / VOD test)."""
     cid = _resolve(current_user, company_id)
-    raw = await file.read()
+    raw = await read_video_upload(file)
     return await camera_service.save_uploaded_stream_file(db, camera_id, cid, raw, file.filename or "")
 
 
@@ -306,7 +307,7 @@ async def upload_camera_preview_image(
 ):
     """Upload a still image captured from live preview (grid card thumbnail)."""
     cid = _resolve(current_user, company_id)
-    raw = await file.read()
+    raw = await validate_image_upload(file)
     return await camera_service.upload_preview_image(
         db, camera_id, cid, raw, file.filename or "preview.jpg"
     )
