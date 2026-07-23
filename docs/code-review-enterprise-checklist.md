@@ -121,7 +121,7 @@
 ### เช็คลิสต์
 - [x] **P0** (บางส่วน) — ✅ 2026-07-17: ซ้อม restore จริงผ่านแล้ว (`scripts/backup-restore-drill.sh` — non-destructive, dump 1s/restore 3s, 56 ตาราง row counts ตรงหมด, บันทึกใน runbook) — **ยังเหลือ**: ตั้ง cron backup อัตโนมัติบน production + drill กับข้อมูลขนาดจริง
 - [ ] **P1** — PITR (WAL archiving) สำหรับ production
-- [x] **P1** — ✅ 2026-07-19: retention ต่อ tenant + งานลบอัตโนมัติ; ✅ 2026-07-20 **consolidated**: พบว่า `retention_cleanup.py` (task #14) ซ้ำซ้อนกับ `worker/retention_policy.py` ที่ enforce ครบ 8 ประเภทอยู่แล้ว — รวมเป็น `app/services/retention_policy.py` ตัวเดียว (leader-gated ใน API, exactly-once, ย้ายออกจาก worker), ครบ 8 ประเภท (events/recordings/snapshots/clips/playground/exports/camera_streams/floor_plans + orphan sweep) + audit `retention.cleanup` ต่อ tenant, **UI ครบใน `/app/settings/retention`** — พิสูจน์: 507 unit + live pass ใน API + E2E round-trip — **เหลือ**: สคริปต์ offboarding ลบไฟล์ทั้ง tenant
+- [x] **P1** — ✅ 2026-07-19: retention ต่อ tenant + งานลบอัตโนมัติ; ✅ 2026-07-20 **consolidated**: พบว่า `retention_cleanup.py` (task #14) ซ้ำซ้อนกับ `worker/retention_policy.py` ที่ enforce ครบ 8 ประเภทอยู่แล้ว — รวมเป็น `app/services/retention_policy.py` ตัวเดียว (leader-gated ใน API, exactly-once, ย้ายออกจาก worker), ครบ 8 ประเภท (events/recordings/snapshots/clips/playground/exports/camera_streams/floor_plans + orphan sweep) + audit `retention.cleanup` ต่อ tenant, **UI ครบใน `/app/settings/retention`** — พิสูจน์: 507 unit + live pass ใน API + E2E round-trip; ✅ 2026-07-22: **offboarding script เสร็จ** — `scripts/offboard_tenant_media.py` + `tenant_offboarding_service.py` ลบ media ทั้ง tenant ครบทุกหมวด (snapshots/clips/recordings/camera_previews/camera_streams/floor_plans/logo/tenant_sounds/avatars/exports), dry-run เป็นค่าเริ่มต้น + `--confirm <slug>` กันลบผิด, audit `tenant.media_purged`, media-only (audit_logs append-only ทำให้ลบแถว companies แยกต่างหาก). **พิสูจน์จริงบน docker**: 5 unit ใหม่ (537 รวม) + dry-run/real delete บน disposable tenant (ไฟล์+subtree หาย, audit เขียน, Acme 23 ไฟล์ไม่ถูกแตะ)
 - [ ] **P2** — Migration testing ใน CI: รัน `alembic upgrade head` จากฐานเปล่า + จาก snapshot ของ production schema (ตอนนี้ CI รันแค่ tests)
 - [ ] **P2** — ทดสอบ downgrade path ของ migration ล่าสุดก่อน deploy ทุกครั้ง (ใส่ใน deploy checklist)
 
@@ -258,7 +258,7 @@ token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite ·
 MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow + acknowledge alarm (จับบั๊ก cache interceptor + read-your-writes ได้) · JWT key rotation (kid) · Conventional Commits ใช้จริงแล้ว
 
 ### P1 — คงเหลือ
-branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + offboarding script · event end-to-end latency metric · Vitest ครอบ store หลัก · legal review เอกสาร PDPA
+branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + tenant offboarding media purge · event end-to-end latency metric · Vitest ครอบ store หลัก · legal review เอกสาร PDPA
 
 ### P2 — ระยะยาว
 Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit

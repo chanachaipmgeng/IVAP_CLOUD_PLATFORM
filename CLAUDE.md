@@ -140,6 +140,7 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 - **Config**: `app/core/config.py` → `get_settings()` (cached LRU). Supports Docker secrets via `*_FILE` env vars. `ENVIRONMENT=production` triggers fail-fast validation.
 - **Audit**: all mutations affecting tenant data or security must call `audit_service.record(...)`. The `audit_logs` table is append-only (DB trigger in migration `038`) — no UPDATE/DELETE.
 - **Quotas**: `company_quota_service.py` enforces camera/pipeline/storage limits at creation time.
+- **Tenant offboarding (media)**: `tenant_offboarding_service.py` + `scripts/offboard_tenant_media.py` delete every media blob a company owns on disk (DB cascade never touches the volumes). Media-only by design — `audit_logs` is append-only and RESTRICTs the `companies` delete, so purging DB rows is a separate decision. dry-run by default; `--confirm <slug>` to delete; audits `tenant.media_purged`. Runbook: `docs/ความปลอดภัยและการปฏิบัติการ.md §6.1`.
 - **RBAC**: gate endpoints with `require_permission("resource:action")`. Enabled via `ENABLE_RBAC_AUTH=1`.
 - **Logging**: `logging.getLogger(__name__)` — no `print`.
 - **Type hints**: full coverage required (`X | None`, `list[...]`).
