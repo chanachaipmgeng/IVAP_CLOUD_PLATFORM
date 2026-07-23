@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     # ต้องตรงกับ worker ``MODELS_DIR`` / compose mount ``./models:/app/models_store``
     MODELS_DIR: str = "/app/models_store"
 
+    # SQL echo logs statements + bound parameters (PII) — keep off outside local
+    # debugging. Decoupled from DEBUG so a DEBUG dev/staging box doesn't dump PII.
+    SQL_ECHO: bool = False
+
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     # JWT signing-key rotation (see app/core/jwt_keys.py). JWT_SIGNING_KEYS is a

@@ -71,6 +71,10 @@ services:
       # so an existing deployment does not lock its admins out on upgrade — a
       # tenant can still require more roles from Settings → Security.
       MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-}
+      # Redact PII/secrets from logs before they reach Loki (default on). SQL echo
+      # off by default so bound parameters (emails, names) never hit the logs.
+      LOG_PII_MASKING: ${LOG_PII_MASKING:-1}
+      SQL_ECHO: ${SQL_ECHO:-0}
       # JWT signing-key rotation (docs/runbooks/jwt-key-rotation.md). Leave unset
       # for single-key signing with SECRET_KEY. To rotate: set JWT_SIGNING_KEYS
       # to a JSON map {kid: secret} and point JWT_ACTIVE_KID at the new kid.

@@ -226,7 +226,7 @@
 - [x] **P1** — ✅ 2026-07-17: SLO ประกาศแล้ว (`docs/slo.md`) + recording rules + multiwindow burn-rate alerts; ✅ 2026-07-19: **Grafana SLO dashboard** + แก้บั๊ก label `status_code`→`status="5xx"`; ✅ 2026-07-20: **event end-to-end latency metric** (`ai_vision_event_e2e_latency_seconds` — detection→delivery, live path only, DLQ กันออก) + SLO #4 (p95<5s) + recording rules `event:e2e_latency:p95/p99_5m` + alert `EventE2ELatencyHigh` + dashboard row — **พิสูจน์จริง**: unit 6 ข้อ + live (inject event 1.5s → observe 2.12s, bucket ถูกต้อง)
 - [ ] **P1** — Incident process ฉบับย่อ: severity levels, ช่องทางแจ้งลูกค้า, template postmortem — เขียนต่อท้าย runbook ที่มีอยู่
 - [ ] **P2** — Synthetic monitoring จากภายนอก (uptime check ยิง `/readyz` + login flow) — รู้ก่อนลูกค้าโทรมา
-- [ ] **P2** — Log retention policy + การ mask PII ใน log (ชื่อคน/ใบหน้าเป็นข้อมูลอ่อนไหวตาม PDPA)
+- [x] **P2** — ✅ 2026-07-22: **Log PII masking + retention** — `app/utils/log_scrub.py` ติดตั้ง LogRecordFactory ที่ scrub ทุก record (อีเมล→`***@domain`, JWT, bearer, `secret=` ใน query, + redact key อ่อนไหว recursive) ทำงานกับ formatter ใดก็ได้รวม uvicorn access log; ปิด SQL echo ที่ต้นทาง (`SQL_ECHO=0`, แยกจาก DEBUG) เพราะ echo log พารามิเตอร์ SQL ผ่าน `%r` ซึ่ง scrub ตอนสร้าง record ไม่ทัน; toggle `LOG_PII_MASKING`; Loki retention 7 วัน (documented). **พิสูจน์จริงบน docker**: 13 unit ใหม่ (550 รวม) + live login/sso ด้วยอีเมลไม่ซ้ำ → ไม่มี PII ดิบใน log, access line mask `***@acme.com`, toggle off→raw กลับมา (พิสูจน์ว่าเป็นโค้ดเราจริง), echo off→0 sqlalchemy param lines
 
 ---
 

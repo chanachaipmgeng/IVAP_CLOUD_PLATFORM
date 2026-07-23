@@ -142,7 +142,7 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 - **Quotas**: `company_quota_service.py` enforces camera/pipeline/storage limits at creation time.
 - **Tenant offboarding (media)**: `tenant_offboarding_service.py` + `scripts/offboard_tenant_media.py` delete every media blob a company owns on disk (DB cascade never touches the volumes). Media-only by design — `audit_logs` is append-only and RESTRICTs the `companies` delete, so purging DB rows is a separate decision. dry-run by default; `--confirm <slug>` to delete; audits `tenant.media_purged`. Runbook: `docs/ความปลอดภัยและการปฏิบัติการ.md §6.1`.
 - **RBAC**: gate endpoints with `require_permission("resource:action")`. Enabled via `ENABLE_RBAC_AUTH=1`.
-- **Logging**: `logging.getLogger(__name__)` — no `print`.
+- **Logging**: `logging.getLogger(__name__)` — no `print`. PII/secrets are redacted from every log record by a `LogRecordFactory` (`app/utils/log_scrub.py`, installed in lifespan, `LOG_PII_MASKING=1`) — emails, JWTs, bearer tokens, `secret=` query params, and sensitive `extra` keys. SQL echo is off by default (`SQL_ECHO=0`, decoupled from `DEBUG`) because `%r`-rendered bound params can't be scrubbed at record-creation time.
 - **Type hints**: full coverage required (`X | None`, `list[...]`).
 - **Media files are write-once with unique names**: files under `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds` use uuid-suffixed filenames and are never overwritten in place — nginx proxy-caches them and browsers cache them as `immutable` (see `frontend/nginx.conf`). To "replace" a media file, write a new filename and update the URL; never reuse an existing name.
 

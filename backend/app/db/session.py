@@ -6,7 +6,10 @@ settings = get_settings()
 
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=settings.DEBUG,
+    # SQL echo logs full statements *and bound parameters* — which for this app
+    # means emails, names, etc. in the logs. Off by default (even in DEBUG);
+    # opt in with SQL_ECHO=1 for local debugging only.
+    echo=settings.SQL_ECHO,
     pool_size=20,
     max_overflow=10,
     pool_pre_ping=True,
