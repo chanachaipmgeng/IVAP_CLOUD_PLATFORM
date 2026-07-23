@@ -16,7 +16,7 @@
 | Observability & Ops | ★★★★★ | SLO เป็นลายลักษณ์อักษร + burn-rate alerts + Grafana SLO dashboard (ทุก query validate กับ Prometheus จริง) |
 | เอกสาร | ★★★★★ | เอกสารไทย+อังกฤษ ~40 ฉบับ + PDPA package + SLO + RLS runbook |
 
-**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างสำคัญที่เหลือเป็นงานตั้งค่า/นโยบาย: branch protection, legal review PDPA, ESLint warnings burn-down
+**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างสำคัญที่เหลือเป็นงานตั้งค่า/นโยบาย: branch protection, ESLint warnings burn-down
 
 ---
 
@@ -242,6 +242,7 @@
 
 ### เช็คลิสต์
 - [x] **P0** (ร่าง) — ✅ 2026-07-17: PDPA package ใน `docs/pdpa/` (README + DPA template + นโยบายเก็บรักษาข้อมูล + ขั้นตอน DSR) อิงความสามารถจริงของระบบ — **ต้องให้ที่ปรึกษากฎหมายตรวจก่อนใช้จริง**
+- [x] **P1** — ✅ 2026-07-22: **เตรียมพร้อมสำหรับ legal review** — `docs/pdpa/legal-review-prep.md` (cover memo): แผนที่ข้อกล่าวอ้างทางเทคนิค→หลักฐานในโค้ด+ทดสอบทุกข้อ, แยกสิ่งที่ต้องให้กฎหมาย/ธุรกิจตัดสิน (เพดานความรับผิด, ระยะเก็บ, sub-processor, SLA, cross-border) + คำถามเปิด (สิทธิถูกลบ vs. audit append-only, ฐาน CCTV, consent face); + แก้ 4 เอกสารให้ตรงระบบจริง (retention job รวม, offboarding script, endpoint path `/face`, MFA/RLS/JWT-rotation ใน DPA) — **ยังคงเป็นงานของ counsel ที่จะ sign-off** (วิศวกรรมเตรียมให้ ไม่ใช่ให้คำแนะนำกฎหมาย)
 - [ ] **P1** — เพิ่มวันที่ "ตรวจทานล่าสุด" ในหัวเอกสารทุกฉบับ + รอบรีวิวรายไตรมาส
 - [ ] **P2** — Security whitepaper 2–3 หน้า (encryption, tenancy, audit, backup) — ใช้ตอบ security questionnaire ได้ทันที
 
@@ -252,13 +253,13 @@
 > **สถานะ 2026-07-20: P0 ครบ 6/6 · P1 หลักเสร็จ 9 รายการ** — รายละเอียด + วันที่/commit อยู่ในเช็คบ็อกซ์ของแต่ละหมวดด้านบน
 
 ### ✅ P0 — เสร็จทั้งหมด (17–19 ก.ค. 2026)
-token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite · restore drill (PASSED + log) · CI ครอบ DEV + working tree เคลียร์ · PDPA package (ร่าง — รอ legal) · account lockout
+token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite · restore drill (PASSED + log) · CI ครอบ DEV + working tree เคลียร์ · PDPA package (ร่าง + legal-review prep pack — รอ counsel sign-off) · account lockout
 
 ### ✅ P1 — เสร็จแล้ว (17–20 ก.ค. 2026)
 MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow + acknowledge alarm (จับบั๊ก cache interceptor + read-your-writes ได้) · JWT key rotation (kid) · Conventional Commits ใช้จริงแล้ว
 
 ### P1 — คงเหลือ
-branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + tenant offboarding media purge · event end-to-end latency metric · legal review เอกสาร PDPA
+branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + tenant offboarding media purge · event end-to-end latency metric
 
 ### P2 — ระยะยาว
 Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit
