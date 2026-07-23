@@ -71,6 +71,11 @@ services:
       # so an existing deployment does not lock its admins out on upgrade — a
       # tenant can still require more roles from Settings → Security.
       MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-}
+      # JWT signing-key rotation (docs/runbooks/jwt-key-rotation.md). Leave unset
+      # for single-key signing with SECRET_KEY. To rotate: set JWT_SIGNING_KEYS
+      # to a JSON map {kid: secret} and point JWT_ACTIVE_KID at the new kid.
+      JWT_SIGNING_KEYS: ${JWT_SIGNING_KEYS:-}
+      JWT_ACTIVE_KID: ${JWT_ACTIVE_KID:-}
       # Distributed tracing — opt-in. Set OTEL_ENABLED=1 to ship spans to Jaeger
       # (UI at http://localhost:16686). No-op when 0 (see app/core/tracing.py).
       OTEL_ENABLED: ${OTEL_ENABLED:-0}

@@ -8,7 +8,7 @@
 | ด้าน | คะแนน | หมายเหตุ (อัปเดต 2026-07-20) |
 |---|---|---|
 | สถาปัตยกรรม & Layering | ★★★★★ | แยกชั้นชัดเจน, รองรับ horizontal scale (leader-lock), read-your-writes การันตีที่ middleware |
-| Security | ★★★★★ | token revocation/rotation, MFA (TOTP), lockout, password policy, RLS, no-store — ครบระดับ enterprise |
+| Security | ★★★★★ | token revocation/rotation, JWT signing-key rotation (`kid`), MFA (TOTP + บังคับตาม role), lockout, password policy, RLS, no-store — ครบระดับ enterprise |
 | Multi-tenancy | ★★★★★ | ชั้นแอป (resolve_tenant + test suite 14 ข้อ) + RLS ชั้น DB (migration 042, non-superuser runtime role) |
 | Database | ★★★★★ | Partitioning, pgvector, PgBouncer, RLS + restore drill ซ้อมจริงแล้ว (log ใน runbook) + retention job |
 | Testing | ★★★★☆ | Backend 508 tests (floor 54%), cross-tenant + retention + auto-resume suites, E2E business flow — frontend unit ยังบาง (15 ไฟล์) |
@@ -83,7 +83,7 @@
 - [x] **P0** — ✅ 2026-07-17: เพิ่ม `jti`+`iat` ในทุก token, Redis denylist (`token_revocation_service.py`), refresh rotation แบบ single-use + reuse detection (revoke ทุก session + audit), endpoint `POST /auth/logout`, revoke-all เมื่อเปลี่ยนรหัสผ่าน/deactivate user — ครอบทั้ง REST และ WebSocket
 - [x] **P0** — ✅ 2026-07-17: Account lockout (5 ครั้ง/15 นาที → ล็อก 15 นาที, ปรับได้ผ่าน `LOGIN_MAX_FAILED_ATTEMPTS` ฯลฯ) + audit event `auth.account_locked`
 - [x] **P1** — ✅ 2026-07-17: MFA (TOTP, stdlib ไม่เพิ่ม dependency) — `/auth/mfa/setup|enable|disable`, login บังคับ `otp_code` เมื่อเปิดใช้, migration 041, audit events + **UI ครบ** (ช่อง OTP ตอน login, การ์ด MFA ในหน้าโปรไฟล์) ทดสอบ E2E กับ stack จริงผ่านทั้งวงจร — ✅ 2026-07-22: **นโยบายบังคับ + QR ครบ**: `MFA_REQUIRED_ROLES` (platform floor) ∪ `company_settings.security_policy` (tenant เพิ่มได้ ลดต่ำกว่า floor ไม่ได้, migration 043) → ตัดสินตอนออก token แล้วประทับเป็น claim `mfa_pending` (ไม่มี query ต่อ request) → `get_current_user` ตอบ 403 `MFA_ENROLLMENT_REQUIRED` ทุก path ยกเว้น allowlist สำหรับ enroll (`/auth/refresh` เปิดไว้ ให้แลก token ใหม่หลัง enroll เสร็จ), ผู้ใช้ที่ถูกบังคับ self-disable ไม่ได้, audit `settings.security_policy_updated`; QR เรนเดอร์ฝั่ง server เป็น inline SVG (`segno`) — otpauth URL จึงไม่กลายเป็น GET ที่แคชได้; UI: banner + QR ในหน้าโปรไฟล์ (auto-open setup, refresh token อัตโนมัติหลัง enroll) + ตารางเลือกบทบาทใน Settings → Security (บทบาทตาม floor ล็อกไว้) — **พิสูจน์จริงบน docker**: 14 unit ใหม่ (522 รวม) + live login→403→enroll→ปลดล็อก→disable ถูกปฏิเสธ + UI ตรวจผ่านเบราว์เซอร์ (QR 285px, redirect กลับหน้า enroll, claim หายหลัง enroll)
-- [ ] **P1** — รองรับ key rotation: ใส่ `kid` ใน header, decode ยอมรับกุญแจเก่า+ใหม่ชั่วคราว (หรือย้ายเป็น RS256/EdDSA)
+- [x] **P1** — ✅ 2026-07-22: **key rotation ด้วย `kid`** — keyring (`app/core/jwt_keys.py`): ทุก token แนบ `kid` ใน header, `JWT_SIGNING_KEYS` (JSON `{kid: secret}`) + `JWT_ACTIVE_KID` เลือกคีย์เซ็น, `SECRET_KEY` อยู่ใต้ kid `default` เสมอ (โทเคน legacy ที่ไม่มี kid verify ผ่านตัวนี้). หมุนได้โดยไม่ logout: เพิ่มคีย์ใหม่คงคีย์เก่า → เปลี่ยน active kid → รอ 1 ช่วงอายุ refresh → ลบคีย์เก่า. Production ตรวจความยาวคีย์ (≥32) + active kid resolve ได้ตอน startup. **พิสูจน์จริงบน docker**: 10 unit ใหม่ (532 รวม) + live sign(k1)→rotate(k2 คง k1: โทเคนเก่ายัง 200)→drop k1(โทเคนเก่า 401)→คืน default(kid=default). runbook ใน `docs/ความปลอดภัยและการปฏิบัติการ.md §5.1`
 - [x] **P1** — ✅ 2026-07-17: Password policy ตาม NIST 800-63B (`app/core/password_policy.py` — length + common-password blocklist บังคับที่ schema ทุก path ตั้งรหัสใหม่) — ขยาย list เป็น HIBP top-10k ได้ภายหลัง
 - [ ] **P2** — Penetration test ภายนอกอย่างน้อยปีละครั้ง + เก็บรายงานไว้ตอบ security questionnaire
 - [ ] **P2** — ทำ SOC 2 / ISO 27001 gap analysis (audit log ที่ append-only + เอกสาร ops ที่มีอยู่ทำให้เริ่มได้ไม่ยาก)
@@ -255,10 +255,10 @@
 token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite · restore drill (PASSED + log) · CI ครอบ DEV + working tree เคลียร์ · PDPA package (ร่าง — รอ legal) · account lockout
 
 ### ✅ P1 — เสร็จแล้ว (17–20 ก.ค. 2026)
-MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow + acknowledge alarm (จับบั๊ก cache interceptor + read-your-writes ได้) · Conventional Commits ใช้จริงแล้ว
+MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow + acknowledge alarm (จับบั๊ก cache interceptor + read-your-writes ได้) · JWT key rotation (kid) · Conventional Commits ใช้จริงแล้ว
 
 ### P1 — คงเหลือ
-branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + offboarding script · event end-to-end latency metric · key rotation (`kid`) · Vitest ครอบ store หลัก · legal review เอกสาร PDPA
+branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + offboarding script · event end-to-end latency metric · Vitest ครอบ store หลัก · legal review เอกสาร PDPA
 
 ### P2 — ระยะยาว
 Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit
