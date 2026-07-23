@@ -62,4 +62,15 @@ describe('TokenService', () => {
     expect(svc.expiresWithinMs(60_000)).toBe(true);
     expect(svc.expiresWithinMs(5_000)).toBe(false);
   });
+
+  it('reports MFA enrollment pending only when the claim is exactly true', () => {
+    svc.saveToken(jwt({ exp: FUTURE, mfa_pending: true }));
+    expect(svc.isMfaEnrollmentPending()).toBe(true);
+
+    svc.saveToken(jwt({ exp: FUTURE, mfa_pending: false }));
+    expect(svc.isMfaEnrollmentPending()).toBe(false);
+
+    svc.saveToken(jwt({ exp: FUTURE })); // claim absent → not pending
+    expect(svc.isMfaEnrollmentPending()).toBe(false);
+  });
 });
