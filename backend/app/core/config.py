@@ -33,6 +33,12 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
+    # JWT signing-key rotation (see app/core/jwt_keys.py). JWT_SIGNING_KEYS is a
+    # JSON object {kid: secret} of rotation keys; SECRET_KEY is always available
+    # under kid "default". JWT_ACTIVE_KID picks which key signs new tokens (empty
+    # = "default"). Leave both unset for single-key behaviour.
+    JWT_SIGNING_KEYS: str = ""
+    JWT_ACTIVE_KID: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     SESSION_IDLE_TIMEOUT_MINUTES: int = 15
@@ -122,6 +128,27 @@ class Settings(BaseSettings):
             problems.append(
                 "SECRET_KEY must be a strong, non-default value (>= 32 chars) in production"
             )
+        # Rotation keys get the same strength check + a resolvable active kid, so
+        # a fat-fingered rotation fails at startup rather than minting weakly
+        # signed tokens.
+        try:
+            import json as _json
+
+            rotation_keys = _json.loads(self.JWT_SIGNING_KEYS) if self.JWT_SIGNING_KEYS.strip() else {}
+        except ValueError:
+            rotation_keys = None
+            problems.append("JWT_SIGNING_KEYS must be valid JSON ({kid: secret})")
+        if isinstance(rotation_keys, dict):
+            for kid, secret in rotation_keys.items():
+                if not isinstance(secret, str) or len(secret) < 32:
+                    problems.append(
+                        f"JWT signing key '{kid}' must be >= 32 chars in production"
+                    )
+            active = self.JWT_ACTIVE_KID.strip()
+            if active and active != "default" and active not in rotation_keys:
+                problems.append(
+                    f"JWT_ACTIVE_KID '{active}' has no matching key in JWT_SIGNING_KEYS"
+                )
         if self.DEBUG:
             problems.append("DEBUG must be false in production")
         if any("localhost" in o or "127.0.0.1" in o for o in self.CORS_ORIGINS):

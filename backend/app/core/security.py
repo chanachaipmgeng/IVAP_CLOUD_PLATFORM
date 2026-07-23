@@ -7,6 +7,7 @@ import jwt
 from jwt.exceptions import InvalidTokenError
 
 from app.core.config import get_settings
+from app.core.jwt_keys import get_keyring
 
 
 def hash_password(password: str) -> str:
@@ -58,7 +59,7 @@ def create_access_token(
         # token to the enrollment endpoints. Only stamped when true so existing
         # tokens keep their exact shape.
         payload["mfa_pending"] = True
-    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return _sign(payload, settings)
 
 
 def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
@@ -73,15 +74,34 @@ def create_refresh_token(user_id: UUID, company_id: UUID | None) -> str:
         "iat": int(now.timestamp()),
         "exp": expire,
     }
-    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return _sign(payload, settings)
+
+
+def _sign(payload: dict, settings) -> str:
+    """Sign a token with the active key, stamping its ``kid`` in the header so
+    verification can pick the right key after a rotation."""
+    keyring = get_keyring()
+    return jwt.encode(
+        payload,
+        keyring.active_secret,
+        algorithm=settings.ALGORITHM,
+        headers={"kid": keyring.active_kid},
+    )
 
 
 def decode_token(token: str) -> dict | None:
     settings = get_settings()
+    keyring = get_keyring()
     try:
-        return jwt.decode(
-            token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
-        )
+        kid = jwt.get_unverified_header(token).get("kid")
+    except InvalidTokenError:
+        return None
+    secret = keyring.secret_for(kid)
+    if secret is None:
+        # Unknown kid — signed with a key no longer (or never) in the ring.
+        return None
+    try:
+        return jwt.decode(token, secret, algorithms=[settings.ALGORITHM])
     except InvalidTokenError:
         return None
 
