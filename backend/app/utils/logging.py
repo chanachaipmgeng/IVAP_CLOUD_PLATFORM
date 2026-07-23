@@ -9,6 +9,13 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from app.utils.log_scrub import (
+    install_pii_log_masking,
+    pii_masking_enabled,
+    redact_value,
+    scrub_text,
+)
+
 
 class StructuredFormatter(logging.Formatter):
     """Formats log records as single-line JSON objects."""
@@ -35,6 +42,14 @@ class StructuredFormatter(logging.Formatter):
         for key, value in record.__dict__.items():
             if key not in self._SKIP_KEYS:
                 data[key] = value
+
+        if pii_masking_enabled():
+            data["message"] = scrub_text(data["message"])
+            if "exception" in data:
+                data["exception"] = scrub_text(data["exception"])
+            for key in list(data.keys()):
+                if key not in {"message", "exception"}:
+                    data[key] = redact_value(key, data[key])
         return json.dumps(data, default=str)
 
 
@@ -54,6 +69,7 @@ def setup_structured_logging(
         else logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
     )
     root.addHandler(handler)
+    install_pii_log_masking()
     return root
 
 

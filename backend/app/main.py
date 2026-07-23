@@ -37,6 +37,7 @@ from app.services.event_consumer import (
 from app.services.events_partition_maintenance import start_events_partition_maintenance
 from app.services.heatmap_mv_refresh import start_heatmap_mv_refresh
 from app.services.retention_policy import start_data_retention
+from app.utils.log_scrub import install_pii_log_masking
 from app.services.kafka_broker import close_producer as close_kafka_producer
 from app.services.pipeline_health_service import start_pipeline_health_monitor
 from app.tasks.feedback_curator import start_feedback_curator
@@ -51,6 +52,9 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    # Redact PII/secrets from every log line before it reaches a handler (Loki
+    # retains logs, so leaks outlive their usefulness — see app/utils/log_scrub.py).
+    install_pii_log_masking()
     app.state.redis = aioredis.from_url(
         settings.REDIS_URL, decode_responses=False
     )
