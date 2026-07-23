@@ -16,7 +16,7 @@
 | Observability & Ops | ★★★★★ | SLO เป็นลายลักษณ์อักษร + burn-rate alerts + Grafana SLO dashboard (ทุก query validate กับ Prometheus จริง) |
 | เอกสาร | ★★★★★ | เอกสารไทย+อังกฤษ ~40 ฉบับ + PDPA package + SLO + RLS runbook |
 
-**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างสำคัญที่เหลือเป็นงานตั้งค่า/นโยบาย: branch protection, ESLint warnings burn-down
+**ภาพรวม: P0 ปิดครบและ P1 หลักเสร็จแล้ว (ดูหมวด 12)** — ช่องว่างที่เหลือแบ่งเป็น 2 กลุ่ม: (ก) งานวิศวกรรม P1/P2 ที่ทำต่อได้ (deprecation policy, upload validation, CD, PII masking, whitepaper) และ (ข) dependency ภายนอกที่ทีมโค้ดปิดเองไม่ได้ — **counsel sign-off เอกสาร PDPA** และ **branch protection บน GitHub UI**
 
 ---
 
@@ -243,6 +243,7 @@
 ### เช็คลิสต์
 - [x] **P0** (ร่าง) — ✅ 2026-07-17: PDPA package ใน `docs/pdpa/` (README + DPA template + นโยบายเก็บรักษาข้อมูล + ขั้นตอน DSR) อิงความสามารถจริงของระบบ — **ต้องให้ที่ปรึกษากฎหมายตรวจก่อนใช้จริง**
 - [x] **P1** — ✅ 2026-07-22: **เตรียมพร้อมสำหรับ legal review** — `docs/pdpa/legal-review-prep.md` (cover memo): แผนที่ข้อกล่าวอ้างทางเทคนิค→หลักฐานในโค้ด+ทดสอบทุกข้อ, แยกสิ่งที่ต้องให้กฎหมาย/ธุรกิจตัดสิน (เพดานความรับผิด, ระยะเก็บ, sub-processor, SLA, cross-border) + คำถามเปิด (สิทธิถูกลบ vs. audit append-only, ฐาน CCTV, consent face); + แก้ 4 เอกสารให้ตรงระบบจริง (retention job รวม, offboarding script, endpoint path `/face`, MFA/RLS/JWT-rotation ใน DPA) — **ยังคงเป็นงานของ counsel ที่จะ sign-off** (วิศวกรรมเตรียมให้ ไม่ใช่ให้คำแนะนำกฎหมาย)
+- [ ] **⛔ ภายนอก** — **counsel sign-off เอกสาร PDPA จริง** (ที่ปรึกษากฎหมายที่มีใบอนุญาต) + ธุรกิจกรอกช่องว่าง — ทีมวิศวกรรมเตรียมพร้อมแล้ว (ดู `legal-review-prep.md`) แต่รับรองทางกฎหมายเองไม่ได้
 - [ ] **P1** — เพิ่มวันที่ "ตรวจทานล่าสุด" ในหัวเอกสารทุกฉบับ + รอบรีวิวรายไตรมาส
 - [ ] **P2** — Security whitepaper 2–3 หน้า (encryption, tenancy, audit, backup) — ใช้ตอบ security questionnaire ได้ทันที
 
@@ -250,7 +251,7 @@
 
 ## 12. ลำดับความสำคัญรวม (Action Plan)
 
-> **สถานะ 2026-07-20: P0 ครบ 6/6 · P1 หลักเสร็จ 9 รายการ** — รายละเอียด + วันที่/commit อยู่ในเช็คบ็อกซ์ของแต่ละหมวดด้านบน
+> **สถานะ 2026-07-22: P0 ครบ 6/6 · P1 หลักเสร็จ 14+ รายการ** (เพิ่ม MFA enforcement, JWT key rotation, tenant offboarding, frontend store tests, PDPA legal-prep) — รายละเอียด + วันที่/commit อยู่ในเช็คบ็อกซ์ของแต่ละหมวดด้านบน
 
 ### ✅ P0 — เสร็จทั้งหมด (17–19 ก.ค. 2026)
 token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite · restore drill (PASSED + log) · CI ครอบ DEV + working tree เคลียร์ · PDPA package (ร่าง + legal-review prep pack — รอ counsel sign-off) · account lockout
@@ -258,8 +259,18 @@ token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite ·
 ### ✅ P1 — เสร็จแล้ว (17–20 ก.ค. 2026)
 MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow + acknowledge alarm (จับบั๊ก cache interceptor + read-your-writes ได้) · JWT key rotation (kid) · Conventional Commits ใช้จริงแล้ว
 
-### P1 — คงเหลือ
-branch protection บน GitHub (ต้องตั้งใน UI) · ESLint warnings burn-down (176) + ย้าย debt components ไป shared · retention settings UI + tenant offboarding media purge · event end-to-end latency metric
+### P1 — คงเหลือ (งานวิศวกรรม)
+API deprecation policy (header `Sunset`/`Deprecation`) · upload MIME/magic-byte + payload-size limit · ADR โครงสร้างการตัดสินใจ · lint/CI guard ตรวจ `company_id` ในทุก query · PITR (WAL archiving) · per-pipeline metrics (FPS/latency p95/drop) + alert · CD pipeline (build→tag SHA→staging→smoke→prod) · incident process ฉบับย่อ + postmortem template · background consumer retry/backoff + metric · วันที่ "ตรวจทานล่าสุด" ในหัวเอกสาร
+
+### ⛔ ขึ้นกับภายนอก — ไม่ใช่งานวิศวกรรม (ปิดเองไม่ได้)
+- **PDPA counsel sign-off** — เอกสารพร้อมส่งแล้ว (`docs/pdpa/legal-review-prep.md` แม็ป claim→หลักฐานให้ counsel ตรวจ) รอที่ปรึกษากฎหมายที่มีใบอนุญาตรับรอง + ธุรกิจกรอกช่องว่าง (เพดานความรับผิด, sub-processor, ระยะเก็บ)
+- **Branch protection บน GitHub** — ต้องตั้งใน repo settings UI (บังคับ CI ผ่าน + ห้าม force-push); ไม่มี `gh` CLI บนเครื่องนี้
+
+### 🔜 P2 — แนะนำลำดับถัดไป (เรียงตามคุ้มค่า/ความเสี่ยง)
+1. **Log PII masking + retention policy** — ต่อยอดสาย PDPA โดยตรง: ชื่อ/ใบหน้าใน log เป็นข้อมูลอ่อนไหวที่นโยบายเราเพิ่งประกาศว่าคุ้มครอง — ลดความเสี่ยง compliance จริง, verify ได้
+2. **Security whitepaper 2–3 หน้า** (encryption, tenancy, audit, backup) — ตอบ security questionnaire ของลูกค้า enterprise ได้ทันที, ใช้ claim→evidence map ที่ทำไว้แล้วเป็นฐาน
+3. **Upload MIME/magic-byte validation + payload-size limit** — ปิดช่องอัปโหลดไฟล์อันตราย (P1 จริง ๆ แต่ทำเร็ว, self-contained)
+4. Accessibility audit (WCAG AA) หน้า login/dashboard/live · SBOM (syft) + image signing (cosign) · migration testing ใน CI
 
 ### P2 — ระยะยาว
 Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit
