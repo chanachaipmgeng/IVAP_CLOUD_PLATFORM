@@ -167,6 +167,10 @@ Ping ผ่านแต่ Play ไม่ขึ้น → path RTSP อาจผ
 
 ## 6. Post-incident
 
+> เหตุระดับแพลตฟอร์ม (บริการล่มวงกว้าง / ความปลอดภัย) ใช้กระบวนการเต็มใน
+> [incident-response.md](./incident-response.md) — SEV levels, บทบาท, comms cadence,
+> เทมเพลต postmortem (blameless)
+
 - [ ] บันทึกใน ticket: root cause, เวลาแก้, ผู้ affected
 - [ ] ถ้าเป็น config — export snapshot `ai_config` pipeline ก่อน/หลัง
 - [ ] ถ้าเป็นโมเดล — พิจารณา rollback `ai_model_versions` (ดู [แนวทางเทรนโมเดล-SaaS-PPE.md](./แนวทางเทรนโมเดล-SaaS-PPE.md))
