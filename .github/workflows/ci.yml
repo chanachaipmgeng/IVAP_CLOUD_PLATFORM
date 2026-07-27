@@ -70,12 +70,24 @@ jobs:
           DATASETS_DIR: /tmp/ai_vision_test/datasets
         run: |
           pip install pytest-cov
-          pytest tests/ --tb=short \
+          # Contract tests run in-process with a real lifespan (needs redis) and
+          # are slow, so they're excluded from the coverage-gated unit run and
+          # executed in their own step below.
+          pytest tests/ -m "not contract" --tb=short \
             --cov=app --cov-report=xml --cov-report=term-missing \
             --cov-fail-under=54
           # Baseline is 56% (500 tests, 2026-07-17). Floor set just below to
           # absorb minor fluctuation; ratchet upward as coverage grows
           # (target: 75% — bump the floor every time the baseline moves).
+
+      - name: Contract tests (schemathesis, no 5xx on fuzzed GETs)
+        env:
+          DATABASE_URL: postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db
+          REDIS_URL: redis://localhost:6379/0
+          RATELIMIT_STORAGE_URI: redis://localhost:6379/0
+          SECRET_KEY: test-secret-key
+          APP_NAME: AI Vision Test
+        run: pytest tests/ -m contract --no-cov --tb=short
 
       - name: Upload coverage report
         if: always()

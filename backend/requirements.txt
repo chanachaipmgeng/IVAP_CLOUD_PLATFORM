@@ -65,3 +65,6 @@ pytest==8.3.4
 pytest-asyncio==0.25.0
 pytest-cov==6.0.0
 aiosqlite==0.20.0
+# Contract tests (property-based against the OpenAPI schema). Pinned <4 because
+# schemathesis 4.x requires pytest 9, which collides with pytest-asyncio.
+schemathesis>=3.39,<4

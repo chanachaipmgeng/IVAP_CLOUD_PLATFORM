@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import logging
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
@@ -129,7 +130,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except asyncio.CancelledError:
         pass
     await close_kafka_producer()
-    await app.state.redis.aclose()
+    # redis-py renamed the async close to aclose() in 5.0.1; 4.x (our floor) only
+    # has close(). Pick whichever exists so shutdown never raises AttributeError.
+    redis_client = app.state.redis
+    closer = getattr(redis_client, "aclose", None) or getattr(redis_client, "close", None)
+    if closer is not None:
+        try:
+            result = closer()
+            if inspect.isawaitable(result):
+                await result
+        except Exception:
+            logger.warning("Redis close failed during shutdown", exc_info=True)
     logger.info("Shutdown complete")
 
 
