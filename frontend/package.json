@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "@angular-devkit/core": "^21.0.2",
-    "@angular-devkit/schematics": "^21.0.2",
+    "@angular-devkit/schematics": "^22.0.8",
     "@angular/build": "^21.0.2",
     "@angular/cli": "^21.0.2",
     "@angular/compiler-cli": "^21.0.0",
