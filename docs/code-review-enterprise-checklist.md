@@ -207,7 +207,7 @@
 - [ ] **P1** — Branch protection บน main/DEV: บังคับ CI ผ่าน + ห้าม force-push
 - [x] **P1** — ✅ 2026-07-22: **CD pipeline** (`.github/workflows/cd.yml`) — trigger หลัง CI ผ่านบน `main` (`workflow_run`) → build 3 images → tag ด้วย git SHA + `latest` → push GHCR → deploy-staging + smoke `/readyz` (opt-in ผ่าน `STAGING_DEPLOY_ENABLED`); ตรวจ YAML ผ่าน — runbook ใน `docs/การติดตั้งและดีพลอย.md §8.1`
 - [x] **P2** — ✅ 2026-07-22: **SBOM + image signing** ใน `cd.yml` — syft สร้าง SBOM (SPDX JSON) ต่อ image → cosign เซ็นแบบ keyless (OIDC, `id-token: write`) + attest SBOM เข้ากับ image; วิธี `cosign verify` อยู่ใน deploy runbook §8.1
-- [ ] **P2** — Dependabot/Renovate สำหรับ dependency updates อัตโนมัติ
+- [x] **P2** — ✅ 2026-07-22: **Dependabot** (`.github/dependabot.yml`) — version updates รายสัปดาห์ 5 ecosystem: pip (backend), npm (frontend), github-actions, docker (backend+frontend base images); group minor/patch เป็น PR เดียวต่อ ecosystem (major แยก), target `DEV` เพื่อผ่าน CI ก่อน, `chore(deps)` prefix + labels — YAML/schema validated (security update เป็น repo setting แยก)
 
 ---
 
