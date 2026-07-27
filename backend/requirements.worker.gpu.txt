@@ -5,7 +5,7 @@ onnxruntime-gpu==1.20.1
 
 opencv-python-headless==4.10.0.84
 numpy==2.2.1
-pillow==11.1.0
+pillow==12.3.0
 
 # Optional HW decode (Phase 3 plan) — PyAV with FFmpeg.
 # จะถูก import แบบ lazy ใน worker/hw_video_capture.py; ถ้าไม่มี (CPU image)
