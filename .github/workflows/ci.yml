@@ -85,6 +85,61 @@ jobs:
           path: backend/coverage.xml
           if-no-files-found: ignore
 
+  # ── Migration testing (fresh upgrade + downgrade + drift advisory) ──
+  # `pytest` runs on SQLite; migrations only ever ran against prod Postgres, so a
+  # broken/mis-ordered migration or a broken downgrade could slip through. This
+  # exercises the real Alembic chain on an EMPTY Postgres.
+  migrations:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16   # migrations CREATE EXTENSION vector
+        env:
+          POSTGRES_USER: mig_user
+          POSTGRES_PASSWORD: mig_pass
+          POSTGRES_DB: mig_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mig_user -d mig_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://mig_user:mig_pass@localhost:5432/mig_db
+      REDIS_URL: redis://localhost:6379/0
+      RATELIMIT_STORAGE_URI: memory://
+      SECRET_KEY: test-secret-key
+      APP_NAME: AI Vision Migration Test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Blocking: a fresh, empty database must upgrade cleanly all the way to head.
+      - name: Upgrade from empty DB to head
+        run: alembic upgrade head
+
+      # Blocking: the latest migration must have a working downgrade (deploy
+      # rollback safety) and be re-appliable.
+      - name: Downgrade one + re-upgrade
+        run: |
+          alembic downgrade -1
+          alembic upgrade head
+
+      # Advisory only: `alembic check` flags model/migration drift, but the
+      # monthly `events_*` range partitions (created at runtime, not in models)
+      # make autogenerate report phantom index diffs. Surface real drift in the
+      # log without failing the build on that structural noise.
+      - name: Model/migration drift check (advisory)
+        run: alembic check || echo "::warning::alembic check reported diffs — review for real model drift (events_* partition noise is expected)"
+
   # ── Frontend Lint & Build ──
   frontend:
     runs-on: ubuntu-latest
