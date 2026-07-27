@@ -1,0 +1,79 @@
+# Automated dependency updates (GitHub Dependabot).
+#
+# Version updates only — routine bumps on a weekly cadence. Security alerts are a
+# separate repo setting (Settings → Code security → Dependabot alerts/security
+# updates) and fire immediately regardless of this file.
+#
+# Noise control: minor+patch bumps per ecosystem are batched into ONE grouped PR;
+# major bumps come as individual PRs so a breaking upgrade gets its own review.
+# PRs target DEV (the integration branch) so CI runs before they reach main.
+version: 2
+
+updates:
+  # ── Backend (Python) ──
+  - package-ecosystem: pip
+    directory: /backend        # requirements*.txt live here
+    target-branch: DEV
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "backend"]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      backend-minor-patch:
+        update-types: ["minor", "patch"]
+
+  # ── Frontend (npm) ──
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: DEV
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "frontend"]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      frontend-minor-patch:
+        update-types: ["minor", "patch"]
+
+  # ── GitHub Actions ──
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: DEV
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "ci"]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      github-actions:
+        update-types: ["minor", "patch"]
+
+  # ── Docker base images ──
+  - package-ecosystem: docker
+    directory: /backend        # Dockerfile, Dockerfile.worker(.cpu)
+    target-branch: DEV
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: ["dependencies", "docker"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: docker
+    directory: /frontend
+    target-branch: DEV
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: ["dependencies", "docker"]
+    commit-message:
+      prefix: "chore(deps)"
