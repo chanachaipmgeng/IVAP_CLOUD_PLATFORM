@@ -58,7 +58,7 @@
 ### เช็คลิสต์
 - [ ] **P1** — กำหนด API deprecation policy เป็นลายลักษณ์อักษร (header `Sunset`/`Deprecation`, ระยะเวลาแจ้งล่วงหน้า) — ลูกค้า enterprise จะถามข้อนี้
 - [x] **P1** — ✅ 2026-07-22: **Upload validation กลาง** (`app/utils/upload_validation.py`) — ตรวจ **magic-byte** (ไม่เชื่อ client content-type) + **size cap** ต่อหมวด (image 10MB / audio 5MB / video 512MB, ตั้งผ่าน env) อ่านแบบ chunked ปฏิเสธก่อนโหลดทั้งไฟล์เข้า RAM; **SVG/polyglot ถูกปฏิเสธโดยธรรมชาติ** (ไม่มี magic raster → กัน stored-XSS จาก media mount) ใช้กับทุก endpoint ที่รับไฟล์: logo, sound, floor plan, avatar×2, face, camera preview/stream(VOD), model weight×2, playground image/video, dataset zip/import — 15 unit ใหม่ (565 รวม). **พิสูจน์จริงบน docker**: real PNG→200, SVG-as-PNG→400, SVG-as-MP3→400, 11MB PNG (cap 10)→400
-- [ ] **P2** — Contract tests (schemathesis หรือ OpenAPI diff ใน CI) กันการเปลี่ยน response schema โดยไม่ตั้งใจ
+- [x] **P2** — ✅ 2026-07-22: **Contract tests (schemathesis)** — `tests/test_contract_schemathesis.py` fuzz OpenAPI schema ยิง GET collection endpoints ตรวจ `not_a_server_error` (ไม่มี 5xx บน fuzzed query params) + seed superadmin token ต่อ case; marker `contract` แยกจาก main run (in-process + lifespan จริง จึงช้า) รันเป็น CI step เฉพาะ; pin `schemathesis<4` (4.x ต้อง pytest 9 ชน pytest-asyncio) + workaround OpenAPI 3.1→3.0.3. **ระหว่างทางจับบั๊กจริง**: lifespan shutdown เรียก `redis.aclose()` ที่ไม่มีใน redis-py 4.x → ทุก request 500 (เห็นใน docker shutdown log ด้วย) — แก้เป็น aclose/close version-agnostic. พิสูจน์: 5 passed หลังแก้ + suite เต็ม 565 ไม่กระทบ
 - [ ] **P2** — ตั้งเพดานขนาดไฟล์ service (เช่น 500 บรรทัด) เป็น convention ใน CLAUDE.md
 
 ---
