@@ -38,8 +38,8 @@
     background: linear-gradient(
       135deg,
       var(--text-primary) 0%,
-      var(--accent-cyan) 42%,
-      var(--accent-purple) 100%
+      var(--accent-cyan) 55%,
+      var(--accent-orange) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -106,7 +106,7 @@
         90deg,
         transparent,
         color-mix(in srgb, var(--accent-cyan) 30%, transparent),
-        color-mix(in srgb, var(--accent-purple) 30%, transparent),
+        color-mix(in srgb, var(--accent-orange) 30%, transparent),
         transparent
       );
       pointer-events: none;
@@ -188,8 +188,8 @@
     background: linear-gradient(
       135deg,
       var(--mat-sys-on-surface) 0%,
-      var(--mat-sys-primary) 45%,
-      var(--mat-sys-tertiary) 100%
+      var(--accent-cyan) 55%,
+      var(--accent-orange) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -199,9 +199,9 @@
   .landing-hero__gradient {
     background: linear-gradient(
       110deg,
-      var(--mat-sys-primary),
-      var(--mat-sys-tertiary),
-      var(--mat-sys-primary)
+      var(--accent-cyan),
+      var(--accent-orange),
+      var(--accent-cyan)
     );
     background-size: 220% auto;
     -webkit-background-clip: text;
