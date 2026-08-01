@@ -38,57 +38,59 @@ app-forgot-password {
 // ── Light theme (toggle via `ThemeService` → `document.documentElement.dataset.theme`) ──
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg-primary: #f1f5f9;
-  --bg-secondary: #e2e8f0;
+  // Command HUD — Light: warm neutral "paper", deep-amber signal (dark enough
+  // for AA text/links on white), ink text. Same flat, hairline language.
+  --bg-primary: #f4f4f2;
+  --bg-secondary: #e8e8e4;
   --bg-card: #ffffff;
-  --bg-card-hover: #f8fafc;
-  --bg-sidebar: #f8fafc;
-  --bg-input: #f1f5f9;
+  --bg-card-hover: #f6f6f3;
+  --bg-sidebar: #efefeb;
+  --bg-input: #f0f0ec;
 
-  --border-color: #cbd5e1;
-  --border-glow: #0891b2;
+  --border-color: #d5d5d0;
+  --border-glow: #b45309;
 
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
+  --text-primary: #1a1a1c;
+  --text-secondary: #3c3c40;
+  --text-muted: #6a6a70;
 
-  --accent-cyan: #0891b2;
-  --accent-green: #059669;
-  --accent-purple: #7c3aed;
-  --accent-orange: #d97706;
-  --accent-red: #dc2626;
-  --accent-blue: #2563eb;
-  --accent-magenta: #c026d3;
+  --accent-cyan: #b45309;   // deep amber (AA on white)
+  --accent-green: #0f8a4d;
+  --accent-purple: #6d28d9;
+  --accent-orange: #c2410c;
+  --accent-red: #d92d2d;
+  --accent-blue: #1d4ed8;
+  --accent-magenta: #b21e6b;
 
-  --glow-cyan: 0 0 16px rgba(8, 145, 178, 0.2);
-  --glow-green: 0 0 16px rgba(5, 150, 105, 0.2);
-  --glow-purple: 0 0 16px rgba(124, 58, 237, 0.2);
-  --glow-magenta: 0 0 14px rgba(192, 38, 211, 0.18);
-  --glow-red: 0 0 12px rgba(220, 38, 38, 0.2);
+  --glow-cyan: none;
+  --glow-green: none;
+  --glow-purple: none;
+  --glow-magenta: none;
+  --glow-red: none;
 
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-bg-strong: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(8, 145, 178, 0.22);
-  --glass-blur: 12px;
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --glass-chrome-bg: rgba(248, 250, 252, 0.82);
-  --neon-border-cyan: rgba(8, 145, 178, 0.4);
-  --neon-border-magenta: rgba(192, 38, 211, 0.35);
-  --aurora-strength: 0.85;
-  --aurora-orb-opacity: 0.42;
-  --aurora-grid-opacity: 0.65;
+  --glass-bg: #ffffff;
+  --glass-bg-strong: #ffffff;
+  --glass-border: #d5d5d0;
+  --glass-blur: 0px;
+  --glass-highlight: none;
+  --glass-chrome-bg: #efefeb;
+  --neon-border-cyan: rgba(180, 83, 9, 0.35);
+  --neon-border-magenta: rgba(178, 30, 107, 0.3);
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0;
 
-  --glass-sidebar-bg: rgba(248, 250, 252, 0.88);
-  --glass-sidebar-blur: 18px;
-  --glass-sidebar-border: rgba(8, 145, 178, 0.2);
-  --sidebar-nav-hover: rgba(8, 145, 178, 0.08);
+  --glass-sidebar-bg: #efefeb;
+  --glass-sidebar-blur: 0px;
+  --glass-sidebar-border: #d5d5d0;
+  --sidebar-nav-hover: rgba(180, 83, 9, 0.08);
 
-  --overlay-scrim: rgba(15, 23, 42, 0.45);
-  --dialog-surface: var(--glass-bg-strong);
-  --dialog-surface-border: rgba(8, 145, 178, 0.28);
-  --dialog-actions-bg: color-mix(in srgb, var(--glass-bg-strong) 88%, var(--bg-secondary));
-  --section-panel-bg: var(--glass-bg);
-  --section-panel-gradient: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-secondary) 100%);
+  --overlay-scrim: rgba(26, 26, 28, 0.45);
+  --dialog-surface: #ffffff;
+  --dialog-surface-border: #d5d5d0;
+  --dialog-actions-bg: #efefeb;
+  --section-panel-bg: #ffffff;
+  --section-panel-gradient: none;
   --section-header-bg: var(--bg-secondary);
   --code-block-bg: var(--bg-input);
   --media-viewport-bg: #0f172a;
@@ -117,63 +119,69 @@ app-forgot-password {
   --toggle-segment-checked-glow: var(--glow-cyan);
 }
 
-// ── Cyber Dark Theme Variables ──
+// ── Command HUD — Dark (control-room graphite + safety amber) ──
+// Concept: an industrial safety / SOC console — flat graphite surfaces, 1px
+// hairline borders, a single safety-amber signal, no frosted glass or neon.
+// The historical `--accent-cyan` slot now carries the amber signal so every
+// component that referenced it re-themes without touching component code.
 :root {
-  --bg-primary: #0a0e17;
-  --bg-secondary: #0f1623;
-  --bg-card: #141b2d;
-  --bg-card-hover: #1a2338;
-  --bg-sidebar: #0c1220;
-  --bg-input: #1a2338;
+  --bg-primary: #0b0b0d;
+  --bg-secondary: #121214;
+  --bg-card: #161619;
+  --bg-card-hover: #1e1e22;
+  --bg-sidebar: #0e0e10;
+  --bg-input: #1b1b1f;
 
-  --border-color: #1e293b;
-  --border-glow: #06b6d4;
+  --border-color: #2a2a2e;
+  --border-glow: #ffb020;
 
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #ededed;
+  --text-secondary: #a0a0a6;
+  --text-muted: #6e6e75;
 
-  --accent-cyan: #06b6d4;
-  --accent-green: #10b981;
-  --accent-purple: #8b5cf6;
-  --accent-orange: #f59e0b;
-  --accent-red: #ef4444;
-  --accent-blue: #3b82f6;
-  --accent-magenta: #d946ef;
+  --accent-cyan: #ffb020;   // safety amber — primary signal / interactive
+  --accent-green: #34d17a;  // status OK / running
+  --accent-purple: #a78bfa;
+  --accent-orange: #ff8f1f;
+  --accent-red: #ff4d4f;    // alert / stop
+  --accent-blue: #4b9fff;
+  --accent-magenta: #e0529c;
 
-  --glow-cyan: 0 0 20px rgba(6, 182, 212, 0.3);
-  --glow-green: 0 0 20px rgba(16, 185, 129, 0.3);
-  --glow-purple: 0 0 20px rgba(139, 92, 246, 0.3);
-  --glow-magenta: 0 0 20px rgba(217, 70, 239, 0.35);
-  --glow-red: 0 0 15px rgba(239, 68, 68, 0.3);
+  // Control room = no neon. Glows collapse to nothing.
+  --glow-cyan: none;
+  --glow-green: none;
+  --glow-purple: none;
+  --glow-magenta: none;
+  --glow-red: none;
 
-  --glass-bg: rgba(20, 27, 45, 0.55);
-  --glass-bg-strong: rgba(20, 27, 45, 0.78);
-  --glass-border: rgba(6, 182, 212, 0.22);
-  --glass-blur: 16px;
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --glass-chrome-bg: rgba(15, 22, 35, 0.72);
-  --neon-border-cyan: rgba(6, 182, 212, 0.45);
-  --neon-border-magenta: rgba(217, 70, 239, 0.4);
-  --aurora-strength: 1;
-  --aurora-orb-opacity: 0.8;
-  --aurora-grid-opacity: 1;
+  // Flatten "glass" to solid graphite panels with hairline edges.
+  --glass-bg: #161619;
+  --glass-bg-strong: #17171b;
+  --glass-border: #2a2a2e;
+  --glass-blur: 0px;
+  --glass-highlight: none;
+  --glass-chrome-bg: #121214;
+  --neon-border-cyan: rgba(255, 176, 32, 0.35);
+  --neon-border-magenta: rgba(224, 82, 156, 0.3);
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0;
 
-  --glass-sidebar-bg: rgba(10, 15, 28, 0.78);
-  --glass-sidebar-blur: 20px;
-  --glass-sidebar-border: rgba(6, 182, 212, 0.2);
-  --sidebar-nav-hover: rgba(6, 182, 212, 0.1);
+  --glass-sidebar-bg: #0e0e10;
+  --glass-sidebar-blur: 0px;
+  --glass-sidebar-border: #2a2a2e;
+  --sidebar-nav-hover: rgba(255, 176, 32, 0.1);
 
-  --overlay-scrim: rgba(0, 0, 0, 0.5);
-  --dialog-surface: var(--glass-bg-strong);
-  --dialog-surface-border: rgba(6, 182, 212, 0.28);
-  --dialog-actions-bg: color-mix(in srgb, var(--glass-bg) 70%, transparent);
-  --section-panel-bg: var(--glass-bg-strong);
-  --section-panel-gradient: linear-gradient(180deg, rgba(26, 35, 56, 0.65) 0%, rgba(15, 22, 35, 0.9) 100%);
-  --section-header-bg: rgba(0, 0, 0, 0.2);
-  --code-block-bg: rgba(0, 0, 0, 0.35);
+  --overlay-scrim: rgba(0, 0, 0, 0.62);
+  --dialog-surface: #17171b;
+  --dialog-surface-border: #2a2a2e;
+  --dialog-actions-bg: #121214;
+  --section-panel-bg: #161619;
+  --section-panel-gradient: none;
+  --section-header-bg: #121214;
+  --code-block-bg: #0e0e10;
   --media-viewport-bg: #000000;
-  --btn-on-accent-fg: #0a0e17;
+  --btn-on-accent-fg: #0b0b0d;  // dark text on bright amber (AA)
   --hover-row: rgba(255, 255, 255, 0.04);
   --toast-surface: rgba(20, 27, 45, 0.65);
   --surface-muted: rgba(15, 23, 42, 0.35);

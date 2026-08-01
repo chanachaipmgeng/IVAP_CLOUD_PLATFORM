@@ -34,19 +34,19 @@
   --space-9: 56px;
   --space-10: 80px;
 
-  // ── Radius ──
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  // ── Radius (Command HUD: sharp, instrument-like) ──
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
   --radius-pill: 999px;
 
-  // ── Shadows ──
-  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.18);
-  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --shadow-modal: 0 28px 90px rgba(0, 0, 0, 0.65), 0 8px 24px rgba(0, 0, 0, 0.4);
-  --shadow-focus: 0 0 0 2px rgba(6, 182, 212, 0.55);
-  --shadow-elevated: 0 18px 40px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+  // ── Shadows (flat control-room; depth comes from hairlines, not big blurs) ──
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.62);
+  --shadow-focus: 0 0 0 2px rgba(255, 176, 32, 0.6);
+  --shadow-elevated: 0 10px 28px rgba(0, 0, 0, 0.5);
 
   // ── Motion (legacy aliases → M3 scale below) ──
   --ease-snap: cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -54,9 +54,9 @@
   --duration-instant: 80ms;
   --duration-slow: 400ms;
 
-  // ── Focus ring (theme-aware via accent-cyan) ──
+  // ── Focus ring (theme-aware via accent-cyan → now safety amber) ──
   --ring-focus: 0 0 0 2px var(--accent-cyan);
-  --ring-focus-soft: 0 0 0 3px rgba(6, 182, 212, 0.25);
+  --ring-focus-soft: 0 0 0 3px rgba(255, 176, 32, 0.28);
 
   // ── Z-index scale ──
   --z-base: 1;
@@ -71,12 +71,12 @@
   --density-row: 56px;
   --density-row-compact: 44px;
 
-  // ── M3 app shell — shape (corner radius) ──
-  --ivap-m3-shape-xs: 4px;
-  --ivap-m3-shape-sm: 8px;
-  --ivap-m3-shape-md: 12px;
-  --ivap-m3-shape-lg: 16px;
-  --ivap-m3-shape-xl: 28px;
+  // ── M3 app shell — shape (Command HUD: sharp corners) ──
+  --ivap-m3-shape-xs: 2px;
+  --ivap-m3-shape-sm: 4px;
+  --ivap-m3-shape-md: 5px;
+  --ivap-m3-shape-lg: 8px;
+  --ivap-m3-shape-xl: 10px;
   --ivap-m3-shape-full: 999px;
 
   // ── M3 app shell — elevation (flat surfaces default; raise overlays only) ──
