@@ -3,9 +3,11 @@
 // Surfaces stay `--mat-sys-*`; glow / scan / pulse / aurora orbs are decorative only.
 
 html.ivap-brand-motion {
-  --ivap-brand-aurora-strength: 0.92;
-  --ivap-brand-aurora-orb-opacity: 0.62;
-  --ivap-brand-aurora-grid-opacity: 0.48;
+  // Command HUD: kill the big radial glow + floating orbs (the "AI glow"); keep
+  // only the faint amber grid as control-room texture.
+  --ivap-brand-aurora-strength: 0;
+  --ivap-brand-aurora-orb-opacity: 0;
+  --ivap-brand-aurora-grid-opacity: 0.5;
 }
 
 // ── App shell ambience ──
@@ -72,9 +74,9 @@ html.ivap-brand-motion #toast-container > .m3-toast--event:hover {
 
 // ── Landing (M3 panels + marketing motion) ──
 html.ivap-brand-motion .landing-page.ivap-m3-native {
-  --aurora-strength: 1.1;
-  --aurora-orb-opacity: 0.88;
-  --aurora-grid-opacity: 0.72;
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0.6;
 
   .landing-page__scan {
     display: block;

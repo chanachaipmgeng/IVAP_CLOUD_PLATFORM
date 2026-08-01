@@ -6,9 +6,9 @@
   line-height: var(--line-relaxed);
   -webkit-font-smoothing: antialiased;
 
-  --aurora-strength: 1.15;
-  --aurora-orb-opacity: 0.9;
-  --aurora-grid-opacity: 0.85;
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0.6;
   --landing-panel-bg: color-mix(in srgb, var(--glass-bg-strong) 52%, transparent);
   --landing-panel-border: var(--glass-border);
   --landing-inset-bg: color-mix(in srgb, var(--glass-bg) 38%, transparent);
@@ -146,9 +146,9 @@
 
 // M3 marketing shell — rich glassmorphism panels (Smooth Premium)
 .landing-page.ivap-m3-native {
-  --aurora-strength: 0.95;
-  --aurora-orb-opacity: 0.85;
-  --aurora-grid-opacity: 0.15;
+  --aurora-strength: 0;
+  --aurora-orb-opacity: 0;
+  --aurora-grid-opacity: 0.4;
   --landing-panel-bg: rgba(10, 10, 12, 0.55);
   --landing-panel-border: rgba(255, 255, 255, 0.08);
   --landing-inset-bg: rgba(20, 20, 25, 0.4);
@@ -213,16 +213,16 @@
   }
 
   .landing-hero__badge {
-    background: color-mix(in srgb, var(--mat-sys-tertiary) 12%, var(--mat-sys-surface-container));
+    background: color-mix(in srgb, var(--accent-cyan) 12%, var(--mat-sys-surface-container));
     border: 1px solid var(--mat-sys-outline-variant);
-    color: var(--mat-sys-tertiary);
+    color: var(--accent-cyan);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 
   .landing-hero__dot {
-    background: var(--mat-sys-tertiary);
+    background: var(--accent-cyan);
     animation: none;
   }
 
