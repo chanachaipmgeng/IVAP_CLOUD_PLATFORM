@@ -36,7 +36,7 @@
 
 ### เช็คลิสต์
 - [ ] **P1** — Background consumer ควรมี retry/backoff + metric (`consumer_restarts_total`) เมื่อ Redis หลุด ไม่ใช่แค่ log warning ตอน start
-- [ ] **P1** — เขียน ADR (Architecture Decision Record) สำหรับการตัดสินใจหลัก (ทำไม slowapi, ทำไม leader-lock ไม่ใช่ Celery beat, ทำไม pgvector ไม่ใช่ dedicated vector DB) — เก็บใน `docs/adr/`
+- [x] **P1** — ✅ 2026-07-22: **ADR set** ใน `docs/adr/` (README + index) — 0001 rate limiting (slowapi+Redis ไม่ใช่ nginx/gateway), 0002 leader-locked singletons (ไม่ใช่ Celery beat), 0003 pgvector (ไม่ใช่ vector DB แยก), 0004 Postgres RLS tenant isolation, 0005 media storage abstraction; รูปแบบ Context→Decision→Consequences→Alternatives
 - [x] **P2** (foundation) — ✅ 2026-07-22: **Media→S3 abstraction + tooling + แผน** — `app/services/media_storage.py` (`MediaStorage`: local disk เดิม | S3 presigned URL, เลือกด้วย `MEDIA_STORAGE_BACKEND`), `scripts/migrate_media_to_s3.py` (bulk copy local→S3, dry-run + `--confirm`, idempotent ไม่ลบ local), MinIO ใน compose (`--profile media-s3` + bucket init), runbook แผน phased `docs/media-storage-s3.md`. **พิสูจน์จริงบน MinIO**: save→presigned URL→fetch (bytes ตรง)→delete→404; migrate dry-run เห็น 22 ไฟล์/3.6MB map key ถูก; 8 unit ใหม่ (573 รวม). **Phase 2 (ยังไม่ทำ)**: rewire จุดเขียน/เสิร์ฟ media ทุก category ผ่าน abstraction (ทำ incremental ได้)
 - [ ] **P2** — แยก mounts/probes ออกจาก `create_app()` เป็นโมดูลย่อย
 
