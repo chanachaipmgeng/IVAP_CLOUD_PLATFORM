@@ -41,6 +41,16 @@ class Settings(BaseSettings):
     MAX_UPLOAD_AUDIO_MB: int = 5
     MAX_UPLOAD_VIDEO_MB: int = 512
 
+    # Primary media store (app/services/media_storage.py). "local" = disk volumes
+    # served by StaticFiles (default); "s3" = S3-compatible object store (MinIO/
+    # AWS) with presigned GET URLs — needed for multi-node API. Separate from the
+    # outbound INTEGRATION_S3_* delivery feature.
+    MEDIA_STORAGE_BACKEND: str = "local"
+    MEDIA_S3_BUCKET: str = ""
+    MEDIA_S3_ENDPOINT: str = ""            # MinIO/custom endpoint; empty = AWS
+    MEDIA_S3_PREFIX: str = "media"         # key prefix inside the bucket
+    MEDIA_S3_PRESIGN_TTL_SECONDS: int = 3600
+
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     # JWT signing-key rotation (see app/core/jwt_keys.py). JWT_SIGNING_KEYS is a
