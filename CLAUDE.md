@@ -145,6 +145,7 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 - **Logging**: `logging.getLogger(__name__)` — no `print`. PII/secrets are redacted from every log record by a `LogRecordFactory` (`app/utils/log_scrub.py`, installed in lifespan, `LOG_PII_MASKING=1`) — emails, JWTs, bearer tokens, `secret=` query params, and sensitive `extra` keys. SQL echo is off by default (`SQL_ECHO=0`, decoupled from `DEBUG`) because `%r`-rendered bound params can't be scrubbed at record-creation time.
 - **Type hints**: full coverage required (`X | None`, `list[...]`).
 - **Media files are write-once with unique names**: files under `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds` use uuid-suffixed filenames and are never overwritten in place — nginx proxy-caches them and browsers cache them as `immutable` (see `frontend/nginx.conf`). To "replace" a media file, write a new filename and update the URL; never reuse an existing name.
+- **Media storage backend**: `app/services/media_storage.py` abstracts media persistence behind `get_media_storage()` — `local` disk (default, StaticFiles) or `s3` (MinIO/AWS presigned URLs), via `MEDIA_STORAGE_BACKEND`. Foundation + migration tooling (`scripts/migrate_media_to_s3.py`) + `--profile media-s3` MinIO exist; write/serve sites are still local and get rewired per-category (runbook: `docs/media-storage-s3.md`). Separate from the outbound `INTEGRATION_S3_*` delivery feature.
 
 ### Frontend
 
