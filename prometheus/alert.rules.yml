@@ -81,6 +81,55 @@ groups:
           summary: "Frequent pipeline reconnects"
           description: "Camera/pipeline reconnect rate has been elevated for 10m — check the upstream RTSP/stream sources."
 
+  # Per-pipeline health recording rules (evaluated before the ivap-pipeline
+  # alerts that consume them). Frames are counted per stage in the runner's
+  # heartbeat: stage="read" (pulled off the stream) vs stage="ai" (actually
+  # inferred), so the gap between them is the frame-drop signal.
+  - name: ivap-pipeline-recording
+    rules:
+      - record: pipeline:read_fps:rate5m
+        expr: sum by (pipeline_id) (rate(ai_vision_pipeline_frames_total{stage="read"}[5m]))
+      - record: pipeline:ai_fps:rate5m
+        expr: sum by (pipeline_id) (rate(ai_vision_pipeline_frames_total{stage="ai"}[5m]))
+      # Fraction of read frames the worker could NOT run inference on (0 = keeping
+      # up, 1 = dropping everything). clamp_min avoids divide-by-zero when idle.
+      - record: pipeline:frame_drop_ratio:5m
+        expr: |
+          1 - (
+            pipeline:ai_fps:rate5m
+            / clamp_min(pipeline:read_fps:rate5m, 0.001)
+          )
+      - record: pipeline:inference_latency:p95_5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, model_code) (rate(ai_vision_inference_duration_seconds_bucket[5m]))
+          )
+
+  - name: ivap-pipeline
+    rules:
+      # Distinct from PipelineLowFps: the stream is fine (reading frames) but the
+      # worker can't infer fast enough — GPU/CPU saturated or the model is too
+      # heavy for the requested FPS. Gated on actually reading (>1 fps) so it
+      # never fires on an idle pipeline.
+      - alert: PipelineFrameDropHigh
+        expr: pipeline:frame_drop_ratio:5m > 0.5 and pipeline:read_fps:rate5m > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pipeline dropping frames ({{ $labels.pipeline_id }})"
+          description: "Pipeline {{ $labels.pipeline_id }} inferred on < 50% of the frames it read for 10m — the worker is behind (GPU/CPU saturated or model too heavy). Lower the pipeline FPS, batch inference, or scale the worker."
+
+      - alert: InferenceLatencyHigh
+        expr: pipeline:inference_latency:p95_5m > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Inference p95 latency high ({{ $labels.model_code }})"
+          description: "Model {{ $labels.model_code }} p95 inference latency has exceeded 1s for 10m — pipelines using it will fall behind and drop frames. Check GPU load, batch size, or model size."
+
   - name: ivap-gpu
     rules:
       # Only fires when the optional DCGM exporter (job: gpu-dcgm) is scraped.
