@@ -113,8 +113,12 @@
     gap: 1rem;
     padding: 1.25rem;
     border-radius: 0.75rem;
-    background: var(--landing-inset-bg, color-mix(in srgb, var(--glass-bg) 38%, transparent));
-    border: 1px solid color-mix(in srgb, var(--glass-border) 80%, transparent);
+    // Graphite card in both themes (consistent with use-case / solution cards).
+    background: #141419;
+    --text-primary: #ededed;
+    --text-secondary: #b4b4ba;
+    --text-muted: #8a8a90;
+    border: 1px solid rgba(255, 255, 255, 0.07);
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 
     &:hover {
