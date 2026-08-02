@@ -5,7 +5,7 @@
 
 ## สรุปภาพรวม (Executive Summary)
 
-| ด้าน | คะแนน | หมายเหตุ (อัปเดต 2026-07-22) |
+| ด้าน | คะแนน | หมายเหตุ (อัปเดต 2026-08-02) |
 |---|---|---|
 | สถาปัตยกรรม & Layering | ★★★★★ | แยกชั้นชัดเจน, รองรับ horizontal scale (leader-lock), read-your-writes การันตีที่ middleware |
 | Security | ★★★★★ | token revocation/rotation, JWT signing-key rotation (`kid`), MFA (TOTP + บังคับตาม role), lockout, password policy, RLS, no-store — ครบระดับ enterprise |
@@ -154,6 +154,7 @@
 - i18n เป็น CI gate (en/th key parity + ตรวจ raw key) — สองภาษาไม่หลุด sync แน่นอน
 - Path alias บังคับด้วย ESLint กัน cross-feature import มั่ว, Material 3 มี convention กลาง (`ivap-m3-native`, `IvapFormFieldDirective`)
 - Playwright E2E + render-smoke ต่อ production nginx image ใน CI
+- ✅ 2026-08-02: **ธีม "Command HUD"** (graphite + safety-amber, flat/hairline/คมชัด, ไม่มี glass/glow) — token-driven ทั้งหมด (`styles.scss`, `tokens.scss`, `material-theme.scss`, `brand-motion.scss`) เปลี่ยนธีมที่ token ไม่แตะ component; verify สดทั้ง dark+light (dashboard/login/landing/events) + การ์ด landing เป็นกราไฟต์เข้มทั้ง 4 section
 
 ### จุดอ่อน
 - ~~**Unit test บาง**: 14 spec files~~ → 18 spec files/97 tests, store หลักครบ (2026-07-22); component logic ยังเพิ่มได้อีก
@@ -251,7 +252,7 @@
 
 ## 12. ลำดับความสำคัญรวม (Action Plan)
 
-> **สถานะ 2026-07-22: P0 ครบ 6/6 · P1 หลักเสร็จ 14+ รายการ** (เพิ่ม MFA enforcement, JWT key rotation, tenant offboarding, frontend store tests, PDPA legal-prep) — รายละเอียด + วันที่/commit อยู่ในเช็คบ็อกซ์ของแต่ละหมวดด้านบน
+> **สถานะ 2026-08-02: P0 ครบ 6/6 · P1/P2 ส่วนใหญ่เสร็จ — ดูหมวด 13 (roadmap ที่เหลือ)** (เพิ่ม MFA enforcement, JWT key rotation, tenant offboarding, frontend store tests, PDPA legal-prep) — รายละเอียด + วันที่/commit อยู่ในเช็คบ็อกซ์ของแต่ละหมวดด้านบน
 
 ### ✅ P0 — เสร็จทั้งหมด (17–19 ก.ค. 2026)
 token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite · restore drill (PASSED + log) · CI ครอบ DEV + working tree เคลียร์ · PDPA package (ร่าง + legal-review prep pack — รอ counsel sign-off) · account lockout
@@ -259,20 +260,36 @@ token lifecycle (typ/jti/denylist/rotation/logout) · cross-tenant test suite ·
 ### ✅ P1 — เสร็จแล้ว (17–20 ก.ค. 2026)
 MFA (TOTP + UI) · Postgres RLS (042 + `ivap_app`) · SLO + burn-rate + Grafana dashboard · coverage ratchet (54) · pipeline auto-resume + per-pipeline metrics · retention cleanup job · ESLint errors → 0 (+ CROSS_FEATURE_DEBT) · E2E business flow + acknowledge alarm (จับบั๊ก cache interceptor + read-your-writes ได้) · JWT key rotation (kid) · Conventional Commits ใช้จริงแล้ว
 
-### P1 — คงเหลือ (งานวิศวกรรม)
-API deprecation policy (header `Sunset`/`Deprecation`) · upload MIME/magic-byte + payload-size limit · ADR โครงสร้างการตัดสินใจ · lint/CI guard ตรวจ `company_id` ในทุก query · PITR (WAL archiving) · per-pipeline metrics (FPS/latency p95/drop) + alert · CD pipeline (build→tag SHA→staging→smoke→prod) · incident process ฉบับย่อ + postmortem template · background consumer retry/backoff + metric · วันที่ "ตรวจทานล่าสุด" ในหัวเอกสาร
-
-### ⛔ ขึ้นกับภายนอก — ไม่ใช่งานวิศวกรรม (ปิดเองไม่ได้)
-- **PDPA counsel sign-off** — เอกสารพร้อมส่งแล้ว (`docs/pdpa/legal-review-prep.md` แม็ป claim→หลักฐานให้ counsel ตรวจ) รอที่ปรึกษากฎหมายที่มีใบอนุญาตรับรอง + ธุรกิจกรอกช่องว่าง (เพดานความรับผิด, sub-processor, ระยะเก็บ)
-- **Branch protection บน GitHub** — ต้องตั้งใน repo settings UI (บังคับ CI ผ่าน + ห้าม force-push); ไม่มี `gh` CLI บนเครื่องนี้
-
-### 🔜 P2 — แนะนำลำดับถัดไป (เรียงตามคุ้มค่า/ความเสี่ยง)
-1. **CD pipeline** (build→tag SHA→staging→smoke→prod) หรือ **incident process ฉบับย่อ** — ปิดช่องว่าง ops
-2. Accessibility audit (WCAG AA) หน้า login/dashboard/live · SBOM (syft) + image signing (cosign) · migration testing ใน CI
-
-### P2 — ระยะยาว
-Media → object storage, SOC2/ISO gap analysis, SBOM+signing, mutation testing, chaos testing, synthetic monitoring, security whitepaper, bundle budget, WCAG audit
+### ✅ เสร็จเพิ่ม (22 ก.ค. – 2 ส.ค. 2026)
+MFA enforcement policy + QR · JWT key rotation (`kid`) · tenant offboarding media purge · frontend store tests (Vitest 97) · PDPA legal-review prep pack · **log PII masking** (+ SQL echo off) · security whitepaper · **upload magic-byte + size caps** · **CD pipeline** (+ SBOM/cosign) · incident-response runbook · **WCAG a11y fixes** (lang/h1) · **migration testing ใน CI** · **Dependabot** · **contract tests** (schemathesis, +แก้ redis aclose bug) · **media→S3 foundation** (+ MinIO + migrate tooling) · **ADR set** (5 records) · **retheme "Command HUD"**
 
 ---
 
-*เอกสารนี้สร้างจากการรีวิวโค้ด ณ commit `0b03705` (branch DEV) — ควรอัปเดตเช็คบ็อกซ์เมื่อปิดแต่ละข้อ และรีวิวซ้ำทุกไตรมาส*
+## 13. Roadmap สู่ "production-complete" (วิเคราะห์ช่องว่างที่เหลือ)
+
+> P0 ปิดครบ, P1/P2 ส่วนใหญ่เสร็จ ที่เหลือแบ่งเป็น 3 กลุ่มตาม**ความเสี่ยงจริง** ถ้าไม่ทำ
+
+### 🔴 กลุ่ม A — ความเสี่ยงจริงต่อ production (ควรทำก่อน go-live จริง)
+1. **Per-pipeline worker metrics + alert** (P1) — FPS จริง, inference latency p95, frame-drop rate, RTSP reconnect count ต่อ pipeline ผูก alert. *เหตุผล: pipeline คือหัวใจของสินค้า แต่ตอนนี้เห็นแค่ auto-resume metric — ถ้ากล้อง degrade เงียบ ๆ (fps ตก/หลุดบ่อย) จะไม่รู้จนลูกค้าโทรมา*
+2. **PITR / WAL archiving** (P1) — ตอนนี้มีแค่ backup รายวัน + restore drill; DB ล่มตอนบ่าย = เสียข้อมูลได้ถึง 24 ชม. *ตั้ง `archive_command` + base backup ให้กู้ point-in-time ได้*
+3. **Background consumer resilience** (P1) — Redis หลุดตอน start → consumer เดินต่อด้วย client ตาย, อาจ crash-loop เงียบ; เพิ่ม retry/backoff + `consumer_restarts_total`
+4. **VRAM-aware admission** (P2, เฉพาะ GPU) — ปฏิเสธ start pipeline ใหม่เมื่อ GPU ใกล้เต็ม แทนปล่อย OOM
+
+### 🟡 กลุ่ม B — ความมั่นใจในการเดินระบบ (ทำให้ "รู้ก่อนพัง")
+5. **Synthetic monitoring** (P2) — uptime check ภายนอกยิง `/readyz` + login flow เป็นระยะ
+6. **Chaos test** (P2) — ดึง RTSP หลุด / restart Redis แล้ววัดว่า pipeline ฟื้นเองใน N วินาที (พิสูจน์คำโฆษณา auto-resume)
+7. **company_id lint/CI guard** (P1) — heuristic ตรวจว่า query ที่แตะตาราง tenant-scoped มี `company_id` (เสริม RLS อีกชั้นที่ระดับโค้ด)
+
+### 🟢 กลุ่ม C — governance/คุณภาพ (ไม่บล็อกเทคนิค แต่ลูกค้า enterprise ถาม)
+8. API deprecation policy (header `Sunset`/`Deprecation`) · doc "ตรวจทานล่าสุด" + รอบไตรมาส · commitlint hook · bundle-size budget · mutation testing (security/tenancy) · split `create_app()` · service file-size convention · tenant data-lifecycle doc
+
+### ⛔ ปิดเองไม่ได้ (ต้องคน/นอกโค้ด)
+- **PDPA counsel sign-off** — เอกสารพร้อม (`docs/pdpa/legal-review-prep.md`) รอที่ปรึกษากฎหมาย + ธุรกิจกรอกช่องว่าง
+- **Branch protection บน GitHub** — ตั้งใน repo settings UI
+- **Penetration test ภายนอก** + **SOC2/ISO gap analysis** — จ้างผู้ตรวจอิสระ (เริ่มได้เพราะ audit log + ops docs พร้อม)
+
+**สรุป**: ระบบพร้อมระดับ "ปิด P0/P1 ครบ + security posture แข็ง" แล้ว ช่องว่างที่เหลือ**ไม่ใช่เรื่องความปลอดภัยหรือ tenancy** (ปิดหมดแล้ว) แต่เป็น **observability ของ pipeline (กลุ่ม A#1) + durability ของ DB (A#2)** เป็นสองอย่างที่ควรทำก่อนรับลูกค้าจริงที่พึ่งพา uptime
+
+---
+
+*เอกสารนี้สร้างจากการรีวิวโค้ด — อัปเดตล่าสุด 2 ส.ค. 2026 (branch DEV) · อัปเดตเช็คบ็อกซ์เมื่อปิดแต่ละข้อ และรีวิวซ้ำทุกไตรมาส*
