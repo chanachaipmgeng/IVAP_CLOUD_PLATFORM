@@ -141,7 +141,7 @@
 
 ### เช็คลิสต์
 - [x] **P1** — ✅ 2026-07-19: Pipeline auto-resume — health monitor (leader-gated ใน API) reconcile ทุก 10s: pipeline ที่ DB บอก running แต่ worker heartbeat หาย + พ้น grace 120s → re-enqueue start task (payload builder เดียวกับ start ปกติ), เกิน 3 ครั้ง/10 นาที → ตั้งสถานะ error + run log `auto_resume_giveup` (กัน restart loop) — env: `ENABLE_PIPELINE_AUTO_RESUME`, `PIPELINE_RESUME_GRACE_SECONDS` ฯลฯ + **per-pipeline metrics ต่อสายจริงแล้ว**: `ai_vision_pipeline_fps`/`ai_vision_pipeline_frames_total{stage=read|ai}` (เดิมประกาศแต่ไม่เคย set) + `ai_vision_pipeline_auto_resume_total` ฝั่ง API — พิสูจน์จริง: worker restart → pipeline กลับมาเอง, unit 4 ข้อ
-- [ ] **P1** — Metric ต่อ pipeline: FPS จริง, inference latency p95, frame drop rate, RTSP reconnect count — ผูกกับ alert
+- [x] **P1** — ✅ 2026-08-02: **Per-pipeline health metrics + alert ครบ** — metric per-pipeline (fps จริง, frames per-stage read/ai, reconnects) wire ใน heartbeat อยู่แล้ว; เพิ่ม **recording rules** `pipeline:frame_drop_ratio:5m` (= 1 − ai/read, สัญญาณ worker ตามไม่ทัน คนละเคสกับ low-fps) + `pipeline:inference_latency:p95_5m` + read/ai fps, และ **alert** `PipelineFrameDropHigh` (drop>50% while reading, 10m) + `InferenceLatencyHigh` (p95>1s, 10m) — ร่วมกับ `PipelineLowFps`/`PipelineReconnectStorm`/`InferenceWorkerDown` ที่มีอยู่. **พิสูจน์จริง**: `promtool check rules` = 28 rules OK, PromQL ทั้ง 3 parse บน Prometheus จริง, SIGHUP reload → 6 rules health=ok; + Grafana panel FPS read-vs-ai + drop-ratio (ai-inference.json)
 - [ ] **P2** — VRAM-aware admission: ปฏิเสธ start pipeline ใหม่เมื่อ GPU memory ใกล้เต็ม แทนที่จะปล่อยให้ OOM
 - [ ] **P2** — Chaos test: ดึง RTSP หลุดกลางคัน, Redis restart, ตรวจว่า pipeline ฟื้นเองใน N วินาที
 
@@ -270,7 +270,7 @@ MFA enforcement policy + QR · JWT key rotation (`kid`) · tenant offboarding me
 > P0 ปิดครบ, P1/P2 ส่วนใหญ่เสร็จ ที่เหลือแบ่งเป็น 3 กลุ่มตาม**ความเสี่ยงจริง** ถ้าไม่ทำ
 
 ### 🔴 กลุ่ม A — ความเสี่ยงจริงต่อ production (ควรทำก่อน go-live จริง)
-1. **Per-pipeline worker metrics + alert** (P1) — FPS จริง, inference latency p95, frame-drop rate, RTSP reconnect count ต่อ pipeline ผูก alert. *เหตุผล: pipeline คือหัวใจของสินค้า แต่ตอนนี้เห็นแค่ auto-resume metric — ถ้ากล้อง degrade เงียบ ๆ (fps ตก/หลุดบ่อย) จะไม่รู้จนลูกค้าโทรมา*
+1. ~~**Per-pipeline worker metrics + alert**~~ ✅ **เสร็จ 2026-08-02** — recording rules `pipeline:frame_drop_ratio` + `pipeline:inference_latency:p95` + alert `PipelineFrameDropHigh`/`InferenceLatencyHigh` (ร่วมกับ low-fps/reconnect-storm ที่มีอยู่) + Grafana panels
 2. **PITR / WAL archiving** (P1) — ตอนนี้มีแค่ backup รายวัน + restore drill; DB ล่มตอนบ่าย = เสียข้อมูลได้ถึง 24 ชม. *ตั้ง `archive_command` + base backup ให้กู้ point-in-time ได้*
 3. **Background consumer resilience** (P1) — Redis หลุดตอน start → consumer เดินต่อด้วย client ตาย, อาจ crash-loop เงียบ; เพิ่ม retry/backoff + `consumer_restarts_total`
 4. **VRAM-aware admission** (P2, เฉพาะ GPU) — ปฏิเสธ start pipeline ใหม่เมื่อ GPU ใกล้เต็ม แทนปล่อย OOM
@@ -288,7 +288,7 @@ MFA enforcement policy + QR · JWT key rotation (`kid`) · tenant offboarding me
 - **Branch protection บน GitHub** — ตั้งใน repo settings UI
 - **Penetration test ภายนอก** + **SOC2/ISO gap analysis** — จ้างผู้ตรวจอิสระ (เริ่มได้เพราะ audit log + ops docs พร้อม)
 
-**สรุป**: ระบบพร้อมระดับ "ปิด P0/P1 ครบ + security posture แข็ง" แล้ว ช่องว่างที่เหลือ**ไม่ใช่เรื่องความปลอดภัยหรือ tenancy** (ปิดหมดแล้ว) แต่เป็น **observability ของ pipeline (กลุ่ม A#1) + durability ของ DB (A#2)** เป็นสองอย่างที่ควรทำก่อนรับลูกค้าจริงที่พึ่งพา uptime
+**สรุป**: ระบบพร้อมระดับ "ปิด P0/P1 ครบ + security posture แข็ง" แล้ว ช่องว่างที่เหลือ**ไม่ใช่เรื่องความปลอดภัยหรือ tenancy** (ปิดหมดแล้ว) แต่เป็น **durability ของ DB (A#2 — PITR)** + resilience ของ background consumer (A#3) เป็นลำดับถัดไป (A#1 pipeline observability ปิดแล้ว)
 
 ---
 
