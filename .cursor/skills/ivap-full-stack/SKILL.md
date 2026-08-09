@@ -79,9 +79,25 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 
 - **Stream first-frame timeout**: `ws-blob-canvas` retry backoff (อย่า `EMPTY` ถาวร); ส่ง `[pipeline]` เพื่อ WHEP / browser-ingest / timeout policy
 - **Browser camera**: ไม่มีเฟรม → worker publish `waiting_for_feed` — UI แสดงป้ายรอ (ไม่ใช่จอดำเงียบ); ingest ต้องเปิดหน้า Live ของกล้องนั้น
+- **Start browser pipeline จากรายการ**: อย่า poll health จน timeout — dialog ชวนเปิด Live (`PIPELINES.BROWSER_START_*`) แทน (ดู `pipeline-list.component.ts`)
 - **Events ingest**: worker `XADD ai_vision:events_stream` (+ PUBLISH สำหรับ `/ws/events`); API `event_consumer` = `XREADGROUP` + **XAUTOCLAIM** + reader/flusher แยก; cooldown ต่อ label ผ่าน Redis
 - **Live JPEG fanout**: `stream_fanout.py` — 1 Redis pubsub ต่อ channel ต่อ process (retry เมื่อ Redis blip)
 - **Metrics**: `ai_vision_events_stream_length` / `_pending` + alerts `EventsStreamBacklogHigh` / `EventsStreamPendingHigh`; auto-resume counter label `force_stopped`
+
+## 5.7 Inference performance (model cache + Triton)
+
+เมื่อแตะ worker inference / compose GPU:
+
+- [ ] **Shared cache**: YOLO + InsightFace ผ่าน `model_cache.acquire_*` (ref-count); face lock **ต่อ instance** ไม่ใช่ process-wide
+- [ ] **Device เดียว**: playground / enroll / pipeline / warmup ใช้ `WORKER_DEVICE` เดียวกัน
+- [ ] **NVDEC**: GPU compose `ENABLE_HW_DECODE=1` (default); `docker-compose.worker-cpu.yml` บังคับ `0`
+- [ ] **motion_skip**: preset `th_ppe_core` เปิด `motion_skip_inference` แล้ว — pipeline เก่าที่สร้างก่อนอัปเดตต้องแก้ `ai_config` เอง
+- [ ] **Triton** (`INFERENCE_BACKEND=triton` ใน `.env` + `docker compose --profile triton up -d triton`):
+  - InsightFace: detect local → embed ผ่าน Triton (`predict_face_embeddings_sync`); YOLO: เฉพาะ default weight (`yolo_eligible`)
+  - Export ใน worker แล้ว `docker cp` กลับ `./triton/model_repository` (worker ไม่ mount `/models`) — ดู `triton/model_repository/README.md`
+  - Blackwell (RTX 50xx): image ≥ `25.02-py3` — อย่าใช้ `24.10`
+  - Verify: log `Triton sync client connected` + counter `ai_vision_triton_face_embed_frames_total{backend="triton"}`
+- Rule ละเอียด: [[ai-worker]] · CLAUDE.md Optional Services
 
 ## การอัปเดตแผนงาน
 เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน

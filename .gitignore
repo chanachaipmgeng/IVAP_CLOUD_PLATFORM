@@ -35,5 +35,9 @@ Thumbs.db
 # YOLO / AI Studio — Ultralytics run dirs on host mount (./models → /app/models_store)
 models/_train_runs/
 
+# Triton exported ONNX weights (generate with scripts/export_to_triton.py — keep config.pbtxt)
+triton/model_repository/**/1/
+triton/model_repository/**/*.onnx
+
 # Local mkcert TLS certs for LAN HTTPS (machine/IP-specific, contains private key)
 frontend/certs/

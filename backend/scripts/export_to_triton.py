@@ -74,8 +74,29 @@ def export_insightface(target_dir: Path) -> bool:
     target = target_dir / "1" / "model.onnx"
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, target)
+    _make_output_batch_dynamic(target)
     logger.info("InsightFace recognition ONNX saved to %s (from %s)", target, src)
     return True
+
+
+def _make_output_batch_dynamic(onnx_path: Path) -> None:
+    """w600k_r50.onnx ประกาศ output shape ตายตัว [1, 512] ทั้งที่ input เป็น dynamic batch.
+
+    Triton (max_batch_size > 0) ไม่ยอมโหลดโมเดลที่ output dim แรกไม่ใช่ -1 —
+    patch ให้ dim แรกเป็น dynamic ก่อนวางลง model_repository.
+    """
+    try:
+        import onnx  # type: ignore
+    except Exception:
+        logger.warning("onnx not installed — skip output batch-dim patch (Triton may reject the model)")
+        return
+    model = onnx.load(str(onnx_path))
+    dims = model.graph.output[0].type.tensor_type.shape.dim
+    if dims and dims[0].dim_value == 1:
+        dims[0].ClearField("dim_value")
+        dims[0].dim_param = "batch"
+        onnx.save(model, str(onnx_path))
+        logger.info("Patched output batch dim to dynamic: %s", onnx_path)
 
 
 def main() -> int:

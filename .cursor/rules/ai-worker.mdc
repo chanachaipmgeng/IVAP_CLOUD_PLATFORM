@@ -17,12 +17,25 @@ alwaysApply: false
 - **ห้าม block event loop**: inference / JPEG encode / `write_clip` / `cv2.imdecode` / `draw_bounding_boxes` → `asyncio.to_thread(...)`; batch ผ่าน `inference_batcher.py` (env `INFERENCE_*`)
 - **FPS skip (RTSP)**: เมื่อ limiter ข้ามเฟรมให้ `asyncio.sleep(0.002)` — ห้าม `continue` เปล่า (busy loop)
 - **สถานะ DB**: หลังเฟรมแรก → persist **`running`** + `PIPELINE_STARTED`; ใน `finally` → **`stopped`** + `PIPELINE_STOPPED` (API ตั้ง `starting`/`stopping` ก่อน)
-- video: `hw_video_capture.py` (PyAV+NVDEC เมื่อ `ENABLE_HW_DECODE`)
+- video: `hw_video_capture.py` (PyAV+NVDEC เมื่อ `ENABLE_HW_DECODE`; GPU compose default `1`, worker-cpu force `0`)
 - streaming: `mediamtx_publisher.py` push annotated stream (WebRTC) เมื่อ `ENABLE_MEDIAMTX_PUBLISH`; ไม่งั้น fallback WS
 - **events**: `XADD ai_vision:events_stream` (durable) + `PUBLISH ai_vision:events` (live WS); cooldown ต่อ label ผ่าน Redis `SET NX EX` — อย่าใช้ key `_general` รวมทุก label
 - events ออกนอก: `kafka_publisher.py` เมื่อ `ENABLE_KAFKA_BROKER` (+ Schema Registry)
 - **singleton background task** (partition maintenance, MV refresh ฯลฯ) ครอบด้วย Redis **leader-lock** — รันแค่ instance เดียวแม้ scale หลาย worker
 - idle gating: ตรวจผู้ชมด้วย `PUBSUB NUMSUB` ก่อน publish
+
+## Model cache & device
+- `model_cache.py` — ref-counted cache สำหรับ YOLO + InsightFace; `ThreadSafeFaceWrapper` ใช้ **lock ต่อ instance** (ไม่ serialize ข้าม cache key)
+- Warmup (`WORKER_MODEL_WARMUP`): โหลด InsightFace + default YOLO ตอน worker start แล้วถือ ref จน exit
+- Playground / face enroll ต้องใช้ **`WORKER_DEVICE`** เดียวกับ pipeline (`playground_runner._infer_device`) — ห้าม hardcode `"cpu"` บนเครื่อง GPU
+
+## Triton (`INFERENCE_BACKEND=triton`)
+- Client: `triton_client.py` — YOLO = async gRPC; InsightFace recognition = **sync** gRPC (`predict_face_embeddings_sync`) เพราะ FaceRecognizer รันใน worker thread
+- **InsightFace split**: detect (SCRFD) + align ทำ local → ส่ง crops 112×112 ทั้ง batch ไป Triton `insightface` (w600k_r50); fallback local rec + cooldown 30s
+- **YOLO route**: เฉพาะ weight ที่ตรง `TRITON_YOLO_WEIGHT` (default `yolov8n.pt`) และไม่เปิด tracking — ใช้ `yolo_eligible()`; custom/platform PPE weights รัน local เสมอ; postprocess ต้องส่ง `names` จาก detector (label เป็นชื่อ ไม่ใช่เลข class)
+- Metric: `ai_vision_triton_face_embed_frames_total{backend="triton"|"local_fallback"}` (:9100)
+- Export / gotchas (Blackwell ต้อง image ≥25.01, patch output batch-dim): `triton/model_repository/README.md` + `scripts/export_to_triton.py`
+- Compose: profile `triton`, image `nvcr.io/nvidia/tritonserver:25.02-py3`
 
 ## Config
 `worker/config.py` อ่าน env (`INFERENCE_*`, `WORKER_THREAD_POOL_SIZE`, `ENABLE_*`) — propagate flag เดียวกับ API

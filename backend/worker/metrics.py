@@ -59,6 +59,12 @@ ai_detection_count = Counter(
     ["detection_type", "model_code"],
     registry=worker_registry,
 )
+triton_face_embed_frames = Counter(
+    "ai_vision_triton_face_embed_frames_total",
+    "Aligned face crops embedded, by backend (triton vs local_fallback)",
+    ["backend"],
+    registry=worker_registry,
+)
 ai_detection_confidence = Histogram(
     "ai_vision_detection_confidence",
     "Detection confidence distribution",
@@ -311,6 +317,7 @@ __all__ = [
     "training_final_metric",
     "training_jobs_active",
     "training_jobs_total",
+    "triton_face_embed_frames",
     "update_gpu_memory",
     "worker_registry",
 ]
