@@ -1,6 +1,6 @@
 # Pipelines — `pipelines`
 
-**อัปเดต:** 2026-07-02  
+**อัปเดต:** 2026-08-09  
 **Product Hub:** [`pipelines`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/pipelines.png`  
 **PPE P0:** ขั้นที่ 3 — **หัวใจ PPE**
 
@@ -57,8 +57,8 @@ table | grid (live thumb สูงสุด 4 running ต่อหน้า — 
 |------------|----------|---------|
 | สร้างไปป์ไลน์ใหม่ | `data-testid="pipeline-add-btn"` | dialog ขั้น 1 |
 | จากเทมเพลต | preset menu → dialog เลือกกล้อง | `POST /pipelines/from-preset` → dialog ROI |
-| Start | ต่อแถว / bulk | toast ส่งคำสั่ง → poll `GET /health` ทุก 3s (สูงสุด 120s) → `WORKER_READY` หรือ timeout |
-| Stop | ต่อแถว / bulk | transition `stopping` จน refresh |
+| Start | ต่อแถว / bulk | API → `starting` → poll `GET /health` (**BYPASS_CACHE**) ทุก 3s สูงสุด 120s → ready เมื่อ `running`+heartbeat → `WORKER_READY` หรือ timeout |
+| Stop | ต่อแถว / bulk | API → `stopping` → worker confirm `stopped` (health monitor force-stop ถ้าค้าง >60s) |
 | Restart | เมนู ⋮ / แถว error | stop แล้ว start ใหม่ (ถ้า running) |
 | Live | คลิกแถว/การ์ด running | `/app/live/{pipelineId}` — เฉพาะ `isRowLiveReady()` (running + ไม่ transitioning) |
 | ROI | ใน dialog ขั้น 3 / เมนู | บันทึก polygon ใน ai_config |
@@ -107,8 +107,8 @@ Preset API body: `{ preset_code, camera_id, name? }`
 | Presets | `GET /pipelines/presets` | `PipelineService.listPresets` |
 | From preset | `POST /pipelines/from-preset` | `PipelineService.createFromPreset` |
 | Start/Stop/Bulk | POST bulk + per-id | `PipelineService` |
-| Health | `GET /pipelines/{id}/health`, batch | poll หลัง start |
-| Live WS | WS `/stream/{id}` | `WebSocketService` |
+| Health | `GET /pipelines/{id}/health`, batch | poll หลัง start — FE ต้อง `BYPASS_CACHE` |
+| Live WS | WS `/stream/{id}` | `WebSocketService` (+ shared fanout ฝั่ง API) |
 
 **Preset PPE:** `th_ppe_core` — person_detection → safety_helmet + `run_only_if_person_detected`
 

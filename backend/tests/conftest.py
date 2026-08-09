@@ -353,6 +353,68 @@ class _FakeRedis:
                 n += 1
         return n
 
+    async def xlen(self, name):
+        stream = self._data.get("_streams", {}).get(name)
+        if not stream:
+            return 0
+        return len(stream["entries"])
+
+    async def xpending(self, name, groupname, *args, **kwargs):
+        stream = self._data.get("_streams", {}).get(name)
+        if not stream:
+            return [0, None, None, []]
+        group = stream["groups"].get(groupname)
+        if not group:
+            return [0, None, None, []]
+        pending = group.get("pending", {})
+        ids = sorted(pending.keys())
+        return [len(pending), ids[0] if ids else None, ids[-1] if ids else None, []]
+
+    async def xautoclaim(
+        self,
+        name=None,
+        groupname=None,
+        consumername=None,
+        min_idle_time=0,
+        start_id="0-0",
+        count=100,
+        *args,
+        **kwargs,
+    ):
+        # Support both keyword and positional redis-py call styles.
+        if name is None and args:
+            name = args[0] if len(args) > 0 else kwargs.get("name")
+        if groupname is None and len(args) > 1:
+            groupname = args[1]
+        if consumername is None and len(args) > 2:
+            consumername = args[2]
+        if min_idle_time == 0 and len(args) > 3:
+            min_idle_time = args[3]
+        if start_id == "0-0" and len(args) > 4:
+            start_id = args[4]
+        stream = self._data.get("_streams", {}).get(name)
+        if not stream:
+            return [start_id.encode() if isinstance(start_id, str) else start_id, []]
+        group = stream["groups"].get(groupname)
+        if not group:
+            return [start_id.encode() if isinstance(start_id, str) else start_id, []]
+        claimed = []
+        next_id = start_id
+        for msg_id, fields in stream["entries"]:
+            sid = msg_id.decode() if isinstance(msg_id, bytes) else str(msg_id)
+            if sid not in group.get("pending", {}):
+                continue
+            # Reclaim regardless of previous consumer (idle time ignored in fake).
+            group["pending"][sid] = consumername
+            claimed.append((msg_id, fields))
+            next_id = sid
+            if count and len(claimed) >= count:
+                break
+        return [
+            next_id.encode() if isinstance(next_id, str) else next_id,
+            claimed,
+        ]
+
     async def aclose(self):
         pass
 

@@ -119,7 +119,7 @@ Ping ผ่านแต่ Play ไม่ขึ้น → path RTSP อาจผ
 | `event_label_mode=include` ไม่มี label นั้น | Preset v1: เฉพาะ **`head`** — `person`/`helmet` ไม่สร้าง event |
 | Detection อยู่นอก **ROI** | ขั้น 3 pipeline — วาด ROI ใหม่ |
 | PPE step ไม่รัน | ไม่มี person ในเฟรม → cascade ไม่ crop |
-| API event consumer ค้าง | `docker compose logs api` ช่วง publish Redis |
+| API event consumer ค้าง | `docker compose logs api` หา `Event consumer` / `XREADGROUP` / `XAUTOCLAIM`; ดู metrics `ai_vision_events_stream_length` + `_pending` |
 
 ### 3.2 แจ้งถี่เกิน (False alarm)
 

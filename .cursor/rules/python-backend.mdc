@@ -40,3 +40,14 @@ FastAPI (async) ทั้งหมด — ดูภาพรวมที่ [[pr
 - `GET /api/v1/pipelines` รองรับ query **`location_id`**, **`has_roi`**, **`has_schedule`** (bool) นอกจาก `status`, `camera_id`, `q`, sort — filter ใน `vision_service.list_pipelines`
 - `resolve_tenant_model_for_catalog_key()` — จับคู่ catalog กับ AIModel ของ tenant (ชื่อ, basename ไฟล์, `algorithm_code`)
 - Validate ด้วย `validate_pipeline_ai_config()` ใน `app/utils/pipeline_ai_config.py`
+
+## Pipeline start/stop & health
+- `vision_service.start_pipeline` → status **`starting`** + `PIPELINE_STARTING`; `stop_pipeline` → **`stopping`** + `PIPELINE_STOPPING` — worker confirm `running`/`stopped`
+- ปฏิเสธ start ขณะ `running`/`starting` หรือ `stopping`; quota นับ `running`+`starting`
+- `pipeline_health_service`: auto-resume `running`/`starting` ที่ไม่มี heartbeat; **force-stop** `stopping` ค้าง (`PIPELINE_STOPPING_STUCK_SECONDS`, default 60); เช็ค status ก่อน re-enqueue (กันชน user stop)
+- Status channel ที่ถูกต้อง: **`ai_vision:pipeline_status_updates`** (รวม silent_failure_detector)
+
+## Events & live stream (API process)
+- Persist path: Redis Stream **`ai_vision:events_stream`** consumer group `event_consumers` (`XREADGROUP` + **XAUTOCLAIM** + reader/flusher แยก) ใน `event_consumer.py`; pubsub `ai_vision:events` คงไว้สำหรับ `/ws/events`
+- Live JPEG/meta: `stream_fanout.py` — แชร์ 1 pubsub ต่อ channel ต่อ process (อย่าเปิด pubsub ต่อ WS client)
+- Metrics (default registry): `ai_vision_event_e2e_latency_seconds`, `ai_vision_events_stream_length`, `ai_vision_events_stream_pending`, `ai_vision_pipeline_auto_resume_total`

@@ -139,10 +139,16 @@ async def test_skips_resume_when_user_stopped(db_session):
     class _Redis:
         async def get(self, key):
             # Heartbeat miss → resume path; flip status before the re-check.
+            # Stamp last_stopped_at so a concurrent user-stop is inside the
+            # stopping grace window (not force-stopped as a stuck row).
             await db_session.execute(
                 update(Pipeline)
                 .where(Pipeline.id == pipeline.id)
-                .values(status="stopping", is_active=False)
+                .values(
+                    status="stopping",
+                    is_active=False,
+                    last_stopped_at=datetime.now(timezone.utc),
+                )
             )
             await db_session.commit()
             return None
@@ -160,5 +166,81 @@ async def test_skips_resume_when_user_stopped(db_session):
             return 1
 
     actions = await check_and_resume_stalled_pipelines(db_session, _Redis())
-    assert actions == {str(pipeline.id): "skipped_status_changed"}
+    # Depending on whether commit expires the ORM row, we either skip the
+    # stopping grace window or hit the fresh-status re-check — never resume.
+    assert actions.get(str(pipeline.id)) in (None, "skipped_status_changed")
     assert str(pipeline.id) not in _queued_pipeline_ids()
+
+
+async def _seed_pipeline(db, *, status: str, started_ago: int = 600, stopped_ago: int | None = None):
+    company = Company(id=uuid4(), name=f"Resume {uuid4().hex[:6]}", slug=f"resume-{uuid4().hex[:6]}")
+    db.add(company)
+    await db.flush()
+    camera = Camera(
+        id=uuid4(), company_id=company.id, name="cam",
+        stream_url="rtsp://cam.example/stream", protocol="rtsp",
+    )
+    model = AIModel(id=uuid4(), company_id=company.id, name="m", model_type="yolo")
+    db.add_all([camera, model])
+    await db.flush()
+    now = datetime.now(timezone.utc)
+    pipeline = Pipeline(
+        id=uuid4(),
+        company_id=company.id,
+        camera_id=camera.id,
+        model_id=model.id,
+        status=status,
+        is_active=status in ("running", "starting"),
+        last_started_at=now - timedelta(seconds=started_ago),
+        last_stopped_at=(
+            now - timedelta(seconds=stopped_ago) if stopped_ago is not None else None
+        ),
+    )
+    db.add(pipeline)
+    await db.commit()
+    return pipeline
+
+
+@pytest.mark.asyncio
+async def test_stuck_stopping_is_force_stopped(db_session):
+    pipeline = await _seed_pipeline(
+        db_session, status="stopping", started_ago=600, stopped_ago=120
+    )
+
+    actions = await check_and_resume_stalled_pipelines(db_session, _fake_redis)
+
+    assert actions == {str(pipeline.id): "force_stopped"}
+    await db_session.refresh(pipeline)
+    assert pipeline.status == "stopped"
+    assert pipeline.is_active is False
+    log = (
+        await db_session.execute(
+            select(PipelineRunLog).where(PipelineRunLog.pipeline_id == pipeline.id)
+        )
+    ).scalars().all()
+    assert [entry.action for entry in log] == ["stop_force"]
+
+
+@pytest.mark.asyncio
+async def test_stuck_stopping_within_grace_left_alone(db_session):
+    pipeline = await _seed_pipeline(
+        db_session, status="stopping", started_ago=600, stopped_ago=10
+    )
+
+    actions = await check_and_resume_stalled_pipelines(db_session, _fake_redis)
+
+    assert str(pipeline.id) not in actions
+    await db_session.refresh(pipeline)
+    assert pipeline.status == "stopping"
+
+
+@pytest.mark.asyncio
+async def test_stuck_starting_is_reenqueued(db_session):
+    pipeline = await _seed_pipeline(db_session, status="starting", started_ago=600)
+
+    actions = await check_and_resume_stalled_pipelines(db_session, _fake_redis)
+
+    assert actions == {str(pipeline.id): "resumed"}
+    assert str(pipeline.id) in _queued_pipeline_ids()
+    await db_session.refresh(pipeline)
+    assert pipeline.status == "starting"
