@@ -905,22 +905,40 @@ async def run_pipeline(
                 await _fatal_pipeline_error("Invalid browser stream_url")
                 return
             else:
-                try:
-                    loaded_models = await load_task
-                except Exception:
-                    logger.exception(
-                        "Pipeline %s failed to load models (model_path=%s)",
-                        pipeline_id,
-                        task.get("model_path"),
-                    )
-                    return
+                # Stream browser frames immediately; enable AI once models finish
+                # loading (warmup usually makes this near-instant, but cold starts
+                # and InsightFace CUDA priming must not block live video).
                 qkey = f"{BROWSER_INGEST_QUEUE_PREFIX}{feed_id}"
-                logger.info("Pipeline %s browser ingest from %s", pipeline_id, qkey)
+                logger.info(
+                    "Pipeline %s browser ingest from %s (AI waits for models)",
+                    pipeline_id,
+                    qkey,
+                )
                 idle_since = time.monotonic()
                 detection_state["last"] = []
                 motion_prev_gray: np.ndarray | None = None
                 ai_task: asyncio.Task[None] | None = None
+                models_ready_logged = False
                 while not stop_event.is_set():
+                    if loaded_models is None and load_task.done():
+                        try:
+                            loaded_models = load_task.result()
+                        except Exception:
+                            logger.exception(
+                                "Pipeline %s failed to load models (model_path=%s)",
+                                pipeline_id,
+                                task.get("model_path"),
+                            )
+                            await _fatal_pipeline_error(
+                                f"Failed to load models (model_path={task.get('model_path')})"
+                            )
+                            return
+                        if not models_ready_logged:
+                            logger.info(
+                                "Pipeline %s models ready — AI enabled", pipeline_id
+                            )
+                            models_ready_logged = True
+
                     if not stream_fps_limiter.should_process():
                         await asyncio.sleep(0.002)
                         continue
@@ -973,7 +991,8 @@ async def run_pipeline(
                         await redis_client.publish(stream_channel, frame_bytes)
 
                     if (
-                        ai_fps_limiter.should_process()
+                        loaded_models is not None
+                        and ai_fps_limiter.should_process()
                         and is_within_schedule(ai_config.get("schedule"))
                         and not skip_motion
                     ):
@@ -1161,6 +1180,15 @@ async def run_pipeline(
             hb_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await hb_task
+        # Browser path may exit while models are still loading — don't leak the thread.
+        if not load_task.done():
+            load_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await load_task
+        elif loaded_models is None and not load_task.cancelled():
+            # Completed while we were shutting down — take ownership for release below.
+            with contextlib.suppress(Exception):
+                loaded_models = load_task.result()
         if cap is not None and cap.isOpened():
             cap.release()
         if mediamtx_publisher is not None:

@@ -1,6 +1,17 @@
 {
-  "_version": 1784489695510,
+  "_version": 1786599600000,
   "cards": [
+    {
+      "id": "c-cmd-center-map",
+      "system": false,
+      "title": "Command Center map (real APIs)",
+      "desc": "/app/command-center — Leaflet map + lat/lng cameras/locations + realtime events + risk from GET /events/stats/by-camera + handle/dismiss; demo layers removed",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../screens/command-center.md"
+    },
     {
       "id": "c-1-1",
       "system": true,

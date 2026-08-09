@@ -116,6 +116,8 @@ class LocationCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     address: str | None = None
     company_id: UUID
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
 
 
 class LocationUpdate(BaseModel):
@@ -123,6 +125,8 @@ class LocationUpdate(BaseModel):
     address: str | None = None
     is_active: bool | None = None
     map_image_url: str | None = None
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
 
 
 class LocationResponse(BaseModel):
@@ -131,6 +135,8 @@ class LocationResponse(BaseModel):
     name: str
     address: str | None
     map_image_url: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
     is_active: bool
     created_at: datetime
     updated_at: datetime
@@ -149,6 +155,8 @@ class CameraCreate(BaseModel):
     location_id: UUID | None = None
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
     force_hls: bool = Field(default=False)
     is_active: bool = Field(default=True)
     external_id: str | None = Field(default=None, max_length=128)
@@ -175,6 +183,8 @@ class CameraUpdate(BaseModel):
     is_active: bool | None = None
     map_pos_x: float | None = Field(default=None, ge=0.0, le=100.0)
     map_pos_y: float | None = Field(default=None, ge=0.0, le=100.0)
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
     force_hls: bool | None = None
     external_id: str | None = Field(default=None, max_length=128)
     tags: list[Any] | dict[str, Any] | None = None
@@ -234,6 +244,8 @@ class CameraResponse(BaseModel):
     is_active: bool
     map_pos_x: float | None = None
     map_pos_y: float | None = None
+    latitude: float | None = None
+    longitude: float | None = None
     force_hls: bool = False
     preview_image_url: str | None = None
     last_ping_at: datetime | None = None

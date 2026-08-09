@@ -41,6 +41,17 @@ class FaceRecognizer:
             allowed_modules=["detection", "recognition"],
         )
         self._app.prepare(ctx_id=ctx_id, det_size=self._det_size)
+        # Prime CUDA/cuDNN kernels here so the first live frame does not stall
+        # the browser/RTSP stream loop (InsightFace defaults to exhaustive cuDNN
+        # algo search on first get()).
+        try:
+            w, h = int(self._det_size[0]), int(self._det_size[1])
+            self._app.get(np.zeros((h, w, 3), dtype=np.uint8))
+            logger.info("InsightFace dummy infer complete (det_size=%sx%s)", w, h)
+        except Exception:
+            logger.exception(
+                "InsightFace dummy infer after load failed — continuing with loaded model"
+            )
         logger.info("InsightFace model loaded successfully")
 
     def predict(self, frame: np.ndarray) -> list[dict[str, Any]]:

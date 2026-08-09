@@ -226,6 +226,13 @@ export const routes: Routes = [
         loadChildren: () => import('./features/live/live.routes').then((m) => m.LIVE_ROUTES),
       },
       {
+        path: 'command-center',
+        loadComponent: () =>
+          import('./features/command-center/command-center.component').then(
+            (m) => m.CommandCenterComponent,
+          ),
+      },
+      {
         path: 'face-monitor',
         loadComponent: () =>
           import('./features/face-monitor/face-monitor.component').then(

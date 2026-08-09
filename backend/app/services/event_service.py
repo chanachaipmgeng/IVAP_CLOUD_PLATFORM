@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import delete, func, not_, or_, select, update
+from sqlalchemy import case, delete, func, not_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
@@ -496,6 +496,63 @@ async def count_pending_events(db: AsyncSession, company_id: UUID | None) -> int
         stmt = stmt.where(Event.company_id == company_id)
     result = await db.execute(stmt)
     return result.scalar_one()
+
+
+_CRITICAL_SEVERITIES = ("critical", "error")
+_WARNING_SEVERITIES = ("warning", "warn")
+
+
+async def get_event_stats_by_camera(
+    db: AsyncSession, company_id: UUID | None, *, hours: int = 24
+) -> list[dict]:
+    """Per-camera event counts (severity buckets) over the last ``hours`` —
+    powers Command Center risk zones and camera badges."""
+    from datetime import timedelta
+
+    since = datetime.now(timezone.utc) - timedelta(hours=hours)
+    critical_expr = func.sum(
+        case((func.lower(func.coalesce(Event.severity, "info")).in_(_CRITICAL_SEVERITIES), 1), else_=0)
+    )
+    warning_expr = func.sum(
+        case((func.lower(func.coalesce(Event.severity, "info")).in_(_WARNING_SEVERITIES), 1), else_=0)
+    )
+    pending_expr = func.sum(case((Event.status == "pending", 1), else_=0))
+    stmt = (
+        select(
+            Event.camera_id,
+            func.count().label("total"),
+            critical_expr.label("critical"),
+            warning_expr.label("warning"),
+            pending_expr.label("pending"),
+            func.max(Event.created_at).label("last_event_at"),
+        )
+        .where(
+            Event.camera_id.is_not(None),
+            Event.created_at >= since,
+            not_(Event.event_type.startswith("PIPELINE_")),
+        )
+        .group_by(Event.camera_id)
+    )
+    if company_id is not None:
+        stmt = stmt.where(Event.company_id == company_id)
+    result = await db.execute(stmt)
+    rows = []
+    for row in result.all():
+        total = int(row.total or 0)
+        critical = int(row.critical or 0)
+        warning = int(row.warning or 0)
+        rows.append(
+            {
+                "camera_id": row.camera_id,
+                "total": total,
+                "critical": critical,
+                "warning": warning,
+                "info": max(0, total - critical - warning),
+                "pending": int(row.pending or 0),
+                "last_event_at": row.last_event_at,
+            }
+        )
+    return rows
 
 
 async def bulk_handle_events(

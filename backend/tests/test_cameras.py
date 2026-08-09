@@ -597,3 +597,75 @@ async def test_get_camera_recordings_db_index_ignores_filesystem(
     assert body["total"] == 1
     assert body["items"][0]["source"] == "event"
     assert body["items"][0]["filename"] == "from_db_only.mp4"
+
+
+@pytest.mark.asyncio
+async def test_create_camera_with_geo_coordinates(
+    client: AsyncClient, company_admin_user: User, test_company
+):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "Geo Camera",
+            "stream_url": "rtsp://192.168.1.200:554/stream1",
+            "protocol": "rtsp",
+            "company_id": str(test_company.id),
+            "latitude": 13.7563,
+            "longitude": 100.5018,
+        },
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["latitude"] == pytest.approx(13.7563)
+    assert data["longitude"] == pytest.approx(100.5018)
+
+
+@pytest.mark.asyncio
+async def test_update_camera_geo_coordinates(
+    client: AsyncClient, company_admin_user: User, test_company
+):
+    headers = get_auth_headers(company_admin_user)
+    create = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "Pin Me",
+            "stream_url": "rtsp://192.168.1.201:554/stream1",
+            "protocol": "rtsp",
+            "company_id": str(test_company.id),
+        },
+    )
+    assert create.status_code == 201
+    cam_id = create.json()["id"]
+
+    response = await client.put(
+        f"/api/v1/cameras/{cam_id}",
+        headers=headers,
+        json={"latitude": 13.829, "longitude": 100.555},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["latitude"] == pytest.approx(13.829)
+    assert data["longitude"] == pytest.approx(100.555)
+
+
+@pytest.mark.asyncio
+async def test_camera_geo_coordinates_out_of_range(
+    client: AsyncClient, company_admin_user: User, test_company
+):
+    headers = get_auth_headers(company_admin_user)
+    response = await client.post(
+        "/api/v1/cameras",
+        headers=headers,
+        json={
+            "name": "Bad Geo",
+            "stream_url": "rtsp://192.168.1.202:554/stream1",
+            "protocol": "rtsp",
+            "company_id": str(test_company.id),
+            "latitude": 99.0,
+            "longitude": 100.0,
+        },
+    )
+    assert response.status_code == 422

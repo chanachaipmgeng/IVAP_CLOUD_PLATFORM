@@ -154,6 +154,7 @@ def warm_models_on_startup(settings: WorkerSettings) -> None:
     tokens = {p.strip() for p in raw.split(",") if p.strip()}
     dev = (settings.WORKER_DEVICE or "cpu").strip() or "cpu"
     if "insightface" in tokens or "face" in tokens:
+        # acquire_face → FaceRecognizer.load() runs a dummy infer to prime CUDA.
         _, rel = acquire_face(dev, None, (640, 640))
         _warmup_releases.append(rel)
         logger.info("Warmup: InsightFace cached on %s (ref held until worker exit)", dev)

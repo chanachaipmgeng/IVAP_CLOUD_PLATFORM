@@ -68,6 +68,22 @@ export interface EventHandleRequest {
   status: 'handled' | 'dismissed';
 }
 
+/** Per-camera event aggregation — `GET /events/stats/by-camera` (Command Center). */
+export interface EventCameraStats {
+  camera_id: string;
+  total: number;
+  critical: number;
+  warning: number;
+  info: number;
+  pending: number;
+  last_event_at: string | null;
+}
+
+export interface EventCameraStatsResponse {
+  items: EventCameraStats[];
+  hours: number;
+}
+
 export interface BulkDeleteEventsRequest {
   event_ids?: string[];
   pipeline_id?: string;

@@ -33,6 +33,8 @@ async def create_location(
         company_id=company_id,
         name=data.name,
         address=data.address,
+        latitude=data.latitude,
+        longitude=data.longitude,
     )
     db.add(location)
     await db.flush()
