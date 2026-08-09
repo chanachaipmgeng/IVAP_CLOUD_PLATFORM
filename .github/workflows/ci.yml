@@ -213,8 +213,15 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: docker build -f frontend/Dockerfile -t ivap-frontend-smoke .
 
+      # nginx.conf proxies to hostnames `api` / `mediamtx` (compose service names).
+      # Standalone smoke has no compose network — stub those hosts so nginx can
+      # start; the Playwright suite only asserts the static SPA shell/CSS/fonts.
       - name: Run frontend container
-        run: docker run -d --name frontend-smoke -p 8080:80 ivap-frontend-smoke
+        run: >
+          docker run -d --name frontend-smoke -p 8080:80
+          --add-host=api:127.0.0.1
+          --add-host=mediamtx:127.0.0.1
+          ivap-frontend-smoke
 
       - uses: actions/setup-node@v4
         with:
