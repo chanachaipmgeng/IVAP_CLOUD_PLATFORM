@@ -25,11 +25,11 @@
 ## Modes
 
 1. **Normal (Proactive Vigilance)** — risk heatmap ต่อกล้องจาก `GET /events/stats/by-camera` (24 ชม.), แผง system health (กล้อง online, pipelines running/error, pending events), live alert feed + severity filter, camera grid (live thumbs)
-2. **Incident (Zero-Click Response)** — auto-escalate เมื่อ event `severity=critical`; flyTo กล้อง; popup วิดีโอสด + ปุ่ม **Handle / Dismiss** (`PUT /events/{id}/handle`) + **Fullscreen focus** วิดีโอจริง
+2. **Incident (Zero-Click Response)** — auto-escalate เมื่อ event `severity=critical`; flyTo กล้อง; popup แสดง snapshot (ไม่เปิด WS ซ้ำ); ปุ่ม **Handle / Dismiss** (`PUT /events/{id}/handle`) + **Fullscreen focus** เป็นเจ้าของ live player
 
 ## Features (ทั้งหมดเป็นของจริง)
 
-- Camera markers พร้อม badge จำนวน pending events; hover = live video popup; click = เปิด `/app/live/{pipelineId}`
+- Camera markers พร้อม badge จำนวน pending events; hover = **snapshot/placeholder** (ไม่เปิด live WS); click = เปิด `/app/live/{pipelineId}`
 - Location markers (lat/lng จาก `locations`)
 - Risk zones คำนวณ per-camera จาก event stats API (critical/warning/moderate)
 - วางกล้องที่ยังไม่มีพิกัดบนแผนที่ (`PUT /cameras/{id}` latitude/longitude)
@@ -39,9 +39,14 @@
 
 - **สลับมุมมองแผนที่ Geo / แผนผังอาคาร** — ปุ่ม toggle เหนือแผนที่ (แสดงเมื่อมี location ที่อัปโหลด `map_image_url`); แผนผังแสดงจุดกล้อง (`map_pos_x/y` เป็น %) — จุดเขียว = pipeline รันอยู่ (click → live), เทา = เปิด `CameraPreviewDialogComponent`; เข้าโหมด incident / วางพิกัดกล้อง จะบังคับกลับ geo view อัตโนมัติ
 - **Event detail dialog** — ปุ่ม info บนแถว alert เปิด `EventDetailDialogComponent` (เก็บ `EventResponse` ดิบไว้ใน `CgLiveAlert.raw`; WS event ผ่าน `eventResponseFromWsRecord`)
-- **การ์ดกล้องสดครบทุกตัว** — grid ขวาใช้ `cameraCards` (ทุกกล้อง ไม่ใช่เฉพาะที่มีพิกัด) เรียง running ก่อน
+- **การ์ดกล้องขวา** — เรียง running ก่อน; **live players สูงสุด 4** (`[pipeline]` ส่งให้ `app-wall-slot-player`); เติม preview นิ่งถึง 8; ข้าม pipeline ที่ focus overlay เปิดอยู่
 - **ลิงก์ด่วน** — Events / Video wall / Playback / Pipelines ในแผง System health
 - Route เดิม `/app/live/overview` → redirect มาหน้านี้; `/app/live` → redirect `wall`; command palette (`ctrl+l`) ชี้มาหน้านี้
+
+### เสถียรภาพสตรีม (2026-08)
+
+- ห้ามเปิด WebSocket สดซ้ำสำหรับ `pipelineId` เดียวกันใน hover + incident + focus + sidebar
+- API ใช้ shared Redis pubsub fanout (`stream_fanout`) — อย่าสมมติ 1 pubsub ต่อ client
 
 ## APIs
 

@@ -67,8 +67,8 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 
 | G.1 ขั้น | สถานะ |
 |----------|--------|
-| preset + start + ตรวจ `models[]` | อัตโนมัติ (`--ppe-flow`) |
-| stop → restart | อัตโนมัติ |
+| preset + start + ตรวจ `models[]` | อัตโนมัติ (`--ppe-flow`) — start คืน `starting` |
+| stop → restart | อัตโนมัติ — stop คืน `stopping` แล้ว smoke **poll จน `stopped`**; restart คืน `starting` |
 | Live 5 นาที + events | manual (browser ingest ต้องเปิด Live) |
 | LINE/Webhook | manual |
 | แก้ stream_url → stop → start | manual |
@@ -76,7 +76,7 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 ## 7. กล้อง browser ingest
 
 - `protocol=browser` → worker รอ JPEG จาก Redis `ai_vision:browser_ingest:{uuid}`
-- ไม่เปิด `/app/live/:id` = log `No browser frames for 30s` — ไม่ใช่ bug worker
+- ไม่เปิด `/app/live/:id` = log `No browser frames for 30s` / feed `waiting_for_feed` — **ไม่ใช่ bug worker** (ข้อจำกัดโดยดีไซน์)
 - ทด site จริงแนะนำ RTSP จาก worker subnet
 
 ## 8. Tenant UI form parity (PPE journey)

@@ -258,3 +258,23 @@ groups:
         annotations:
           summary: "Event end-to-end p95 latency > 5s"
           description: "Detection→delivery p95 has exceeded 5s for 10m — the event pipeline (worker publish, Redis/Kafka consume, or API notify) is lagging."
+      - alert: EventsStreamBacklogHigh
+        # Stream length stays elevated when the API consumer lags (or is down)
+        # while workers keep XADDing. Validate against live Prometheus after deploy.
+        expr: ai_vision_events_stream_length > 2000
+        for: 10m
+        labels:
+          severity: warning
+          slo: event-ingest
+        annotations:
+          summary: "Redis events stream backlog > 2000 for 10m"
+          description: "ai_vision:events_stream XLEN is high — check API event consumer (XREADGROUP/XAUTOCLAIM) and DB persist latency."
+      - alert: EventsStreamPendingHigh
+        expr: ai_vision_events_stream_pending > 500
+        for: 10m
+        labels:
+          severity: warning
+          slo: event-ingest
+        annotations:
+          summary: "Redis events stream pending (unacked) > 500 for 10m"
+          description: "event_consumers PEL is growing — a consumer may have crashed before XACK; XAUTOCLAIM should reclaim, else investigate API replicas."

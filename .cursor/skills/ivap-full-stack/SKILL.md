@@ -45,11 +45,12 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] **ROI (Region of Interest)** ตั้งที่หน้า Pipelines / dialog ขั้น 3 เท่านั้น — ไม่มีปุ่ม ROI หน้ากล้อง
 - [ ] หน้ารายการ `/app/pipelines`: **`app-kpi-grid`** + **`app-statistics-card`** — KPI Running/Stopped/Error คลิกกรอง (`ivap-kpi-filter-btn`); อย่า hand-roll stat chips แบบเก่า
 - [ ] Toolbar แยก **`ivap-filter-toolbar`** (search, location, ROI, schedule, saved views) กับ **`ivap-page-toolbar`** (columns, export, preset, view toggle)
-- [ ] Start: **ไม่** optimistic `running` — poll **`GET /pipelines/{id}/health`** ทุก 3s สูงสุด 120s; toast `WORKER_READY` / timeout
+- [ ] Start/Stop lifecycle: API ตั้ง **`starting`/`stopping`** (ไม่ optimistic `running`/`stopped`) — worker confirm หลังเฟรมแรก / ใน `finally`; FE poll **`GET /pipelines/{id}/health`** ด้วย **`BYPASS_CACHE`** ทุก 3s สูงสุด 120s; ready = `db_status==='running' && worker_heartbeat`; toast `WORKER_READY` / timeout
+- [ ] Health monitor: auto-resume เมื่อ `running`/`starting` ไม่มี heartbeat (หลัง grace); **`stopping` ค้าง** >60s ไม่มี heartbeat → force `stopped` (`stop_force`) — อย่าปล่อย deadlock
 - [ ] แถว error: แสดง **`last_error_message`** + ปุ่ม **Restart**; Live click เฉพาะ **`isRowLiveReady()`**
 - [ ] Preset: **`PresetCameraSelectDialogComponent`** → `POST /from-preset` → **`openDialog(..., { focusRoi: true })`** — ห้าม `prompt()`
 - [ ] Bulk: start/stop/**duplicate**/delete — ปุ่ม **`ivap-bulk-action--success|muted|danger`**; select-all-by-filter สูงสุด 500 id
-- [ ] Grid: live WS thumb สูงสุด **4** running/หน้า; badge LIVE vs Snapshot + tooltip
+- [ ] Grid / Command Center: live WS thumb สูงสุด **4** running; CC เติมการ์ด preview นิ่งถึง 8 — ห้ามเปิด player ซ้ำ pipeline เดียวกัน (hover/incident ใช้ snapshot); ส่ง **`[pipeline]`** ให้ `app-wall-slot-player` (WHEP/timeout/browser ingest)
 - [ ] Row menu: **`#sharedPipeMenu`** + **`rowMenuContext`** signal (หนึ่ง mat-menu — แก้ ref collision ใน `@for`)
 - [ ] List API filters: `location_id`, `has_roi`, `has_schedule` (+ saved views)
 - [ ] Mobile ≤639px: default grid ถ้าไม่มี `localStorage` `pipeline_view_mode`
@@ -69,8 +70,17 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 ## 5.5 Data freshness & E2E (2026-07)
 
 - **Cache interceptor**: ทุก GET ถูกแคช 60s โดย `core/interceptors/cache.interceptor.ts` และ mutation สำเร็จจะ auto-evict `/api/v1/<resource>` family — ถ้า mutation กระทบ resource อื่นให้เรียก `evictHttpCache('/api/v1/<resource>')` เอง; ห้ามแก้อาการข้อมูลเก่าด้วย reload hack
+- **Health endpoints ห้ามแคช**: `PipelineService.getHealth` / `getHealthBatch` ต้องตั้ง **`BYPASS_CACHE`** (poll 3s vs cache 60s → timeout ปลอม)
 - **หลังสร้าง/แก้ข้อมูลแล้ว list ต้องอัปเดตทันที** — backend การันตี read-your-writes แล้ว (`DbSessionMiddleware` commit ก่อนส่ง response) ถ้าเจอ stale ให้สงสัยแคชฝั่ง FE ก่อน
 - **E2E**: `PLAYWRIGHT_BASE_URL=http://127.0.0.1:4250 npx playwright test business-flow` (รันกับ dev server); spec ใหม่ให้ใช้ pattern จาก `e2e/business-flow.spec.ts` — selector แบบ language-agnostic (`formControlName`/icon/data-testid), suppress welcome wizard (`ivap_welcome_seen`), `fillStable()` กัน dialog ล้างค่า, ลบข้อมูลที่สร้างผ่าน API ใน `afterAll` ด้วย unique run id
+
+## 5.6 Live / Pipeline / Events stability (2026-08)
+
+- **Stream first-frame timeout**: `ws-blob-canvas` retry backoff (อย่า `EMPTY` ถาวร); ส่ง `[pipeline]` เพื่อ WHEP / browser-ingest / timeout policy
+- **Browser camera**: ไม่มีเฟรม → worker publish `waiting_for_feed` — UI แสดงป้ายรอ (ไม่ใช่จอดำเงียบ); ingest ต้องเปิดหน้า Live ของกล้องนั้น
+- **Events ingest**: worker `XADD ai_vision:events_stream` (+ PUBLISH สำหรับ `/ws/events`); API `event_consumer` = `XREADGROUP` + **XAUTOCLAIM** + reader/flusher แยก; cooldown ต่อ label ผ่าน Redis
+- **Live JPEG fanout**: `stream_fanout.py` — 1 Redis pubsub ต่อ channel ต่อ process (retry เมื่อ Redis blip)
+- **Metrics**: `ai_vision_events_stream_length` / `_pending` + alerts `EventsStreamBacklogHigh` / `EventsStreamPendingHigh`; auto-resume counter label `force_stopped`
 
 ## การอัปเดตแผนงาน
 เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน
@@ -104,7 +114,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow
 ```
 
-`--ppe-flow` ครอบคลุม: login tenant → สร้าง preset → start → ตรวจ `models[]` → **stop → restart** → poll events 30s
+`--ppe-flow` ครอบคลุม: login tenant → สร้าง preset → start (`status=starting`) → ตรวจ `models[]` → **stop (`stopping` → poll จน `stopped`) → restart (`starting`)** → poll events 30s
 
 **Manual ที่ยังต้องทำ:** เปิด `/app/live/:id` (กล้อง browser ต้องเปิด Live ถึงส่ง frame) · events จริง · LINE/Webhook · แก้ `stream_url`
 

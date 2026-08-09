@@ -1,11 +1,11 @@
 {
-  "_version": 1786269194388,
+  "_version": 1786271000000,
   "cards": [
     {
       "id": "c-live-pipeline-events-stability",
       "system": false,
       "title": "Live / Pipeline / Events stability",
-      "desc": "P1: bypass health cache, stream retry, clip off event-loop, silent_failure channel, RTSP sleep, waiting_for_feed. P2: starting/stopping + worker ack, concurrent task queue, auto-resume vs user stop. P3: Redis Stream events + shared stream fanout + CC [pipeline] / max 4 players",
+      "desc": "P1–P3 done. P2.5: force-stop stuck stopping + resume stuck starting; XAUTOCLAIM pending events; fanout Redis retry; stream length/pending gauges + alerts; CC preview cards fill to 8 (live players max 4)",
       "track": "code",
       "priority": "P0",
       "week": "W-UX",

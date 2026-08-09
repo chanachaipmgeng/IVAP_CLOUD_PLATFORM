@@ -280,7 +280,7 @@
                   <span class="cg-cam-card__name">{{ cam.name }}</span>
                 </div>
                 <div class="cg-cam-card__video">
-                  @if (cam.pipelineId && cam.pipelineStatus === 'running') {
+                  @if (cam.pipelineId && livePlayerPipelineIds().has(cam.pipelineId)) {
                     <app-wall-slot-player
                       [pipelineId]="cam.pipelineId"
                       [pipeline]="pipelineById(cam.pipelineId)"

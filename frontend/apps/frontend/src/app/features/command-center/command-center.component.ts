@@ -93,19 +93,29 @@ export class CommandCenterComponent implements OnInit {
     return 'info';
   }
 
-  /** Cap concurrent live players — running only (max 4); skip focus overlay pipeline. */
+  /**
+   * Sidebar thumbs: prefer running cameras, fill with still previews up to 8.
+   * Live WebSocket players are limited separately via {@link livePlayerPipelineIds}.
+   */
   liveThumbCameras(): CgCameraCard[] {
     const focusPid =
       this.store.showFocusOverlay() ? this.store.incidentPipelineId() : null;
-    return this.store
+    const cams = this.store
       .cameraCards()
-      .filter(
-        (c) =>
-          c.pipelineStatus === 'running' &&
-          !!c.pipelineId &&
-          c.pipelineId !== focusPid,
-      )
-      .slice(0, 4);
+      .filter((c) => c.pipelineId !== focusPid);
+    const running = cams.filter((c) => c.pipelineStatus === 'running');
+    const rest = cams.filter((c) => c.pipelineStatus !== 'running');
+    return [...running, ...rest].slice(0, 8);
+  }
+
+  /** Pipeline IDs allowed a live player in the sidebar (max 4 running). */
+  livePlayerPipelineIds(): Set<string> {
+    return new Set(
+      this.liveThumbCameras()
+        .filter((c) => c.pipelineStatus === 'running' && !!c.pipelineId)
+        .slice(0, 4)
+        .map((c) => c.pipelineId as string),
+    );
   }
 
   pipelineById(id: string | null | undefined): PipelineResponse | undefined {

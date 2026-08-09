@@ -165,6 +165,33 @@ def _verify_worker_models_array(pipeline: dict):
     print_success(f"Cascade models[] OK: {codes}")
 
 
+def _poll_pipeline_status(
+    base_url: str,
+    headers: dict,
+    pipeline_id: str,
+    want: set[str],
+    *,
+    timeout_s: float = 45.0,
+) -> str:
+    """Poll GET /pipelines/{id} until status is in ``want`` (worker confirm)."""
+    import time
+
+    deadline = time.time() + timeout_s
+    last = ""
+    while time.time() < deadline:
+        res = httpx.get(
+            f"{base_url}/api/v1/pipelines/{pipeline_id}",
+            headers=headers,
+            timeout=10.0,
+        )
+        if res.status_code == 200:
+            last = str(res.json().get("status") or "")
+            if last in want:
+                return last
+        time.sleep(1.5)
+    return last
+
+
 def _smoke_stop_and_restart(base_url: str, headers: dict, pipeline_id: str):
     print_step(f"Stop pipeline {pipeline_id}...")
     stop_res = httpx.post(
@@ -175,9 +202,18 @@ def _smoke_stop_and_restart(base_url: str, headers: dict, pipeline_id: str):
     if stop_res.status_code != 200:
         print_error(f"Stop failed: {stop_res.status_code} {stop_res.text}")
         sys.exit(1)
-    if stop_res.json().get("status") != "stopped":
-        print_error(f"Expected stopped, got: {stop_res.json().get('status')}")
+    stop_status = stop_res.json().get("status")
+    # API sets ``stopping``; worker confirms ``stopped`` asynchronously.
+    if stop_status not in ("stopping", "stopped"):
+        print_error(f"Expected stopping|stopped, got: {stop_status}")
         sys.exit(1)
+    if stop_status != "stopped":
+        confirmed = _poll_pipeline_status(
+            base_url, headers, pipeline_id, {"stopped"}, timeout_s=45.0
+        )
+        if confirmed != "stopped":
+            print_error(f"Worker did not confirm stopped (last status={confirmed})")
+            sys.exit(1)
     print_success("Pipeline stopped")
 
     print_step("Restart pipeline...")
@@ -189,10 +225,12 @@ def _smoke_stop_and_restart(base_url: str, headers: dict, pipeline_id: str):
     if start_res.status_code != 200:
         print_error(f"Restart failed: {start_res.status_code} {start_res.text}")
         sys.exit(1)
-    if start_res.json().get("status") != "running":
-        print_error(f"Expected running after restart, got: {start_res.json().get('status')}")
+    # API sets ``starting``; worker flips to ``running`` after first frame.
+    restart_status = start_res.json().get("status")
+    if restart_status not in ("starting", "running"):
+        print_error(f"Expected starting|running after restart, got: {restart_status}")
         sys.exit(1)
-    print_success("Pipeline restarted (G.1 step 6 partial)")
+    print_success(f"Pipeline restart queued — status={restart_status} (G.1 step 6 partial)")
 
 
 def _poll_events_hint(base_url: str, headers: dict, pipeline_id: str):

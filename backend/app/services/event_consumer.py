@@ -10,7 +10,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from prometheus_client import Histogram
+from prometheus_client import Gauge, Histogram
 
 from app.db.session import AsyncSessionLocal
 from app.models.vision import Pipeline
@@ -39,6 +39,10 @@ MAX_DLQ_ATTEMPTS = 10
 # Keep the receive loop snappy — flush on size or age (was 1.0s).
 EVENT_BATCH_MAX_SIZE = 100
 EVENT_BATCH_MAX_AGE_SEC = 0.25
+# Reclaim pending entries left by a crashed API replica (XAUTOCLAIM).
+EVENT_CLAIM_INTERVAL_SEC = float(os.environ.get("EVENT_CLAIM_INTERVAL_SEC", "60"))
+EVENT_CLAIM_MIN_IDLE_MS = int(os.environ.get("EVENT_CLAIM_MIN_IDLE_MS", "120000"))
+EVENT_CLAIM_COUNT = int(os.environ.get("EVENT_CLAIM_COUNT", "100"))
 
 # End-to-end event latency: time from detection at the worker (event payload
 # ``timestamp``) to delivery on the API — i.e. the moment the API has persisted
@@ -46,6 +50,14 @@ EVENT_BATCH_MAX_AGE_SEC = 0.25
 # on the live consume paths only (Redis pub/sub + Kafka batch); DLQ replays are
 # excluded so their stale timestamps don't pollute the histogram.
 # Registered on the default Prometheus registry → exposed on the API /metrics.
+events_stream_length = Gauge(
+    "ai_vision_events_stream_length",
+    "XLEN of ai_vision:events_stream (approx backlog of untrimmed entries)",
+)
+events_stream_pending = Gauge(
+    "ai_vision_events_stream_pending",
+    "Total pending (unacked) entries in the event_consumers group",
+)
 event_e2e_latency = Histogram(
     "ai_vision_event_e2e_latency_seconds",
     "Event detection (worker) → API delivery latency",
@@ -471,25 +483,68 @@ async def _ensure_events_stream_group(redis_client: aioredis.Redis) -> None:
             logger.exception("Failed to create events stream group")
 
 
+def _payload_from_stream_fields(fields: Any) -> str | None:
+    if not isinstance(fields, dict):
+        return None
+    raw = fields.get(b"payload", fields.get("payload"))
+    if raw is None:
+        return None
+    return raw.decode() if isinstance(raw, bytes) else str(raw)
+
+
+async def _refresh_stream_gauges(redis_client: aioredis.Redis) -> None:
+    try:
+        length = await redis_client.xlen(EVENTS_STREAM_KEY)
+        events_stream_length.set(float(length or 0))
+    except Exception:
+        logger.debug("XLEN gauge refresh failed", exc_info=True)
+    try:
+        # redis-py: xpending(name, groupname) → summary [pending, min, max, consumers]
+        summary = await redis_client.xpending(EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP)
+        pending = 0
+        if isinstance(summary, (list, tuple)) and summary:
+            pending = int(summary[0] or 0)
+        elif isinstance(summary, dict):
+            pending = int(summary.get("pending", 0) or 0)
+        events_stream_pending.set(float(pending))
+    except Exception:
+        logger.debug("XPENDING gauge refresh failed", exc_info=True)
+
+
 async def consume_events(redis_client: aioredis.Redis) -> None:
     """Persist detection events from Redis Stream (at-least-once).
 
     Live ``/ws/events`` clients still subscribe to the pub/sub channel directly;
     the worker XADDs *and* PUBLISHes. A dedicated reader task never blocks on DB
-    flush so stream messages are not dropped under load.
+    flush so stream messages are not dropped under load. A claimer task runs
+    XAUTOCLAIM so pending entries from a crashed replica are not lost forever.
     """
     await _ensure_events_stream_group(redis_client)
     consumer_name = f"api-{socket.gethostname()}-{os.getpid()}"
     logger.info(
-        "Event consumer started on stream=%s group=%s consumer=%s (batch age≤%.2fs)",
+        "Event consumer started on stream=%s group=%s consumer=%s "
+        "(batch age≤%.2fs claim_idle=%dms)",
         EVENTS_STREAM_KEY,
         EVENTS_STREAM_GROUP,
         consumer_name,
         EVENT_BATCH_MAX_AGE_SEC,
+        EVENT_CLAIM_MIN_IDLE_MS,
     )
 
     # (stream_id, payload_str)
     inbox: asyncio.Queue[tuple[str, str]] = asyncio.Queue(maxsize=2_000)
+
+    async def _enqueue_stream_messages(messages: list) -> None:
+        for msg_id, fields in messages:
+            sid = msg_id.decode() if isinstance(msg_id, bytes) else str(msg_id)
+            payload_str = _payload_from_stream_fields(fields)
+            if payload_str is None:
+                with contextlib.suppress(Exception):
+                    await redis_client.xack(
+                        EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP, sid
+                    )
+                continue
+            await inbox.put((sid, payload_str))
 
     async def _reader() -> None:
         while True:
@@ -510,19 +565,59 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
             if not rows:
                 continue
             for _stream, messages in rows:
-                for msg_id, fields in messages:
-                    sid = msg_id.decode() if isinstance(msg_id, bytes) else str(msg_id)
-                    raw = None
-                    if isinstance(fields, dict):
-                        raw = fields.get(b"payload", fields.get("payload"))
-                    if raw is None:
-                        with contextlib.suppress(Exception):
-                            await redis_client.xack(
-                                EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP, sid
+                await _enqueue_stream_messages(messages)
+
+    async def _claimer() -> None:
+        """Reclaim idle pending entries + refresh backlog gauges."""
+        # Start cursor for XAUTOCLAIM (redis-py returns next_start_id).
+        start_id = "0-0"
+        while True:
+            try:
+                await asyncio.sleep(EVENT_CLAIM_INTERVAL_SEC)
+                try:
+                    result = await redis_client.xautoclaim(
+                        name=EVENTS_STREAM_KEY,
+                        groupname=EVENTS_STREAM_GROUP,
+                        consumername=consumer_name,
+                        min_idle_time=EVENT_CLAIM_MIN_IDLE_MS,
+                        start_id=start_id,
+                        count=EVENT_CLAIM_COUNT,
+                    )
+                except TypeError:
+                    # Older redis-py kwargs naming
+                    result = await redis_client.xautoclaim(
+                        EVENTS_STREAM_KEY,
+                        EVENTS_STREAM_GROUP,
+                        consumer_name,
+                        EVENT_CLAIM_MIN_IDLE_MS,
+                        start_id,
+                        count=EVENT_CLAIM_COUNT,
+                    )
+                messages: list = []
+                if isinstance(result, (list, tuple)):
+                    if len(result) >= 2 and isinstance(result[1], list):
+                        next_id = result[0]
+                        messages = result[1]
+                        if next_id is not None:
+                            start_id = (
+                                next_id.decode()
+                                if isinstance(next_id, bytes)
+                                else str(next_id)
                             )
-                        continue
-                    payload_str = raw.decode() if isinstance(raw, bytes) else str(raw)
-                    await inbox.put((sid, payload_str))
+                    elif result and isinstance(result[0], (list, tuple)):
+                        messages = list(result)
+                if messages:
+                    logger.info(
+                        "XAUTOCLAIM reclaimed %d pending event(s)", len(messages)
+                    )
+                    await _enqueue_stream_messages(messages)
+                await _refresh_stream_gauges(redis_client)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("XAUTOCLAIM failed — retrying next interval")
+                with contextlib.suppress(Exception):
+                    await _refresh_stream_gauges(redis_client)
 
     async def _flusher() -> None:
         batch_payloads: list[str] = []
@@ -583,16 +678,20 @@ async def consume_events(redis_client: aioredis.Redis) -> None:
 
     reader_task = asyncio.create_task(_reader(), name="event-stream-reader")
     flusher_task = asyncio.create_task(_flusher(), name="event-stream-flusher")
+    claimer_task = asyncio.create_task(_claimer(), name="event-stream-claimer")
     try:
-        await asyncio.gather(reader_task, flusher_task)
+        await asyncio.gather(reader_task, flusher_task, claimer_task)
     except asyncio.CancelledError:
         logger.info("Event consumer cancelled")
         reader_task.cancel()
         flusher_task.cancel()
+        claimer_task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await reader_task
         with contextlib.suppress(asyncio.CancelledError):
             await flusher_task
+        with contextlib.suppress(asyncio.CancelledError):
+            await claimer_task
         raise
     finally:
         logger.info("Event consumer stopped")

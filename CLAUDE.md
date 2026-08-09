@@ -38,11 +38,13 @@ Every tenant is a `companies` row. All data is scoped by `company_id` (FK CASCAD
 
 ### AI Worker internals
 
-- `worker/main.py` — subscribes to Redis pubsub control channel, brokers pipeline start/stop commands
-- `worker/pipeline_runner.py` — 1 instance per pipeline (camera → inference → events/streams)
+- `worker/main.py` — Redis control pubsub + task queue (`ai_vision:task_queue`); handlers run concurrently (capped); stop waits for runner confirm
+- `worker/pipeline_runner.py` — 1 instance per pipeline (camera → inference → events/streams); confirms DB `running` after first frame / `stopped` in `finally`
 - `worker/adapters/` — pluggable detection strategies: `yolo_detection_adapter`, `insightface_adapter`, `custom_logic_adapter`
 - Cascade inference uses `ai_config.models[]` (not `cascade.models[]` directly). Legacy presets are expanded by `_expand_cascade_models_config()`.
-- **Never block the event loop**: inference, JPEG encoding, and image ops go through `asyncio.to_thread(...)`.
+- **Never block the event loop**: inference, JPEG encoding, clip write, and image ops go through `asyncio.to_thread(...)`.
+- Events: worker `XADD` to `ai_vision:events_stream` + PUBLISH for live WS; API `event_consumer` uses consumer group + XAUTOCLAIM.
+- Live JPEG fanout: process-wide `stream_fanout` (one Redis pubsub per channel). Pipeline status channel: `ai_vision:pipeline_status_updates`.
 - Singleton background tasks (partition maintenance, materialized view refresh) are guarded by a Redis leader-lock so only one worker instance runs them.
 
 ## Commands
@@ -190,7 +192,7 @@ All must pass before merge:
 - SLOs + multiwindow burn-rate alerts: `docs/slo.md` + `prometheus/alert.rules.yml` (groups `ivap-slo-*`); Grafana dashboards provision from `monitoring/grafana/dashboards/` (folder IVAP, reload ≤30s).
 - **Metric label gotcha**: the FastAPI instrumentator labels responses `status="5xx"` (pre-bucketed), NOT `status_code=~"5.."`. Always validate new PromQL against live Prometheus (`curl localhost:9090/api/v1/query`) — a wrong selector matches zero series silently. Wrap `sum(rate(...))` numerators with `or vector(0)` in recording rules so zero-error periods record 0 instead of an absent series.
 - Worker metrics (`backend/worker/metrics.py`, port 9100): per-pipeline gauges/counters are flushed from the runner's heartbeat loop — never add metric calls inside the hot frame loop. Frames are counted per stage (`ai_vision_pipeline_frames_total{pipeline_id, stage="read"|"ai"}`) so the read↔ai gap is the frame-drop signal. Per-pipeline health rules live in `prometheus/alert.rules.yml` — recording group `ivap-pipeline-recording` (`pipeline:frame_drop_ratio:5m`, `pipeline:inference_latency:p95_5m`, read/ai fps) + alert group `ivap-pipeline` (`PipelineFrameDropHigh`, `InferenceLatencyHigh`); plus `PipelineLowFps`/`PipelineReconnectStorm` in `ivap-worker`. Dashboard: `monitoring/grafana/dashboards/ai-inference.json`. **Validate new PromQL against live Prometheus** (`curl localhost:9090/api/v1/query`) and `promtool check rules` before committing.
-- API-side custom metrics register on the **default** Prometheus registry so the FastAPI instrumentator exposes them on `/metrics` (e.g. `ai_vision_event_e2e_latency_seconds` in `event_consumer.py`, `ai_vision_pipeline_auto_resume_total` in `pipeline_health_service.py`). Event e2e latency = worker `timestamp` → API deliver; measured on live consume paths only, DLQ replays excluded (`measure_latency=False`).
+- API-side custom metrics register on the **default** Prometheus registry so the FastAPI instrumentator exposes them on `/metrics` (e.g. `ai_vision_event_e2e_latency_seconds`, `ai_vision_events_stream_length` / `_pending` in `event_consumer.py`, `ai_vision_pipeline_auto_resume_total` in `pipeline_health_service.py`). Event e2e latency = worker `timestamp` → API deliver; measured on live consume paths only, DLQ replays excluded (`measure_latency=False`). Stream backlog alerts: `EventsStreamBacklogHigh` / `EventsStreamPendingHigh` in `prometheus/alert.rules.yml`.
 
 ## Optional Services (feature flags)
 

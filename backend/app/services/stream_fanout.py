@@ -19,6 +19,8 @@ import redis.asyncio as aioredis
 logger = logging.getLogger(__name__)
 
 _MAX_QUEUE = 8  # coalesce: keep only recent frames per local subscriber
+_RETRY_BASE_SEC = 1.0
+_RETRY_MAX_SEC = 10.0
 
 
 class _ChannelHub:
@@ -47,6 +49,9 @@ class _ChannelHub:
             with contextlib.suppress(asyncio.CancelledError):
                 await self._task
             self._task = None
+        await self._close_pubsub()
+
+    async def _close_pubsub(self) -> None:
         if self._pubsub is not None:
             with contextlib.suppress(Exception):
                 await self._pubsub.unsubscribe(self.channel)
@@ -55,35 +60,46 @@ class _ChannelHub:
             self._pubsub = None
 
     async def _run(self) -> None:
-        pubsub = self._redis.pubsub()
-        self._pubsub = pubsub
-        try:
-            await pubsub.subscribe(self.channel)
-            async for message in pubsub.listen():
-                if message.get("type") != "message":
-                    continue
-                data = message.get("data")
-                dead: list[asyncio.Queue[Any]] = []
-                for q in list(self.subscribers):
-                    try:
-                        if q.full():
-                            with contextlib.suppress(asyncio.QueueEmpty):
-                                q.get_nowait()
-                        q.put_nowait(data)
-                    except Exception:
-                        dead.append(q)
-                for q in dead:
-                    self.subscribers.discard(q)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            logger.exception("stream fanout reader failed channel=%s", self.channel)
-        finally:
-            with contextlib.suppress(Exception):
-                await pubsub.unsubscribe(self.channel)
-            with contextlib.suppress(Exception):
-                await pubsub.aclose()
-            self._pubsub = None
+        """Keep a pubsub reader alive while subscribers exist (tolerate Redis blips)."""
+        delay = _RETRY_BASE_SEC
+        while self.subscribers:
+            pubsub = self._redis.pubsub()
+            self._pubsub = pubsub
+            try:
+                await pubsub.subscribe(self.channel)
+                delay = _RETRY_BASE_SEC  # reset after a successful subscribe
+                async for message in pubsub.listen():
+                    if not self.subscribers:
+                        return
+                    if message.get("type") != "message":
+                        continue
+                    data = message.get("data")
+                    dead: list[asyncio.Queue[Any]] = []
+                    for q in list(self.subscribers):
+                        try:
+                            if q.full():
+                                with contextlib.suppress(asyncio.QueueEmpty):
+                                    q.get_nowait()
+                            q.put_nowait(data)
+                        except Exception:
+                            dead.append(q)
+                    for q in dead:
+                        self.subscribers.discard(q)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception(
+                    "stream fanout reader failed channel=%s — retry in %.1fs",
+                    self.channel,
+                    delay,
+                )
+            finally:
+                await self._close_pubsub()
+
+            if not self.subscribers:
+                return
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, _RETRY_MAX_SEC)
 
 
 class StreamFanoutHub:
