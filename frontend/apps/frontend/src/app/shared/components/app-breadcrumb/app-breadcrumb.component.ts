@@ -83,7 +83,6 @@ export class AppBreadcrumbComponent {
   };
 
   private readonly liveSubSeg: Record<string, string> = {
-    overview: 'LIVE.NAV_OVERVIEW',
     wall: 'NAV.VIDEO_WALL',
     playback: 'NAV.PLAYBACK',
   };

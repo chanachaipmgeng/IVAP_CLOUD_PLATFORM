@@ -79,8 +79,8 @@ Smoke อัตโนมัติ: `docker compose exec api python -m scripts.sm
 | id | Route | เอกสาร | Priority |
 |----|-------|--------|----------|
 | `dashboard` | `/app/dashboard` | [dashboard.md](./dashboard.md) | **P1** |
-| `live-overview` | `/app/live/overview` | [live-overview.md](./live-overview.md) | **P0** (Live hub) |
-| `command-center` | `/app/command-center` | [command-center.md](./command-center.md) | **P1** (map ops) |
+| `live-overview` | `/app/live/overview` → redirect `/app/command-center` | [live-overview.md](./live-overview.md) (ยุบรวมแล้ว) | — |
+| `command-center` | `/app/command-center` | [command-center.md](./command-center.md) | **P0** (ops hub — รวม Live overview เดิม) |
 | `analytics` | `/app/analytics` | [analytics.md](./analytics.md) | **P2** |
 | `face-monitor` | `/app/face-monitor` | [face-monitor.md](./face-monitor.md) | **P2** |
 | `live-wall` | `/app/live/wall` | [live-wall.md](./live-wall.md) | **P2** |

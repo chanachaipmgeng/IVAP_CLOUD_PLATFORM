@@ -6,12 +6,9 @@ export const LIVE_ROUTES: Routes = [
     path: '',
     component: LiveLayoutComponent,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'overview' },
-      {
-        path: 'overview',
-        loadComponent: () =>
-          import('../live-hub/live-hub.component').then((m) => m.LiveHubComponent),
-      },
+      { path: '', pathMatch: 'full', redirectTo: 'wall' },
+      // Live overview was merged into the Command Center (2026-08).
+      { path: 'overview', redirectTo: '/app/command-center' },
       {
         path: 'wall',
         loadComponent: () =>

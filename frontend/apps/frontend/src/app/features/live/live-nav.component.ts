@@ -50,12 +50,6 @@ export interface LiveNavItem {
 export class LiveNavComponent {
   readonly items = computed<LiveNavItem[]>(() => [
     {
-      path: 'overview',
-      labelKey: 'LIVE.NAV_OVERVIEW',
-      icon: 'dashboard',
-      routerLinkActiveOptions: { exact: true },
-    },
-    {
       path: 'wall',
       labelKey: 'NAV.VIDEO_WALL',
       icon: 'grid_view',

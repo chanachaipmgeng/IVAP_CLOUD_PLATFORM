@@ -1,11 +1,22 @@
 {
-  "_version": 1786599600000,
+  "_version": 1786600000000,
   "cards": [
     {
       "id": "c-cmd-center-map",
       "system": false,
       "title": "Command Center map (real APIs)",
       "desc": "/app/command-center — Leaflet map + lat/lng cameras/locations + realtime events + risk from GET /events/stats/by-camera + handle/dismiss; demo layers removed",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../screens/command-center.md"
+    },
+    {
+      "id": "c-cmd-center-merge-live-hub",
+      "system": false,
+      "title": "Merge Live overview into Command Center",
+      "desc": "/app/live/overview → redirect /app/command-center; floor plan view toggle (geo/plan), event detail dialog, camera cards ทุกกล้อง, quick links; ลบ live-hub component + LIVE_HUB i18n",
       "track": "code",
       "priority": "P1",
       "week": "W-UX",
