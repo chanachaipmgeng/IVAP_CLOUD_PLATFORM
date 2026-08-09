@@ -15,7 +15,8 @@ interface HeroMetricTarget {
   standalone: true,
   imports: [RouterLink, MatButtonModule, MatIconModule, TranslateModule],
   templateUrl: './landing-hero.component.html',
-  styleUrl: './landing-hero.component.scss',
+  // Split: layout/text vs the animated smart-camera scene (keeps each under the style budget).
+  styleUrls: ['./landing-hero.component.scss', './landing-hero-visual.scss'],
 })
 export class LandingHeroComponent implements OnInit {
   /** Camera-grid footer metrics — animated from 0 on load. */

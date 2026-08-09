@@ -10,3 +10,51 @@
     display: block;
   }
 }
+
+// ── Staggered slide-in for feature items ──────────────────────────────────────
+.feature-item {
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  animation: auth-feature-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+  @for $i from 1 through 6 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{0.15 + $i * 0.08}s;
+    }
+  }
+
+  // Auto-rotate progress bar on the active item (matches the 4.5s interval)
+  &--active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: color-mix(in srgb, var(--accent-cyan, #f59e0b) 55%, transparent);
+    transform-origin: left;
+    animation: auth-feature-progress 4.5s linear forwards;
+  }
+}
+
+@keyframes auth-feature-in {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes auth-feature-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-item {
+    animation: none;
+    opacity: 1;
+
+    &--active::after {
+      display: none;
+    }
+  }
+}

@@ -9,19 +9,26 @@ $srcDir = Join-Path $repoRoot "docs\product-hub\screenshots"
 $destDir = Join-Path $repoRoot "frontend\apps\frontend\src\assets\landing"
 
 # landing filename -> product-hub screenshot id (.png)
+# Keep in sync with imageUrl paths in landing.models.ts (LANDING_FEATURES / GALLERY / ML_STEPS).
 $map = [ordered]@{
+    "command-center.png"        = "command-center.png"
+    "live-wall.png"             = "live-wall.png"
     "live-stream.png"           = "live-stream.png"
     "face-monitor.png"          = "face-monitor.png"
     "dashboard.png"             = "dashboard.png"
     "analytics.png"             = "analytics.png"
-    "ai-studio.png"             = "ai-studio-training.png"
-    "ai-models.png"             = "ai-models.png"
     "events.png"                = "events.png"
     "pipelines.png"             = "pipelines.png"
-    "superadmin-companies.png"  = "superadmin-companies.png"
+    "cameras-list.png"          = "cameras-list.png"
+    "users.png"                 = "users.png"
+    "playback.png"              = "playback.png"
+    "settings-integration.png"  = "settings-integration.png"
+    "ai-studio.png"             = "ai-studio-training.png"
+    "ai-studio-training.png"    = "ai-studio-training.png"
     "ai-studio-datasets.png"    = "ai-studio-datasets.png"
     "ai-studio-playground.png"  = "ai-studio-playground.png"
-    "live-wall.png"             = "live-wall.png"
+    "ai-models.png"             = "ai-models.png"
+    "superadmin-companies.png"  = "superadmin-companies.png"
 }
 
 if (-not (Test-Path $srcDir)) {

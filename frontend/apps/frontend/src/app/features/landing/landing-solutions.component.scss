@@ -18,12 +18,12 @@
   position: relative;
   padding: var(--space-5) var(--space-5) var(--space-4);
   border-radius: var(--radius-lg);
-  // Solid graphite in both themes (matches the use-case cards) — local text
-  // tokens keep the copy light even under the light page theme.
+  // Default graphite (dark theme). Light theme overrides in `_landing-page.scss`.
   background: #141419;
   --text-primary: #ededed;
   --text-secondary: #b4b4ba;
   --text-muted: #8a8a90;
+  color: var(--text-primary);
   border: 1px solid rgba(255, 255, 255, 0.07);
   overflow: hidden;
   transition:

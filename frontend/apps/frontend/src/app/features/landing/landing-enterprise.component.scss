@@ -25,7 +25,7 @@
 
 .landing-ent-metric {
   text-align: center;
-  // Graphite in both themes (consistent landing card language).
+  // Default graphite (dark). Light theme overrides in `_landing-page.scss`.
   background: #141419;
   --text-primary: #ededed;
   --text-secondary: #b4b4ba;
@@ -85,6 +85,7 @@
 }
 
 .landing-ent-card {
+  // Default graphite (dark). Light theme overrides in `_landing-page.scss`.
   background: #141419;
   --text-primary: #ededed;
   --text-secondary: #b4b4ba;

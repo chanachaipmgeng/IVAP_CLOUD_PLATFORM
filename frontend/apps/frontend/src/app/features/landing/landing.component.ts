@@ -1,4 +1,14 @@
-import { Component, HostListener, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  HostListener,
+  inject,
+  OnInit,
+  signal,
+  ViewEncapsulation,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { TranslateService } from '@ngx-translate/core';
 import * as AOS from 'aos';
@@ -51,20 +61,37 @@ export class LandingComponent implements OnInit {
   private title = inject(Title);
   private meta = inject(Meta);
   private translate = inject(TranslateService);
+  private destroyRef = inject(DestroyRef);
 
   headerScrolled = signal(false);
 
-  ngOnInit(): void {
-    this.applyMeta();
-    // Re-apply on language switch so the title/description follow the locale.
-    this.translate.onLangChange.subscribe(() => this.applyMeta());
-    if (typeof window !== 'undefined') {
+  constructor() {
+    // Re-bind AOS after every route enter. Without refreshHard, [data-aos]
+    // nodes stay opacity:0 until the user scrolls (SPA remount bug).
+    afterNextRender(() => {
       AOS.init({
         duration: 800,
         once: true,
         offset: 50,
       });
-    }
+      this.refreshAos();
+      // @defer (on idle) chunks attach shortly after first paint.
+      const timers = [120, 400, 900].map((ms) =>
+        window.setTimeout(() => this.refreshAos(), ms),
+      );
+      this.destroyRef.onDestroy(() => timers.forEach((id) => clearTimeout(id)));
+    });
+  }
+
+  ngOnInit(): void {
+    this.applyMeta();
+    this.translate.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applyMeta());
+  }
+
+  private refreshAos(): void {
+    requestAnimationFrame(() => AOS.refreshHard());
   }
 
   /** SEO title + description, localized. Static fallbacks live in index.html. */

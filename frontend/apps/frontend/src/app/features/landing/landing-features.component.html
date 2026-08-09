@@ -29,12 +29,13 @@
             <span class="landing-mock-frame__dot"></span>
             <span class="landing-mock-frame__url">ivap.local / {{ active.id }}</span>
           </div>
-          <div class="landing-mock-frame__body">
+          <div class="landing-mock-frame__body" [attr.data-scan]="progressKey()">
             @if (active.imageUrl && !useMock(active.id)) {
               <img
                 class="landing-mock-frame__img"
                 [src]="active.imageUrl"
                 [alt]="active.titleKey | translate"
+                [attr.data-scan]="progressKey()"
                 (error)="onImageError(active.id)"
                 (load)="onImageLoad(active.id)"
               />
