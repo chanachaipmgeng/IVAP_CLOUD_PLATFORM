@@ -248,7 +248,9 @@ jobs:
       - name: Render smoke (production artifact)
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:8080
-        run: npx playwright test render-smoke
+        # --project=render-smoke: dedicated project with no auth.setup dependency
+        # (setup would POST /auth/login against a stubbed api host and hang on /login).
+        run: npx playwright test --project=render-smoke
 
       - name: Tear down container
         if: always()
