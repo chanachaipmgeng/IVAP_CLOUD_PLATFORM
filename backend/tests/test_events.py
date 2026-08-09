@@ -245,3 +245,66 @@ async def test_bulk_delete_events_by_ids(
 
     r_list = await client.get("/api/v1/events", headers=headers)
     assert r_list.json()["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_event_stats_by_camera(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_company,
+    company_admin_user: User,
+):
+    cam = Camera(
+        id=uuid4(),
+        company_id=test_company.id,
+        location_id=None,
+        name="Stats Cam",
+        stream_url="rtsp://192.168.0.9/stream",
+        protocol="rtsp",
+    )
+    mdl = AIModel(
+        id=uuid4(),
+        company_id=test_company.id,
+        name="Yolo",
+        model_type="yolo",
+        file_path="y.pt",
+        version="1.0",
+        config=None,
+    )
+    pipe = Pipeline(
+        id=uuid4(),
+        company_id=test_company.id,
+        camera_id=cam.id,
+        model_id=mdl.id,
+        ai_config={"target_fps": 5},
+        status="stopped",
+        is_active=False,
+    )
+    db_session.add_all([cam, mdl, pipe])
+    events = [
+        Event(
+            pipeline_id=pipe.id,
+            camera_id=cam.id,
+            company_id=test_company.id,
+            event_type="ppe_violation",
+            payload=None,
+            status="pending",
+            severity=sev,
+        )
+        for sev in ("critical", "warning", "info", "info")
+    ]
+    db_session.add_all(events)
+    await db_session.commit()
+
+    headers = get_auth_headers(company_admin_user)
+    r = await client.get("/api/v1/events/stats/by-camera", headers=headers)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["hours"] == 24
+    row = next(i for i in body["items"] if i["camera_id"] == str(cam.id))
+    assert row["total"] == 4
+    assert row["critical"] == 1
+    assert row["warning"] == 1
+    assert row["info"] == 2
+    assert row["pending"] == 4
+    assert row["last_event_at"] is not None

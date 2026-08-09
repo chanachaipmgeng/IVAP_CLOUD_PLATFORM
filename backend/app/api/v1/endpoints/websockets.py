@@ -37,7 +37,10 @@ async def _authenticate_ws(websocket: WebSocket) -> dict | None:
 
 
 async def _verify_pipeline_access(
-    pipeline_id: UUID, company_id: str | None, role: str | None = None
+    websocket: WebSocket,
+    pipeline_id: UUID,
+    company_id: str | None,
+    role: str | None = None,
 ) -> bool:
     if role == "superadmin":
         return True
@@ -45,7 +48,9 @@ async def _verify_pipeline_access(
     if company_id is None:
         return False
 
-    async for db in get_db():
+    # WebSocket is an HTTPConnection — required by get_db (middleware may not
+    # own a session here; falls through to AsyncSessionLocal + commit-on-exit).
+    async for db in get_db(websocket):
         result = await db.execute(
             select(Pipeline)
             .options(selectinload(Pipeline.camera))
@@ -94,7 +99,7 @@ async def browser_ingest_frames(websocket: WebSocket, feed_id: UUID):
     )
     if not allowed:
         try:
-            async for db in get_db():
+            async for db in get_db(websocket):
                 await camera_service.restore_browser_feed_meta_if_missing(
                     db, redis_client, str(feed_id), company_id, role
                 )
@@ -143,7 +148,7 @@ async def stream_pipeline(
 
     company_id = payload.get("company_id")
     role = payload.get("role")
-    has_access = await _verify_pipeline_access(pipeline_id, company_id, role)
+    has_access = await _verify_pipeline_access(websocket, pipeline_id, company_id, role)
     if not has_access:
         await websocket.close(code=4003, reason="Access denied to this pipeline")
         return
@@ -231,7 +236,7 @@ async def stream_pipeline_detections(
 
     company_id = payload.get("company_id")
     role = payload.get("role")
-    has_access = await _verify_pipeline_access(pipeline_id, company_id, role)
+    has_access = await _verify_pipeline_access(websocket, pipeline_id, company_id, role)
     if not has_access:
         await websocket.close(code=4003, reason="Access denied to this pipeline")
         return

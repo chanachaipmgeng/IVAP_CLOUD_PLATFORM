@@ -72,6 +72,23 @@ class EventSummaryCounts(BaseModel):
     dismissed: int = Field(ge=0)
 
 
+class EventCameraStats(BaseModel):
+    """Per-camera event aggregation for the Command Center risk map."""
+
+    camera_id: UUID
+    total: int = Field(ge=0)
+    critical: int = Field(ge=0)
+    warning: int = Field(ge=0)
+    info: int = Field(ge=0)
+    pending: int = Field(ge=0)
+    last_event_at: datetime | None = None
+
+
+class EventCameraStatsResponse(BaseModel):
+    items: list[EventCameraStats]
+    hours: int = Field(ge=1)
+
+
 class EventResponse(BaseModel):
     id: UUID
     pipeline_id: UUID

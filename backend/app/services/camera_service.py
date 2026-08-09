@@ -86,6 +86,8 @@ async def create_camera(
         description=data.description,
         map_pos_x=data.map_pos_x,
         map_pos_y=data.map_pos_y,
+        latitude=data.latitude,
+        longitude=data.longitude,
         force_hls=data.force_hls,
         is_active=data.is_active,
         external_id=data.external_id,

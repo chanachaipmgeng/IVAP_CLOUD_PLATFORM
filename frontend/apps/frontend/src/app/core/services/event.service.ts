@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   BulkDeleteEventsRequest,
   BulkDeleteEventsResponse,
+  EventCameraStatsResponse,
   EventFilter,
   EventHandleRequest,
   EventListResponse,
@@ -52,6 +53,12 @@ export class EventService {
 
   getPendingCount(): Observable<{ count: number }> {
     return this.http.get<{ count: number }>(`${this.baseUrl}/pending-count`);
+  }
+
+  /** Per-camera event aggregation for the Command Center risk map. */
+  getStatsByCamera(hours = 24): Observable<EventCameraStatsResponse> {
+    const params = new HttpParams().set('hours', String(hours));
+    return this.http.get<EventCameraStatsResponse>(`${this.baseUrl}/stats/by-camera`, { params });
   }
 
   /** Delete events by id list and/or filter range (includes snapshot/clip files). */

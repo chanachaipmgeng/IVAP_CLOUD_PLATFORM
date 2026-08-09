@@ -36,6 +36,8 @@ class Camera(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     map_pos_x: Mapped[float | None] = mapped_column(Float, nullable=True)
     map_pos_y: Mapped[float | None] = mapped_column(Float, nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     force_hls: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="false")
     preview_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_ping_at: Mapped[datetime | None] = mapped_column(

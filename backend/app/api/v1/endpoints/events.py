@@ -11,6 +11,8 @@ from app.schemas.event_schema import (
     BulkDeleteEventsResponse,
     BulkHandleRequest,
     BulkHandleResponse,
+    EventCameraStats,
+    EventCameraStatsResponse,
     EventHandleRequest,
     EventListResponse,
     EventResponse,
@@ -97,6 +99,21 @@ async def get_pending_count(db: DBSession, current_user: CurrentUser):
     resolved = _resolve(current_user)
     count = await event_service.count_pending_events(db, resolved)
     return {"count": count}
+
+
+@router.get("/stats/by-camera", response_model=EventCameraStatsResponse)
+async def get_event_stats_by_camera(
+    db: DBSession,
+    current_user: CurrentUser,
+    company_id: UUID | None = Query(default=None),
+    hours: int = Query(default=24, ge=1, le=168),
+):
+    """Per-camera event aggregation (severity buckets) — Command Center risk map."""
+    resolved = _resolve(current_user, company_id)
+    rows = await event_service.get_event_stats_by_camera(db, resolved, hours=hours)
+    return EventCameraStatsResponse(
+        items=[EventCameraStats(**row) for row in rows], hours=hours
+    )
 
 
 @router.post("/bulk-delete", response_model=BulkDeleteEventsResponse)

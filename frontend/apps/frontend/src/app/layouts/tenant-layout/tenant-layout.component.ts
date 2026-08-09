@@ -151,6 +151,7 @@ export class TenantLayoutComponent implements OnInit {
       items: [
         { path: '/app/pipelines', icon: 'account_tree', labelKey: 'NAV.PIPELINES' },
         { path: '/app/live', icon: 'live_tv', labelKey: 'NAV.LIVE_MONITOR', exact: true },
+        { path: '/app/command-center', icon: 'map', labelKey: 'NAV.COMMAND_CENTER' },
         { path: '/app/events', icon: 'notifications', labelKey: 'NAV.EVENTS', badge: true },
       ],
     },

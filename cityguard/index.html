@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CityGuard — Smart City Command Center</title>
+  <meta name="description" content="ศูนย์บัญชาการอัจฉริยะ CityGuard — เฝ้าระวัง ตอบสนอง สั่งการ ครบในจอเดียว">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ═══════════════ HEADER ═══════════════ -->
+  <header class="cg-header">
+    <div class="cg-header__brand">
+      <div class="cg-logo">
+        <span class="material-icons-round cg-logo__icon">shield</span>
+        <div class="cg-logo__text">
+          <span class="cg-logo__name">CityGuard</span>
+          <span class="cg-logo__sub">Smart City Command Center</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="cg-header__modes" role="tablist" aria-label="Operation Modes">
+      <button class="cg-mode-tab cg-mode-tab--normal active" role="tab" aria-selected="true" data-mode="normal">
+        <span class="material-icons-round">visibility</span>
+        <span class="cg-mode-tab__label">เฝ้าระวังปกติ</span>
+        <span class="cg-mode-tab__sublabel">Normal</span>
+      </button>
+      <button class="cg-mode-tab cg-mode-tab--incident" role="tab" aria-selected="false" data-mode="incident">
+        <span class="material-icons-round">bolt</span>
+        <span class="cg-mode-tab__label">ตอบสนองเหตุ</span>
+        <span class="cg-mode-tab__sublabel">Incident</span>
+      </button>
+      <button class="cg-mode-tab cg-mode-tab--war" role="tab" aria-selected="false" data-mode="war">
+        <span class="material-icons-round">warning</span>
+        <span class="cg-mode-tab__label">ฉุกเฉินสูงสุด</span>
+        <span class="cg-mode-tab__sublabel">War Mode</span>
+      </button>
+    </nav>
+
+    <div class="cg-header__status">
+      <div class="cg-status-chip cg-status-chip--online">
+        <span class="cg-status-chip__dot"></span>
+        <span>ระบบพร้อม</span>
+      </div>
+      <div class="cg-header__time" id="headerClock">--:--:--</div>
+      <div class="cg-header__user">
+        <span class="material-icons-round">account_circle</span>
+        <span>CMD.Operator</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════ MAIN LAYOUT ═══════════════ -->
+  <main class="cg-main" id="mainContent">
+
+    <!-- ──── LEFT SIDEBAR ──── -->
+    <aside class="cg-sidebar cg-sidebar--left" id="leftSidebar">
+
+      <!-- System Stats -->
+      <section class="cg-panel cg-panel--stats">
+        <div class="cg-panel__header">
+          <span class="material-icons-round">monitor_heart</span>
+          <h2>ภาพรวมระบบ</h2>
+        </div>
+        <div class="cg-stats-grid">
+          <div class="cg-stat cg-stat--cyan">
+            <div class="cg-stat__icon"><span class="material-icons-round">videocam</span></div>
+            <div class="cg-stat__body">
+              <span class="cg-stat__value" id="statCameras">248</span>
+              <span class="cg-stat__label">กล้อง CCTV</span>
+            </div>
+            <div class="cg-stat__bar"><div class="cg-stat__fill" style="width:92%"></div></div>
+          </div>
+          <div class="cg-stat cg-stat--green">
+            <div class="cg-stat__icon"><span class="material-icons-round">flight</span></div>
+            <div class="cg-stat__body">
+              <span class="cg-stat__value" id="statDrones">12</span>
+              <span class="cg-stat__label">โดรนพร้อมบิน</span>
+            </div>
+            <div class="cg-stat__bar"><div class="cg-stat__fill" style="width:75%"></div></div>
+          </div>
+          <div class="cg-stat cg-stat--orange">
+            <div class="cg-stat__icon"><span class="material-icons-round">notifications_active</span></div>
+            <div class="cg-stat__body">
+              <span class="cg-stat__value" id="statAlerts">4</span>
+              <span class="cg-stat__label">แจ้งเตือนวันนี้</span>
+            </div>
+            <div class="cg-stat__bar"><div class="cg-stat__fill" style="width:30%"></div></div>
+          </div>
+          <div class="cg-stat cg-stat--purple">
+            <div class="cg-stat__icon"><span class="material-icons-round">people</span></div>
+            <div class="cg-stat__body">
+              <span class="cg-stat__value" id="statOfficers">38</span>
+              <span class="cg-stat__label">เจ้าหน้าที่ Online</span>
+            </div>
+            <div class="cg-stat__bar"><div class="cg-stat__fill" style="width:65%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Infra Status -->
+      <section class="cg-panel cg-panel--infra">
+        <div class="cg-panel__header">
+          <span class="material-icons-round">hub</span>
+          <h2>สถานะโครงสร้างพื้นฐาน</h2>
+        </div>
+        <div class="cg-infra-list">
+          <div class="cg-infra-item cg-infra-item--ok">
+            <span class="material-icons-round">water_drop</span>
+            <span class="cg-infra-item__name">ระบบประปา</span>
+            <span class="cg-infra-item__status">ปกติ</span>
+          </div>
+          <div class="cg-infra-item cg-infra-item--warning">
+            <span class="material-icons-round">electric_bolt</span>
+            <span class="cg-infra-item__name">ระบบไฟฟ้า โซน B3</span>
+            <span class="cg-infra-item__status">โหลดสูง 87%</span>
+          </div>
+          <div class="cg-infra-item cg-infra-item--ok">
+            <span class="material-icons-round">cell_tower</span>
+            <span class="cg-infra-item__name">เครือข่ายสื่อสาร</span>
+            <span class="cg-infra-item__status">ปกติ</span>
+          </div>
+          <div class="cg-infra-item cg-infra-item--ok">
+            <span class="material-icons-round">traffic</span>
+            <span class="cg-infra-item__name">สัญญาณไฟจราจร</span>
+            <span class="cg-infra-item__status">128/130</span>
+          </div>
+          <div class="cg-infra-item cg-infra-item--critical">
+            <span class="material-icons-round">videocam_off</span>
+            <span class="cg-infra-item__name">กล้อง CCTV โซน A5</span>
+            <span class="cg-infra-item__status">Offline 2 ตัว</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Alerts -->
+      <section class="cg-panel cg-panel--alerts">
+        <div class="cg-panel__header">
+          <span class="material-icons-round">crisis_alert</span>
+          <h2>แจ้งเตือนล่าสุด</h2>
+          <span class="cg-badge cg-badge--red" id="alertBadge">4</span>
+        </div>
+        <div class="cg-alert-list" id="alertList">
+          <!-- populated by JS -->
+        </div>
+      </section>
+    </aside>
+
+    <!-- ──── MAP CENTER ──── -->
+    <div class="cg-map-wrapper" id="mapWrapper">
+      <div class="cg-map" id="cityMap"></div>
+
+      <!-- Map Controls Overlay -->
+      <div class="cg-map-controls">
+        <button class="cg-map-btn" title="แสดง Heatmap ความเสี่ยง" id="btnHeatmap">
+          <span class="material-icons-round">layers</span>
+        </button>
+        <button class="cg-map-btn" title="แสดงโดรน" id="btnDrones">
+          <span class="material-icons-round">flight</span>
+        </button>
+        <button class="cg-map-btn" title="แสดงกล้อง" id="btnCameras">
+          <span class="material-icons-round">videocam</span>
+        </button>
+        <button class="cg-map-btn" title="แสดงโครงสร้างพื้นฐาน" id="btnInfra">
+          <span class="material-icons-round">hub</span>
+        </button>
+      </div>
+
+      <!-- Prediction Legend -->
+      <div class="cg-map-legend" id="mapLegend">
+        <h4><span class="material-icons-round">auto_awesome</span> AI Predictive Risk</h4>
+        <div class="cg-legend-row"><span class="cg-legend-dot" style="background:#ef4444"></span> สูงมาก (Critical)</div>
+        <div class="cg-legend-row"><span class="cg-legend-dot" style="background:#f59e0b"></span> สูง (Warning)</div>
+        <div class="cg-legend-row"><span class="cg-legend-dot" style="background:#06b6d4"></span> ปานกลาง (Moderate)</div>
+        <div class="cg-legend-row"><span class="cg-legend-dot" style="background:#10b981"></span> ต่ำ (Safe)</div>
+      </div>
+
+      <!-- Incident Popup (mode: incident) -->
+      <div class="cg-incident-popup" id="incidentPopup" hidden>
+        <div class="cg-incident-popup__header">
+          <span class="cg-pulse-dot cg-pulse-dot--red"></span>
+          <h3>🚨 เหตุการณ์ตรวจพบ</h3>
+          <button class="cg-icon-btn" id="closeIncidentPopup"><span class="material-icons-round">close</span></button>
+        </div>
+        <div class="cg-incident-popup__body">
+          <div class="cg-incident-popup__video" id="incidentVideo">
+            <div class="cg-video-placeholder">
+              <span class="material-icons-round">videocam</span>
+              <span>โดรน D-07 ถ่ายทอดสด</span>
+              <div class="cg-video-live-badge">● LIVE</div>
+            </div>
+          </div>
+          <div class="cg-incident-popup__info">
+            <div class="cg-incident-detail">
+              <span class="cg-incident-detail__label">ประเภท</span>
+              <span class="cg-incident-detail__value cg-text--red" id="incidentType">อุบัติเหตุจราจร</span>
+            </div>
+            <div class="cg-incident-detail">
+              <span class="cg-incident-detail__label">ตำแหน่ง</span>
+              <span class="cg-incident-detail__value" id="incidentLocation">ถ.พหลโยธิน ซ.15</span>
+            </div>
+            <div class="cg-incident-detail">
+              <span class="cg-incident-detail__label">ตรวจพบโดย</span>
+              <span class="cg-incident-detail__value">AI Vision + Cam #142</span>
+            </div>
+            <div class="cg-incident-detail">
+              <span class="cg-incident-detail__label">โดรนส่งไป</span>
+              <span class="cg-incident-detail__value cg-text--cyan">D-07 (ETA 2 นาที)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- War Mode AR overlay -->
+      <div class="cg-war-overlay" id="warOverlay" hidden>
+        <div class="cg-war-video-fullscreen" id="warVideoFull">
+          <div class="cg-video-placeholder cg-video-placeholder--large">
+            <span class="material-icons-round">videocam</span>
+            <span>กล้อง #142 — ภาพ AR แบบเต็มจอ</span>
+            <div class="cg-video-live-badge">● LIVE — WAR MODE</div>
+          </div>
+          <!-- AR data overlay -->
+          <div class="cg-ar-overlay">
+            <div class="cg-ar-tag cg-ar-tag--exit" style="top:20%;left:15%">
+              <span class="material-icons-round">exit_to_app</span>
+              ทางออกฉุกเฉิน A
+            </div>
+            <div class="cg-ar-tag cg-ar-tag--exit" style="top:60%;left:80%">
+              <span class="material-icons-round">exit_to_app</span>
+              ทางออกฉุกเฉิน B
+            </div>
+            <div class="cg-ar-tag cg-ar-tag--hydrant" style="top:75%;left:40%">
+              <span class="material-icons-round">local_fire_department</span>
+              แรงดัน 4.2 bar
+            </div>
+            <div class="cg-ar-tag cg-ar-tag--victim" style="top:45%;left:55%">
+              <span class="material-icons-round">person_pin</span>
+              ผู้ประสบเหตุ (3 คน)
+            </div>
+          </div>
+          <button class="cg-btn cg-btn--red cg-war-close" id="closeWarOverlay">
+            <span class="material-icons-round">close</span> ปิด AR View
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──── RIGHT SIDEBAR ──── -->
+    <aside class="cg-sidebar cg-sidebar--right" id="rightSidebar">
+
+      <!-- Camera Feeds -->
+      <section class="cg-panel cg-panel--cameras">
+        <div class="cg-panel__header">
+          <span class="material-icons-round">grid_view</span>
+          <h2>กล้องสด</h2>
+        </div>
+        <div class="cg-camera-grid" id="cameraGrid">
+          <!-- populated by JS -->
+        </div>
+      </section>
+
+      <!-- SOP Checklist (mode: incident/war) -->
+      <section class="cg-panel cg-panel--sop" id="sopPanel" hidden>
+        <div class="cg-panel__header">
+          <span class="material-icons-round">checklist</span>
+          <h2>คู่มือปฏิบัติงาน (SOP)</h2>
+          <span class="cg-badge cg-badge--cyan" id="sopProgress">0/6</span>
+        </div>
+        <div class="cg-sop-list" id="sopList">
+          <!-- populated by JS -->
+        </div>
+        <div class="cg-sop-actions">
+          <button class="cg-btn cg-btn--cyan" id="sopConfirm">
+            <span class="material-icons-round">check_circle</span> ยืนยันทั้งหมด
+          </button>
+        </div>
+      </section>
+
+      <!-- Drone Dispatch (mode: incident/war) -->
+      <section class="cg-panel cg-panel--dispatch" id="dispatchPanel" hidden>
+        <div class="cg-panel__header">
+          <span class="material-icons-round">flight_takeoff</span>
+          <h2>สั่งการโดรน</h2>
+        </div>
+        <div class="cg-dispatch-list" id="dispatchList">
+          <!-- populated by JS -->
+        </div>
+      </section>
+
+      <!-- Emergency Lane (mode: war) -->
+      <section class="cg-panel cg-panel--emergency" id="emergencyPanel" hidden>
+        <div class="cg-panel__header">
+          <span class="material-icons-round">traffic</span>
+          <h2>ควบคุมเส้นทางฉุกเฉิน</h2>
+        </div>
+        <div class="cg-emergency-body">
+          <div class="cg-route-info">
+            <div class="cg-route-info__row">
+              <span class="cg-route-info__label">เส้นทางที่เร็วที่สุด</span>
+              <span class="cg-route-info__value" id="fastestRoute">ถ.วิภาวดี → ซ.15 (6.2 km)</span>
+            </div>
+            <div class="cg-route-info__row">
+              <span class="cg-route-info__label">ETA รถกู้ภัย</span>
+              <span class="cg-route-info__value cg-text--cyan" id="rescueEta">8 นาที</span>
+            </div>
+            <div class="cg-route-info__row">
+              <span class="cg-route-info__label">สัญญาณไฟที่ต้องเปลี่ยน</span>
+              <span class="cg-route-info__value" id="lightsCount">14 จุด</span>
+            </div>
+          </div>
+          <button class="cg-btn cg-btn--green-lane" id="btnGreenLane">
+            <span class="material-icons-round">traffic</span>
+            <div>
+              <span class="cg-btn__title">เปิดไฟเขียวตลอดสาย</span>
+              <span class="cg-btn__desc">Green Wave Protocol — เคลียร์ 14 จุด</span>
+            </div>
+          </button>
+          <div class="cg-green-wave-status" id="greenWaveStatus" hidden>
+            <div class="cg-green-wave-bar">
+              <div class="cg-green-wave-bar__fill" id="greenWaveFill"></div>
+            </div>
+            <span class="cg-green-wave-text" id="greenWaveText">กำลังเปิดไฟเขียว...</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+  </main>
+
+  <!-- ═══════════════ BOTTOM BAR ═══════════════ -->
+  <footer class="cg-footer" id="bottomBar">
+    <div class="cg-footer__left">
+      <div class="cg-footer__stat">
+        <span class="material-icons-round">speed</span>
+        <span>CPU <strong id="footCpu">34%</strong></span>
+      </div>
+      <div class="cg-footer__stat">
+        <span class="material-icons-round">memory</span>
+        <span>RAM <strong id="footRam">6.2 GB</strong></span>
+      </div>
+      <div class="cg-footer__stat">
+        <span class="material-icons-round">cloud_queue</span>
+        <span>Network <strong id="footNet">142 Mbps</strong></span>
+      </div>
+    </div>
+    <div class="cg-footer__center" id="footerModeLabel">
+      <span class="cg-pulse-dot cg-pulse-dot--green"></span>
+      โหมดเฝ้าระวังปกติ — Proactive Vigilance
+    </div>
+    <div class="cg-footer__right">
+      <span class="cg-footer__stat">
+        <span class="material-icons-round">today</span>
+        <span id="footDate">--</span>
+      </span>
+    </div>
+  </footer>
+
+  <!-- ═══════════════ NOTIFICATION TOAST ═══════════════ -->
+  <div class="cg-toast-container" id="toastContainer"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

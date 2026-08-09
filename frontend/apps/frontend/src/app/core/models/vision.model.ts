@@ -4,6 +4,8 @@ export interface LocationCreate {
   name: string;
   address?: string;
   company_id: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface LocationUpdate {
@@ -11,6 +13,8 @@ export interface LocationUpdate {
   address?: string;
   is_active?: boolean;
   map_image_url?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface LocationResponse {
@@ -19,6 +23,8 @@ export interface LocationResponse {
   name: string;
   address: string | null;
   map_image_url?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -37,6 +43,8 @@ export interface CameraCreate {
   location_id?: string;
   map_pos_x?: number;
   map_pos_y?: number;
+  latitude?: number | null;
+  longitude?: number | null;
   force_hls?: boolean;
   is_active?: boolean;
   external_id?: string | null;
@@ -53,6 +61,9 @@ export interface CameraUpdate {
   /** E-Map position 0–100 (% of floor plan). */
   map_pos_x?: number | null;
   map_pos_y?: number | null;
+  /** Geo coordinates for Command Center map. */
+  latitude?: number | null;
+  longitude?: number | null;
   force_hls?: boolean;
   external_id?: string | null;
   tags?: string[] | Record<string, unknown> | null;
@@ -69,6 +80,8 @@ export interface CameraResponse {
   is_active: boolean;
   map_pos_x?: number | null;
   map_pos_y?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
   force_hls?: boolean;
   /** Still image for grid card (captured from live preview). */
   preview_image_url?: string | null;
