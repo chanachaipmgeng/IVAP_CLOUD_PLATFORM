@@ -66,9 +66,9 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 
 ### Running services (startup caveats)
 
-- **Docker daemon must be running** before starting PostgreSQL/Redis containers: `sudo dockerd &>/tmp/dockerd.log &` then wait ~3s.
+- **Docker daemon must be running** before starting PostgreSQL/Redis containers: `sudo dockerd &>/tmp/dockerd.log &` then wait ~3s. (Docker 29 in the Cloud VM uses `fuse-overlayfs` with `"features": {"containerd-snapshotter": false}` in `/etc/docker/daemon.json` — already configured in the snapshot; only recreate that file if the daemon fails to start with a storage-driver error.)
 - The backend requires `/app/snapshots`, `/app/clips`, `/app/playground`, and `/app/camera-previews` directories to exist (auto-created from Docker, but in local dev must be created manually): `sudo mkdir -p /app/snapshots /app/clips /app/playground /app/camera-previews && sudo chown -R ubuntu:ubuntu /app`.
-- The backend `.env` file is at `backend/.env` (copy from `backend/.env.example` if missing). For host-run API against compose Postgres, set `DATABASE_URL=postgresql+asyncpg://ai_vision_user:ai_vision_pass@localhost:5432/ai_vision_db` (replace `@pgbouncer:5432` from the example).
+- The backend `.env` file is at `backend/.env`. **Do not copy `backend/.env.example` verbatim** — it contains keys the `Settings` model rejects (`extra_forbidden`, e.g. `ENABLE_REFRESH_TOKEN`), which makes uvicorn/alembic fail on startup. Only use keys that exist as fields in `app/core/config.py::Settings` (`DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS`, `SESSION_IDLE_TIMEOUT_MINUTES`, `SESSION_IDLE_WARNING_LEAD_MINUTES`, `CORS_ORIGINS`, `APP_NAME`, `DEBUG`, ...). For host-run API against compose Postgres, set `DATABASE_URL=postgresql+asyncpg://ai_vision_user:ai_vision_pass@localhost:5432/ai_vision_db` (direct to Postgres, not `@pgbouncer:5432`; runs as owner role so RLS is bypassed — fine for dev).
 - **Database migrations**: `cd backend && source .venv/bin/activate && alembic upgrade head`
 - **Seed data** (creates test users/companies/cameras): `python -m scripts.seed_mockup && python -m scripts.seed_algorithms`. If migrations already created tables, `seed_mockup` fails on `Base.metadata.create_all` — run the insert-only path (skip `create_all`) or re-seed on an empty DB; algorithms seed has the same pattern.
 - **Auth API**: `POST /api/v1/auth/login` expects JSON `{"email":"...","password":"..."}`, not form `username`/`password`.
@@ -84,7 +84,7 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 
 ### Testing
 
-- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory + FakeRedis, no external deps needed) — ชุดปัจจุบัน **~508** tests (coverage floor CI = 54%)
+- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory + FakeRedis, no external deps needed) — ชุดปัจจุบัน **~508** tests (coverage floor CI = 54%). Dev tooling `ruff` + `pytest-cov` are **not** in `requirements.txt` (installed separately by CI and by the Cloud update script). `tests/test_stream_ping.py::test_stream_ping_unreachable_host` may fail in the Cloud VM: outbound TCP to the RFC-5737 doc IP `192.0.2.1` is accepted by the sandbox network instead of refused, so the ping returns `rtsp_no_response` rather than the expected `tcp_failed` — env/network artifact, not a code regression.
 - E2E business flow: `cd frontend && PLAYWRIGHT_BASE_URL=http://127.0.0.1:4250 npx playwright test business-flow` — ต้องรันกับ **dev server** (container :4200 เป็น prod build เก่าจนกว่าจะ rebuild image)
 - Backend lint: `cd backend && ruff check app/` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
 - Frontend build check: `cd frontend && npx nx build frontend`
