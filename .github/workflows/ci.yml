@@ -207,8 +207,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Dockerfile expects repo-root context (frontend/ + docs/); override the
+      # job default working-directory (frontend/) for this step only.
       - name: Build frontend image
-        run: docker build -t ivap-frontend-smoke .
+        working-directory: ${{ github.workspace }}
+        run: docker build -f frontend/Dockerfile -t ivap-frontend-smoke .
 
       - name: Run frontend container
         run: docker run -d --name frontend-smoke -p 8080:80 ivap-frontend-smoke
@@ -335,7 +338,8 @@ jobs:
         run: docker build -t ivap-api ./backend
 
       - name: Build Frontend image
-        run: docker build -t ivap-frontend ./frontend
+        # Context = repo root (needs frontend/ + docs/); see frontend/Dockerfile header.
+        run: docker build -f ./frontend/Dockerfile -t ivap-frontend .
 
       - name: Build Worker CPU image
         run: docker build -t ivap-worker-cpu -f ./backend/Dockerfile.worker.cpu ./backend
