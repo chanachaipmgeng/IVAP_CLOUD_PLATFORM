@@ -52,7 +52,7 @@
 | Durable Broker | **Kafka 3.7 KRaft** via `aiokafka` — optional, `ENABLE_KAFKA_BROKER=1` |
 | OLAP        | **ClickHouse 24.10** subscribe `ai_vision.events` via Kafka Engine — optional, `ENABLE_CLICKHOUSE_ANALYTICS=1` |
 | AI Runtime  | PyTorch nightly (CUDA 12.8), OpenCV, Ultralytics YOLO, InsightFace; **PyAV+NVDEC** (`ENABLE_HW_DECODE=1`) |
-| Inference Server | **NVIDIA Triton 24.10** (optional, `INFERENCE_BACKEND=triton`) |
+| Inference Server | **NVIDIA Triton 25.02** (optional profile `triton`, `INFERENCE_BACKEND=triton`; Blackwell/RTX 50xx ต้อง ≥25.01) |
 | Streaming Gateway | **MediaMTX** — worker push annotated frames via `ffmpeg/h264_nvenc` (`ENABLE_MEDIAMTX_PUBLISH=1`) |
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
 | Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |

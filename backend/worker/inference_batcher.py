@@ -119,7 +119,25 @@ class InferenceBatcher:
                 m_type = "insightface"
             else:
                 m_type = type(model).__name__.lower() if model is not None else "unknown"
-            backend = "triton" if (isinstance(model, YOLODetector) and triton_client.is_triton_enabled()) else "local"
+            # YOLO ผ่าน Triton ได้เฉพาะ detector ที่ใช้ weight เดียวกับที่ export
+            # เป็นโมเดล ``yolov8`` บน Triton (custom/platform weights ต้อง local)
+            use_triton_yolo = (
+                m_type == "yolo"
+                and triton_client.is_triton_enabled()
+                and triton_client.yolo_eligible(
+                    getattr(model, "model_path", None),
+                    getattr(model, "tracking_enabled", False),
+                )
+            )
+            # face path: FaceRecognizer ส่งขั้น recognition ให้ Triton ภายใน
+            # predict_batch เอง (detection ยัง local) — นับเป็น backend triton
+            # เมื่อ flag เปิด; การ fallback รายครั้งดูจาก counter
+            # ai_vision_triton_face_embed_frames_total{backend} แทน
+            backend = (
+                "triton"
+                if (use_triton_yolo or (m_type == "insightface" and triton_client.is_triton_enabled()))
+                else "local"
+            )
 
             worker_metrics.ai_inference_batch_size.labels(model_code=model_code).observe(len(frames))
 
@@ -133,11 +151,12 @@ class InferenceBatcher:
 
                     # Feature flag: ส่ง batch ให้ Triton เมื่อเปิด — มี dynamic batching
                     # ระดับ engine ที่แชร์ระหว่าง worker ทุกตัว (Phase 4 plan)
-                    if triton_client.is_triton_enabled():
+                    if use_triton_yolo:
                         triton_results = await triton_client.predict_yolo(
                             frames,
                             conf_threshold=float(pred_conf or 0.25),
                             iou_threshold=float(pred_iou or 0.45),
+                            names=getattr(model, "names", None),
                         )
                         if any(triton_results):
                             batch_results = triton_results

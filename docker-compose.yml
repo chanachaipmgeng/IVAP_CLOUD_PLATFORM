@@ -387,7 +387,9 @@ services:
   # จากโฟลเดอร์ ./triton/model_repository (ดู scripts/export_to_triton.py สำหรับการ export
   # YOLO/InsightFace → ONNX). Triton ทำ Dynamic Batching ระดับ engine — ดีกว่า batching ใน worker.
   triton:
-    image: nvcr.io/nvidia/tritonserver:24.10-py3
+    # 25.02+ = CUDA 12.8, รองรับ Blackwell (RTX 50xx / sm_120) — 24.10 จะ error
+    # "No supported GPU(s) detected" บนเครื่องพวกนี้
+    image: nvcr.io/nvidia/tritonserver:25.02-py3
     profiles:
       - triton
     command: ["tritonserver", "--model-repository=/models", "--strict-model-config=false", "--log-verbose=0"]

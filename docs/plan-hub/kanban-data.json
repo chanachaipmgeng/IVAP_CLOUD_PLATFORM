@@ -1,6 +1,27 @@
 {
-  "_version": 1786274400000,
+  "_version": 1786382100000,
   "cards": [
+    {
+      "id": "c-perf-model-cache-hwdecode-2026-08",
+      "system": false,
+      "title": "Perf: shared model cache + NVDEC default + browser-start UX",
+      "desc": "Playground ใช้ WORKER_DEVICE (แชร์ InsightFace cache เดียวกับ pipeline/warmup), face lock ต่อ instance, motion_skip ใน preset th_ppe_core, ENABLE_HW_DECODE default 1 บน GPU compose (verify NVDEC+warmup บนเครื่องจริงแล้ว); FE: กล้อง browser กด Start ขึ้น dialog ชวนเปิดหน้า Live แทน poll timeout",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../screens/pipelines.md"
+    },
+    {
+      "id": "c-perf-triton-insightface",
+      "system": false,
+      "title": "Perf: InsightFace ผ่าน Triton (true batching)",
+      "desc": "Verify บนเครื่องจริงแล้ว (RTX 5050 → image 25.02-py3): FaceRecognizer แยก detect (SCRFD local) → align → embed ผ่าน Triton insightface (w600k_r50, sync gRPC + cooldown + fallback local rec) เมื่อ INFERENCE_BACKEND=triton (เปิดใน .env แล้ว); cosine local vs Triton = 1.0; YOLO ผ่าน Triton เฉพาะ default weight (yolo_eligible — custom PPE weights รัน local) + label ใช้ names จริง; counter ai_vision_triton_face_embed_frames_total{backend}; เทสต์ใน test_triton_face_embed.py + test_triton_yolo_routing.py; ขั้นตอน export + gotchas ใน triton/model_repository/README.md",
+      "track": "code",
+      "priority": "P2",
+      "week": "W6",
+      "status": "done"
+    },
     {
       "id": "c-landing-refresh-2026-08",
       "system": false,

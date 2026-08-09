@@ -19,7 +19,6 @@ class FaceRecognizer:
         self._app = None
 
     def load(self) -> None:
-        import insightface
         from insightface.app import FaceAnalysis
 
         logger.info("Loading InsightFace model on %s", self._device)
@@ -58,28 +57,103 @@ class FaceRecognizer:
         if self._app is None:
             raise RuntimeError("Model not loaded. Call load() first.")
 
+        triton = self._predict_frames_triton([frame])
+        if triton is not None:
+            return triton[0]
         faces = self._app.get(frame)
         return self._faces_to_detections(faces)
 
     def predict_batch(self, frames: list[np.ndarray]) -> list[list[dict[str, Any]]]:
         """Batch inference for use with ``worker.inference_batcher``.
 
-        InsightFace's ``FaceAnalysis.get()`` ใช้ ONNX Runtime ที่ภายในจะรัน
-        sub-models (RetinaFace detector + ArcFace recognizer + age/gender)
-        ทีละภาพ จึงไม่มี true-batch API ใน upstream. การวนเรียก ``self._app.get``
-        ยังคงเร็วกว่าการ fallback ผ่าน asyncio.to_thread รายเฟรมใน batcher
-        เพราะ:
+        เมื่อ ``INFERENCE_BACKEND=triton`` ขั้น recognition (ArcFace) จะถูกส่งเป็น
+        batch เดียวข้ามทุกเฟรมไปยัง Triton (dynamic batching ข้าม worker) — ดู
+        :meth:`_predict_frames_triton`.
+
+        Path local: InsightFace's ``FaceAnalysis.get()`` ใช้ ONNX Runtime ที่ภายใน
+        จะรัน sub-models (RetinaFace detector + ArcFace recognizer) ทีละภาพ จึงไม่มี
+        true-batch API ใน upstream. การวนเรียก ``self._app.get`` ยังคงเร็วกว่าการ
+        fallback ผ่าน asyncio.to_thread รายเฟรมใน batcher เพราะ:
           * ไม่ต้องสลับ thread/coroutine ระหว่างเฟรม
           * แชร์ GIL/CUDA context ภายใน call เดียว
           * ลด overhead ของ event loop scheduling เมื่อมีหลาย pipeline ใบหน้า
-
-        Future: เมื่อย้ายไป Triton (Phase 4) จะใช้ true batched gRPC แทน.
         """
         if self._app is None:
             raise RuntimeError("Model not loaded. Call load() first.")
         if not frames:
             return []
+        triton = self._predict_frames_triton(frames)
+        if triton is not None:
+            return triton
         return [self._faces_to_detections(self._app.get(f)) for f in frames]
+
+    # ── Triton path (INFERENCE_BACKEND=triton) ─────────────────────────────
+    # Detection (SCRFD) ทำ local เพราะ post-processing (anchor decode + NMS)
+    # ผูกกับโค้ด insightface; ขั้น recognition ซึ่งเป็นส่วนที่หนักเมื่อมีหลายหน้า
+    # ส่ง aligned crops ทั้ง batch ไป Triton แล้วให้ server รวม batch ข้าม worker.
+
+    def _predict_frames_triton(
+        self, frames: list[np.ndarray]
+    ) -> list[list[dict[str, Any]]] | None:
+        """คืน detections ครบทุกเฟรม หรือ ``None`` เพื่อให้ caller ใช้ path local เดิม."""
+        from worker import triton_client
+
+        if not triton_client.is_triton_enabled():
+            return None
+        try:
+            results: list[list[dict[str, Any]]] = []
+            crops: list[np.ndarray] = []
+            slots: list[dict[str, Any]] = []  # รับ embedding ตามลำดับเดียวกับ crops
+            for frame in frames:
+                bboxes, kpss = self._detect_faces(frame)
+                dets: list[dict[str, Any]] = []
+                for i in range(bboxes.shape[0]):
+                    det: dict[str, Any] = {
+                        "bbox": bboxes[i, 0:4].tolist(),
+                        "confidence": float(bboxes[i, 4]),
+                        "label": "face",
+                    }
+                    dets.append(det)
+                    if kpss is not None:
+                        crops.append(self._align_face(frame, kpss[i]))
+                        slots.append(det)
+                results.append(dets)
+
+            if crops:
+                embeddings = triton_client.predict_face_embeddings_sync(crops)
+                backend = "triton"
+                if embeddings is None:
+                    rec = getattr(self._app, "models", {}).get("recognition")
+                    if rec is None:
+                        return None
+                    embeddings = rec.get_feat(crops)
+                    backend = "local_fallback"
+                self._record_embed_metric(backend, len(crops))
+                for det, emb in zip(slots, embeddings, strict=True):
+                    det["embedding"] = np.asarray(emb).tolist()
+            return results
+        except Exception:
+            logger.exception("Triton face path failed — fallback to FaceAnalysis.get")
+            return None
+
+    def _detect_faces(self, frame: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+        """SCRFD detect — คืน (bboxes (N,5), kpss (N,5,2) | None) เหมือน FaceAnalysis.get."""
+        return self._app.det_model.detect(frame, max_num=0, metric="default")
+
+    @staticmethod
+    def _align_face(frame: np.ndarray, kps: np.ndarray) -> np.ndarray:
+        from insightface.utils import face_align
+
+        return face_align.norm_crop(frame, landmark=kps, image_size=112)
+
+    @staticmethod
+    def _record_embed_metric(backend: str, n: int) -> None:
+        try:
+            from worker import metrics as worker_metrics
+
+            worker_metrics.triton_face_embed_frames.labels(backend=backend).inc(n)
+        except Exception:  # pragma: no cover - metrics เป็น best-effort
+            pass
 
     @staticmethod
     def _faces_to_detections(faces: Any) -> list[dict[str, Any]]:
@@ -103,6 +177,14 @@ class FaceRecognizer:
     def get_embedding(self, frame: np.ndarray) -> np.ndarray | None:
         if self._app is None:
             raise RuntimeError("Model not loaded. Call load() first.")
+
+        triton = self._predict_frames_triton([frame])
+        if triton is not None:
+            candidates = [d for d in triton[0] if "embedding" in d]
+            if not candidates:
+                return None
+            best_det = max(candidates, key=lambda d: d["confidence"])
+            return np.asarray(best_det["embedding"], dtype=np.float32)
 
         faces = self._app.get(frame)
         if not faces:

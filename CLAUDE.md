@@ -42,6 +42,8 @@ Every tenant is a `companies` row. All data is scoped by `company_id` (FK CASCAD
 - `worker/pipeline_runner.py` — 1 instance per pipeline (camera → inference → events/streams); confirms DB `running` after first frame / `stopped` in `finally`
 - `worker/adapters/` — pluggable detection strategies: `yolo_detection_adapter`, `insightface_adapter`, `custom_logic_adapter`
 - Cascade inference uses `ai_config.models[]` (not `cascade.models[]` directly). Legacy presets are expanded by `_expand_cascade_models_config()`.
+- **Model cache**: `model_cache.py` ref-counts YOLO + InsightFace; face inference lock is **per wrapper instance**. Warmup holds refs until worker exit. Playground must use `WORKER_DEVICE` (same cache key as pipelines).
+- **Triton** (`INFERENCE_BACKEND=triton`): YOLO via async gRPC only when weight matches `TRITON_YOLO_WEIGHT` (default `yolov8n.pt`) and tracking is off (`yolo_eligible`); InsightFace = SCRFD detect local → ArcFace embed on Triton (`predict_face_embeddings_sync`) with local-rec fallback + 30s cooldown. Export: `scripts/export_to_triton.py` → `triton/model_repository/` (see README there; Blackwell needs image ≥25.02-py3).
 - **Never block the event loop**: inference, JPEG encoding, clip write, and image ops go through `asyncio.to_thread(...)`.
 - Events: worker `XADD` to `ai_vision:events_stream` + PUBLISH for live WS; API `event_consumer` uses consumer group + XAUTOCLAIM.
 - Live JPEG fanout: process-wide `stream_fanout` (one Redis pubsub per channel). Pipeline status channel: `ai_vision:pipeline_status_updates`.
@@ -200,7 +202,7 @@ All must pass before merge:
 |------|---------|---------|
 | `ENABLE_KAFKA_BROKER` | `0` | Kafka KRaft (event streaming, Schema Registry) |
 | `ENABLE_CLICKHOUSE_ANALYTICS` | `0` | ClickHouse OLAP for 7+ day queries |
-| `INFERENCE_BACKEND=triton` | `local` | NVIDIA Triton gRPC inference |
+| `INFERENCE_BACKEND=triton` | `local` | NVIDIA Triton gRPC — YOLO (default weight only) + InsightFace recognition; profile `triton`, image `25.02-py3` |
 | `ENABLE_HW_DECODE` | `1` (GPU compose; `0` on worker-cpu) | PyAV + NVDEC hardware RTSP decode |
 | `ENABLE_MEDIAMTX_PUBLISH` | `0` | Worker → MediaMTX WebRTC/WHEP stream |
 | `ENABLE_DATA_INTEGRATION` | `1` | Outbound webhooks/Kafka/S3 delivery |
