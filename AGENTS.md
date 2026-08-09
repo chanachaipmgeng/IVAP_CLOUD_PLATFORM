@@ -43,6 +43,8 @@ For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export),
 
 For **Live / pipeline start-stop / event ingest stability** (`starting`/`stopping` + worker ack, health `BYPASS_CACHE`, Redis Stream + XAUTOCLAIM, stream fanout, Command Center player caps), see **`ivap-full-stack/SKILL.md` §4 + §5.6** and rules [[ai-worker]] · [[python-backend]] · [[angular-frontend]].
 
+For **Command Center Map \| Wall hub** (`/app/command-center/map` · `/wall`; Playback stays at `/app/live/playback`), see **`ivap-full-stack/SKILL.md` §2** and `docs/screens/command-center.md`.
+
 For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, saved views, retention), see **`docs/enterprise-schema-migration.md`** and **`gap_analysis.md`**.
 
 For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery logs), see **`docs/data-integration-blueprint.md`** and the Data integration checklist in **`ivap-full-stack/SKILL.md`**.

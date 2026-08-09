@@ -31,6 +31,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] ใช้ `ivap-section-rail` ในการแสดงเมนูด้านซ้าย
 - [ ] สำหรับหน้า Settings ให้ใช้ `SettingsPageService` เพื่อจัดการ Child routes (`/app/settings/*`)
 - [ ] สำหรับหน้า Pipeline ให้ใช้ Sidebar ควบคู่กับ Pipeline stream
+- [ ] **Command Center** = ฮับ Map \| Wall (`/app/command-center/map` · `/wall`); Video Wall ไม่ใช่หน้า Live แยก (legacy `/app/live/wall` redirect); **Playback** คง `/app/live/playback` + deep link จาก incident (`camera_id`, `start_date`)
 
 ## 3. Data Integration Checklist
 

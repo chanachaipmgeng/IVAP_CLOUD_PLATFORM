@@ -1,6 +1,17 @@
 {
-  "_version": 1786271000000,
+  "_version": 1786272464468,
   "cards": [
+    {
+      "id": "c-cmd-center-map-wall",
+      "system": false,
+      "title": "Command Center Map | Wall hub",
+      "desc": "Child routes /command-center/map + /wall (VideoWallComponent); /live/wall redirect; Playback stays separate with incident deep link camera_id/start_date",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../screens/command-center.md"
+    },
     {
       "id": "c-live-pipeline-events-stability",
       "system": false,

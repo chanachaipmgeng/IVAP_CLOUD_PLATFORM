@@ -4,7 +4,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslateModule } from '@ngx-translate/core';
 
 export interface LiveNavItem {
-  path: string;
+  /** Absolute app path segments after /app, or a full routerLink array base. */
+  link: string | string[];
   labelKey: string;
   icon: string;
   routerLinkActiveOptions?: { exact: boolean };
@@ -31,10 +32,10 @@ export interface LiveNavItem {
         </div>
       </div>
       <div class="ivap-section-rail__list" role="list">
-        @for (item of items(); track item.path) {
+        @for (item of items(); track item.labelKey) {
           <a
             role="listitem"
-            [routerLink]="['/app/live', item.path]"
+            [routerLink]="item.link"
             routerLinkActive="nav-active"
             [routerLinkActiveOptions]="item.routerLinkActiveOptions ?? { exact: true }"
             class="ivap-section-rail__link nav-sidebar-link"
@@ -50,16 +51,22 @@ export interface LiveNavItem {
 export class LiveNavComponent {
   readonly items = computed<LiveNavItem[]>(() => [
     {
-      path: 'wall',
+      link: '/app/command-center/wall',
       labelKey: 'NAV.VIDEO_WALL',
       icon: 'grid_view',
       routerLinkActiveOptions: { exact: true },
     },
     {
-      path: 'playback',
+      link: '/app/live/playback',
       labelKey: 'NAV.PLAYBACK',
       icon: 'history',
       routerLinkActiveOptions: { exact: true },
+    },
+    {
+      link: '/app/command-center/map',
+      labelKey: 'NAV.COMMAND_CENTER',
+      icon: 'map',
+      routerLinkActiveOptions: { exact: false },
     },
   ]);
 }
