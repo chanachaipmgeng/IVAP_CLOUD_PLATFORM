@@ -201,7 +201,7 @@ All must pass before merge:
 | `ENABLE_KAFKA_BROKER` | `0` | Kafka KRaft (event streaming, Schema Registry) |
 | `ENABLE_CLICKHOUSE_ANALYTICS` | `0` | ClickHouse OLAP for 7+ day queries |
 | `INFERENCE_BACKEND=triton` | `local` | NVIDIA Triton gRPC inference |
-| `ENABLE_HW_DECODE` | `0` | PyAV + NVDEC hardware RTSP decode |
+| `ENABLE_HW_DECODE` | `1` (GPU compose; `0` on worker-cpu) | PyAV + NVDEC hardware RTSP decode |
 | `ENABLE_MEDIAMTX_PUBLISH` | `0` | Worker → MediaMTX WebRTC/WHEP stream |
 | `ENABLE_DATA_INTEGRATION` | `1` | Outbound webhooks/Kafka/S3 delivery |
 | `ENABLE_RBAC_AUTH` | `1` | Role-based access control |

@@ -438,6 +438,32 @@ export class PipelineListComponent implements OnInit {
     this.startPollTimers.set(id, timer);
   }
 
+  /**
+   * Browser cameras only produce frames while their Live page is open, and the
+   * worker flips ``starting`` → ``running`` on the first frame. Polling health
+   * would always time out, so prompt for the Live page instead.
+   */
+  private promptOpenLiveForBrowserCamera(id: string): void {
+    this.setTransition(id, null);
+    this.loadPipelines();
+    const data: ConfirmDialogData = {
+      title: this.translate.instant('PIPELINES.BROWSER_START_TITLE'),
+      message: this.translate.instant('PIPELINES.BROWSER_START_MSG'),
+      confirmText: this.translate.instant('PIPELINES.VIEW_LIVE'),
+      cancelText: this.translate.instant('CONFIRM_DIALOG.BTN_CANCEL'),
+      color: 'primary',
+      icon: 'photo_camera',
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { ...APP_M3_DIALOG_DEFAULTS, data })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        void this.router.navigate(['/app', 'live', id], { queryParamsHandling: 'merge' });
+      });
+  }
+
   private beginStart(id: string): void {
     if (this.isRowBusy(id)) return;
     this.setTransition(id, 'starting');
@@ -449,6 +475,15 @@ export class PipelineListComponent implements OnInit {
           this.translate.instant('TOAST.PIPELINE_START_SENT'),
           this.translate.instant('PIPELINES.TITLE'),
         );
+        const protocol = (
+          updated.camera_protocol ??
+          this.pipelines().find((p) => p.id === id)?.camera_protocol ??
+          ''
+        ).toLowerCase();
+        if (protocol === 'browser') {
+          this.promptOpenLiveForBrowserCamera(id);
+          return;
+        }
         this.pollUntilWorkerReady(id);
       },
       error: (err) => {

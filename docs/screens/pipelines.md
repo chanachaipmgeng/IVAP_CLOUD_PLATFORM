@@ -58,6 +58,7 @@ table | grid (live thumb สูงสุด 4 running ต่อหน้า — 
 | สร้างไปป์ไลน์ใหม่ | `data-testid="pipeline-add-btn"` | dialog ขั้น 1 |
 | จากเทมเพลต | preset menu → dialog เลือกกล้อง | `POST /pipelines/from-preset` → dialog ROI |
 | Start | ต่อแถว / bulk | API → `starting` → poll `GET /health` (**BYPASS_CACHE**) ทุก 3s สูงสุด 120s → ready เมื่อ `running`+heartbeat → `WORKER_READY` หรือ timeout |
+| Start (กล้อง `browser`) | ต่อแถว | **ไม่ poll health** — worker flip `running` หลังเฟรมแรกซึ่งมาจากหน้า Live เท่านั้น → dialog `PIPELINES.BROWSER_START_TITLE` ชวนเปิด `/app/live/{id}` |
 | Stop | ต่อแถว / bulk | API → `stopping` → worker confirm `stopped` (health monitor force-stop ถ้าค้าง >60s) |
 | Restart | เมนู ⋮ / แถว error | stop แล้ว start ใหม่ (ถ้า running) |
 | Live | คลิกแถว/การ์ด running | `/app/live/{pipelineId}` — เฉพาะ `isRowLiveReady()` (running + ไม่ transitioning) |

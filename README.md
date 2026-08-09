@@ -480,7 +480,7 @@ Color accents by context: cyan (general), purple (admin/AI), green (active/succe
 | `WORKER_DEVICE`                | Inference device                | `cuda:0` (Docker GPU), `cpu` |
 | `DEFAULT_CONFIDENCE_THRESHOLD` | AI detection threshold          | `0.5`                      |
 | `SPATIAL_HEATMAP_CACHE_TTL_SECONDS` | Redis cache TTL สำหรับ spatial heatmap / dwell-time | `60` |
-| `ENABLE_HW_DECODE`             | PyAV + NVDEC สำหรับ RTSP        | `0` (off)                  |
+| `ENABLE_HW_DECODE`             | PyAV + NVDEC สำหรับ RTSP        | `1` (GPU compose; `0` on worker-cpu) |
 | `ENABLE_MEDIAMTX_PUBLISH`      | Worker push annotated stream ผ่าน ffmpeg → MediaMTX | `0` (off) |
 | `INFERENCE_BACKEND`            | `local` / `triton` (gRPC)      | `local`                    |
 | `ENABLE_KAFKA_BROKER`          | เปิด Kafka producer/consumer (mirror events) | `0` (off) |

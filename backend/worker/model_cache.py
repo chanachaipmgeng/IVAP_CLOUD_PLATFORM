@@ -1,6 +1,6 @@
 """
 Refcounted cache for heavy ML models (YOLO, InsightFace) shared across pipelines,
-playground, and face enroll. InsightFace inference is serialized with a process-wide lock
+playground, and face enroll. InsightFace inference is serialized per cached instance
 so the thread-pool enroll path can safely share the same FaceAnalysis instance as pipelines.
 Optional warmup holds one ref until worker shutdown.
 """
@@ -22,8 +22,6 @@ from worker.torch_device import effective_yolo_device
 logger = logging.getLogger(__name__)
 
 _lock = threading.RLock()
-# InsightFace / ONNX is not safe for concurrent get() from multiple threads.
-_face_infer_lock = threading.Lock()
 
 
 @dataclass
@@ -33,26 +31,32 @@ class _RefEntry:
 
 
 class ThreadSafeFaceWrapper:
-    """Delegates to FaceRecognizer; serializes predict/get_embedding for cache sharing."""
+    """Delegates to FaceRecognizer; serializes predict/get_embedding per instance.
 
-    __slots__ = ("_inner",)
+    InsightFace / ONNX is not safe for concurrent get() on the same FaceAnalysis.
+    Lock is per wrapper so distinct cache keys (device/bundle/det_size) do not
+    serialize against each other.
+    """
+
+    __slots__ = ("_inner", "_infer_lock")
 
     def __init__(self, inner: FaceRecognizer) -> None:
         self._inner = inner
+        self._infer_lock = threading.Lock()
 
     def predict(self, frame: Any) -> Any:
-        with _face_infer_lock:
+        with self._infer_lock:
             return self._inner.predict(frame)
 
     def predict_batch(self, frames: Any) -> Any:
         # Exposed so worker.inference_batcher takes its batch path instead of the
         # per-frame fallback (1 lock + 1 thread hop for the whole batch rather
-        # than N). InsightFace ONNX isn't thread-safe, hence the single lock.
-        with _face_infer_lock:
+        # than N). InsightFace ONNX isn't thread-safe, hence the per-instance lock.
+        with self._infer_lock:
             return self._inner.predict_batch(frames)
 
     def get_embedding(self, frame: Any) -> Any:
-        with _face_infer_lock:
+        with self._infer_lock:
             return self._inner.get_embedding(frame)
 
 

@@ -17,6 +17,8 @@
     "event_threshold": 0.35,
     "event_label_mode": "include",
     "event_labels": ["head"],
+    "motion_skip_inference": true,
+    "motion_skip_threshold": 4.0,
     "cascade": {
       "enabled": true,
       "primary": "person",

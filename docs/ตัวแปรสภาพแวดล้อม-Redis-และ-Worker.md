@@ -72,7 +72,7 @@
 | `MODELS_DIR` | `/app/models_store` | ที่เก็บไฟล์โมเดล |
 | `DATASETS_DIR` | `/app/datasets` | ต้องตรงกับ API — อ่านชุดข้อมูลเทรนจากดิสก์ (path ใน DB ใต้โฟลเดอร์นี้) |
 | `WORKER_DEVICE` | `cuda:0` | `cpu` หรือ `cuda:0` — Compose override ใน `docker-compose.worker-cpu.yml` |
-| `ENABLE_HW_DECODE` | `0` | เปิด PyAV + NVDEC ใน `hw_video_capture.open_capture()` (RTSP/RTMP); fallback OpenCV เมื่อ HW ไม่พร้อม |
+| `ENABLE_HW_DECODE` | `1` (GPU compose; `0` on `docker-compose.worker-cpu.yml`) | เปิด PyAV + NVDEC ใน `hw_video_capture.open_capture()` (RTSP/RTMP); fallback OpenCV เมื่อ HW ไม่พร้อม. Code default ยังเป็น `0` ถ้าไม่ตั้ง env — Compose GPU ตั้ง `:-1` |
 | `HW_DECODE_DEVICE` | `cuda` | อุปกรณ์ที่ใช้กับ PyAV hwaccel (`cuda` / `cpu`) |
 | `ENABLE_MEDIAMTX_PUBLISH` | `0` | Worker push annotated frame ผ่าน `ffmpeg` ไปยัง MediaMTX RTSP (`mediamtx_publisher`) |
 | `MEDIAMTX_RTSP_URL` | `rtsp://mediamtx:8554` | Base URL ของ MediaMTX RTSP server |

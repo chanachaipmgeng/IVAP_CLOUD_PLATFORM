@@ -125,4 +125,6 @@ async def test_bulk_stop_pipelines(
     assert len(body["errors"]) == 1
 
     await db_session.refresh(p1)
-    assert p1.status == "stopped"
+    # API only marks ``stopping``; the worker confirms ``stopped`` in its finally block.
+    assert p1.status == "stopping"
+    assert p1.is_active is False
