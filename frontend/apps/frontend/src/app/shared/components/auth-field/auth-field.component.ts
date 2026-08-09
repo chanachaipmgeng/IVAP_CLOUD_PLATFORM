@@ -51,6 +51,8 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
             [placeholder]="placeholder()"
             [attr.autocomplete]="autocomplete()"
             [attr.id]="inputId()"
+            (keyup)="onPasswordKey($event)"
+            (blur)="capsLockOn.set(false)"
           />
         }
         @default {
@@ -80,7 +82,14 @@ import { IvapFormFieldDirective } from '@app/shared/components/ivap-form-field/i
         </button>
       }
 
-      @if (hint()) {
+      @if (capsLockOn()) {
+        <mat-hint>
+          <span class="inline-flex items-center gap-1" style="color: var(--accent-orange, #f59e0b);">
+            <mat-icon style="font-size: 13px; width: 13px; height: 13px;" aria-hidden="true">keyboard_capslock</mat-icon>
+            {{ 'AUTH.CAPS_LOCK' | translate }}
+          </span>
+        </mat-hint>
+      } @else if (hint()) {
         <mat-hint>{{ hint() }}</mat-hint>
       }
       @for (msg of errorMessages(); track msg) {
@@ -107,7 +116,12 @@ export class AuthFieldComponent implements OnInit {
   readonly errors = input<Record<string, string>>({});
 
   hidePassword = signal(true);
+  capsLockOn = signal(false);
   errorMessages = signal<string[]>([]);
+
+  onPasswordKey(event: KeyboardEvent): void {
+    this.capsLockOn.set(event.getModifierState?.('CapsLock') ?? false);
+  }
 
   ngOnInit(): void {
     const ctrl = this.controlContainer?.control?.get(this.name());

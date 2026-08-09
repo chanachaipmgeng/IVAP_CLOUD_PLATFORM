@@ -1,6 +1,17 @@
 {
-  "_version": 1786272464468,
+  "_version": 1786274400000,
   "cards": [
+    {
+      "id": "c-landing-refresh-2026-08",
+      "system": false,
+      "title": "Landing refresh — current features + shots",
+      "desc": "Command Center Map|Wall copy, PPE/MFA/drift/S3; animations; re-capture product-hub screenshots + sync assets/landing",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../product-hub/ivap-product-overview.html"
+    },
     {
       "id": "c-cmd-center-map-wall",
       "system": false,

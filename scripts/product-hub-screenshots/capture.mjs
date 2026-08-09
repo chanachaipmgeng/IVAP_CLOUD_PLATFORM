@@ -50,8 +50,9 @@ const TENANT_SCREENS = [
   { id: 'dashboard', path: '/app/dashboard' },
   { id: 'analytics', path: '/app/analytics' },
   { id: 'events', path: '/app/events' },
-  { id: 'live-overview', path: '/app/live/overview' },
-  { id: 'live-wall', path: '/app/live/wall' },
+  // Command Center hub (Map | Wall). Legacy /app/live/overview|/wall redirect here.
+  { id: 'command-center', path: '/app/command-center/map' },
+  { id: 'live-wall', path: '/app/command-center/wall' },
   { id: 'playback', path: '/app/live/playback' },
   { id: 'live-stream', dynamic: 'pipeline' },
   { id: 'face-monitor', path: '/app/face-monitor' },

@@ -48,9 +48,8 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-lg);
-  // Solid graphite "monitor" card in BOTH themes so the dark camera preview and
-  // the info panel read as one unit. Local text-token overrides keep the body
-  // copy light even under the light page theme.
+  // Default graphite (dark). Light theme lightens the card chrome in
+  // `_landing-page.scss` while keeping `.uc-scene` as a dark HUD preview.
   background: #141419;
   --text-primary: #ededed;
   --text-secondary: #b4b4ba;

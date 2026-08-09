@@ -113,7 +113,7 @@
     gap: 1rem;
     padding: 1.25rem;
     border-radius: 0.75rem;
-    // Graphite card in both themes (consistent with use-case / solution cards).
+    // Default graphite (dark). Light theme overrides in `_landing-page.scss`.
     background: #141419;
     --text-primary: #ededed;
     --text-secondary: #b4b4ba;

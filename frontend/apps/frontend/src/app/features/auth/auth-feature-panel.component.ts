@@ -22,7 +22,7 @@ export interface AuthFeatureItem {
 export class AuthFeaturePanelComponent implements OnInit, OnDestroy {
   readonly features: AuthFeatureItem[] = [
     {
-      icon: 'smart_display',
+      icon: 'map',
       color: 'cyan',
       titleKey: 'AUTH.FEATURE_LIVE_TITLE',
       subKey: 'AUTH.FEATURE_LIVE_SUB',
@@ -34,6 +34,12 @@ export class AuthFeaturePanelComponent implements OnInit, OnDestroy {
       subKey: 'AUTH.FEATURE_PIPELINE_SUB',
     },
     {
+      icon: 'model_training',
+      color: 'amber',
+      titleKey: 'AUTH.FEATURE_STUDIO_TITLE',
+      subKey: 'AUTH.FEATURE_STUDIO_SUB',
+    },
+    {
       icon: 'face',
       color: 'green',
       titleKey: 'AUTH.FEATURE_FACE_TITLE',
@@ -41,15 +47,9 @@ export class AuthFeaturePanelComponent implements OnInit, OnDestroy {
     },
     {
       icon: 'notifications_active',
-      color: 'amber',
+      color: 'cyan',
       titleKey: 'AUTH.FEATURE_ALERT_TITLE',
       subKey: 'AUTH.FEATURE_ALERT_SUB',
-    },
-    {
-      icon: 'grid_on',
-      color: 'cyan',
-      titleKey: 'AUTH.FEATURE_ANALYTICS_TITLE',
-      subKey: 'AUTH.FEATURE_ANALYTICS_SUB',
     },
     {
       icon: 'video_library',
@@ -63,9 +63,7 @@ export class AuthFeaturePanelComponent implements OnInit, OnDestroy {
   private rotateTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
-    this.rotateTimer = setInterval(() => {
-      this.activeIndex.update((i) => (i + 1) % this.features.length);
-    }, 4500);
+    this.startTimer();
   }
 
   ngOnDestroy(): void {
@@ -74,6 +72,15 @@ export class AuthFeaturePanelComponent implements OnInit, OnDestroy {
 
   setActive(index: number): void {
     this.activeIndex.set(index);
+    // Restart the cadence so the active item's progress bar stays in sync.
+    this.startTimer();
+  }
+
+  private startTimer(): void {
+    if (this.rotateTimer) clearInterval(this.rotateTimer);
+    this.rotateTimer = setInterval(() => {
+      this.activeIndex.update((i) => (i + 1) % this.features.length);
+    }, 4500);
   }
 
   iconColor(color: AuthFeatureItem['color']): string {

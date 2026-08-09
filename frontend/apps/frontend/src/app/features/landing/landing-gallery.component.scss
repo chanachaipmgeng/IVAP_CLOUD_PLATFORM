@@ -109,7 +109,7 @@
   }
 
   .landing-gallery__card:hover & img {
-    transform: scale(1.04);
+    transform: scale(1.07);
   }
 }
 
@@ -140,6 +140,16 @@
   align-items: flex-start;
   gap: 0.7rem;
   padding: 0.95rem 1.1rem 1.1rem;
+  transform: translateY(6px);
+  opacity: 0.92;
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.35s ease;
+
+  .landing-gallery__card:hover & {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .landing-gallery__caption-icon {
@@ -186,6 +196,12 @@
     &:hover {
       transform: none;
     }
+  }
+
+  .landing-gallery__caption {
+    transform: none;
+    opacity: 1;
+    transition: none;
   }
 
   .landing-gallery__shot::after,

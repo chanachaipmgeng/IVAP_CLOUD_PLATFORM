@@ -1,4 +1,12 @@
 <section class="landing-hero" aria-labelledby="landing-hero-title">
+  <!-- Decorative background: glows + perspective floor grid + rising particles -->
+  <div class="landing-hero__bg" aria-hidden="true">
+    <span class="landing-hero__bg-glow landing-hero__bg-glow--amber"></span>
+    <span class="landing-hero__bg-glow landing-hero__bg-glow--cyan"></span>
+    <div class="landing-hero__bg-grid"></div>
+    <div class="landing-hero__bg-particles"></div>
+  </div>
+
   <div class="landing-hero__grid">
 
     <!-- Left column: text content -->
@@ -53,49 +61,105 @@
           </div>
 
           <div class="landing-cam-grid__feeds">
-            <!-- CAM 1: Face detection -->
+            <!-- CAM 1: Face detection — person with landmark dots -->
             <div class="landing-cam-cell">
+              <div class="landing-cam-cell__floor"></div>
               <div class="landing-cam-cell__scan"></div>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--tl"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--tr"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--bl"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--br"></span>
-              <div class="landing-cam-cell__detect landing-cam-cell__detect--face"></div>
+              <div class="cam-person cam-person--lobby">
+                <span class="cam-person__head"></span>
+                <span class="cam-person__body"></span>
+              </div>
+              <div class="landing-cam-cell__detect landing-cam-cell__detect--face">
+                <i class="cam-landmark cam-landmark--1"></i>
+                <i class="cam-landmark cam-landmark--2"></i>
+                <i class="cam-landmark cam-landmark--3"></i>
+              </div>
               <span class="landing-cam-cell__label">CAM-01 · LOBBY</span>
             </div>
 
-            <!-- CAM 2: PPE detection -->
+            <!-- CAM 2: PPE detection — worker with helmet + vest -->
             <div class="landing-cam-cell">
+              <div class="landing-cam-cell__floor"></div>
               <div class="landing-cam-cell__scan" style="animation-delay:-1.2s"></div>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--tl"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--tr"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--bl"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--br"></span>
-              <div class="landing-cam-cell__detect landing-cam-cell__detect--ppe"></div>
+              <div class="cam-hazard"></div>
+              <div class="cam-conveyor">
+                <span class="cam-conveyor__belt"></span>
+                <span class="cam-box cam-box--1"></span>
+                <span class="cam-box cam-box--2"></span>
+                <span class="cam-box cam-box--3"></span>
+              </div>
+              <div class="cam-walk">
+                <div class="cam-person cam-person--worker">
+                  <span class="cam-person__helmet"></span>
+                  <span class="cam-person__head"></span>
+                  <span class="cam-person__vest"></span>
+                </div>
+                <div class="landing-cam-cell__detect landing-cam-cell__detect--ppe"></div>
+              </div>
+              <span class="cam-chip cam-chip--ok">HELMET ✓</span>
               <span class="landing-cam-cell__label">CAM-02 · FACTORY</span>
             </div>
 
-            <!-- CAM 3: Vehicle tracking -->
+            <!-- CAM 3: Logistics — container truck drives through, box follows -->
             <div class="landing-cam-cell">
+              <div class="landing-cam-cell__floor"></div>
               <div class="landing-cam-cell__scan" style="animation-delay:-2.4s"></div>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--tl"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--tr"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--bl"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--br"></span>
-              <div class="landing-cam-cell__detect landing-cam-cell__detect--vehicle"></div>
-              <span class="landing-cam-cell__label">CAM-03 · PARKING</span>
+              <div class="cam-lane"></div>
+              <div class="cam-drive">
+                <div class="cam-car cam-car--truck">
+                  <span class="cam-car__trailer"></span>
+                  <span class="cam-car__cabin"></span>
+                  <span class="cam-car__light"></span>
+                  <span class="cam-car__wheel cam-car__wheel--f"></span>
+                  <span class="cam-car__wheel cam-car__wheel--m"></span>
+                  <span class="cam-car__wheel cam-car__wheel--r"></span>
+                </div>
+                <div class="landing-cam-cell__detect landing-cam-cell__detect--vehicle"></div>
+              </div>
+              <span class="landing-cam-cell__label">CAM-03 · LOGISTICS</span>
             </div>
 
-            <!-- CAM 4: Intrusion alert -->
+            <!-- CAM 4: Intrusion — figure crosses tripwire, alert ping -->
             <div class="landing-cam-cell">
+              <div class="landing-cam-cell__floor"></div>
               <div class="landing-cam-cell__scan" style="animation-delay:-0.6s"></div>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--tl"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--tr"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--bl"></span>
               <span class="landing-cam-cell__corner landing-cam-cell__corner--br"></span>
-              <div class="landing-cam-cell__detect landing-cam-cell__detect--intrusion"></div>
-              <span class="landing-cam-cell__label">CAM-04 · ENTRANCE</span>
+              <div class="cam-crane">
+                <span class="cam-crane__hook"></span>
+              </div>
+              <div class="cam-tripwire"></div>
+              <div class="cam-run">
+                <div class="cam-person cam-person--intruder">
+                  <span class="cam-person__head"></span>
+                  <span class="cam-person__body"></span>
+                </div>
+                <div class="landing-cam-cell__detect landing-cam-cell__detect--intrusion"></div>
+              </div>
+              <span class="cam-ping"></span>
+              <div class="cam-alert-flash"></div>
+              <span class="landing-cam-cell__label">CAM-04 · CONSTRUCTION</span>
             </div>
+          </div>
+
+          <!-- AI inference ticker -->
+          <div class="landing-cam-grid__ticker" aria-hidden="true">
+            <span>YOLOv8 · person 0.96 · helmet 0.93 · vest 0.90 · LPR กข-4212 · face match 0.97 · zone watch ACTIVE · GPU 62% ·&nbsp;</span>
+            <span>YOLOv8 · person 0.96 · helmet 0.93 · vest 0.90 · LPR กข-4212 · face match 0.97 · zone watch ACTIVE · GPU 62% ·&nbsp;</span>
           </div>
 
           <div class="landing-cam-grid__footer">

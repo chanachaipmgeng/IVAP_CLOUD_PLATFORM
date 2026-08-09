@@ -333,15 +333,6 @@
     }
   }
 
-  .landing-sol-card {
-    background: var(--mat-sys-surface-container-low);
-    border-color: var(--mat-sys-outline-variant);
-
-    &:hover {
-      border-color: color-mix(in srgb, var(--mat-sys-primary) 45%, var(--mat-sys-outline-variant));
-    }
-  }
-
   .landing-gallery__card {
     background: var(--mat-sys-surface-container-low);
     border-color: var(--mat-sys-outline-variant);
@@ -386,6 +377,85 @@
     transparent 55%,
     color-mix(in srgb, var(--mat-sys-surface) 40%, transparent) 100%
   );
+
+  .landing-hero__title {
+    color: var(--mat-sys-on-surface, var(--text-primary));
+  }
+
+  .landing-hero__gradient {
+    // Deep amber already set on :root[data-theme=light] (--accent-cyan);
+    // drop the cyan glow so clipped text stays crisp on light panels.
+    filter: none;
+  }
+
+  // Hero decorative background — much fainter on light surfaces.
+  .landing-hero__bg-glow {
+    opacity: 0.08;
+  }
+  .landing-hero__bg-grid {
+    opacity: 0.2;
+  }
+  .landing-hero__bg-particles {
+    opacity: 0.25;
+  }
+
+  // Graphite "monitor" cards → light surfaces (enterprise, solutions, about, usecases).
+  .landing-sol-card,
+  .landing-ent-metric,
+  .landing-ent-card,
+  .landing-about__highlights li,
+  .landing-uc-card,
+  .landing-features__copy,
+  .landing-mock-frame,
+  .landing-ml__step {
+    background: var(--mat-sys-surface-container-low);
+    border-color: var(--mat-sys-outline-variant);
+    --text-primary: #1a1a1c;
+    --text-secondary: #4b4b52;
+    --text-muted: #6b6b73;
+    color: var(--text-primary);
+    box-shadow: none;
+  }
+
+  .landing-ml__step--active {
+    background: color-mix(in srgb, var(--mat-sys-primary) 10%, var(--mat-sys-surface-container-low));
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 40%, var(--mat-sys-outline-variant));
+  }
+
+  .landing-sol-card__title,
+  .landing-sol-card__tag,
+  .landing-ent-card__title,
+  .landing-ent-card__list li strong,
+  .landing-ent-card__icon mat-icon,
+  .landing-about__highlights li strong,
+  .landing-uc-card__title,
+  .landing-features__headline {
+    color: #1a1a1c;
+  }
+
+  .landing-sol-card__sub,
+  .landing-ent-metric__label,
+  .landing-ent-card__list li,
+  .landing-about__highlights li span,
+  .landing-uc-card__desc,
+  .landing-features__text {
+    color: #4b4b52;
+  }
+
+  // Keep AI camera mini-scenes dark (decorative HUD), not the whole card.
+  .landing-uc-card .uc-scene {
+    background: #0e0e12;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .landing-ent-metric__value {
+    text-shadow: none;
+  }
+
+  .landing-ent-card__icon {
+    background: color-mix(in srgb, var(--mat-sys-primary) 10%, var(--mat-sys-surface));
+    border-color: var(--mat-sys-outline-variant);
+  }
 }
 
 // Flowing sheen across the hero gradient headline.

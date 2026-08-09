@@ -5,3 +5,61 @@
   min-height: 100vh;
   min-height: 100dvh;
 }
+
+// ── Staggered entrance ────────────────────────────────────────────────────────
+.status-bar,
+.logo-section,
+.auth-form-card,
+.form-container > .text-center,
+.login-footer {
+  opacity: 0;
+  animation: auth-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.logo-section { animation-delay: 0.08s; }
+.auth-form-card { animation-delay: 0.16s; }
+.form-container > .text-center { animation-delay: 0.28s; }
+.login-footer { animation-delay: 0.36s; }
+
+@keyframes auth-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+// ── Modern focus / hover states ───────────────────────────────────────────────
+.auth-form-card {
+  transition: border-color 0.25s ease;
+
+  &:focus-within {
+    border-color: color-mix(in srgb, var(--mat-sys-primary, #f59e0b) 35%, var(--mat-sys-outline-variant, transparent));
+  }
+}
+
+.auth-submit:not([disabled]) {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--mat-sys-primary, #f59e0b) 28%, transparent);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-bar,
+  .logo-section,
+  .auth-form-card,
+  .form-container > .text-center,
+  .login-footer {
+    animation: none;
+    opacity: 1;
+  }
+
+  .auth-form-card,
+  .auth-submit:not([disabled]) {
+    transition: none;
+  }
+}

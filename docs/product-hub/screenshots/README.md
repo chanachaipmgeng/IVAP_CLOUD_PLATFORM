@@ -57,8 +57,8 @@ node retry-screens.mjs
 | dashboard | `/app/dashboard` |
 | analytics | `/app/analytics` |
 | events | `/app/events` |
-| live-overview | `/app/live/overview` |
-| live-wall | `/app/live/wall` |
+| command-center | `/app/command-center/map` |
+| live-wall | `/app/command-center/wall` (legacy `/app/live/wall` redirects) |
 | playback | `/app/live/playback` |
 | live-stream | `/app/live/{pipelineId}` (pipeline running) |
 | face-monitor | `/app/face-monitor` |
