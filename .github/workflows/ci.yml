@@ -252,8 +252,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # gitleaks-action lists PR commits (and may post review comments) via the API.
+      # Without pull-requests, PR runs 403 with "Resource not accessible by integration".
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -272,7 +277,8 @@ jobs:
         run: npm audit --audit-level=high || true
 
       - name: Scan for committed secrets (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        # v3 = Node 24 runtime (v2 is Node 20, deprecated on GitHub-hosted runners).
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
