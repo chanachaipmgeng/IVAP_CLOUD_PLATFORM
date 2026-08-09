@@ -187,7 +187,7 @@ Fixed square tiles (KPI, empty state, brand): **`icon-tile`** / **`brand-mark`**
 |------------|------------|
 | **Events** | `EventListComponent`, `EventDetailDialogComponent`, `EventDetailViewComponent`, delete/assign dialogs |
 | **Cameras** | `CameraListComponent`, `CameraDialogComponent`, `CameraPreviewDialogComponent`, `CameraHealthComponent` |
-| **Live** | `LiveHubComponent`, `LiveStreamComponent`, `VideoWallComponent`, `FaceMonitorComponent`, `PlaybackComponent` — stream shells use M3 **`border`** (no **`cyber-border`**) |
+| **Live / Command Center** | `CommandCenterComponent` (Map \| Wall shell), `CommandCenterMapComponent`, `LiveStreamComponent`, `VideoWallComponent` (CC `/wall`), `FaceMonitorComponent`, `PlaybackComponent` — stream shells use M3 **`border`** (no **`cyber-border`**) |
 | **Locations** | `LocationListComponent`, `LocationDialogComponent`, `EmapLocationComponent` |
 | **Dashboard / Analytics** | `DashboardComponent`, `AnalyticsComponent` |
 | **Algorithms** | `AlgorithmStoreComponent`, `AlgorithmDetailDialogComponent` |
@@ -482,7 +482,7 @@ Toolbar alignment: `shared/styles/material-alignment.scss` (`.ivap-filter-toolba
 - **Position:** top-right under the app header (`toast-top-right` + `#toast-container` in `styles.scss`; requires `@import 'ngx-toastr/toastr'`).
 - **API:** `DetectionAlertService.showDetectionToast()` with `EVENT_DETECTION_TOAST_CONFIG` (`core/config/event-toast.config.ts`) — class `m3-toast--event` (+ `m3-toast--event-media` when `snapshot_url` is present), HTML body from `buildDetectionToastHtml()` (`core/utils/event-toast-message.ts`) with list thumbnail + full-image fallback, slide-in animation, primary accent, tap opens event detail.
 - **Global defaults:** `provideToastr` in `app.config.ts` spreads **`APP_M3_TOASTR_DEFAULTS`** (`toast-top-right`, `m3-toast` skin for success/error/warning/info).
-- **Skipped routes (toast only):** `/app/dashboard`, `/app/video-wall`, `/app/live/wall` — those pages use their own UX or call `showDetectionToast` with `playSound: false` where sound is already global.
+- **Skipped routes (toast only):** `/app/dashboard`, `/app/command-center/wall`, legacy `/app/live/wall` / `/app/video-wall` — Wall มี event sidebar ของตัวเอง (เสียง + a11y ยังเล่น); อย่า toast ซ้ำ
 
 ## Toolbar layout (40px row)
 
@@ -645,28 +645,41 @@ Group **`TENANT_NAV.GROUP_LIVE_PLAYBACK`** (ไปป์ไลน์ & ดูส
 |-----|-------------------|
 | `/app/pipelines` (+ child paths) | **Pipelines** |
 | `/app/live/{uuid}` (pipeline stream) | **Pipelines** (ไม่ใช่ Live monitor) |
-| `/app/live`, `/app/live/overview`, `wall`, `playback` | **Live monitor** |
+| `/app/command-center`, `/app/command-center/map`, `/wall` | **Command Center** (Map \| Wall) |
+| `/app/live`, `/app/live/overview`, `wall` (redirects), `playback` | **Live monitor** (playback + redirects) |
 | `/app/events` | **Events** |
 
 Helpers: **`core/utils/live-route-url.ts`** (`isLivePipelineStreamUrl`, `isLiveHubSectionUrl`). ลงทะเบียน static segments (`overview`, `wall`, `playback`) ก่อน `:pipelineId` ใน **`live.routes.ts`**.
 
-## Live & playback hub
+## Command Center (Map \| Wall)
 
-`/app/live` — **`LiveLayoutComponent`** + **`app-live-nav`** (`ivap-section-rail`). Default → **`overview`**. **`/app/events`** stays a top-level sidebar item (badge). Legacy URLs redirect: `/app/video-wall` → `live/wall`, `/app/playback` → `live/playback`. Pipeline stream: **`/app/live/:pipelineId`** (UUID).
+`/app/command-center` — shell **`CommandCenterComponent`** (แท็บ Map \| Wall ใน header) + child routes. **Playback ไม่รวมใน viewport นี้** — คง `/app/live/playback` + deep link จาก incident (`?camera_id=&start_date=`).
 
 | Route | Notes |
 |-------|--------|
-| `/app/live` | Redirects to `overview` |
-| `/app/live/overview` | Live hub (pipelines, events, quick wall) |
-| `/app/live/wall` | Full video wall (`VideoWallComponent`) — toast/sound ในเพจ (layout ไม่ซ้ำ) |
-| `/app/live/playback` | Enterprise playback |
+| `/app/command-center` | Redirect → `map` |
+| `/app/command-center/map` | **`CommandCenterMapComponent`** — geo/plan, alerts, thumbs (สูงสุด 4 live WS) |
+| `/app/command-center/wall` | **`VideoWallComponent`** (lazy จาก `app.routes` — หลีกเลี่ยง cross-feature import) |
+
+**Files:** `features/command-center/command-center.component.*`, `command-center-map.component.*`, `docs/screens/command-center.md`.
+
+## Live & playback hub
+
+`/app/live` — **`LiveLayoutComponent`** + **`app-live-nav`** (`ivap-section-rail`). Default → **`wall`** (แล้ว redirect ไป Command Center Wall). **`/app/events`** stays a top-level sidebar item (badge). Legacy: `/app/video-wall` → `live/wall` → `/app/command-center/wall`; `/app/playback` → `live/playback`. Pipeline stream: **`/app/live/:pipelineId`** (UUID).
+
+| Route | Notes |
+|-------|--------|
+| `/app/live` | Redirects to `wall` → Command Center Wall |
+| `/app/live/overview` | Redirect → `/app/command-center/map` (ยุบรวม CC) |
+| `/app/live/wall` | Redirect → `/app/command-center/wall` |
+| `/app/live/playback` | Enterprise playback (deep link จาก CC incident) |
 | `/app/live/:pipelineId` | **`LiveStreamComponent`** — **hub page-header + section rail hidden** (`liveStreamLayout` route data); full-width player |
 
 **Live stream UX:** `app-media-player` — kind badge อยู่บนพื้นที่วิดีโอเท่านั้น (ไม่ทับแถบ `media-player-browser-ingest`); กล้อง browser ใช้ **`app-inline-browser-webcam-push`** `[compact]="true"` + canvas ซ่อน `drawTarget`. i18n **`LIVE_VIEW.FULLSCREEN`**, **`EXIT_FULLSCREEN`**, **`AUTO_FRAME`** (en + th).
 
 **Route animation:** `injectRouteAnimationState()` ใน tenant/superadmin layout (หลีกเลี่ยง NG0100 จาก `ChildrenOutletContexts` ตอน nested routes).
 
-**Files:** `features/live/live.routes.ts`, `live-layout.component.*`, `live-nav.component.ts`, `features/live-stream/`. Breadcrumb: `liveSubSeg`.
+**Files:** `features/live/live.routes.ts`, `live-layout.component.*`, `live-nav.component.ts`, `features/live-stream/`, `features/playback/`. Breadcrumb: `liveSubSeg`.
 
 ## Cameras hub
 

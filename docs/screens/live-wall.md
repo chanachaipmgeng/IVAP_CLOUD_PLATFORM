@@ -1,8 +1,10 @@
 # Video Wall — `live-wall`
 
-**อัปเดต:** 2026-06-16  
+**อัปเดต:** 2026-08-09  
 **Product Hub:** [`live-wall`](../product-hub/ivap-product-overview.html#screens) · Snapshot: `docs/product-hub/screenshots/live-wall.png`  
-**Route:** `/app/live/wall` · **Priority:** **P2**
+**Route หลัก:** `/app/command-center/wall` · **Legacy:** `/app/live/wall` → redirect · **Priority:** **P2**
+
+> **2026-08:** Video Wall เป็น workspace ของ [Command Center](./command-center.md) (แท็บ Map \| Wall)
 
 ---
 
@@ -12,7 +14,7 @@
 |-------|-----|
 | **id** | `live-wall` |
 | **Role** | `tenant` |
-| **Layout shell** | `LiveLayoutComponent` + `LiveNavComponent` (wall tab) |
+| **Layout shell** | Command Center shell (`command-center.component`) + child route `wall` |
 | **Component หลัก** | `frontend/apps/frontend/src/app/features/video-wall/video-wall.component.ts` |
 | **Player ต่อช่อง** | `wall-slot-player.component.ts` |
 
@@ -24,23 +26,23 @@ NOC หลายช่อง — ดู pipeline พร้อมกัน 1×1 /
 
 **PPE:** ติดตั้งหลายจุด PPE บน wall 2×2; highlight event จาก slot ที่ active
 
-**ต่างจาก [live-overview](./live-overview.md) quick wall:** layout เต็ม, state แยก (`ivap_video_wall_state`), sidebar events + detection toast
+**ต่างจาก [live-overview](./live-overview.md) quick wall:** layout เต็ม, state แยก (`ivap_video_wall_state`), sidebar events ของเพจ (global detection toast ถูกข้ามบน `/command-center/wall`)
 
 ---
 
 ## 3. โครงสร้าง UI
 
 ```
-LiveLayoutComponent + LiveNav
-VideoWallComponent
-├── toolbar: app-view-toggle layout (1x1 | 2x2 | 3x3)
-├── grid slots (1/4/9):
-│   mat-select pipeline per slot
-│   app-wall-slot-player (@defer viewport)
-└── aside xl:w-80:
-    event filter: wall slots only | all
-    cdk-virtual-scroll event list (max 50)
-    clear, link → /app/events
+CommandCenterComponent (shell: Map | Wall tabs)
+└── router-outlet → VideoWallComponent
+    ├── toolbar: app-view-toggle layout (1x1 | 2x2 | 3x3)
+    ├── grid slots (1/4/9):
+    │   mat-select pipeline per slot
+    │   app-wall-slot-player (@defer viewport)
+    └── aside xl:w-80:
+        event filter: wall slots only | all
+        cdk-virtual-scroll event list (max 50)
+        clear, link → /app/events
 ```
 
 | Layout | ช่อง |
@@ -71,7 +73,7 @@ VideoWallComponent
 
 ### Happy path
 
-1. Live → Video Wall (nav rail)
+1. Command Center → แท็บ Wall (หรือ Live rail → Video Wall)
 2. Layout 2×2 — เลือก 2 pipeline PPE running
 3. ดู 4 ช่องพร้อมกัน; event จาก slot ไฮไลต์ ~2.6s
 4. คลิก event → live stream เดี่ยว
@@ -100,13 +102,13 @@ mat-select per slot — ไม่มี submit
 | Pipelines | GET `/pipelines` | `PipelineService.list` |
 | Per-slot stream | WS / WHEP | `WallSlotPlayerComponent` |
 | Live events | WS `/events` | `WebSocketService.connectEvents` |
-| Detection toast | pending events | `DetectionAlertService.showDetectionToast` (no sound duplicate) |
+| Detection alert (no floating toast) | pending events | `DetectionAlertService` ข้าม toast บน CC wall — เล่นเสียง + เติม sidebar events |
 
 ---
 
 ## 8. Guards / Redirects
 
-ภายใต้ `/app/live/*` — แสดง hub header + section rail
+Route หลักอยู่ใต้ `/app/command-center/wall` (CC shell แท็บ Map \| Wall). Legacy `/app/live/wall` redirect มาที่นี่ — Live rail ยังลิงก์ตรงไป CC wall
 
 ---
 

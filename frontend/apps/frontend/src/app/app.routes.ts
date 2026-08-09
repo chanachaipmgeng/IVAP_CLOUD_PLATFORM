@@ -231,6 +231,23 @@ export const routes: Routes = [
           import('./features/command-center/command-center.component').then(
             (m) => m.CommandCenterComponent,
           ),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'map' },
+          {
+            path: 'map',
+            loadComponent: () =>
+              import('./features/command-center/command-center-map.component').then(
+                (m) => m.CommandCenterMapComponent,
+              ),
+          },
+          {
+            path: 'wall',
+            loadComponent: () =>
+              import('./features/video-wall/video-wall.component').then(
+                (m) => m.VideoWallComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'face-monitor',

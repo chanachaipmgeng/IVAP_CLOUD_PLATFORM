@@ -8,24 +8,33 @@
 
 | Item | Value |
 |------|--------|
-| Route | `/app/command-center` |
-| Component | `features/command-center/command-center.component.ts` |
-| Nav | Tenant sidebar → Pipelines & live → `NAV.COMMAND_CENTER` |
+| Route | `/app/command-center` → redirect `map`; workspaces `/map` · `/wall` |
+| Component | Shell `command-center.component.ts` · Map `command-center-map.component.ts` · Wall = `VideoWallComponent` |
+| Nav | Tenant sidebar → Pipelines & live → `NAV.COMMAND_CENTER`; Live rail Wall → `/app/command-center/wall` |
 | Layout | Edge-to-edge via `ivap-section-page--stream` |
 
 ## Component map
 
 | Piece | Path |
 |-------|------|
-| Page shell | `command-center.component.*` |
-| Map | `components/cg-map/cg-map.component.*` |
+| Page shell (Map \| Wall tabs) | `command-center.component.*` |
+| Map workspace | `command-center-map.component.*` |
+| Wall workspace | `features/video-wall/video-wall.component.*` (lazy child route) |
+| Map leaflet | `components/cg-map/cg-map.component.*` |
 | Store | `stores/command-center.store.ts` |
 | Types | `models/command-center.models.ts` |
 
-## Modes
+## Workspaces
+
+1. **Map** (`/app/command-center/map`) — แผนที่ + alerts + thumbs (สูงสุด 4 live players)
+2. **Wall** (`/app/command-center/wall`) — Video Wall เต็มพื้นที่ (1×1 / 2×2 / 3×3); ไม่เรนเดอร์ map thumbs พร้อมกัน
+
+Legacy: `/app/live/wall` → redirect มายัง `/app/command-center/wall`
+
+## Modes (เฉพาะ workspace Map)
 
 1. **Normal (Proactive Vigilance)** — risk heatmap ต่อกล้องจาก `GET /events/stats/by-camera` (24 ชม.), แผง system health (กล้อง online, pipelines running/error, pending events), live alert feed + severity filter, camera grid (live thumbs)
-2. **Incident (Zero-Click Response)** — auto-escalate เมื่อ event `severity=critical`; flyTo กล้อง; popup แสดง snapshot (ไม่เปิด WS ซ้ำ); ปุ่ม **Handle / Dismiss** (`PUT /events/{id}/handle`) + **Fullscreen focus** เป็นเจ้าของ live player
+2. **Incident (Zero-Click Response)** — auto-escalate เมื่อ event `severity=critical`; flyTo กล้อง; popup แสดง snapshot (ไม่เปิด WS ซ้ำ); ปุ่ม **Handle / Dismiss** + **Fullscreen focus** + **Playback** deep link (`/app/live/playback?camera_id&start_date`)
 
 ## Features (ทั้งหมดเป็นของจริง)
 
@@ -40,8 +49,8 @@
 - **สลับมุมมองแผนที่ Geo / แผนผังอาคาร** — ปุ่ม toggle เหนือแผนที่ (แสดงเมื่อมี location ที่อัปโหลด `map_image_url`); แผนผังแสดงจุดกล้อง (`map_pos_x/y` เป็น %) — จุดเขียว = pipeline รันอยู่ (click → live), เทา = เปิด `CameraPreviewDialogComponent`; เข้าโหมด incident / วางพิกัดกล้อง จะบังคับกลับ geo view อัตโนมัติ
 - **Event detail dialog** — ปุ่ม info บนแถว alert เปิด `EventDetailDialogComponent` (เก็บ `EventResponse` ดิบไว้ใน `CgLiveAlert.raw`; WS event ผ่าน `eventResponseFromWsRecord`)
 - **การ์ดกล้องขวา** — เรียง running ก่อน; **live players สูงสุด 4** (`[pipeline]` ส่งให้ `app-wall-slot-player`); เติม preview นิ่งถึง 8; ข้าม pipeline ที่ focus overlay เปิดอยู่
-- **ลิงก์ด่วน** — Events / Video wall / Playback / Pipelines ในแผง System health
-- Route เดิม `/app/live/overview` → redirect มาหน้านี้; `/app/live` → redirect `wall`; command palette (`ctrl+l`) ชี้มาหน้านี้
+- **ลิงก์ด่วน** — Events / Video wall (`/command-center/wall`) / Playback / Pipelines ในแผง System health
+- Route เดิม `/app/live/overview` → `/app/command-center/map`; `/app/live` → `wall` → `/app/command-center/wall`; command palette (`ctrl+l`) ชี้มา Command Center
 
 ### เสถียรภาพสตรีม (2026-08)
 

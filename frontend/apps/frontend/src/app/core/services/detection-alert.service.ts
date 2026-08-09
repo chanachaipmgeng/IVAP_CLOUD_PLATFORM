@@ -151,6 +151,7 @@ export class DetectionAlertService {
 
     const url = this.router.url;
     if (
+      url.includes('/app/command-center/wall') ||
       url.includes('/app/live/wall') ||
       url.includes('/app/video-wall') ||
       url.includes('/app/dashboard')
