@@ -1399,6 +1399,8 @@
     "LAST_ERROR": "Last error",
     "START_WORKER_TIMEOUT": "Pipeline is queued but the worker has not responded yet. Wait a moment, refresh, or check worker logs.",
     "WORKER_READY": "Worker is ready — live view should work now.",
+    "BROWSER_START_TITLE": "Open the Live page to send frames",
+    "BROWSER_START_MSG": "This camera streams from the browser, so the pipeline stays in \"starting\" until the Live page sends its first frame. Open the Live page, allow camera access, and keep the tab open. The camera only works over https:// or localhost.",
     "RUNNING": "Running",
     "STOPPED": "Stopped",
     "WORKER_OK": "Worker OK",

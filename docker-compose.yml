@@ -44,7 +44,7 @@ services:
       # Feature flags surfaced via GET /system/features — must mirror worker env so
       # the frontend can auto-pick WebRTC vs WebSocket etc. on the Live page.
       ENABLE_MEDIAMTX_PUBLISH: ${ENABLE_MEDIAMTX_PUBLISH:-0}
-      ENABLE_HW_DECODE: ${ENABLE_HW_DECODE:-0}
+      ENABLE_HW_DECODE: ${ENABLE_HW_DECODE:-1}
       INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
       ENABLE_KAFKA_BROKER: ${ENABLE_KAFKA_BROKER:-0}
       # Schema Registry (event-envelope schema authority). Set to
@@ -158,6 +158,9 @@ services:
       MEDIAMTX_RTSP_URL: rtsp://mediamtx:8554
       MEDIAMTX_ENCODER: ${MEDIAMTX_ENCODER:-auto}
       MEDIAMTX_BITRATE: ${MEDIAMTX_BITRATE:-2500k}
+      # PyAV + NVDEC for RTSP (default on GPU compose; override ENABLE_HW_DECODE=0 to disable)
+      ENABLE_HW_DECODE: ${ENABLE_HW_DECODE:-1}
+      HW_DECODE_DEVICE: ${HW_DECODE_DEVICE:-cuda}
       # Inference backend (Phase 4 plan): local (default) | triton
       INFERENCE_BACKEND: ${INFERENCE_BACKEND:-local}
       TRITON_URL: ${TRITON_URL:-triton:8001}

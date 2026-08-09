@@ -44,10 +44,9 @@ PLAYGROUND_DIR = os.environ.get("PLAYGROUND_DIR", "/app/playground")
 
 
 
-def _yolo_device() -> str:
-
+def _infer_device() -> str:
+    """Device for playground YOLO + InsightFace (same as pipeline / warmup cache)."""
     s = get_worker_settings()
-
     return (s.WORKER_DEVICE or "cpu").strip() or "cpu"
 
 
@@ -191,7 +190,7 @@ def run_playground_inference_sync(
 
         resolved_path = bundle
 
-        recognizer, rel_fr = acquire_face("cpu", bundle, (640, 640))
+        recognizer, rel_fr = acquire_face(_infer_device(), bundle, (640, 640))
 
         try:
 
@@ -219,7 +218,7 @@ def run_playground_inference_sync(
 
         resolved_path = resolved
 
-        detector, rel_y = acquire_yolo(_yolo_device(), resolved)
+        detector, rel_y = acquire_yolo(_infer_device(), resolved)
 
         try:
 
