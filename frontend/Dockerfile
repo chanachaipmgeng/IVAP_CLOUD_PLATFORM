@@ -3,7 +3,7 @@
 # relative to that root. Examples:
 #   docker build -f frontend/Dockerfile -t ivap-frontend .
 #   docker compose build frontend
-FROM node:20-alpine AS build
+FROM node:26-alpine AS build
 
 WORKDIR /app
 
