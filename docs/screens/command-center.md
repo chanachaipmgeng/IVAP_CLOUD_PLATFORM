@@ -2,6 +2,8 @@
 
 แผนที่รวมศูนย์ (Leaflet) สำหรับเฝ้าระวังและตอบสนองเหตุ — ใช้ข้อมูลจริงจาก backend ทั้งหมด (ไม่มี demo layer)
 
+> **2026-08:** ยุบหน้า Live overview (`/app/live/overview`) มารวมที่นี่ — route เดิม redirect มาหน้านี้ ดู [live-overview.md](./live-overview.md)
+
 ## Route & entry
 
 | Item | Value |
@@ -32,6 +34,14 @@
 - Risk zones คำนวณ per-camera จาก event stats API (critical/warning/moderate)
 - วางกล้องที่ยังไม่มีพิกัดบนแผนที่ (`PUT /cameras/{id}` latitude/longitude)
 - จัดการ incident: handle/dismiss ผ่าน events API, ลิงก์ไปหน้า events
+
+### รวมจาก Live overview เดิม (2026-08)
+
+- **สลับมุมมองแผนที่ Geo / แผนผังอาคาร** — ปุ่ม toggle เหนือแผนที่ (แสดงเมื่อมี location ที่อัปโหลด `map_image_url`); แผนผังแสดงจุดกล้อง (`map_pos_x/y` เป็น %) — จุดเขียว = pipeline รันอยู่ (click → live), เทา = เปิด `CameraPreviewDialogComponent`; เข้าโหมด incident / วางพิกัดกล้อง จะบังคับกลับ geo view อัตโนมัติ
+- **Event detail dialog** — ปุ่ม info บนแถว alert เปิด `EventDetailDialogComponent` (เก็บ `EventResponse` ดิบไว้ใน `CgLiveAlert.raw`; WS event ผ่าน `eventResponseFromWsRecord`)
+- **การ์ดกล้องสดครบทุกตัว** — grid ขวาใช้ `cameraCards` (ทุกกล้อง ไม่ใช่เฉพาะที่มีพิกัด) เรียง running ก่อน
+- **ลิงก์ด่วน** — Events / Video wall / Playback / Pipelines ในแผง System health
+- Route เดิม `/app/live/overview` → redirect มาหน้านี้; `/app/live` → redirect `wall`; command palette (`ctrl+l`) ชี้มาหน้านี้
 
 ## APIs
 

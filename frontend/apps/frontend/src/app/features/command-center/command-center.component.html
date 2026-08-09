@@ -81,10 +81,24 @@
               </div>
             </div>
           </div>
-          <a class="cg-panel-link" routerLink="/app/events">
-            <span class="material-icons">open_in_new</span>
-            {{ 'COMMAND_CENTER.OPEN_EVENTS' | translate }}
-          </a>
+          <div class="cg-link-row">
+            <a class="cg-panel-link" routerLink="/app/events">
+              <span class="material-icons">open_in_new</span>
+              {{ 'COMMAND_CENTER.OPEN_EVENTS' | translate }}
+            </a>
+            <a class="cg-panel-link" routerLink="/app/live/wall">
+              <span class="material-icons">grid_view</span>
+              {{ 'NAV.VIDEO_WALL' | translate }}
+            </a>
+            <a class="cg-panel-link" routerLink="/app/live/playback">
+              <span class="material-icons">history</span>
+              {{ 'NAV.PLAYBACK' | translate }}
+            </a>
+            <a class="cg-panel-link" routerLink="/app/pipelines">
+              <span class="material-icons">account_tree</span>
+              {{ 'NAV.PIPELINES' | translate }}
+            </a>
+          </div>
         </section>
 
         @if (store.unpinnedCameras().length) {
@@ -145,6 +159,17 @@
                   <div class="cg-alert-item__desc">{{ alert.desc }}</div>
                 </div>
                 <span class="cg-alert-item__time">{{ alert.time }}</span>
+                @if (alert.raw) {
+                  <span
+                    class="material-icons cg-alert-item__detail"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-label]="'COMMAND_CENTER.ALERT_DETAIL' | translate"
+                    [attr.title]="'COMMAND_CENTER.ALERT_DETAIL' | translate"
+                    (click)="openAlertDetail(alert, $event)"
+                    (keydown.enter)="openAlertDetail(alert, $event)"
+                  >info_outline</span>
+                }
               </button>
             } @empty {
               <div class="cg-empty">{{ 'COMMAND_CENTER.NO_ALERTS' | translate }}</div>
@@ -154,25 +179,85 @@
       </aside>
 
       <div class="cg-map-wrapper">
-        <app-cg-map
-          [mode]="store.mode()"
-          [cameras]="store.mapCameras()"
-          [locations]="store.mapLocations()"
-          [riskZones]="store.riskZones()"
-          [layerToggles]="store.layerToggles()"
-          [flyTo]="store.flyTo()"
-          [placingCameraId]="store.placingCameraId()"
-          [showIncidentPopup]="store.showIncidentPopup()"
-          [activeIncident]="store.activeIncident()"
-          [mapCenter]="store.mapCenter()"
-          [handlingIncident]="store.handlingIncident()"
-          (placeAt)="store.placeCameraAt($event.lat, $event.lng)"
-          (closeIncident)="store.closeIncidentPopup()"
-          (openFocus)="store.openFocusOverlay()"
-          (resolveIncident)="store.resolveIncident($event)"
-          (layerToggle)="store.toggleLayer($event)"
-          (flyToConsumed)="store.clearFlyTo()"
-        />
+        @if (store.planLocations().length) {
+          <div class="cg-map-view-toggle" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              [class.active]="store.mapView() === 'geo'"
+              [attr.aria-selected]="store.mapView() === 'geo'"
+              (click)="store.setMapView('geo')"
+            >
+              <span class="material-icons">public</span>
+              {{ 'COMMAND_CENTER.MAP_GEO' | translate }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [class.active]="store.mapView() === 'plan'"
+              [attr.aria-selected]="store.mapView() === 'plan'"
+              (click)="store.setMapView('plan')"
+            >
+              <span class="material-icons">apartment</span>
+              {{ 'COMMAND_CENTER.MAP_PLAN' | translate }}
+            </button>
+          </div>
+        }
+
+        @if (store.mapView() === 'plan' && store.activePlanLocation(); as planLoc) {
+          <div class="cg-floor-plan">
+            <div class="cg-plan-toolbar">
+              @for (loc of store.planLocations(); track loc.id) {
+                <button
+                  type="button"
+                  class="cg-filter-chip"
+                  [class.active]="planLoc.id === loc.id"
+                  (click)="store.selectPlanLocation(loc.id)"
+                >
+                  {{ loc.name }}
+                </button>
+              }
+            </div>
+            @if (planImageUrl(planLoc); as planSrc) {
+              <div class="cg-plan-stage">
+                <img [src]="planSrc" [alt]="planLoc.name" />
+                @for (cam of store.planCameras(); track cam.id) {
+                  <button
+                    type="button"
+                    class="cg-plan-dot"
+                    [class.is-live]="planCameraOnline(cam)"
+                    [style.left.%]="cam.map_pos_x!"
+                    [style.top.%]="cam.map_pos_y!"
+                    [attr.title]="cam.name"
+                    [attr.aria-label]="cam.name"
+                    (click)="openPlanCamera(cam)"
+                  ></button>
+                }
+              </div>
+              <p class="cg-plan-hint">{{ 'COMMAND_CENTER.PLAN_HINT' | translate }}</p>
+            }
+          </div>
+        } @else {
+          <app-cg-map
+            [mode]="store.mode()"
+            [cameras]="store.mapCameras()"
+            [locations]="store.mapLocations()"
+            [riskZones]="store.riskZones()"
+            [layerToggles]="store.layerToggles()"
+            [flyTo]="store.flyTo()"
+            [placingCameraId]="store.placingCameraId()"
+            [showIncidentPopup]="store.showIncidentPopup()"
+            [activeIncident]="store.activeIncident()"
+            [mapCenter]="store.mapCenter()"
+            [handlingIncident]="store.handlingIncident()"
+            (placeAt)="store.placeCameraAt($event.lat, $event.lng)"
+            (closeIncident)="store.closeIncidentPopup()"
+            (openFocus)="store.openFocusOverlay()"
+            (resolveIncident)="store.resolveIncident($event)"
+            (layerToggle)="store.toggleLayer($event)"
+            (flyToConsumed)="store.clearFlyTo()"
+          />
+        }
       </div>
 
       <aside class="cg-sidebar cg-sidebar--right">
@@ -295,14 +380,15 @@
       <div class="cg-focus-video">
         @if (store.incidentPipelineId(); as pid) {
           <app-wall-slot-player [pipelineId]="pid" />
+          <div class="cg-live-badge focus">● {{ 'LIVE.CONNECTED' | translate }}</div>
         } @else if (store.activeIncident()?.snapshotUrl; as snap) {
           <img [src]="mediaUrl(snap)!" alt="" />
+          <div class="cg-live-badge focus snapshot">{{ 'COMMAND_CENTER.SNAPSHOT' | translate }}</div>
         } @else {
           <div class="cg-video-placeholder large">
             <span class="material-icons">videocam</span>
           </div>
         }
-        <div class="cg-live-badge focus">● LIVE</div>
         <button type="button" class="cg-btn cg-btn--danger cg-focus-close" (click)="store.closeFocusOverlay()">
           <span class="material-icons">close</span>
           {{ 'COMMAND_CENTER.FOCUS_CLOSE' | translate }}

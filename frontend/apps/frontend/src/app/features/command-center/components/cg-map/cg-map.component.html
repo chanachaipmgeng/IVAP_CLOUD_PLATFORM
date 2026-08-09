@@ -95,14 +95,15 @@
       <div class="cg-incident-popup__video">
         @if (inc.pipelineId) {
           <app-wall-slot-player [pipelineId]="inc.pipelineId" />
+          <div class="cg-live-badge">● {{ 'LIVE.CONNECTED' | translate }}</div>
         } @else if (inc.snapshotUrl) {
           <img [src]="inc.snapshotUrl" [alt]="inc.title" />
+          <div class="cg-live-badge snapshot">{{ 'COMMAND_CENTER.SNAPSHOT' | translate }}</div>
         } @else {
           <div class="cg-video-placeholder">
             <span class="material-icons">videocam</span>
           </div>
         }
-        <div class="cg-live-badge">● LIVE</div>
       </div>
       <div class="cg-incident-popup__info">
         <div class="cg-incident-detail">

@@ -14,13 +14,17 @@ import { CameraService } from '@app/core/services/camera.service';
 import { EventService } from '@app/core/services/event.service';
 import { LocationService } from '@app/core/services/location.service';
 import { PipelineService } from '@app/core/services/pipeline.service';
+import { TokenService } from '@app/core/services/token.service';
 import { WebSocketService } from '@app/core/services/websocket.service';
+import { eventResponseFromWsRecord } from '@app/shared/components/event-detail/event-detail-from-live';
 import {
+  CgCameraCard,
   CgHealth,
   CgLayerToggles,
   CgLiveAlert,
   CgMapCamera,
   CgMapLocation,
+  CgMapView,
   CgMode,
   CgRiskZone,
   riskColor,
@@ -35,6 +39,8 @@ const DEFAULT_CENTER: [number, number] = [13.7563, 100.5018];
 interface CommandCenterState {
   loading: boolean;
   mode: CgMode;
+  mapView: CgMapView;
+  planLocationId: string | null;
   cameras: CameraResponse[];
   locations: LocationResponse[];
   pipelines: PipelineResponse[];
@@ -55,6 +61,8 @@ interface CommandCenterState {
 const initialState: CommandCenterState = {
   loading: true,
   mode: 'normal',
+  mapView: 'geo',
+  planLocationId: null,
   cameras: [],
   locations: [],
   pipelines: [],
@@ -79,47 +87,30 @@ function hasGeo(c: {
   return typeof c.latitude === 'number' && typeof c.longitude === 'number';
 }
 
-function mapAlert(
-  e: EventResponse | Record<string, unknown>,
-  cameras: CameraResponse[],
-): CgLiveAlert {
-  const row = e as Record<string, unknown>;
-  const id = String(row['id'] ?? crypto.randomUUID());
-  const eventType = String(row['event_type'] ?? 'event');
-  const severity = severityFromEvent(
-    (row['severity'] as string | undefined) ?? null,
-    eventType,
-  );
-  const cameraId = (row['camera_id'] as string | null | undefined) ?? null;
-  const pipelineId = (row['pipeline_id'] as string | null | undefined) ?? null;
+function mapAlert(e: EventResponse, cameras: CameraResponse[]): CgLiveAlert {
+  const eventType = e.event_type || 'event';
+  const severity = severityFromEvent(e.severity ?? null, eventType);
+  const cameraId = e.camera_id ?? null;
   const cam = cameraId ? cameras.find((c) => c.id === cameraId) : undefined;
-  const created =
-    (row['created_at'] as string | undefined) ??
-    (row['timestamp'] as string | undefined) ??
-    new Date().toISOString();
-  const time = new Date(created).toLocaleTimeString([], {
+  const time = new Date(e.created_at).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
   });
-  const cameraName =
-    (row['camera_name'] as string | undefined) ?? cam?.name ?? cameraId ?? '—';
   return {
-    id,
+    id: e.id,
     severity,
     title: eventType,
-    desc: cameraName,
+    desc: e.camera_name ?? cam?.name ?? cameraId ?? '—',
     time,
     eventType,
     cameraId,
-    pipelineId,
+    pipelineId: e.pipeline_id || null,
     lat: cam && hasGeo(cam) ? cam.latitude : null,
     lng: cam && hasGeo(cam) ? cam.longitude : null,
-    snapshotUrl:
-      (row['snapshot_thumbnail_url'] as string | null | undefined) ??
-      (row['snapshot_url'] as string | null | undefined) ??
-      null,
-    clipUrl: (row['clip_url'] as string | null | undefined) ?? null,
-    status: String(row['status'] ?? 'pending'),
+    snapshotUrl: e.snapshot_thumbnail_url ?? e.snapshot_url ?? null,
+    clipUrl: e.clip_url ?? null,
+    status: e.status || 'pending',
+    raw: e,
   };
 }
 
@@ -134,11 +125,11 @@ export const CommandCenterStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
   withComputed((state) => ({
-    mapCameras: computed((): CgMapCamera[] => {
+    /** Every camera as a card (geo optional) — live grid uses this. */
+    cameraCards: computed((): CgCameraCard[] => {
       const pipes = state.pipelines();
       const stats = state.cameraStats();
-      return state.cameras().filter(hasGeo).map((c) => {
-        const cam = c as CameraResponse & { latitude: number; longitude: number };
+      return state.cameras().map((cam) => {
         const pipe =
           pipes.find((p) => p.camera_id === cam.id && p.status === 'running') ??
           pipes.find((p) => p.camera_id === cam.id);
@@ -146,8 +137,8 @@ export const CommandCenterStore = signalStore(
         return {
           id: cam.id,
           name: cam.name,
-          lat: cam.latitude,
-          lng: cam.longitude,
+          lat: typeof cam.latitude === 'number' ? cam.latitude : null,
+          lng: typeof cam.longitude === 'number' ? cam.longitude : null,
           online:
             cam.connectivity_status === 'online' ||
             pipe?.status === 'running' ||
@@ -225,6 +216,40 @@ export const CommandCenterStore = signalStore(
       return [lat, lng];
     }),
     incidentPipelineId: computed(() => state.activeIncident()?.pipelineId ?? null),
+    /** Locations that have an uploaded indoor floor plan image. */
+    planLocations: computed(() =>
+      state.locations().filter((l) => (l.map_image_url ?? '').trim() !== ''),
+    ),
+  })),
+  withComputed((store) => ({
+    /** Cameras with geo coordinates — Leaflet map markers. */
+    mapCameras: computed(
+      (): CgMapCamera[] =>
+        store
+          .cameraCards()
+          .filter((c) => c.lat != null && c.lng != null) as CgMapCamera[],
+    ),
+    activePlanLocation: computed((): LocationResponse | null => {
+      const plans = store.planLocations();
+      if (plans.length === 0) return null;
+      const id = store.planLocationId();
+      return plans.find((l) => l.id === id) ?? plans[0];
+    }),
+  })),
+  withComputed((store) => ({
+    /** Cameras pinned on the active floor plan (map_pos_x/y percent). */
+    planCameras: computed((): CameraResponse[] => {
+      const loc = store.activePlanLocation();
+      if (!loc) return [];
+      return store
+        .cameras()
+        .filter(
+          (c) =>
+            c.location_id === loc.id &&
+            typeof c.map_pos_x === 'number' &&
+            typeof c.map_pos_y === 'number',
+        );
+    }),
   })),
   withMethods((store) => {
     const camerasApi = inject(CameraService);
@@ -232,6 +257,7 @@ export const CommandCenterStore = signalStore(
     const pipelinesApi = inject(PipelineService);
     const eventsApi = inject(EventService);
     const ws = inject(WebSocketService);
+    const tokenService = inject(TokenService);
 
     let eventsSub: Subscription | null = null;
     let statusSub: Subscription | null = null;
@@ -254,6 +280,8 @@ export const CommandCenterStore = signalStore(
     const activateIncident = (alert: CgLiveAlert) => {
       patchState(store, {
         mode: 'incident',
+        // Incident popup renders inside the Leaflet map — force geo view.
+        mapView: 'geo',
         activeIncident: alert,
         showIncidentPopup: true,
       });
@@ -294,15 +322,18 @@ export const CommandCenterStore = signalStore(
 
         eventsSub?.unsubscribe();
         eventsSub = ws.connectEvents().subscribe((raw) => {
-          if (
-            typeof raw['event_type'] === 'string' &&
-            String(raw['event_type']).startsWith('PIPELINE_')
-          ) {
-            return;
-          }
-          const alert = mapAlert(raw, store.cameras());
+          const row = eventResponseFromWsRecord(
+            raw,
+            tokenService.getCompanyId() ?? '',
+            (cameraId) => store.cameras().find((c) => c.id === cameraId)?.name,
+          );
+          if (!row) return;
+          const alert = mapAlert(row, store.cameras());
           patchState(store, (s) => ({
-            alerts: [alert, ...s.alerts].slice(0, MAX_ALERTS),
+            alerts: [alert, ...s.alerts.filter((a) => a.id !== alert.id)].slice(
+              0,
+              MAX_ALERTS,
+            ),
             pendingEvents: s.pendingEvents + 1,
           }));
           if (alert.severity === 'critical' && store.mode() === 'normal') {
@@ -360,6 +391,14 @@ export const CommandCenterStore = signalStore(
         patchState(store, { severityFilter: filter });
       },
 
+      setMapView(view: CgMapView): void {
+        patchState(store, { mapView: view });
+      },
+
+      selectPlanLocation(locationId: string): void {
+        patchState(store, { planLocationId: locationId });
+      },
+
       toggleLayer(key: keyof CgLayerToggles): void {
         patchState(store, (s) => ({
           layerToggles: { ...s.layerToggles, [key]: !s.layerToggles[key] },
@@ -413,7 +452,8 @@ export const CommandCenterStore = signalStore(
       },
 
       startPlacing(cameraId: string): void {
-        patchState(store, { placingCameraId: cameraId });
+        // Placement clicks are handled by the Leaflet map — force geo view.
+        patchState(store, { placingCameraId: cameraId, mapView: 'geo' });
       },
 
       cancelPlacing(): void {

@@ -1,13 +1,18 @@
 /** Shared types for the Command Center map UI — real IVAP data only. */
 
+import { EventResponse } from '@app/core/models/event.model';
+
 export type CgMode = 'normal' | 'incident';
 export type AlertSeverity = 'critical' | 'warning' | 'info';
+/** Map area view: geo map (Leaflet) or indoor floor plan per location. */
+export type CgMapView = 'geo' | 'plan';
 
-export interface CgMapCamera {
+/** Camera card for the live grid — geo coordinates optional. */
+export interface CgCameraCard {
   id: string;
   name: string;
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   online: boolean;
   previewUrl: string | null;
   pipelineId: string | null;
@@ -15,6 +20,11 @@ export interface CgMapCamera {
   /** Events in the last 24h (from /events/stats/by-camera). */
   eventCount: number;
   pendingCount: number;
+}
+
+export interface CgMapCamera extends CgCameraCard {
+  lat: number;
+  lng: number;
 }
 
 export interface CgMapLocation {
@@ -39,6 +49,8 @@ export interface CgLiveAlert {
   snapshotUrl: string | null;
   clipUrl: string | null;
   status: string;
+  /** Full event row — opens the shared event detail dialog. */
+  raw: EventResponse | null;
 }
 
 export interface CgRiskZone {

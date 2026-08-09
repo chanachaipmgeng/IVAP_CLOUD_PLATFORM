@@ -4,17 +4,22 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
 
+import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
+import { CameraResponse, LocationResponse } from '@app/core/models';
 import { AuthService } from '@app/core/services/auth.service';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { CameraPreviewDialogComponent } from '@app/shared/components/camera-preview-dialog/camera-preview-dialog.component';
+import { EventDetailDialogComponent } from '@app/shared/components/event-detail/event-detail-dialog.component';
 import { WallSlotPlayerComponent } from '@app/shared/components/wall-slot-player/wall-slot-player.component';
 import { CgMapComponent } from './components/cg-map/cg-map.component';
-import { CgLiveAlert, CgMapCamera, CgMode } from './models/command-center.models';
+import { CgCameraCard, CgLiveAlert, CgMode } from './models/command-center.models';
 import { CommandCenterStore } from './stores/command-center.store';
 
 @Component({
@@ -37,6 +42,8 @@ export class CommandCenterComponent implements OnInit {
   readonly store = inject(CommandCenterStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   readonly modes: { id: CgMode; labelKey: string; subKey: string; icon: string }[] = [
     {
@@ -86,8 +93,8 @@ export class CommandCenterComponent implements OnInit {
     return 'info';
   }
 
-  liveThumbCameras(): CgMapCamera[] {
-    const cams = this.store.mapCameras();
+  liveThumbCameras(): CgCameraCard[] {
+    const cams = this.store.cameraCards();
     const running = cams.filter((c) => c.pipelineStatus === 'running').slice(0, 4);
     if (running.length >= 4) return running;
     const rest = cams.filter((c) => !running.some((r) => r.id === c.id));
@@ -98,5 +105,40 @@ export class CommandCenterComponent implements OnInit {
     return this.store.mode() === 'incident'
       ? 'COMMAND_CENTER.FOOTER_INCIDENT'
       : 'COMMAND_CENTER.FOOTER_NORMAL';
+  }
+
+  /** เปิด dialog รายละเอียดเหตุการณ์ (แทนหน้า Live overview เดิม) */
+  openAlertDetail(alert: CgLiveAlert, ev: Event): void {
+    ev.stopPropagation();
+    if (!alert.raw) return;
+    this.dialog.open(EventDetailDialogComponent, {
+      ...APP_M3_DIALOG_DEFAULTS,
+      data: alert.raw,
+    });
+  }
+
+  planImageUrl(loc: LocationResponse): string | null {
+    return resolveApiMediaUrl(loc.map_image_url);
+  }
+
+  /** จุดกล้องบนแผนผัง: มีไปป์ไลน์รันอยู่ → เปิดดูสด, ไม่มีก็เปิดพรีวิวกล้อง */
+  openPlanCamera(cam: CameraResponse): void {
+    const running = this.store
+      .pipelines()
+      .find((p) => p.camera_id === cam.id && p.status === 'running');
+    if (running) {
+      void this.router.navigate(['/app', 'live', running.id]);
+      return;
+    }
+    this.dialog.open(CameraPreviewDialogComponent, {
+      ...APP_M3_DIALOG_DEFAULTS,
+      data: cam,
+    });
+  }
+
+  planCameraOnline(cam: CameraResponse): boolean {
+    return this.store
+      .pipelines()
+      .some((p) => p.camera_id === cam.id && p.status === 'running');
   }
 }
