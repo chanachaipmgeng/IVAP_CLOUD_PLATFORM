@@ -107,3 +107,4 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 - Angular 21 uses Zoneless + Signals — all components are standalone with lazy-loaded routes.
 - TailwindCSS v4 is configured via `.postcssrc.json` (PostCSS plugin), not a `tailwind.config.js` file.
 - Dev frontend (`nx serve frontend`) ใช้ `environment.ts` กับ **`apiUrl: '/api/v1'`** และ **`proxy.conf.json`** (โปร็กซี `/api`, `/snapshots`, `/clips` ไป backend) — รัน API ที่ :8000 คู่กับ :4200; ถ้าไม่ใช้ proxy ให้ตั้ง `apiUrl` ชี้ backend โดยตรงและตั้ง `CORS_ORIGINS` ให้ครบ
+- **Frontend Docker image** ต้อง build จาก **repo root** (`docker build -f frontend/Dockerfile -t ivap-frontend .` หรือ `docker compose build frontend`) — context `./frontend` จะพังด้วย `"/frontend/nginx.conf": not found` เพราะ Dockerfile ยัง `COPY docs/` สำหรับ Angular assets `/docs` ด้วย

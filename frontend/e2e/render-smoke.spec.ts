@@ -56,11 +56,16 @@ test.describe('production render smoke (/login)', () => {
     await expect(page.locator('input[type="password"]')).toBeVisible();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
 
-    // 4. No console errors / CSP violations during load.
+    // 4. No CSP violations. API network errors are expected in CI render-smoke:
+    // nginx proxies /api to compose host `api`, which is stubbed to 127.0.0.1
+    // (login still calls GET /system/features on init).
     const cspOrRefused = errors.filter(
       (e) => /content security policy|refused to/i.test(e),
     );
     expect(cspOrRefused, 'no CSP violations').toEqual([]);
-    expect(errors, 'no console/page errors during load').toEqual([]);
+    const unexpected = errors.filter(
+      (e) => !/502 \(Bad Gateway\)|ERR_CONNECTION_REFUSED|net::ERR_/i.test(e),
+    );
+    expect(unexpected, 'no unexpected console/page errors during load').toEqual([]);
   });
 });
