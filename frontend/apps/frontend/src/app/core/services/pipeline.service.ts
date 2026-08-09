@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpParams } from '@angular/common/http';
+import { HttpContext, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -11,6 +11,7 @@ import {
   PipelineResponse,
   PipelineUpdate,
 } from '../models';
+import { BYPASS_CACHE } from '../interceptors/cache.interceptor';
 import { buildCompanyParams } from '../utils/http-params';
 import { BaseCrudService } from './base-crud.service';
 
@@ -76,7 +77,11 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
 
   getHealth(id: string, companyId?: string): Observable<PipelineHealthResponse> {
     const params = buildCompanyParams(companyId);
-    return this.http.get<PipelineHealthResponse>(`${this.baseUrl}${this.endpoint}/${id}/health`, { params });
+    // Must never be cached — UI polls every 3s while waiting for worker ready.
+    return this.http.get<PipelineHealthResponse>(`${this.baseUrl}${this.endpoint}/${id}/health`, {
+      params,
+      context: new HttpContext().set(BYPASS_CACHE, true),
+    });
   }
 
   /** Batch health check — fetches health for multiple pipeline IDs in one request (N+1 → 1). */
@@ -84,7 +89,10 @@ export class PipelineService extends BaseCrudService<PipelineResponse, PipelineC
     if (!ids.length) return of([]);
     let params = new HttpParams().set('ids', ids.join(','));
     if (companyId) params = params.set('company_id', companyId);
-    return this.http.get<PipelineHealthResponse[]>(`${this.baseUrl}${this.endpoint}/health/batch`, { params });
+    return this.http.get<PipelineHealthResponse[]>(`${this.baseUrl}${this.endpoint}/health/batch`, {
+      params,
+      context: new HttpContext().set(BYPASS_CACHE, true),
+    });
   }
 
   override update(id: string, data: PipelineUpdate, companyId?: string): Observable<PipelineResponse> {

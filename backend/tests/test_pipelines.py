@@ -182,8 +182,8 @@ async def test_start_pipeline_injects_company_face_threshold(
     pub = conf._fake_redis._data.get(f"_pub:{EVENT_CHANNEL}", [])
     assert pub, "start pipeline should publish WS control message on events channel"
     evt = json.loads(pub[-1] if isinstance(pub[-1], str) else pub[-1].decode())
-    assert evt["event_type"] == "PIPELINE_STARTED"
-    assert evt["status"] == "running"
+    assert evt["event_type"] == "PIPELINE_STARTING"
+    assert evt["status"] == "starting"
     assert evt["company_id"] == str(test_company.id)
     assert evt["pipeline_id"] == str(pipe.id)
 
@@ -235,7 +235,7 @@ async def test_start_pipeline_allowed_when_status_error(
     headers = get_auth_headers(company_admin_user)
     response = await client.post(f"/api/v1/pipelines/{pipe.id}/start", headers=headers)
     assert response.status_code == 200
-    assert response.json()["status"] == "running"
+    assert response.json()["status"] == "starting"
 
 
 @pytest.mark.asyncio

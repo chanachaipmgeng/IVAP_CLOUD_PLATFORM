@@ -15,7 +15,6 @@ import { TranslateModule } from '@ngx-translate/core';
 import * as L from 'leaflet';
 
 import { ThemeService } from '@app/core/services/theme.service';
-import { WallSlotPlayerComponent } from '@app/shared/components/wall-slot-player/wall-slot-player.component';
 import {
   CgLayerToggles,
   CgLiveAlert,
@@ -31,7 +30,7 @@ const LIGHT_TILES = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.
 @Component({
   selector: 'app-cg-map',
   standalone: true,
-  imports: [TranslateModule, WallSlotPlayerComponent],
+  imports: [TranslateModule],
   host: { class: 'block w-full h-full relative min-h-0' },
   templateUrl: './cg-map.component.html',
   styleUrl: './cg-map.component.scss',

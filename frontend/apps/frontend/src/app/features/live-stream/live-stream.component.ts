@@ -82,6 +82,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   private translate = inject(TranslateService);
 
   private eventsSub: Subscription | null = null;
+  private statusSub: Subscription | null = null;
   private eventSubject = new Subject<Record<string, unknown>>();
 
   isFullscreen = signal(false);
@@ -167,6 +168,8 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
   framesReceived = signal(0);
   lastFrameAt = signal<Date | null>(null);
   streamPending = signal(false);
+  /** Browser-ingest pipeline idle: worker is running but no getUserMedia frames. */
+  feedWaiting = signal(false);
   detectionEvents = signal<{ event_type: string; confidence: number | null; timestamp: Date }[]>([]);
   totalDetections = signal(0);
 
@@ -244,6 +247,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     this.streamPending.set(n === 0);
     if (n > 0) {
       this.lastFrameAt.set(new Date());
+      this.feedWaiting.set(false);
     }
   }
 
@@ -257,20 +261,32 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   private connectEventsStream(): void {
     this.eventsSub?.unsubscribe();
+    this.statusSub?.unsubscribe();
     this.eventsSub = this.wsService
       .connectEvents(this.pipelineId())
       .subscribe({
         next: (event: Record<string, unknown>) => {
           const evtType = event['event_type'] as string;
+          if (evtType === 'PIPELINE_STARTING') {
+            this.pipeline.update(p => p ? {...p, status: 'starting'} : p);
+            this.streamPending.set(true);
+            this.refreshSiblingPipelines();
+            return;
+          }
           if (evtType === 'PIPELINE_STARTED' || evtType === 'PIPELINE_RUNNING') {
             this.pipeline.update(p => p ? {...p, status: 'running'} : p);
             this.refreshSiblingPipelines();
+            return;
+          }
+          if (evtType === 'PIPELINE_STOPPING') {
+            this.pipeline.update(p => p ? {...p, status: 'stopping'} : p);
             return;
           }
           if (evtType === 'PIPELINE_STOPPED') {
             this.pipeline.update(p => p ? {...p, status: 'stopped'} : p);
             this.framesReceived.set(0);
             this.streamPending.set(false);
+            this.feedWaiting.set(false);
             this.refreshSiblingPipelines();
             return;
           }
@@ -278,11 +294,22 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
             this.pipeline.update(p => p ? {...p, status: 'error'} : p);
             this.framesReceived.set(0);
             this.streamPending.set(false);
+            this.feedWaiting.set(false);
             return;
           }
           this.eventSubject.next(event);
         },
       });
+    this.statusSub = this.wsService.connectPipelineStatus().subscribe({
+      next: (msg) => {
+        if (String(msg['pipeline_id'] ?? '') !== this.pipelineId()) return;
+        if (msg['event_type'] !== 'PIPELINE_FEED_STATUS') return;
+        const payload = (msg['payload'] ?? {}) as Record<string, unknown>;
+        const feed =
+          String(payload['feed_status'] ?? msg['status'] ?? '').trim().toLowerCase();
+        this.feedWaiting.set(feed === 'waiting_for_feed');
+      },
+    });
   }
 
   private loadPipeline(): void {
@@ -367,7 +394,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
     const p = this.pipeline();
     if (!p) return;
     
-    if (p.status === 'running') {
+    if (p.status === 'running' || p.status === 'starting') {
       this.pipelineService.stop(p.id).subscribe({
         next: (res) => {
            this.pipeline.set(res);
@@ -376,7 +403,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
         },
         error: (err) => this.snackBar.open(err.error?.detail || this.translate.instant('TOAST.PIPELINE_STOP_SEND_FAIL'), this.translate.instant('COMMON.CLOSE'), { duration: 3000, ...APP_M3_SNACKBAR_DEFAULTS })
       });
-    } else {
+    } else if (p.status !== 'stopping') {
       this.pipelineService.start(p.id).subscribe({
         next: (res) => {
            this.pipeline.set(res);
@@ -427,6 +454,7 @@ export class LiveStreamComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.eventsSub?.unsubscribe();
+    this.statusSub?.unsubscribe();
     if (this.staleTimer) clearInterval(this.staleTimer);
   }
 }

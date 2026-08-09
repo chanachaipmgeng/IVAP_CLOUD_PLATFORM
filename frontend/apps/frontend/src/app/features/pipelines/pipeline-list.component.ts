@@ -417,13 +417,18 @@ export class PipelineListComponent implements OnInit {
       }
       this.pipelineService.getHealth(id, companyId).subscribe({
         next: (h) => {
-          if (h.healthy) {
+          if (h.db_status === 'error') {
+            this.finishStartPoll(id, false);
+            return;
+          }
+          // Worker confirms ``running`` after the first frame (+ heartbeat).
+          if (h.db_status === 'running' && h.worker_heartbeat) {
             this.healthById.update((m) => ({ ...m, [id]: true }));
             this.finishStartPoll(id, true);
-          } else {
-            const timer = setTimeout(pollOnce, PipelineListComponent.START_HEALTH_POLL_MS);
-            this.startPollTimers.set(id, timer);
+            return;
           }
+          const timer = setTimeout(pollOnce, PipelineListComponent.START_HEALTH_POLL_MS);
+          this.startPollTimers.set(id, timer);
         },
         error: () => this.finishStartPoll(id, false),
       });

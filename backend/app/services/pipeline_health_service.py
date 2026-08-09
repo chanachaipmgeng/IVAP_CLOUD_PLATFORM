@@ -132,21 +132,32 @@ async def check_and_resume_stalled_pipelines(
             logger.warning("auto-resume: gave up on pipeline %s (%s)", pid, msg)
             continue
 
+        # Re-check status — a concurrent user stop must win over auto-resume.
+        fresh = await db.scalar(select(Pipeline.status).where(Pipeline.id == pipeline.id))
+        if fresh != "running":
+            logger.info(
+                "auto-resume: skip pipeline %s — status is now %r (user stop?)",
+                pid,
+                fresh,
+            )
+            actions[pid] = "skipped_status_changed"
+            continue
+
         payload = await vision_service.build_pipeline_start_payload(db, pipeline)
         from app.services.redis_service import TASK_QUEUE_KEY
 
         await redis_client.rpush(TASK_QUEUE_KEY, json.dumps(payload))
         await db.execute(
             update(Pipeline)
-            .where(Pipeline.id == pipeline.id)
-            .values(last_started_at=now)
+            .where(Pipeline.id == pipeline.id, Pipeline.status == "running")
+            .values(last_started_at=now, status="starting", is_active=True)
         )
         db.add(
             PipelineRunLog(
                 pipeline_id=pipeline.id,
                 company_id=pipeline.company_id,
                 action="auto_resume",
-                status="running",
+                status="starting",
                 ai_model_version_id=pipeline.active_ai_model_version_id,
                 created_at=now,
             )

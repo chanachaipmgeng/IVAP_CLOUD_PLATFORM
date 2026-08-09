@@ -150,7 +150,9 @@ async def get_pipeline_health(
     raw = await redis_client.get(key)
     worker_hb = raw is not None
     st = p.status
-    healthy = st != "running" or worker_hb
+    # ``starting``/``running`` need a live heartbeat; ``stopping`` is not ready for live.
+    active = st in ("running", "starting")
+    healthy = (not active) or worker_hb
     return PipelineHealthResponse(
         pipeline_id=pipeline_id,
         db_status=st,
@@ -214,7 +216,8 @@ async def get_pipelines_health_batch(
     for pid, raw_val in zip(found_pids, redis_raw_values):
         st = p_status_map[pid]
         worker_hb = raw_val is not None
-        healthy = st != "running" or worker_hb
+        active = st in ("running", "starting")
+        healthy = (not active) or worker_hb
         results.append(PipelineHealthResponse(
             pipeline_id=pid,
             db_status=st,

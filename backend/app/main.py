@@ -57,7 +57,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # retains logs, so leaks outlive their usefulness — see app/utils/log_scrub.py).
     install_pii_log_masking()
     app.state.redis = aioredis.from_url(
-        settings.REDIS_URL, decode_responses=False
+        settings.REDIS_URL,
+        decode_responses=False,
+        socket_connect_timeout=5.0,
+        socket_timeout=30.0,
+        retry_on_timeout=True,
     )
     try:
         await app.state.redis.ping()

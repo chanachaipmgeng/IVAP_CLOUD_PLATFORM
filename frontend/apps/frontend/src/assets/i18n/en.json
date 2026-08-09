@@ -2675,6 +2675,8 @@
     "LAST_FRAME": "Last frame",
     "NO_FRAMES_YET": "No frames yet",
     "RECONNECTING": "Reconnecting…",
+    "WAITING_FOR_FEED": "Waiting for camera",
+    "WAITING_FOR_FEED_HINT": "Waiting for browser camera frames — keep this Live page open and allow camera access",
     "FRAMES": "{{n}} frames",
     "CONNECTING": "Connecting to live stream…",
     "NO_STREAM": "No video yet. Start the pipeline, wait a few seconds, or check the worker and camera URL.",

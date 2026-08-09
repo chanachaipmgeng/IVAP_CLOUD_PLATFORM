@@ -374,8 +374,10 @@ async def start_pipeline(
             detail="Camera is disabled — enable the camera before starting a pipeline"
         )
 
-    if pipeline.status == "running":
+    if pipeline.status in ("running", "starting"):
         raise BadRequestException(detail="Pipeline is already running")
+    if pipeline.status == "stopping":
+        raise BadRequestException(detail="Pipeline is still stopping — wait and try again")
 
     await company_quota_service.assert_can_start_pipeline(db, company_id)
 
@@ -386,7 +388,8 @@ async def start_pipeline(
 
     now = datetime.now(timezone.utc)
     version_id = await resolve_current_ai_model_version_id(db, pipeline.model_id)
-    pipeline.status = "running"
+    # Worker confirms ``running`` after the first frame; until then UI polls health.
+    pipeline.status = "starting"
     pipeline.is_active = True
     pipeline.last_started_at = now
     pipeline.last_error_message = None
@@ -399,18 +402,18 @@ async def start_pipeline(
         pipeline_id=pipeline.id,
         company_id=company_id_uuid,
         action="start",
-        status="running",
+        status="starting",
         user_id=user.id if user is not None else None,
         ai_model_version_id=version_id,
     )
     await db.flush()
 
-    # Publish PIPELINE_STARTED → WS กรองตาม company_id ต้องมีฟิลด์นี้เสมอ
+    # Publish PIPELINE_STARTING → WS กรองตาม company_id ต้องมีฟิลด์นี้เสมอ
     event_msg = json.dumps({
-        "event_type": "PIPELINE_STARTED",
+        "event_type": "PIPELINE_STARTING",
         "pipeline_id": str(pipeline.id),
         "company_id": str(company_id_uuid),
-        "status": "running",
+        "status": "starting",
     })
     await redis_service.publish_event(event_msg)
 
@@ -427,7 +430,7 @@ async def stop_pipeline(
 ) -> Pipeline:
     pipeline = await get_pipeline(db, pipeline_id, company_id)
 
-    if pipeline.status == "stopped":
+    if pipeline.status in ("stopped", "stopping"):
         raise BadRequestException(detail="Pipeline is already stopped")
 
     task_payload = {
@@ -437,7 +440,8 @@ async def stop_pipeline(
     await redis_service.enqueue_task(json.dumps(task_payload))
 
     now = datetime.now(timezone.utc)
-    pipeline.status = "stopped"
+    # Worker confirms ``stopped`` in the runner finally block.
+    pipeline.status = "stopping"
     pipeline.is_active = False
     pipeline.last_stopped_at = now
     await append_pipeline_run_log(
@@ -445,16 +449,16 @@ async def stop_pipeline(
         pipeline_id=pipeline.id,
         company_id=pipeline.company_id,
         action="stop",
-        status="stopped",
+        status="stopping",
         user_id=user.id if user is not None else None,
     )
     await db.flush()
 
     event_msg = json.dumps({
-        "event_type": "PIPELINE_STOPPED",
+        "event_type": "PIPELINE_STOPPING",
         "pipeline_id": str(pipeline.id),
         "company_id": str(pipeline.camera.company_id),
-        "status": "stopped",
+        "status": "stopping",
     })
     await redis_service.publish_event(event_msg)
 
@@ -470,7 +474,7 @@ async def delete_pipeline(
     """ลบ pipeline — ถ้ากำลัง running จะส่งคำสั่ง stop ให้ Worker ก่อนแล้วจึงลบ."""
     pipeline = await get_pipeline(db, pipeline_id, company_id)
 
-    if pipeline.status == "running":
+    if pipeline.status in ("running", "starting", "stopping"):
         # หยุด Worker ก่อนเสมอ เพื่อไม่ให้ Worker หลุดค้าง
         stop_payload = {
             "action": "stop",

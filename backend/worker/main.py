@@ -182,9 +182,18 @@ async def handle_stop(task: dict) -> None:
     pipeline_id = task["pipeline_id"]
 
     stop_event = stop_events.get(pipeline_id)
+    old_task = active_pipelines.get(pipeline_id)
     if stop_event:
         stop_event.set()
         logger.info("Stop signal sent to pipeline %s", pipeline_id)
+        if old_task is not None:
+            # Wait for the runner finally (persist stopped) before accepting a
+            # new start for the same id — avoids stop/start races.
+            await asyncio.wait([old_task], timeout=20)
+            if not old_task.done():
+                old_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await old_task
     else:
         logger.warning("Pipeline %s not found in active pipelines", pipeline_id)
 
@@ -239,10 +248,37 @@ async def handle_camera_preview_stop(task: dict) -> None:
 
 
 async def process_tasks(redis_client: aioredis.Redis) -> None:
+    """Drain the shared task queue without serializing handlers.
+
+    ``handle_start`` may wait up to 15s for a restart — awaiting it inline used
+    to block every other start/stop/preview on this worker. Cap concurrency so
+    a stampede of starts cannot exhaust the event loop / GPU load path.
+    """
     logger.info("Worker listening for tasks on queue: %s", TASK_QUEUE_KEY)
+    max_inflight = 8
+    inflight: set[asyncio.Task[None]] = set()
+
+    async def _run_handler(coro) -> None:
+        try:
+            await coro
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Task handler failed")
 
     while True:
         try:
+            # Prune finished handlers.
+            done = {t for t in inflight if t.done()}
+            for t in done:
+                with contextlib.suppress(Exception):
+                    t.result()
+            inflight -= done
+
+            if len(inflight) >= max_inflight:
+                await asyncio.wait(inflight, return_when=asyncio.FIRST_COMPLETED)
+                continue
+
             result = await redis_client.blpop(TASK_QUEUE_KEY, timeout=1)
             if result is None:
                 continue
@@ -274,9 +310,13 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
                     if not preview_id or not stream_url:
                         logger.error("Invalid camera_preview_start payload")
                         continue
-                    await handle_camera_preview_start(task, redis_client)
+                    inflight.add(asyncio.create_task(_run_handler(
+                        handle_camera_preview_start(task, redis_client)
+                    )))
                 else:
-                    await handle_camera_preview_stop(task)
+                    inflight.add(asyncio.create_task(_run_handler(
+                        handle_camera_preview_stop(task)
+                    )))
                 continue
 
             pipeline_id = task.get("pipeline_id")
@@ -287,13 +327,19 @@ async def process_tasks(redis_client: aioredis.Redis) -> None:
             logger.info("Received task: action=%s, pipeline=%s", action, pipeline_id)
 
             if action == "start":
-                await handle_start(task, redis_client)
+                inflight.add(asyncio.create_task(_run_handler(
+                    handle_start(task, redis_client)
+                )))
             elif action == "stop":
-                await handle_stop(task)
+                inflight.add(asyncio.create_task(_run_handler(handle_stop(task))))
             else:
                 logger.warning("Unknown action: %s", action)
 
         except asyncio.CancelledError:
+            for t in inflight:
+                t.cancel()
+            if inflight:
+                await asyncio.gather(*inflight, return_exceptions=True)
             break
         except Exception:
             logger.exception("Error processing task")

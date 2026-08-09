@@ -72,6 +72,8 @@ _CUSTOM_LOGIC_STATE: dict[str, dict[str, dict[str, Any]]] = {}
 STREAM_CHANNEL_PREFIX = "ai_vision:stream:"
 STREAM_META_CHANNEL_PREFIX = "ai_vision:stream_meta:"
 EVENT_CHANNEL = "ai_vision:events"
+EVENTS_STREAM_KEY = "ai_vision:events_stream"
+EVENT_COOLDOWN_KEY_PREFIX = "ai_vision:event_cooldown:"
 BROWSER_INGEST_QUEUE_PREFIX = "ai_vision:browser_ingest:"
 
 
@@ -497,7 +499,30 @@ async def run_pipeline(
             logger.exception("Failed to persist pipeline error status pipeline_id=%s", pipeline_id)
         await _publish_status("PIPELINE_ERROR")
 
-    await _publish_status("PIPELINE_STARTED")
+    running_confirmed = False
+
+    async def _confirm_running_once() -> None:
+        """Flip DB ``starting`` → ``running`` after the first decoded frame."""
+        nonlocal running_confirmed
+        if running_confirmed:
+            return
+        running_confirmed = True
+        try:
+            from worker.main import WORKER_ID
+            from worker.pipeline_status_sync import persist_pipeline_row_status
+
+            await persist_pipeline_row_status(
+                pipeline_id,
+                "running",
+                is_active=True,
+                worker_id=WORKER_ID,
+            )
+        except Exception:
+            logger.exception("Failed to persist pipeline running status pipeline_id=%s", pipeline_id)
+        await _publish_status("PIPELINE_STARTED")
+
+    # API already set DB status to ``starting``; wait for first frame before
+    # publishing PIPELINE_STARTED / confirming ``running``.
 
     load_task = asyncio.create_task(asyncio.to_thread(_load_models, task))
     loaded_models: dict[str, Any] | None = None
@@ -595,18 +620,32 @@ async def run_pipeline(
         if not should_trigger_event(last_dets, ai_config):
             return
         now = time.monotonic()
-        identity_keys = set()
+        identity_keys: set[str] = set()
         for d in last_dets:
-            if (d.get("label") or "").startswith("face"):
-                identity_keys.add(d.get("matched_user_id") or "unknown")
+            label = str(d.get("label") or "event").strip() or "event"
+            if label.startswith("face"):
+                identity_keys.add(f"face:{d.get('matched_user_id') or 'unknown'}")
+            else:
+                # Per-label cooldown — PPE classes must not suppress each other.
+                identity_keys.add(f"label:{label}")
         if not identity_keys:
-            identity_keys.add("_general")
+            identity_keys.add("label:_general")
 
-        new_identities = {
-            k
-            for k in identity_keys
-            if now - last_event_times.get(k, 0) >= event_cooldown
-        }
+        new_identities: set[str] = set()
+        cooldown_ttl = max(1, int(event_cooldown))
+        for k in identity_keys:
+            # Prefer Redis so cooldown survives worker restart; fall back to memory.
+            redis_ok = False
+            try:
+                rkey = f"{EVENT_COOLDOWN_KEY_PREFIX}{pipeline_id}:{k}"
+                was_set = await redis_client.set(rkey, "1", nx=True, ex=cooldown_ttl)
+                redis_ok = True
+                if was_set:
+                    new_identities.add(k)
+            except Exception:
+                logger.debug("event cooldown redis failed pipeline=%s", pipeline_id, exc_info=True)
+            if not redis_ok and now - last_event_times.get(k, 0) >= event_cooldown:
+                new_identities.add(k)
         if not new_identities:
             return
         for k in new_identities:
@@ -659,7 +698,7 @@ async def run_pipeline(
                         break
                 else:
                     break
-                ann_p = draw_bounding_boxes(frame_p, dets_draw)
+                ann_p = await asyncio.to_thread(draw_bounding_boxes, frame_p, dets_draw)
                 post_frames.append(ann_p)
                 if await _stream_has_viewers():
                     stream_p = frame_p.copy() if overlay_mode else ann_p
@@ -670,7 +709,11 @@ async def run_pipeline(
                 await asyncio.sleep(1.0 / clip_fps)
 
             all_clip_frames = pre_frames + post_frames
-            if write_clip(all_clip_frames, clip_path, fps=clip_fps):
+            # write_clip is sync OpenCV/ffmpeg — never block the event loop.
+            clip_ok = await asyncio.to_thread(
+                write_clip, all_clip_frames, clip_path, clip_fps
+            )
+            if clip_ok:
                 clip_url = f"/clips/{clip_filename}"
             else:
                 logger.warning(
@@ -720,7 +763,22 @@ async def run_pipeline(
             "clip_url": clip_url,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
-        await redis_client.publish(EVENT_CHANNEL, json.dumps(event_payload))
+        payload_json = json.dumps(event_payload)
+        # Durable ingest for the API consumer (at-least-once via consumer group).
+        try:
+            await redis_client.xadd(
+                EVENTS_STREAM_KEY,
+                {"payload": payload_json},
+                maxlen=10_000,
+                approximate=True,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to XADD event to stream pipeline=%s — falling back to pubsub only",
+                pipeline_id,
+            )
+        # Live fanout for /ws/events clients (at-most-once, unchanged).
+        await redis_client.publish(EVENT_CHANNEL, payload_json)
         await kafka_publisher.publish_event(event_payload)
         worker_metrics.record_event_published(evt_type, pipeline_id)
 
@@ -740,7 +798,7 @@ async def run_pipeline(
             dets_draw = apply_annotation_overrides(dets, ai_config)
             if overlay_mode:
                 await _publish_detection_meta(dets_draw, frame_ai.shape)
-            annotated = draw_bounding_boxes(frame_ai, dets_draw)
+            annotated = await asyncio.to_thread(draw_bounding_boxes, frame_ai, dets_draw)
             await _emit_detection_event_if_needed(
                 dets,
                 annotated,
@@ -877,7 +935,8 @@ async def run_pipeline(
         br = await redis_client.brpop(qkey, timeout=timeout)
         if br is None:
             return None
-        return _jpeg_to_frame(br[1])
+        # imdecode is CPU-bound — keep it off the event loop.
+        return await asyncio.to_thread(_jpeg_to_frame, br[1])
 
     async def _decode_browser_latest(qkey: str, timeout: int = 1) -> np.ndarray | None:
         """Pop the ingest queue and discard stale frames so live view stays near real-time."""
@@ -888,10 +947,42 @@ async def run_pipeline(
             raw = await redis_client.rpop(qkey)
             if raw is None:
                 break
-            newer = _jpeg_to_frame(raw)
+            newer = await asyncio.to_thread(_jpeg_to_frame, raw)
             if newer is not None:
                 frame = newer
         return frame
+
+    _feed_status: str | None = None
+
+    async def _publish_feed_status(status: str) -> None:
+        """Tell live clients when a browser pipeline is idle waiting for getUserMedia frames."""
+        nonlocal _feed_status
+        if _feed_status == status:
+            return
+        _feed_status = status
+        payload = {
+            "pipeline_id": str(pipeline_id),
+            "feed_status": status,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+        try:
+            await redis_client.publish(meta_channel, json.dumps(payload))
+        except Exception:
+            logger.debug("feed_status meta publish failed pipeline=%s", pipeline_id, exc_info=True)
+        try:
+            # Keep in sync with RedisService.PIPELINE_STATUS_CHANNEL / /ws/pipeline-status.
+            status_channel = "ai_vision:pipeline_status_updates"
+            ev = {
+                "pipeline_id": str(pipeline_id),
+                "company_id": str(task.get("company_id")) if task.get("company_id") else None,
+                "event_type": "PIPELINE_FEED_STATUS",
+                "status": "running" if status == "live" else status,
+                "payload": {"feed_status": status},
+                "timestamp": payload["timestamp"],
+            }
+            await redis_client.publish(status_channel, json.dumps(ev))
+        except Exception:
+            logger.debug("feed_status status publish failed pipeline=%s", pipeline_id, exc_info=True)
 
     try:
         hb_task = asyncio.create_task(_heartbeat_periodic())
@@ -949,9 +1040,12 @@ async def run_pipeline(
                             logger.warning(
                                 "No browser frames for 30s pipeline %s", pipeline_id
                             )
+                            await _publish_feed_status("waiting_for_feed")
                             idle_since = time.monotonic()
                         continue
                     idle_since = time.monotonic()
+                    await _confirm_running_once()
+                    await _publish_feed_status("live")
 
                     skip_motion, motion_prev_gray = _motion_gate_should_skip_cascade(
                         ai_config, motion_prev_gray, frame
@@ -971,7 +1065,9 @@ async def run_pipeline(
                     # tick, or a baked (non-overlay) display frame.
                     need_draw = do_clip_push or (need_stream_frame and not overlay_mode)
                     annotated = (
-                        draw_bounding_boxes(frame, dets_draw) if need_draw else None
+                        await asyncio.to_thread(draw_bounding_boxes, frame, dets_draw)
+                        if need_draw
+                        else None
                     )
 
                     if do_clip_push and annotated is not None:
@@ -1102,8 +1198,11 @@ async def run_pipeline(
                         continue
 
                     error_count = 0
+                    await _confirm_running_once()
 
                     if not stream_fps_limiter.should_process():
+                        # Avoid a tight cap.read loop when camera FPS ≫ target_fps.
+                        await asyncio.sleep(0.002)
                         continue
 
                     skip_motion, motion_prev_gray_rt = _motion_gate_should_skip_cascade(
@@ -1124,7 +1223,9 @@ async def run_pipeline(
                     # tick, or a baked (non-overlay) display frame.
                     need_draw = do_clip_push or (need_stream_frame and not overlay_mode)
                     annotated = (
-                        draw_bounding_boxes(frame, dets_draw) if need_draw else None
+                        await asyncio.to_thread(draw_bounding_boxes, frame, dets_draw)
+                        if need_draw
+                        else None
                     )
 
                     if do_clip_push and annotated is not None:
@@ -1210,5 +1311,20 @@ async def run_pipeline(
         with contextlib.suppress(KeyError):
             worker_metrics.pipeline_fps.remove(pipeline_id)
         if not skip_final_stop_publish:
+            try:
+                from worker.main import WORKER_ID
+                from worker.pipeline_status_sync import persist_pipeline_row_status
+
+                await persist_pipeline_row_status(
+                    pipeline_id,
+                    "stopped",
+                    is_active=False,
+                    worker_id=WORKER_ID,
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to persist pipeline stopped status pipeline_id=%s",
+                    pipeline_id,
+                )
             await _publish_status("PIPELINE_STOPPED")
         logger.info("Pipeline %s stopped after %d frames", pipeline_id, frame_count)
