@@ -37,7 +37,8 @@ jobs:
             context: ./backend
             dockerfile: ./backend/Dockerfile
           - component: frontend
-            context: ./frontend
+            # Repo root — Dockerfile copies frontend/ and docs/ (Angular /docs assets).
+            context: .
             dockerfile: ./frontend/Dockerfile
           - component: worker-cpu
             context: ./backend
