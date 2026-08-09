@@ -1,6 +1,17 @@
 {
-  "_version": 1786600000000,
+  "_version": 1786269194388,
   "cards": [
+    {
+      "id": "c-live-pipeline-events-stability",
+      "system": false,
+      "title": "Live / Pipeline / Events stability",
+      "desc": "P1: bypass health cache, stream retry, clip off event-loop, silent_failure channel, RTSP sleep, waiting_for_feed. P2: starting/stopping + worker ack, concurrent task queue, auto-resume vs user stop. P3: Redis Stream events + shared stream fanout + CC [pipeline] / max 4 players",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-UX",
+      "status": "done",
+      "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
+    },
     {
       "id": "c-cmd-center-map",
       "system": false,

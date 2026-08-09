@@ -60,9 +60,8 @@
       <span class="cg-hover-popup__title">{{ cam.name }}</span>
     </div>
     <div class="cg-hover-popup__video">
-      @if (cam.pipelineId && cam.pipelineStatus === 'running') {
-        <app-wall-slot-player [pipelineId]="cam.pipelineId" />
-      } @else if (cam.previewUrl) {
+      <!-- Hover preview: snapshot/placeholder only — avoid extra live WS sockets. -->
+      @if (cam.previewUrl) {
         <img [src]="cam.previewUrl" [alt]="cam.name" />
       } @else {
         <div class="cg-video-placeholder">
@@ -94,8 +93,17 @@
     <div class="cg-incident-popup__body">
       <div class="cg-incident-popup__video">
         @if (inc.pipelineId) {
-          <app-wall-slot-player [pipelineId]="inc.pipelineId" />
-          <div class="cg-live-badge">● {{ 'LIVE.CONNECTED' | translate }}</div>
+          <!-- Live player is owned by the page focus overlay / right panel to avoid
+               double WebSocket sockets for the same pipelineId. -->
+          @if (inc.snapshotUrl) {
+            <img [src]="inc.snapshotUrl" [alt]="inc.title" />
+            <div class="cg-live-badge snapshot">{{ 'COMMAND_CENTER.SNAPSHOT' | translate }}</div>
+          } @else {
+            <div class="cg-video-placeholder">
+              <span class="material-icons">videocam</span>
+            </div>
+            <div class="cg-live-badge">● {{ 'LIVE.CONNECTED' | translate }}</div>
+          }
         } @else if (inc.snapshotUrl) {
           <img [src]="inc.snapshotUrl" [alt]="inc.title" />
           <div class="cg-live-badge snapshot">{{ 'COMMAND_CENTER.SNAPSHOT' | translate }}</div>

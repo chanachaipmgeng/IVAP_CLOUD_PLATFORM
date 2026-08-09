@@ -33,6 +33,12 @@ async def persist_pipeline_row_status(
     if status == "error":
         values["last_error_message"] = (error_message or "Pipeline error")[:4000]
         values["last_error_at"] = now
+    elif status == "running":
+        values["last_error_message"] = None
+        values["last_error_at"] = None
+        values["last_started_at"] = now
+    elif status == "stopped":
+        values["last_stopped_at"] = now
     async with AsyncSessionLocal() as db:
         row = await db.execute(
             select(Pipeline.id, Pipeline.company_id, Pipeline.active_ai_model_version_id).where(

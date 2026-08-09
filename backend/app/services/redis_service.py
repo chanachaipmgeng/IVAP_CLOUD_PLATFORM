@@ -86,16 +86,12 @@ class RedisService:
         await self._client.publish(channel, frame_data)
 
     async def subscribe_stream(self, pipeline_id: str) -> AsyncIterator[bytes]:
+        from app.services.stream_fanout import get_stream_fanout
+
         channel = f"{STREAM_CHANNEL_PREFIX}{pipeline_id}"
-        pubsub = self._client.pubsub()
-        await pubsub.subscribe(channel)
-        try:
-            async for message in pubsub.listen():
-                if message["type"] == "message":
-                    yield message["data"]
-        finally:
-            await pubsub.unsubscribe(channel)
-            await pubsub.close()
+        hub = get_stream_fanout(self._client)
+        async for data in hub.subscribe(channel):
+            yield data if isinstance(data, (bytes, bytearray)) else bytes(data)
 
     async def subscribe_camera_preview(self, session_id: str) -> AsyncIterator[bytes]:
         channel = camera_preview_stream_channel(session_id)
@@ -116,17 +112,12 @@ class RedisService:
         await self._client.publish(channel, meta_json)
 
     async def subscribe_stream_meta(self, pipeline_id: str) -> AsyncIterator[str]:
+        from app.services.stream_fanout import get_stream_fanout
+
         channel = f"{STREAM_META_CHANNEL_PREFIX}{pipeline_id}"
-        pubsub = self._client.pubsub()
-        await pubsub.subscribe(channel)
-        try:
-            async for message in pubsub.listen():
-                if message["type"] == "message":
-                    data = message["data"]
-                    yield data.decode() if isinstance(data, bytes) else data
-        finally:
-            await pubsub.unsubscribe(channel)
-            await pubsub.close()
+        hub = get_stream_fanout(self._client)
+        async for data in hub.subscribe(channel):
+            yield data.decode() if isinstance(data, bytes) else str(data)
 
     # ── Event Notifications Pub/Sub ──
 

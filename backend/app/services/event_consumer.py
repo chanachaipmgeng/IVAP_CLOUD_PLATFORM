@@ -1,7 +1,10 @@
 import asyncio
+import contextlib
 import json
 import logging
 import os
+import socket
+import time
 from datetime import datetime, timezone
 from typing import Any, Literal
 from uuid import UUID
@@ -23,6 +26,8 @@ from app.services.notification_service import notify_event
 logger = logging.getLogger(__name__)
 
 EVENT_CHANNEL = "ai_vision:events"
+EVENTS_STREAM_KEY = "ai_vision:events_stream"
+EVENTS_STREAM_GROUP = "event_consumers"
 EVENTS_DLQ_KEY = "ai_vision:events_dlq"
 EVENTS_DLQ_DEAD_KEY = "ai_vision:events_dlq_dead"
 INGEST_DEDUPE_PREFIX = "ai_vision:event_ingest:"
@@ -31,6 +36,9 @@ INGEST_INFLIGHT_TTL_SECONDS = 300
 INGEST_STATUS_PROCESSING = b"processing"
 INGEST_STATUS_DONE = b"done"
 MAX_DLQ_ATTEMPTS = 10
+# Keep the receive loop snappy — flush on size or age (was 1.0s).
+EVENT_BATCH_MAX_SIZE = 100
+EVENT_BATCH_MAX_AGE_SEC = 0.25
 
 # End-to-end event latency: time from detection at the worker (event payload
 # ``timestamp``) to delivery on the API — i.e. the moment the API has persisted
@@ -444,42 +452,149 @@ async def _flush_event_batch(
     batch.clear()
 
 
+async def _ensure_events_stream_group(redis_client: aioredis.Redis) -> None:
+    try:
+        await redis_client.xgroup_create(
+            EVENTS_STREAM_KEY,
+            EVENTS_STREAM_GROUP,
+            id="0",
+            mkstream=True,
+        )
+        logger.info(
+            "Created Redis stream consumer group %s on %s",
+            EVENTS_STREAM_GROUP,
+            EVENTS_STREAM_KEY,
+        )
+    except Exception as exc:
+        # BUSYGROUP = already exists — expected on restart.
+        if "BUSYGROUP" not in str(exc).upper():
+            logger.exception("Failed to create events stream group")
+
+
 async def consume_events(redis_client: aioredis.Redis) -> None:
-    pubsub = redis_client.pubsub()
-    await pubsub.subscribe(EVENT_CHANNEL)
+    """Persist detection events from Redis Stream (at-least-once).
+
+    Live ``/ws/events`` clients still subscribe to the pub/sub channel directly;
+    the worker XADDs *and* PUBLISHes. A dedicated reader task never blocks on DB
+    flush so stream messages are not dropped under load.
+    """
+    await _ensure_events_stream_group(redis_client)
+    consumer_name = f"api-{socket.gethostname()}-{os.getpid()}"
     logger.info(
-        "Event consumer started, listening on channel: %s (persist via Redis; dedupe when Kafka also ingests)",
-        EVENT_CHANNEL,
+        "Event consumer started on stream=%s group=%s consumer=%s (batch age≤%.2fs)",
+        EVENTS_STREAM_KEY,
+        EVENTS_STREAM_GROUP,
+        consumer_name,
+        EVENT_BATCH_MAX_AGE_SEC,
     )
 
-    batch: list[str] = []
-    import time
-    last_flush = time.monotonic()
+    # (stream_id, payload_str)
+    inbox: asyncio.Queue[tuple[str, str]] = asyncio.Queue(maxsize=2_000)
 
-    try:
+    async def _reader() -> None:
         while True:
             try:
-                message = await asyncio.wait_for(pubsub.get_message(ignore_subscribe_messages=True), timeout=1.0)
-                if message and message["type"] == "message":
-                    raw = message["data"]
-                    payload_str = raw.decode() if isinstance(raw, bytes) else raw
-                    batch.append(payload_str)
-            except asyncio.TimeoutError:
-                pass
+                rows = await redis_client.xreadgroup(
+                    groupname=EVENTS_STREAM_GROUP,
+                    consumername=consumer_name,
+                    streams={EVENTS_STREAM_KEY: ">"},
+                    count=50,
+                    block=500,
+                )
+            except asyncio.CancelledError:
+                raise
             except Exception:
-                logger.exception("Error receiving from pubsub")
+                logger.exception("XREADGROUP failed — retrying")
+                await asyncio.sleep(1)
+                continue
+            if not rows:
+                continue
+            for _stream, messages in rows:
+                for msg_id, fields in messages:
+                    sid = msg_id.decode() if isinstance(msg_id, bytes) else str(msg_id)
+                    raw = None
+                    if isinstance(fields, dict):
+                        raw = fields.get(b"payload", fields.get("payload"))
+                    if raw is None:
+                        with contextlib.suppress(Exception):
+                            await redis_client.xack(
+                                EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP, sid
+                            )
+                        continue
+                    payload_str = raw.decode() if isinstance(raw, bytes) else str(raw)
+                    await inbox.put((sid, payload_str))
 
-            now = time.monotonic()
-            if len(batch) >= 100 or (len(batch) > 0 and now - last_flush >= 1.0):
-                await _flush_event_batch(batch, redis_client, persist=True)
-                last_flush = now
+    async def _flusher() -> None:
+        batch_payloads: list[str] = []
+        batch_ids: list[str] = []
+        last_flush = time.monotonic()
+        try:
+            while True:
+                timeout = max(
+                    0.05,
+                    EVENT_BATCH_MAX_AGE_SEC - (time.monotonic() - last_flush),
+                )
+                try:
+                    item = await asyncio.wait_for(inbox.get(), timeout=timeout)
+                except asyncio.TimeoutError:
+                    item = None
 
+                if item is not None:
+                    sid, payload_str = item
+                    batch_ids.append(sid)
+                    batch_payloads.append(payload_str)
+
+                now = time.monotonic()
+                should_flush = bool(batch_payloads) and (
+                    len(batch_payloads) >= EVENT_BATCH_MAX_SIZE
+                    or now - last_flush >= EVENT_BATCH_MAX_AGE_SEC
+                    or item is None
+                )
+                if not should_flush:
+                    continue
+
+                try:
+                    await _try_persist_and_notify_batch(list(batch_payloads), redis_client)
+                except Exception:
+                    logger.exception("Stream event batch persist failed")
+                    for raw in batch_payloads:
+                        await _push_dlq(redis_client, raw, 0)
+                else:
+                    if batch_ids:
+                        try:
+                            await redis_client.xack(
+                                EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP, *batch_ids
+                            )
+                        except Exception:
+                            logger.exception("XACK failed for %d messages", len(batch_ids))
+                batch_payloads.clear()
+                batch_ids.clear()
+                last_flush = time.monotonic()
+        except asyncio.CancelledError:
+            if batch_payloads:
+                with contextlib.suppress(Exception):
+                    await _try_persist_and_notify_batch(list(batch_payloads), redis_client)
+                with contextlib.suppress(Exception):
+                    if batch_ids:
+                        await redis_client.xack(
+                            EVENTS_STREAM_KEY, EVENTS_STREAM_GROUP, *batch_ids
+                        )
+            raise
+
+    reader_task = asyncio.create_task(_reader(), name="event-stream-reader")
+    flusher_task = asyncio.create_task(_flusher(), name="event-stream-flusher")
+    try:
+        await asyncio.gather(reader_task, flusher_task)
     except asyncio.CancelledError:
         logger.info("Event consumer cancelled")
-        await _flush_event_batch(batch, redis_client, persist=True)
+        reader_task.cancel()
+        flusher_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await reader_task
+        with contextlib.suppress(asyncio.CancelledError):
+            await flusher_task
+        raise
     finally:
-        await pubsub.unsubscribe(EVENT_CHANNEL)
-        await pubsub.aclose()
         logger.info("Event consumer stopped")
 
 

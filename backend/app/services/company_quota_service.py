@@ -61,7 +61,7 @@ async def assert_can_start_pipeline(db: AsyncSession, company_id: UUID) -> None:
         .select_from(Pipeline)
         .where(
             Pipeline.company_id == company_id,
-            Pipeline.status == "running",
+            Pipeline.status.in_(("running", "starting")),
         )
     )
     active = int(count_row.scalar_one() or 0)

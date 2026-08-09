@@ -2,7 +2,7 @@
 
 ตรวจสภาพ pipeline ที่ ``is_active=True`` + camera ``is_active=True`` แต่
 ไม่มี ``Event`` ใหม่ใน N ชั่วโมง (default 12) → publish ``MODEL_HEALTH_DEGRADED``
-ไปยัง Redis ``ai_vision:pipeline_status`` channel เพื่อให้ Frontend แสดง alert
+ไปยัง Redis ``ai_vision:pipeline_status_updates`` channel เพื่อให้ Frontend แสดง alert
 และ notification service ส่งแจ้งเตือนตาม channel ปกติ.
 
 หากต้องการตัด silent ผ่านการเช็ค worker heartbeat: เราเช็ค
@@ -28,7 +28,8 @@ SILENT_FAILURE_ENABLED = os.environ.get("ENABLE_SILENT_FAILURE_DETECTOR", "1") n
 SILENT_FAILURE_INTERVAL_SECONDS = int(os.environ.get("SILENT_FAILURE_INTERVAL_SECONDS", "1800"))
 SILENT_FAILURE_THRESHOLD_HOURS = int(os.environ.get("SILENT_FAILURE_THRESHOLD_HOURS", "12"))
 
-PIPELINE_STATUS_CHANNEL = "ai_vision:pipeline_status"
+# Must match RedisService.PIPELINE_STATUS_CHANNEL / /ws/pipeline-status subscribers.
+PIPELINE_STATUS_CHANNEL = "ai_vision:pipeline_status_updates"
 PIPELINE_HEARTBEAT_PREFIX = "ai_vision:pipeline_heartbeat:"
 
 

@@ -127,3 +127,38 @@ async def test_gives_up_after_max_attempts(db_session):
         )
     ).scalars().all()
     assert [entry.action for entry in log] == ["auto_resume_giveup"]
+
+
+@pytest.mark.asyncio
+async def test_skips_resume_when_user_stopped(db_session):
+    """If status flips away from running before enqueue, do not fight user stop."""
+    from sqlalchemy import update
+
+    pipeline = await _seed_running_pipeline(db_session)
+
+    class _Redis:
+        async def get(self, key):
+            # Heartbeat miss → resume path; flip status before the re-check.
+            await db_session.execute(
+                update(Pipeline)
+                .where(Pipeline.id == pipeline.id)
+                .values(status="stopping", is_active=False)
+            )
+            await db_session.commit()
+            return None
+
+        async def incr(self, key):
+            return await _fake_redis.incr(key)
+
+        async def expire(self, key, seconds):
+            return True
+
+        async def rpush(self, key, value):
+            raise AssertionError("must not enqueue after user stop")
+
+        async def publish(self, *a, **k):
+            return 1
+
+    actions = await check_and_resume_stalled_pipelines(db_session, _Redis())
+    assert actions == {str(pipeline.id): "skipped_status_changed"}
+    assert str(pipeline.id) not in _queued_pipeline_ids()

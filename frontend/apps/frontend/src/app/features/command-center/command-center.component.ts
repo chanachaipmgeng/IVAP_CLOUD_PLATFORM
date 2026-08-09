@@ -12,7 +12,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
 
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
-import { CameraResponse, LocationResponse } from '@app/core/models';
+import { CameraResponse, LocationResponse, PipelineResponse } from '@app/core/models';
 import { AuthService } from '@app/core/services/auth.service';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { CameraPreviewDialogComponent } from '@app/shared/components/camera-preview-dialog/camera-preview-dialog.component';
@@ -93,12 +93,24 @@ export class CommandCenterComponent implements OnInit {
     return 'info';
   }
 
+  /** Cap concurrent live players — running only (max 4); skip focus overlay pipeline. */
   liveThumbCameras(): CgCameraCard[] {
-    const cams = this.store.cameraCards();
-    const running = cams.filter((c) => c.pipelineStatus === 'running').slice(0, 4);
-    if (running.length >= 4) return running;
-    const rest = cams.filter((c) => !running.some((r) => r.id === c.id));
-    return [...running, ...rest].slice(0, 8);
+    const focusPid =
+      this.store.showFocusOverlay() ? this.store.incidentPipelineId() : null;
+    return this.store
+      .cameraCards()
+      .filter(
+        (c) =>
+          c.pipelineStatus === 'running' &&
+          !!c.pipelineId &&
+          c.pipelineId !== focusPid,
+      )
+      .slice(0, 4);
+  }
+
+  pipelineById(id: string | null | undefined): PipelineResponse | undefined {
+    if (!id) return undefined;
+    return this.store.pipelines().find((p) => p.id === id);
   }
 
   footerModeKey(): string {

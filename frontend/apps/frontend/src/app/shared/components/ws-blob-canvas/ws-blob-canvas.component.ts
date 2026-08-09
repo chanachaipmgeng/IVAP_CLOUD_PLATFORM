@@ -14,7 +14,22 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule } from '@ngx-translate/core';
-import { EMPTY, catchError, distinctUntilChanged, filter, finalize, map, switchMap, timeout, TimeoutError } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  defer,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  map,
+  retry,
+  switchMap,
+  throwError,
+  timeout,
+  timer,
+  TimeoutError,
+} from 'rxjs';
 import { MediaStreamKind } from '../../../core/models/media-stream-kind';
 import { BboxOverlayFrame } from '../../../core/models/bbox-overlay.model';
 import { clearCanvas2d, drawBlobToCanvas } from '../../../core/utils/draw-blob-to-canvas';
@@ -22,6 +37,11 @@ import { WebSocketService } from '../../../core/services/websocket.service';
 import { MediaStreamKindBadgeComponent } from '../media-stream-kind-badge/media-stream-kind-badge.component';
 
 export type WsBlobCanvasWsType = 'pipeline' | 'camera_preview';
+
+/** First-frame timeout retries (wall / grid thumbs) — do not die forever after one miss. */
+const STREAM_TIMEOUT_MAX_RETRIES = 5;
+const STREAM_TIMEOUT_BASE_DELAY_MS = 1_000;
+const STREAM_TIMEOUT_MAX_DELAY_MS = 15_000;
 
 @Component({
   selector: 'app-ws-blob-canvas',
@@ -168,10 +188,28 @@ export class WsBlobCanvasComponent {
                 )
               : this.ws.connectCameraPreview(id);
           const ms = this.streamTimeoutMs();
-          const guarded$ =
+          const guarded$: Observable<Blob> =
             ms != null && ms > 0
-              ? base$.pipe(
-                  timeout({ first: ms }),
+              ? defer(() => {
+                  this.pending.set(true);
+                  return base$.pipe(timeout({ first: ms }));
+                }).pipe(
+                  retry({
+                    count: STREAM_TIMEOUT_MAX_RETRIES,
+                    delay: (err, retryCount) => {
+                      if (!(err instanceof TimeoutError)) {
+                        return throwError(() => err);
+                      }
+                      // Soft signal each miss; keep reconnecting with backoff.
+                      this.streamTimedOut.emit();
+                      this.pending.set(true);
+                      const delayMs = Math.min(
+                        STREAM_TIMEOUT_BASE_DELAY_MS * 2 ** Math.max(0, retryCount - 1),
+                        STREAM_TIMEOUT_MAX_DELAY_MS,
+                      );
+                      return timer(delayMs);
+                    },
+                  }),
                   catchError((err) => {
                     if (err instanceof TimeoutError) {
                       this.streamTimedOut.emit();

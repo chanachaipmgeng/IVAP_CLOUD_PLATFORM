@@ -275,6 +275,84 @@ class _FakeRedis:
             if fnmatch.fnmatch(k, pat):
                 yield k
 
+    # --- Redis Streams (event consumer XREADGROUP path) ---
+    async def xgroup_create(self, name, groupname, id="$", mkstream=False):
+        streams = self._data.setdefault("_streams", {})
+        if name not in streams:
+            if not mkstream:
+                raise Exception("ERR no such key")
+            streams[name] = {"entries": [], "groups": {}}
+        groups = streams[name]["groups"]
+        if groupname in groups:
+            raise Exception("BUSYGROUP Consumer Group name already exists")
+        groups[groupname] = {"last_id": id, "pending": {}}
+        return True
+
+    async def xadd(self, name, fields, id="*", maxlen=None, approximate=True):
+        streams = self._data.setdefault("_streams", {})
+        stream = streams.setdefault(name, {"entries": [], "groups": {}})
+        entries = stream["entries"]
+        seq = len(entries) + 1
+        msg_id = f"0-{seq}".encode()
+        encoded = {
+            (k.encode() if isinstance(k, str) else k): (
+                v.encode() if isinstance(v, str) else v
+            )
+            for k, v in fields.items()
+        }
+        entries.append((msg_id, encoded))
+        if maxlen is not None and len(entries) > maxlen:
+            stream["entries"] = entries[-maxlen:]
+        return msg_id
+
+    async def xreadgroup(
+        self, groupname, consumername, streams, count=None, block=None, noack=False
+    ):
+        import asyncio
+
+        if block:
+            await asyncio.sleep(min(float(block) / 1000.0, 0.05))
+        out = []
+        all_streams = self._data.setdefault("_streams", {})
+        for stream_key, _id in streams.items():
+            stream = all_streams.get(stream_key)
+            if not stream:
+                continue
+            group = stream["groups"].get(groupname)
+            if not group:
+                continue
+            delivered = []
+            for msg_id, fields in stream["entries"]:
+                sid = msg_id.decode() if isinstance(msg_id, bytes) else str(msg_id)
+                if sid in group["pending"]:
+                    continue
+                # Only deliver never-acked messages once for ">" reads.
+                if _id == ">" and sid in group.get("acked", set()):
+                    continue
+                if sid not in group.setdefault("acked", set()):
+                    group["pending"][sid] = consumername
+                    delivered.append((msg_id, fields))
+                    if count and len(delivered) >= count:
+                        break
+            if delivered:
+                out.append((stream_key.encode() if isinstance(stream_key, str) else stream_key, delivered))
+        return out
+
+    async def xack(self, name, groupname, *ids):
+        stream = self._data.get("_streams", {}).get(name)
+        if not stream:
+            return 0
+        group = stream["groups"].get(groupname)
+        if not group:
+            return 0
+        n = 0
+        for mid in ids:
+            sid = mid.decode() if isinstance(mid, bytes) else str(mid)
+            if group["pending"].pop(sid, None) is not None:
+                group.setdefault("acked", set()).add(sid)
+                n += 1
+        return n
+
     async def aclose(self):
         pass
 
