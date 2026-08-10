@@ -164,7 +164,7 @@ jobs:
         with:
           fetch-depth: 0 # Needed for Nx affected commands
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -223,7 +223,7 @@ jobs:
           --add-host=mediamtx:127.0.0.1
           ivap-frontend-smoke
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -313,7 +313,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
