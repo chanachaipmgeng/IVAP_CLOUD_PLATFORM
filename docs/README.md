@@ -43,6 +43,7 @@
 | [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | **`/app/pipelines`** — summary, bulk, duplicate, export CSV **+ Excel**, ROI canvas, saved views |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, nginx, component map |
 | [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 044**, Alembic head **`044_geo_coordinates`** |
+| [**media-storage-s3.md**](./media-storage-s3.md) | Primary media `get_media_storage` local\|S3 — API Phase 2 (logos/avatars/sounds/floor plans/previews); worker snaps/clips ยัง local |
 | [**data-integration-blueprint.md**](./data-integration-blueprint.md) | **Data Integration** Phases 1–6 — webhooks, Kafka, batch, multipart/S3 media |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, feature flags, Redis keys, volumes |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, backup, upgrade |

@@ -1,6 +1,6 @@
 ---
-description: Enterprise conventions — RBAC, audit, quotas, feature overrides, integrations, idempotency, SSO
-globs: ["backend/app/services/rbac_service.py", "backend/app/services/audit_service.py", "backend/app/services/company_quota_service.py", "backend/app/services/integration_*.py", "backend/app/services/sso_service.py", "backend/app/api/v1/endpoints/enterprise.py", "backend/app/api/v1/endpoints/superadmin.py", "backend/app/api/v1/endpoints/api_keys.py"]
+description: Enterprise conventions — RBAC, audit, quotas, feature overrides, integrations, media storage, idempotency, SSO
+globs: ["backend/app/services/rbac_service.py", "backend/app/services/audit_service.py", "backend/app/services/company_quota_service.py", "backend/app/services/retention_policy.py", "backend/app/services/media_storage.py", "backend/app/services/integration_*.py", "backend/app/services/sso_service.py", "backend/app/services/feature_flags.py", "backend/app/api/v1/endpoints/enterprise.py", "backend/app/api/v1/endpoints/system_features.py", "backend/app/api/v1/endpoints/superadmin.py", "backend/app/api/v1/endpoints/api_keys.py"]
 alwaysApply: false
 ---
 # Enterprise Platform Conventions
@@ -9,6 +9,7 @@ alwaysApply: false
 - authorization ผ่าน `require_permission("resource:action")` (หลัก) / `require_role(...)` (superadmin) — [[api-endpoints]]
 - custom roles + `role_permissions` (`rbac_service.py`); JWT พก `permissions[]` + role; FE mirror ด้วย `RbacService` ([[angular-frontend-core]])
 - เปิดด้วย `ENABLE_RBAC_AUTH` (strict, ไม่มี legacy fallback ใน prod)
+- tenant queries ใน services: มี `company_id` ใกล้เคียง หรือ `# noqa: company-id` — CI `scripts/check_tenant_company_id.py`
 
 ## Audit (append-only)
 - ทุก mutation ที่กระทบ tenant/security เรียก `audit_service.record(...)` (เช่น create company, role change, integration, api key, **`user.update_self`** ที่ `PUT /users/me`)
@@ -17,9 +18,18 @@ alwaysApply: false
 ## Quotas & retention
 - `company_quota_service.py` บังคับโควตา (cameras/pipelines/storage) ตอนสร้าง
 - `get_effective_retention_days(db, company_id, *, kind, global_default)` อ่าน `CompanySetting.retention_policy` (ตั้งผ่าน `PUT /settings/retention`)
+- Enforcement: **`app/services/retention_policy.py`** (API leader-gated) — 8 UI kinds + orphan `camera_previews` (reuse `snapshots_days`); datasets ไม่ auto-delete
 
-## Per-tenant feature overrides
-`Company.feature_overrides` (JSONB) merge เข้า `GET /system/features` เมื่อ authenticated — whitelist **`OVERRIDABLE_FEATURE_KEYS`** ใน `app/api/v1/endpoints/system_features.py` (bool-only: client_bbox_overlay / data_integration / integration_s3_media / sso_login). เพิ่ม flag ที่ override ได้ ต้องแก้ทั้ง whitelist + UI superadmin company dialog
+## Feature flags
+- **FE canonical:** `GET /system/features` (`SystemFeaturesResponse` รวม `ai_studio` / `face_recognition` / `training` / `sms_gateway` + infra flags)
+- **Backend gate:** `FeatureFlagsService` (`feature_flags.py`) — env ชื่อเดียวกัน; อย่าสร้าง source of truth ที่สองโดยไม่ sync
+- Per-tenant: `Company.feature_overrides` merge เมื่อ authenticated — whitelist **`OVERRIDABLE_FEATURE_KEYS`** (bool-only). เพิ่ม override ได้ต้องแก้ whitelist + superadmin company dialog
+- SMS stub ใน `notification_providers.SMSProvider` **fail-closed** จนกว่า gateway จริง
+
+## Media storage (primary)
+- `get_media_storage()` — `MEDIA_STORAGE_BACKEND=local|s3`; DB เก็บ **stable** `/prefix/file`; `resolve_media_url` สำหรับ client เมื่อ s3
+- API Phase 2 rewired: logos, avatars, sounds, floor plans, camera previews — ดู `docs/media-storage-s3.md`
+- Worker snapshots/clips ยัง local; แยกจาก outbound `INTEGRATION_S3_*`
 
 ## Integrations (outbound)
 `integration_service` + `integration_mapper` + `integration_transports` (HTTP/Kafka) + `integration_media` (multipart/S3); webhook ลงลายเซ็น **HMAC**; มี delivery logs + retry; flag `ENABLE_DATA_INTEGRATION`, perm `integrations:*`

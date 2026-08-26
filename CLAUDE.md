@@ -33,7 +33,7 @@ Every tenant is a `companies` row. All data is scoped by `company_id` (FK CASCAD
 
 ### Feature flags
 
-- **Deploy-level**: `ENABLE_*` env vars, read via `FeatureFlagsService` (`app/services/feature_flags.py`), exposed to the frontend via `GET /system/features`.
+- **Deploy-level**: `ENABLE_*` env vars. **FE canonical snapshot:** `GET /system/features` (`SystemFeaturesService`). **Backend gates:** `FeatureFlagsService` (`app/services/feature_flags.py`) — keep env names aligned (`ai_studio` / `ENABLE_AI_STUDIO`, etc.). SMS stub is fail-closed until `ENABLE_SMS_GATEWAY`.
 - **Per-tenant overrides**: `Company.feature_overrides` (JSONB) is merged into `/system/features` for authenticated users. Whitelisted in `OVERRIDABLE_FEATURE_KEYS` in `app/api/v1/endpoints/system_features.py` (bool-only). Adding a new overridable flag requires updating both that whitelist and the superadmin company dialog in the frontend.
 
 ### AI Worker internals
@@ -77,7 +77,7 @@ ruff check app/
 
 # Tests (run on in-memory SQLite + FakeRedis via conftest — no services needed)
 pytest tests/ --tb=short
-pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=54
+pytest tests/ --cov=app --cov-report=term-missing --cov-fail-under=55
 pytest tests/path/to/test_file.py::test_name   # single test
 
 # Migrations
@@ -149,7 +149,7 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 - **Logging**: `logging.getLogger(__name__)` — no `print`. PII/secrets are redacted from every log record by a `LogRecordFactory` (`app/utils/log_scrub.py`, installed in lifespan, `LOG_PII_MASKING=1`) — emails, JWTs, bearer tokens, `secret=` query params, and sensitive `extra` keys. SQL echo is off by default (`SQL_ECHO=0`, decoupled from `DEBUG`) because `%r`-rendered bound params can't be scrubbed at record-creation time.
 - **Type hints**: full coverage required (`X | None`, `list[...]`).
 - **Media files are write-once with unique names**: files under `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds` use uuid-suffixed filenames and are never overwritten in place — nginx proxy-caches them and browsers cache them as `immutable` (see `frontend/nginx.conf`). To "replace" a media file, write a new filename and update the URL; never reuse an existing name.
-- **Media storage backend**: `app/services/media_storage.py` abstracts media persistence behind `get_media_storage()` — `local` disk (default, StaticFiles) or `s3` (MinIO/AWS presigned URLs), via `MEDIA_STORAGE_BACKEND`. Foundation + migration tooling (`scripts/migrate_media_to_s3.py`) + `--profile media-s3` MinIO exist; write/serve sites are still local and get rewired per-category (runbook: `docs/media-storage-s3.md`). Separate from the outbound `INTEGRATION_S3_*` delivery feature.
+- **Media storage backend**: `app/services/media_storage.py` / `get_media_storage()` — `MEDIA_STORAGE_BACKEND=local|s3`. DB stores **stable** `/prefix/filename`; `resolve_media_url` for S3 presigned GETs. **API Phase 2 rewired:** company logos, user avatars, tenant sounds, floor plans, camera previews. Worker snapshots/clips still local. Migrate tooling: `scripts/migrate_media_to_s3.py` + `--profile media-s3` MinIO (runbook: `docs/media-storage-s3.md`). Separate from outbound `INTEGRATION_S3_*`.
 
 ### Frontend
 
@@ -180,7 +180,7 @@ Key design points:
 
 All must pass before merge:
 - `ruff check app/` (backend lint)
-- `pytest --cov-fail-under=54` (backend coverage — ratchet upward as the baseline grows)
+- `pytest --cov-fail-under=55` (backend coverage — ratchet toward ~75) · `python scripts/check_tenant_company_id.py` · `promtool check rules`
 - `npm run i18n:check` (i18n key parity)
 - `npx nx affected -t lint` (ESLint — errors are blocking)
 - `npx nx build frontend --configuration production` (prod build)

@@ -99,6 +99,13 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
   - Verify: log `Triton sync client connected` + counter `ai_vision_triton_face_embed_frames_total{backend="triton"}`
 - Rule ละเอียด: [[ai-worker]] · CLAUDE.md Optional Services
 
+## 5.8 Media storage & enterprise guards
+
+- [ ] Media ใหม่: `get_media_storage().save` + stable path ใน DB + `resolve_media_url` ตอนตอบ (S3) — [[enterprise-platform]] · `docs/media-storage-s3.md`
+- [ ] Tenant service queries: มี `company_id` หรือ `# noqa: company-id` — `python scripts/check_tenant_company_id.py`
+- [ ] Preset: เคารพ `catalog_ready` จาก `GET /pipelines/presets` (Plus disabled จนกว่า catalog+weights)
+- [ ] Feature flags FE อ่าน `SystemFeaturesService` — อย่า hardcode; SMS ไม่ใช่ช่องทางที่ “ส่งสำเร็จ” จนกว่า gateway จริง
+
 ## การอัปเดตแผนงาน
 เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน
 
@@ -117,7 +124,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 ### 6.2 Pipeline preset `th_ppe_core`
 
 - [ ] Preset JSON: `backend/app/data/pipeline_presets/th_ppe_core.json`
-- [ ] API: `GET /api/v1/pipelines/presets`, `POST /api/v1/pipelines/from-preset`
+- [ ] API: `GET /api/v1/pipelines/presets` (มี `catalog_ready`), `POST /api/v1/pipelines/from-preset` (400 ถ้ายังไม่ ready)
 - [ ] **`POST /from-preset` ต้องสร้าง `ai_config.models[]`** (worker cascade loop) — ไม่ใช่แค่ `cascade.models[]`:
   - `person_detection` → `yolov8n.pt`
   - `safety_helmet` + `condition: run_only_if_person_detected` → `ivap_th_ppe_core_v1.pt`
