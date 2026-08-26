@@ -97,11 +97,15 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
   - Export ใน worker แล้ว `docker cp` กลับ `./triton/model_repository` (worker ไม่ mount `/models`) — ดู `triton/model_repository/README.md`
   - Blackwell (RTX 50xx): image ≥ `25.02-py3` — อย่าใช้ `24.10`
   - Verify: log `Triton sync client connected` + counter `ai_vision_triton_face_embed_frames_total{backend="triton"}`
+- [ ] **Clip finalize async**: detection publish ทันทีหลัง snapshot; `write_clip` รัน background จาก `clip_buffer` (รอ `clip_post_seconds`) — **ห้าม** steal frame จาก `rtsp_cap`/browser ใน AI task (บล็อก `ai_task.done()`)
+- [ ] **Live player cap**: `MAX_CONCURRENT_LIVE_PLAYERS` (=4) ใน `@app/core/constants/live-player-limits` — pipelines grid + Command Center + Video Wall ใช้ค่าเดียวกัน; ช่องเกินใช้ still preview
 - Rule ละเอียด: [[ai-worker]] · CLAUDE.md Optional Services
 
 ## 5.8 Media storage & enterprise guards
 
 - [ ] Media ใหม่: `get_media_storage().save` + stable path ใน DB + `resolve_media_url` ตอนตอบ (S3) — [[enterprise-platform]] · `docs/media-storage-s3.md`
+- [ ] `S3MediaStorage` cache boto3 client ต่อ instance — อย่าสร้าง client ใหม่ทุก `save`/`delete`
+- [ ] Event bulk notify: preload `CompanySetting` ต่อ company แล้วส่ง `company_settings=` ให้ `notify_event` — อย่า query ซ้ำทุก event
 - [ ] Tenant service queries: มี `company_id` หรือ `# noqa: company-id` — `python scripts/check_tenant_company_id.py`
 - [ ] Preset: เคารพ `catalog_ready` จาก `GET /pipelines/presets` (Plus disabled จนกว่า catalog+weights)
 - [ ] Feature flags FE อ่าน `SystemFeaturesService` — อย่า hardcode; SMS ไม่ใช่ช่องทางที่ “ส่งสำเร็จ” จนกว่า gateway จริง

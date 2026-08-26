@@ -29,6 +29,7 @@ import { WebSocketService } from '@app/core/services/websocket.service';
 import { ExportService } from '@app/core/services/export.service';
 import { CameraResponse, LocationResponse, PipelineListSummary, PipelineResponse } from '@app/core/models';
 import { PipelinePreset } from '@app/core/services/pipeline.service';
+import { MAX_CONCURRENT_LIVE_PLAYERS } from '@app/core/constants/live-player-limits';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { TokenService } from '@app/core/services/token.service';
 import { LocationService } from '@app/core/services/location.service';
@@ -189,7 +190,6 @@ export class PipelineListComponent implements OnInit {
   );
 
   /** Max concurrent live WS thumbs on grid cards (current page). */
-  private static readonly GRID_LIVE_PREVIEW_LIMIT = 4;
   private static readonly EXPORT_MAX = 500;
   private static readonly BULK_CHUNK = 100;
   private static readonly START_HEALTH_POLL_MS = 3000;
@@ -272,7 +272,7 @@ export class PipelineListComponent implements OnInit {
   gridLivePreviewIds = computed(() =>
     this.pipelines()
       .filter((p) => p.status === 'running')
-      .slice(0, PipelineListComponent.GRID_LIVE_PREVIEW_LIMIT)
+      .slice(0, MAX_CONCURRENT_LIVE_PLAYERS)
       .map((p) => p.id),
   );
 

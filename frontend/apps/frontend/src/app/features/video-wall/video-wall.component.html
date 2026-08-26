@@ -50,7 +50,7 @@
             </app-carousel>
           </div>
           <div class="aspect-video bg-stream-stage flex items-center justify-center relative ivap-media-frame ivap-media-frame--flush">
-            @if (slotIds()[i]) {
+            @if (slotIds()[i] && isLiveSlot(i)) {
               @defer (on viewport; prefetch on idle) {
                 <app-wall-slot-player
                   [pipelineId]="slotIds()[i]"
@@ -69,6 +69,24 @@
               } @loading (minimum 200ms) {
                 <mat-spinner diameter="28"></mat-spinner>
               }
+            } @else if (slotIds()[i]) {
+              @if (slotPreviewUrl(slotIds()[i]); as previewSrc) {
+                <img
+                  [src]="previewSrc"
+                  alt=""
+                  class="absolute inset-0 w-full h-full object-cover"
+                />
+              } @else {
+                <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>image</mat-icon></span>
+              }
+              <button
+                type="button"
+                mat-stroked-button
+                class="!absolute !bottom-2 !right-2 !h-7 !text-[10px] !px-3 z-10"
+                (click)="openLiveStream(slotIds()[i])"
+              >
+                {{ 'VIDEO_WALL.OPEN_LIVE' | translate }}
+              </button>
             } @else {
               <span class="icon-tile icon-tile--2xl" style="color: var(--text-muted);"><mat-icon>videocam_off</mat-icon></span>
             }

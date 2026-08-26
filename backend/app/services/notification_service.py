@@ -157,6 +157,7 @@ async def notify_event(
     event_data: dict,
     pipeline_notify: dict[str, Any] | None = None,
     event_id: UUID | None = None,
+    company_settings: CompanySetting | None = None,
 ) -> None:
     from app.services.notification_delivery_service import record_delivery
 
@@ -176,10 +177,13 @@ async def notify_event(
             error_detail=error_detail,
         )
 
-    result = await db.execute(
-        select(CompanySetting).where(CompanySetting.company_id == company_id)
-    )
-    settings = result.scalar_one_or_none()
+    if company_settings is not None:
+        settings = company_settings
+    else:
+        result = await db.execute(
+            select(CompanySetting).where(CompanySetting.company_id == company_id)
+        )
+        settings = result.scalar_one_or_none()
 
     if settings is None or not settings.notification_enabled:
         return

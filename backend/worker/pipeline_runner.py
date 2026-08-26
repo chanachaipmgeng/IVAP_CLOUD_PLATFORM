@@ -608,14 +608,77 @@ async def run_pipeline(
         with contextlib.suppress(asyncio.CancelledError):
             await ai_task
 
+    # Clip finalize must not block the AI task (frame loop only starts a new
+    # pass when ai_task.done()). Post-roll frames come from clip_buffer while
+    # the main loop keeps reading — never steal from rtsp_cap / browser queue.
+    pending_emit_tasks: set[asyncio.Task[None]] = set()
+
+    async def _cancel_pending_emit_tasks() -> None:
+        tasks = list(pending_emit_tasks)
+        for t in tasks:
+            if not t.done():
+                t.cancel()
+        for t in tasks:
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await t
+        pending_emit_tasks.clear()
+
+    async def _publish_detection_event(event_payload: dict[str, Any]) -> None:
+        payload_json = json.dumps(event_payload)
+        # Durable ingest for the API consumer (at-least-once via consumer group).
+        try:
+            await redis_client.xadd(
+                EVENTS_STREAM_KEY,
+                {"payload": payload_json},
+                maxlen=10_000,
+                approximate=True,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to XADD event to stream pipeline=%s — falling back to pubsub only",
+                pipeline_id,
+            )
+        # Live fanout for /ws/events clients (at-most-once, unchanged).
+        await redis_client.publish(EVENT_CHANNEL, payload_json)
+        await kafka_publisher.publish_event(event_payload)
+        worker_metrics.record_event_published(
+            str(event_payload.get("event_type") or "detection"),
+            pipeline_id,
+        )
+
+    async def _finalize_clip_file(
+        *,
+        pre_frames: list[np.ndarray],
+        clip_path: str,
+    ) -> None:
+        """Write clip off the AI critical path; event already published with clip_url."""
+        try:
+            post_wait = max(0.0, float(clip_post_seconds))
+            if post_wait > 0 and not stop_event.is_set():
+                await asyncio.sleep(post_wait)
+            if stop_event.is_set():
+                return
+            buffered = clip_buffer.get_frames()
+            all_clip_frames = buffered if buffered else pre_frames
+            clip_ok = await asyncio.to_thread(
+                write_clip, all_clip_frames, clip_path, clip_fps
+            )
+            if not clip_ok:
+                logger.warning(
+                    "Failed to write video clip for pipeline %s (frames=%d path=%s)",
+                    pipeline_id,
+                    len(all_clip_frames),
+                    clip_path,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Clip finalize failed pipeline=%s", pipeline_id)
+
     async def _emit_detection_event_if_needed(
         last_dets: list[dict[str, Any]],
         annotated: np.ndarray,
-        dets_draw: list[dict[str, Any]],
         fc: int,
-        *,
-        browser_qkey: str | None = None,
-        rtsp_cap: cv2.VideoCapture | None = None,
     ) -> None:
         if not should_trigger_event(last_dets, ai_config):
             return
@@ -675,53 +738,15 @@ async def run_pipeline(
             await asyncio.to_thread(_persist_snapshot, snap_path, annotated)
             snapshot_url = f"/snapshots/{snap_filename}"
 
+        clip_path: str | None = None
+        pre_frames: list[np.ndarray] = []
         if record_clip:
             clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
             os.makedirs(clips_dir, exist_ok=True)
             clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
             clip_path = os.path.join(clips_dir, clip_filename)
-
+            clip_url = f"/clips/{clip_filename}"
             pre_frames = clip_buffer.get_frames()
-            post_frames_needed = int(clip_post_seconds * clip_fps)
-            post_frames: list[np.ndarray] = []
-
-            for _ in range(post_frames_needed):
-                if stop_event.is_set():
-                    break
-                if browser_qkey is not None:
-                    frame_p = await _decode_browser_brpop(browser_qkey, timeout=2)
-                    if frame_p is None:
-                        break
-                elif rtsp_cap is not None:
-                    ret_p, frame_p = await asyncio.to_thread(_video_capture_read, rtsp_cap)
-                    if not ret_p:
-                        break
-                else:
-                    break
-                ann_p = await asyncio.to_thread(draw_bounding_boxes, frame_p, dets_draw)
-                post_frames.append(ann_p)
-                if await _stream_has_viewers():
-                    stream_p = frame_p.copy() if overlay_mode else ann_p
-                    await redis_client.publish(
-                        stream_channel,
-                        await asyncio.to_thread(frame_to_bytes, stream_p, stream_jpeg_q),
-                    )
-                await asyncio.sleep(1.0 / clip_fps)
-
-            all_clip_frames = pre_frames + post_frames
-            # write_clip is sync OpenCV/ffmpeg — never block the event loop.
-            clip_ok = await asyncio.to_thread(
-                write_clip, all_clip_frames, clip_path, clip_fps
-            )
-            if clip_ok:
-                clip_url = f"/clips/{clip_filename}"
-            else:
-                logger.warning(
-                    "Failed to write video clip for pipeline %s (frames=%d path=%s)",
-                    pipeline_id,
-                    len(all_clip_frames),
-                    clip_path,
-                )
 
         has_face = any(
             d.get("algorithm_code")
@@ -745,7 +770,7 @@ async def run_pipeline(
             for d in last_dets
         ]
 
-        event_payload = {
+        event_payload: dict[str, Any] = {
             "ingest_id": str(uuid4()),
             "pipeline_id": pipeline_id,
             "company_id": task.get("company_id"),
@@ -763,31 +788,20 @@ async def run_pipeline(
             "clip_url": clip_url,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
-        payload_json = json.dumps(event_payload)
-        # Durable ingest for the API consumer (at-least-once via consumer group).
-        try:
-            await redis_client.xadd(
-                EVENTS_STREAM_KEY,
-                {"payload": payload_json},
-                maxlen=10_000,
-                approximate=True,
+
+        # Publish immediately so AI pass can return; clip file is written async.
+        await _publish_detection_event(event_payload)
+
+        if record_clip and clip_path is not None:
+            emit_task = asyncio.create_task(
+                _finalize_clip_file(pre_frames=pre_frames, clip_path=clip_path)
             )
-        except Exception:
-            logger.exception(
-                "Failed to XADD event to stream pipeline=%s — falling back to pubsub only",
-                pipeline_id,
-            )
-        # Live fanout for /ws/events clients (at-most-once, unchanged).
-        await redis_client.publish(EVENT_CHANNEL, payload_json)
-        await kafka_publisher.publish_event(event_payload)
-        worker_metrics.record_event_published(evt_type, pipeline_id)
+            pending_emit_tasks.add(emit_task)
+            emit_task.add_done_callback(pending_emit_tasks.discard)
 
     async def _run_ai_pass(
         frame_ai: np.ndarray,
         fc: int,
-        *,
-        browser_qkey: str | None = None,
-        rtsp_cap: cv2.VideoCapture | None = None,
     ) -> None:
         try:
             dets = await _run_cascading_inference(
@@ -799,14 +813,7 @@ async def run_pipeline(
             if overlay_mode:
                 await _publish_detection_meta(dets_draw, frame_ai.shape)
             annotated = await asyncio.to_thread(draw_bounding_boxes, frame_ai, dets_draw)
-            await _emit_detection_event_if_needed(
-                dets,
-                annotated,
-                dets_draw,
-                fc,
-                browser_qkey=browser_qkey,
-                rtsp_cap=rtsp_cap,
-            )
+            await _emit_detection_event_if_needed(dets, annotated, fc)
         except Exception:
             logger.exception("AI inference pass failed pipeline=%s", pipeline_id)
 
@@ -1097,11 +1104,7 @@ async def run_pipeline(
                                 with contextlib.suppress(Exception):
                                     ai_task.result()
                             ai_task = asyncio.create_task(
-                                _run_ai_pass(
-                                    frame.copy(),
-                                    frame_count,
-                                    browser_qkey=qkey,
-                                )
+                                _run_ai_pass(frame.copy(), frame_count)
                             )
                             ai_pass_count += 1
                     if mediamtx_enabled and stream_frame is not None:
@@ -1111,6 +1114,7 @@ async def run_pipeline(
                     frame_count += 1
 
                     await asyncio.sleep(0)
+                await _cancel_pending_emit_tasks()
                 await _cancel_ai_task(ai_task)
         else:
             while not stop_event.is_set():
@@ -1254,11 +1258,7 @@ async def run_pipeline(
                                 with contextlib.suppress(Exception):
                                     ai_task.result()
                             ai_task = asyncio.create_task(
-                                _run_ai_pass(
-                                    frame.copy(),
-                                    frame_count,
-                                    rtsp_cap=cap,
-                                )
+                                _run_ai_pass(frame.copy(), frame_count)
                             )
                             ai_pass_count += 1
                     if mediamtx_enabled and stream_frame is not None:
@@ -1269,6 +1269,7 @@ async def run_pipeline(
 
                     await asyncio.sleep(0)
 
+                await _cancel_pending_emit_tasks()
                 await _cancel_ai_task(ai_task)
                 if cap is not None:
                     cap.release()
@@ -1277,6 +1278,7 @@ async def run_pipeline(
     except asyncio.CancelledError:
         logger.info("Pipeline %s cancelled", pipeline_id)
     finally:
+        await _cancel_pending_emit_tasks()
         if hb_task is not None:
             hb_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):

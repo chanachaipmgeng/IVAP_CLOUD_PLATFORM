@@ -41,21 +41,8 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     await db.flush()
 
     if event.clip_url and event.camera_id:
-        import os
+        # Skip sync disk getsize on the async event loop — size is optional metadata.
         size_bytes = None
-        clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-
-        # Determine actual file path on disk to get size
-        if event.clip_url.startswith("/clips/"):
-            rel_path = event.clip_url.replace("/clips/", "", 1)
-            disk_path = os.path.join(clips_dir, rel_path)
-            try:
-                if os.path.exists(disk_path):
-                    size_bytes = os.path.getsize(disk_path)
-            except Exception:
-                pass
-
-        # Parse time from filename if possible, otherwise leave empty
         start_time_str = None
         try:
             filename = event.clip_url.rsplit("/", 1)[-1]
@@ -103,20 +90,10 @@ async def create_events_bulk(db: AsyncSession, data_list: list[EventCreate]) -> 
     await db.flush()
 
     recordings = []
-    import os
-    clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
     for event in events:
         if event.clip_url and event.camera_id:
+            # Skip sync disk getsize — avoids blocking the async loop under backlog.
             size_bytes = None
-            if event.clip_url.startswith("/clips/"):
-                rel_path = event.clip_url.replace("/clips/", "", 1)
-                disk_path = os.path.join(clips_dir, rel_path)
-                try:
-                    if os.path.exists(disk_path):
-                        size_bytes = os.path.getsize(disk_path)
-                except Exception:
-                    pass
-
             start_time_str = None
             try:
                 filename = event.clip_url.rsplit("/", 1)[-1]

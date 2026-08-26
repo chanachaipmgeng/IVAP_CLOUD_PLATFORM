@@ -77,6 +77,27 @@ def test_s3_save_returns_stable_path(s3_env, monkeypatch):
     client.put_object.assert_called_once()
 
 
+def test_s3_client_is_cached(monkeypatch):
+    """boto3.client is expensive — reuse one client per S3MediaStorage instance."""
+    import boto3
+    from app.core.config import get_settings
+
+    s = get_settings()
+    monkeypatch.setattr(s, "MEDIA_S3_BUCKET", "ivap-media", raising=False)
+    monkeypatch.setattr(s, "MEDIA_S3_ENDPOINT", "", raising=False)
+
+    fake_client = MagicMock(name="s3_client")
+    create = MagicMock(return_value=fake_client)
+    monkeypatch.setattr(boto3, "client", create)
+
+    store = S3MediaStorage()
+    c1 = store._client()
+    c2 = store._client()
+    assert c1 is fake_client
+    assert c2 is fake_client
+    assert create.call_count == 1
+
+
 def test_resolve_media_url_local_passthrough(monkeypatch):
     from app.core.config import get_settings
     from app.services.media_storage import resolve_media_url

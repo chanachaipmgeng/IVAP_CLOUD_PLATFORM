@@ -65,7 +65,7 @@ Nx **monorepo** ที่ `frontend/apps/frontend/` (ไม่มี `angular.js
 
 ## Live stream / wall / Command Center
 - **`app-wall-slot-player`**: ส่ง `[pipelineId]` + **`[pipeline]`** (WHEP / browser ingest / timeout); first-frame timeout → retry backoff ใน `ws-blob-canvas` (อย่าตายถาวร)
-- **Command Center** = ฮับ **Map \| Wall** (`/app/command-center/map` · `/wall`); map thumbs สูงสุด **4** live players + preview นิ่งถึง 8; hover/incident **ห้าม** เปิด WS ซ้ำ; Wall = lazy `VideoWallComponent` (อย่า import ข้าม feature — ประกาศใน `app.routes`)
+- **Command Center** = ฮับ **Map \| Wall** (`/app/command-center/map` · `/wall`); map thumbs สูงสุด **`MAX_CONCURRENT_LIVE_PLAYERS` (4)** live + preview นิ่งถึง 8 (`@app/core/constants/live-player-limits`); hover/incident **ห้าม** เปิด WS ซ้ำ; Video Wall ใช้ cap เดียวกัน (ช่องเกิน = still preview); Wall = lazy `VideoWallComponent` (อย่า import ข้าม feature — ประกาศใน `app.routes`)
 - **Playback** คง `/app/live/playback` — deep link จาก incident: `?camera_id=&start_date=`
 - **waiting_for_feed**: แสดงป้าย `LIVE_VIEW.WAITING_FOR_FEED` เมื่อ worker แจ้งไม่มีเฟรม (browser camera)
 

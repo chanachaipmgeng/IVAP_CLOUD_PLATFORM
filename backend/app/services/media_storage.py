@@ -25,6 +25,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Any
 
 from app.core.config import get_settings
 
@@ -144,7 +145,12 @@ class LocalMediaStorage(MediaStorage):
 class S3MediaStorage(MediaStorage):
     """S3-compatible object store (MinIO/AWS) with presigned GET URLs."""
 
+    def __init__(self) -> None:
+        self._cached_client: Any | None = None
+
     def _client(self):
+        if self._cached_client is not None:
+            return self._cached_client
         try:
             import boto3
         except ImportError as exc:  # pragma: no cover - boto3 pinned in requirements
@@ -154,7 +160,8 @@ class S3MediaStorage(MediaStorage):
         if s.MEDIA_S3_ENDPOINT.strip():
             kwargs["endpoint_url"] = s.MEDIA_S3_ENDPOINT.strip()
         region = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "us-east-1"))
-        return boto3.client("s3", region_name=region, **kwargs)
+        self._cached_client = boto3.client("s3", region_name=region, **kwargs)
+        return self._cached_client
 
     def _bucket(self) -> str:
         bucket = get_settings().MEDIA_S3_BUCKET.strip()

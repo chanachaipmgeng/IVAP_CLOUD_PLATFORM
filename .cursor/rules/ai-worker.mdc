@@ -15,6 +15,7 @@ alwaysApply: false
 
 ## กฎสำคัญ
 - **ห้าม block event loop**: inference / JPEG encode / `write_clip` / `cv2.imdecode` / `draw_bounding_boxes` → `asyncio.to_thread(...)`; batch ผ่าน `inference_batcher.py` (env `INFERENCE_*`)
+- **Clip finalize**: publish event (+ snapshot) ใน AI pass แล้ว `create_task` เขียน clip จาก `clip_buffer` หลังรอ `clip_post_seconds` — **ห้าม** อ่าน post frames จาก `rtsp_cap`/browser ใน AI task (จะบล็อก `ai_task.done()` และแข่งกับ frame loop)
 - **FPS skip (RTSP)**: เมื่อ limiter ข้ามเฟรมให้ `asyncio.sleep(0.002)` — ห้าม `continue` เปล่า (busy loop)
 - **สถานะ DB**: หลังเฟรมแรก → persist **`running`** + `PIPELINE_STARTED`; ใน `finally` → **`stopped`** + `PIPELINE_STOPPED` (API ตั้ง `starting`/`stopping` ก่อน)
 - video: `hw_video_capture.py` (PyAV+NVDEC เมื่อ `ENABLE_HW_DECODE`; GPU compose default `1`, worker-cpu force `0`)

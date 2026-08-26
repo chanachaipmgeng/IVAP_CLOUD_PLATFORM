@@ -24,6 +24,8 @@ import { TokenService } from '@app/core/services/token.service';
 import { UserPreferencesService } from '@app/core/services/user-preferences.service';
 import { WebSocketService } from '@app/core/services/websocket.service';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
+import { MAX_CONCURRENT_LIVE_PLAYERS } from '@app/core/constants/live-player-limits';
+import { CameraService } from '@app/core/services/camera.service';
 import { WallSlotPlayerComponent } from '@app/shared/components/wall-slot-player/wall-slot-player.component';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { EventDetailDialogComponent } from '@app/shared/components/event-detail/event-detail-dialog.component';
@@ -84,6 +86,7 @@ export class VideoWallComponent implements OnInit {
   readonly eventFilterToggleOptions = IVAP_VIDEO_WALL_EVENT_FILTER;
 
   private pipelineService = inject(PipelineService);
+  private cameraService = inject(CameraService);
   private wsService = inject(WebSocketService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
@@ -95,6 +98,8 @@ export class VideoWallComponent implements OnInit {
   private userPreferences = inject(UserPreferencesService);
 
   pipelines = signal<PipelineResponse[]>([]);
+  /** camera_id → preview still (slots beyond the live player cap). */
+  cameraPreviewById = signal<Record<string, string | null>>({});
   layoutMode = signal<WallLayoutMode>('2x2');
   slotIds = signal<string[]>(['', '', '', '']);
   eventFilter = signal<'wall' | 'all'>('wall');
@@ -107,6 +112,18 @@ export class VideoWallComponent implements OnInit {
   wallSlotIndices = computed(() =>
     Array.from({ length: this.slotCount() }, (_, i) => i),
   );
+
+  /**
+   * First N filled slots (by index order) get a live player; the rest use stills.
+   * Matches Command Center / pipelines grid caps.
+   */
+  liveSlotIndices = computed(() => {
+    const filled: number[] = [];
+    this.slotIds().forEach((id, idx) => {
+      if (id && String(id).trim()) filled.push(idx);
+    });
+    return new Set(filled.slice(0, MAX_CONCURRENT_LIVE_PLAYERS));
+  });
 
   gridClass = computed(() => {
     switch (this.layoutMode()) {
@@ -204,6 +221,16 @@ export class VideoWallComponent implements OnInit {
     return this.pipelines().find((x) => x.id === pipelineId);
   }
 
+  isLiveSlot(slotIndex: number): boolean {
+    return this.liveSlotIndices().has(slotIndex);
+  }
+
+  slotPreviewUrl(pipelineId: string): string | null {
+    const p = this.pipelineById(pipelineId);
+    if (!p?.camera_id) return null;
+    return this.snapshotUrl(this.cameraPreviewById()[p.camera_id] ?? null);
+  }
+
   ngOnInit(): void {
     const st = this.restoreState();
     this.layoutMode.set(st.layout);
@@ -241,6 +268,17 @@ export class VideoWallComponent implements OnInit {
         this.pipelines.set(list);
         // เชื่อม stream สำหรับ slot ที่บันทึกไว้เดิม
       },
+    });
+
+    this.cameraService.list().subscribe({
+      next: (cams) => {
+        const map: Record<string, string | null> = {};
+        for (const c of cams ?? []) {
+          map[c.id] = c.preview_image_url ?? null;
+        }
+        this.cameraPreviewById.set(map);
+      },
+      error: () => undefined,
     });
 
     this.wsService

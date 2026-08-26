@@ -414,6 +414,20 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                 for pid, p in pipelines.items()
             }
 
+            from app.models.setting import CompanySetting
+
+            company_ids = list({ec.company_id for _r, _d, ec in valid_events})
+            settings_by_company: dict[UUID, CompanySetting] = {}
+            if company_ids:
+                settings_rows = (
+                    await db.execute(
+                        select(CompanySetting).where(
+                            CompanySetting.company_id.in_(company_ids)
+                        )
+                    )
+                ).scalars().all()
+                settings_by_company = {s.company_id: s for s in settings_rows}
+
             for (_raw, event_data, event_create), saved_event in zip(
                 valid_events, saved_events, strict=True
             ):
@@ -431,6 +445,9 @@ async def _try_persist_and_notify_batch(payload_strs: list[str], redis_client: a
                         event_data,
                         pipeline_notify=pipeline_notify,
                         event_id=saved_event.id,
+                        company_settings=settings_by_company.get(
+                            event_create.company_id
+                        ),
                     )
                     scheduled = await schedule_deliveries_for_event(db, event=saved_event)
                     await enqueue_scheduled_deliveries(db, redis_client, scheduled)

@@ -1,6 +1,17 @@
 {
-  "_version": 1787773542654,
+  "_version": 1787774524789,
   "cards": [
+    {
+      "id": "c-perf-hotpath-2026-08",
+      "system": false,
+      "title": "Perf hotpath — async clip + wall live cap + ingest micro-opts",
+      "desc": "pipeline_runner clip finalize off AI path; MAX_CONCURRENT_LIVE_PLAYERS=4 (grid/CC/wall); CompanySetting batch notify; drop sync getsize; cache S3 boto3 client",
+      "track": "code",
+      "priority": "P0",
+      "week": "W-PERF",
+      "status": "done",
+      "doc": "../slo.md"
+    },
     {
       "id": "c-ent-docs-skills-sync",
       "system": false,

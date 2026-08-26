@@ -8,6 +8,7 @@ import { TranslateModule } from '@ngx-translate/core';
 
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
 import { CameraResponse, LocationResponse, PipelineResponse } from '@app/core/models';
+import { MAX_CONCURRENT_LIVE_PLAYERS } from '@app/core/constants/live-player-limits';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
 import { CameraPreviewDialogComponent } from '@app/shared/components/camera-preview-dialog/camera-preview-dialog.component';
 import { EventDetailDialogComponent } from '@app/shared/components/event-detail/event-detail-dialog.component';
@@ -66,12 +67,12 @@ export class CommandCenterMapComponent {
     return [...running, ...rest].slice(0, 8);
   }
 
-  /** Pipeline IDs allowed a live player in the sidebar (max 4 running). */
+  /** Pipeline IDs allowed a live player in the sidebar (max shared live cap). */
   livePlayerPipelineIds(): Set<string> {
     return new Set(
       this.liveThumbCameras()
         .filter((c) => c.pipelineStatus === 'running' && !!c.pipelineId)
-        .slice(0, 4)
+        .slice(0, MAX_CONCURRENT_LIVE_PLAYERS)
         .map((c) => c.pipelineId as string),
     );
   }

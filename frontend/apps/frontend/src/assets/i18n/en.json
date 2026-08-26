@@ -23,7 +23,8 @@
     "ALERT_TITLE": "AI detection (video wall)",
     "STREAM_ERROR": "Could not connect to this slot's stream",
     "STREAM_TIMEOUT": "No video frame received for this slot within the time limit. Check that the pipeline is running and streaming.",
-    "LOADING_SLOT": "Loading slot…"
+    "LOADING_SLOT": "Loading slot…",
+    "OPEN_LIVE": "Open live"
   },
   "NAV": {
     "DASHBOARD": "Dashboard",
