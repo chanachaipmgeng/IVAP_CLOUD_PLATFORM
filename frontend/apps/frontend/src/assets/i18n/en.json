@@ -2338,6 +2338,17 @@
     "WORKER_HOST": "Host",
     "WORKER_LAST_SEEN": "Last seen"
   },
+  "WELCOME_WIZARD": {
+    "SLIDE1_TITLE": "Welcome to IVAP",
+    "SLIDE1_BODY": "The intelligent AI Vision platform. Let's get your workspace set up for success in just a few steps.",
+    "SLIDE2_TITLE": "Connect Cameras",
+    "SLIDE2_BODY": "Start by connecting your RTSP streams. Our system will automatically process and analyze the feed in real-time.",
+    "SLIDE3_TITLE": "Create Pipelines",
+    "SLIDE3_BODY": "Build AI pipelines using PPE detection, Face Recognition, or custom algorithms to generate actionable alerts.",
+    "GET_STARTED": "Get Started",
+    "STEPS_ARIA": "Wizard steps",
+    "STEP_ARIA": "Step {{n}}"
+  },
   "SETUP_CHECKLIST": {
     "TITLE": "Welcome to IVAP",
     "SUBTITLE": "Complete these steps to start AI monitoring ({{done}}/4 done)",

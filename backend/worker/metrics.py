@@ -85,6 +85,11 @@ pipeline_active = Gauge(
     "Active inference pipelines on this worker",
     registry=worker_registry,
 )
+task_queue_length = Gauge(
+    "ai_vision_task_queue_length",
+    "Redis LLEN of ai_vision:task_queue (pending start/stop commands)",
+    registry=worker_registry,
+)
 pipeline_frames_total = Counter(
     "ai_vision_pipeline_frames_total",
     "Frames processed per pipeline",
