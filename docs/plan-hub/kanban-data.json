@@ -1,6 +1,17 @@
 {
-  "_version": 1787773147200,
+  "_version": 1787773542654,
   "cards": [
+    {
+      "id": "c-ent-docs-skills-sync",
+      "system": false,
+      "title": "Docs/skills/rules sync — enterprise harden",
+      "desc": "CLAUDE/AGENTS + enterprise-platform skill/rules + testing cov 55 + media Phase 2 + company_id lint + catalog_ready",
+      "track": "doc",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../media-storage-s3.md"
+    },
     {
       "id": "c-ent-quality-gates",
       "system": false,

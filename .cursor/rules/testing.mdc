@@ -8,13 +8,15 @@ alwaysApply: false
 ## Backend (pytest async + SQLite)
 - fixtures ใน `backend/tests/conftest.py`: `client` (httpx AsyncClient), `db_session`, `test_company`, `superadmin_user`, `company_admin_user`, `normal_user`; helper `get_auth_headers(user)` สร้าง Bearer header
 - เขียนเทสต์ async: `@pytest.mark.asyncio`; assert ผ่าน HTTP (`await client.post(...)`) หรือ service ตรง
-- **GOTCHA**: `backend/tests/` **ไม่ได้** mount เข้า container `ai_vision-api-1` (mount แค่ `backend/app`) → ต้อง `docker cp backend/tests/<file> ai_vision-api-1:/app/tests/` ก่อนรัน `python -m pytest`
+- **GOTCHA**: `backend/tests/` **ไม่ได้** mount เข้า container `ai_vision-api-1` (mount แค่ `backend/app`) → ต้อง `docker cp backend/tests/<file> ai_vision-api-1:/app/tests/` ก่อนรัน `python -m pytest` หรือใช้ `docker-compose.dev.yml`
 - เทสต์ pure-function (เช่น health check) monkeypatch ค่า module-global ได้ (เช่น `PLATFORM_MODEL_CATALOG`)
-- coverage gate: `--cov-fail-under=50`
+- coverage gate CI: `--cov-fail-under=55` (ratchet ขึ้นสู่ ~75)
+- tenant query guard: `python scripts/check_tenant_company_id.py` (หลัง ruff ใน CI)
 
 ## Frontend (Vitest)
-- `npx nx test frontend --watch=false` (executor `@angular/build:unit-test`, runner vitest) — ~48 specs; **ไม่รองรับ** `--testPathPattern`
+- `npx nx test frontend --watch=false` (executor `@angular/build:unit-test`, runner vitest) — ~48+ specs; **ไม่รองรับ** `--testPathPattern`
 - มี coverage threshold (vitest v8)
+- Prod build budgets: initial warning **1800kB** / error **5MB** (`frontend/apps/frontend/project.json`)
 
 ## E2E (Playwright, `frontend/e2e/`)
 - **`render-smoke.spec.ts`** — no-auth, รันใน **blocking CI** เทียบ prod nginx image (กัน Tailwind/CSP/font regression)
@@ -22,4 +24,4 @@ alwaysApply: false
 - ถ้า login 401: reset hash ผ่าน `ai_vision-api-1` `hash_password()` + UPDATE `users` (DB creds `ai_vision_user`/`ai_vision_db`)
 
 ## Gates รวม (CI)
-backend cov 50% · vitest thresholds · **ESLint blocking** (ratchet) · `i18n:check` ([[angular-frontend]]) · `helm lint` · OpenAPI-schema completeness
+backend cov **55%** · `check_tenant_company_id` · vitest thresholds · **ESLint blocking** (ratchet) · `i18n:check` ([[angular-frontend]]) · `helm lint` · **`promtool check rules`** · OpenAPI-schema completeness
