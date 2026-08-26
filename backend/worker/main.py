@@ -60,6 +60,12 @@ async def heartbeat_task(redis_client: aioredis.Redis) -> None:
             worker_metrics.pipeline_active.set(len(active_pipelines))
             worker_metrics.update_gpu_memory()
             try:
+                qlen = int(await redis_client.llen(TASK_QUEUE_KEY) or 0)
+                worker_metrics.task_queue_length.set(qlen)
+                stats["task_queue_length"] = qlen
+            except Exception:
+                logger.debug("task_queue_length gauge refresh failed", exc_info=True)
+            try:
                 import psutil
 
                 proc = psutil.Process()

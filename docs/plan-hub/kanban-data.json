@@ -1,5 +1,5 @@
 {
-  "_version": 1786382100000,
+  "_version": 1787769425008,
   "cards": [
     {
       "id": "c-perf-model-cache-hwdecode-2026-08",
@@ -268,11 +268,11 @@
       "id": "c-3-4",
       "system": true,
       "title": "3.4 Grafana panels",
-      "desc": "Active pipelines มีแล้ว; เพิ่ม worker queue panel",
+      "desc": "Active pipelines + Worker task queue depth (ai_vision_task_queue_length gauge + dashboard panels)",
       "track": "code",
       "priority": "P1",
       "week": "W4",
-      "status": "backlog",
+      "status": "done",
       "doc": "../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md"
     },
     {

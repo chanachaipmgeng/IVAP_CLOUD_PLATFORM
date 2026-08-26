@@ -51,6 +51,48 @@
   },
   {
    "type": "stat",
+   "title": "Worker task queue depth",
+   "description": "Redis LLEN of ai_vision:task_queue — start/stop commands waiting for the inference worker.",
+   "targets": [
+    {
+     "expr": "max(ai_vision_task_queue_length) or vector(0)",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 4,
+    "y": 0
+   },
+   "id": 18,
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "yellow",
+        "value": 5
+       },
+       {
+        "color": "red",
+        "value": 20
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "stat",
    "title": "Detections / sec (5m rate)",
    "targets": [
     {
@@ -61,7 +103,7 @@
    "gridPos": {
     "h": 4,
     "w": 4,
-    "x": 4,
+    "x": 8,
     "y": 0
    },
    "id": 2
@@ -78,7 +120,7 @@
    "gridPos": {
     "h": 4,
     "w": 4,
-    "x": 8,
+    "x": 12,
     "y": 0
    },
    "id": 3
