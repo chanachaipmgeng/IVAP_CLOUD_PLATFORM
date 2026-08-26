@@ -52,4 +52,4 @@ Burn rate = อัตราการใช้ error budget เทียบกั
 
 - ปรับ SLO target: แก้ตัวคูณ budget ใน `alert.rules.yml` (เช่น 99.5% → 0.005) + ตารางนี้
 - เพิ่ม SLO ใหม่: เพิ่ม recording rule (`slo:<name>:rate<window>`) ก่อน แล้วจึงเพิ่ม burn-rate alert 2 หน้าต่างเสมอ (กัน alert เด้งจาก spike สั้น ๆ)
-- ทุกครั้งที่แก้ ให้รัน `promtool check rules prometheus/alert.rules.yml` (CI ยังไม่บังคับ — backlog)
+- ทุกครั้งที่แก้ ให้รัน `promtool check rules prometheus/alert.rules.yml` (CI บังคับใน workflow แล้ว)

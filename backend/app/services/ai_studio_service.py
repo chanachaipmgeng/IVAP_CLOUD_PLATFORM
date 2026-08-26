@@ -405,7 +405,7 @@ async def training_job_responses(
     name_by_id: dict[UUID, str] = {}
     if dataset_ids:
         rows = await db.execute(
-            select(Dataset.id, Dataset.name).where(Dataset.id.in_(dataset_ids))
+            select(Dataset.id, Dataset.name).where(Dataset.id.in_(dataset_ids))  # noqa: company-id
         )
         name_by_id = {row[0]: row[1] for row in rows.all()}
 

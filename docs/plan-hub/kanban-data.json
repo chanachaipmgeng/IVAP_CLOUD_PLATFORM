@@ -1,6 +1,61 @@
 {
-  "_version": 1787772306896,
+  "_version": 1787773542654,
   "cards": [
+    {
+      "id": "c-ent-docs-skills-sync",
+      "system": false,
+      "title": "Docs/skills/rules sync — enterprise harden",
+      "desc": "CLAUDE/AGENTS + enterprise-platform skill/rules + testing cov 55 + media Phase 2 + company_id lint + catalog_ready",
+      "track": "doc",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../media-storage-s3.md"
+    },
+    {
+      "id": "c-ent-quality-gates",
+      "system": false,
+      "title": "promtool CI + cov floor 55 + bundle budget",
+      "desc": "CI promtool alert.rules; pytest --cov-fail-under=55; FE initial warning 1800kB",
+      "track": "code",
+      "priority": "P2",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../slo.md"
+    },
+    {
+      "id": "c-ent-flags-sms",
+      "system": false,
+      "title": "Feature flags bridge + SMS stub honesty",
+      "desc": "SystemFeatures ai_studio/face/training/sms_gateway; SMS stub returns failure",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-company-id-lint",
+      "system": false,
+      "title": "company_id CI heuristic",
+      "desc": "scripts/check_tenant_company_id.py + CI step",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../code-review-enterprise-checklist.md"
+    },
+    {
+      "id": "c-ent-s3-phase2",
+      "system": false,
+      "title": "Media S3 Phase 2 (API categories)",
+      "desc": "logo/avatar/sounds/floor_plans/previews via get_media_storage; worker snaps/clips still local",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-ENT",
+      "status": "done",
+      "doc": "../media-storage-s3.md"
+    },
     {
       "id": "c-perf-model-cache-hwdecode-2026-08",
       "system": false,

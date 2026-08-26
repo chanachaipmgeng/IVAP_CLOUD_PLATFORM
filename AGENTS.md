@@ -90,9 +90,10 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 
 ### Testing
 
-- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory + FakeRedis, no external deps needed) — ชุดปัจจุบัน **~508** tests (coverage floor CI = 54%). Dev tooling `ruff` + `pytest-cov` are **not** in `requirements.txt` (installed separately by CI and by the Cloud update script). `tests/test_stream_ping.py::test_stream_ping_unreachable_host` may fail in the Cloud VM: outbound TCP to the RFC-5737 doc IP `192.0.2.1` is accepted by the sandbox network instead of refused, so the ping returns `rtsp_no_response` rather than the expected `tcp_failed` — env/network artifact, not a code regression.
+- Backend tests: `cd backend && source .venv/bin/activate && pytest -v` (uses SQLite in-memory + FakeRedis, no external deps needed) — ชุดปัจจุบัน **~540+** tests (coverage floor CI = 55%). Dev tooling `ruff` + `pytest-cov` are **not** in `requirements.txt` (installed separately by CI and by the Cloud update script). `tests/test_stream_ping.py::test_stream_ping_unreachable_host` may fail in the Cloud VM: outbound TCP to the RFC-5737 doc IP `192.0.2.1` is accepted by the sandbox network instead of refused, so the ping returns `rtsp_no_response` rather than the expected `tcp_failed` — env/network artifact, not a code regression.
 - E2E business flow: `cd frontend && PLAYWRIGHT_BASE_URL=http://127.0.0.1:4250 npx playwright test business-flow` — ต้องรันกับ **dev server** (container :4200 เป็น prod build เก่าจนกว่าจะ rebuild image)
-- Backend lint: `cd backend && ruff check app/` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
+- Backend lint: `cd backend && ruff check app/` · `python scripts/check_tenant_company_id.py`
+- Prom rules: `docker run --rm --entrypoint promtool -v "$PWD/prometheus:/prometheus:ro" prom/prometheus:v2.54.1 check rules /prometheus/alert.rules.yml` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
 - Frontend build check: `cd frontend && npx nx build frontend`
 - **SaaS PPE smoke (Docker):** `docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow` — health, platform models, preset+start, stop/restart (ต้อง restart api+worker หลังแก้ preset/worker)
 - **Bootstrap models:** `.\scripts\bootstrap-ppe-models.ps1 -CheckOnly` จาก repo root; sync catalog: `docker compose exec api python -m scripts.sync_platform_models`

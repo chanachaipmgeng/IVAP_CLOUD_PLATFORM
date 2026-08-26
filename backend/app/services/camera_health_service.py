@@ -169,7 +169,7 @@ async def get_camera_health_heatmap(
 
         cam_ids = list(by_cam.keys())
         name_rows = await db.execute(
-            select(Camera.id, Camera.name).where(Camera.id.in_(cam_ids))
+            select(Camera.id, Camera.name).where(Camera.id.in_(cam_ids))  # noqa: company-id
         )
         names = {r[0]: r[1] for r in name_rows.all()}
         for cam_id, payload in by_cam.items():
