@@ -100,3 +100,12 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 - `location ^~ /docs/` อนุญาต SAMEORIGIN สำหรับ iframe Plan/Product Hub ใน `/superadmin/docs/*`
 - media (`/snapshots/`, `/camera-previews/`, `/floor-plans/`, `/company-logos/`, `/tenant-sounds/`) ถูก **proxy_cache** (zone `ivap_media`, 7d) + browser cache `immutable` — ตั้งอยู่บนสมมติฐานว่าไฟล์สื่อชื่อ unique ไม่เขียนทับ ([[python-backend]] § Media files); `/clips/` browser cache อย่างเดียว (Range/206)
 - แก้ nginx.conf แล้วต้อง **rebuild frontend image**; ตรวจ cache ด้วย response header `X-Cache-Status` (MISS→HIT)
+
+## 10. สิ่งที่ทำไปแล้ว (อ้างอิง — อย่าทำซ้ำทั้งก้อน)
+
+- Cascade `ai_config.models[]` + preset expand (`pipeline_service` / worker)
+- Bootstrap + sync catalog + seed algorithms; smoke `--ppe-flow`
+- UI: Advanced AI Config dialog, ROI on pipelines, Live hubs, Command Center Map|Wall
+- Media: `get_media_storage()` + Phase 2 API categories (logos/avatars/sounds/floor plans/previews); worker snap/clip ยัง local — ดู `docs/media-storage-s3.md`
+- Preset `catalog_ready` + Plus UX; company_id CI lint; SystemFeatures bridge; SMS fail-closed
+- Docs/skills/rules sync หลัง enterprise harden (Plan Hub `c-ent-docs-skills-sync`)
