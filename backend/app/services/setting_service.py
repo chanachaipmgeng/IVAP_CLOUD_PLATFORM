@@ -15,8 +15,8 @@ from app.schemas.setting_schema import (
     SessionPolicyUpdate,
     SoundRegistryUpdate,
 )
+from app.services.media_storage import delete_stored_media, get_media_storage
 from app.services.session_policy_service import merge_session_policy_update
-from app.utils.runtime_paths import resolve_writable_dir
 
 #: Fallback when a tenant has never configured a sound registry.
 DEFAULT_SOUND_ID = "alert"
@@ -28,23 +28,8 @@ _SOUND_MAX_PER_COMPANY = 10
 _ALLOWED_SOUND_EXT = (".mp3", ".wav", ".ogg", ".m4a", ".aac")
 
 
-def _sound_dir() -> str:
-    return resolve_writable_dir("TENANT_SOUND_DIR")
-
-
 def _unlink_sound_file(url: str | None) -> None:
-    if not url or not url.startswith("/tenant-sounds/"):
-        return
-    fname = url.rsplit("/", 1)[-1]
-    if not fname or ".." in fname:
-        return
-    path = os.path.join(_sound_dir(), fname)
-    try:
-        if os.path.isfile(path):
-            os.remove(path)
-    except OSError:
-        pass
-
+    delete_stored_media(url)
 
 def _normalize_custom_sounds(raw: object) -> list[dict]:
     if not isinstance(raw, list):
@@ -235,13 +220,10 @@ async def add_custom_sound(
             detail=f"Custom sound limit reached (max {_SOUND_MAX_PER_COMPANY})",
         )
 
-    sound_dir = _sound_dir()
-    os.makedirs(sound_dir, exist_ok=True)
     token = uuid_mod.uuid4().hex[:10]
     fname = f"{company_id}_{token}{ext}"
     try:
-        with open(os.path.join(sound_dir, fname), "wb") as f:
-            f.write(file_content)
+        url = get_media_storage().save("tenant_sounds", fname, file_content)
     except PermissionError as e:
         raise HTTPException(
             status_code=503,
@@ -257,7 +239,7 @@ async def add_custom_sound(
         {
             "id": f"custom_{token}",
             "label": clean_label[:80],
-            "url": f"/tenant-sounds/{fname}",
+            "url": url,
         }
     )
     settings.sound_registry = registry

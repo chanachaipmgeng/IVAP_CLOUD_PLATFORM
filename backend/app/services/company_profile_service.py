@@ -13,33 +13,20 @@ from fastapi import HTTPException
 from app.core.exceptions import BadRequestException, ForbiddenException
 from app.models.tenant import Company
 from app.schemas.vision_schema import CompanyProfileResponse, CompanyProfileUpdate
+from app.services.media_storage import delete_stored_media, get_media_storage, resolve_media_url
 from app.services.superadmin_service import get_company
-from app.utils.runtime_paths import resolve_writable_dir
 
 _LOGO_MAX_BYTES = 2 * 1024 * 1024
 _ALLOWED_LOGO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg")
 
 
-def _logo_dir() -> str:
-    return resolve_writable_dir("COMPANY_LOGO_DIR")
-
-
 def _unlink_logo_file(logo_url: str | None) -> None:
-    if not logo_url or not logo_url.startswith("/company-logos/"):
-        return
-    fname = logo_url.rsplit("/", 1)[-1]
-    if not fname or ".." in fname:
-        return
-    path = os.path.join(_logo_dir(), fname)
-    try:
-        if os.path.isfile(path):
-            os.remove(path)
-    except OSError:
-        pass
+    delete_stored_media(logo_url)
 
 
 def company_to_profile(company: Company) -> CompanyProfileResponse:
-    return CompanyProfileResponse.model_validate(company)
+    data = CompanyProfileResponse.model_validate(company)
+    return data.model_copy(update={"logo_url": resolve_media_url(data.logo_url)})
 
 
 async def get_company_profile(
@@ -85,13 +72,9 @@ async def upload_company_logo(
 
     _unlink_logo_file(company.logo_url)
 
-    logo_dir = _logo_dir()
-    os.makedirs(logo_dir, exist_ok=True)
     fname = f"{company_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.png'}"
-    fpath = os.path.join(logo_dir, fname)
     try:
-        with open(fpath, "wb") as f:
-            f.write(file_content)
+        company.logo_url = get_media_storage().save("company_logos", fname, file_content)
     except PermissionError as e:
         raise HTTPException(
             status_code=503,
@@ -101,8 +84,6 @@ async def upload_company_logo(
                 "/app/company_logos for the API process."
             ),
         ) from e
-
-    company.logo_url = f"/company-logos/{fname}"
     await db.flush()
     await db.refresh(company)
     return company_to_profile(company)

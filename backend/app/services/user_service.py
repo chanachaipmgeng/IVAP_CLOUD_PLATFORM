@@ -27,7 +27,7 @@ from app.models.user import User, UserRole
 from app.schemas.user_schema import Token, UserCreate, UserEmployeeProfile, UserUpdate
 from app.services import audit_service, current_user_cache, rbac_service, token_revocation_service
 from app.services.session_policy_service import refresh_token_enabled
-from app.utils.runtime_paths import resolve_writable_dir
+from app.services.media_storage import delete_stored_media, get_media_storage
 
 logger = logging.getLogger(__name__)
 
@@ -35,23 +35,8 @@ _AVATAR_MAX_BYTES = 5 * 1024 * 1024
 _ALLOWED_AVATAR_EXT = (".jpg", ".jpeg", ".png", ".webp")
 
 
-def _avatar_dir() -> str:
-    return resolve_writable_dir("USER_AVATAR_DIR")
-
-
 def _unlink_avatar_file(avatar_url: str | None) -> None:
-    if not avatar_url or not avatar_url.startswith("/user-avatars/"):
-        return
-    fname = avatar_url.rsplit("/", 1)[-1]
-    if not fname or ".." in fname:
-        return
-    path = os.path.join(_avatar_dir(), fname)
-    try:
-        if os.path.isfile(path):
-            os.remove(path)
-    except OSError:
-        pass
-
+    delete_stored_media(avatar_url)
 
 def _merge_employee_profile(user: User, profile: UserEmployeeProfile | dict) -> None:
     data = profile.model_dump(exclude_unset=True) if isinstance(profile, UserEmployeeProfile) else profile
@@ -672,13 +657,9 @@ async def upload_user_avatar(
     prefs = dict(user.ui_preferences or {})
     _unlink_avatar_file(prefs.get("avatar_url"))
 
-    avatar_dir = _avatar_dir()
-    os.makedirs(avatar_dir, exist_ok=True)
     fname = f"{user_id}_{uuid_mod.uuid4().hex[:10]}{ext or '.jpg'}"
-    fpath = os.path.join(avatar_dir, fname)
     try:
-        with open(fpath, "wb") as f:
-            f.write(file_content)
+        prefs["avatar_url"] = get_media_storage().save("user_avatars", fname, file_content)
     except PermissionError as e:
         raise HTTPException(
             status_code=503,
@@ -688,7 +669,6 @@ async def upload_user_avatar(
             ),
         ) from e
 
-    prefs["avatar_url"] = f"/user-avatars/{fname}"
     user.ui_preferences = prefs
     await db.flush()
     await db.refresh(user)

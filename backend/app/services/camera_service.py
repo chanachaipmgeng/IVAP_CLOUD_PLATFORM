@@ -19,6 +19,7 @@ from app.schemas.vision_schema import (
     CameraUpdate,
 )
 from app.services import company_quota_service
+from app.services.media_storage import delete_stored_media, get_media_storage
 from app.services.redis_service import RedisService
 from app.utils.runtime_paths import resolve_writable_dir
 from app.utils.browser_feed import (
@@ -324,23 +325,12 @@ _MAX_UPLOAD = int(os.environ.get("MAX_CAMERA_UPLOAD_BYTES", str(500 * 1024 * 102
 _MAX_PREVIEW_IMAGE = 5 * 1024 * 1024
 
 
-def _camera_preview_dir() -> str:
-    return resolve_writable_dir("CAMERA_PREVIEW_DIR")
-
-
 def _camera_streams_dir() -> str:
     return resolve_writable_dir("CAMERA_STREAMS_DIR")
 
 
 def _remove_preview_image_file(preview_image_url: str | None) -> None:
-    if not preview_image_url or not preview_image_url.startswith("/camera-previews/"):
-        return
-    fpath = os.path.join(_camera_preview_dir(), os.path.basename(preview_image_url))
-    try:
-        if os.path.isfile(fpath):
-            os.remove(fpath)
-    except OSError:
-        pass
+    delete_stored_media(preview_image_url)
 
 
 async def upload_preview_image(
@@ -358,15 +348,11 @@ async def upload_preview_image(
     if len(file_bytes) > _MAX_PREVIEW_IMAGE:
         raise BadRequestException(detail="Preview image too large (max 5MB)")
 
-    preview_dir = _camera_preview_dir()
-    os.makedirs(preview_dir, exist_ok=True)
     fname = f"{camera_id}_{uuid4().hex[:10]}{ext}"
-    fpath = os.path.join(preview_dir, fname)
-    with open(fpath, "wb") as f:
-        f.write(file_bytes)
-
     _remove_preview_image_file(camera.preview_image_url)
-    camera.preview_image_url = f"/camera-previews/{fname}"
+    camera.preview_image_url = get_media_storage().save(
+        "camera_previews", fname, file_bytes,
+    )
     await db.flush()
     await db.refresh(camera)
     return camera
