@@ -1,5 +1,5 @@
 {
-  "_version": 1787770524494,
+  "_version": 1787771198753,
   "cards": [
     {
       "id": "c-perf-model-cache-hwdecode-2026-08",
@@ -224,7 +224,7 @@
       "id": "c-2-5",
       "system": true,
       "title": "2.5 Dialog dropdown แม่แบบ",
-      "desc": "pipeline-dialog preset draft (ทางเลือก)",
+      "desc": "optional defer; canonical = list preset→ROI (ไม่บล็อก go-live)",
       "track": "code",
       "priority": "P1",
       "week": "W3",
@@ -576,7 +576,7 @@
       "id": "doc-1",
       "system": true,
       "title": "คู่มือลูกค้า 1–3 หน้า (ไทย)",
-      "desc": "draft พร้อม SLA table + ลิงก์ ops/สัญญา — แทน【FILL】หลังตกลงลูกค้า (docs/คู่มือลูกค้า-SaaS-PPE.md)",
+      "desc": "template ready · 【FILL】 SLA/URL/support หลังตกลงลูกค้า (docs/คู่มือลูกค้า-SaaS-PPE.md)",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
@@ -587,7 +587,7 @@
       "id": "doc-2",
       "system": true,
       "title": "Runbook support + ops go-live",
-      "desc": "runbook §0.1 escalation + docs/ops-go-live-checklist.md — กรอก contacts/prod URLs ก่อนวันลูกค้า",
+      "desc": "template ready · 【FILL】 contacts/prod URLs ใน runbook §0.1 + ops-go-live-checklist.md",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
@@ -598,7 +598,7 @@
       "id": "doc-3",
       "system": true,
       "title": "สัญญา SaaS + ข้อจำกัด AI",
-      "desc": "ร่างพร้อม: docs/สัญญา-SaaS-PPE-ข้อจำกัด-AI.md (PDPA/OSH/false positive) — รอ counsel รีวิว",
+      "desc": "template ready · docs/สัญญา-SaaS-PPE-ข้อจำกัด-AI.md — รอ counsel รีวิว 【FILL】",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
@@ -663,12 +663,12 @@
     {
       "id": "bl-1",
       "system": true,
-      "title": "Retention camera_previews / datasets",
-      "desc": "gap_analysis backlog",
+      "title": "Retention camera_previews (orphan) + datasets defer",
+      "desc": "camera_previews orphan sweep done (reuse snapshots_days); datasets ยังไม่ auto-delete",
       "track": "backlog",
       "priority": "P2",
       "week": "",
-      "status": "backlog",
+      "status": "done",
       "doc": "../../gap_analysis.md"
     },
     {
@@ -741,7 +741,7 @@
       "id": "c-4-5",
       "system": true,
       "title": "4.5 TH PPE Plus Preset",
-      "desc": "แพ็ก Plus preset th_ppe_plus.json — หลัง go-live v1",
+      "desc": "JSON on GET /presets + catalog_ready=false; from-preset รอ weights+PLATFORM_MODEL_CATALOG",
       "track": "code",
       "priority": "P2",
       "week": "W6",
