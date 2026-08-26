@@ -61,11 +61,23 @@ class EmailProvider(NotificationProvider):
 
 
 class SMSProvider(NotificationProvider):
-    """Stub – replace with a real SMS gateway integration."""
+    """SMS gateway stub — not a live provider.
+
+    Always reports failure so callers never treat SMS as delivered. Wire a real
+    gateway and gate it behind ``ENABLE_SMS_GATEWAY=1`` before returning success.
+    """
 
     async def send(self, recipient: str, subject: str, message: str, **kwargs: Any) -> Dict[str, Any]:
-        logger.info("[SMS stub] to=%s message=%s", recipient, message)
-        return {"success": True, "provider": "sms"}
+        logger.warning(
+            "[SMS stub] refusing send to=%s — SMS gateway not configured "
+            "(ENABLE_SMS_GATEWAY + provider credentials required)",
+            recipient,
+        )
+        return {
+            "success": False,
+            "provider": "sms",
+            "error": "SMS gateway not configured",
+        }
 
 
 class WebhookProvider(NotificationProvider):

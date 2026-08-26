@@ -1,8 +1,11 @@
 """
-Feature flags – simple env-based toggle system.
+Feature flags – env-based toggle system for **backend** gates.
 
-Each flag is read from an environment variable at startup.  Use the
-``require_flag`` decorator to gate endpoints behind a flag.
+Frontend capability discovery uses ``GET /system/features``
+(``app.api.v1.endpoints.system_features``) which is the canonical runtime
+snapshot (including per-tenant overrides). This module remains for
+``require_flag`` / ``is_enabled`` on API dependencies and the superadmin
+debug toggle endpoints — keep env var names aligned with SystemFeatures.
 """
 
 import logging
@@ -17,8 +20,9 @@ logger = logging.getLogger(__name__)
 
 
 class FeatureFlag(str, Enum):
-    ENABLE_FACE_RECOGNITION = "ENABLE_FACE_RECOGNITION"
+    #: Mirrors SystemFeatures ``ai_studio`` / ``ENABLE_AI_STUDIO``.
     ENABLE_AI_STUDIO = "ENABLE_AI_STUDIO"
+    ENABLE_FACE_RECOGNITION = "ENABLE_FACE_RECOGNITION"
     ENABLE_VIDEO_ANALYTICS = "ENABLE_VIDEO_ANALYTICS"
     ENABLE_LINE_NOTIFY = "ENABLE_LINE_NOTIFY"
     ENABLE_WEBHOOK = "ENABLE_WEBHOOK"
