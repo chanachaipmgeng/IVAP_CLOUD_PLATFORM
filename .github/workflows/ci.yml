@@ -53,6 +53,9 @@ jobs:
           pip install ruff
           ruff check app/
 
+      - name: Tenant company_id heuristic
+        run: python scripts/check_tenant_company_id.py
+
       - name: Run tests
         env:
           DATABASE_URL: postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db
@@ -75,8 +78,8 @@ jobs:
           # executed in their own step below.
           pytest tests/ -m "not contract" --tb=short \
             --cov=app --cov-report=xml --cov-report=term-missing \
-            --cov-fail-under=54
-          # Baseline is 56% (500 tests, 2026-07-17). Floor set just below to
+            --cov-fail-under=55
+          # Baseline ~55%+ after enterprise harden. Floor ratcheted; target 75%. Was:
           # absorb minor fluctuation; ratchet upward as coverage grows
           # (target: 75% — bump the floor every time the baseline moves).
 
@@ -338,6 +341,12 @@ jobs:
           version: v3.16.1
       - name: Lint chart
         run: helm lint deploy/helm/ivap
+
+      - name: Promtool check alert rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/prometheus:/prometheus:ro" prom/prometheus:v2.54.1 \
+            check rules /prometheus/alert.rules.yml
       - name: Render templates (catches template/values errors)
         run: helm template ivap deploy/helm/ivap > /dev/null
 

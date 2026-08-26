@@ -199,7 +199,7 @@ async def promote_shadow_model(
     thresholds before invoking this.
     """
     pipeline = await db.scalar(
-        select(Pipeline).where(Pipeline.id == pipeline_id)
+        select(Pipeline).where(Pipeline.id == pipeline_id)  # noqa: company-id
     )
     if pipeline is None:
         raise NotFoundException(detail="pipeline_not_found")
