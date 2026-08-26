@@ -91,7 +91,7 @@
 
 | ตัวแปร | ค่าเริ่มต้น | ที่กำหนด |
 |--------|-------------|----------|
-| `DATA_RETENTION_DAYS` | `30` | `app/services/data_cleanup.py` — ลบอีเวนต์และมีเดียเก่า |
+| `DATA_RETENTION_DAYS` | `30` | `app/services/retention_policy.py` (API leader-gated) — ลบอีเวนต์/มีเดียเก่า + orphan sweeps รวม `camera_previews` |
 
 ---
 

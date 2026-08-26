@@ -39,7 +39,7 @@
 |---------|------|-------------|
 | `retention_policy` | `JSONB` NULL | `{ "events_days": 30, "clips_days": 30, "snapshots_days": 30, "recordings_days": 30, "playground_days": 7, "exports_days": 30, "camera_streams_days": 90, "floor_plans_days": 365 }` |
 
-**พฤติกรรม:** ถ้า `retention_policy` เป็น NULL → worker ใช้ `DATA_RETENTION_DAYS` (env global). ถ้ามีค่า → cleanup แยกตาม `company_id`. Worker (`retention_policy.py`) ลบ event/recordings ตาม `events_days` / `recordings_days`, **strip media** ตาม `snapshots_days` / `clips_days` (รวม `_thumb.jpg`), **orphan sweep** ใน `SNAPSHOTS_DIR` / `CLIPS_DIR`, **playground sweep** (`PLAYGROUND_DIR`), **export cleanup** (`EXPORTS_DIR`), และ **orphan-only** สำหรับ `CAMERA_STREAMS_DIR` / `FLOOR_PLAN_DIR` (ไฟล์ที่ไม่ถูกอ้างอิงใน `cameras.stream_url` / `locations.map_image_url`)
+**พฤติกรรม:** ถ้า `retention_policy` เป็น NULL → ใช้ `DATA_RETENTION_DAYS` (env global). ถ้ามีค่า → cleanup แยกตาม `company_id`. Enforcement อยู่ที่ **API** (`app/services/retention_policy.py`, leader-gated ใน lifespan) — ไม่ใช่ AI worker: ลบ event/recordings ตาม `events_days` / `recordings_days`, **strip media** ตาม `snapshots_days` / `clips_days` (รวม `_thumb.jpg`), **orphan sweep** ใน `SNAPSHOTS_DIR` / `CLIPS_DIR`, **playground sweep** (`PLAYGROUND_DIR`), **export cleanup** (`EXPORTS_DIR`), และ **orphan-only** สำหรับ `CAMERA_STREAMS_DIR` / `FLOOR_PLAN_DIR` / **`CAMERA_PREVIEW_DIR`** (ไฟล์ที่ไม่ถูกอ้างอิงใน `cameras.stream_url` / `locations.map_image_url` / `cameras.preview_image_url`; previews ใช้ cutoff จาก `snapshots_days`) — **datasets ไม่ถูก age-delete**
 
 **Enforcement (API):**
 

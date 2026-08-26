@@ -753,6 +753,13 @@ export class PipelineListComponent implements OnInit {
   }
 
   openPresetDialog(preset: PipelinePreset) {
+    if (preset.catalog_ready === false) {
+      this.toastr.warning(
+        this.translate.instant('PIPELINES.PRESET_NOT_READY'),
+        this.translate.instant('TOAST.WARNING'),
+      );
+      return;
+    }
     this.cameraService.list().subscribe({
       next: (camerasList) => {
         if (camerasList.length === 0) {

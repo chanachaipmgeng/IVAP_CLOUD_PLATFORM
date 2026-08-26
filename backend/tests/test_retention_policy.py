@@ -229,6 +229,31 @@ async def test_floor_plan_filename_and_orphan_purge(tmp_path):
     assert keep.exists()
 
 
+@pytest.mark.asyncio
+async def test_camera_preview_filename_and_orphan_purge(tmp_path):
+    from app.services.retention_policy import camera_preview_filename, purge_orphan_dir
+
+    assert camera_preview_filename("/camera-previews/cam_a.jpg") == "cam_a.jpg"
+    assert camera_preview_filename("/snapshots/x.jpg") is None
+    assert camera_preview_filename("/camera-previews/../evil.jpg") is None
+
+    previews = tmp_path / "camera_previews"
+    previews.mkdir()
+    old = previews / "orphan.jpg"
+    old.write_bytes(b"jpg")
+    old_mtime = (datetime.now(timezone.utc) - timedelta(days=400)).timestamp()
+    os.utime(old, (old_mtime, old_mtime))
+    keep = previews / "active.jpg"
+    keep.write_bytes(b"keep")
+    os.utime(keep, (old_mtime, old_mtime))
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+    deleted = purge_orphan_dir(str(previews), {"active.jpg"}, cutoff)
+    assert deleted == 1
+    assert not old.exists()
+    assert keep.exists()
+
+
 # ── End-to-end _run_cleanup: per-tenant override + audit trail ──
 # (Consolidated 2026-07-20 from the retired test_retention_cleanup.py — this is
 # the single retention enforcer now, started by the API leader supervisor.)

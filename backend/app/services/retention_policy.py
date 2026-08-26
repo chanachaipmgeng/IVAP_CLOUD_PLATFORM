@@ -20,12 +20,12 @@ from app.utils.snapshot_thumbnails import thumbnail_disk_path_for_snapshot
 
 logger = logging.getLogger(__name__)
 
-# Consolidated 2026-07-20: this is the single retention enforcer for all 8
+# Consolidated 2026-07-20: this is the single retention enforcer for the 8
 # categories the settings UI exposes (events, recordings, snapshots, clips,
-# playground, exports, camera_streams, floor_plans). It is started by the API's
-# leader-gated maintenance supervisor (app/main.py) — exactly-once across API
-# replicas — NOT by the AI worker anymore, so retention runs even in
-# worker-less deployments and never double-processes across scaled workers.
+# playground, exports, camera_streams, floor_plans) plus an orphan-only sweep
+# for camera_previews (reuses snapshots_days; never deletes DB-referenced files).
+# Started by the API's leader-gated maintenance supervisor (app/main.py) —
+# exactly-once across API replicas — NOT by the AI worker anymore.
 
 CHECK_INTERVAL_SECONDS = int(
     os.environ.get("DATA_RETENTION_INTERVAL_SECONDS", str(6 * 3600))
@@ -148,6 +148,15 @@ def _floor_plan_filename(map_image_url: str | None) -> str | None:
     return name
 
 
+def _camera_preview_filename(preview_image_url: str | None) -> str | None:
+    if not preview_image_url or not preview_image_url.startswith("/camera-previews/"):
+        return None
+    name = preview_image_url[len("/camera-previews/") :]
+    if "/" in name or "\\" in name or ".." in name:
+        return None
+    return name
+
+
 def _purge_orphan_dir(directory: str, referenced: set[str], cutoff: datetime) -> int:
     if not os.path.isdir(directory):
         return 0
@@ -260,6 +269,18 @@ async def _collect_referenced_floor_plans(session: AsyncSession) -> set[str]:
     refs: set[str] = set()
     for (map_url,) in result.all():
         fname = _floor_plan_filename(map_url)
+        if fname:
+            refs.add(fname)
+    return refs
+
+
+async def _collect_referenced_camera_previews(session: AsyncSession) -> set[str]:
+    result = await session.execute(
+        select(Camera.preview_image_url).where(Camera.preview_image_url.isnot(None))
+    )
+    refs: set[str] = set()
+    for (preview_url,) in result.all():
+        fname = _camera_preview_filename(preview_url)
         if fname:
             refs.add(fname)
     return refs
@@ -491,6 +512,20 @@ async def run_retention_cleanup(session: AsyncSession, global_default_days: int)
         now - timedelta(days=min_floor_days),
     )
 
+    # camera_previews: orphan-only (reuse snapshots_days). Never delete a file
+    # still referenced by cameras.preview_image_url. Datasets are intentionally
+    # excluded — live training assets must not be age-deleted.
+    min_preview_days = await _min_retention_days(
+        session, company_ids, kind="snapshots", global_default=global_default_days,
+    )
+    previews_dir = resolve_writable_dir("CAMERA_PREVIEW_DIR")
+    referenced_previews = await _collect_referenced_camera_previews(session)
+    deleted_orphan_previews = _purge_orphan_dir(
+        previews_dir,
+        referenced_previews,
+        now - timedelta(days=min_preview_days),
+    )
+
     changed = any(
         (
             deleted_recordings,
@@ -504,6 +539,7 @@ async def run_retention_cleanup(session: AsyncSession, global_default_days: int)
             deleted_orphan_exports,
             deleted_orphan_streams,
             deleted_orphan_floor_plans,
+            deleted_orphan_previews,
         )
     )
     if changed:
@@ -512,7 +548,7 @@ async def run_retention_cleanup(session: AsyncSession, global_default_days: int)
             "Retention cleanup finished. recordings=%d events=%d "
             "stripped_snaps=%d stripped_clips=%d cleared_exports=%d "
             "orphan_snaps=%d orphan_clips=%d playground=%d orphan_exports=%d "
-            "orphan_streams=%d orphan_floor_plans=%d",
+            "orphan_streams=%d orphan_floor_plans=%d orphan_previews=%d",
             deleted_recordings,
             deleted_events,
             stripped_snaps,
@@ -524,6 +560,7 @@ async def run_retention_cleanup(session: AsyncSession, global_default_days: int)
             deleted_orphan_exports,
             deleted_orphan_streams,
             deleted_orphan_floor_plans,
+            deleted_orphan_previews,
         )
     else:
         logger.info("Retention cleanup finished. No data needed deletion.")
@@ -537,3 +574,4 @@ purge_orphan_exports = _purge_orphan_exports
 purge_orphan_camera_streams = _purge_orphan_camera_streams
 export_disk_path = _export_disk_path
 floor_plan_filename = _floor_plan_filename
+camera_preview_filename = _camera_preview_filename
