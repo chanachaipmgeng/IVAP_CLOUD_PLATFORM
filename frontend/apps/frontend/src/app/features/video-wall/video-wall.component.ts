@@ -24,7 +24,7 @@ import { TokenService } from '@app/core/services/token.service';
 import { UserPreferencesService } from '@app/core/services/user-preferences.service';
 import { WebSocketService } from '@app/core/services/websocket.service';
 import { resolveApiMediaUrl } from '@app/core/utils/api-media-url';
-import { MAX_CONCURRENT_LIVE_PLAYERS } from '@app/core/constants/live-player-limits';
+import { MAX_CONCURRENT_LIVE_PLAYERS, liveSlotIndices } from '@app/core/constants/live-player-limits';
 import { CameraService } from '@app/core/services/camera.service';
 import { WallSlotPlayerComponent } from '@app/shared/components/wall-slot-player/wall-slot-player.component';
 import { APP_M3_DIALOG_DEFAULTS } from '@app/core/dialog/app-dialog-defaults';
@@ -117,13 +117,9 @@ export class VideoWallComponent implements OnInit {
    * First N filled slots (by index order) get a live player; the rest use stills.
    * Matches Command Center / pipelines grid caps.
    */
-  liveSlotIndices = computed(() => {
-    const filled: number[] = [];
-    this.slotIds().forEach((id, idx) => {
-      if (id && String(id).trim()) filled.push(idx);
-    });
-    return new Set(filled.slice(0, MAX_CONCURRENT_LIVE_PLAYERS));
-  });
+  liveSlotIndexSet = computed(() =>
+    liveSlotIndices(this.slotIds(), MAX_CONCURRENT_LIVE_PLAYERS),
+  );
 
   gridClass = computed(() => {
     switch (this.layoutMode()) {
@@ -222,7 +218,7 @@ export class VideoWallComponent implements OnInit {
   }
 
   isLiveSlot(slotIndex: number): boolean {
-    return this.liveSlotIndices().has(slotIndex);
+    return this.liveSlotIndexSet().has(slotIndex);
   }
 
   slotPreviewUrl(pipelineId: string): string | null {
