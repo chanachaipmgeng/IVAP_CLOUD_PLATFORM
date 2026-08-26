@@ -1381,6 +1381,7 @@
     "ADD": "New Pipeline",
     "CREATE_FROM_PRESET": "Create from preset",
     "PRESETS_LOADING": "Loading presets…",
+    "PRESET_NOT_READY": "This preset needs model weights that are not in the platform catalog yet",
     "COL_PIPELINE": "Pipeline",
     "COL_STREAM": "Stream",
     "VIEW_LIVE": "Open live view",

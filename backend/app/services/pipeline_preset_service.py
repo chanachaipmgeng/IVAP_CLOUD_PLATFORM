@@ -20,6 +20,20 @@ from app.core.platform_models import PLATFORM_MODEL_CATALOG
 PRESETS_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "pipeline_presets")
 
 
+def _catalog_keys() -> set[str]:
+    return {c["key"] for c in PLATFORM_MODEL_CATALOG}
+
+
+def preset_catalog_ready(models_required: list[dict] | None) -> bool:
+    """True when every required catalog_key exists in PLATFORM_MODEL_CATALOG."""
+    known = _catalog_keys()
+    for req in models_required or []:
+        key = req.get("catalog_key") if isinstance(req, dict) else None
+        if key and key not in known:
+            return False
+    return True
+
+
 def get_all_presets() -> list[PipelinePresetResponse]:
     """Load all presets from JSON files in the presets directory."""
     if not os.path.exists(PRESETS_DIR):
@@ -32,6 +46,9 @@ def get_all_presets() -> list[PipelinePresetResponse]:
             try:
                 with open(filepath, "r", encoding="utf-8") as f:
                     data = json.load(f)
+                    data["catalog_ready"] = preset_catalog_ready(
+                        data.get("models_required")
+                    )
                     presets.append(PipelinePresetResponse(**data))
             except Exception as e:
                 import logging
@@ -134,6 +151,13 @@ async def create_pipeline_from_preset(
     preset = get_preset_by_code(data.preset_code)
     if not preset:
         raise NotFoundException(detail="Preset not found")
+    if not preset.catalog_ready:
+        raise BadRequestException(
+            detail=(
+                f"Preset '{preset.preset_code}' is not ready: required model weights "
+                "are not in the platform catalog yet"
+            )
+        )
 
     # Fetch required AIModels for the tenant
     stmt = select(AIModel).where(

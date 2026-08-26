@@ -223,7 +223,9 @@ PLATFORM_MODEL_CATALOG = [
 
 ### 2.5 Pipeline dialog — โหลด preset เป็น draft
 
-**งาน (ทางเลือก Phase 2):** ใน dialog สร้างใหม่ มี dropdown “แม่แบบ” ที่ patch `cascadeRows` + alerts จาก preset (ไม่ต้อง round-trip API ถ้ายังไม่มีกล้อง)
+**สถานะ:** **defer** — ทางเลือก Phase 2; เส้นทาง go-live ที่ใช้จริงคือ list toolbar **สร้างจากเทมเพลต** → `PresetCameraSelectDialog` → `POST /from-preset` → เปิด dialog โฟกัส ROI
+
+**งาน (ทางเลือก):** ใน dialog สร้างใหม่ มี dropdown “แม่แบบ” ที่ patch `cascadeRows` + alerts จาก preset (ไม่ต้อง round-trip API ถ้ายังไม่มีกล้อง)
 
 | ไฟล์ | `pipeline-dialog.component.ts` |
 |------|-------------------------------|
@@ -296,7 +298,7 @@ PLATFORM_MODEL_CATALOG = [
 | `POST /companies/{id}/clone-from-template` — clone ทั้ง pipelines จากบริษัท Template | onboarding เร็ว | ✅ ทำแล้ว |
 | Wire `feature_overrides` กับ `SystemFeaturesService` ระดับ tenant | ขาย add-on | ✅ ทำแล้ว |
 | Retention policy UI ใน Settings | ลูกค้าถามระยะเก็บ | ✅ ทำแล้ว |
-| แพ็ก Plus preset `th_ppe_plus.json` | หลังเทรน v2 | ⏳ JSON มีแล้ว; น้ำหนัก/catalog รอเทรน |
+| แพ็ก Plus preset `th_ppe_plus.json` | หลังเทรน v2 | ⏳ JSON + `catalog_ready=false` ใน UI/API; น้ำหนัก/catalog รอเทรน |
 | Pin PyTorch ใน worker Dockerfile | เสถียรภาพ build | ✅ ทำแล้ว |
 
 ---
