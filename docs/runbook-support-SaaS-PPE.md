@@ -1,10 +1,10 @@
 # Runbook Support — SaaS PPE (ลูกค้าไทย)
 
-**ฉบับร่าง (draft)** · อัปเดต 16 มิ.ย. 2569  
+**ฉบับร่าง (draft)** · อัปเดต ส.ค. 2569  
 **สำหรับ:** ทีม ops / support IVAP (ไม่ใช่ลูกค้าปลายทาง)  
 **ครอบคลุม:** pipeline ไม่ start · กล้อง offline · false alarm · escalation
 
-อ้างอิงเชิงลึก: [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) · [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md)
+อ้างอิงเชิงลึก: [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) · [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) · [ops-go-live-checklist.md](./ops-go-live-checklist.md)
 
 ---
 
@@ -19,6 +19,18 @@
 | เวลาเริ่มอาการ (TZ) | 16 มิ.ย. 2569 10:41 +07 |
 | สิ่งที่ลูกค้าทำล่าสุด | แก้ RTSP URL / Start pipeline |
 | Request ID (ถ้ามี) | จาก header `X-Request-ID` ใน API log |
+
+### 0.1 ช่องทาง escalation / prod (กรอกก่อน go-live)
+
+| รายการ | ค่า |
+|--------|-----|
+| Prod URL / compose project | 【FILL】 |
+| On-call หลัก (ชื่อ/โทร/LINE) | 【FILL】 |
+| On-call สำรอง / escalate ไป engineering | 【FILL】 |
+| Grafana / Prometheus URL (ภายใน) | 【FILL】 |
+| ช่องทางแจ้งลูกค้า (อีเมล/LINE กลุ่ม) | 【FILL】 |
+| SLA ภายในทีม — P1 รับเคส | 【FILL】 แนะนำ ≤ 15 นาที |
+| SLA ภายในทีม — P1 แก้ชั่วคราว | 【FILL】 ตาม [สัญญา-SaaS-PPE-ข้อจำกัด-AI.md](./สัญญา-SaaS-PPE-ข้อจำกัด-AI.md) §4 |
 
 **เครื่องมือด่วน (dev/staging):**
 
@@ -186,7 +198,9 @@ Ping ผ่านแต่ Play ไม่ขึ้น → path RTSP อาจผ
 | [คู่มือผู้ดูแลระบบ.md](./คู่มือผู้ดูแลระบบ.md) | Flow ครบทุกฟีเจอร์ |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | Env / Redis keys |
 | Smoke sign-off | checklist § G.1 |
+| [ops-go-live-checklist.md](./ops-go-live-checklist.md) | วัน go-live: deploy / secrets / soak |
+| [สัญญา-SaaS-PPE-ข้อจำกัด-AI.md](./สัญญา-SaaS-PPE-ข้อจำกัด-AI.md) | ขอบเขต AI / SLA ร่าง |
 
 ---
 
-*ฉบับร่าง — ก่อน go-live: กรอกช่องทาง escalation, SLA, และ prod URLs ใน §0 และ §5*
+*ฉบับร่าง — ก่อน go-live: กรอกช่องทาง escalation, SLA, และ prod URLs ใน §0 และ §5 — คู่กับ [ops-go-live-checklist.md](./ops-go-live-checklist.md)*

@@ -47,7 +47,7 @@ flowchart LR
 | A1.5 | Worker ถึงกล้อง | จาก subnet ที่ worker รัน — RTSP/HTTP ไม่ถูก firewall บล็อก (มักต้อง VPN ลูกค้า) | ⬜ |
 | A1.6 | Healthchecks ผ่าน | api `/health`, frontend `/`, postgres, redis, pgbouncer | ✅ ⬜ ตรวจ |
 | A1.7 | Volumes | `snapshots`, `clips`, `models` (bind `./models`), `camera_previews` | ✅ ⬜ ตรวจ mount |
-| A1.8 | Migration head | `alembic upgrade head` → **`040_company_sound_registry`** | ✅ ⬜ ตรวจ prod DB |
+| A1.8 | Migration head | `alembic upgrade head` → **`044_geo_coordinates`** | ✅ ⬜ ตรวจ prod DB |
 | A1.9 | RBAC backfill | หลัง deploy: `python -m scripts.backfill_rbac` (หรือ entrypoint API) | ✅ ⬜ |
 
 ### A.2 GPU / Worker ประสิทธิภาพ — P0

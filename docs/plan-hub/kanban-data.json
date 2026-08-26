@@ -1,5 +1,5 @@
 {
-  "_version": 1787769425008,
+  "_version": 1787770524494,
   "cards": [
     {
       "id": "c-perf-model-cache-hwdecode-2026-08",
@@ -576,34 +576,34 @@
       "id": "doc-1",
       "system": true,
       "title": "คู่มือลูกค้า 1–3 หน้า (ไทย)",
-      "desc": "draft: docs/คู่มือลูกค้า-SaaS-PPE.md — กรอก SLA/support ก่อน sign-off",
+      "desc": "draft พร้อม SLA table + ลิงก์ ops/สัญญา — แทน【FILL】หลังตกลงลูกค้า (docs/คู่มือลูกค้า-SaaS-PPE.md)",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../คู่มือลูกค้า-SaaS-PPE.md"
     },
     {
       "id": "doc-2",
       "system": true,
-      "title": "Runbook support",
-      "desc": "draft: docs/runbook-support-SaaS-PPE.md — กรอก escalation/SLA prod",
+      "title": "Runbook support + ops go-live",
+      "desc": "runbook §0.1 escalation + docs/ops-go-live-checklist.md — กรอก contacts/prod URLs ก่อนวันลูกค้า",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../ops-go-live-checklist.md"
     },
     {
       "id": "doc-3",
       "system": true,
       "title": "สัญญา SaaS + ข้อจำกัด AI",
-      "desc": "PDPA, ไม่แทน OSH 100%",
+      "desc": "ร่างพร้อม: docs/สัญญา-SaaS-PPE-ข้อจำกัด-AI.md (PDPA/OSH/false positive) — รอ counsel รีวิว",
       "track": "doc",
       "priority": "P0",
       "week": "W3",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../สัญญา-SaaS-PPE-ข้อจำกัด-AI.md"
     },
     {
       "id": "ex-1",

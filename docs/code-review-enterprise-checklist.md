@@ -71,12 +71,16 @@
 - CI มี pip-audit, npm audit, gitleaks, Trivy — supply-chain scanning ครบชุดพื้นฐาน
 - SSO (OIDC) มีแล้วแบบ flag, audit ทุก mutation ที่กระทบ tenant/security
 
-### จุดอ่อน — **หมวดนี้มีช่องโหว่เชิงตรรกะที่ควรแก้**
-- **`decode_access_token` ยอมรับ token ที่ไม่มี claim `typ`** (`security.py:81` — เช็ค `typ is not None and typ != "access"`) เจตนาคือรองรับ token เก่า แต่ผลคือ JWT ใด ๆ ที่ sign ด้วย SECRET_KEY โดยไม่มี `typ` จะใช้เป็น access token ได้ตลอดไป
-- **ไม่มี token revocation**: payload ไม่มี `jti`, ไม่มี denylist — logout/ปลด user/เปลี่ยนรหัสผ่าน ไม่สามารถเพิกถอน token ที่ออกไปแล้วได้จนกว่าจะหมดอายุ
-- ไม่เห็นกลไก refresh token rotation (ต้องตรวจ auth service) — ถ้า refresh token รั่ว ใช้ได้ยาวหลายวัน
-- HS256 กุญแจเดี่ยว — ไม่รองรับ key rotation โดยไม่ logout ทุกคนพร้อมกัน
-- ยังไม่มี MFA/2FA — ข้อบังคับทั่วไปใน security questionnaire ของลูกค้า enterprise
+### จุดอ่อน — **หมวดนี้เคยมีช่องโหว่เชิงตรรกะ (ปิดแล้ว ส.ค. 2569)**
+
+> รายการด้านล่างเป็น**ประวัติปัญหาที่พบตอนรีวิว** — แก้ครบแล้วตามเช็คลิสต์ด้านล่างและหมวด 12  
+> อย่าใช้ย่อหน้านี้เป็น backlog เปิด; ดูข้อที่ยัง `[ ]` เท่านั้น
+
+- ~~**`decode_access_token` ยอมรับ token ที่ไม่มี claim `typ`**~~ → บังคับ `typ == "access"` แล้ว
+- ~~**ไม่มี token revocation**~~ → `jti` + Redis denylist + refresh rotation + logout
+- ~~ไม่เห็นกลไก refresh token rotation~~ → single-use + reuse detection
+- ~~HS256 กุญแจเดี่ยว~~ → keyring `kid` + `JWT_SIGNING_KEYS` / `JWT_ACTIVE_KID`
+- ~~ยังไม่มี MFA/2FA~~ → TOTP + enforcement ตาม role + UI
 
 ### เช็คลิสต์
 - [x] **P0** — ✅ 2026-07-17: บังคับ `typ == "access"` เข้มงวดแล้ว (`security.py`)

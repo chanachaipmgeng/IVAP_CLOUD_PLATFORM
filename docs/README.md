@@ -23,9 +23,11 @@
 | 4c | [**checklist-ก่อน-lูกค้าเจ้าแรก-SaaS-PPE.md**](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) | **Go-live ลูกค้ารายแรก** — infra, โมเดล, ฟีเจอร์ P0/P1, หน้าจอ, smoke test, เอกสาร |
 | 4c2 | [**audit-หน้าจอทั้งระบบ.md**](./audit-หน้าจอทั้งระบบ.md) | **Audit หน้าจอครบ** — วัตถุประสงค์/ฟังก์ชันทุก route, user journey PPE, checklist ก่อนทำคู่มือ |
 | 4c3 | [**ui-audit-findings-th.md**](./ui-audit-findings-th.md) | **ผลตรวจ UI บนเว็บจริง** — ชิด/ซ้อน/ปุ่ม/ฟิลด์ + ภาพ `ui-audit-screenshots/` |
-| 4e | [**คู่มือลูกค้า-SaaS-PPE.md**](./คู่มือลูกค้า-SaaS-PPE.md) | **มอบลูกค้า (draft)** — กล้อง → pipeline PPE → Live/Events/แจ้งเตือน |
-| 4f | [**runbook-support-SaaS-PPE.md**](./runbook-support-SaaS-PPE.md) | **Support ops (draft)** — pipeline ไม่ start, offline, false alarm |
-| 4d | [**แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md**](./แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md) | **แผนพัฒนา** — provision tenant, pipeline preset API, onboarding UX, tests, ลำดับ 4 สัปดาห์ |
+| 4e | [**คู่มือลูกค้า-SaaS-PPE.md**](./คู่มือลูกค้า-SaaS-PPE.md) | **มอบลูกค้า (draft)** — กล้อง → pipeline PPE → Live/Events/แจ้งเตือน · กรอก SLA `【FILL】` |
+| 4f | [**runbook-support-SaaS-PPE.md**](./runbook-support-SaaS-PPE.md) | **Support ops (draft)** — pipeline ไม่ start, offline, false alarm · escalation §0.1 |
+| 4g | [**ops-go-live-checklist.md**](./ops-go-live-checklist.md) | **Ops P0** — deploy/secrets/TLS/RTSP/smoke/soak ก่อนเปิดลูกค้า |
+| 4h | [**สัญญา-SaaS-PPE-ข้อจำกัด-AI.md**](./สัญญา-SaaS-PPE-ข้อจำกัด-AI.md) | **ร่างสัญญา** — ข้อจำกัด AI, PDPA, SLA (รอ counsel) |
+| 4d | [**แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md**](./แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md) | **แผนพัฒนา** — provision tenant, pipeline preset API, onboarding UX, tests (DoD โค้ดปิดแล้ว) |
 | 5 | [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) | อาการที่พบบ่อย + **pytest / ruff / SQLite test gotchas** |
 
 ---
@@ -40,7 +42,7 @@
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | snapshot grid, ping, `pipelines_stopped`, browser / RTSP / HLS |
 | [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | **`/app/pipelines`** — summary, bulk, duplicate, export CSV **+ Excel**, ROI canvas, saved views |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, nginx, component map |
-| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 040**, Alembic head **`040_company_sound_registry`** |
+| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 044**, Alembic head **`044_geo_coordinates`** |
 | [**data-integration-blueprint.md**](./data-integration-blueprint.md) | **Data Integration** Phases 1–6 — webhooks, Kafka, batch, multipart/S3 media |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, feature flags, Redis keys, volumes |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, backup, upgrade |
