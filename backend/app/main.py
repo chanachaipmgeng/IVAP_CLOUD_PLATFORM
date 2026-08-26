@@ -68,10 +68,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info("Redis connected")
         FastAPICache.init(RedisBackend(app.state.redis), prefix="fastapi-cache")
     except Exception:
-        logger.warning("Redis not available at startup")
+        # Consumers are supervised: they wait/backoff until Redis is reachable
+        # and expose ai_vision_consumer_restarts_total on recovery.
+        logger.warning(
+            "Redis not available at startup — event consumers will retry with backoff"
+        )
 
     consumer_task, event_dlq_task = await start_event_background_tasks(app.state.redis)
-    logger.info("Event consumer + DLQ background tasks started")
+    logger.info("Event consumer + DLQ background tasks started (supervised)")
 
     kafka_consumer_task = await start_event_background_tasks_kafka()
     if kafka_consumer_task is not None:

@@ -35,7 +35,7 @@
 - `main.py` `create_app()` เริ่มยาว — mounts + probes + middleware รวมกัน
 
 ### เช็คลิสต์
-- [ ] **P1** — Background consumer ควรมี retry/backoff + metric (`consumer_restarts_total`) เมื่อ Redis หลุด ไม่ใช่แค่ log warning ตอน start
+- [x] **P1** — ✅ ส.ค. 2569: Background consumer มี retry/backoff + metric `ai_vision_consumer_restarts_total{consumer}` เมื่อ Redis หลุดตอน start หรือ consumer ล้ม (`event_consumer._run_supervised_consumer`)
 - [x] **P1** — ✅ 2026-07-22: **ADR set** ใน `docs/adr/` (README + index) — 0001 rate limiting (slowapi+Redis ไม่ใช่ nginx/gateway), 0002 leader-locked singletons (ไม่ใช่ Celery beat), 0003 pgvector (ไม่ใช่ vector DB แยก), 0004 Postgres RLS tenant isolation, 0005 media storage abstraction; รูปแบบ Context→Decision→Consequences→Alternatives
 - [x] **P2** (foundation) — ✅ 2026-07-22: **Media→S3 abstraction + tooling + แผน** — `app/services/media_storage.py` (`MediaStorage`: local disk เดิม | S3 presigned URL, เลือกด้วย `MEDIA_STORAGE_BACKEND`), `scripts/migrate_media_to_s3.py` (bulk copy local→S3, dry-run + `--confirm`, idempotent ไม่ลบ local), MinIO ใน compose (`--profile media-s3` + bucket init), runbook แผน phased `docs/media-storage-s3.md`. **พิสูจน์จริงบน MinIO**: save→presigned URL→fetch (bytes ตรง)→delete→404; migrate dry-run เห็น 22 ไฟล์/3.6MB map key ถูก; 8 unit ใหม่ (573 รวม). **Phase 2 (ยังไม่ทำ)**: rewire จุดเขียน/เสิร์ฟ media ทุก category ผ่าน abstraction (ทำ incremental ได้)
 - [ ] **P2** — แยก mounts/probes ออกจาก `create_app()` เป็นโมดูลย่อย
@@ -71,12 +71,16 @@
 - CI มี pip-audit, npm audit, gitleaks, Trivy — supply-chain scanning ครบชุดพื้นฐาน
 - SSO (OIDC) มีแล้วแบบ flag, audit ทุก mutation ที่กระทบ tenant/security
 
-### จุดอ่อน — **หมวดนี้มีช่องโหว่เชิงตรรกะที่ควรแก้**
-- **`decode_access_token` ยอมรับ token ที่ไม่มี claim `typ`** (`security.py:81` — เช็ค `typ is not None and typ != "access"`) เจตนาคือรองรับ token เก่า แต่ผลคือ JWT ใด ๆ ที่ sign ด้วย SECRET_KEY โดยไม่มี `typ` จะใช้เป็น access token ได้ตลอดไป
-- **ไม่มี token revocation**: payload ไม่มี `jti`, ไม่มี denylist — logout/ปลด user/เปลี่ยนรหัสผ่าน ไม่สามารถเพิกถอน token ที่ออกไปแล้วได้จนกว่าจะหมดอายุ
-- ไม่เห็นกลไก refresh token rotation (ต้องตรวจ auth service) — ถ้า refresh token รั่ว ใช้ได้ยาวหลายวัน
-- HS256 กุญแจเดี่ยว — ไม่รองรับ key rotation โดยไม่ logout ทุกคนพร้อมกัน
-- ยังไม่มี MFA/2FA — ข้อบังคับทั่วไปใน security questionnaire ของลูกค้า enterprise
+### จุดอ่อน — **หมวดนี้เคยมีช่องโหว่เชิงตรรกะ (ปิดแล้ว ส.ค. 2569)**
+
+> รายการด้านล่างเป็น**ประวัติปัญหาที่พบตอนรีวิว** — แก้ครบแล้วตามเช็คลิสต์ด้านล่างและหมวด 12  
+> อย่าใช้ย่อหน้านี้เป็น backlog เปิด; ดูข้อที่ยัง `[ ]` เท่านั้น
+
+- ~~**`decode_access_token` ยอมรับ token ที่ไม่มี claim `typ`**~~ → บังคับ `typ == "access"` แล้ว
+- ~~**ไม่มี token revocation**~~ → `jti` + Redis denylist + refresh rotation + logout
+- ~~ไม่เห็นกลไก refresh token rotation~~ → single-use + reuse detection
+- ~~HS256 กุญแจเดี่ยว~~ → keyring `kid` + `JWT_SIGNING_KEYS` / `JWT_ACTIVE_KID`
+- ~~ยังไม่มี MFA/2FA~~ → TOTP + enforcement ตาม role + UI
 
 ### เช็คลิสต์
 - [x] **P0** — ✅ 2026-07-17: บังคับ `typ == "access"` เข้มงวดแล้ว (`security.py`)
@@ -272,7 +276,7 @@ MFA enforcement policy + QR · JWT key rotation (`kid`) · tenant offboarding me
 ### 🔴 กลุ่ม A — ความเสี่ยงจริงต่อ production (ควรทำก่อน go-live จริง)
 1. ~~**Per-pipeline worker metrics + alert**~~ ✅ **เสร็จ 2026-08-02** — recording rules `pipeline:frame_drop_ratio` + `pipeline:inference_latency:p95` + alert `PipelineFrameDropHigh`/`InferenceLatencyHigh` (ร่วมกับ low-fps/reconnect-storm ที่มีอยู่) + Grafana panels
 2. **PITR / WAL archiving** (P1) — ตอนนี้มีแค่ backup รายวัน + restore drill; DB ล่มตอนบ่าย = เสียข้อมูลได้ถึง 24 ชม. *ตั้ง `archive_command` + base backup ให้กู้ point-in-time ได้*
-3. **Background consumer resilience** (P1) — Redis หลุดตอน start → consumer เดินต่อด้วย client ตาย, อาจ crash-loop เงียบ; เพิ่ม retry/backoff + `consumer_restarts_total`
+3. ~~**Background consumer resilience** (P1)~~ ✅ **เสร็จ ส.ค. 2569** — supervised restart + `ai_vision_consumer_restarts_total`
 4. **VRAM-aware admission** (P2, เฉพาะ GPU) — ปฏิเสธ start pipeline ใหม่เมื่อ GPU ใกล้เต็ม แทนปล่อย OOM
 
 ### 🟡 กลุ่ม B — ความมั่นใจในการเดินระบบ (ทำให้ "รู้ก่อนพัง")
