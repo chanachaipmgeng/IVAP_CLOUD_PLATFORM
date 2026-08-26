@@ -42,8 +42,43 @@ async def test_list_presets(client: AsyncClient, superadmin_user):
     assert res.status_code == 200
     data = res.json()
     assert isinstance(data, list)
-    codes = [p["preset_code"] for p in data]
-    assert "th_ppe_core" in codes
+    by_code = {p["preset_code"]: p for p in data}
+    assert "th_ppe_core" in by_code
+    assert by_code["th_ppe_core"]["catalog_ready"] is True
+    if "th_ppe_plus" in by_code:
+        assert by_code["th_ppe_plus"]["catalog_ready"] is False
+
+
+@pytest.mark.asyncio
+async def test_create_from_plus_preset_rejected_until_catalog(
+    client: AsyncClient,
+    superadmin_user,
+    db_session: AsyncSession,
+    test_company: Company,
+):
+    headers = get_auth_headers(superadmin_user)
+    await provision_starter_models(db_session, test_company.id)
+    camera = Camera(
+        company_id=test_company.id,
+        name="Plus Cam",
+        stream_url="rtsp://localhost/plus",
+        protocol="rtsp",
+        is_active=True,
+    )
+    db_session.add(camera)
+    await db_session.commit()
+    await db_session.refresh(camera)
+
+    res = await client.post(
+        f"/api/v1/pipelines/from-preset?company_id={test_company.id}",
+        json={
+            "preset_code": "th_ppe_plus",
+            "camera_id": str(camera.id),
+        },
+        headers=headers,
+    )
+    assert res.status_code == 400
+    assert "not ready" in (res.json().get("detail") or "").lower()
 
 
 @pytest.mark.asyncio

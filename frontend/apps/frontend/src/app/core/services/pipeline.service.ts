@@ -20,6 +20,9 @@ export interface PipelinePreset {
   preset_code: string;
   name: string;
   description?: string;
+  /** False when required catalog models are not provisioned yet (e.g. Plus). */
+  catalog_ready?: boolean;
+  models_required?: { catalog_key: string; cascade_role?: string }[];
   [key: string]: unknown;
 }
 
