@@ -29,7 +29,8 @@
 
 ## 📋 Backlog (ต่ำ / อนาคต)
 
-- Retention สำหรับ `camera_previews` / `datasets` (ต้องออกแบบ policy แยก — ไม่ลบ asset ที่ยังอ้างอิงใน DB)
+- Retention **datasets** (ยังไม่ auto-delete — ห้ามลบ asset ที่ยังอ้างอิงใน DB / ใช้เทรนอยู่)
+- ~~Retention `camera_previews`~~ ✅ orphan-only sweep ใน `retention_policy.py` (reuse `snapshots_days`; เก็บไฟล์ที่ยังถูก `preview_image_url` อ้างอิง)
 
 ---
 
