@@ -288,14 +288,16 @@ PLATFORM_MODEL_CATALOG = [
 
 ## Phase 4 — หลังลูกค้าแรก (P2)
 
-| งาน | เหตุผล |
-|------|--------|
-| E2E Playwright (`ng e2e`) — login → preset pipeline → mock stream | regression |
-| `POST /companies/{id}/clone-from-template` — clone ทั้ง pipelines จากบริษัท Template | onboarding เร็ว |
-| Wire `feature_overrides` กับ `SystemFeaturesService` ระดับ tenant | ขาย add-on |
-| Retention policy UI ใน Settings | ลูกค้าถามระยะเก็บ |
-| แพ็ก Plus preset `th_ppe_plus.json` | หลังเทรน v2 |
-| Pin PyTorch ใน worker Dockerfile | เสถียรภาพ build |
+> **สถานะโค้ด (ส.ค. 2569):** รายการด้านล่างส่วนใหญ่ **ทำในโค้ดแล้ว** — เหลืองานนอกโค้ด (ops/prod) และแพ็ก Plus หลังเทรนโมเดลใหม่
+
+| งาน | เหตุผล | สถานะ |
+|------|--------|--------|
+| E2E Playwright (`business-flow`) — login → preset pipeline → mock stream | regression | ✅ ทำแล้ว |
+| `POST /companies/{id}/clone-from-template` — clone ทั้ง pipelines จากบริษัท Template | onboarding เร็ว | ✅ ทำแล้ว |
+| Wire `feature_overrides` กับ `SystemFeaturesService` ระดับ tenant | ขาย add-on | ✅ ทำแล้ว |
+| Retention policy UI ใน Settings | ลูกค้าถามระยะเก็บ | ✅ ทำแล้ว |
+| แพ็ก Plus preset `th_ppe_plus.json` | หลังเทรน v2 | ⏳ JSON มีแล้ว; น้ำหนัก/catalog รอเทรน |
+| Pin PyTorch ใน worker Dockerfile | เสถียรภาพ build | ✅ ทำแล้ว |
 
 ---
 
@@ -349,14 +351,16 @@ frontend/
 
 ## Definition of Done — โค้ด “พร้อมลูกค้าแรก”
 
-- [ ] สร้าง Company ใหม่ → มี AIModel PPE + yolov8n อัตโนมัติ (หรือ script 1 คำสั่ง)  
-- [ ] สร้าง pipeline จาก preset `th_ppe_core` ผ่าน UI ได้ภายใน 3 คลิกหลังมีกล้อง  
-- [ ] Health บอกชัดว่าไฟล์ `.pt` หายก่อน start pipeline  
-- [ ] Setup checklist ภาษาไทยบนหน้า pipelines/dashboard  
-- [ ] Nav ซ่อนฟีเจอร์นอกแพ็ก Starter  
-- [ ] pytest + `ng build` ผ่านใน CI  
-- [ ] Smoke script ผ่านบน staging ที่มี GPU + กล้องทดสอบ  
+> **อัปเดต ส.ค. 2569:** DoD ด้านโค้ดปิดแล้ว — checkbox ด้านล่างสะท้อนสถานะจริง (เหลือ smoke บน staging/prod + กล้องจริง)
+
+- [x] สร้าง Company ใหม่ → มี AIModel PPE + yolov8n อัตโนมัติ (หรือ script 1 คำสั่ง)  
+- [x] สร้าง pipeline จาก preset `th_ppe_core` ผ่าน UI ได้ภายใน 3 คลิกหลังมีกล้อง  
+- [x] Health บอกชัดว่าไฟล์ `.pt` หายก่อน start pipeline  
+- [x] Setup checklist ภาษาไทยบนหน้า pipelines/dashboard  
+- [x] Nav ซ่อนฟีเจอร์นอกแพ็ก Starter  
+- [x] pytest + `ng build` ผ่านใน CI  
+- [ ] Smoke script ผ่านบน **staging/prod** ที่มี GPU + กล้องทดสอบ (ops — ไม่ใช่ช่องว่างโค้ด)  
 
 ---
 
-*เอกสารนี้เป็นแผนพัฒนา — อัปเดตสถานะงานใน issue tracker หรือตารางใน PR ตามทีม*
+*เอกสารนี้เป็นแผนพัฒนา — อัปเดตสถานะงานใน Plan Hub (`docs/plan-hub/kanban-data.json`) และตารางใน PR ตามทีม*
