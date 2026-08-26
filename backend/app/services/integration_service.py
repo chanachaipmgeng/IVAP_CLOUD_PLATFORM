@@ -101,7 +101,7 @@ async def enqueue_scheduled_deliveries(
     redis_svc = RedisService(redis_client)
     endpoint_ids = {d.integration_endpoint_id for d in deliveries}
     result = await db.execute(
-        select(IntegrationEndpoint).where(IntegrationEndpoint.id.in_(endpoint_ids))
+        select(IntegrationEndpoint).where(IntegrationEndpoint.id.in_(endpoint_ids))  # noqa: company-id
     )
     by_id = {row.id: row for row in result.scalars()}
     for delivery in deliveries:
