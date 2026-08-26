@@ -10,7 +10,9 @@ from typing import Any, Literal
 from uuid import UUID
 
 import redis.asyncio as aioredis
-from prometheus_client import Gauge, Histogram
+from collections.abc import Awaitable, Callable
+
+from prometheus_client import Counter, Gauge, Histogram
 
 from app.db.session import AsyncSessionLocal
 from app.models.vision import Pipeline
@@ -57,6 +59,11 @@ events_stream_length = Gauge(
 events_stream_pending = Gauge(
     "ai_vision_events_stream_pending",
     "Total pending (unacked) entries in the event_consumers group",
+)
+consumer_restarts_total = Counter(
+    "ai_vision_consumer_restarts_total",
+    "Background event consumer restarts after Redis wait or unexpected exit",
+    ["consumer"],
 )
 event_e2e_latency = Histogram(
     "ai_vision_event_e2e_latency_seconds",
@@ -747,18 +754,103 @@ async def consume_events_dlq(redis_client: aioredis.Redis) -> None:
         logger.info("Event DLQ processor cancelled")
 
 
+async def _wait_for_redis(
+    redis_client: aioredis.Redis,
+    *,
+    label: str,
+    initial_delay: float = 1.0,
+    max_delay: float = 30.0,
+) -> None:
+    """Block until Redis answers PING (exponential backoff)."""
+    delay = initial_delay
+    while True:
+        try:
+            await redis_client.ping()
+            return
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.warning(
+                "Redis unavailable for %s — retry in %.1fs",
+                label,
+                delay,
+            )
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, max_delay)
+
+
+async def _run_supervised_consumer(
+    name: str,
+    run: Callable[[], Awaitable[None]],
+    redis_client: aioredis.Redis,
+    *,
+    initial_delay: float = 1.0,
+    max_delay: float = 30.0,
+) -> None:
+    """Keep ``run()`` alive across Redis outages and unexpected exits.
+
+    Increments ``ai_vision_consumer_restarts_total{consumer}`` every time the
+    loop restarts after a wait/crash (not on the first successful start).
+    """
+    delay = initial_delay
+    started_once = False
+    while True:
+        try:
+            await _wait_for_redis(redis_client, label=name)
+            if started_once:
+                consumer_restarts_total.labels(consumer=name).inc()
+                logger.info("Restarting supervised consumer %s", name)
+            started_once = True
+            delay = initial_delay
+            await run()
+            logger.warning("Consumer %s returned unexpectedly — restarting", name)
+            consumer_restarts_total.labels(consumer=name).inc()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception(
+                "Consumer %s crashed — restarting in %.1fs",
+                name,
+                delay,
+            )
+            consumer_restarts_total.labels(consumer=name).inc()
+        await asyncio.sleep(delay)
+        delay = min(delay * 2, max_delay)
+
+
 async def start_event_background_tasks(
     redis_client: aioredis.Redis,
 ) -> tuple[asyncio.Task, asyncio.Task]:
-    """Pub/sub consumer + DLQ retry loop — ใช้ Redis client เดียวกับแอป."""
-    t1 = asyncio.create_task(consume_events(redis_client), name="event-consumer")
-    t2 = asyncio.create_task(consume_events_dlq(redis_client), name="event-dlq")
+    """Stream consumer + DLQ retry — supervised with Redis backoff + restart metric."""
+    t1 = asyncio.create_task(
+        _run_supervised_consumer(
+            "event",
+            lambda: consume_events(redis_client),
+            redis_client,
+        ),
+        name="event-consumer",
+    )
+    t2 = asyncio.create_task(
+        _run_supervised_consumer(
+            "dlq",
+            lambda: consume_events_dlq(redis_client),
+            redis_client,
+        ),
+        name="event-dlq",
+    )
     return t1, t2
 
 
 async def start_event_consumer(redis_client: aioredis.Redis) -> asyncio.Task:
-    """Backward-compatible: เฉพาะ pub/sub consumer (ชื่อเดิมในเทสบางตัว)."""
-    return asyncio.create_task(consume_events(redis_client), name="event-consumer")
+    """Backward-compatible: supervised stream consumer (ชื่อเดิมในเทสบางตัว)."""
+    return asyncio.create_task(
+        _run_supervised_consumer(
+            "event",
+            lambda: consume_events(redis_client),
+            redis_client,
+        ),
+        name="event-consumer",
+    )
 
 
 # ── Phase 5 plan: Kafka consumer (feature-flagged) ──
