@@ -27,6 +27,10 @@ export interface SystemFeatures {
   client_bbox_overlay: boolean;
   data_export_worker: boolean;
   sso_login: boolean;
+  ai_studio: boolean;
+  face_recognition: boolean;
+  training: boolean;
+  sms_gateway: boolean;
   rbac_auth: boolean;
   data_integration: boolean;
   integration_s3_media: boolean;
@@ -47,6 +51,10 @@ const DEFAULT_FEATURES: SystemFeatures = {
   client_bbox_overlay: true,
   data_export_worker: true,
   sso_login: false,
+  ai_studio: true,
+  face_recognition: true,
+  training: true,
+  sms_gateway: false,
   rbac_auth: true,
   data_integration: true,
   integration_s3_media: false,

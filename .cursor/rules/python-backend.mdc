@@ -32,10 +32,13 @@ FastAPI (async) ทั้งหมด — ดูภาพรวมที่ [[pr
 - mutation ที่กระทบ tenant/security → บันทึก audit ([[enterprise-platform]])
 
 ## Media files (write-once, unique name)
-ไฟล์สื่อใต้ `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds` ต้องตั้งชื่อ **uuid-unique และห้ามเขียนทับชื่อเดิม** — nginx (`frontend/nginx.conf`) proxy-cache และให้เบราว์เซอร์ cache แบบ `immutable`; จะ "เปลี่ยน" ไฟล์ให้เขียนชื่อใหม่ + อัปเดต URL ใน DB (ดูแพทเทิร์น `upload_preview_image` ใน `camera_service.py`)
+ไฟล์สื่อใต้ `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds`, `/user-avatars` ต้องตั้งชื่อ **uuid-unique และห้ามเขียนทับชื่อเดิม** — nginx proxy-cache + `immutable`.
+- เขียนผ่าน **`get_media_storage().save(category, filename, data)`** — DB เก็บ **stable** `/prefix/filename`; ใช้ `resolve_media_url` / `delete_stored_media` (ดู [[enterprise-platform]] · `docs/media-storage-s3.md`)
+- API categories rewired แล้ว; worker snapshots/clips ยังเขียน local
 
 ## Pipeline presets (SaaS PPE)
-- Preset JSON: `backend/app/data/pipeline_presets/*.json` — โหลดด้วย `pipeline_preset_service.get_all_presets()`
+- Preset JSON: `backend/app/data/pipeline_presets/*.json` — `get_all_presets()` ใส่ **`catalog_ready`** (false เมื่อ catalog_key ไม่อยู่ใน `PLATFORM_MODEL_CATALOG` เช่น `th_ppe_plus`)
+- `POST /from-preset` ปฏิเสธเมื่อ `catalog_ready=false`; FE เมนู disable + tooltip
 - `POST /api/v1/pipelines/from-preset` → สร้าง pipeline + **`ai_config.models[]`** สำหรับ worker (ดู [[saas-ppe-go-live]])
 - `GET /api/v1/pipelines` รองรับ query **`location_id`**, **`has_roi`**, **`has_schedule`** (bool) นอกจาก `status`, `camera_id`, `q`, sort — filter ใน `vision_service.list_pipelines`
 - `resolve_tenant_model_for_catalog_key()` — จับคู่ catalog กับ AIModel ของ tenant (ชื่อ, basename ไฟล์, `algorithm_code`)

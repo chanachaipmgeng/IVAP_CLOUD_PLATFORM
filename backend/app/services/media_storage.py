@@ -11,8 +11,13 @@ directory (env var) and a public URL prefix. A stored object is addressed by its
 ``category`` + ``filename``; ``public_url`` returns either the local ``/prefix/
 name`` path (local backend) or a presigned URL (s3 backend).
 
-Rollout is phased — see docs/media-storage-s3.md. This provides the backend, the
-URL resolver, and the migration tooling; write/serve sites adopt it incrementally.
+**DB contract:** writers always persist the *stable* path ``/prefix/filename``
+(via ``save`` / ``stable_url``). Call ``resolve_media_url`` when returning URLs
+to clients so S3 mode can swap in a fresh presigned GET.
+
+Rollout: docs/media-storage-s3.md. API write sites for logos/avatars/sounds/
+floor plans/camera previews go through this module; worker snapshots/clips still
+write local paths until rewired separately.
 """
 
 from __future__ import annotations
@@ -40,6 +45,48 @@ def _category(category: str) -> tuple[str, str]:
         return CATEGORIES[category]
     except KeyError:
         raise ValueError(f"unknown media category: {category!r}") from None
+
+
+def stable_url(category: str, filename: str) -> str:
+    """DB-safe path ``/prefix/filename`` (never a time-limited presigned URL)."""
+    _, prefix = _category(category)
+    return f"{prefix}/{filename}"
+
+
+def parse_stored_media_url(stored_url: str | None) -> tuple[str, str] | None:
+    """Return ``(category, filename)`` for a stable ``/prefix/name`` URL."""
+    if not stored_url or not stored_url.startswith("/"):
+        return None
+    for category, (_, prefix) in CATEGORIES.items():
+        head = prefix + "/"
+        if stored_url.startswith(head):
+            name = stored_url[len(head) :]
+            if name and "/" not in name and "\\" not in name and ".." not in name:
+                return category, name
+    return None
+
+
+def resolve_media_url(stored_url: str | None) -> str | None:
+    """Client-facing URL: relative path (local) or presigned GET (s3)."""
+    if not stored_url:
+        return None
+    parsed = parse_stored_media_url(stored_url)
+    if parsed is None:
+        return stored_url
+    backend = get_settings().MEDIA_STORAGE_BACKEND.strip().lower()
+    if backend != "s3":
+        return stored_url
+    category, filename = parsed
+    return get_media_storage().public_url(category, filename)
+
+
+def delete_stored_media(stored_url: str | None) -> bool:
+    """Delete blob for a stable stored URL; no-op when URL is unknown/missing."""
+    parsed = parse_stored_media_url(stored_url)
+    if parsed is None:
+        return False
+    category, filename = parsed
+    return get_media_storage().delete(category, filename)
 
 
 @dataclass
@@ -80,7 +127,7 @@ class LocalMediaStorage(MediaStorage):
         path = os.path.join(self._dir(category), filename)
         with open(path, "wb") as f:
             f.write(data)
-        return self.public_url(category, filename)
+        return stable_url(category, filename)
 
     def delete(self, category: str, filename: str) -> bool:
         path = os.path.join(self._dir(category), filename)
@@ -91,8 +138,7 @@ class LocalMediaStorage(MediaStorage):
             return False
 
     def public_url(self, category: str, filename: str) -> str:
-        _, prefix = _category(category)
-        return f"{prefix}/{filename}"
+        return stable_url(category, filename)
 
 
 class S3MediaStorage(MediaStorage):
@@ -119,7 +165,8 @@ class S3MediaStorage(MediaStorage):
     def save(self, category: str, filename: str, data: bytes) -> str:
         obj = StoredObject(category, filename)
         self._client().put_object(Bucket=self._bucket(), Key=obj.s3_key, Body=data)
-        return self.public_url(category, filename)
+        # Persist stable path in DB; clients get presigned URLs via resolve_media_url.
+        return stable_url(category, filename)
 
     def delete(self, category: str, filename: str) -> bool:
         obj = StoredObject(category, filename)

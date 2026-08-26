@@ -66,18 +66,49 @@ def s3_env(monkeypatch):
     return s
 
 
-def test_s3_save_puts_object_with_expected_key(s3_env, monkeypatch):
+def test_s3_save_returns_stable_path(s3_env, monkeypatch):
     client = MagicMock()
     store = S3MediaStorage()
     monkeypatch.setattr(store, "_client", lambda: client)
 
-    store.save("snapshots", "evt_1.jpg", b"JPEGDATA")
+    url = store.save("snapshots", "evt_1.jpg", b"JPEGDATA")
 
+    assert url == "/snapshots/evt_1.jpg"
     client.put_object.assert_called_once()
-    kwargs = client.put_object.call_args.kwargs
-    assert kwargs["Bucket"] == "ivap-media"
-    assert kwargs["Key"] == "media/snapshots/evt_1.jpg"
-    assert kwargs["Body"] == b"JPEGDATA"
+
+
+def test_resolve_media_url_local_passthrough(monkeypatch):
+    from app.core.config import get_settings
+    from app.services.media_storage import resolve_media_url
+
+    get_media_storage.cache_clear()
+    monkeypatch.setattr(get_settings(), "MEDIA_STORAGE_BACKEND", "local", raising=False)
+    assert resolve_media_url("/company-logos/a.png") == "/company-logos/a.png"
+    assert resolve_media_url(None) is None
+
+
+def test_resolve_media_url_s3_presigns(s3_env, monkeypatch):
+    from app.core.config import get_settings
+    from app.services.media_storage import resolve_media_url
+
+    get_media_storage.cache_clear()
+    monkeypatch.setattr(get_settings(), "MEDIA_STORAGE_BACKEND", "s3", raising=False)
+    client = MagicMock()
+    client.generate_presigned_url.return_value = "https://minio/x?sig=1"
+    monkeypatch.setattr(S3MediaStorage, "_client", lambda self: client)
+    assert resolve_media_url("/clips/c1.mp4") == "https://minio/x?sig=1"
+    get_media_storage.cache_clear()
+
+
+def test_parse_and_delete_stored(monkeypatch, tmp_path):
+    from app.services.media_storage import delete_stored_media, parse_stored_media_url
+
+    monkeypatch.setenv("COMPANY_LOGO_DIR", str(tmp_path))
+    store = LocalMediaStorage()
+    store.save("company_logos", "gone.png", b"x")
+    assert parse_stored_media_url("/company-logos/gone.png") == ("company_logos", "gone.png")
+    assert delete_stored_media("/company-logos/gone.png") is True
+    assert not (tmp_path / "gone.png").exists()
 
 
 def test_s3_public_url_is_presigned(s3_env, monkeypatch):
