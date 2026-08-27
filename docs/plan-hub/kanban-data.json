@@ -1,5 +1,5 @@
 {
-  "_version": 1787816030063,
+  "_version": 1787822374629,
   "cards": [
     {
       "id": "c-ent-docs-skills-sync",
@@ -392,7 +392,7 @@
       "desc": "post-v1: แดด/ฝน/กลางคืน, hard negative — ก่อนเทรน v2",
       "track": "model",
       "priority": "P1",
-      "week": "W5",
+      "week": "W4",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
@@ -403,7 +403,7 @@
       "desc": "post-v1: ใส่รูป/label no_helmet/no_vest แล้วเทรนรอบใหม่",
       "track": "model",
       "priority": "P1",
-      "week": "W5",
+      "week": "W4",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
@@ -447,7 +447,7 @@
       "desc": "กลางแจ้ง/ในอาคาร/กลางคืน — 2 มุมขึ้นไป (manual)",
       "track": "model",
       "priority": "P0",
-      "week": "W3",
+      "week": "W2",
       "status": "todo",
       "doc": "../แนวทางเทรนโมเดล-SaaS-PPE.md"
     },
@@ -546,7 +546,7 @@
       "desc": "scripts/backup.sh restore.sh",
       "track": "golive",
       "priority": "P1",
-      "week": "W3",
+      "week": "W4",
       "status": "todo",
       "doc": "../ops-go-live-checklist.md"
     },
@@ -590,7 +590,7 @@
       "desc": "superadmin สร้าง company prod + มอบบัญชี",
       "track": "golive",
       "priority": "P0",
-      "week": "W3",
+      "week": "W2",
       "status": "todo",
       "doc": "../ops-go-live-checklist.md"
     },
@@ -612,7 +612,7 @@
       "desc": "Live 5 นาที · LINE/Webhook · แก้ stream_url → restart",
       "track": "golive",
       "priority": "P0",
-      "week": "W4",
+      "week": "W2",
       "status": "todo",
       "doc": "../ops-go-live-checklist.md"
     },

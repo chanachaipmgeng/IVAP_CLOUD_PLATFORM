@@ -39,12 +39,22 @@ th-ppe-core-v1/
 - คนหลายคน · ถือของบังตัว
 - Hard negative: หมวกวางพื้น, แสงย้อน, ป้ายสะท้อน
 
+### Checklist เก็บข้อมูล (W4 / post go-live v1)
+
+| # | งาน | ผ่านเมื่อ |
+|---|------|----------|
+| 1 | เก็บรูป `no_helmet` ≥ 500 (train+valid) | นับใน `train/labels` + `valid/labels` |
+| 2 | เก็บรูป `no_vest` ≥ 500 | เช่นกัน |
+| 3 | Hard negative ≥ 200 | ไม่มี bbox หรือไม่ใช่ class เป้าหมาย |
+| 4 | มีรูปแดด / ฝนหรือแสงโรงงาน / กลางคืน อย่างน้อยอย่างละชุด | บันทึกแหล่งที่มา |
+| 5 | `data.yaml` ยังเป็น 5 class ตามตารางด้านบน | อย่า rename หลัง promote |
+
 ## ขั้นตอนถัดไป
 
 1. ใส่รูป + label ใน `train/` และ `valid/`
 2. อัปโหลด ZIP ใน **AI Studio → Datasets** (category: `safety_ppe`) หรือชี้ path นี้ใน `DATASETS_DIR`
 3. เทรน: base `yolov8n.pt`, epochs 80–150, imgsz 640, GPU
-4. Promote เป็น `IVAP TH PPE Core v1` / `safety_helmet`
+4. Promote เป็น `IVAP TH PPE Core v1` / `safety_helmet` (หรือ v2 ถ้าเปลี่ยน class เป็น no_helmet/no_vest)
 5. ติดตั้งน้ำหนัก: `python -m scripts.bootstrap_ppe_models --install-ppe-core path/to/best.pt`
 
-เอกสารเต็ม: [แนวทางเทรนโมเดล-SaaS-PPE.md](../../docs/แนวทางเทรนโมเดล-SaaS-PPE.md)
+เอกสารเต็ม: [แนวทางเทรนโมเดล-SaaS-PPE.md](../../docs/แนวทางเทรนโมเดล-SaaS-PPE.md) · สถานะงาน: [สถานะงานที่เหลือ.md](../../docs/สถานะงานที่เหลือ.md)
