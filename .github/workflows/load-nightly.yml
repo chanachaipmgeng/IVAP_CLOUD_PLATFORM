@@ -1,0 +1,118 @@
+# Nightly / on-demand k6 load against staging (never prod without sign-off).
+# When LOAD_TEST_* secrets are unset the job exits 0 with a hint (no false red).
+name: Load (k6 nightly)
+
+on:
+  schedule:
+    # 02:15 UTC — after typical nightly backups
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  k6-api-read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require staging secrets
+        id: cfg
+        env:
+          BASE_URL: ${{ secrets.LOAD_TEST_BASE_URL }}
+          EMAIL: ${{ secrets.LOAD_TEST_EMAIL }}
+          PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+        run: |
+          if [ -z "$BASE_URL" ] || [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "LOAD_TEST_BASE_URL / EMAIL / PASSWORD unset — skip k6 (see scripts/load/README.md)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup k6
+        if: steps.cfg.outputs.configured == 'true'
+        uses: grafana/setup-k6-action@v1
+
+      - name: Login and obtain access token
+        if: steps.cfg.outputs.configured == 'true'
+        id: auth
+        env:
+          BASE_URL: ${{ secrets.LOAD_TEST_BASE_URL }}
+          EMAIL: ${{ secrets.LOAD_TEST_EMAIL }}
+          PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BASE="${BASE_URL%/}"
+          RESP=$(curl -sfS -X POST "$BASE/api/v1/auth/login" \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
+          TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<<"$RESP")
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+
+      - name: k6 api-read
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          BASE_URL: ${{ steps.auth.outputs.base }}
+          TOKEN: ${{ steps.auth.outputs.token }}
+        run: k6 run -e BASE_URL="$BASE_URL" -e TOKEN="$TOKEN" scripts/load/api-read.js
+
+  k6-ws-soak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require staging secrets + pipeline
+        id: cfg
+        env:
+          BASE_URL: ${{ secrets.LOAD_TEST_BASE_URL }}
+          EMAIL: ${{ secrets.LOAD_TEST_EMAIL }}
+          PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+          PIPELINE_ID: ${{ secrets.LOAD_TEST_PIPELINE_ID }}
+        run: |
+          if [ -z "$BASE_URL" ] || [ -z "$EMAIL" ] || [ -z "$PASSWORD" ] || [ -z "$PIPELINE_ID" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "LOAD_TEST_* (incl. PIPELINE_ID) unset — skip ws-soak."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup k6
+        if: steps.cfg.outputs.configured == 'true'
+        uses: grafana/setup-k6-action@v1
+
+      - name: Login and obtain access token
+        if: steps.cfg.outputs.configured == 'true'
+        id: auth
+        env:
+          BASE_URL: ${{ secrets.LOAD_TEST_BASE_URL }}
+          EMAIL: ${{ secrets.LOAD_TEST_EMAIL }}
+          PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BASE="${BASE_URL%/}"
+          RESP=$(curl -sfS -X POST "$BASE/api/v1/auth/login" \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
+          TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<<"$RESP")
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+          case "$BASE" in
+            https://*) WS="wss://${BASE#https://}" ;;
+            http://*)  WS="ws://${BASE#http://}" ;;
+            *)         WS="$BASE" ;;
+          esac
+          echo "ws=$WS" >> "$GITHUB_OUTPUT"
+
+      - name: k6 ws-soak
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          WS_URL: ${{ steps.auth.outputs.ws }}
+          PIPELINE_ID: ${{ secrets.LOAD_TEST_PIPELINE_ID }}
+          TOKEN: ${{ steps.auth.outputs.token }}
+          VUS: "20"
+          DURATION: "2m"
+        run: |
+          k6 run -e WS_URL="$WS_URL" -e PIPELINE_ID="$PIPELINE_ID" \
+            -e TOKEN="$TOKEN" -e VUS="$VUS" -e DURATION="$DURATION" \
+            scripts/load/ws-soak.js

@@ -147,7 +147,7 @@
 - [x] **P1** — ✅ 2026-07-19: Pipeline auto-resume — health monitor (leader-gated ใน API) reconcile ทุก 10s: pipeline ที่ DB บอก running แต่ worker heartbeat หาย + พ้น grace 120s → re-enqueue start task (payload builder เดียวกับ start ปกติ), เกิน 3 ครั้ง/10 นาที → ตั้งสถานะ error + run log `auto_resume_giveup` (กัน restart loop) — env: `ENABLE_PIPELINE_AUTO_RESUME`, `PIPELINE_RESUME_GRACE_SECONDS` ฯลฯ + **per-pipeline metrics ต่อสายจริงแล้ว**: `ai_vision_pipeline_fps`/`ai_vision_pipeline_frames_total{stage=read|ai}` (เดิมประกาศแต่ไม่เคย set) + `ai_vision_pipeline_auto_resume_total` ฝั่ง API — พิสูจน์จริง: worker restart → pipeline กลับมาเอง, unit 4 ข้อ
 - [x] **P1** — ✅ 2026-08-02: **Per-pipeline health metrics + alert ครบ** — metric per-pipeline (fps จริง, frames per-stage read/ai, reconnects) wire ใน heartbeat อยู่แล้ว; เพิ่ม **recording rules** `pipeline:frame_drop_ratio:5m` (= 1 − ai/read, สัญญาณ worker ตามไม่ทัน คนละเคสกับ low-fps) + `pipeline:inference_latency:p95_5m` + read/ai fps, และ **alert** `PipelineFrameDropHigh` (drop>50% while reading, 10m) + `InferenceLatencyHigh` (p95>1s, 10m) — ร่วมกับ `PipelineLowFps`/`PipelineReconnectStorm`/`InferenceWorkerDown` ที่มีอยู่. **พิสูจน์จริง**: `promtool check rules` = 28 rules OK, PromQL ทั้ง 3 parse บน Prometheus จริง, SIGHUP reload → 6 rules health=ok; + Grafana panel FPS read-vs-ai + drop-ratio (ai-inference.json)
 - [ ] **P2** — VRAM-aware admission: ปฏิเสธ start pipeline ใหม่เมื่อ GPU memory ใกล้เต็ม แทนที่จะปล่อยให้ OOM
-- [ ] **P2** — Chaos test: ดึง RTSP หลุดกลางคัน, Redis restart, ตรวจว่า pipeline ฟื้นเองใน N วินาที
+- [x] **P2** — ✅ ส.ค. 69: Chaos scaffolding — `scripts.chaos_auto_resume` (heartbeat-drop / redis-restart / dry-run) + unit `test_pipeline_auto_resume`; RTSP drop ยังเป็นคู่มือมือใน `docs/perf-capacity-p2.md`
 
 ---
 
@@ -281,7 +281,7 @@ MFA enforcement policy + QR · JWT key rotation (`kid`) · tenant offboarding me
 
 ### 🟡 กลุ่ม B — ความมั่นใจในการเดินระบบ (ทำให้ "รู้ก่อนพัง")
 5. **Synthetic monitoring** (P2) — uptime check ภายนอกยิง `/readyz` + login flow เป็นระยะ
-6. **Chaos test** (P2) — ดึง RTSP หลุด / restart Redis แล้ววัดว่า pipeline ฟื้นเองใน N วินาที (พิสูจน์คำโฆษณา auto-resume)
+6. **Chaos / capacity proof** — ✅ scaffolding ส.ค. 69 (`docs/perf-capacity-p2.md`: soak, chaos_auto_resume, k6 nightly, pipeline uptime SLO 99.5%, ivfflat 045) — ยังต้องรันบน staging/GPU จริงก่อนติ๊ก go-live
 7. **company_id lint/CI guard** (P1) — ✅ `scripts/check_tenant_company_id.py` + CI
 
 ### 🟢 กลุ่ม C — governance/คุณภาพ (ไม่บล็อกเทคนิค แต่ลูกค้า enterprise ถาม)

@@ -1,6 +1,17 @@
 {
-  "_version": 1787773542654,
+  "_version": 1787799828849,
   "cards": [
+    {
+      "id": "c-perf-p2-capacity-2026-08",
+      "system": false,
+      "title": "Perf P2 — soak/chaos/k6 nightly + ivfflat + pipeline uptime SLO",
+      "desc": "soak_pipelines + chaos_auto_resume; load-nightly.yml; migration 045 ivfflat; slo:pipeline_unavailable + PipelineUptime* alerts; docs/perf-capacity-p2.md",
+      "track": "code",
+      "priority": "P2",
+      "week": "W-PERF",
+      "status": "done",
+      "doc": "../perf-capacity-p2.md"
+    },
     {
       "id": "c-ent-docs-skills-sync",
       "system": false,
@@ -620,12 +631,12 @@
       "id": "g-24h",
       "system": true,
       "title": "G.2 Soak 24 ชม.",
-      "desc": "pipeline ข้ามคืน",
+      "desc": "pipeline ข้ามคืน — ใช้ scripts.soak_pipelines --duration 86400 (docs/perf-capacity-p2.md)",
       "track": "golive",
       "priority": "P1",
       "week": "W4",
       "status": "todo",
-      "doc": "../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md"
+      "doc": "../perf-capacity-p2.md"
     },
     {
       "id": "doc-1",

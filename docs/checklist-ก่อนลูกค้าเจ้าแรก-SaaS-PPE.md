@@ -47,7 +47,7 @@ flowchart LR
 | A1.5 | Worker ถึงกล้อง | จาก subnet ที่ worker รัน — RTSP/HTTP ไม่ถูก firewall บล็อก (มักต้อง VPN ลูกค้า) | ⬜ |
 | A1.6 | Healthchecks ผ่าน | api `/health`, frontend `/`, postgres, redis, pgbouncer | ✅ ⬜ ตรวจ |
 | A1.7 | Volumes | `snapshots`, `clips`, `models` (bind `./models`), `camera_previews` | ✅ ⬜ ตรวจ mount |
-| A1.8 | Migration head | `alembic upgrade head` → **`044_geo_coordinates`** | ✅ ⬜ ตรวจ prod DB |
+| A1.8 | Migration head | `alembic upgrade head` → **`045_face_embedding_ivfflat`** | ✅ ⬜ ตรวจ prod DB |
 | A1.9 | RBAC backfill | หลัง deploy: `python -m scripts.backfill_rbac` (หรือ entrypoint API) | ✅ ⬜ |
 
 ### A.2 GPU / Worker ประสิทธิภาพ — P0
@@ -56,7 +56,7 @@ flowchart LR
 |---|------|----------------|--------|
 | A2.1 | Inference worker รัน + heartbeat | `ai_vision:worker_heartbeat:*` มี TTL; pipeline start ไม่ค้าง queued | ✅ ⬜ |
 | A2.2 | โมเดล PPE โหลดได้ | ไฟล์บน `models_store`; health `all_healthy`; worker log โหลดทั้ง yolov8n + ivap_th_ppe_core_v1 | ✅ ⬜ ตรวจ prod |
-| A2.3 | `target_fps` / `ai_fps` | ค่าเริ่ม 12/6 — กล้อง 4–8 สายพร้อมกันไม่ OOM (ทดสอบจริง) | ✅ ⬜ วัด |
+| A2.3 | `target_fps` / `ai_fps` | ค่าเริ่ม 12/6 — กล้อง 4–8 สายพร้อมกันไม่ OOM | ✅ สคริปต์ `scripts.soak_pipelines` · ⬜ วัดบน GPU จริง |
 | A2.4 | `ENABLE_HW_DECODE` | เปิดเมื่อมี NVDEC — ลด CPU หลายสตรีม RTSP | ✅ ⬜ |
 | A2.5 | Pipeline heartbeat | `PIPELINE_HEALTH_DEGRADED` เมื่อ worker ค้าง — ทีม ops เห็นใน events | ✅ ⬜ |
 | A2.6 | ไม่รัน training-worker บน GPU เดียวกับ inference | ช่วง go-live — แยกเวลาเทรน vs บริการลูกค้า | ⬜ |

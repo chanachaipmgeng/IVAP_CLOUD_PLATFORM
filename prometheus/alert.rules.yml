@@ -178,6 +178,28 @@ groups:
             sum(rate(http_request_duration_seconds_bucket{le="0.5"}[6h]))
               / clamp_min(sum(rate(http_request_duration_seconds_count[6h])), 1e-9)
           )
+      # Pipeline uptime SLO (docs/slo.md #3): unavailable when the inference
+      # worker is down, OR pipelines are active but none are reading frames.
+      # Target 99.5% → budget 0.005. Depends on ivap-pipeline-recording
+      # (pipeline:read_fps:rate5m) evaluated earlier in the file.
+      - record: slo:pipeline_unavailable:ratio5m
+        expr: |
+          clamp_max(
+            (
+              ((max(up{job="inference-worker"}) or vector(0)) < 1)
+              or (
+                ((sum(ai_vision_pipelines_active) or vector(0)) > 0)
+                and ((count(pipeline:read_fps:rate5m > 0.1) or vector(0)) == 0)
+              )
+            ),
+            1
+          )
+      - record: slo:pipeline_unavailable:ratio1h
+        expr: avg_over_time(slo:pipeline_unavailable:ratio5m[1h])
+      - record: slo:pipeline_unavailable:ratio6h
+        expr: avg_over_time(slo:pipeline_unavailable:ratio5m[6h])
+      - record: slo:pipeline_unavailable:ratio3d
+        expr: avg_over_time(slo:pipeline_unavailable:ratio5m[3d])
 
   - name: ivap-slo-burn-rate
     rules:
@@ -231,6 +253,41 @@ groups:
         annotations:
           summary: "SLO burn: API latency"
           description: "More than 10% of requests slower than 500ms on both 6h and 1h windows (SLO allows 5%)."
+
+      # Pipeline uptime SLO 99.5% → budget 0.005
+      - alert: PipelineUptimeFastBurn
+        expr: |
+          slo:pipeline_unavailable:ratio1h > (14.4 * 0.005)
+            and slo:pipeline_unavailable:ratio5m > (14.4 * 0.005)
+        for: 5m
+        labels:
+          severity: critical
+          slo: pipeline-uptime
+        annotations:
+          summary: "SLO burn: pipeline uptime (fast)"
+          description: "Pipeline unavailable ratio burning >14.4x the 99.5% budget on 1h+5m — worker down or all active pipelines stalled."
+
+      - alert: PipelineUptimeSlowBurn
+        expr: |
+          slo:pipeline_unavailable:ratio6h > (6 * 0.005)
+            and slo:pipeline_unavailable:ratio1h > (6 * 0.005)
+        for: 15m
+        labels:
+          severity: warning
+          slo: pipeline-uptime
+        annotations:
+          summary: "SLO burn: pipeline uptime (slow)"
+          description: "Pipeline unavailable ratio burning >6x the 99.5% budget on 6h+1h windows."
+
+      - alert: PipelineUptimeBudgetBurn3d
+        expr: slo:pipeline_unavailable:ratio3d > 0.005
+        for: 1h
+        labels:
+          severity: info
+          slo: pipeline-uptime
+        annotations:
+          summary: "SLO burn: pipeline uptime (3-day trickle)"
+          description: "3-day pipeline unavailable ratio exceeds the 99.5% budget."
 
   # ── Event pipeline end-to-end latency ──
   # detection (worker) → API delivery (persist + WebSocket/notify). Recorded on

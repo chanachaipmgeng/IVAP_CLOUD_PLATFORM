@@ -99,6 +99,14 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
   - Verify: log `Triton sync client connected` + counter `ai_vision_triton_face_embed_frames_total{backend="triton"}`
 - Rule ละเอียด: [[ai-worker]] · CLAUDE.md Optional Services
 
+## 5.9 Capacity proof (P2 ops)
+
+- [ ] Multi-stream / 24h soak: `python -m scripts.soak_pipelines` — `docs/perf-capacity-p2.md`
+- [ ] Chaos auto-resume: `python -m scripts.chaos_auto_resume --mode heartbeat-drop|redis-restart`
+- [ ] k6 nightly: `.github/workflows/load-nightly.yml` + secrets `LOAD_TEST_*`
+- [ ] Face ANN: migration `045_face_embedding_ivfflat` (ivfflat cosine)
+- [ ] Pipeline uptime SLO 99.5%: `slo:pipeline_unavailable:*` + `PipelineUptime*Burn` ใน `prometheus/alert.rules.yml`
+
 ## 5.8 Media storage & enterprise guards
 
 - [ ] Media ใหม่: `get_media_storage().save` + stable path ใน DB + `resolve_media_url` ตอนตอบ (S3) — [[enterprise-platform]] · `docs/media-storage-s3.md`

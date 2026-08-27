@@ -17,7 +17,7 @@
 | A3 | `DEBUG=0`, `ENVIRONMENT=production` | infra | API fail-fast ผ่าน; `/docs` ปิด |
 | A4 | TLS + โดเมน — HTTPS/WSS; `CORS_ORIGINS` ตรงโดเมนลูกค้า | infra | browser ไม่มี mixed content / CORS error |
 | A5 | Worker ถึงกล้อง RTSP (VPN/firewall) | infra + ลูกค้า IT | ping จาก subnet worker ผ่าน |
-| A6 | `alembic upgrade head` → **`044_geo_coordinates`** | infra | migration log สำเร็จ |
+| A6 | `alembic upgrade head` → **`045_face_embedding_ivfflat`** | infra | migration log สำเร็จ |
 | A7 | Bootstrap PPE weights + `sync_platform_models` | ops | `GET /superadmin/platform-models/health` → `all_healthy` |
 | A8 | Backup schedule + restore drill 1 ครั้ง | ops | log ใน runbook |
 
@@ -30,13 +30,15 @@
 | B3 | Manual G.1: Live 5 นาที + event `head` + LINE/Webhook + แก้ `stream_url` | checklist G.1 ติ๊กครบ |
 | B4 | RTSP ไซต์ ≥ 3 สถานการณ์ (กลางแจ้ง/ในอาคาร/กลางคืน) | บันทึกผล false alarm |
 
-## C. Soak (P1)
+## C. Soak + capacity (P1/P2)
 
-| # | งาน |
-|---|------|
-| C1 | Pipeline running ข้ามคืน — heartbeat ปกติ |
-| C2 | Restart Redis หรือ API 1 ครั้ง — reconnect |
-| C3 | ดิสก์ snapshots ไม่โตผิดปกติ (retention) |
+| # | งาน | ผ่านเมื่อ |
+|---|------|-----------|
+| C1 | Pipeline running ข้ามคืน — heartbeat ปกติ | `python -m scripts.soak_pipelines --duration 86400` (ดู `docs/perf-capacity-p2.md`) |
+| C2 | Chaos: heartbeat-drop / Redis restart — auto-resume | `python -m scripts.chaos_auto_resume --mode heartbeat-drop\|redis-restart` |
+| C3 | ดิสก์ snapshots ไม่โตผิดปกติ (retention) | ตรวจ volume + retention policy |
+| C4 | Multi-stream 4–8 cams @ target fps (A2.3) | soak `--min-pipelines 4 --min-fps 1 --duration 600` |
+| C5 | k6 nightly ต่อ staging | secrets `LOAD_TEST_*` + workflow `load-nightly.yml` |
 
 ## D. เอกสารก่อนมอบลูกค้า (P0)
 

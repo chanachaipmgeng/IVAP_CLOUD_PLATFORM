@@ -12,7 +12,8 @@ tenant ไม่ใช่พันล้าน
 ## Decision
 
 เก็บ embedding เป็นคอลัมน์ **`pgvector` `Vector(512)`** บน PostgreSQL (ตาราง `users`,
-migration 001) พร้อม **ivfflat index** สำหรับ ANN search — ใช้ฐานข้อมูลเดียวกับข้อมูลที่เหลือ
+migration 001) พร้อม **ivfflat index** (`045_face_embedding_ivfflat`,
+`vector_cosine_ops`, `lists=100`) สำหรับ ANN search — ใช้ฐานข้อมูลเดียวกับข้อมูลที่เหลือ
 ทั้งหมด
 
 ## Consequences
