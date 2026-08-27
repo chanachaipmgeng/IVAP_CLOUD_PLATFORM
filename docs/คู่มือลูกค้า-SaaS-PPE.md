@@ -142,4 +142,4 @@ Pipeline = กล้อง + ชุด AI ที่จะรันบนสต�
 
 ---
 
-*เอกสารที่เกี่ยวข้อง (ทีม IVAP): [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) · [runbook-support-SaaS-PPE.md](./runbook-support-SaaS-PPE.md)*
+*เอกสารที่เกี่ยวข้อง (ทีม IVAP): [สถานะงานที่เหลือ.md](./สถานะงานที่เหลือ.md) · [ops-go-live-checklist.md](./ops-go-live-checklist.md) · [runbook-support-SaaS-PPE.md](./runbook-support-SaaS-PPE.md)*

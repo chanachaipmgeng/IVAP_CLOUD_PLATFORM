@@ -1,5 +1,7 @@
 # Blueprint: Data Integration (Event -> Map -> Export to External APIs)
 
+> **สถานะ (ส.ค. 2569):** Phases **1–6 implement แล้ว** ในโค้ด (flag `ENABLE_DATA_INTEGRATION`, UI Settings → Integration / Delivery Logs, migrations 031–036). เอกสารนี้เป็นสเปกอ้างอิง — ไม่ใช่แผนงานค้าง
+
 ## 1) Problem & Goal
 
 ต้องการ “ระบบ Data Integration” ที่นำ `event` ของ IVAP (จาก worker/pipeline) ไป:
@@ -16,20 +18,19 @@
 จากโค้ดปัจจุบัน:
 
 - `backend/app/services/event_consumer.py`
-  - รับ payload จาก Redis pub/sub channel: `ai_vision:events`
+  - รับ payload จาก Redis Stream / pubsub (`ai_vision:events_stream` + live publish)
   - persist เป็น `events` table ผ่าน `create_event()`
-  - commit แล้วเรียก `notify_event()` เพื่อส่ง notification (LINE/webhook/email/telegram/discord)
+  - commit แล้วเรียก `notify_event()` เพื่อส่ง notification (LINE/webhook/email/telegram/discord) และ outbound integration dispatcher
   - มี DLQ ฝั่ง ingestion: `ai_vision:events_dlq`
 - `backend/app/services/notification_service.py`
   - ส่ง webhook และช่องทางอื่น + บันทึก `notification_deliveries` ผ่าน `record_delivery()`
+- Integration platform (Phases 1–6): `integration_endpoints`, mapping/batch/Kafka transport, `media_delivery_mode`, delivery logs + retry — ดู Settings UI และ checklist ด้านล่าง
 - `backend/app/models/event.py`
   - มี `event_type`, `payload` (JSONB), `payload_text`, `snapshot_url`, `clip_url`, `confidence`, `severity`, `dedup_key`, ฯลฯ
 - `backend/app/models/notification_delivery.py`
   - audit trail ต่อ channel/success/failed/latency
 
-จุดแข็ง: มี **event pipeline** + **delivery audit** + **DLQ pattern**
-
-ช่องว่าง: ฝั่ง outbound data integration ยังไม่เป็น “integration platform” (mapping/contract/version/retry/outbound queue/security per endpoint ยังไม่ครบ)
+จุดแข็ง: มี **event pipeline** + **notification delivery audit** + **outbound integration platform** (Phases 1–6) + **DLQ pattern**
 
 ## 3) Proposed Architecture (High Level)
 

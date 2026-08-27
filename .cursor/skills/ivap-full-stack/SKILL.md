@@ -111,7 +111,7 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 
 ## 6. SaaS PPE Go-Live Checklist (ลูกค้าแรก — ประเทศไทย)
 
-อ้างอิง: `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` · `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` · rule [[saas-ppe-go-live]]
+อ้างอิง: `docs/สถานะงานที่เหลือ.md` · `docs/ops-go-live-checklist.md` · `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` · rule [[saas-ppe-go-live]]
 
 ### 6.1 โมเดลและ bootstrap
 
@@ -156,7 +156,7 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 | **สรุป + snapshot** | `docs/product-hub/ivap-product-overview.html` → `SCREENS[]` | `id`, `title`, `route`, `desc`, `purpose`, `usage[]` — **อย่า copy เนื้อหายาวซ้ำ** |
 | **รายละเอียดเต็ม** | `docs/screens/{id}.md` | component map, flows, API, responsive, audit |
 | **ดัชนี** | `docs/screens/README.md` | ตารางหน้าจอ + วิธีเพิ่ม spec ใหม่ |
-| **Audit รวม** | `docs/audit-หน้าจอทั้งระบบ.md` | สรุป B/C sections ต่อกลุ่มหน้าจอ |
+| **งานค้าง** | `docs/สถานะงานที่เหลือ.md` | P0/P1/P2 go-live (ops / โมเดล / เอกสาร) |
 
 **Checklist หลังแก้หน้าจอ:**
 - [ ] อัปเดต `SCREENS` ใน Product Hub (สรุป 2–3 บรรทัด)
@@ -196,4 +196,4 @@ Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/R
 
 **Profile — อย่า:** เรียก `UserService.update(id, …)` จาก `/app/profile` สำหรับ role `user` (403) — ใช้ `UserService.updateMe()`.
 
-**Verify:** `npm run i18n:check` · smoke ตาม checklist D.5 (test send + เคลียร์ channel) · `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` § E.1
+**Verify:** `npm run i18n:check` · smoke ตาม checklist notifications (test send + เคลียร์ channel) · `docs/สถานะงานที่เหลือ.md` · `docs/ops-go-live-checklist.md`

@@ -8,9 +8,9 @@
 
 **เอกสารภาษาไทย (ชุดครบ):** [docs/README.md](docs/README.md) — สถาปัตยกรรม ติดตั้ง/ดีพลอย คู่มือผู้ดูแล แก้ปัญหา **+ อ้างอิง API/WebSocket ฉบับเต็ม หน้า Frontend ฐานข้อมูล Env/Redis Worker ความปลอดภัย/Ops และแผนที่ repo**
 
-**Product Hub (HTML):** [docs/product-hub/ivap-product-overview.html](docs/product-hub/ivap-product-overview.html) — Overview, Architecture, Tech Stack, 29 หน้าจอ + hover (purpose/usage); แคป `scripts/capture-product-hub-screenshots.ps1` · [Plan Kanban](docs/plan-hub/ivap-plan-kanban.html)
+**Product Hub (HTML):** [docs/product-hub/ivap-product-overview.html](docs/product-hub/ivap-product-overview.html) — Overview, Architecture, Tech Stack, **~50 หน้าจอ** + hover (purpose/usage); แคป `scripts/capture-product-hub-screenshots.ps1` · [Plan Kanban](docs/plan-hub/ivap-plan-kanban.html)
 
-**Sync กับโค้ดล่าสุด (EN/สรุป roadmap):** [gap_analysis.md](gap_analysis.md) — สถานะฟีเจอร์ที่ทำแล้ว / ช่องว่าง / priority matrix (อัปเดตเดียวกับ `.cursor/rules/project-overview.mdc` + `angular-frontend.mdc`)
+**งานที่ยังไม่ทำ (ops / โมเดล / เอกสารลูกค้า):** [docs/สถานะงานที่เหลือ.md](docs/สถานะงานที่เหลือ.md) — แหล่งความจริงเดียวของ backlog go-live
 
 ## Architecture
 
@@ -57,7 +57,7 @@
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
 | Security    | JWT (python-jose) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
-| Migration   | Alembic (Async) — head **`038_audit_logs_immutable`** (001–038; `037` company profile, `038` audit append-only) |
+| Migration   | Alembic (Async) — head **`044_geo_coordinates`** (001–044; RLS `042`, MFA policy `043`, geo lat/lng `044`) |
 | Monitoring  | Prometheus + Grafana (docker-compose)          |
 | Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 
@@ -65,19 +65,20 @@
 
 ```
 IVAP_CLOUD_PLATFORM/
-├── frontend/                         # Angular 21 application (Zoneless + Signals)
+├── frontend/                         # Angular 21 **Nx monorepo** (`apps/frontend`) — Zoneless + Signals
 │   ├── src/app/
 │   │   ├── core/                     # Shared core module
 │   │   │   ├── models/               #   TypeScript interfaces (7 model files incl. ai-studio)
 │   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, api-key, rbac, enterprise, superadmin-platform, …)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant, permission, companyAdmin)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
-│   │   ├── layouts/                  # Page layouts (Cyber Dark theme)
+│   │   ├── layouts/                  # Page layouts (M3 app shell — Command HUD)
 │   │   │   ├── superadmin-layout/    #   SOC-style dark with purple accents
-│   │   │   └── tenant-layout/        #   Dark with cyan accents + signal-based alerts
+│   │   │   └── tenant-layout/        #   Graphite + safety-amber + signal-based alerts
 │   │   ├── features/                 # Feature modules (lazy-loaded, all use Signals)
 │   │   │   ├── login/                #   Login page
-│   │   │   ├── dashboard/            #   Command center with ECharts
+│   │   │   ├── dashboard/            #   Dashboard with ECharts
+│   │   │   ├── command-center/       #   Map | Wall hub (`/app/command-center/map` · `/wall`)
 │   │   │   ├── superadmin/           #   Companies, **platform-users**, global models, system health, observability, audit-logs, feature-flags
 │   │   │   ├── locations/            #   Location management + E-Map (`emap-location`, `/app/locations/:id/map`)
 │   │   │   ├── cameras/              #   Camera management; **grid** — พรีวิวทุกการ์ด: **http(s)** + **HLS** (hls.js) เล่นพร้อมกัน, RTSP แตะเปิด worker preview; `file`/`browser`; ingest `/app/cameras/ingest/:feedId`
@@ -88,7 +89,7 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── live-stream/          #   `/app/live/:pipelineId` — `app-media-player` WS + route snapshot id + browser offscreen ingest
 │   │   │   ├── algorithms/           #   AI Algorithm Store (marketplace)
 │   │   │   ├── settings/             #   Notifications, AI thresholds, API Keys, Enterprise/RBAC tab
-│   │   │   ├── video-wall/           #   Layout 1×1 / 2×2 / 3×3 + `WallSlotPlayerComponent` (WS เหมือน Live + browser `chromeless` ในช่อง)
+│   │   │   ├── video-wall/           #   Layout 1×1 / 2×2 / 3×3 + `WallSlotPlayerComponent` (ที่ `/app/command-center/wall`)
 │   │   │   ├── playback/             #   `GET /cameras/.../recordings`, `resolveApiMediaUrl`, i18n `PLAYBACK.*`, paginator, link to `/app/events`
 │   │   │   └── ai-studio/            #   AI Studio (Playground image+video, Datasets, Training)
 │   ├── .postcssrc.json               # PostCSS config for TailwindCSS v4

@@ -29,5 +29,5 @@ alwaysApply: true
 
 ## หลักการ
 - ยืนยันข้อเท็จจริงกับโค้ดจริงก่อนเชื่อเอกสาร (เอกสาร/บอร์ดอาจ stale)
-- ทำงานสำเร็จตามแผน → อัปเดต `docs/plan-hub/kanban-data.json` (status `done` + bump `_version`) ตาม [[saas-ppe-go-live]]
+- ทำงานสำเร็จตามแผน → อัปเดต `docs/plan-hub/kanban-data.json` (status `done` + bump `_version`) และ sync `docs/สถานะงานที่เหลือ.md` ตาม [[saas-ppe-go-live]]
 - เพิ่มหน้าจอ/route ใหม่ → อัปเดต `SCREENS` ตาม [[product-hub]]
