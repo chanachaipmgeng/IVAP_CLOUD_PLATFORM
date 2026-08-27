@@ -267,9 +267,10 @@ class _FakeRedis:
         val = lst.pop()
         return (key, val)
 
-    async def scan_iter(self, match: str):
+    async def scan_iter(self, match: str, count: int | None = None, **_kwargs):
         import fnmatch
 
+        _ = count  # real Redis uses count as a hint; FakeRedis yields all matches
         pat = match.replace("*", "*")  # glob style
         for k in list(self._data.keys()):
             if fnmatch.fnmatch(k, pat):

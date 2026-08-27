@@ -83,6 +83,12 @@ async def heartbeat_task(redis_client: aioredis.Redis) -> None:
                     stats["cuda_reserved_mb"] = round(
                         float(torch.cuda.memory_reserved()) / (1024 * 1024), 2
                     )
+                    try:
+                        free_b, total_b = torch.cuda.mem_get_info(0)
+                        stats["cuda_free_mb"] = round(free_b / (1024 * 1024), 2)
+                        stats["cuda_total_mb"] = round(total_b / (1024 * 1024), 2)
+                    except Exception:
+                        logger.debug("cuda mem_get_info failed", exc_info=True)
             except Exception:
                 pass
             payload = json.dumps(stats, separators=(",", ":"))

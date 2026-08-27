@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     MEDIA_S3_ENDPOINT: str = ""            # MinIO/custom endpoint; empty = AWS
     MEDIA_S3_PREFIX: str = "media"         # key prefix inside the bucket
     MEDIA_S3_PRESIGN_TTL_SECONDS: int = 3600
+    # Reject pipeline start when every CUDA worker reports free VRAM below this
+    # (MiB). 0 = disabled (fail-open). Workers publish cuda_free_mb on heartbeat.
+    VRAM_ADMISSION_MIN_MB: int = 0
 
     SECRET_KEY: str
     ALGORITHM: str = "HS256"

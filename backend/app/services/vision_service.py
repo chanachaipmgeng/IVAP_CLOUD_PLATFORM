@@ -380,6 +380,9 @@ async def start_pipeline(
         raise BadRequestException(detail="Pipeline is still stopping — wait and try again")
 
     await company_quota_service.assert_can_start_pipeline(db, company_id)
+    from app.services.vram_admission import assert_vram_allows_start
+
+    await assert_vram_allows_start(redis_service._client)
 
     company_id_uuid = pipeline.company_id
     task_payload = await build_pipeline_start_payload(db, pipeline)
