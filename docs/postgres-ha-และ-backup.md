@@ -27,6 +27,8 @@ HA + failover อัตโนมัติ, PITR, และ backup ที่ท�
 [`scripts/restore.sh`](../scripts/restore.sh) สำหรับกู้คืน — แต่ต้อง **รันเองหรือ
 ตั้งเวลา** (ปัจจุบันไม่มี schedule). เลือกวิธีตามที่ deploy:
 
+> **Go-live W4 (`g-a6` / A#2):** ติ๊กใน [ops-go-live-checklist.md](./ops-go-live-checklist.md) §W4 — ตั้ง cron backup บน prod + restore drill กับข้อมูลจริง + เปิด PITR (managed หรือ WAL archive)
+
 - **Docker Compose / VM** — cron บนโฮสต์:
   ```cron
   # ทุกวัน 02:30 น. เก็บลง /var/backups/ivap แล้วลบที่เกิน 14 วัน

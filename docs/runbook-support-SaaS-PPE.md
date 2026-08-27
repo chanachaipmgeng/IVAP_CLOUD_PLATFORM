@@ -24,13 +24,13 @@
 
 | รายการ | ค่า |
 |--------|-----|
-| Prod URL / compose project | 【FILL】 |
+| Prod URL / compose project | 【FILL】 เช่น `https://…` / compose project name |
 | On-call หลัก (ชื่อ/โทร/LINE) | 【FILL】 |
 | On-call สำรอง / escalate ไป engineering | 【FILL】 |
-| Grafana / Prometheus URL (ภายใน) | 【FILL】 |
-| ช่องทางแจ้งลูกค้า (อีเมล/LINE กลุ่ม) | 【FILL】 |
-| SLA ภายในทีม — P1 รับเคส | 【FILL】 แนะนำ ≤ 15 นาที |
-| SLA ภายในทีม — P1 แก้ชั่วคราว | 【FILL】 ตาม [สัญญา-SaaS-PPE-ข้อจำกัด-AI.md](./สัญญา-SaaS-PPE-ข้อจำกัด-AI.md) §4 |
+| Grafana / Prometheus URL (ภายใน) | 【FILL】 (dev ตัวอย่าง: Grafana `:3000` / Prometheus `:9090`) |
+| ช่องทางแจ้งลูกค้า (อีเมล/LINE กลุ่ม) | 【FILL】 ให้ตรงกับคู่มือลูกค้า |
+| SLA ภายในทีม — P1 รับเคส | ≤ **15 นาที** |
+| SLA ภายในทีม — P1 แก้ชั่วคราว | ตาม [สัญญา-SaaS-PPE-ข้อจำกัด-AI.md](./สัญญา-SaaS-PPE-ข้อจำกัด-AI.md) §4 (เป้า P1 แก้ชั่วคราว **4 ชม.**) |
 
 **เครื่องมือด่วน (dev/staging):**
 
