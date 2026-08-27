@@ -3,13 +3,20 @@
 Usage:
     python -m scripts.export_to_triton --output /path/to/triton/model_repository
 
-ขั้นตอน:
-1. หา weight YOLO เริ่มต้น (เช่น yolov8n.pt) → export เป็น `model.onnx` ใน
-   ``yolov8/1/model.onnx`` ภายใต้ ``--output``.
-2. หา InsightFace recognition model (buffalo_l/w600k_r50.onnx — ในแคช ~/.insightface)
-   → copy ไป ``insightface/1/model.onnx``.
+    # Default COCO → yolov8/
+    python -m scripts.export_to_triton --output … --yolo-weight /app/.cache/yolo/yolov8n.pt
 
-ไฟล์ ``config.pbtxt`` ของทั้งสองโมเดลสร้างไว้แล้วในรีโป — สคริปต์นี้แค่ตวงน้ำหนัก.
+    # Platform PPE (3 classes) → ivap_th_ppe_core_v1/
+    python -m scripts.export_to_triton --output … \\
+      --yolo-weight /app/models_store/ivap_th_ppe_core_v1.pt \\
+      --yolo-model-name ivap_th_ppe_core_v1
+
+ขั้นตอน:
+1. หา weight YOLO → export เป็น ``model.onnx`` ใน ``<yolo-model-name>/1/`` ภายใต้ ``--output``.
+2. หา InsightFace recognition model (buffalo_l/w600k_r50.onnx) → copy ไป ``insightface/1/``.
+
+ไฟล์ ``config.pbtxt`` ของโมเดลหลักสร้างไว้ในรีโปแล้ว — สคริปต์นี้แค่ตวงน้ำหนัก
+(และเขียน config ใหม่ถ้าโฟลเดอร์ยังไม่มี โดยเดาจำนวนคลาสจาก YOLO ``model.names``).
 """
 
 from __future__ import annotations
@@ -23,6 +30,46 @@ from pathlib import Path
 
 
 logger = logging.getLogger(__name__)
+
+
+def _write_yolo_config_if_missing(target_dir: Path, *, num_classes: int) -> None:
+    cfg = target_dir / "config.pbtxt"
+    if cfg.exists():
+        return
+    out_dim = 4 + int(num_classes)
+    name = target_dir.name
+    cfg.write_text(
+        f'''name: "{name}"
+platform: "onnxruntime_onnx"
+max_batch_size: 16
+input [
+  {{
+    name: "images"
+    data_type: TYPE_FP32
+    dims: [ 3, 640, 640 ]
+  }}
+]
+output [
+  {{
+    name: "output0"
+    data_type: TYPE_FP32
+    dims: [ {out_dim}, -1 ]
+  }}
+]
+dynamic_batching {{
+  preferred_batch_size: [ 4, 8, 16 ]
+  max_queue_delay_microseconds: 50000
+}}
+instance_group [
+  {{
+    count: 1
+    kind: KIND_GPU
+  }}
+]
+''',
+        encoding="utf-8",
+    )
+    logger.info("Wrote %s (output dims=[%d, -1])", cfg, out_dim)
 
 
 def export_yolo(weight: str | None, target_dir: Path) -> bool:
@@ -39,6 +86,10 @@ def export_yolo(weight: str | None, target_dir: Path) -> bool:
 
     logger.info("Exporting YOLO %s → ONNX (imgsz=640, dynamic=True)", weight_path)
     model = YOLO(weight_path)
+    names = getattr(model, "names", None) or {}
+    num_classes = len(names) if names else 80
+    _write_yolo_config_if_missing(target_dir, num_classes=num_classes)
+
     exported = model.export(format="onnx", imgsz=640, dynamic=True, opset=17)
     if not exported:
         logger.error("YOLO export failed")
@@ -47,7 +98,7 @@ def export_yolo(weight: str | None, target_dir: Path) -> bool:
     target = target_dir / "1" / "model.onnx"
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(exported, target)
-    logger.info("YOLO ONNX saved to %s", target)
+    logger.info("YOLO ONNX saved to %s (nc=%d)", target, num_classes)
     return True
 
 
@@ -104,22 +155,35 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--output", required=True,
-        help="โฟลเดอร์ triton/model_repository (จะมี yolov8/ + insightface/ อยู่แล้ว)",
+        help="โฟลเดอร์ triton/model_repository",
     )
     parser.add_argument("--yolo-weight", default=None, help="path .pt ของ YOLO")
+    parser.add_argument(
+        "--yolo-model-name",
+        default="yolov8",
+        help="ชื่อโฟลเดอร์โมเดลใน model_repository (default yolov8; PPE → ivap_th_ppe_core_v1)",
+    )
+    parser.add_argument(
+        "--skip-insightface",
+        action="store_true",
+        help="ข้าม InsightFace เมื่อ export เฉพาะ YOLO PPE",
+    )
     args = parser.parse_args()
 
     root = Path(args.output)
-    if not (root / "yolov8" / "config.pbtxt").exists():
-        logger.error("%s ไม่ใช่ triton model_repository — หา config.pbtxt ไม่เจอ", root)
-        return 1
+    yolo_dir = root / args.yolo_model_name
+    if not (root / "yolov8" / "config.pbtxt").exists() and not (yolo_dir / "config.pbtxt").exists():
+        # Allow exporting into a repo that already has the PPE config checked in.
+        if not (root / "insightface" / "config.pbtxt").exists():
+            logger.error("%s ไม่ใช่ triton model_repository — หา config.pbtxt ไม่เจอ", root)
+            return 1
 
-    ok_yolo = export_yolo(args.yolo_weight, root / "yolov8")
-    ok_face = export_insightface(root / "insightface")
+    ok_yolo = export_yolo(args.yolo_weight, yolo_dir)
+    ok_face = False if args.skip_insightface else export_insightface(root / "insightface")
 
     if ok_yolo or ok_face:
         logger.info(
-            "Done. เริ่ม Triton ด้วย:\n"
+            "Done. ตั้ง TRITON_YOLO_WEIGHTS ให้รวม basename ของ weight แล้วเริ่ม Triton:\n"
             "  docker compose --profile triton up -d triton\n"
             "  INFERENCE_BACKEND=triton docker compose up -d worker"
         )

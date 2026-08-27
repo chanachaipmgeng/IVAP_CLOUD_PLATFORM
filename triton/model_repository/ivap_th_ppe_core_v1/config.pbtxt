@@ -1,0 +1,29 @@
+name: "ivap_th_ppe_core_v1"
+platform: "onnxruntime_onnx"
+max_batch_size: 16
+input [
+  {
+    name: "images"
+    data_type: TYPE_FP32
+    dims: [ 3, 640, 640 ]
+  }
+]
+output [
+  {
+    name: "output0"
+    data_type: TYPE_FP32
+    # 4 bbox + 3 PPE classes (helmet, head, vest) — must match ONNX export.
+    # Do NOT reuse yolov8's dims [84, -1]; Triton rejects mismatched output shape.
+    dims: [ 7, -1 ]
+  }
+]
+dynamic_batching {
+  preferred_batch_size: [ 4, 8, 16 ]
+  max_queue_delay_microseconds: 50000
+}
+instance_group [
+  {
+    count: 1
+    kind: KIND_GPU
+  }
+]

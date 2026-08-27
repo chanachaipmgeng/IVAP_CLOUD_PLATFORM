@@ -32,29 +32,51 @@
 - **w600k_r50.onnx ประกาศ output `[1,512]`** ทั้งที่ input เป็น dynamic batch —
   Triton ปฏิเสธเมื่อ `max_batch_size > 0`; `export_to_triton.py` patch dim แรก
   เป็น dynamic ให้อัตโนมัติแล้ว.
-- **YOLO config `output0` ต้อง `dims: [84, -1]`** (fix 84 = 4 bbox + 80 คลาสของ
-  yolov8n) — Triton ไม่ยอมให้ config หลวมกว่า ONNX (`[-1,-1]` จะโหลดไม่ขึ้น).
-- **Triton โฮสต์ YOLO weight เดียว**: worker route ไป Triton เฉพาะ detector
-  ที่ใช้ weight ตรงกับ `TRITON_YOLO_WEIGHT` (default `yolov8n.pt`) และไม่เปิด
-  tracking — custom/platform PPE weights รัน local เสมอ (ดู
-  `triton_client.yolo_eligible`).
+- **YOLO config `output0` ต้องตรงจำนวนคลาส** — `yolov8` = `dims: [84, -1]`
+  (4+80); PPE `ivap_th_ppe_core_v1` = `dims: [7, -1]` (4+3: helmet/head/vest).
+  Triton ไม่ยอม config หลวมกว่า ONNX (`[-1,-1]` โหลดไม่ขึ้น) และ **ห้าม** ใช้
+  config ของ COCO กับ weight PPE.
+- **Allowlist หลาย weight**: ตั้ง `TRITON_YOLO_WEIGHTS=yolov8n.pt,ivap_th_ppe_core_v1.pt`
+  (comma-separated). ถ้าไม่ตั้ง ใช้ `TRITON_YOLO_WEIGHT` ตัวเดียว (default
+  `yolov8n.pt`). Worker map basename → โฟลเดอร์ Triton ผ่าน
+  `triton_yolo_model_name()` (`yolov8n.pt` → `yolov8`, อื่น ๆ → stem).
+  Tracking ยังรัน local เสมอ.
+
+### Export PPE YOLO เพิ่ม
+
+```powershell
+docker cp .\triton\model_repository ai_vision-worker-1:/tmp/model_repository
+docker compose exec worker python -m scripts.export_to_triton `
+  --output /tmp/model_repository `
+  --yolo-weight /app/models_store/ivap_th_ppe_core_v1.pt `
+  --yolo-model-name ivap_th_ppe_core_v1 `
+  --skip-insightface
+docker cp ai_vision-worker-1:/tmp/model_repository/ivap_th_ppe_core_v1/1 `
+  .\triton\model_repository\ivap_th_ppe_core_v1\
+```
+
+แล้วตั้ง `TRITON_YOLO_WEIGHTS` ให้รวม `ivap_th_ppe_core_v1.pt` ก่อน restart worker.
 
 ## โครงสร้าง
 
 ```
 model_repository/
 ├── yolov8/
-│   ├── config.pbtxt
+│   ├── config.pbtxt          # dims [84, -1]
 │   └── 1/
 │       └── model.onnx
+├── ivap_th_ppe_core_v1/
+│   ├── config.pbtxt          # dims [7, -1] — PPE 3 classes
+│   └── 1/
+│       └── model.onnx        # export จาก ivap_th_ppe_core_v1.pt
 └── insightface/
     ├── config.pbtxt
     └── 1/
         └── model.onnx
 ```
 
-`config.pbtxt` ใน `yolov8/` และ `insightface/` ถูกสร้างไว้แล้ว — แค่ใส่ไฟล์
-`model.onnx` ลงโฟลเดอร์ `1/` (Triton ใช้เลขเวอร์ชันเป็นชื่อโฟลเดอร์)
+`config.pbtxt` ใน `yolov8/`, `ivap_th_ppe_core_v1/`, และ `insightface/` ถูกสร้าง
+ไว้แล้ว — แค่ใส่ไฟล์ `model.onnx` ลงโฟลเดอร์ `1/` (Triton ใช้เลขเวอร์ชันเป็นชื่อโฟลเดอร์)
 
 ## Dynamic Batching
 

@@ -152,11 +152,15 @@ class InferenceBatcher:
                     # Feature flag: ส่ง batch ให้ Triton เมื่อเปิด — มี dynamic batching
                     # ระดับ engine ที่แชร์ระหว่าง worker ทุกตัว (Phase 4 plan)
                     if use_triton_yolo:
+                        triton_model = triton_client.triton_yolo_model_name(
+                            getattr(model, "model_path", None)
+                        )
                         triton_results = await triton_client.predict_yolo(
                             frames,
                             conf_threshold=float(pred_conf or 0.25),
                             iou_threshold=float(pred_iou or 0.45),
                             names=getattr(model, "names", None),
+                            model_name=triton_model,
                         )
                         if any(triton_results):
                             batch_results = triton_results

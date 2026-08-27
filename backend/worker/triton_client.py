@@ -38,18 +38,44 @@ def is_triton_enabled() -> bool:
     return os.environ.get("INFERENCE_BACKEND", "local").lower() == "triton"
 
 
-def yolo_eligible(model_path: str | None, tracking_enabled: bool) -> bool:
-    """Triton โฮสต์ YOLO ตัวเดียว (``yolov8`` = weight ที่ export ผ่าน export_to_triton).
+def _yolo_weight_allowlist() -> set[str]:
+    """Basenames allowed on Triton.
 
-    Detector ที่ใช้ weight อื่น (เช่น platform PPE models) ต้องรัน local ต่อไป —
-    ส่งไป Triton จะได้ผลจากคนละโมเดล. Tracking ก็ต้อง local (ใช้ model.track
-    แบบ stateful ต่อกล้อง).
+    Prefer ``TRITON_YOLO_WEIGHTS`` (comma-separated). Fall back to single
+    ``TRITON_YOLO_WEIGHT`` (default ``yolov8n.pt``) for backwards compatibility.
+    """
+    multi = os.environ.get("TRITON_YOLO_WEIGHTS", "").strip()
+    if multi:
+        return {os.path.basename(w.strip()) for w in multi.split(",") if w.strip()}
+    return {os.path.basename(os.environ.get("TRITON_YOLO_WEIGHT", "yolov8n.pt"))}
+
+
+def yolo_eligible(model_path: str | None, tracking_enabled: bool) -> bool:
+    """Route YOLO to Triton only for allowlisted weights without tracking.
+
+    Platform PPE (e.g. ``ivap_th_ppe_core_v1.pt``) can be included via
+    ``TRITON_YOLO_WEIGHTS`` after exporting a matching Triton model repo
+    (see ``triton_yolo_model_name`` / ``export_to_triton.py``).
     """
     if tracking_enabled:
         return False
-    expected = os.path.basename(os.environ.get("TRITON_YOLO_WEIGHT", "yolov8n.pt"))
     actual = os.path.basename(model_path or "yolov8n.pt")
-    return actual == expected
+    return actual in _yolo_weight_allowlist()
+
+
+def triton_yolo_model_name(model_path: str | None) -> str:
+    """Map weight basename → Triton model repository name.
+
+    Default COCO weight (``TRITON_YOLO_WEIGHT`` / yolov8n) → ``yolov8``.
+    Other allowlisted weights → file stem (e.g. ``ivap_th_ppe_core_v1.pt`` →
+    ``ivap_th_ppe_core_v1``).
+    """
+    actual = os.path.basename(model_path or "yolov8n.pt")
+    default_weight = os.path.basename(os.environ.get("TRITON_YOLO_WEIGHT", "yolov8n.pt"))
+    if actual == default_weight or actual == "yolov8n.pt":
+        return "yolov8"
+    stem, _ = os.path.splitext(actual)
+    return stem or "yolov8"
 
 
 def _triton_url() -> str:
@@ -141,8 +167,9 @@ async def predict_yolo(
     conf_threshold: float = 0.25,
     iou_threshold: float = 0.45,
     names: dict[int, str] | None = None,
+    model_name: str = "yolov8",
 ) -> list[list[dict[str, Any]]]:
-    """ส่ง batch frames ให้ Triton model ``yolov8`` และคืน detections.
+    """ส่ง batch frames ให้ Triton YOLO model และคืน detections.
 
     คืน ``[]`` ทุก frame ถ้า client ไม่พร้อม — caller (inference_batcher) ควร
     fallback ไปยัง local model.
@@ -165,10 +192,13 @@ async def predict_yolo(
         inp = grpcclient.InferInput("images", list(batch.shape), "FP32")
         inp.set_data_from_numpy(batch)
         out = grpcclient.InferRequestedOutput("output0")
-        response = await client.infer(model_name="yolov8", inputs=[inp], outputs=[out])
+        response = await client.infer(model_name=model_name, inputs=[inp], outputs=[out])
         arr = response.as_numpy("output0")
     except Exception:
-        logger.exception("Triton YOLO inference failed — fallback to empty detections")
+        logger.exception(
+            "Triton YOLO inference failed (model=%s) — fallback to empty detections",
+            model_name,
+        )
         return [[] for _ in frames]
 
     per_frame_outputs = [arr[i] for i in range(arr.shape[0])]
