@@ -15,9 +15,9 @@ name`` path (local backend) or a presigned URL (s3 backend).
 (via ``save`` / ``stable_url``). Call ``resolve_media_url`` when returning URLs
 to clients so S3 mode can swap in a fresh presigned GET.
 
-Rollout: docs/media-storage-s3.md. API write sites for logos/avatars/sounds/
-floor plans/camera previews go through this module; worker snapshots/clips still
-write local paths until rewired separately.
+Rollout: docs/media-storage-s3.md. Writers (API categories + worker snapshots/
+clips via ``worker/worker_media.py``) persist stable paths; callers resolve for
+clients when ``MEDIA_STORAGE_BACKEND=s3``.
 """
 
 from __future__ import annotations

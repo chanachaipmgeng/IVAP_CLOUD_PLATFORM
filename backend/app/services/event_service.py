@@ -133,6 +133,10 @@ def event_to_response(
     model_name: str | None = None,
     handled_by_name: str | None = None,
 ) -> EventResponse:
+    from app.services.media_storage import resolve_media_url
+
+    snap = event.snapshot_url
+    thumb = thumbnail_url_for_snapshot(snap)
     return EventResponse(
         id=event.id,
         pipeline_id=event.pipeline_id,
@@ -140,8 +144,8 @@ def event_to_response(
         company_id=event.company_id,
         event_type=event.event_type,
         payload=event.payload,
-        snapshot_url=event.snapshot_url,
-        clip_url=event.clip_url,
+        snapshot_url=resolve_media_url(snap),
+        clip_url=resolve_media_url(event.clip_url),
         confidence=event.confidence,
         status=event.status,
         handled_by=event.handled_by,
@@ -150,7 +154,7 @@ def event_to_response(
         camera_name=camera_name,
         pipeline_label=_pipeline_label(camera_name, model_name),
         handled_by_name=handled_by_name,
-        snapshot_thumbnail_url=thumbnail_url_for_snapshot(event.snapshot_url),
+        snapshot_thumbnail_url=resolve_media_url(thumb),
     )
 
 

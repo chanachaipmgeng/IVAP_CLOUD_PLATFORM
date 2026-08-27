@@ -2,7 +2,6 @@ import asyncio
 import contextlib
 import json
 import logging
-import os
 import time
 from datetime import datetime, timezone
 from collections.abc import Callable
@@ -36,7 +35,6 @@ from worker.utils import (
     is_within_schedule,
     FPSLimiter,
     FrameRingBuffer,
-    write_clip,
 )
 from worker.inference_batcher import global_batcher
 from worker.mediamtx_publisher import MediaMTXPublisher, is_publish_enabled as is_mediamtx_publish_enabled
@@ -649,7 +647,7 @@ async def run_pipeline(
     async def _finalize_clip_file(
         *,
         pre_frames: list[np.ndarray],
-        clip_path: str,
+        clip_filename: str,
     ) -> None:
         """Write clip off the AI critical path; event already published with clip_url."""
         try:
@@ -660,15 +658,19 @@ async def run_pipeline(
                 return
             buffered = clip_buffer.get_frames()
             all_clip_frames = buffered if buffered else pre_frames
-            clip_ok = await asyncio.to_thread(
-                write_clip, all_clip_frames, clip_path, clip_fps
-            )
+
+            def _persist() -> str | None:
+                from worker.worker_media import persist_clip_frames
+
+                return persist_clip_frames(clip_filename, all_clip_frames, clip_fps)
+
+            clip_ok = await asyncio.to_thread(_persist)
             if not clip_ok:
                 logger.warning(
-                    "Failed to write video clip for pipeline %s (frames=%d path=%s)",
+                    "Failed to write video clip for pipeline %s (frames=%d file=%s)",
                     pipeline_id,
                     len(all_clip_frames),
-                    clip_path,
+                    clip_filename,
                 )
         except asyncio.CancelledError:
             raise
@@ -719,33 +721,22 @@ async def run_pipeline(
         clip_url = None
 
         if record_snapshot:
-            snapshots_dir = os.environ.get("SNAPSHOTS_DIR", "/app/snapshots")
             snap_filename = f"{pipeline_id}_{uuid4().hex[:8]}.jpg"
-            snap_path = os.path.join(snapshots_dir, snap_filename)
 
-            def _persist_snapshot(path: str, img: np.ndarray) -> None:
-                # imencode + disk write + thumbnail are blocking I/O+CPU; keep them
-                # off the event loop so a detection doesn't stall other pipelines.
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                cv2.imwrite(path, img)
-                try:
-                    from app.utils.snapshot_thumbnails import write_snapshot_thumbnail
+            def _persist_snapshot(img: np.ndarray) -> str:
+                from worker.worker_media import persist_snapshot_image
 
-                    write_snapshot_thumbnail(path)
-                except Exception:
-                    pass
+                return persist_snapshot_image(snap_filename, img)
 
-            await asyncio.to_thread(_persist_snapshot, snap_path, annotated)
-            snapshot_url = f"/snapshots/{snap_filename}"
+            snapshot_url = await asyncio.to_thread(_persist_snapshot, annotated)
 
-        clip_path: str | None = None
+        clip_filename: str | None = None
         pre_frames: list[np.ndarray] = []
         if record_clip:
-            clips_dir = os.environ.get("CLIPS_DIR", "/app/clips")
-            os.makedirs(clips_dir, exist_ok=True)
+            from worker.worker_media import clip_stable_url
+
             clip_filename = f"{pipeline_id}_{uuid4().hex[:8]}.mp4"
-            clip_path = os.path.join(clips_dir, clip_filename)
-            clip_url = f"/clips/{clip_filename}"
+            clip_url = clip_stable_url(clip_filename)
             pre_frames = clip_buffer.get_frames()
 
         has_face = any(
@@ -792,9 +783,9 @@ async def run_pipeline(
         # Publish immediately so AI pass can return; clip file is written async.
         await _publish_detection_event(event_payload)
 
-        if record_clip and clip_path is not None:
+        if record_clip and clip_filename is not None:
             emit_task = asyncio.create_task(
-                _finalize_clip_file(pre_frames=pre_frames, clip_path=clip_path)
+                _finalize_clip_file(pre_frames=pre_frames, clip_filename=clip_filename)
             )
             pending_emit_tasks.add(emit_task)
             emit_task.add_done_callback(pending_emit_tasks.discard)

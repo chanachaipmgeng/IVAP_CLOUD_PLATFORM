@@ -55,8 +55,15 @@ def _extract_matched_names(event_data: dict) -> list[str]:
 
 def _build_snapshot_url(relative_path: str) -> str:
     """Build a full URL for the snapshot accessible from outside."""
-    base = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000")
-    return f"{base}{relative_path}"
+    from app.services.media_storage import resolve_media_url
+
+    resolved = resolve_media_url(relative_path) or relative_path
+    if resolved.startswith("http://") or resolved.startswith("https://"):
+        return resolved
+    base = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+    if not resolved.startswith("/"):
+        resolved = f"/{resolved}"
+    return f"{base}{resolved}"
 
 
 def _channel_allowed(

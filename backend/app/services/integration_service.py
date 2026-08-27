@@ -452,7 +452,7 @@ async def retry_delivery(
 
 
 def _resolve_outbound_media_url(url: str | None) -> str | None:
-    """Turn relative ``/snapshots/`` / ``/clips/`` paths into absolute URLs for webhooks."""
+    """Absolute media URL for outbound webhooks (presign when S3, else PUBLIC_BASE_URL)."""
     if not url:
         return None
     text = url.strip()
@@ -460,10 +460,15 @@ def _resolve_outbound_media_url(url: str | None) -> str | None:
         return None
     if text.startswith("http://") or text.startswith("https://"):
         return text
-    if text.startswith("/"):
+    from app.services.media_storage import resolve_media_url
+
+    resolved = resolve_media_url(text) or text
+    if resolved.startswith("http://") or resolved.startswith("https://"):
+        return resolved
+    if resolved.startswith("/"):
         base = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
-        return f"{base}{text}"
-    return text
+        return f"{base}{resolved}"
+    return resolved
 
 
 def build_canonical_payload(event: Event) -> dict:
