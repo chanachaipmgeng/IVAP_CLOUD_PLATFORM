@@ -28,7 +28,8 @@ alwaysApply: false
 
 ## Media storage (primary)
 - `get_media_storage()` — `MEDIA_STORAGE_BACKEND=local|s3`; DB เก็บ **stable** `/prefix/file`; `resolve_media_url` สำหรับ client เมื่อ s3
-- API Phase 2 rewired: logos, avatars, sounds, floor plans, camera previews — ดู `docs/media-storage-s3.md`
+- API + worker snapshots/clips rewired — ดู `docs/media-storage-s3.md`
+- VRAM admission: `VRAM_ADMISSION_MIN_MB` + heartbeat `cuda_free_mb`
 - Worker snapshots/clips ยัง local; แยกจาก outbound `INTEGRATION_S3_*`
 
 ## Integrations (outbound)

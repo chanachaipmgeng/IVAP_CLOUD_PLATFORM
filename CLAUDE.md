@@ -43,7 +43,7 @@ Every tenant is a `companies` row. All data is scoped by `company_id` (FK CASCAD
 - `worker/adapters/` — pluggable detection strategies: `yolo_detection_adapter`, `insightface_adapter`, `custom_logic_adapter`
 - Cascade inference uses `ai_config.models[]` (not `cascade.models[]` directly). Legacy presets are expanded by `_expand_cascade_models_config()`.
 - **Model cache**: `model_cache.py` ref-counts YOLO + InsightFace; face inference lock is **per wrapper instance**. Warmup holds refs until worker exit. Playground must use `WORKER_DEVICE` (same cache key as pipelines).
-- **Triton** (`INFERENCE_BACKEND=triton`): YOLO via async gRPC only when weight matches `TRITON_YOLO_WEIGHT` (default `yolov8n.pt`) and tracking is off (`yolo_eligible`); InsightFace = SCRFD detect local → ArcFace embed on Triton (`predict_face_embeddings_sync`) with local-rec fallback + 30s cooldown. Export: `scripts/export_to_triton.py` → `triton/model_repository/` (see README there; Blackwell needs image ≥25.02-py3).
+- **Triton** (`INFERENCE_BACKEND=triton`): YOLO via async gRPC when weight basename is in `TRITON_YOLO_WEIGHTS` (or single `TRITON_YOLO_WEIGHT`, default `yolov8n.pt`) and tracking is off (`yolo_eligible` → `triton_yolo_model_name`); PPE uses separate repo `ivap_th_ppe_core_v1` (output dims `[7,-1]`). InsightFace = SCRFD detect local → ArcFace embed on Triton (`predict_face_embeddings_sync`) with local-rec fallback + 30s cooldown. Export: `scripts/export_to_triton.py` → `triton/model_repository/` (see README there; Blackwell needs image ≥25.02-py3).
 - **Never block the event loop**: inference, JPEG encoding, clip write, and image ops go through `asyncio.to_thread(...)`. Detection events publish immediately after snapshot; clip finalize runs as a background task from `clip_buffer` (do not steal RTSP/browser frames inside the AI pass).
 - **Live player cap**: frontend `MAX_CONCURRENT_LIVE_PLAYERS` (4) shared by pipelines grid, Command Center, and Video Wall.
 - Events: worker `XADD` to `ai_vision:events_stream` + PUBLISH for live WS; API `event_consumer` uses consumer group + XAUTOCLAIM.
@@ -150,7 +150,8 @@ Run `npm run i18n:check` and `npx nx build frontend --configuration=production` 
 - **Logging**: `logging.getLogger(__name__)` — no `print`. PII/secrets are redacted from every log record by a `LogRecordFactory` (`app/utils/log_scrub.py`, installed in lifespan, `LOG_PII_MASKING=1`) — emails, JWTs, bearer tokens, `secret=` query params, and sensitive `extra` keys. SQL echo is off by default (`SQL_ECHO=0`, decoupled from `DEBUG`) because `%r`-rendered bound params can't be scrubbed at record-creation time.
 - **Type hints**: full coverage required (`X | None`, `list[...]`).
 - **Media files are write-once with unique names**: files under `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds` use uuid-suffixed filenames and are never overwritten in place — nginx proxy-caches them and browsers cache them as `immutable` (see `frontend/nginx.conf`). To "replace" a media file, write a new filename and update the URL; never reuse an existing name.
-- **Media storage backend**: `app/services/media_storage.py` / `get_media_storage()` — `MEDIA_STORAGE_BACKEND=local|s3`. DB stores **stable** `/prefix/filename`; `resolve_media_url` for S3 presigned GETs. **API Phase 2 rewired:** company logos, user avatars, tenant sounds, floor plans, camera previews. Worker snapshots/clips still local. Migrate tooling: `scripts/migrate_media_to_s3.py` + `--profile media-s3` MinIO (runbook: `docs/media-storage-s3.md`). Separate from outbound `INTEGRATION_S3_*`.
+- **Media storage backend**: `app/services/media_storage.py` / `get_media_storage()` — `MEDIA_STORAGE_BACKEND=local|s3`. DB stores **stable** `/prefix/filename`; `resolve_media_url` for S3 presigned GETs. **Rewired:** API (logos/avatars/sounds/floor plans/previews) + worker snapshots/clips via `worker/worker_media.py`. Migrate tooling: `scripts/migrate_media_to_s3.py` + `--profile media-s3` MinIO (runbook: `docs/media-storage-s3.md`). Separate from outbound `INTEGRATION_S3_*`.
+- **VRAM admission**: `VRAM_ADMISSION_MIN_MB` (0 = off). Workers publish `cuda_free_mb` on heartbeat; `start_pipeline` rejects when every fresh CUDA worker is below the threshold.
 
 ### Frontend
 
@@ -203,7 +204,7 @@ All must pass before merge:
 |------|---------|---------|
 | `ENABLE_KAFKA_BROKER` | `0` | Kafka KRaft (event streaming, Schema Registry) |
 | `ENABLE_CLICKHOUSE_ANALYTICS` | `0` | ClickHouse OLAP for 7+ day queries |
-| `INFERENCE_BACKEND=triton` | `local` | NVIDIA Triton gRPC — YOLO (default weight only) + InsightFace recognition; profile `triton`, image `25.02-py3` |
+| `INFERENCE_BACKEND=triton` | `local` | NVIDIA Triton gRPC — YOLO allowlist (`TRITON_YOLO_WEIGHTS`) + InsightFace recognition; profile `triton`, image `25.02-py3` |
 | `ENABLE_HW_DECODE` | `1` (GPU compose; `0` on worker-cpu) | PyAV + NVDEC hardware RTSP decode |
 | `ENABLE_MEDIAMTX_PUBLISH` | `0` | Worker → MediaMTX WebRTC/WHEP stream |
 | `ENABLE_DATA_INTEGRATION` | `1` | Outbound webhooks/Kafka/S3 delivery |

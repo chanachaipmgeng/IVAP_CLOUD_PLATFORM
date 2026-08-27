@@ -106,6 +106,7 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 - Cascade `ai_config.models[]` + preset expand (`pipeline_service` / worker)
 - Bootstrap + sync catalog + seed algorithms; smoke `--ppe-flow`
 - UI: Advanced AI Config dialog, ROI on pipelines, Live hubs, Command Center Map|Wall
-- Media: `get_media_storage()` + Phase 2 API categories (logos/avatars/sounds/floor plans/previews); worker snap/clip ยัง local — ดู `docs/media-storage-s3.md`
+- Media: `get_media_storage()` + Phase 2 API + worker snapshots/clips (`worker_media`) — ดู `docs/media-storage-s3.md`
+- VRAM admission: `VRAM_ADMISSION_MIN_MB` (0=off); worker heartbeat `cuda_free_mb`
 - Preset `catalog_ready` + Plus UX; company_id CI lint; SystemFeatures bridge; SMS fail-closed
 - Docs/skills/rules sync หลัง enterprise harden (Plan Hub `c-ent-docs-skills-sync`)

@@ -33,7 +33,7 @@ alwaysApply: false
 ## Triton (`INFERENCE_BACKEND=triton`)
 - Client: `triton_client.py` — YOLO = async gRPC; InsightFace recognition = **sync** gRPC (`predict_face_embeddings_sync`) เพราะ FaceRecognizer รันใน worker thread
 - **InsightFace split**: detect (SCRFD) + align ทำ local → ส่ง crops 112×112 ทั้ง batch ไป Triton `insightface` (w600k_r50); fallback local rec + cooldown 30s
-- **YOLO route**: เฉพาะ weight ที่ตรง `TRITON_YOLO_WEIGHT` (default `yolov8n.pt`) และไม่เปิด tracking — ใช้ `yolo_eligible()`; custom/platform PPE weights รัน local เสมอ; postprocess ต้องส่ง `names` จาก detector (label เป็นชื่อ ไม่ใช่เลข class)
+- **YOLO route**: allowlist `TRITON_YOLO_WEIGHTS` (comma) หรือ `TRITON_YOLO_WEIGHT` ตัวเดียว (default `yolov8n.pt`) และไม่เปิด tracking — `yolo_eligible()` / `triton_yolo_model_name()`; PPE ต้อง export โมเดลแยก (`ivap_th_ppe_core_v1`, dims `[7,-1]`) ก่อนใส่ allowlist; postprocess ส่ง `names` จาก detector
 - Metric: `ai_vision_triton_face_embed_frames_total{backend="triton"|"local_fallback"}` (:9100)
 - Export / gotchas (Blackwell ต้อง image ≥25.01, patch output batch-dim): `triton/model_repository/README.md` + `scripts/export_to_triton.py`
 - Compose: profile `triton`, image `nvcr.io/nvidia/tritonserver:25.02-py3`

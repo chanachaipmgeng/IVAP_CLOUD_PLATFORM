@@ -37,7 +37,7 @@
 ### เช็คลิสต์
 - [x] **P1** — ✅ ส.ค. 2569: Background consumer มี retry/backoff + metric `ai_vision_consumer_restarts_total{consumer}` เมื่อ Redis หลุดตอน start หรือ consumer ล้ม (`event_consumer._run_supervised_consumer`)
 - [x] **P1** — ✅ 2026-07-22: **ADR set** ใน `docs/adr/` (README + index) — 0001 rate limiting (slowapi+Redis ไม่ใช่ nginx/gateway), 0002 leader-locked singletons (ไม่ใช่ Celery beat), 0003 pgvector (ไม่ใช่ vector DB แยก), 0004 Postgres RLS tenant isolation, 0005 media storage abstraction; รูปแบบ Context→Decision→Consequences→Alternatives
-- [x] **P2** (foundation) — ✅ 2026-07-22: **Media→S3 abstraction + tooling + แผน** — `app/services/media_storage.py` (`MediaStorage`: local disk เดิม | S3 presigned URL, เลือกด้วย `MEDIA_STORAGE_BACKEND`), `scripts/migrate_media_to_s3.py` (bulk copy local→S3, dry-run + `--confirm`, idempotent ไม่ลบ local), MinIO ใน compose (`--profile media-s3` + bucket init), runbook แผน phased `docs/media-storage-s3.md`. **พิสูจน์จริงบน MinIO**: save→presigned URL→fetch (bytes ตรง)→delete→404; migrate dry-run เห็น 22 ไฟล์/3.6MB map key ถูก; 8 unit ใหม่ (573 รวม). **Phase 2 (API categories ✅ ส.ค. 69)**: logo/avatar/sounds/floor plans/camera previews ผ่าน `get_media_storage()` + stable DB path / `resolve_media_url`; worker snapshots/clips ยัง local
+- [x] **P2** (foundation) — ✅ 2026-07-22: **Media→S3 abstraction + tooling + แผน** — `app/services/media_storage.py` (`MediaStorage`: local disk เดิม | S3 presigned URL, เลือกด้วย `MEDIA_STORAGE_BACKEND`), `scripts/migrate_media_to_s3.py` (bulk copy local→S3, dry-run + `--confirm`, idempotent ไม่ลบ local), MinIO ใน compose (`--profile media-s3` + bucket init), runbook แผน phased `docs/media-storage-s3.md`. **พิสูจน์จริงบน MinIO**: save→presigned URL→fetch (bytes ตรง)→delete→404; migrate dry-run เห็น 22 ไฟล์/3.6MB map key ถูก; 8 unit ใหม่ (573 รวม). **Phase 2 (API categories ✅ ส.ค. 69)**: logo/avatar/sounds/floor plans/camera previews ผ่าน `get_media_storage()` + stable DB path / `resolve_media_url`. **Phase 2b (worker ✅ ส.ค. 69)**: snapshots/clips + thumbs ผ่าน `worker/worker_media.py`; events/notifications/integrations `resolve_media_url`
 - [ ] **P2** — แยก mounts/probes ออกจาก `create_app()` เป็นโมดูลย่อย
 
 ---
@@ -141,12 +141,12 @@
 
 ### จุดอ่อน
 - Worker เป็น stateful long-running process — ต้องมั่นใจเรื่อง crash recovery: ถ้า worker ตาย pipeline ที่วิ่งอยู่ resume เองหรือไม่
-- GPU resource management: ยังไม่เห็นกลไกจำกัดจำนวน pipeline ต่อ GPU memory (quota เป็นระดับจำนวน ไม่ใช่ระดับ VRAM)
+- GPU resource management: quota นับจำนวน pipeline + **VRAM admission** (`VRAM_ADMISSION_MIN_MB`, worker heartbeat `cuda_free_mb`) — 0 = ปิด (fail-open)
 
 ### เช็คลิสต์
 - [x] **P1** — ✅ 2026-07-19: Pipeline auto-resume — health monitor (leader-gated ใน API) reconcile ทุก 10s: pipeline ที่ DB บอก running แต่ worker heartbeat หาย + พ้น grace 120s → re-enqueue start task (payload builder เดียวกับ start ปกติ), เกิน 3 ครั้ง/10 นาที → ตั้งสถานะ error + run log `auto_resume_giveup` (กัน restart loop) — env: `ENABLE_PIPELINE_AUTO_RESUME`, `PIPELINE_RESUME_GRACE_SECONDS` ฯลฯ + **per-pipeline metrics ต่อสายจริงแล้ว**: `ai_vision_pipeline_fps`/`ai_vision_pipeline_frames_total{stage=read|ai}` (เดิมประกาศแต่ไม่เคย set) + `ai_vision_pipeline_auto_resume_total` ฝั่ง API — พิสูจน์จริง: worker restart → pipeline กลับมาเอง, unit 4 ข้อ
 - [x] **P1** — ✅ 2026-08-02: **Per-pipeline health metrics + alert ครบ** — metric per-pipeline (fps จริง, frames per-stage read/ai, reconnects) wire ใน heartbeat อยู่แล้ว; เพิ่ม **recording rules** `pipeline:frame_drop_ratio:5m` (= 1 − ai/read, สัญญาณ worker ตามไม่ทัน คนละเคสกับ low-fps) + `pipeline:inference_latency:p95_5m` + read/ai fps, และ **alert** `PipelineFrameDropHigh` (drop>50% while reading, 10m) + `InferenceLatencyHigh` (p95>1s, 10m) — ร่วมกับ `PipelineLowFps`/`PipelineReconnectStorm`/`InferenceWorkerDown` ที่มีอยู่. **พิสูจน์จริง**: `promtool check rules` = 28 rules OK, PromQL ทั้ง 3 parse บน Prometheus จริง, SIGHUP reload → 6 rules health=ok; + Grafana panel FPS read-vs-ai + drop-ratio (ai-inference.json)
-- [ ] **P2** — VRAM-aware admission: ปฏิเสธ start pipeline ใหม่เมื่อ GPU memory ใกล้เต็ม แทนที่จะปล่อยให้ OOM
+- [x] **P2** — ✅ ส.ค. 69: VRAM-aware admission — `assert_vram_allows_start` ใน `start_pipeline`; worker heartbeat ใส่ `cuda_free_mb`/`cuda_total_mb`; ตั้ง `VRAM_ADMISSION_MIN_MB` (เช่น 512) บน GPU deploy — 0 = ปิด / fail-open เมื่อไม่มี CUDA heartbeat
 - [ ] **P2** — Chaos test: ดึง RTSP หลุดกลางคัน, Redis restart, ตรวจว่า pipeline ฟื้นเองใน N วินาที
 
 ---
@@ -277,7 +277,7 @@ MFA enforcement policy + QR · JWT key rotation (`kid`) · tenant offboarding me
 1. ~~**Per-pipeline worker metrics + alert**~~ ✅ **เสร็จ 2026-08-02** — recording rules `pipeline:frame_drop_ratio` + `pipeline:inference_latency:p95` + alert `PipelineFrameDropHigh`/`InferenceLatencyHigh` (ร่วมกับ low-fps/reconnect-storm ที่มีอยู่) + Grafana panels
 2. **PITR / WAL archiving** (P1) — ตอนนี้มีแค่ backup รายวัน + restore drill; DB ล่มตอนบ่าย = เสียข้อมูลได้ถึง 24 ชม. *ตั้ง `archive_command` + base backup ให้กู้ point-in-time ได้*
 3. ~~**Background consumer resilience** (P1)~~ ✅ **เสร็จ ส.ค. 2569** — supervised restart + `ai_vision_consumer_restarts_total`
-4. **VRAM-aware admission** (P2, เฉพาะ GPU) — ปฏิเสธ start pipeline ใหม่เมื่อ GPU ใกล้เต็ม แทนปล่อย OOM
+4. **VRAM-aware admission** — ✅ ส.ค. 69 (`VRAM_ADMISSION_MIN_MB` + heartbeat `cuda_free_mb`)
 
 ### 🟡 กลุ่ม B — ความมั่นใจในการเดินระบบ (ทำให้ "รู้ก่อนพัง")
 5. **Synthetic monitoring** (P2) — uptime check ภายนอกยิง `/readyz` + login flow เป็นระยะ

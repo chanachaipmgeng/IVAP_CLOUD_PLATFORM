@@ -1,6 +1,17 @@
 {
-  "_version": 1787774524789,
+  "_version": 1787798866522,
   "cards": [
+    {
+      "id": "c-perf-p1-scale-2026-08",
+      "system": false,
+      "title": "Perf P1 — worker→S3 media + VRAM admission + Triton PPE YOLO",
+      "desc": "worker_media via get_media_storage; resolve_media_url on events/notify/integrations; VRAM_ADMISSION_MIN_MB + cuda_free_mb heartbeat; TRITON_YOLO_WEIGHTS + ivap_th_ppe_core_v1 dims[7,-1]",
+      "track": "code",
+      "priority": "P1",
+      "week": "W-PERF",
+      "status": "done",
+      "doc": "../media-storage-s3.md"
+    },
     {
       "id": "c-perf-hotpath-2026-08",
       "system": false,

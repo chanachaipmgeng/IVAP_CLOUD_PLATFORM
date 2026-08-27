@@ -58,11 +58,12 @@ MEDIA_S3_BUCKET=ivap-media docker compose --profile media-s3 up -d minio minio-i
 4. **ตามเก็บส่วนต่าง**: รัน migrate อีกรอบเพื่อคัดลอกไฟล์ที่เขียนช่วงสลับ
 5. **เลิกใช้ดิสก์**: เมื่อยืนยันว่าเสิร์ฟจาก S3 ครบ ค่อยเลิก StaticFiles mount + ลด volume
 
-> **Phase 2 (API write sites — ทำแล้วบางส่วน):** company logo, user avatar, tenant
-> sounds, floor plans, และ camera previews เขียนผ่าน `get_media_storage().save(...)`
-> และเก็บ **stable path** `/prefix/filename` ใน DB — เรียก `resolve_media_url(...)`
-> ตอนตอบ client เมื่อ backend เป็น `s3` (presigned). Worker-side snapshots/clips
-> ยังเขียน local จนกว่าจะ rewire แยก; StaticFiles mount ยังจำเป็นตอน `local`.
+> **Phase 2 (API + worker — ✅):** company logo, user avatar, tenant sounds, floor
+> plans, camera previews **และ** worker snapshots/clips (ผ่าน
+> `worker/worker_media.py` → `get_media_storage()`) เขียน stable path ใน DB —
+> `event_to_response` / notifications / outbound integrations เรียก
+> `resolve_media_url(...)` เมื่อ `MEDIA_STORAGE_BACKEND=s3` (presigned).
+> StaticFiles mount ยังจำเป็นตอน `local`.
 
 ## ข้อควรระวัง
 

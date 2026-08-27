@@ -93,11 +93,13 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
 - [ ] **NVDEC**: GPU compose `ENABLE_HW_DECODE=1` (default); `docker-compose.worker-cpu.yml` บังคับ `0`
 - [ ] **motion_skip**: preset `th_ppe_core` เปิด `motion_skip_inference` แล้ว — pipeline เก่าที่สร้างก่อนอัปเดตต้องแก้ `ai_config` เอง
 - [ ] **Triton** (`INFERENCE_BACKEND=triton` ใน `.env` + `docker compose --profile triton up -d triton`):
-  - InsightFace: detect local → embed ผ่าน Triton (`predict_face_embeddings_sync`); YOLO: เฉพาะ default weight (`yolo_eligible`)
-  - Export ใน worker แล้ว `docker cp` กลับ `./triton/model_repository` (worker ไม่ mount `/models`) — ดู `triton/model_repository/README.md`
+  - InsightFace: detect local → embed ผ่าน Triton (`predict_face_embeddings_sync`); YOLO: allowlist `TRITON_YOLO_WEIGHTS` (หรือ `TRITON_YOLO_WEIGHT` ตัวเดียว) + ไม่เปิด tracking — `yolo_eligible` / `triton_yolo_model_name` (PPE → repo `ivap_th_ppe_core_v1`, dims `[7,-1]`)
+  - Export ใน worker แล้ว `docker cp` กลับ `./triton/model_repository` (worker ไม่ mount `/models`) — ดู `triton/model_repository/README.md`; PPE: `--yolo-model-name ivap_th_ppe_core_v1 --skip-insightface`
   - Blackwell (RTX 50xx): image ≥ `25.02-py3` — อย่าใช้ `24.10`
   - Verify: log `Triton sync client connected` + counter `ai_vision_triton_face_embed_frames_total{backend="triton"}`
-- [ ] **Clip finalize async**: detection publish ทันทีหลัง snapshot; `write_clip` รัน background จาก `clip_buffer` (รอ `clip_post_seconds`) — **ห้าม** steal frame จาก `rtsp_cap`/browser ใน AI task (บล็อก `ai_task.done()`)
+- [ ] **Clip finalize async**: detection publish ทันทีหลัง snapshot; clip เขียน background ผ่าน `worker_media.persist_clip_frames` จาก `clip_buffer` (รอ `clip_post_seconds`) — **ห้าม** steal frame จาก `rtsp_cap`/browser ใน AI task
+- [ ] **Worker media**: snapshots/clips ผ่าน `get_media_storage()` (`worker/worker_media.py`); DB เก็บ stable path; API `resolve_media_url` ตอนตอบ
+- [ ] **VRAM admission**: `VRAM_ADMISSION_MIN_MB` (>0) ปฏิเสธ start เมื่อทุก CUDA worker free VRAM ต่ำกว่าเกณฑ์ (heartbeat `cuda_free_mb`)
 - [ ] **Live player cap**: `MAX_CONCURRENT_LIVE_PLAYERS` (=4) ใน `@app/core/constants/live-player-limits` — pipelines grid + Command Center + Video Wall ใช้ค่าเดียวกัน; ช่องเกินใช้ still preview
 - Rule ละเอียด: [[ai-worker]] · CLAUDE.md Optional Services
 

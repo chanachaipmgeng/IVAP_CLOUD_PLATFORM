@@ -34,7 +34,7 @@ Checklist ปฏิบัติเมื่อทำงานหมวด enterp
 - [ ] ตอบ client ผ่าน `resolve_media_url(stored)` เมื่อ `MEDIA_STORAGE_BACKEND=s3` (presigned GET)
 - [ ] ลบด้วย `delete_stored_media(url)` / `storage.delete(...)`
 - [ ] **Phase 2 API แล้ว:** company_logos, user_avatars, tenant_sounds, floor_plans, camera_previews
-- [ ] **ยัง local:** worker snapshots/clips — rewire แยก; ดู `docs/media-storage-s3.md`
+- [ ] **Worker media:** snapshots/clips (+ thumbs) ผ่าน `worker/worker_media.py` → `get_media_storage()`; events/notifications/integrations ใช้ `resolve_media_url`
 - [ ] แยกจาก outbound `INTEGRATION_S3_*` (ส่ง media ออก webhook)
 
 ## 6. Integration adapter (outbound)

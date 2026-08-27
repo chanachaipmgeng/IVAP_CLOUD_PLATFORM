@@ -25,7 +25,7 @@ IVAP = multi-tenant SaaS สำหรับ AI camera-vision (PPE / safety analy
 - **Per-tenant override** — `Company.feature_overrides` (JSONB) merge เมื่อ authenticated (whitelist `OVERRIDABLE_FEATURE_KEYS`, bool-only) — ดู [[enterprise-platform]]
 
 ## Media
-`get_media_storage()` (`MEDIA_STORAGE_BACKEND=local|s3`) — API categories (logos/avatars/sounds/floor plans/previews) เขียนผ่าน abstraction แล้ว; worker snapshots/clips ยัง local — `docs/media-storage-s3.md`
+`get_media_storage()` (`MEDIA_STORAGE_BACKEND=local|s3`) — API categories + worker snapshots/clips ผ่าน abstraction; DB เก็บ stable path + `resolve_media_url` — `docs/media-storage-s3.md`
 
 ## เอกสาร/แผน
 - สถานะฟีเจอร์: `gap_analysis.md` · หน้าจอ: `docs/product-hub/*` ([[product-hub]]) · แผนงาน: `docs/plan-hub/*` ([[saas-ppe-go-live]])

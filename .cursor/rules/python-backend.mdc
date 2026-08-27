@@ -34,7 +34,8 @@ FastAPI (async) ทั้งหมด — ดูภาพรวมที่ [[pr
 ## Media files (write-once, unique name)
 ไฟล์สื่อใต้ `/snapshots`, `/clips`, `/camera-previews`, `/floor-plans`, `/company-logos`, `/tenant-sounds`, `/user-avatars` ต้องตั้งชื่อ **uuid-unique และห้ามเขียนทับชื่อเดิม** — nginx proxy-cache + `immutable`.
 - เขียนผ่าน **`get_media_storage().save(category, filename, data)`** — DB เก็บ **stable** `/prefix/filename`; ใช้ `resolve_media_url` / `delete_stored_media` (ดู [[enterprise-platform]] · `docs/media-storage-s3.md`)
-- API categories rewired แล้ว; worker snapshots/clips ยังเขียน local
+- API + worker snapshots/clips rewired ผ่าน `get_media_storage()` / `worker_media`; `resolve_media_url` บน event responses
+- VRAM admission: `VRAM_ADMISSION_MIN_MB` + heartbeat `cuda_free_mb` (fail-open เมื่อ 0 / ไม่มี CUDA)
 
 ## Pipeline presets (SaaS PPE)
 - Preset JSON: `backend/app/data/pipeline_presets/*.json` — `get_all_presets()` ใส่ **`catalog_ready`** (false เมื่อ catalog_key ไม่อยู่ใน `PLATFORM_MODEL_CATALOG` เช่น `th_ppe_plus`)
