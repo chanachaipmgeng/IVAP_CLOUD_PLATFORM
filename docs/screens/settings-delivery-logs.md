@@ -99,9 +99,13 @@ details column `truncate max-w-xs`
 
 ## 12. Screenshots
 
-| ไฟล์ | Viewport |
-|------|----------|
-| `settings-delivery-logs.png` | 1440×900 |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `settings-delivery-logs.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

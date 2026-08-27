@@ -19,3 +19,9 @@ globs: ["docs/product-hub/ivap-product-overview.html"]
    - **ตัวเลือก:** `-Light` (ธีมสว่าง) · `-FullChrome` (รวม app shell เต็ม) · env `IVAP_THEME` / `IVAP_CONTENT_ONLY`
    - รูปภาพจะถูกบันทึกลงใน `docs/product-hub/screenshots/{id}.png` ตาม ID ที่ระบุไว้ในตัวแปร `SCREENS`
    - มาตรฐานแคปเต็ม: `docs/screens/README.md` § มาตรฐาน Screenshot · `docs/product-hub/README.md`
+
+3. **อัปเดต Screen Guide (walkthrough HTML):**
+   - อัปเดต `PAGES` ใน `scripts/screen-guide/build-html.mjs` เมื่อมี route ใหม่ หรือ hierarchy parent/child เปลี่ยน
+   - หลังแคป snapshot: รัน `.\scripts\refresh-screen-guide.ps1 -Light` (แคป light + content only → rebuild + verify)
+   - คู่มือ HTML: `docs/screen-guide/ivap-screen-guide.html` · คู่มือ: `docs/screen-guide/README.md`
+   - Product Hub = overview/catalog · Screen Guide = walkthrough หลัก (role filter + TOC)

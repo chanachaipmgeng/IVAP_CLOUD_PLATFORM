@@ -101,7 +101,13 @@ Single column card — ใช้ได้บนมือถือ (webcam permis
 
 ## 12. Screenshots
 
-`face-enroll.png` — optional (ต้อง permission camera)
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `face-enroll.png` | ~1184×814 (#main-content) | optional (ต้อง permission camera) |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

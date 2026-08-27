@@ -292,7 +292,7 @@
     width: 46%;
     aspect-ratio: 2 / 1;
     border-radius: 100px 100px 3px 3px;
-    background: linear-gradient(180deg, #fbbf24, #b45309);
+    background: linear-gradient(180deg, var(--accent-cyan), color-mix(in srgb, var(--accent-cyan) 70%, #0f766e));
     box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
     z-index: 1;
   }

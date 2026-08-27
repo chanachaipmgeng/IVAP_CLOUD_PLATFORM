@@ -243,6 +243,7 @@ async function createBrowserContext(browser, { token = null } = {}) {
       localStorage.setItem('lang', 'th');
     }
     localStorage.setItem('ai_vision_theme', theme);
+    localStorage.setItem('ivap_welcome_seen', '1');
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.classList.remove('ivap-theme-dark', 'ivap-theme-light');
@@ -256,6 +257,24 @@ async function createAuthenticatedContext(browser, token) {
   return createBrowserContext(browser, { token });
 }
 
+async function applyThemeOnPage(page) {
+  await page.evaluate((theme) => {
+    localStorage.setItem('ai_vision_theme', theme);
+    localStorage.setItem('ivap_welcome_seen', '1');
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.classList.remove('ivap-theme-dark', 'ivap-theme-light');
+    root.classList.add(theme === 'light' ? 'ivap-theme-light' : 'ivap-theme-dark');
+    root.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+  }, THEME);
+  await page.waitForTimeout(250);
+}
+
+async function dismissOverlays(page) {
+  await page.locator('.cdk-overlay-backdrop').click({ timeout: 800 }).catch(() => {});
+  await page.keyboard.press('Escape').catch(() => {});
+}
+
 async function settlePage(page) {
   await page.waitForLoadState('domcontentloaded').catch(() => {});
   await page.waitForTimeout(WAIT_MS);
@@ -265,6 +284,8 @@ async function settlePage(page) {
     await skeletons.first().waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(800);
   }
+  await applyThemeOnPage(page);
+  await dismissOverlays(page);
   await page.locator('.toast-container, #toast-container').evaluateAll((els) => {
     els.forEach((el) => { el.style.display = 'none'; });
   }).catch(() => {});

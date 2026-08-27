@@ -8,7 +8,7 @@ Angular Material **21 (MDC / M3)** is themed via [`frontend/src/app/core/theme/m
 
 | Layer | Role |
 |-------|------|
-| **`mat.define-theme()`** | Separate **dark** / **light** maps (cyan primary, violet tertiary, Inter typography, density `0`) applied on `html:not([data-theme='light'])` and `html[data-theme='light']` |
+| **`mat.define-theme()`** | Separate **dark** / **light** maps (cyan M3 palette + CSS teal primary via token bridge, violet tertiary, Inter typography, density `0`) applied on `html:not([data-theme='light'])` and `html[data-theme='light']` |
 | **IVAP semantic vars** | `--bg-*`, `--glass-*`, `--accent-*` in `styles.scss` — flip when `ThemeService` toggles |
 | **Token bridge** | `@mixin ivap-material-token-bridge` maps IVAP vars → **`--mat-sys-*`** and form-field tokens (`--mat-form-field-outlined-*`) so M3 components follow the same brand |
 | **Glass overrides** | In-app Material uses opaque **`--mat-sys-surface-container*`** via **`.ivap-app-shell`**; floating overlays use **`--ivap-mat-overlay-surface`** |
@@ -99,10 +99,10 @@ Canonical source: [`frontend/src/app/core/theme/tokens.scss`](frontend/src/app/c
 | Token | Value | Use |
 |-------|-------|-----|
 | `--ivap-m3-shape-xs` | 4px | Chips, dense controls |
-| `--ivap-m3-shape-sm` | 8px | Inset rows, kbd, small pills |
-| `--ivap-m3-shape-md` | 12px | **`.ivap-panel`**, cards, nav links, snackbar |
-| `--ivap-m3-shape-lg` | 16px | Dialogs, auth form card |
-| `--ivap-m3-shape-xl` | 28px | Hero / marketing only |
+| `--ivap-m3-shape-sm` | 6px | Inset rows, kbd, small pills |
+| `--ivap-m3-shape-md` | 8px | **`.ivap-panel`**, cards, nav links, snackbar |
+| `--ivap-m3-shape-lg` | 12px | Dialogs, auth form card |
+| `--ivap-m3-shape-xl` | 16px | Hero / marketing only |
 | `--ivap-m3-shape-full` | 999px | Language pill, badges |
 
 Bridged to **`--mat-sys-corner-*`** in `ivap-material-token-bridge`.

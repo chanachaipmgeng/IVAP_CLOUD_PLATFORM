@@ -134,7 +134,13 @@ List + player stack บน mobile; controls wrap; seek preview fixed position
 
 ## 12. Screenshots
 
-`playback.png` — ต้องมี recording ใน seed (optional empty state OK)
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `playback.png` | ~1184×814 (#main-content) | ต้องมี recording ใน seed (optional empty state OK) |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

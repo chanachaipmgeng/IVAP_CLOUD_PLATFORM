@@ -50,7 +50,11 @@ try {
     }
     if ($Light) {
         $env:IVAP_THEME = "light"
+    } else {
+        Remove-Item Env:IVAP_THEME -ErrorAction SilentlyContinue
     }
+    Remove-Item Env:IVAP_CAPTURE_ONLY -ErrorAction SilentlyContinue
+    Remove-Item Env:IVAP_SKIP_SUPER -ErrorAction SilentlyContinue
     node capture.mjs
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }

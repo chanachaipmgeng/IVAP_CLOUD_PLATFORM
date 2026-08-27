@@ -152,7 +152,13 @@ Filter stack mobile; KPI 1→2→4 cols; `ivap-charts-pair` 1→2 cols; export b
 
 ## 12. Screenshots
 
-`analytics.png` — 1440×900, แนะนำมี KPI + stacked area + insights section
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `analytics.png` | ~1184×814 (#main-content) | แนะนำมี KPI + stacked area + insights section |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

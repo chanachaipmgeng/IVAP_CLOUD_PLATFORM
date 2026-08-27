@@ -90,7 +90,12 @@ Buttons stack บน mobile
 
 ## 12. Screenshots
 
-Optional — แคป `/unknown-path`
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `error-404.png` | 1440×900 | wildcard route — full-page centered |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

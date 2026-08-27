@@ -122,9 +122,13 @@ log panel fixed height scroll; chart ย่อ mobile
 
 ## 12. Screenshots
 
-| ไฟล์ | Viewport |
-|------|----------|
-| `ai-studio-training-detail.png` | 1440×900 |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `ai-studio-training-detail.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

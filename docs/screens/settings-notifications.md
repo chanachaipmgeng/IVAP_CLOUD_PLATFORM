@@ -136,7 +136,13 @@ Form full width; test buttons wrap; settings rail collapse บนมือถื
 
 ## 12. Screenshots
 
-`settings-notifications.png`
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `settings-notifications.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

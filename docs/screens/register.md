@@ -143,9 +143,13 @@ Response: `202` + `{ message }` (`AuthPublicMessageResponse`)
 
 ## 12. Screenshots
 
+
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
 | `register.png` | 1440×900 | สถานะฟอร์ม (ก่อน submit) |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

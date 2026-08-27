@@ -109,7 +109,13 @@ Table scroll; toolbar stack mobile
 
 ## 12. Screenshots
 
-`superadmin-companies.png`
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `superadmin-companies.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

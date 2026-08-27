@@ -78,6 +78,8 @@ IVAP_THEME=light IVAP_CONTENT_ONLY=1 node capture.mjs
 
 ผลลัพธ์: `docs/product-hub/screenshots/*.png` — รีเฟรช Product Hub
 
+**Sync เอกสาร screen specs** (หลังเปลี่ยนมาตรฐานแคป): `npm run sync-screen-docs` ใน `scripts/product-hub-screenshots/`
+
 ## ใส่ Snapshot ด้วยมือ
 
 1. รันแอป (Docker หรือ `nx serve frontend` + API)

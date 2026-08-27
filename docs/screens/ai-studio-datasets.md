@@ -122,7 +122,13 @@ Cards/table toggle; annotation editor fullscreen-friendly
 
 ## 12. Screenshots
 
-`ai-studio-datasets.png` (list); detail/annotate optional
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `ai-studio-datasets.png` | ~1184×814 (#main-content) | list; detail/annotate optional |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

@@ -14,11 +14,14 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 
 | Hub | Path | ใช้เมื่อ |
 |-----|------|----------|
+| **Screen Guide** | `docs/screen-guide/ivap-screen-guide.html` | **คู่มือ HTML หลัก** — walkthrough ทุกหน้า (54 รายการใน `PAGES`) + hierarchy parent/child + กรอง role + แคป light/content-only |
 | **Product Hub** | `docs/product-hub/ivap-product-overview.html` | Overview, Architecture, Tech Stack, **หน้าจอทั้งระบบ (~50 รายการใน `SCREENS`)** + snapshot + hover (purpose/usage) |
 | **Plan Hub** | `docs/plan-hub/ivap-plan-kanban.html` | Kanban งาน go-live / แผนพัฒนา (localStorage) |
 
 | สิ่งที่ | Path |
 |--------|------|
+| คู่มือ Screen Guide | `docs/screen-guide/README.md` |
+| **Refresh Screen Guide** | `.\scripts\refresh-screen-guide.ps1 -Light` → แคป + `build-html.mjs` + `verify-shots.mjs` |
 | คู่มือ Product Hub | `docs/product-hub/README.md` |
 | **แคป snapshot อัตโนมัติ** | `.\scripts\capture-product-hub-screenshots.ps1` → `docs/product-hub/screenshots/{id}.png` · ค่าเริ่มต้น: **content only** (`#main-content`, ไม่มี sidebar/header) · `-Light` / `-FullChrome` · ดู `docs/product-hub/README.md` |
 | Cursor rule Product Hub | `.cursor/rules/product-hub.mdc` |
@@ -36,8 +39,8 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | Smoke go-live | `docker compose exec api python -m scripts.smoke_go_live --ppe-flow` |
 
 - **แผนงานใหม่/งานเสร็จ** → อัปเดต `docs/plan-hub/kanban-data.json` ใน Plan Kanban และเปลี่ยนค่า `_version` ให้เป็น timestamp ปัจจุบัน (`Date.now()`) เพื่อบังคับอัปเดตหน้า UI อัตโนมัติ · sync ตารางใน `docs/สถานะงานที่เหลือ.md`
-- **หน้าจอ/route ใหม่** → อัปเดต `SCREENS` ใน Product Hub + รันแคปสคริปต์  
-- อย่าแยกคำอธิบายหน้าจอหลายที่ — `SCREENS` เป็นแหล่งความจริง
+- **หน้าจอ/route ใหม่** → อัปเดต `SCREENS` ใน Product Hub + `PAGES` ใน Screen Guide + รัน `.\scripts\refresh-screen-guide.ps1 -Light`  
+- อย่าแยกคำอธิบายหน้าจอหลายที่ — `SCREENS` เป็นแหล่งความจริงสำหรับสรุป; Screen Guide เป็น walkthrough
 
 For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export), see Thai doc **`docs/ไปป์ไลน์-UX-และ-ROI.md`** and checklists in `ivap-full-stack/SKILL.md`.
 

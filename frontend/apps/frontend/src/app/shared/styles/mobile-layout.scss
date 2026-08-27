@@ -7,9 +7,8 @@
     inset: 0 auto 0 0;
     z-index: 50;
   }
-}
 
-@media (max-width: 639.98px) {
+  // Stack toolbars on phone + tablet so filters don't wrap awkwardly mid-width.
   .page-header-actions {
     width: 100%;
 
@@ -89,6 +88,22 @@
   .mat-mdc-table {
     min-width: min(100%, 640px);
   }
+
+  .ivap-bulk-bar {
+    flex-direction: column;
+    align-items: stretch;
+
+    > .flex {
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .ivap-bulk-action,
+    .mat-mdc-button-base.ivap-bulk-action {
+      flex: 1 1 calc(50% - 0.25rem);
+      justify-content: center;
+    }
+  }
 }
 
 @media (max-width: 479.98px) {
@@ -98,8 +113,29 @@
     gap: 0.25rem;
   }
 
-  .app-page-content {
+  // Prefer icon lang switcher on phones (pill still available ≥640 via markup).
+  .app-shell-header .app-shell-lang-switcher--pill {
+    display: none !important;
+  }
+
+  // Icon-only command palette already; hide label-style triggers if any leak through.
+  .app-shell-header .app-shell-cmd-trigger {
+    display: none !important;
+  }
+
+  .app-page-content,
+  .ivap-app-shell #main-content {
     padding-left: 0.75rem !important;
     padding-right: 0.75rem !important;
+  }
+
+  .page-header-actions {
+    > .mat-mdc-unelevated-button,
+    > a.mat-mdc-unelevated-button,
+    > button[mat-flat-button],
+    > a[mat-flat-button] {
+      flex: 1 1 100%;
+      width: 100%;
+    }
   }
 }

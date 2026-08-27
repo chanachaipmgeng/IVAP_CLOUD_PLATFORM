@@ -116,9 +116,13 @@ canvas scale ตาม container; toolbar wrap mobile
 
 ## 12. Screenshots
 
-| ไฟล์ | Viewport |
-|------|----------|
-| `ai-studio-annotation-editor.png` | 1440×900 |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `ai-studio-annotation-editor.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

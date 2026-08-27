@@ -107,7 +107,12 @@ Form single column; logo preview stack mobile
 
 ## 12. Screenshots
 
-ควรเพิ่ม `company.png` ใน Hub — ยังไม่มีใน SCREENS
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `company.png` | ~1184×814 (#main-content) | มีใน SCREENS + capture batch |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

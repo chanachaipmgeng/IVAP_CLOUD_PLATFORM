@@ -113,9 +113,13 @@ form `max-w-lg` — อ่านง่ายบน mobile
 
 ## 12. Screenshots
 
-| ไฟล์ | Viewport |
-|------|----------|
-| `settings-security.png` | 1440×900 |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `settings-security.png` | ~1184×814 (#main-content) | — |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

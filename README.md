@@ -72,9 +72,9 @@ IVAP_CLOUD_PLATFORM/
 │   │   │   ├── services/             #   API services (auth, users/face, events, websocket, ai-studio, api-key, rbac, enterprise, superadmin-platform, …)
 │   │   │   ├── guards/               #   Route guards (auth, superadmin, tenant, permission, companyAdmin)
 │   │   │   └── interceptors/         #   HTTP interceptor (JWT Bearer)
-│   │   ├── layouts/                  # Page layouts (M3 app shell — Command HUD)
+│   │   ├── layouts/                  # Page layouts (M3 app shell — Clean SaaS)
 │   │   │   ├── superadmin-layout/    #   SOC-style dark with purple accents
-│   │   │   └── tenant-layout/        #   Graphite + safety-amber + signal-based alerts
+│   │   │   └── tenant-layout/        #   Cool slate + teal + signal-based alerts
 │   │   ├── features/                 # Feature modules (lazy-loaded, all use Signals)
 │   │   │   ├── login/                #   Login page
 │   │   │   ├── dashboard/            #   Dashboard with ECharts

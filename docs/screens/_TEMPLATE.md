@@ -116,10 +116,10 @@
 
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
-| `{id}.png` | ~1184×814 (content `#main-content`) หรือ 1440×900 (public) | ธีมตามสคริปต์ (`dark` default, `-Light` สำหรับ light) |
+| `{id}.png` | ~1184×814 (content `#main-content`) หรือ 1440×900 (public) | ธีม: สคริปต์ default **dark** · ชุดใน repo **light** (`-Light`) |
 | `{id}-mobile.png` | 390×844 | optional |
 
-**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot)
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
 
 ---
 

@@ -71,3 +71,13 @@ Legacy: `/app/live/wall` → redirect มายัง `/app/command-center/wall`
 ## Backend schema
 
 Migration `044_geo_coordinates` — nullable `latitude`/`longitude` on `cameras` and `locations`.
+
+---
+
+## Screenshots
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| — | — | ยังไม่มี Hub id แยก — ใช้ `live-overview.png` / `live-wall.png` สำหรับ workspace Map/Wall |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)

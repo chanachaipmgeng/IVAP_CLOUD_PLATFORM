@@ -122,9 +122,13 @@ last checked timestamp (center)
 
 ## 12. Screenshots
 
+
 | ไฟล์ | Viewport | หมายเหตุ |
 |------|----------|----------|
-| `superadmin-logs.png` | 1440×900 | ops rail + 5 cards |
+| `superadmin-logs.png` | ~1184×814 (#main-content) | ops rail + 5 cards |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

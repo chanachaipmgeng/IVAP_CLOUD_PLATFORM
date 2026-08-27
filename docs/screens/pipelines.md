@@ -143,7 +143,13 @@ Tenant auth; sidebar highlight Pipelines เมื่ออยู่ `/app/live/
 
 ## 12. Screenshots
 
-`pipelines.png` — KPI grid + filters (อัปเดต 2026-07-02) · รัน `scripts/product-hub-screenshots/retry-screens.mjs` กับ `IVAP_RETRY_IDS=pipelines` หลังแก้ layout
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `pipelines.png` | ~1184×814 (#main-content) | KPI grid + filters (อัปเดต 2026-07-02) · รัน `scripts/product-hub-screenshots/retry-screens.mjs` กับ `IVAP_RETRY_IDS=pipelines` หลังแก้ layout |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

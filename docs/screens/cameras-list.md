@@ -131,7 +131,13 @@ Mobile: filter toolbar แนวตั้ง (`mobile-layout.scss`); grid 1 col;
 
 ## 12. Screenshots
 
-`cameras-list.png` — แนะนำแสดง ping + snapshot บนการ์ด
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `cameras-list.png` | ~1184×814 (#main-content) | แนะนำแสดง ping + snapshot บนการ์ด |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

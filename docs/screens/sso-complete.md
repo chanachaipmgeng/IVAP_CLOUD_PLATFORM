@@ -137,10 +137,11 @@ UI กึ่งกลางจอ — ใช้ได้ทุก viewport (ไ�
 
 ## 12. Screenshots
 
-| ไฟล์ | หมายเหตุ |
-|------|----------|
-| `sso-complete.png` | **ยากต่อ automation** — หน้า redirect เร็ว; แคป loading state ด้วยมือหรือ devtools pause |
-| ทางเลือก | ใช้ placeholder ใน Product Hub |
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `sso-complete.png` | 1440×900 (manual) | **ยากต่อ automation** — หน้า redirect เร็ว; แคป loading state ด้วยมือหรือ devtools pause |
+| — | — | ทางเลือก: ใช้ placeholder ใน Product Hub |
 
 ---
 

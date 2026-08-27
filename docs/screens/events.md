@@ -129,7 +129,13 @@ Card grid responsive; table scroll ใน panel; filter stack mobile
 
 ## 12. Screenshots
 
-`events.png` — ควรมี event จาก seed/mock ถ้ามี
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `events.png` | ~1184×814 (#main-content) | ควรมี event จาก seed/mock ถ้ามี |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

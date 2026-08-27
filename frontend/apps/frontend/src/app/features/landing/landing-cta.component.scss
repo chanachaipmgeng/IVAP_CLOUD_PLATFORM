@@ -93,10 +93,18 @@
   font-weight: 600;
   text-decoration: none;
   transition: all 0.3s ease;
-  min-width: 200px;
+  min-width: 0;
+  width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+
+  @media (min-width: 480px) {
+    width: auto;
+    min-width: 200px;
+  }
 
   &--primary {
-    // Use theme primary (safety amber) — never --text-primary as fill
+    // Use theme primary (teal) — never --text-primary as fill
     // (light mode text-primary is near-black → invisible #000 on black).
     background: var(--mat-sys-primary, #f59e0b);
     color: var(--mat-sys-on-primary, #1a1206);

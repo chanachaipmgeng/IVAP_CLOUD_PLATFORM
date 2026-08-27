@@ -50,7 +50,8 @@
   gap: 0.25rem;
   margin-left: auto;
 
-  @media (min-width: 768px) {
+  // Desktop only — tablet (768–1023) keeps hamburger to avoid nav crowding.
+  @media (min-width: 1024px) {
     display: flex;
   }
 }
@@ -258,8 +259,9 @@
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;
+  flex-shrink: 0;
 
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     margin-left: 0;
   }
 }
@@ -289,9 +291,9 @@
   white-space: nowrap;
 }
 
-// Hamburger — mobile only (inline nav takes over at ≥768px).
+// Hamburger — tablet/phone (inline nav takes over at ≥1024px).
 .landing-header__menu-btn {
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     display: none;
   }
 }
@@ -312,7 +314,7 @@
   border-bottom: 1px solid var(--glass-border);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     display: none;
   }
 }
@@ -348,10 +350,15 @@
   background: var(--mat-sys-primary, var(--accent-cyan));
 }
 
-// ── Small-phone compaction ────────────────────────────────────────────────────
-// At ≤~390px the row (brand + language + theme + CTA + hamburger) overflowed and
-// pushed the hamburger off the right edge, so the menu button was unreachable.
-// Tighten spacing and drop the header CTA (it lives in the dropdown instead).
+// ── Phone / tablet compaction ─────────────────────────────────────────────────
+// Drop header CTA below desktop — it lives in the mobile dropdown instead.
+// Keep brand + lang/theme + login + hamburger so the row never overflows.
+@media (max-width: 1023.98px) {
+  .landing-header__cta {
+    display: none;
+  }
+}
+
 @media (max-width: 479px) {
   .landing-header {
     gap: 0.5rem;
@@ -363,7 +370,9 @@
     gap: 0.375rem;
   }
 
-  .landing-header__cta {
-    display: none;
+  .landing-header__login {
+    // Icon-adjacent compact label on very narrow phones
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
   }
 }

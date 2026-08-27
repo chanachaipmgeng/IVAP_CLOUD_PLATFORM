@@ -8,6 +8,8 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(__dirname, '../../docs/screen-guide/ivap-screen-guide.html');
+const SHOT_SRC = path.resolve(__dirname, '../../docs/product-hub/screenshots');
+const SHOT_OUT = path.resolve(__dirname, '../../docs/screen-guide/screenshots');
 
 /** @typedef {{ id: string, title: string, route: string|null, role: string, group: string, purpose: string, usage: string[], parentId: string|null, noShot?: boolean, hasSpec?: boolean }} Page */
 
@@ -110,9 +112,9 @@ const PAGES = [
   { id: 'ai-studio-dataset-detail', title: 'AI Studio — Dataset Detail', route: '/app/ai-studio/datasets/:id', role: 'tenant', group: 'ai', parentId: 'ai-studio-datasets',
     purpose: 'จัดการ dataset เดี่ยว — สถิติ labeling, gallery, upload, auto-label, สร้าง training job',
     usage: ['อัปโหลดภาพเดี่ยวหรือ zip', 'ดู KPI / class distribution / versions', 'คลิกภาพใน gallery → Annotation Editor', 'Start training จาก dataset นี้'] },
-  { id: 'ai-studio-annotation-editor', title: 'AI Studio — Annotation Editor', route: '/app/ai-studio/datasets/:id/annotate/:imageIndex', role: 'tenant', group: 'ai', parentId: 'ai-studio-dataset-detail',
+  { id: 'ai-studio-annotation-editor', title: 'AI Studio — Annotation Editor', route: '/app/ai-studio/datasets/:id/annotate/:imageIndex', role: 'tenant', group: 'ai', parentId: 'ai-studio-dataset-detail', noShot: true,
     purpose: 'วาด/แก้ bbox annotation ในเบราว์เซอร์ — บันทึกเป็น YOLO format',
-    usage: ['เลือก class แล้วลากกล่องบน canvas', 'prev/next ภาพ · Save', 'ลบ/ย้ายกล่องจากรายการด้านข้าง', 'กลับไป Dataset Detail'] },
+    usage: ['เลือก class แล้วลากกล่องบน canvas', 'prev/next ภาพ · Save', 'ลบ/ย้ายกล่องจากรายการด้านข้าง', 'กลับไป Dataset Detail', 'แคปอัตโนมัติต้องมี dataset + ภาพใน seed (IVAP_CAPTURE_ONLY=ai-studio-annotation-editor)'] },
   { id: 'ai-studio-training', title: 'AI Studio — Training', route: '/app/ai-studio/training', role: 'tenant', group: 'ai', parentId: null,
     purpose: 'ฝึก fine-tune โมเดล YOLO บน GPU worker แยกจาก inference',
     usage: ['สร้างงานเทรนจาก dataset snapshot', 'ติดตาม metrics / สถานะ, resume จาก last.pt', 'Promote เป็น AIModel ใช้ใน pipeline', 'เปิดรายละเอียด job → /training/:id'] },
@@ -191,6 +193,20 @@ const PAGES = [
 const ROLE_LABEL = { public: 'Public', tenant: 'Tenant', superadmin: 'Superadmin' };
 const ROLE_ORDER = ['public', 'tenant', 'superadmin'];
 
+const BUILD_META = {
+  builtAt: new Date().toISOString().slice(0, 10),
+  theme: 'light',
+  crop: '#main-content',
+  viewport: '1440×900',
+  note: 'Tenant/superadmin แคป content only · Public/auth/error = viewport เต็ม · landing = full-page',
+};
+
+/** Public full-viewport pages (no #main-content crop) */
+const FULL_VIEWPORT_IDS = new Set([
+  'login', 'register', 'forgot-password', 'error-403', 'error-404', 'error-500',
+]);
+const FULL_PAGE_IDS = new Set(['landing']);
+
 const html = `<!DOCTYPE html>
 <html lang="th">
 <head>
@@ -268,6 +284,13 @@ const html = `<!DOCTYPE html>
       display: flex; align-items: center; justify-content: center; position: relative;
     }
     .card-shot img { display: block; width: 100%; max-height: 520px; object-fit: contain; background: #000; }
+    .shot-caption {
+      padding: 0.35rem 0.75rem; font-size: 0.72rem; color: var(--muted);
+      border-top: 1px solid var(--line); background: var(--panel2); text-align: center;
+    }
+    .build-meta {
+      font-size: 0.75rem; color: var(--muted); margin: 0.15rem 0 0; max-width: 52rem;
+    }
     .card-shot .ph {
       color: var(--muted); font-size: 0.9rem; padding: 2rem; text-align: center;
     }
@@ -299,6 +322,7 @@ const html = `<!DOCTYPE html>
     <div>
       <h1>IVAP — คู่มือหน้าจอ</h1>
       <p class="sub">วัตถุประสงค์ · วิธีใช้งาน · แคปจริง · หน้าหลักและหน้าลูก · กรองตาม role</p>
+      <p class="build-meta">อัปเดต ${BUILD_META.builtAt} · แคป ${BUILD_META.theme} · ${BUILD_META.crop} · viewport ${BUILD_META.viewport} · ${BUILD_META.note}</p>
     </div>
     <div class="toolbar">
       <div class="chips" id="role-chips"></div>
@@ -316,7 +340,10 @@ const html = `<!DOCTYPE html>
     const PAGES = ${JSON.stringify(PAGES, null, 2)};
     const ROLE_LABEL = ${JSON.stringify(ROLE_LABEL)};
     const ROLE_ORDER = ${JSON.stringify(ROLE_ORDER)};
-    const SHOT_BASE = "../product-hub/screenshots/";
+    const BUILD_META = ${JSON.stringify(BUILD_META)};
+    const FULL_VIEWPORT_IDS = new Set(${JSON.stringify([...FULL_VIEWPORT_IDS])});
+    const FULL_PAGE_IDS = new Set(${JSON.stringify([...FULL_PAGE_IDS])});
+    const SHOT_BASE = "screenshots/";
 
     const byId = Object.fromEntries(PAGES.map((p) => [p.id, p]));
     let roleFilter = "all";
@@ -454,6 +481,13 @@ const html = `<!DOCTYPE html>
         .replace(/"/g, "&quot;");
     }
 
+    function shotCaptionFor(p) {
+      if (p.noShot) return "";
+      if (FULL_PAGE_IDS.has(p.id)) return "แคป: full-page scroll · ธีม " + BUILD_META.theme;
+      if (FULL_VIEWPORT_IDS.has(p.id)) return "แคป: viewport " + BUILD_META.viewport + " · ธีม " + BUILD_META.theme;
+      return "แคป: " + BUILD_META.crop + " · ธีม " + BUILD_META.theme + " · viewport " + BUILD_META.viewport;
+    }
+
     function renderDetail() {
       const main = document.getElementById("detail");
       const p = selectedId ? byId[selectedId] : null;
@@ -463,11 +497,13 @@ const html = `<!DOCTYPE html>
       }
       const parent = p.parentId ? byId[p.parentId] : null;
       const kids = childrenOf(p.id);
-      const shotSrc = p.noShot ? null : SHOT_BASE + p.id + ".png";
+      const shotId = p.shotId || p.id;
+      const shotSrc = p.noShot ? null : SHOT_BASE + shotId + ".png";
       const usage = (p.usage || []).map((u) => "<li>" + escapeHtml(u) + "</li>").join("");
+      const caption = shotCaptionFor(p);
       const shotHtml = shotSrc
-        ? \`<img src="\${shotSrc}" alt="\${escapeHtml(p.title)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'ยังไม่มีแคป — รัน capture-product-hub-screenshots.ps1'}))" />\`
-        : '<div class="ph">ไม่มีแคปอัตโนมัติ (หน้าชั่วคราว / โหนดกลุ่ม)</div>';
+        ? \`<img src="\${shotSrc}" alt="\${escapeHtml(p.title)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'ยังไม่มีแคป — รัน capture-product-hub-screenshots.ps1 -Light'}))" />\${caption ? '<div class="shot-caption">' + escapeHtml(caption) + '</div>' : ''}\`
+        : '<div class="ph">ไม่มีแคปอัตโนมัติ (หน้าชั่วคราว / โหนดกลุ่ม / ต้อง seed dataset)</div>';
 
       main.innerHTML = \`
         <article class="card">
@@ -526,5 +562,31 @@ const html = `<!DOCTYPE html>
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, html, 'utf8');
+
+function syncShotsForGuide() {
+  fs.mkdirSync(SHOT_OUT, { recursive: true });
+  const needed = new Set(
+    PAGES.filter((p) => !p.noShot).map((p) => `${p.shotId || p.id}.png`),
+  );
+  let copied = 0;
+  let missing = 0;
+  for (const file of needed) {
+    const src = path.join(SHOT_SRC, file);
+    const dst = path.join(SHOT_OUT, file);
+    if (!fs.existsSync(src)) {
+      missing += 1;
+      continue;
+    }
+    fs.copyFileSync(src, dst);
+    copied += 1;
+  }
+  const orphans = fs.readdirSync(SHOT_OUT).filter((f) => f.endsWith('.png') && !needed.has(f));
+  for (const file of orphans) {
+    fs.unlinkSync(path.join(SHOT_OUT, file));
+  }
+  console.log(`Synced ${copied} screenshots → docs/screen-guide/screenshots/ (${missing} missing source)`);
+}
+
+syncShotsForGuide();
 console.log(`Wrote ${OUT}`);
 console.log(`Pages: ${PAGES.length}`);

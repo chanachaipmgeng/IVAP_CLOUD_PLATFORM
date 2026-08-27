@@ -16,3 +16,13 @@
 | Shortcut cards (wall / pipelines) | ลิงก์ด่วนในแผง System health (Events / Video wall / Playback / Pipelines) + แท็บ Map \| Wall ใน header |
 
 Component `live-hub` ถูกลบออกจาก codebase แล้ว (2026-08) — i18n block `LIVE_HUB` ถูกถอดออกด้วย
+
+---
+
+## Screenshots (legacy id)
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `live-overview.png` | ~1184×814 (#main-content) | Hub id เดิม — capture script ยังแคป route redirect `/app/live/overview` · UI จริงอยู่ที่ [Command Center](./command-center.md) |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)

@@ -147,12 +147,13 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 - [ ] `frontend/nginx.conf` — `location ^~ /docs/` อนุญาต iframe (`X-Frame-Options: SAMEORIGIN`) สำหรับ `/superadmin/docs/*`
 - [ ] Rebuild frontend image หลังแก้ nginx
 
-## 7. Product Hub & Screen Specs (เอกสารหน้าจอ)
+## 7. Product Hub, Screen Guide & Screen Specs (เอกสารหน้าจอ)
 
 เมื่อเพิ่ม route หรือปรับ UI หน้าหลักอย่างมีนัยสำคัญ:
 
 | ชั้น | Path | เก็บอะไร |
 |------|------|----------|
+| **Walkthrough HTML** | `docs/screen-guide/ivap-screen-guide.html` → `PAGES[]` ใน `scripts/screen-guide/build-html.mjs` | hierarchy parent/child, role filter, แคป + purpose/usage — **คู่มือ HTML หลัก** |
 | **สรุป + snapshot** | `docs/product-hub/ivap-product-overview.html` → `SCREENS[]` | `id`, `title`, `route`, `desc`, `purpose`, `usage[]` — **อย่า copy เนื้อหายาวซ้ำ** |
 | **รายละเอียดเต็ม** | `docs/screens/{id}.md` | component map, flows, API, responsive, audit |
 | **ดัชนี** | `docs/screens/README.md` | ตารางหน้าจอ + วิธีเพิ่ม spec ใหม่ |
@@ -160,22 +161,26 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 
 **Checklist หลังแก้หน้าจอ:**
 - [ ] อัปเดต `SCREENS` ใน Product Hub (สรุป 2–3 บรรทัด)
+- [ ] อัปเดต `PAGES` ใน `scripts/screen-guide/build-html.mjs` ถ้า route/hierarchy/role เปลี่ยน
 - [ ] อัปเดต `docs/screens/{id}.md` ถ้าโครงสร้าง UI / API / interactions เปลี่ยน
-- [ ] รัน `.\scripts\capture-product-hub-screenshots.ps1` เมื่อ layout เปลี่ยนชัดเจน (ค่าเริ่มต้น: content only + dark; ใช้ `-Light` ถ้าต้องการธีมสว่าง)
+- [ ] รัน `.\scripts\refresh-screen-guide.ps1 -Light` เมื่อ layout เปลี่ยนชัดเจน (แคป light + content only → rebuild HTML + verify PNG)
 - [ ] Toolbar หน้า list/dashboard: `ivap-filter-toolbar` + `ivapField="toolbar"`; ปุ่ม action → `ivap-page-toolbar` (ดู `docs/frontend-ui-chrome.md`)
 
 ### แคป Snapshot (Playwright)
 
 | ตัวเลือก | คำสั่ง / env | ผลลัพธ์ |
 |----------|--------------|---------|
+| **Screen Guide refresh** | `.\scripts\refresh-screen-guide.ps1 -Light` | แคป + `build-html.mjs` + `verify-shots.mjs` → `docs/screen-guide/ivap-screen-guide.html` |
 | **ค่าเริ่มต้น** | `.\scripts\capture-product-hub-screenshots.ps1` | `#main-content` สำหรับ `/app/*`, `/superadmin/*` · viewport 1440×900 · ธีม **dark** |
-| ธีมสว่าง | `-Light` หรือ `IVAP_THEME=light` | ตั้ง `localStorage.ai_vision_theme` + `ivap-theme-light` |
+| ธีมสว่าง (Screen Guide) | `-Light` หรือ `IVAP_THEME=light` | มาตรฐานคู่มือ HTML — ตั้ง `localStorage.ai_vision_theme` + `ivap-theme-light` |
 | App shell เต็ม | `-FullChrome` หรือ `IVAP_CONTENT_ONLY=0` | รวม sidebar + header |
 | ข้าม superadmin | `IVAP_SKIP_SUPER=1` | — |
 
 Public/auth/error: แคป viewport หรือ full-page (`landing`) — ไม่ใช้ `#main-content`
 
-Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/README.md`
+**Sync มาตรฐานใน `docs/screens/*.md`:** `cd scripts/product-hub-screenshots && npm run sync-screen-docs`
+
+Rule: `.cursor/rules/product-hub.mdc` · คู่มือ: `docs/product-hub/README.md` · Screen Guide: `docs/screen-guide/README.md`
 
 ## 8. Tenant form fields (UI ↔ DB)
 

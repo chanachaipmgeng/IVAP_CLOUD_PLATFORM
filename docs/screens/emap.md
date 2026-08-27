@@ -100,7 +100,13 @@ Canvas flex + sidebar 256px; mobile sidebar ด้านล่างหรือ
 
 ## 12. Screenshots
 
-`emap.png` — ต้องมี location + map image ใน seed
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `emap.png` | ~1184×814 (#main-content) | ต้องมี location + map image ใน seed |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

@@ -3,8 +3,8 @@
 // Surfaces stay `--mat-sys-*`; glow / scan / pulse / aurora orbs are decorative only.
 
 html.ivap-brand-motion {
-  // Command HUD: kill the big radial glow + floating orbs (the "AI glow"); keep
-  // only the faint amber grid as control-room texture.
+  // Clean SaaS: kill the big radial glow + floating orbs; keep
+  // only a faint teal grid as subtle texture.
   --ivap-brand-aurora-strength: 0;
   --ivap-brand-aurora-orb-opacity: 0;
   --ivap-brand-aurora-grid-opacity: 0.5;

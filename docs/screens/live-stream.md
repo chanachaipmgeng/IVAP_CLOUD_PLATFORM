@@ -134,7 +134,13 @@ Video container responsive; ingest strip stack บนมือถือ; toolbar
 
 ## 12. Screenshots
 
-`live-stream.png` — capture ใช้ pipeline running จาก seed (dynamic ใน `capture.mjs`)
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `live-stream.png` | ~1184×814 (#main-content) | capture ใช้ pipeline running จาก seed (dynamic ใน `capture.mjs`) |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 

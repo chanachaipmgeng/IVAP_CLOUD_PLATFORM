@@ -133,7 +133,13 @@ Grid 1 col mobile → md 2 col → lg 3 col (3×3); aside ด้านล่า�
 
 ## 12. Screenshots
 
-`live-wall.png` — แนะนำ layout 2×2 + อย่างน้อย 1 slot มี stream
+
+| ไฟล์ | Viewport | หมายเหตุ |
+|------|----------|----------|
+| `live-wall.png` | ~1184×814 (#main-content) | แนะนำ layout 2×2 + อย่างน้อย 1 slot มี stream |
+
+**มาตรฐานแคป:** ดู [README.md](./README.md#มาตรฐาน-screenshot) · `..\..\scripts\capture-product-hub-screenshots.ps1 -Light` (จาก repo root)
+
 
 ---
 
