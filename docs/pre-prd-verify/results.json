@@ -1,0 +1,461 @@
+{
+  "generatedAt": "2026-08-27T09:43:11.152Z",
+  "apiBase": "http://localhost:8000",
+  "feBase": "http://localhost:4200",
+  "summary": {
+    "ok": true
+  },
+  "services": {
+    "ok": true,
+    "services": [
+      {
+        "name": "ai_vision-alertmanager-1",
+        "service": "alertmanager",
+        "state": "running",
+        "status": "Up 2 hours",
+        "health": null,
+        "ok": true
+      },
+      {
+        "name": "ai_vision-api-1",
+        "service": "api",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-frontend-1",
+        "service": "frontend",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-grafana-1",
+        "service": "grafana",
+        "state": "running",
+        "status": "Up 2 hours",
+        "health": null,
+        "ok": true
+      },
+      {
+        "name": "ai_vision-jaeger-1",
+        "service": "jaeger",
+        "state": "running",
+        "status": "Up 2 hours",
+        "health": null,
+        "ok": true
+      },
+      {
+        "name": "ai_vision-kafka-1",
+        "service": "kafka",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-loki-1",
+        "service": "loki",
+        "state": "running",
+        "status": "Up 2 hours",
+        "health": null,
+        "ok": true
+      },
+      {
+        "name": "ai_vision-mediamtx-1",
+        "service": "mediamtx",
+        "state": "running",
+        "status": "Up 2 hours",
+        "health": null,
+        "ok": true
+      },
+      {
+        "name": "ai_vision-pgbouncer-1",
+        "service": "pgbouncer",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-postgres-1",
+        "service": "postgres",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-prometheus-1",
+        "service": "prometheus",
+        "state": "running",
+        "status": "Up 2 hours",
+        "health": null,
+        "ok": true
+      },
+      {
+        "name": "ai_vision-promtail-1",
+        "service": "promtail",
+        "state": "running",
+        "status": "Up 2 hours",
+        "health": null,
+        "ok": true
+      },
+      {
+        "name": "ai_vision-redis-1",
+        "service": "redis",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-schema-registry-1",
+        "service": "schema-registry",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-training-worker-1",
+        "service": "training-worker",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-triton-1",
+        "service": "triton",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      },
+      {
+        "name": "ai_vision-worker-1",
+        "service": "worker",
+        "state": "running",
+        "status": "Up 2 hours (healthy)",
+        "health": "healthy",
+        "ok": true
+      }
+    ]
+  },
+  "probes": {
+    "http": [
+      {
+        "url": "http://localhost:8000/health",
+        "ok": true,
+        "status": 200,
+        "ms": 72
+      },
+      {
+        "url": "http://localhost:8000/readyz",
+        "ok": true,
+        "status": 200,
+        "ms": 32
+      },
+      {
+        "url": "http://localhost:8000/livez",
+        "ok": true,
+        "status": 200,
+        "ms": 32
+      },
+      {
+        "url": "http://localhost:8000/health/detailed",
+        "ok": true,
+        "status": 200,
+        "ms": 31
+      },
+      {
+        "url": "http://localhost:4200/",
+        "ok": true,
+        "status": 200,
+        "ms": 52
+      },
+      {
+        "url": "http://localhost:9090/-/ready",
+        "ok": true,
+        "status": 200,
+        "ms": 70
+      }
+    ],
+    "execs": [
+      {
+        "name": "postgres",
+        "ok": true,
+        "detail": "/var/run/postgresql:5432 - accepting connections"
+      },
+      {
+        "name": "redis",
+        "ok": true,
+        "detail": "PONG"
+      }
+    ],
+    "ok": true
+  },
+  "smoke": {
+    "skipped": false,
+    "ok": true,
+    "exitCode": 0,
+    "output": "==================================================\n SaaS PPE Go-Live Smoke Test\n==================================================\nTarget URL : http://localhost:8000\nUser       : admin@ivap.io\n==================================================\n[\u001b[94mINFO\u001b[0m] Logging in as admin@ivap.io...\n[\u001b[92mPASS\u001b[0m] Login successful\n[\u001b[94mINFO\u001b[0m] Checking core health (/health/detailed)...\n[\u001b[92mPASS\u001b[0m] Core health is OK. DB: healthy\n[\u001b[94mINFO\u001b[0m] Checking platform models (/api/v1/superadmin/platform-models/health)...\n[\u001b[92mPASS\u001b[0m] All platform models are ready on disk (2 catalog entries).\n[\u001b[94mINFO\u001b[0m] PPE preset flow as admin@acmemfg.com...\n[\u001b[94mINFO\u001b[0m] Logging in as admin@acmemfg.com...\n[\u001b[92mPASS\u001b[0m] Login successful\n[\u001b[92mPASS\u001b[0m] Preset th_ppe_core is available\n[\u001b[92mPASS\u001b[0m] Using camera: กล้องโน๊ตบุ๊ค (fba78436-1253-4eb9-ad1c-8506d0ca4063)\n[\u001b[92mPASS\u001b[0m] Pipeline created: PPE Core smoke f4eff047 (id=aea80f04-cb43-4f2e-9090-f86bdb228e5b)\n[\u001b[92mPASS\u001b[0m] Pipeline start queued — status=starting\n[\u001b[92mPASS\u001b[0m] Cascade models[] OK: ['person_detection', 'safety_helmet']\n[\u001b[94mINFO\u001b[0m] Stop pipeline aea80f04-cb43-4f2e-9090-f86bdb228e5b...\n[\u001b[92mPASS\u001b[0m] Pipeline stopped\n[\u001b[94mINFO\u001b[0m] Restart pipeline...\n[\u001b[92mPASS\u001b[0m] Pipeline restart queued — status=starting (G.1 step 6 partial)\n[\u001b[94mINFO\u001b[0m] Polling events (30s) — need video frames for detections...\n[\u001b[94mINFO\u001b[0m] No events yet (total=0). Open /app/live/{id} with webcam or use RTSP camera — then check /app/events for label 'head'\n\n\u001b[92mALL TESTS PASSED SUCCESSFULLY.\u001b[0m"
+  },
+  "screenshots": {
+    "expected": 49,
+    "present": 49,
+    "missing": [],
+    "ok": true,
+    "shots": [
+      {
+        "id": "landing",
+        "route": "/",
+        "file": "../product-hub/screenshots/landing.png"
+      },
+      {
+        "id": "login",
+        "route": "/login",
+        "file": "../product-hub/screenshots/login.png"
+      },
+      {
+        "id": "register",
+        "route": "/register",
+        "file": "../product-hub/screenshots/register.png"
+      },
+      {
+        "id": "forgot-password",
+        "route": "/forgot-password",
+        "file": "../product-hub/screenshots/forgot-password.png"
+      },
+      {
+        "id": "dashboard",
+        "route": "/app/dashboard",
+        "file": "../product-hub/screenshots/dashboard.png"
+      },
+      {
+        "id": "analytics",
+        "route": "/app/analytics",
+        "file": "../product-hub/screenshots/analytics.png"
+      },
+      {
+        "id": "events",
+        "route": "/app/events",
+        "file": "../product-hub/screenshots/events.png"
+      },
+      {
+        "id": "command-center",
+        "route": "/app/command-center/map",
+        "file": "../product-hub/screenshots/command-center.png"
+      },
+      {
+        "id": "live-wall",
+        "route": "/app/command-center/wall",
+        "file": "../product-hub/screenshots/live-wall.png"
+      },
+      {
+        "id": "playback",
+        "route": "/app/live/playback",
+        "file": "../product-hub/screenshots/playback.png"
+      },
+      {
+        "id": "live-stream",
+        "route": "/app/live/:pipelineId",
+        "file": "../product-hub/screenshots/live-stream.png"
+      },
+      {
+        "id": "face-monitor",
+        "route": "/app/face-monitor",
+        "file": "../product-hub/screenshots/face-monitor.png"
+      },
+      {
+        "id": "cameras-list",
+        "route": "/app/cameras/list",
+        "file": "../product-hub/screenshots/cameras-list.png"
+      },
+      {
+        "id": "cameras-health",
+        "route": "/app/cameras/health",
+        "file": "../product-hub/screenshots/cameras-health.png"
+      },
+      {
+        "id": "pipelines",
+        "route": "/app/pipelines",
+        "file": "../product-hub/screenshots/pipelines.png"
+      },
+      {
+        "id": "locations",
+        "route": "/app/locations",
+        "file": "../product-hub/screenshots/locations.png"
+      },
+      {
+        "id": "emap",
+        "route": "/app/locations/:id/map",
+        "file": "../product-hub/screenshots/emap.png"
+      },
+      {
+        "id": "algorithms",
+        "route": "/app/algorithms",
+        "file": "../product-hub/screenshots/algorithms.png"
+      },
+      {
+        "id": "ai-models",
+        "route": "/app/ai-models",
+        "file": "../product-hub/screenshots/ai-models.png"
+      },
+      {
+        "id": "users",
+        "route": "/app/users",
+        "file": "../product-hub/screenshots/users.png"
+      },
+      {
+        "id": "face-enroll",
+        "route": "/app/users/:id/face",
+        "file": "../product-hub/screenshots/face-enroll.png"
+      },
+      {
+        "id": "company",
+        "route": "/app/company",
+        "file": "../product-hub/screenshots/company.png"
+      },
+      {
+        "id": "camera-ingest",
+        "route": "/app/cameras/ingest/:feedId",
+        "file": "../product-hub/screenshots/camera-ingest.png"
+      },
+      {
+        "id": "ai-studio-playground",
+        "route": "/app/ai-studio/playground",
+        "file": "../product-hub/screenshots/ai-studio-playground.png"
+      },
+      {
+        "id": "ai-studio-datasets",
+        "route": "/app/ai-studio/datasets",
+        "file": "../product-hub/screenshots/ai-studio-datasets.png"
+      },
+      {
+        "id": "ai-studio-training",
+        "route": "/app/ai-studio/training",
+        "file": "../product-hub/screenshots/ai-studio-training.png"
+      },
+      {
+        "id": "ai-studio-drift-alerts",
+        "route": "/app/ai-studio/drift-alerts",
+        "file": "../product-hub/screenshots/ai-studio-drift-alerts.png"
+      },
+      {
+        "id": "settings-notifications",
+        "route": "/app/settings/notifications",
+        "file": "../product-hub/screenshots/settings-notifications.png"
+      },
+      {
+        "id": "settings-ai",
+        "route": "/app/settings/ai",
+        "file": "../product-hub/screenshots/settings-ai.png"
+      },
+      {
+        "id": "settings-security",
+        "route": "/app/settings/security",
+        "file": "../product-hub/screenshots/settings-security.png"
+      },
+      {
+        "id": "settings-retention",
+        "route": "/app/settings/retention",
+        "file": "../product-hub/screenshots/settings-retention.png"
+      },
+      {
+        "id": "settings-worker",
+        "route": "/app/settings/worker",
+        "file": "../product-hub/screenshots/settings-worker.png"
+      },
+      {
+        "id": "settings-api-keys",
+        "route": "/app/settings/api-keys",
+        "file": "../product-hub/screenshots/settings-api-keys.png"
+      },
+      {
+        "id": "settings-data-exports",
+        "route": "/app/settings/data-exports",
+        "file": "../product-hub/screenshots/settings-data-exports.png"
+      },
+      {
+        "id": "settings-delivery-logs",
+        "route": "/app/settings/delivery-logs",
+        "file": "../product-hub/screenshots/settings-delivery-logs.png"
+      },
+      {
+        "id": "settings-integration",
+        "route": "/app/settings/integration",
+        "file": "../product-hub/screenshots/settings-integration.png"
+      },
+      {
+        "id": "settings-enterprise",
+        "route": "/app/settings/enterprise",
+        "file": "../product-hub/screenshots/settings-enterprise.png"
+      },
+      {
+        "id": "profile",
+        "route": "/app/profile",
+        "file": "../product-hub/screenshots/profile.png"
+      },
+      {
+        "id": "error-403",
+        "route": "/error/403",
+        "file": "../product-hub/screenshots/error-403.png"
+      },
+      {
+        "id": "error-500",
+        "route": "/error/500",
+        "file": "../product-hub/screenshots/error-500.png"
+      },
+      {
+        "id": "error-404",
+        "route": "/**",
+        "file": "../product-hub/screenshots/error-404.png"
+      },
+      {
+        "id": "superadmin-companies",
+        "route": "/superadmin/companies",
+        "file": "../product-hub/screenshots/superadmin-companies.png"
+      },
+      {
+        "id": "superadmin-users",
+        "route": "/superadmin/users",
+        "file": "../product-hub/screenshots/superadmin-users.png"
+      },
+      {
+        "id": "superadmin-models",
+        "route": "/superadmin/models",
+        "file": "../product-hub/screenshots/superadmin-models.png"
+      },
+      {
+        "id": "superadmin-observability",
+        "route": "/superadmin/observability",
+        "file": "../product-hub/screenshots/superadmin-observability.png"
+      },
+      {
+        "id": "superadmin-logs",
+        "route": "/superadmin/logs",
+        "file": "../product-hub/screenshots/superadmin-logs.png"
+      },
+      {
+        "id": "superadmin-audit",
+        "route": "/superadmin/audit-logs",
+        "file": "../product-hub/screenshots/superadmin-audit.png"
+      },
+      {
+        "id": "superadmin-flags",
+        "route": "/superadmin/feature-flags",
+        "file": "../product-hub/screenshots/superadmin-flags.png"
+      },
+      {
+        "id": "superadmin-docs",
+        "route": "/superadmin/docs/product-overview",
+        "file": "../product-hub/screenshots/superadmin-docs.png"
+      }
+    ]
+  }
+}

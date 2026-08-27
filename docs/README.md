@@ -11,9 +11,11 @@
 | ลำดับ | เอกสาร | เนื้อหา |
 |--------|--------|---------|
 | 0 | [**product-hub/ivap-product-overview.html**](./product-hub/ivap-product-overview.html) | **Product Hub** — Overview, Architecture, **~50 หน้าจอ** + snapshot + hover; แคป [`capture-product-hub-screenshots.ps1`](../scripts/capture-product-hub-screenshots.ps1) |
+| 0a0 | [**screen-guide/ivap-screen-guide.html**](./screen-guide/ivap-screen-guide.html) | **คู่มือหน้าจอ** — หลัก/ลูก + แคป + วัตถุประสงค์/วิธีใช้ · กรอง role ([README](./screen-guide/README.md)) |
 | 0a | [**screens/README.md**](./screens/README.md) | **Screen specs** — รายละเอียดเต็มต่อหน้า |
 | 0b | [**plan-hub/ivap-plan-kanban.html**](./plan-hub/ivap-plan-kanban.html) | **Kanban รวมแผน** — ลากสถานะ, กรองแทร็ก ([คู่มือ](./plan-hub/README.md)) |
 | 0c | [**สถานะงานที่เหลือ.md**](./สถานะงานที่เหลือ.md) | **งานค้าง P0/P1/P2** — ops / โมเดล / เอกสารลูกค้า (แหล่งความจริงเดียว) |
+| 0c2 | [**pre-prd-verify/**](./pre-prd-verify/README.md) | **Local gate ก่อน PRD** — รายงาน HTML: containers + smoke + snapshots |
 | 0d | [**one-pager/**](./one-pager/README.md) | **PDF one-pager (A4)** — เปิด HTML → พิมพ์เป็น PDF |
 | 0e | [**เอกสารนำเสนอ-หลักการทำงาน.md**](./เอกสารนำเสนอ-หลักการทำงาน.md) | **สำหรับนำเสนอ** — เรื่องราว + แผน 10 สไลด์ demo |
 | 1 | [สถาปัตยกรรมระบบ.md](./สถาปัตยกรรมระบบ.md) | ชั้นบริการ การไหลของข้อมูล WebSocket RBAC |

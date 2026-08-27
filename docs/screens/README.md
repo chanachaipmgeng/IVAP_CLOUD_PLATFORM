@@ -4,6 +4,7 @@
 
 | ชั้น | ที่อยู่ | เก็บอะไร |
 |------|---------|----------|
+| **Screen Guide (คู่มือใช้งาน)** | [`screen-guide/ivap-screen-guide.html`](../screen-guide/ivap-screen-guide.html) | หน้าหลัก/ลูก + แคป + purpose/usage · กรอง role |
 | **Screen specs (ที่นี่)** | `docs/screens/*.md` | รายละเอียดเต็ม |
 | **Product Hub** | [`ivap-product-overview.html`](../product-hub/ivap-product-overview.html) | สรุป `purpose` / `usage[]` + snapshot (~50 หน้าใน `SCREENS`) |
 | **งานค้าง go-live** | [`สถานะงานที่เหลือ.md`](../สถานะงานที่เหลือ.md) | P0/P1/P2 ops · โมเดล · เอกสารลูกค้า |
