@@ -1,6 +1,17 @@
 {
-  "_version": 1787799828849,
+  "_version": 1787801644973,
   "cards": [
+    {
+      "id": "c-perf-p2-docs-skills-sync",
+      "system": false,
+      "title": "Docs/skills/rules sync — perf P2 capacity",
+      "desc": "CLAUDE/AGENTS + ivap-full-stack §5.9 + enterprise migration head 045 + saas-ppe-go-live/testing/project-overview rules + docs index",
+      "track": "doc",
+      "priority": "P2",
+      "week": "W-PERF",
+      "status": "done",
+      "doc": "../perf-capacity-p2.md"
+    },
     {
       "id": "c-perf-p2-capacity-2026-08",
       "system": false,

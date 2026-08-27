@@ -27,6 +27,10 @@ IVAP = multi-tenant SaaS สำหรับ AI camera-vision (PPE / safety analy
 ## Media
 `get_media_storage()` (`MEDIA_STORAGE_BACKEND=local|s3`) — API categories (logos/avatars/sounds/floor plans/previews) เขียนผ่าน abstraction แล้ว; worker snapshots/clips ยัง local — `docs/media-storage-s3.md`
 
+## Capacity & SLO
+- Pipeline uptime SLO **99.5%** (`slo:pipeline_unavailable:*` / `PipelineUptime*Burn`) — `docs/slo.md`
+- Ops soak/chaos/k6: `docs/perf-capacity-p2.md` · Alembic head **`045_face_embedding_ivfflat`**
+
 ## เอกสาร/แผน
 - สถานะฟีเจอร์: `gap_analysis.md` · หน้าจอ: `docs/product-hub/*` ([[product-hub]]) · แผนงาน: `docs/plan-hub/*` ([[saas-ppe-go-live]])
 - Skills อัตโนมัติ: `.cursor/skills/` ([[agent-skills]])

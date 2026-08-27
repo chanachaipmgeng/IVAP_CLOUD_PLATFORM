@@ -43,9 +43,10 @@ Checklist ปฏิบัติเมื่อทำงานหมวด enterp
 - [ ] webhook ต้องลงลายเซ็น **HMAC**; บันทึก delivery log + รองรับ retry
 
 ## 7. Migration (Alembic)
-- [ ] เพิ่มไฟล์ใหม่ต่อท้าย head ปัจจุบัน (`044_geo_coordinates` — ตรวจ `ls backend/alembic/versions/` ก่อนเสมอ) — `down_revision` ชี้ head เดิม, **ห้ามแก้** migration ที่ apply แล้ว
+- [ ] เพิ่มไฟล์ใหม่ต่อท้าย head ปัจจุบัน (`045_face_embedding_ivfflat` — ตรวจ `ls backend/alembic/versions/` ก่อนเสมอ) — `down_revision` ชี้ head เดิม, **ห้ามแก้** migration ที่ apply แล้ว
 - [ ] model ใหม่ใช้ mixins + `company_id` FK CASCADE + index (ดู `.cursor/rules/database-models.mdc`)
 - [ ] **ตารางใหม่ที่มี `company_id` ต้องใส่ RLS policy** `ivap_tenant_isolation` + FORCE ใน migration ของตัวเอง — copy รูปแบบจาก `042_tenant_rls.py`
+- [ ] Face ANN: `users.face_embedding` มี ivfflat (`vector_cosine_ops`) จาก `045` — อย่าสร้าง index ซ้ำ; rebuild `lists` เมื่อ enrollments ≫ 100k (`docs/perf-capacity-p2.md`)
 
 ## 8. Idempotency & SSO
 - mutation สำคัญรองรับ `Idempotency-Key` (`middlewares/idempotency.py`) — retry ปลอดภัย

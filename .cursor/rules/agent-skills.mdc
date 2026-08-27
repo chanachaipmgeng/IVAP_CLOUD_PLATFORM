@@ -24,6 +24,7 @@ alwaysApply: true
 - Backend: [[python-backend]] · [[api-endpoints]] · [[database-models]]
 - Frontend: [[angular-frontend]] · [[angular-frontend-core]]
 - Worker/ML: [[ai-worker]] · [[ai-studio-gpu-training]] · preset/cascade/smoke → [[saas-ppe-go-live]] + `ivap-full-stack` §6
+- Capacity soak/chaos/k6/SLO → [[saas-ppe-go-live]] + `ivap-full-stack` §5.9 + `docs/perf-capacity-p2.md`
 - ข้ามชั้น: [[enterprise-platform]] · [[testing]]
 - เอกสาร: [[product-hub]] · [[saas-ppe-go-live]]
 

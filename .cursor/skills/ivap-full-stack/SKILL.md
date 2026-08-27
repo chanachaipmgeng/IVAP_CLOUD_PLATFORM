@@ -99,20 +99,22 @@ description: ทักษะสำหรับพัฒนา Full-stack (Angula
   - Verify: log `Triton sync client connected` + counter `ai_vision_triton_face_embed_frames_total{backend="triton"}`
 - Rule ละเอียด: [[ai-worker]] · CLAUDE.md Optional Services
 
-## 5.9 Capacity proof (P2 ops)
-
-- [ ] Multi-stream / 24h soak: `python -m scripts.soak_pipelines` — `docs/perf-capacity-p2.md`
-- [ ] Chaos auto-resume: `python -m scripts.chaos_auto_resume --mode heartbeat-drop|redis-restart`
-- [ ] k6 nightly: `.github/workflows/load-nightly.yml` + secrets `LOAD_TEST_*`
-- [ ] Face ANN: migration `045_face_embedding_ivfflat` (ivfflat cosine)
-- [ ] Pipeline uptime SLO 99.5%: `slo:pipeline_unavailable:*` + `PipelineUptime*Burn` ใน `prometheus/alert.rules.yml`
-
 ## 5.8 Media storage & enterprise guards
 
 - [ ] Media ใหม่: `get_media_storage().save` + stable path ใน DB + `resolve_media_url` ตอนตอบ (S3) — [[enterprise-platform]] · `docs/media-storage-s3.md`
 - [ ] Tenant service queries: มี `company_id` หรือ `# noqa: company-id` — `python scripts/check_tenant_company_id.py`
 - [ ] Preset: เคารพ `catalog_ready` จาก `GET /pipelines/presets` (Plus disabled จนกว่า catalog+weights)
 - [ ] Feature flags FE อ่าน `SystemFeaturesService` — อย่า hardcode; SMS ไม่ใช่ช่องทางที่ “ส่งสำเร็จ” จนกว่า gateway จริง
+
+## 5.9 Capacity proof (P2 ops)
+
+พิสูจน์ความจุ/ความทนทานก่อน go-live — คู่มือเต็ม `docs/perf-capacity-p2.md`
+
+- [ ] Multi-stream / 24h soak: `python -m scripts.soak_pipelines` (A2.3 / g-24h)
+- [ ] Chaos auto-resume: `python -m scripts.chaos_auto_resume --mode heartbeat-drop|redis-restart`
+- [ ] k6 nightly: `.github/workflows/load-nightly.yml` + secrets `LOAD_TEST_*` (ว่าง = skip เขียว)
+- [ ] Face ANN: migration `045_face_embedding_ivfflat` (ivfflat cosine, `lists=100`)
+- [ ] Pipeline uptime SLO **99.5%**: `slo:pipeline_unavailable:*` + `PipelineUptime*Burn` — `docs/slo.md`
 
 ## การอัปเดตแผนงาน
 เมื่อพัฒนาฟีเจอร์ใดๆ สำเร็จตามแผน Go-live อย่าลืมเข้าไปอัปเดตไฟล์ `docs/plan-hub/kanban-data.json` ด้วยการเปลี่ยนสถานะเป็น "done" และขยับค่า `_version` (Timestamp) เพื่อให้ Agent และผู้ใช้มีข้อมูลตรงกัน

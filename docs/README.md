@@ -26,6 +26,7 @@
 | 4e | [**คู่มือลูกค้า-SaaS-PPE.md**](./คู่มือลูกค้า-SaaS-PPE.md) | **มอบลูกค้า (draft)** — กล้อง → pipeline PPE → Live/Events/แจ้งเตือน · กรอก SLA `【FILL】` |
 | 4f | [**runbook-support-SaaS-PPE.md**](./runbook-support-SaaS-PPE.md) | **Support ops (draft)** — pipeline ไม่ start, offline, false alarm · escalation §0.1 |
 | 4g | [**ops-go-live-checklist.md**](./ops-go-live-checklist.md) | **Ops P0** — deploy/secrets/TLS/RTSP/smoke/soak ก่อนเปิดลูกค้า |
+| 4g2 | [**perf-capacity-p2.md**](./perf-capacity-p2.md) | **Capacity P2** — soak 4–8 cams / 24h, chaos auto-resume, k6 nightly, ivfflat 045, pipeline uptime SLO 99.5% |
 | 4h | [**สัญญา-SaaS-PPE-ข้อจำกัด-AI.md**](./สัญญา-SaaS-PPE-ข้อจำกัด-AI.md) | **ร่างสัญญา** — ข้อจำกัด AI, PDPA, SLA (รอ counsel) |
 | 4d | [**แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md**](./แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md) | **แผนพัฒนา** — provision tenant, pipeline preset API, onboarding UX, tests (DoD โค้ดปิดแล้ว) |
 | 5 | [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) | อาการที่พบบ่อย + **pytest / ruff / SQLite test gotchas** |

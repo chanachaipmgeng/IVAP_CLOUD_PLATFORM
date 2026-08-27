@@ -25,3 +25,8 @@ alwaysApply: false
 
 ## Gates รวม (CI)
 backend cov **55%** · `check_tenant_company_id` · vitest thresholds · **ESLint blocking** (ratchet) · `i18n:check` ([[angular-frontend]]) · `helm lint` · **`promtool check rules`** · OpenAPI-schema completeness
+
+## Capacity / load (ไม่ใช่ per-PR)
+- Soak: `python -m scripts.soak_pipelines` · Chaos: `python -m scripts.chaos_auto_resume` — `docs/perf-capacity-p2.md`
+- k6: `scripts/load/*.js` + nightly `.github/workflows/load-nightly.yml` (secrets `LOAD_TEST_*`)
+- Unit: `tests/test_soak_pipelines.py` + `tests/test_pipeline_auto_resume.py`

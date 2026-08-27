@@ -38,3 +38,5 @@ alwaysApply: false
 - **Idempotency**: `middlewares/idempotency.py` (Idempotency-Key) — mutation สำคัญรองรับ retry ปลอดภัย
 - **SSO**: `sso_service.py`, flag `ENABLE_SSO_LOGIN` (OIDC discover/callback)
 - **API keys**: `endpoints/api_keys.py` (perm-gated)
+- **Migrations**: head ปัจจุบัน `045_face_embedding_ivfflat` (ivfflat บน `users.face_embedding`) — ตรวจ `alembic/versions/` ก่อนเพิ่ม revision
+- **Capacity P2**: soak/chaos/k6/SLO — `docs/perf-capacity-p2.md` · skill `ivap-full-stack` §5.9

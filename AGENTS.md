@@ -34,10 +34,12 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 | Cursor rule (go-live context) | `.cursor/rules/saas-ppe-go-live.mdc` |
 | Bootstrap น้ำหนัก PPE | `scripts/bootstrap-ppe-models.ps1` → `backend/scripts/bootstrap_ppe_models.py` |
 | Smoke go-live | `docker compose exec api python -m scripts.smoke_go_live --ppe-flow` |
+| Capacity P2 (soak/chaos/k6/SLO) | `docs/perf-capacity-p2.md` · `python -m scripts.soak_pipelines` · `python -m scripts.chaos_auto_resume` |
 
 - **แผนงานใหม่/งานเสร็จ** → อัปเดต `docs/plan-hub/kanban-data.json` ใน Plan Kanban และเปลี่ยนค่า `_version` ให้เป็น timestamp ปัจจุบัน (`Date.now()`) เพื่อบังคับอัปเดตหน้า UI อัตโนมัติ
 - **หน้าจอ/route ใหม่** → อัปเดต `SCREENS` ใน Product Hub + รันแคปสคริปต์  
 - อย่าแยกคำอธิบายหน้าจอหลายที่ — `SCREENS` เป็นแหล่งความจริง
+- **Soak / chaos / k6**: ไม่รันในทุก PR — ใช้ staging + secrets `LOAD_TEST_*` (workflow `load-nightly.yml`); ดู [[saas-ppe-go-live]] + `ivap-full-stack` §5.9
 
 For **cameras ↔ pipelines UX** (ROI on pipelines only, bulk/duplicate/export), see Thai doc **`docs/ไปป์ไลน์-UX-และ-ROI.md`** and checklists in `ivap-full-stack/SKILL.md`.
 
@@ -96,6 +98,7 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 - Prom rules: `docker run --rm --entrypoint promtool -v "$PWD/prometheus:/prometheus:ro" prom/prometheus:v2.54.1 check rules /prometheus/alert.rules.yml` (do **not** run `ruff check app/` from repo root — Windows reports `E902` because `app/` lives under `backend/`)
 - Frontend build check: `cd frontend && npx nx build frontend`
 - **SaaS PPE smoke (Docker):** `docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8000 --ppe-flow` — health, platform models, preset+start, stop/restart (ต้อง restart api+worker หลังแก้ preset/worker)
+- **Capacity P2 (ops, ไม่บังคับทุก PR):** `python -m scripts.soak_pipelines --dry-run …` · `python -m scripts.chaos_auto_resume --mode dry-run …` — คู่มือ `docs/perf-capacity-p2.md`
 - **Bootstrap models:** `.\scripts\bootstrap-ppe-models.ps1 -CheckOnly` จาก repo root; sync catalog: `docker compose exec api python -m scripts.sync_platform_models`
 - Pytest SQLite gotchas: `AuditLog` ใน metadata, `uuid_generate_v4` stub, `get_settings.cache_clear()` หลัง override `MODELS_DIR` — ดู `docs/การแก้ปัญหาเบื้องต้น.md` §8.1
 - Cloud VMs may need `python3.12-venv` (`sudo apt-get install -y python3.12-venv`) before `python3 -m venv .venv`.

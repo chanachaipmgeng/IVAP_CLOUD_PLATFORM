@@ -1,6 +1,6 @@
 ---
 description: กฎและแนวทางสำหรับการพัฒนาและอัปเดตแผนงาน SaaS PPE Go-Live
-globs: ["docs/plan-hub/kanban-data.json", "docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md", "docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md", "backend/app/data/pipeline_presets/**", "backend/app/services/pipeline_preset_service.py", "backend/scripts/smoke_go_live.py", "backend/scripts/bootstrap_ppe_models.py", "scripts/bootstrap-ppe-models.ps1"]
+globs: ["docs/plan-hub/kanban-data.json", "docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md", "docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md", "docs/ops-go-live-checklist.md", "docs/perf-capacity-p2.md", "backend/app/data/pipeline_presets/**", "backend/app/services/pipeline_preset_service.py", "backend/scripts/smoke_go_live.py", "backend/scripts/bootstrap_ppe_models.py", "backend/scripts/soak_pipelines.py", "backend/scripts/chaos_auto_resume.py", "scripts/bootstrap-ppe-models.ps1", ".github/workflows/load-nightly.yml"]
 ---
 # SaaS PPE Go-Live Rules
 
@@ -13,6 +13,8 @@ globs: ["docs/plan-hub/kanban-data.json", "docs/แผนปรับปรุ�
 | Kanban | `docs/plan-hub/kanban-data.json` + UI `docs/plan-hub/ivap-plan-kanban.html` |
 | แผนโค้ด | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
 | Checklist deploy/smoke | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
+| Ops go-live | `docs/ops-go-live-checklist.md` |
+| Capacity P2 (soak/chaos/k6/SLO) | `docs/perf-capacity-p2.md` |
 | แผนเทรนโมเดล | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
 | Preset PPE | `backend/app/data/pipeline_presets/th_ppe_core.json` |
 | Catalog โมเดล | `backend/app/core/platform_models.py` |
@@ -109,3 +111,4 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 - Media: `get_media_storage()` + Phase 2 API categories (logos/avatars/sounds/floor plans/previews); worker snap/clip ยัง local — ดู `docs/media-storage-s3.md`
 - Preset `catalog_ready` + Plus UX; company_id CI lint; SystemFeatures bridge; SMS fail-closed
 - Docs/skills/rules sync หลัง enterprise harden (Plan Hub `c-ent-docs-skills-sync`)
+- **Capacity P2 scaffolding** (Plan Hub `c-perf-p2-capacity-2026-08`): `soak_pipelines` / `chaos_auto_resume` / `load-nightly.yml` / migration `045` ivfflat / pipeline uptime SLO 99.5% — รันบน staging/GPU จริงก่อนติ๊ก go-live (`docs/perf-capacity-p2.md`)
