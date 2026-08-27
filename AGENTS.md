@@ -28,14 +28,14 @@ Project skills live under `.cursor/skills/`. **Read matching `SKILL.md` files at
 
 | สิ่งที่ | Path |
 |--------|------|
-| แผนพัฒนาโค้ด (Phase 1–4) | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
-| Checklist go-live (infra, UI, smoke) | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
+| **งานที่ยังไม่ทำ (แหล่งความจริง)** | `docs/สถานะงานที่เหลือ.md` |
+| Ops checklist (deploy/smoke บน prod) | `docs/ops-go-live-checklist.md` |
 | แผนเทรนโมเดล (ขั้น 0–5) | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
 | Cursor rule (go-live context) | `.cursor/rules/saas-ppe-go-live.mdc` |
 | Bootstrap น้ำหนัก PPE | `scripts/bootstrap-ppe-models.ps1` → `backend/scripts/bootstrap_ppe_models.py` |
 | Smoke go-live | `docker compose exec api python -m scripts.smoke_go_live --ppe-flow` |
 
-- **แผนงานใหม่/งานเสร็จ** → อัปเดต `docs/plan-hub/kanban-data.json` ใน Plan Kanban และเปลี่ยนค่า `_version` ให้เป็น timestamp ปัจจุบัน (`Date.now()`) เพื่อบังคับอัปเดตหน้า UI อัตโนมัติ
+- **แผนงานใหม่/งานเสร็จ** → อัปเดต `docs/plan-hub/kanban-data.json` ใน Plan Kanban และเปลี่ยนค่า `_version` ให้เป็น timestamp ปัจจุบัน (`Date.now()`) เพื่อบังคับอัปเดตหน้า UI อัตโนมัติ · sync ตารางใน `docs/สถานะงานที่เหลือ.md`
 - **หน้าจอ/route ใหม่** → อัปเดต `SCREENS` ใน Product Hub + รันแคปสคริปต์  
 - อย่าแยกคำอธิบายหน้าจอหลายที่ — `SCREENS` เป็นแหล่งความจริง
 
@@ -47,7 +47,7 @@ For **inference performance** (shared model cache, NVDEC default, InsightFace/YO
 
 For **Command Center Map \| Wall hub** (`/app/command-center/map` · `/wall`; Playback stays at `/app/live/playback`), see **`ivap-full-stack/SKILL.md` §2** and `docs/screens/command-center.md`.
 
-For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, saved views, retention), see **`docs/enterprise-schema-migration.md`** and **`gap_analysis.md`**.
+For **enterprise schema migration + RBAC Phases 6–10** (JWT `permissions[]`, saved views, retention), see **`docs/enterprise-schema-migration.md`** and **`docs/สถานะงานที่เหลือ.md`**.
 
 For **Data Integration** (outbound webhooks/Kafka, multipart/S3 media, delivery logs), see **`docs/data-integration-blueprint.md`** and the Data integration checklist in **`ivap-full-stack/SKILL.md`**.
 

@@ -32,14 +32,13 @@ python -m http.server 8765 --directory docs/plan-hub
 
 | แทร็ก | เอกสาร |
 |--------|--------|
-| โค้ด | [แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md](../แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md) |
+| งานค้างทั้งหมด | [สถานะงานที่เหลือ.md](../สถานะงานที่เหลือ.md) |
 | โมเดล | [แนวทางเทรนโมเดล-SaaS-PPE.md](../แนวทางเทรนโมเดล-SaaS-PPE.md) |
-| Go-live | [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](../checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) |
-| Backlog | [gap_analysis.md](../../gap_analysis.md) |
+| Go-live ops | [ops-go-live-checklist.md](../ops-go-live-checklist.md) |
 
-## อัปเดตการ์ดเริ่มต้น
+## อัปเดตการ์ด
 
-แก้ไขอาร์เรย์ `INITIAL_CARDS` ใน `ivap-plan-kanban.html` แล้วรีเฟรช (หรือนำเข้า JSON ที่ส่งออกแล้วแก้)
+แก้ `docs/plan-hub/kanban-data.json` (อย่าแก้ `INITIAL_CARDS` ใน HTML) แล้ว bump `_version` = `Date.now()` · sync ตารางใน [สถานะงานที่เหลือ.md](../สถานะงานที่เหลือ.md)
 
 ## ดัชนีเอกสารทั้งหมด
 

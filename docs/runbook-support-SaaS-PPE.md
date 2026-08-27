@@ -4,7 +4,7 @@
 **สำหรับ:** ทีม ops / support IVAP (ไม่ใช่ลูกค้าปลายทาง)  
 **ครอบคลุม:** pipeline ไม่ start · กล้อง offline · false alarm · escalation
 
-อ้างอิงเชิงลึก: [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) · [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) · [ops-go-live-checklist.md](./ops-go-live-checklist.md)
+อ้างอิงเชิงลึก: [การแก้ปัญหาเบื้องต้น.md](./การแก้ปัญหาเบื้องต้น.md) · [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) · [สถานะงานที่เหลือ.md](./สถานะงานที่เหลือ.md) · [ops-go-live-checklist.md](./ops-go-live-checklist.md)
 
 ---
 

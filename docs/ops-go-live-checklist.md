@@ -1,10 +1,11 @@
 # Ops Go-Live Checklist (SaaS PPE)
 
 **สำหรับ:** ทีม infra / ops / support — **ไม่ใช่**งานเขียนฟีเจอร์  
-**คู่กับ:** [checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md](./checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md) · Plan Hub การ์ด `g-a*` / `g-smoke` / `g-24h`  
+**คู่กับ:** [สถานะงานที่เหลือ.md](./สถานะงานที่เหลือ.md) (P0/P1 ทั้งหมด) · Plan Hub การ์ด `g-a*` / `g-smoke` / `g-24h`  
 **อัปเดต:** ส.ค. 2569
 
-> โค้ดเส้นทาง PPE พร้อมแล้ว — รายการด้านล่างต้องทำบน **สภาพแวดล้อมจริง** ก่อนเปิด tenant ลูกค้า
+> โค้ดเส้นทาง PPE พร้อมแล้ว — รายการด้านล่างต้องทำบน **สภาพแวดล้อมจริง** ก่อนเปิด tenant ลูกค้า  
+> สถานะรวมงานค้าง (รวมโมเดล / เอกสาร / PITR) อยู่ที่เอกสารสถานะงานที่เหลือ — เอกสารนี้เป็น **ลำดับทำ ops**
 
 ---
 
@@ -27,7 +28,7 @@
 |---|------|-----------|
 | B1 | สร้าง company + `company_admin` บน prod | login ไทยได้ |
 | B2 | CLI: `smoke_go_live --ppe-flow` | preset + start/stop/restart ผ่าน |
-| B3 | Manual G.1: Live 5 นาที + event `head` + LINE/Webhook + แก้ `stream_url` | checklist G.1 ติ๊กครบ |
+| B3 | Manual G.1: Live 5 นาที + event `head` + LINE/Webhook + แก้ `stream_url` | การ์ด `g-smoke` / สถานะงานที่เหลือ P0 ติ๊กครบ |
 | B4 | RTSP ไซต์ ≥ 3 สถานการณ์ (กลางแจ้ง/ในอาคาร/กลางคืน) | บันทึกผล false alarm |
 
 ## C. Soak (P1)

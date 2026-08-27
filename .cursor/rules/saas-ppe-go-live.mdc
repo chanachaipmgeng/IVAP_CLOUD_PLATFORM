@@ -1,26 +1,28 @@
 ---
 description: กฎและแนวทางสำหรับการพัฒนาและอัปเดตแผนงาน SaaS PPE Go-Live
-globs: ["docs/plan-hub/kanban-data.json", "docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md", "docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md", "backend/app/data/pipeline_presets/**", "backend/app/services/pipeline_preset_service.py", "backend/scripts/smoke_go_live.py", "backend/scripts/bootstrap_ppe_models.py", "scripts/bootstrap-ppe-models.ps1"]
+globs: ["docs/plan-hub/kanban-data.json", "docs/สถานะงานที่เหลือ.md", "docs/ops-go-live-checklist.md", "docs/แนวทางเทรนโมเดล-SaaS-PPE.md", "backend/app/data/pipeline_presets/**", "backend/app/services/pipeline_preset_service.py", "backend/scripts/smoke_go_live.py", "backend/scripts/bootstrap_ppe_models.py", "scripts/bootstrap-ppe-models.ps1"]
 ---
 # SaaS PPE Go-Live Rules
 
-กฎสำหรับ Agent เมื่อทำงาน SaaS PPE Go-Live (Phase 1–4) — **ยืนยันข้อเท็จจริงกับโค้ดก่อนเชื่อเอกสาร**
+กฎสำหรับ Agent เมื่อทำงาน SaaS PPE Go-Live — **ยืนยันข้อเท็จจริงกับโค้ดก่อนเชื่อเอกสาร**
 
 ## 1. แหล่งความจริง
 
 | สิ่ง | Path |
 |------|------|
-| Kanban | `docs/plan-hub/kanban-data.json` + UI `docs/plan-hub/ivap-plan-kanban.html` |
-| แผนโค้ด | `docs/แผนปรับปรุงโค้ด-ก่อน-go-live-SaaS-PPE.md` |
-| Checklist deploy/smoke | `docs/checklist-ก่อนลูกค้าเจ้าแรก-SaaS-PPE.md` |
+| **งานค้าง (แหล่งเดียว)** | `docs/สถานะงานที่เหลือ.md` |
+| Kanban UI | `docs/plan-hub/kanban-data.json` + `docs/plan-hub/ivap-plan-kanban.html` |
+| Ops บน prod | `docs/ops-go-live-checklist.md` |
 | แผนเทรนโมเดล | `docs/แนวทางเทรนโมเดล-SaaS-PPE.md` |
 | Preset PPE | `backend/app/data/pipeline_presets/th_ppe_core.json` |
 | Catalog โมเดล | `backend/app/core/platform_models.py` |
 
+> แผนโค้ด Phase 1–4 และ checklist ลูกค้าแรกฉบับยาว **ถอดแล้ว** — DoD โค้ดปิดแล้ว; งานที่เหลืออยู่ที่ `สถานะงานที่เหลือ.md`
+
 ## 2. อัปเดต Kanban
 
 - **ห้าม** แก้ `INITIAL_CARDS` ใน HTML โดยตรง
-- งานเสร็จ → เปลี่ยน `"status"` เป็น `"done"` ใน `kanban-data.json`
+- งานเสร็จ → เปลี่ยน `"status"` เป็น `"done"` ใน `kanban-data.json` + sync `docs/สถานะงานที่เหลือ.md`
 - **บังคับ** bump `"_version": <Date.now()>` ทุกครั้งที่แก้ JSON
 
 ## 3. Cascade pipeline — สำคัญ
@@ -38,7 +40,7 @@ Worker (`pipeline_runner._load_models`) อ่าน **`ai_config.models[]`** �
 - Pipeline เก่าใน DB ที่มีแค่ `cascade.models[]` → worker expand อัตโนมัติ (`_expand_cascade_models_config`)
 - หลังแก้ preset service → **restart API**; หลังแก้ worker → **restart worker**
 
-## 4. Preset `th_ppe_core` (สถานะ มิ.ย. 2569)
+## 4. Preset `th_ppe_core` (สถานะ ส.ค. 2569)
 
 | รายการ | ค่าปัจจุบัน |
 |--------|-------------|
@@ -81,7 +83,7 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 
 ## 8. Tenant UI form parity (PPE journey)
 
-หลัง audit ฟอร์ม tenant (มิ.ย. 2569) — ยืนยันกับโค้ดก่อนเชื่อ checklist:
+ยืนยันกับโค้ดก่อนเชื่อ checklist:
 
 | Route | ตรวจ |
 |-------|------|
@@ -92,7 +94,7 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 | `/app/profile` | `PUT /users/me` แก้ชื่อ |
 | `/app/pipelines` | optional name + performance tuning panel |
 
-รายละเอียด: skill `ivap-full-stack` §8 · checklist § E.1 / D.5
+รายละเอียด: skill `ivap-full-stack` §8 · `docs/สถานะงานที่เหลือ.md`
 
 ## 9. nginx (Docker) — Docs Hub iframe + media cache
 
@@ -108,4 +110,4 @@ docker compose exec api python -m scripts.smoke_go_live --url http://localhost:8
 - UI: Advanced AI Config dialog, ROI on pipelines, Live hubs, Command Center Map|Wall
 - Media: `get_media_storage()` + Phase 2 API categories (logos/avatars/sounds/floor plans/previews); worker snap/clip ยัง local — ดู `docs/media-storage-s3.md`
 - Preset `catalog_ready` + Plus UX; company_id CI lint; SystemFeatures bridge; SMS fail-closed
-- Docs/skills/rules sync หลัง enterprise harden (Plan Hub `c-ent-docs-skills-sync`)
+- Docs รวมงานค้างใน `สถานะงานที่เหลือ.md` (ส.ค. 2569)

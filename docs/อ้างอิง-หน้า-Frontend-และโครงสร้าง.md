@@ -21,11 +21,14 @@
 | `/app/dashboard` | auth + tenant | **แดชบอร์ด** — KPI 5 การ์ด; toolbar `ivap-filter-toolbar` (ช่วง 7/14/30 วัน + `RANGE_PERIOD`, กรองกล้อง/pipeline) + `ivap-page-toolbar` (แจ้งเตือน, รีเฟรช); กริดหลัก: stacked bar + ป้าย label / ประเภท (donut) + **เหตุการณ์ล่าสุด** (12 รายการ scroll); **insights** (hourly, top cameras, DOW×hour heatmap, top pipelines); WS live + `pendingNewCount` banner; aggregates รวม **`detections_by_label`**; คลิกการ์ด → **`EventDetailDialogComponent`**; ECharts **`ChartThemeService`** |
 | `/app/analytics` | auth + tenant | **Advanced Analytics** — ตัวกรองวันที่ (7/30/90/กำหนดเอง) + Pipeline/Camera; โหลดสรุป **`DashboardService.getAggregates()`** → **`GET /dashboard/aggregates`** พร้อม **`heatmap_timezone`** (IANA จากเบราว์เซอร์) และแสดง heatmap ตาม **`events_heatmap_timezone`**; กราฟ ECharts แบบ **tree-shake** (`core/echarts/register-echarts.ts` รวม Heatmap/VisualMap + **`provideEchartsCore`** lazy import); ธีมจาก **`ChartThemeService`** — **Export Excel** และ **Export PDF** (snapshot กราฟรวม heatmap เมื่อ export) |
 | `/app/playback` | auth + tenant | **redirect** → `/app/live/playback` |
-| `/app/live` | auth + tenant | **Live hub** — `loadChildren` → `live.routes.ts`; default `overview`; section rail: overview / wall / playback |
-| `/app/live/overview` | auth + tenant | ศูนย์ดูสด (pipelines, events, quick wall) — `LiveHubComponent` |
-| `/app/live/wall` | auth + tenant | **วิดีโอวอลล์** — `VideoWallComponent`; toast/เสียงในเพจ (layout ไม่ซ้ำ) |
-| `/app/live/playback` | auth + tenant | **Playback** — `GET /cameras/{id}/recordings`; **`PLAYBACK.*`** i18n |
-| `/app/video-wall` | auth + tenant | **redirect** → `/app/live/wall` |
+| `/app/command-center` | auth + tenant | **Command Center hub** — default → `/map`; section rail Map \| Wall |
+| `/app/command-center/map` | auth + tenant | **แผนที่ + เหตุการณ์สด** — Leaflet geo / floor plan, camera cards, event panel |
+| `/app/command-center/wall` | auth + tenant | **วิดีโอวอลล์** — `VideoWallComponent`; toast/เสียงในเพจ |
+| `/app/live` | auth + tenant | **Live routes** — `loadChildren` → `live.routes.ts`; playback คงอยู่; overview/wall = redirect |
+| `/app/live/overview` | auth + tenant | **redirect** → `/app/command-center/map` (ยุบรวม Command Center) |
+| `/app/live/wall` | auth + tenant | **redirect** → `/app/command-center/wall` |
+| `/app/live/playback` | auth + tenant | **Playback** — `GET /cameras/{id}/recordings`; **`PLAYBACK.*`** i18n; deep link จาก incident |
+| `/app/video-wall` | auth + tenant | **redirect** → `/app/command-center/wall` |
 | `/app/locations` | auth + tenant | สถานที่ |
 | `/app/locations/:locationId/map` | auth + tenant | **E-Map** — อัปโหลดแผนชั้น + วางตำแหน่งกล้องบนแผนที่ (`emap-location`) |
 | `/app/cameras` | auth + tenant | **redirect** → `/app/cameras/list` |
