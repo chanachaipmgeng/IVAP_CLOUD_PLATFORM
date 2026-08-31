@@ -1,25 +1,25 @@
 # AI / ML
-ultralytics==8.3.57
+ultralytics==8.4.131
 insightface==0.7.3
-onnxruntime-gpu==1.20.2
-torch==2.5.1
-torchvision==0.20.1
+onnxruntime-gpu==1.29.0
+torch==2.13.0
+torchvision==0.28.0
 
 # Image Processing
 opencv-python-headless==4.10.0.84
-numpy==2.2.1
+numpy==2.5.2
 pillow==11.1.0
 
 # Redis
 redis[hiredis]==5.2.1
 
 # Database (for event logging)
-sqlalchemy[asyncio]==2.0.36
-asyncpg==0.30.0
-pgvector==0.3.6
+sqlalchemy[asyncio]==2.0.52
+asyncpg==0.31.0
+pgvector==0.5.0
 
 # Config
-pydantic-settings==2.7.1
+pydantic-settings==2.15.0
 
 # Observability (worker heartbeat / GET /worker/stats)
 psutil==6.1.1

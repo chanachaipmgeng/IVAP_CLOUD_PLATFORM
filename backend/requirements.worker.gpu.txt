@@ -1,10 +1,10 @@
 # GPU worker deps — torch + torchvision + torchaudio ติดตั้งใน Dockerfile.worker (nightly cu128, --pre)
-ultralytics==8.3.57
+ultralytics==8.4.131
 insightface==0.7.3
-onnxruntime-gpu==1.20.2
+onnxruntime-gpu==1.29.0
 
 opencv-python-headless==4.10.0.84
-numpy==2.2.1
+numpy==2.5.2
 pillow==11.1.0
 
 # Optional HW decode (Phase 3 plan) — PyAV with FFmpeg.
@@ -13,20 +13,20 @@ pillow==11.1.0
 av==13.1.0
 
 # Kafka durable broker (Phase 5 plan) — optional; ปิดด้วย ENABLE_KAFKA_BROKER=0
-aiokafka==0.12.0
+aiokafka==0.14.0
 
 # Triton Inference Server client (Phase 4 plan) — optional; เปิดด้วย INFERENCE_BACKEND=triton
 # 2.60.0+ ต้องการเพื่อเข้ากันได้กับ numpy>=2 (2.51-2.59 pin numpy<2)
-tritonclient[grpc]==2.60.0
+tritonclient[grpc]==2.71.0
 
 redis[hiredis]==5.2.1
 
-sqlalchemy[asyncio]==2.0.36
-asyncpg==0.30.0
-pgvector==0.3.6
+sqlalchemy[asyncio]==2.0.52
+asyncpg==0.31.0
+pgvector==0.5.0
 
-pydantic-settings==2.7.1
+pydantic-settings==2.15.0
 psutil==6.1.1
 
 # Sync DB driver for face-matcher vector search
-psycopg2-binary==2.9.10
+psycopg2-binary==2.9.12
