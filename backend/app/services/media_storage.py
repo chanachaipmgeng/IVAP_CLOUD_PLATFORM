@@ -16,8 +16,9 @@ name`` path (local backend) or a presigned URL (s3 backend).
 to clients so S3 mode can swap in a fresh presigned GET.
 
 Rollout: docs/media-storage-s3.md. API write sites for logos/avatars/sounds/
-floor plans/camera previews go through this module; worker snapshots/clips still
-write local paths until rewired separately.
+floor plans/camera previews go through this module; worker snapshots/clips also
+honour ``MEDIA_STORAGE_BACKEND`` via ``app.services.worker_media`` /
+``worker.media_persist``.
 """
 
 from __future__ import annotations

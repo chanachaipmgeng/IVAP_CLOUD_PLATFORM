@@ -12,6 +12,7 @@ from app.api.v1.endpoints import (
     enterprise,
     events,
     locations,
+    model_registry,
     model_types,
     pipelines,
     settings,
@@ -31,6 +32,7 @@ api_router.include_router(users.router)
 api_router.include_router(locations.router)
 api_router.include_router(cameras.router)
 api_router.include_router(ai_models.router)
+api_router.include_router(model_registry.router)
 api_router.include_router(pipelines.router)
 api_router.include_router(worker_stats.router)
 api_router.include_router(algorithms.router)

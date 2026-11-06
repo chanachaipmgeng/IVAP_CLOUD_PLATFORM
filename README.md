@@ -12,6 +12,8 @@
 
 **งานที่ยังไม่ทำ (ops / โมเดล / เอกสารลูกค้า):** [docs/สถานะงานที่เหลือ.md](docs/สถานะงานที่เหลือ.md) — แหล่งความจริงเดียวของ backlog go-live
 
+**Model registry + S3 media path:** [docs/model-registry.md](docs/model-registry.md) · model card template [docs/model-cards/TEMPLATE.md](docs/model-cards/TEMPLATE.md) · MinIO/S3 [docs/media-storage-s3.md](docs/media-storage-s3.md)
+
 ## Architecture
 
 ```
@@ -57,7 +59,7 @@
 | GPU         | NVIDIA CUDA 12.8 + cuDNN (nvidia/cuda base image)                 |
 | Security    | JWT (PyJWT, `kid` key rotation) + bcrypt + slowapi (Rate Limiting) |
 | ORM         | SQLAlchemy 2.0 (Async + asyncpg)               |
-| Migration   | Alembic (Async) — head **`044_geo_coordinates`** (001–044; RLS `042`, MFA policy `043`, geo lat/lng `044`) |
+| Migration   | Alembic (Async) — head **`045_model_registry_governance`** (RLS `042`, MFA `043`, geo `044`, model registry `045`) |
 | Monitoring  | Prometheus + Grafana (docker-compose)          |
 | Deploy      | Docker Compose + NVIDIA Container Toolkit (GPU worker)             |
 

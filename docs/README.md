@@ -41,8 +41,9 @@
 | [กล้อง-พรีวิวและ-URL-สตรีม.md](./กล้อง-พรีวิวและ-URL-สตรีม.md) | snapshot grid, ping, browser / RTSP / HLS |
 | [**ไปป์ไลน์-UX-และ-ROI.md**](./ไปป์ไลน์-UX-และ-ROI.md) | `/app/pipelines` — summary, bulk, ROI, saved views |
 | [อ้างอิง-หน้า-Frontend-และโครงสร้าง.md](./อ้างอิง-หน้า-Frontend-และโครงสร้าง.md) | Route, guard, nginx, component map |
-| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 044**, Alembic head **`044_geo_coordinates`** |
+| [ฐานข้อมูลและโมเดลข้อมูล.md](./ฐานข้อมูลและโมเดลข้อมูล.md) | ตาราง, migrations **001 → 045**, Alembic head **`045_model_registry_governance`** |
 | [**media-storage-s3.md**](./media-storage-s3.md) | Primary media `get_media_storage` local\|S3 |
+| [**model-registry.md**](./model-registry.md) | Model registry (`ai_model_versions`) + worker S3 media · [model-cards/TEMPLATE.md](./model-cards/TEMPLATE.md) |
 | [**data-integration-blueprint.md**](./data-integration-blueprint.md) | Data Integration Phases 1–6 (implement แล้ว) |
 | [ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md](./ตัวแปรสภาพแวดล้อม-Redis-และ-Worker.md) | `.env`, feature flags, Redis keys |
 | [ความปลอดภัยและการปฏิบัติการ.md](./ความปลอดภัยและการปฏิบัติการ.md) | JWT, CORS, backup, upgrade |
