@@ -1,1 +1,0 @@
-# IVAP AI Microservice

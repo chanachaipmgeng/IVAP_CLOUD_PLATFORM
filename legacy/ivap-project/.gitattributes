@@ -1,2 +1,0 @@
-# Shell scripts: ใช้ LF เสมอ (ป้องกัน "required file not found" บน Linux)
-*.sh text eol=lf

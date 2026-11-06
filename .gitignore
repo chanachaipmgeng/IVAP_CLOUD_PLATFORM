@@ -7,9 +7,6 @@ __pycache__/
 .env
 *.db
 
-# Archived local-only files from the old IVAP_PROJECT checkout
-legacy/ivap-project/local-only/
-
 # Testing
 .pytest_cache/
 htmlcov/
@@ -49,8 +46,9 @@ Thumbs.db
 # Cursor
 .cursor/plans/
 
-# Claude Code — per-user permission list + local worktrees
+# Claude Code — per-user permission list, per-machine launch config, local worktrees
 .claude/settings.local.json
+.claude/launch.json
 .claude/worktrees/
 
 # YOLO / AI Studio — Ultralytics run dirs on host mount (./models → /app/models_store)

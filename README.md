@@ -151,6 +151,11 @@ IVAP_CLOUD_PLATFORM/
 ├── scripts/restore.sh                # Restore from backup
 ```
 
+> **Archived code:** the pre-platform `legacy/` tree (old `ivap-project` + `ivap-ai-service`) and the
+> `cityguard/` static demo were removed from the active branches on 2026-11-07. They are frozen on the
+> [`archive/legacy-2026`](https://github.com/chanachaipmgeng/IVAP_CLOUD_PLATFORM/tree/archive/legacy-2026)
+> branch (see its `ARCHIVE.md`).
+
 ### Compose files — which one to use
 
 | File | Run from | Use when |
