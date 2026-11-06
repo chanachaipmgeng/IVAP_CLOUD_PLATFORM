@@ -114,7 +114,7 @@ For **navigation hubs** (Live `/app/live/*`, Cameras, AI Studio, Superadmin ops,
 - **RLS**: role runtime ต้องไม่เป็น superuser (compose ใช้ `ivap_app`); ตารางใหม่ที่มี `company_id` ต้อง copy policy จาก migration `042_tenant_rls.py`
 - **Welcome wizard** เปิดเองใน browser context ใหม่ — automation/แคป screenshot ให้ตั้ง `localStorage.ivap_welcome_seen = '1'` ก่อน
 - The AI worker and training worker require GPU/CUDA and are not needed for API+UI development. They are optional services.
-- `passlib[bcrypt]` requires `bcrypt>=4.0.1,<4.1.0` specifically (pinned in requirements.txt). Do not upgrade bcrypt.
+- Password hashing calls the `bcrypt` package directly (`app/core/security.py`) — there is **no** `passlib` dependency, so the old "`passlib[bcrypt]` needs `bcrypt<4.1`" constraint no longer applies. `requirements.txt` pins `bcrypt==4.2.1`; bump it like any other pinned dep (run `tests/test_auth*.py` after).
 - The frontend uses `npm` (not pnpm/yarn) — confirmed by `package-lock.json` and `packageManager` field.
 - Angular 21 uses Zoneless + Signals — all components are standalone with lazy-loaded routes.
 - TailwindCSS v4 is configured via `.postcssrc.json` (PostCSS plugin), not a `tailwind.config.js` file.
