@@ -2,7 +2,8 @@ name: CD Pipeline
 
 # Build → tag by git SHA → push to GHCR → SBOM (syft) → sign (cosign, keyless) →
 # optional staging deploy + smoke. Runs only after CI succeeds on main, so an
-# image is never published from a red build.
+# image is never published from a red build. Tag pushes (`v*`) additionally
+# attach Syft SPDX SBOMs as GitHub Release assets (see SECURITY.md § SBOM).
 on:
   workflow_run:
     workflows: ["CI Pipeline"]
@@ -10,6 +11,8 @@ on:
     types: [completed]
   # Manual re-run (e.g. to redeploy an existing SHA).
   workflow_dispatch:
+  push:
+    tags: ["v*"]
 
 concurrency:
   group: cd-${{ github.ref }}
@@ -22,8 +25,10 @@ jobs:
   # ── Build, push, SBOM, sign ──
   build:
     # Gate on the upstream CI having passed (workflow_run carries its conclusion).
+    # Tag pushes and workflow_dispatch always run.
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -62,10 +67,12 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}
-          # Immutable SHA tag + a moving `latest` on the default branch.
+          # Immutable SHA tag + a moving `latest` on the default branch + semver on tags.
           tags: |
             type=sha,format=long
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=ref,event=tag
 
       - name: Build and push
         id: build
@@ -88,6 +95,13 @@ jobs:
           output-file: sbom-${{ matrix.component }}.spdx.json
           upload-artifact: true
 
+      - name: Upload SBOM artifact (named for release job)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ matrix.component }}
+          path: sbom-${{ matrix.component }}.spdx.json
+          if-no-files-found: error
+
       - name: Install cosign
         uses: sigstore/cosign-installer@v3
 
@@ -107,13 +121,37 @@ jobs:
             --type spdxjson \
             "${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}@${{ steps.build.outputs.digest }}"
 
+  # ── Publish SBOM files as GitHub Release assets on version tags ──
+  release-sbom:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download SBOM artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sbom-*
+          merge-multiple: true
+
+      - name: Attach SBOMs to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            sbom-api.spdx.json
+            sbom-frontend.spdx.json
+            sbom-worker-cpu.spdx.json
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
   # ── Deploy to staging + smoke (opt-in) ──
   # Scaffolded but inert until the deploy target is configured: set repo variable
   # STAGING_DEPLOY_ENABLED=true and STAGING_URL, plus whatever the deploy step
   # needs (kubeconfig/SSH secret). Keeps the pipeline honest — no fake "deployed".
   deploy-staging:
     needs: build
-    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     environment: staging
     permissions:
@@ -140,3 +178,4 @@ jobs:
           done
           echo "staging /readyz did not become healthy" >&2
           exit 1
+

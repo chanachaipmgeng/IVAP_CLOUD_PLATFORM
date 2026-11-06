@@ -70,6 +70,8 @@ For reviewers, the main controls are documented in:
 - `docs/security-whitepaper.md` — JWT `kid` rotation, single-use refresh
   tokens, per-account lockout, MFA policy, RBAC, PostgreSQL Row-Level
   Security, append-only audit log, PII log scrubbing
+- `docs/threat-model.md` — STRIDE-lite for auth, multi-tenant, media, worker
+- `docs/pentest-checklist.md` — pre-engagement pentest checklist
 - `docs/ความปลอดภัยและการปฏิบัติการ.md` — key rotation and tenant
   offboarding runbooks
 - `docs/incident-response.md` / `docs/pdpa/` — incident handling and PDPA
@@ -77,6 +79,40 @@ For reviewers, the main controls are documented in:
 
 Secrets must never be committed: `.env*` (except `.env.example`), TLS keys,
 database dumps and model weights are gitignored, and CI runs `gitleaks`,
-`pip-audit`, `npm audit` and Trivy on every push. If you find a committed
+`pip-audit`, `npm audit`, Trivy, and a **license gate**
+(`scripts/check_licenses.py` — GPL-only / AGPL fail; Ultralytics AGPL is the
+documented exception in `LICENSE`) on every push. If you find a committed
 secret, report it through the channel above so it can be rotated before it
 is removed from history.
+
+## SBOM (software bill of materials)
+
+Every CD image build (`.github/workflows/cd.yml`) generates an SPDX JSON SBOM
+with [Syft](https://github.com/anchore/syft), uploads it as a workflow
+artifact, and attests it to the image digest with cosign (keyless OIDC).
+
+On **version tag pushes** (`v*`), the same workflow also attaches
+`sbom-api.spdx.json`, `sbom-frontend.spdx.json`, and
+`sbom-worker-cpu.spdx.json` as **GitHub Release assets** for that tag so
+customers and auditors can download the bill of materials without GHCR
+access. Verify an image attestation with:
+
+```bash
+cosign verify-attestation --type spdxjson \
+  ghcr.io/<org>/IVAP_CLOUD_PLATFORM-api@sha256:<digest>
+```
+
+## Audit log export & SIEM
+
+Superadmins can pull compliance evidence via:
+
+- `GET /api/v1/superadmin/audit-logs/export?fmt=json`
+- `GET /api/v1/superadmin/audit-logs/export?fmt=csv`
+
+Filter with `company_id`, `user_id`, `action`, `resource_type`, and `limit`.
+Ship JSON lines to a SIEM by curling on a schedule, or scrape the platform’s
+existing **Loki** stack (API/worker structured logs already carry `request_id`
+and scrubbed fields). Optional syslog forwarding: point Promtail / Fluent Bit
+at the API container stdout, or run a small cron that POSTs the JSON export
+to your collector; do **not** enable unauthenticated syslog listeners on the
+public network.

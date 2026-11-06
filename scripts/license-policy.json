@@ -1,0 +1,40 @@
+{
+  "$schema_comment": "IVAP dependency license policy. GPL-only / AGPL fail CI unless listed under package_exceptions (Ultralytics AGPL is the documented SaaS exception — see LICENSE).",
+  "forbidden_license_tokens": [
+    "GPL-2.0-only",
+    "GPL-3.0-only",
+    "GPL-2.0",
+    "GPL-3.0",
+    "GPLv2",
+    "GPLv3",
+    "GNU General Public License v2",
+    "GNU General Public License v3",
+    "GNU General Public License (GPL)",
+    "AGPL-3.0-only",
+    "AGPL-3.0",
+    "AGPLv3",
+    "GNU Affero General Public License",
+    "Affero General Public License"
+  ],
+  "allowed_dual_license_tokens": [
+    "LGPL",
+    "Lesser General Public License",
+    "GPL-2.0-or-later",
+    "GPL-3.0-or-later"
+  ],
+  "package_exceptions": {
+    "ultralytics": {
+      "licenses": ["AGPL-3.0", "AGPL-3.0-only", "GNU Affero General Public License v3 (AGPL)"],
+      "reason": "Documented AGPL-3.0 exception in LICENSE; commercial deploy requires Ultralytics Enterprise License"
+    }
+  },
+  "python_requirement_files": [
+    "backend/requirements.txt",
+    "backend/requirements-dev.txt",
+    "backend/requirements.worker.txt",
+    "backend/requirements.worker.gpu.txt",
+    "backend/requirements.worker.docker.txt",
+    "backend/requirements.otel.txt"
+  ],
+  "frontend_package_json": "frontend/package.json"
+}

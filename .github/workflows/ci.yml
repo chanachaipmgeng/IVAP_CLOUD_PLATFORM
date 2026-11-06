@@ -268,6 +268,62 @@ jobs:
         if: always()
         run: docker rm -f frontend-smoke || true
 
+  # ── Dependency license gate (GPL-only / AGPL; ultralytics AGPL excepted) ──
+  license-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Policy dry-run
+        run: python scripts/check_licenses.py --dry-run
+
+      - name: Install API + license tooling
+        run: |
+          pip install -r backend/requirements.txt
+          pip install pip-licenses==5.0.0
+
+      - name: Install frontend deps (production tree for license-checker)
+        working-directory: frontend
+        run: npm ci --legacy-peer-deps --omit=dev
+
+      - name: Scan Python + npm licenses
+        run: python scripts/check_licenses.py
+
+  # ── OpenAPI export (docs/openapi.json artifact) ──
+  openapi:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Export OpenAPI (dry-run then write)
+        run: |
+          python -m scripts.export_openapi --dry-run
+          python -m scripts.export_openapi --out ../docs/openapi.json
+      - name: Upload openapi.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-json
+          path: docs/openapi.json
+
   # ── Security scanning (dependencies, secrets, filesystem) ──
   security:
     runs-on: ubuntu-latest
