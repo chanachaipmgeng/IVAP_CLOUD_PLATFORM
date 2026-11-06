@@ -1,5 +1,7 @@
-@use 'app/core/theme/material-theme' as ivap-mat;
-@use 'app/core/theme/tokens';
+// Design tokens + Material bridge: canonical copies live in libs/ui/src/styles
+// (stylePreprocessorOptions.includePaths). Color palettes stay in this file.
+@use 'material-theme' as ivap-mat;
+@use 'tokens';
 @use 'app/shared/styles/file-drop-zone';
 @use 'app/shared/styles/page-glass';
 @use 'app/shared/styles/section-rail';
@@ -14,7 +16,9 @@
 
 /* ngx-toastr base (fixed positioning + toast-top-right / bottom classes) */
 @import 'ngx-toastr/toastr';
+/* Leaflet CSS stays global (PNG marker urls); the JS module is lazy-loaded in cg-map. */
 @import 'leaflet/dist/leaflet.css';
+
 
 body {
   color-scheme: light dark;

@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import * as L from 'leaflet';
+import type * as Leaflet from 'leaflet';
 
 import { ThemeService } from '@app/core/services/theme.service';
 import {
@@ -65,12 +65,15 @@ export class CgMapComponent implements AfterViewInit, OnDestroy {
 
   @ViewChild('mapContainer', { static: true }) mapEl!: ElementRef<HTMLDivElement>;
 
-  private map!: L.Map;
-  private tileLayer!: L.TileLayer;
-  private cameraLayer!: L.LayerGroup;
-  private locationLayer!: L.LayerGroup;
-  private riskLayer!: L.LayerGroup;
-  private clickHandler: ((e: L.LeafletMouseEvent) => void) | null = null;
+  /** Leaflet module — loaded on demand so landing/login stay free of the map chunk. */
+  private L: typeof import('leaflet') | null = null;
+  private map!: Leaflet.Map;
+  private tileLayer!: Leaflet.TileLayer;
+  private cameraLayer!: Leaflet.LayerGroup;
+  private locationLayer!: Leaflet.LayerGroup;
+  private riskLayer!: Leaflet.LayerGroup;
+  private clickHandler: ((e: Leaflet.LeafletMouseEvent) => void) | null = null;
+  private destroyed = false;
 
   readonly hoverCam = signal<CgMapCamera | null>(null);
   readonly hoverPos = signal<{ x: number; y: number } | null>(null);
@@ -88,7 +91,7 @@ export class CgMapComponent implements AfterViewInit, OnDestroy {
     this.layerToggles();
     this.mode();
     this.activeIncident();
-    if (!this.map) return;
+    if (!this.map || !this.L) return;
     this.paintMapLayers();
   });
 
@@ -114,7 +117,7 @@ export class CgMapComponent implements AfterViewInit, OnDestroy {
     }
     this.map.getContainer().style.cursor = placing ? 'crosshair' : '';
     if (placing) {
-      this.clickHandler = (e: L.LeafletMouseEvent) => {
+      this.clickHandler = (e: Leaflet.LeafletMouseEvent) => {
         this.placeAt.emit({ lat: e.latlng.lat, lng: e.latlng.lng });
       };
       this.map.on('click', this.clickHandler);
@@ -122,11 +125,13 @@ export class CgMapComponent implements AfterViewInit, OnDestroy {
   });
 
   ngAfterViewInit(): void {
-    this.initMap();
-    this.paintMapLayers();
+    void this.initMap().then(() => {
+      if (!this.destroyed) this.paintMapLayers();
+    });
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     if (this.clickHandler && this.map) {
       this.map.off('click', this.clickHandler);
     }
@@ -148,7 +153,11 @@ export class CgMapComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  private initMap(): void {
+  private async initMap(): Promise<void> {
+    const L = await import('leaflet');
+    if (this.destroyed) return;
+    this.L = L;
+
     const center = this.mapCenter();
     this.map = L.map(this.mapEl.nativeElement, {
       center,
@@ -167,11 +176,12 @@ export class CgMapComponent implements AfterViewInit, OnDestroy {
     this.riskLayer = L.layerGroup().addTo(this.map);
 
     // Fix tile sizing when container was hidden / flex-resized.
-    setTimeout(() => this.map.invalidateSize(), 80);
+    setTimeout(() => this.map?.invalidateSize(), 80);
   }
 
   private paintMapLayers(): void {
-    if (!this.map) return;
+    const L = this.L;
+    if (!this.map || !L) return;
     const toggles = this.layerToggles();
 
     this.riskLayer.clearLayers();
@@ -202,7 +212,7 @@ export class CgMapComponent implements AfterViewInit, OnDestroy {
         });
         const marker = L.marker([cam.lat, cam.lng], { icon });
         marker.on('mouseover', (e) => {
-          const orig = (e as L.LeafletMouseEvent).originalEvent as MouseEvent;
+          const orig = (e as Leaflet.LeafletMouseEvent).originalEvent as MouseEvent;
           this.hoverCam.set(cam);
           this.hoverPos.set({ x: orig.clientX, y: orig.clientY });
         });

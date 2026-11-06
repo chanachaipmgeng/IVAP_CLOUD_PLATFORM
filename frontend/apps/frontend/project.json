@@ -58,6 +58,9 @@
           "apps/frontend/src/tailwind.css",
           "apps/frontend/src/styles.scss"
         ],
+        "stylePreprocessorOptions": {
+          "includePaths": ["apps/frontend/src", "libs/ui/src/styles"]
+        },
         "outputPath": "dist/frontend"
       },
       "configurations": {
@@ -71,13 +74,19 @@
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "1800kB",
+              "maximumWarning": "1600kB",
               "maximumError": "5MB"
             },
             {
               "type": "anyComponentStyle",
               "maximumWarning": "8kB",
               "maximumError": "16kB"
+            },
+            {
+              "type": "bundle",
+              "name": "main",
+              "maximumWarning": "900kB",
+              "maximumError": "2MB"
             }
           ],
           "outputHashing": "all",

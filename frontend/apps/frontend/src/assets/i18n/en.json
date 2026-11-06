@@ -1902,7 +1902,9 @@
     "MODELS_READY_UNKNOWN": "—",
     "CATALOG_ACTIVE": "In catalog",
     "CATALOG_INACTIVE": "Catalog off",
-    "APPLY_TO_PIPELINE": "Apply to pipeline"
+    "APPLY_TO_PIPELINE": "Apply to pipeline",
+    "NO_MATCH_TITLE": "No algorithms found",
+    "NO_MATCH_SUBTITLE": "Try another search or clear filters to see the catalog."
   },
   "LOCATIONS": {
     "TITLE": "Locations",

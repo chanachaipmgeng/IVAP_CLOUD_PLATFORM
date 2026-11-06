@@ -12,7 +12,17 @@
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "paths": {
+      "@app/core/*": ["src/app/core/*"],
+      "@app/features/*": ["src/app/features/*"],
+      "@app/shared/*": ["src/app/shared/*"],
+      "@app/layouts/*": ["src/app/layouts/*"],
+      "@env/*": ["src/environments/*"],
+      "@ivap/ui": ["../../libs/ui/src/index.ts"],
+      "@ivap/ui/*": ["../../libs/ui/src/*"],
+      "@frontend/ivap-plugin": ["../../tools/plugins/ivap-plugin/src/index.ts"]
+    }
   },
   "files": [],
   "references": [

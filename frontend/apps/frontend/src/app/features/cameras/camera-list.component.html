@@ -145,8 +145,12 @@
       </app-empty-state>
     </div>
   } @else if (filteredCameras().length === 0 && cameraConnectivityFilter() !== 'all') {
-    <div class="rounded-xl ivap-panel px-6 py-12 text-center">
-      <p class="text-sm text-muted m-0">{{ 'CAMERAS.NO_CONNECTIVITY_MATCH' | translate }}</p>
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="search_off"
+        [title]="'CAMERAS.NO_CONNECTIVITY_MATCH' | translate"
+        [compact]="true"
+      />
     </div>
   } @else {
   @if (viewMode() === 'grid') {

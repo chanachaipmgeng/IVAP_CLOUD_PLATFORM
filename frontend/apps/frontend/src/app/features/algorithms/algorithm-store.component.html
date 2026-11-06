@@ -154,9 +154,12 @@
   </div>
 
   @if (filteredAlgorithms().length === 0) {
-    <div class="rounded-xl p-12 flex flex-col items-center gap-4 ivap-panel">
-      <span class="icon-tile icon-tile--3xl block mx-auto" style="color: var(--text-muted);"><mat-icon>search_off</mat-icon></span>
-      <p style="color: var(--text-muted);">No algorithms found</p>
+    <div class="rounded-xl ivap-panel px-6">
+      <app-empty-state
+        icon="search_off"
+        [title]="'ALGORITHMS.NO_MATCH_TITLE' | translate"
+        [subtitle]="'ALGORITHMS.NO_MATCH_SUBTITLE' | translate"
+      />
     </div>
   }
 </div>

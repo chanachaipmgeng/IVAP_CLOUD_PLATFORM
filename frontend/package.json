@@ -11,7 +11,9 @@
     "test": "nx test",
     "e2e": "playwright test",
     "i18n:check": "node scripts/i18n-check.mjs",
-    "lint": "nx lint"
+    "lint": "nx lint",
+    "a11y:smoke": "playwright test a11y-smoke",
+    "lhci": "lhci autorun --config=./.lighthouserc.cjs"
   },
   "prettier": {
     "printWidth": 100,

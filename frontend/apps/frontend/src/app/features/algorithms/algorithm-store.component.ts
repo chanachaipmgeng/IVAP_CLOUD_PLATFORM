@@ -23,6 +23,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { IVAP_FIELD_WIDTH_FILTER_SEARCH_FLEX } from '@app/shared/components/ivap-form-field/ivap-form-field.constants';
 import { AlgorithmDetailDialogComponent } from './algorithm-detail-dialog.component';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { EmptyStateComponent } from '@app/shared/components/empty-state/empty-state.component';
 import { CarouselComponent } from '@app/shared/components/carousel/carousel.component';
 
 
@@ -43,6 +44,7 @@ import { CarouselComponent } from '@app/shared/components/carousel/carousel.comp
     TranslateModule,
     RouterLink,
     PageHeaderComponent,
+    EmptyStateComponent,
     CarouselComponent,
   ],
   templateUrl: './algorithm-store.component.html',

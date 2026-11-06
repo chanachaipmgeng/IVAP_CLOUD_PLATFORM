@@ -1902,7 +1902,9 @@
     "MODELS_READY_UNKNOWN": "—",
     "CATALOG_ACTIVE": "เปิดในแคตตาล็อก",
     "CATALOG_INACTIVE": "ปิดในแคตตาล็อก",
-    "APPLY_TO_PIPELINE": "ใช้กับ Pipeline"
+    "APPLY_TO_PIPELINE": "ใช้กับ Pipeline",
+    "NO_MATCH_TITLE": "ไม่พบอัลกอริทึม",
+    "NO_MATCH_SUBTITLE": "ลองค้นหาใหม่หรือล้างตัวกรองเพื่อดูแคตตาล็อก"
   },
   "LOCATIONS": {
     "TITLE": "พื้นที่",
