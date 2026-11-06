@@ -1,0 +1,14 @@
+# Default owner for everything in the repository.
+# Later rules override earlier ones for matching paths.
+*                               @chanachaipmgeng
+
+# Security-sensitive areas — always require the owner's review.
+/backend/app/core/              @chanachaipmgeng
+/backend/app/services/auth*     @chanachaipmgeng
+/backend/app/services/token_revocation_service.py @chanachaipmgeng
+/backend/alembic/               @chanachaipmgeng
+/deploy/                        @chanachaipmgeng
+/.github/                       @chanachaipmgeng
+/docker-compose*.yml            @chanachaipmgeng
+/SECURITY.md                    @chanachaipmgeng
+/LICENSE                        @chanachaipmgeng
